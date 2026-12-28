@@ -19,9 +19,9 @@ from ..sampling_unit.repeat_plan_text import field_words
 
 # A plan with no estimable answer, in the table's "repeats needed" (#90).
 NOT_ASSESSABLE = "not assessable"
-# A row of the table: feature, condition, change seen, repeats needed when it is tested alone and
-# when every feature is, alone with twice the fields, and the fields' word.
-PlanRow = tuple[str, str, str, str, str, str, str]
+# A row of the table: feature, condition, change seen, repeats needed, the same with twice the
+# fields, and the fields' word.
+PlanRow = tuple[str, str, str, str, str, str]
 
 
 def _plan_words(value: Any) -> str:
@@ -63,7 +63,6 @@ def _plan_rows(
                     str(row["condition"]),
                     _moved(row),
                     _unplanned(row) if unplanned else _plan_words(row["repeats_needed"]),
-                    "–" if unplanned else _plan_words(row["repeats_needed_all"]),
                     "–" if unplanned else _plan_words(row["repeats_needed_twice_fields"]),
                     unit,
                 )
@@ -91,20 +90,11 @@ def _moved(row: pd.Series) -> str:
 
 def _plan_table(rows: list[PlanRow]) -> str:
     """The rows as the page's sortable table."""
-    unit = html.escape(rows[0][6])
-    together = any(row[4] != "–" for row in rows)  # with one feature there is no "together"
-    needed = (
-        "<th>repeats needed, this feature alone</th><th>all features together</th>"
-        f"<th>alone, with twice the {unit} per repeat</th>"
-        if together
-        else f"<th>repeats needed</th><th>with twice the {unit} per repeat</th>"
-    )
+    unit = html.escape(rows[0][5])
+    needed = f"<th>repeats needed</th><th>with twice the {unit} per repeat</th>"
     head = f"<tr><th>feature</th><th>condition</th><th>change seen</th>{needed}</tr>"
     body = "".join(
-        "<tr>"
-        + "".join(f"<td>{html.escape(v)}</td>" for i, v in enumerate(row[:6]) if together or i != 4)
-        + "</tr>"
-        for row in rows
+        "<tr>" + "".join(f"<td>{html.escape(v)}</td>" for v in row[:5]) + "</tr>" for row in rows
     )
     return (
         f'<div class="table-wrap"><table class="sortable"><thead>{head}</thead>'

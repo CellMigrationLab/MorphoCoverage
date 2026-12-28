@@ -59,7 +59,7 @@ def _same_change(repeats: int = 3) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.DataFrame(rows), pd.DataFrame(fovs)
 
 
-def _row(condition: str, n: int, lower: int, higher: int, q: float) -> dict:
+def _row(condition: str, n: int, lower: int, higher: int, p: float) -> dict:
     return {
         "condition": condition,
         "control_condition": "CTRL",
@@ -67,8 +67,8 @@ def _row(condition: str, n: int, lower: int, higher: int, q: float) -> dict:
         "lower": lower,
         "higher": higher,
         "d_mean": 1.0,
-        "q_paired_t": q,
-        "q_paired_t_normalised": q,
+        "p_paired_t": p,
+        "p_paired_t_normalised": p,
     }
 
 
@@ -114,9 +114,7 @@ def _repeats_row(condition: str, n: int, higher: int, p: float) -> dict:
         "fold_change": 1.1,
         "mean_difference": 1.0,
         "p_paired_t": p,
-        "q_paired_t": p,
         "p_paired_t_normalised": p,
-        "q_paired_t_normalised": p,
         "d_mean": 1.0,
         "d_min": 1.0,
         "d_max": 1.0,

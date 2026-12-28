@@ -60,8 +60,7 @@ def described_setup(experiment: DescribedExperiment, /, **fields: Any) -> Setup:
     """A ``Setup`` (``fields`` as for ``Setup``) whose controls default to ``experiment``'s
     references (see the module); refused (``DescriptionRefused``, ``MISSING``) when the export
     of a described run has no experiment block and no control is declared. ``experiment`` is
-    positional only, so ``fields`` may hold ``Setup``'s own ``experiment`` (the correction
-    families; #631)."""
+    positional only, so ``fields`` may hold any of ``Setup``'s own (#631)."""
     if not isinstance(experiment, DescribedExperiment):
         raise TypeError("experiment must be a DescribedExperiment (read_experiment)")
     declared = any(fields.get(name) is not None for name in CONTROL_FIELDS)

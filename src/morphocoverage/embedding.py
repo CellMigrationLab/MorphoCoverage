@@ -95,6 +95,12 @@ def robust_scale(matrix: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return np.median(matrix, axis=0), scale
 
 
+def robust_z(matrix: np.ndarray) -> np.ndarray:
+    """``matrix`` robustly standardised (``robust_scale``); a constant column is 0."""
+    centre, scale = robust_scale(matrix)
+    return (matrix - centre) / np.where(scale > 0, scale, 1.0)
+
+
 def robust_components(matrix: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Centre, scale and the first ``k`` loadings of the robustly standardised ``matrix``
     (complete rows), the centre folding in the standardised columns' means; a column with
@@ -387,4 +393,5 @@ __all__ = [
     "embed",
     "robust_components",
     "robust_scale",
+    "robust_z",
 ]

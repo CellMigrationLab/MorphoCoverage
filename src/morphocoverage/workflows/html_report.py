@@ -184,11 +184,10 @@ def html_report(
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     said, more = files_answer(files, attach), files_body(files, _checked(built))
     cards["files"] = card("files", said, details=more)
-    named = words.many, words.one
-    shown = [inline_images(screen_named(card, *named), images) for card in cards.values()]
+    shown = [inline_images(screen_named(card, words.one), images) for card in cards.values()]
     how = TERMS.annotate(how_to_read(words, _said.conditions_of(result.results) > 0))
     drawer = glossary_drawer(how + "".join(shown), TERMS, lambda text: page_titles(text, words))
-    ends = screen_named(drawer, *named), plotly_scripts(drawn.specs, bool(drawn.maps.markup))
+    ends = screen_named(drawer, words.one), plotly_scripts(drawn.specs, bool(drawn.maps.markup))
     nav = navigation(list(cards), icons, words)
     # A sampling unit that is not a field of view is named in its own words, once, at the end.
     page = markup_in_unit_names(

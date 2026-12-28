@@ -99,7 +99,6 @@ def feature_results(
         random_state=setup.random_state,
         n_jobs=report_jobs(setup),
         scales=setup.scales,
-        families=setup.families(fovs),
         **setup.contrast_arguments,
         **setup.common,
     )

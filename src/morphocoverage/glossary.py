@@ -57,11 +57,6 @@ PLOTSOFDATA = Reference(
     "summaries. PLoS Biol. 2019;17(3):e3000202.",
     "https://doi.org/10.1371/journal.pbio.3000202",
 )
-BH = Reference(
-    "Benjamini Y, Hochberg Y. Controlling the false discovery rate: a practical and powerful "
-    "approach to multiple testing. J R Stat Soc B. 1995;57(1):289-300.",
-    "https://doi.org/10.1111/j.2517-6161.1995.tb02031.x",
-)
 UMAP = Reference(
     "McInnes L, Healy J, Melville J. UMAP: Uniform Manifold Approximation and Projection for "
     "dimension reduction. arXiv:1802.03426. 2018.",
@@ -266,8 +261,8 @@ GLOSSARY: tuple[Term, ...] = (
         "A two-sided paired permutation test on the mean of the per-repeat differences: each "
         "difference keeps its magnitude while its sign is flipped under the null. The p is "
         "exact up to 16 repeats (every sign assignment enumerated) and Monte Carlo above "
-        "(20,000 random assignments). Given only where its smallest p can reach 0.05 after "
-        "the correction (from 6 repeats for one condition).",
+        "(20,000 random assignments). Given only where its smallest p can reach 0.05 "
+        "(from 6 repeats).",
         "Do the conditions differ?, full detail",
     ),
     Term(

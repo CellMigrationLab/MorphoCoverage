@@ -1,9 +1,8 @@
 """Do the conditions differ, and how confidently, given that objects came as whole fields?
 
 The lab's Plot&Stats notebook compares conditions with Cohen's d on the observations and a
-randomization test that shuffles condition labels over the observations, with a Bonferroni
-correction over the comparisons. That compares the objects themselves; it does
-not show that a difference is reproducible. The Foundation
+randomization test that shuffles condition labels over the observations. That
+compares the objects themselves; it does not show that a difference is reproducible. The Foundation
 of the report says a microscope acquires objects through fields, and objects of one field enter
 together, so this check computes the effect size and the test both ways: as Plot&Stats does, on
 the objects, and with the field (or the technical repeat) as the unit.
@@ -165,24 +164,22 @@ class ConditionContrast:
        the control (``lower``, ``higher``), the mean difference of the repeat
        means, the mean and range of the per-repeat ``d_objects``, an exact
        sign-flip test and a paired t-test on the repeat means, raw and on the log
-       ratios to the control (``p_paired_t_normalised``), each with its
-       Benjamini-Hochberg q within the condition's sub-experiment (``experiment``,
-       ``_experiments``), with the sign-flip test's smallest possible p
-       (``p_sign_flip_floor``) and ``status``. Empty without repeats kept apart.
-       The per-repeat ``table`` holds each side's ``mean`` of the observations.
+       ratios to the control (``p_paired_t_normalised``), each with
+       the condition's sub-experiment (``experiment``, ``_experiments``), the
+       sign-flip test's smallest possible p (``p_sign_flip_floor``) and
+       ``status``. Empty without repeats kept apart. The per-repeat ``table`` holds each side's
+       ``mean`` of the observations.
      - ``plan``: the next experiment planned from these repeats
        (``repeat_plan``): per condition, the mean per-repeat d, the variation
-       between repeats, and the repeats a paired test needs (at alpha/m, m the
-       conditions of the sub-experiment) with the fields a side acquired and with
-       twice as many; with one repeat, why it cannot be
+       between repeats, and the repeats a paired test needs (at alpha) with the
+       fields a side acquired and with twice as many; with one repeat, why it cannot be
        planned yet. Empty without repeats kept apart.
      - ``targets``: with the FOV table's ``target`` column (``target_col``),
        one row per target with two or more reagents: in how many repeats all
        of them are on the same side of the control (``reagent_agreement``).
      - ``cells``: the lab's Plot&Stats test, one row per condition, pooled as
        provided (``contrast_cells``): Cohen's d on every observation against
-       every control observation, the randomization p over observations and its
-       Benjamini-Hochberg q within the sub-experiment, on raw and on normalised
+       every control observation, the randomization p over observations, on raw and on normalised
        values (``*_normalised``: divided by the own repeat's control mean), and
        the chance it gives
        p <= 0.05 without an effect given the variation between repeats
@@ -230,7 +227,6 @@ def condition_contrast(
     comparisons: Sequence[tuple[Any, Any]] | None = None,
     contrasts: pd.DataFrame | None = None,
     scale: str | None = None,
-    families: Mapping[Any, Any] | None = None,
 ) -> ConditionContrast:
     """Each condition against the control condition, per repeat, with objects and with fields.
 
@@ -264,8 +260,7 @@ def condition_contrast(
     secondary rows, tested on the repeat means (``contrast_across``, the table ``across``).
     ``scale``, the feature's declared scale (``Setup.scales``: ``"ratio"`` or ``"difference"``;
     plan v2, owner, 2026-10-06), replaces the automatic rule (``statistics.log_scale``) for the
-    paired test across repeats. ``families``, each condition's declared experiment
-    (``Setup.experiment``), sets the correction families.
+    paired test across repeats.
     """
     if not isinstance(feature, str) or not feature:
         raise TypeError("feature must be one column name")
@@ -299,7 +294,7 @@ def _contrasts(
     compared = contrasts_of(shared.described)
     for feature, scale in scales.items():
         run = shared._replace(feature=feature)
-        settings = _settings(run, data, unit_note, scale, given.families)
+        settings = _settings(run, data, unit_note, scale)
         settings["undeclared"] = list(undeclared)
         if not compared:
             settings["reason"] = (
@@ -308,7 +303,7 @@ def _contrasts(
             )
             yield ConditionContrast(pd.DataFrame(), pd.DataFrame(), settings)
             continue
-        judged = given.target_col, given.cell_test, given.families
+        judged = given.target_col, given.cell_test
         result = _compared(run, compared, settings, fovs, declared, *judged)
         # Each per-repeat row names its folders beside the IDs it is paired by (experiment-v1
         # 3.4).
@@ -392,7 +387,6 @@ def _settings(
     data: ValidatedInput,
     unit_note: str | None,
     scale: str | None,
-    families: Mapping[Any, Any] | None,
 ) -> dict[str, Any]:
     """The settings of a ``condition_contrast`` call: its arguments, the unit and the scale."""
     settings = {
@@ -415,7 +409,6 @@ def _settings(
         SINGLE_VALUES: single_values(data.observations, data.observation_unit),
         "log_scale": log_scale(data.feature_values(run.feature), scale, repr(run.feature)),
         "scale": scale,  # declared in the Setup, else None (the automatic rule)
-        "declared_experiments": bool(families),  # Setup.experiment (audit 10)
     }
     # Repeats holding only the control: in no comparison, so not in the pooled control.
     described = run.described
@@ -436,20 +429,19 @@ def _compared(
     declared: pd.DataFrame | None,
     target_col: str | None,
     cell_test: bool,
-    families: Mapping[Any, Any] | None,
 ) -> ConditionContrast:
     """Every contrast compared: the per-repeat table, then across the repeats, across
     experiments, the plan, the reagents and the cell-level test, in that order."""
     rows, effect_rows, pooled = _contrast_rows(run, contrasts)
     table = _without_unreachable(pd.DataFrame(rows)[_COLUMNS])
     log, random_state = settings["log_scale"], run.random_state
-    repeats = across_repeats(table, run.repeat_col, random_state, log, families)
+    repeats = across_repeats(table, run.repeat_col, random_state, log)
     held = (run.all_groups, run.described, run.feature, run.technical_col)
     between = across_table(held, declared, random_state, log)
     settings.update(between.attrs)  # the contrast table and the master's repeats
     plan = pd.DataFrame(columns=PLAN_COLUMNS)
     if run.repeat_col:
-        plan = repeat_plan(table, log=log, families=families)
+        plan = repeat_plan(table, log=log)
     agreement = reagent_agreement(
         table, _comparison_targets(fovs, run.condition_col, target_col, run.comparisons)
     )
@@ -461,7 +453,6 @@ def _compared(
             lambda condition, values: group_rng(
                 random_state, {"condition": condition, "test": "cells", "values": values}
             ),
-            families,
         )
         if pooled and cell_test
         else pd.DataFrame(columns=CELL_COLUMNS)

@@ -39,7 +39,7 @@ from _helpers_workflows import DOCS, READOUT, _acquisition
 from scipy import stats
 
 from morphocoverage._style import CAUTION, Status
-from morphocoverage._wording import NOT_CORRECTED
+from morphocoverage._wording import NOT_CORRECTED, p_value
 from morphocoverage.plots import plots_of_data
 from morphocoverage.retrospective.report_status import conditions_status
 from morphocoverage.sampling_unit import (
@@ -666,11 +666,11 @@ def screen():
     )
 
 
-def test_the_report_says_once_that_the_false_discovery_rate_is_within_each_family(screen):
+def test_the_report_says_once_that_no_p_is_corrected(screen):
     joined = " ".join(screen.summary().split())
     assert joined.count(NOT_CORRECTED) == 1
     docs = (DOCS / "advanced" / "common" / "what_happens.md").read_text()
-    assert "controls the false discovery rate within each family" in " ".join(docs.split())
+    assert "No correction for the number of tests" in " ".join(docs.split())
 
 
 def test_one_well_per_condition_is_no_within_repeat_technical_replication(screen):
@@ -720,7 +720,7 @@ def test_a_declared_difference_replaces_the_automatic_ratio():
     )
     assert automatic.repeats["fold_change"].notna().all()
     assert declared.repeats["fold_change"].isna().all()
-    assert declared.repeats["q_paired_t_normalised"].isna().all()
+    assert declared.repeats["p_paired_t_normalised"].isna().all()
     joined = " ".join(declared.summary().split())
     assert "the differences from each repeat's control, as declared in the Setup" in joined
     assert "the raw values: the feature is declared on the difference scale" in joined
@@ -888,7 +888,7 @@ def test_the_contrasts_are_one_table_each_caveat_once_and_every_number_in_full()
     for row in result.table.to_dict("records"):
         for column in ("d_objects", "d_fields", "d_technical", "effect_full"):
             assert f"{row[column]:.2f}" in full
-        assert f"p = {row['p_value']:.3g}" in full
+        assert f"p {p_value(row['p_value'])}" in full
         assert f"{int(row['distinct_assignments'])} distinct assignments" in full
     for row in result.effects.to_dict("records"):
         assert f"{row['median']:.2f} ({row['q25']:.2f} to {row['q75']:.2f})" in full

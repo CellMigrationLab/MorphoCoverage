@@ -35,9 +35,6 @@ from ._results import Report
 
 REPRODUCIBLE = "reproducible differences"
 FEATURE, WHOLE = "feature", "image embedding"
-# Rare cells in the plan of the next experiment: in 1 of 10 fields, seen in at least 2 of the
-# fields imaged with a 95% chance.
-RARE_SHARE, RARE_CHANCE, RARE_FIELDS = 0.1, 0.95, 2
 # The numbers of repeats the plan of the next experiment says the reproducible differences for:
 # this many times the repeats of now, at most so many in all.
 TIMES, MOST_PLANNED = (2, 4), 12
@@ -119,8 +116,7 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
             test = verdicts.get(key)
             needed = np.nan
             if condition in plan.index:
-                alone, together = plan.loc[condition, ["repeats_needed", "repeats_needed_all"]]
-                needed = float(alone if pd.isna(together) else together)
+                needed = float(plan.at[condition, "repeats_needed"])
             way = np.sign(rows["mean"] - rows["control_mean"])
             yield _Pair(
                 feature,
@@ -367,7 +363,7 @@ def _needs(
     if len(table):
         rows += _repeats_need(table)
     imaged = fovs.groupby(CONDITION_COLUMN).size().min() if CONDITION_COLUMN in fovs else len(fovs)
-    detect = fovs_to_detect(RARE_SHARE, RARE_CHANCE, RARE_FIELDS)
+    detect = fovs_to_detect(rules.RARE_SHARE, rules.RARE_CHANCE, rules.RARE_FIELDS)
     rows.append(_need("rare cells", fields_per_condition=detect, have_fields=float(imaged)))
     if not in_fields:  # without fields, only the row of the repeats can have an answer
         rows = [

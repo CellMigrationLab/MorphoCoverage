@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from .._statistics_roles import DIFFERS, Q_UNPAIRED
+from .._statistics_roles import DIFFERS, P_UNPAIRED
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
@@ -90,7 +90,7 @@ def heatmap(
         for j, other in enumerate(cols):
             feature, condition = (other, name) if transposed else (name, other)
             row = lookup.get((feature, condition))
-            parts.append(_square(row, feature, condition, (left + j * _CELL_W, y), one))
+            parts.append(_square(row, feature, condition, (left + j * _CELL_W, y)))
     parts.append("</svg>")
     svg = "".join(parts)
     key = _key(discovery, svg, html.escape(against), html.escape(one), order)
@@ -153,9 +153,9 @@ def _frame(rows: list[Any], cols: list[Any], titles: tuple[str, str]) -> tuple[i
     return left, top, parts
 
 
-def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one: str) -> str:
+def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int]) -> str:
     """One heatmap square at ``corner`` (x, y): d coloured, its mark (● a candidate, ✓ also
-    confirmed) and its q-values on hover; "–" without a test."""
+    confirmed) and its p-values on hover; "–" without a test."""
     x, y = corner
     d, shown, tip = _said(row, feature, condition)
     fill, ink = _colour(d)
@@ -177,11 +177,11 @@ def _said(row: Any, feature: Any, condition: Any) -> tuple[float, str, str]:
         mark = " ●"
     shown = "–" if not np.isfinite(d) else f"{d:+.2f}"
     tip = f"{feature}, {condition}: d {shown}"
-    if row is not None and np.isfinite(row.q_cells):
-        tip += f"; p, randomization test {p_value(row.q_cells)}"
-    q_repeats = getattr(row, Q_UNPAIRED, getattr(row, "q_paired", np.nan))
-    if np.isfinite(q_repeats):
-        tip += f"; p, repeats {p_value(q_repeats)}"
+    if row is not None and np.isfinite(row.p_cells):
+        tip += f"; p, randomization test {p_value(row.p_cells)}"
+    p_repeats = getattr(row, P_UNPAIRED, getattr(row, "p_paired", np.nan))
+    if np.isfinite(p_repeats):
+        tip += f"; p, repeats {p_value(p_repeats)}"
     return d, shown + mark, tip
 
 

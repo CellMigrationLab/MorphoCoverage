@@ -57,7 +57,7 @@ SHOWN = 12  # the rows the report prints; the page's CSV holds every one
 
 @dataclass(frozen=True)
 class UnsharedScreen:
-    """One row per condition and feature (``tests``: d, p, q over these rows alone, the
+    """One row per condition and feature (``tests``: d, p over these rows alone, the
     repeats of each side; ``status``, why a row has no test), largest |d| first, and what the
     observations are called."""
 
@@ -117,7 +117,6 @@ def unshared_in_report(
     held = fovs.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].nunique()
     sides = list(pairs.values())
     of = dict(zip([*comparison_pairs(sides), *pairs], [*sides, *sides], strict=True))
-    q = tests["p_cells"].to_numpy(dtype=float)
     rows = pd.DataFrame(
         {
             "feature": tests["feature"],
@@ -130,8 +129,7 @@ def unshared_in_report(
             "repeats_shared": 0,  # by definition of the screen, said beside each p
             "d": tests["d"],
             "p_cells": tests["p_cells"],
-            "q_cells": q,
-            EVIDENCE_COLUMN: [_level(v) for v in q],
+            EVIDENCE_COLUMN: [_level(p) for p in tests["p_cells"]],
             "status": tests["status"],
         }
     )
@@ -140,11 +138,11 @@ def unshared_in_report(
     return UnsharedScreen(with_table(rows.reset_index(drop=True), setup), units)
 
 
-def _level(q: float) -> str:
+def _level(p: float) -> str:
     """The evidence label of one row; a row without a test has no result to label."""
-    if pd.isna(q):
+    if pd.isna(p):
         return DESCRIBED_ONLY
-    return EXPLORATORY_SCREEN if q <= ALPHA else NOT_A_CANDIDATE
+    return EXPLORATORY_SCREEN if p <= ALPHA else NOT_A_CANDIDATE
 
 
 def _head(result: UnsharedScreen) -> str:

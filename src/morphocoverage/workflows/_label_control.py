@@ -45,7 +45,7 @@ from scipy.spatial import cKDTree
 from .._identity import typed_labels
 from .._style import wrap
 from .._wording import count, listing, percent, plural
-from ..embedding import robust_scale
+from ..embedding import robust_z
 from ..feature_tables import mfa_weights
 from ..metadata import CONDITION_COLUMN
 from ..schema import fov_positions, validate_input_tables
@@ -86,8 +86,7 @@ class LabelControl:
 def _robust(matrix: np.ndarray, setup: Setup) -> np.ndarray:
     """``matrix`` (complete, the declared features) robustly standardised as the other
     explainable spaces are, each table weighted by MFA with two or more (see the module)."""
-    centre, scale = robust_scale(matrix)
-    z = (matrix - centre) / np.where(scale > 0, scale, 1.0)
+    z = robust_z(matrix)
     blocks = explainable_space(setup)[1]
     return z if blocks is None else z * mfa_weights(z, list(setup.columns), blocks)
 

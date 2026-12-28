@@ -111,27 +111,25 @@ The rules, question by question:
   repeats kept apart, the headline leads with the answer across them (the
   repeat is the replicate, ``contrast_repeats``): the conditions compared, how
   many are on one side of the control in every repeat (lower and higher), and
-  how many are significant on the repeat means (paired t-test, p ≤ 0.05 with
-  Benjamini-Hochberg within each sub-experiment; the sign-flip test's floor is said
+  how many are significant on the repeat means (paired t-test, p ≤ 0.05;
+  the sign-flip test's floor is said
   in the section). With several features, the features lead: how many are
   reproducible across repeats (named), then the readout's own verdict; ✅ when
   any feature is reproducible across repeats for a condition, whichever was
   declared the readout (owner, 2026-10-01). ⚠️ when none is: a trend at most is
   never a green answer. Then the
   contrasts within repeats: without the across-repeat answer, their number and
-  the range of |d| on field means; how many tested contrasts differ after the
-  Bonferroni correction; and how many features pass the ranking's gate. One
-  well or dish per condition and repeat is the usual design, so when a
-  condition has a test across repeats neither the untested contrasts within
-  repeats nor a ranking without tests is a caution. ⚠️ when some contrast
-  within a repeat has no randomization test (one technical repeat or too few
-  fields on a side, wells unknown, no control) and no condition has a test
-  across repeats, when a condition differs from the control at p <= 0.05 in
-  opposite directions in different repeats, or when the feature ranking could
-  test no contrast and nothing was tested across repeats; ➖ when no test could
-  run because of the design (few technical repeats a side, fewer than 3 biological
-  repeats): the effect sizes are given, a test that cannot help is left out, not
-  flagged; ➖ when no repeat could be paired (only the screen ran); ✅ otherwise.
+  the range of |d| on field means; how many tested contrasts have p ≤ 0.05; and how many features
+  pass the ranking's gate. One well or dish per condition and repeat is the usual design, so when
+  a condition has a test across repeats neither the untested contrasts within repeats nor a
+  ranking without tests is a caution. ⚠️ when some contrast within a repeat has no randomization
+  test (one technical repeat or too few fields on a side, wells unknown, no control) and no
+  condition has a test across repeats, when a condition differs from the control at p <= 0.05 in
+  opposite directions in different repeats, or when the feature ranking could test no contrast and
+  nothing was tested across repeats; ➖ when no test could run because of the design (few technical
+  repeats a side, fewer than 3 biological repeats): the effect sizes are given, a test that cannot
+  help is left out, not flagged; ➖ when no repeat could be paired (only the screen ran); ✅
+  otherwise.
 - **optimise's rule check** (``calibration_status``, P5 and P6: how reliable
   is each stopping rule?): ⚠️ when some rule stopped where a criterion was
   not preserved in held-back fields in more than ``PREMATURE_CAUTION`` of the

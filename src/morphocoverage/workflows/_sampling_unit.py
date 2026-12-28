@@ -234,5 +234,5 @@ def _declared(setup: Setup) -> list[str]:
     """The columns of the unit's table a Setup names: the control's, the order, the stage."""
     selectors = (setup.control, getattr(setup.positive, "selector", None))
     named = [c for s in selectors if isinstance(s, Mapping) for c in s]
-    one = [setup.acquisition_order_col, setup.experiment]
-    return [*named, *(c for c in one if isinstance(c, str)), *(setup.stage_cols or ())]
+    order = [setup.acquisition_order_col] if setup.acquisition_order_col is not None else []
+    return [*named, *order, *(setup.stage_cols or ())]

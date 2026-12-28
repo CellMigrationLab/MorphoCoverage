@@ -76,10 +76,10 @@ def test_no_number_of_the_report_or_the_pairs_changed(public, tmp_path):
     pairs = pd.read_csv(tmp_path / "figures" / "Round_pairs.csv")
     assert list(pairs.columns)[-1] == "values" and set(pairs["values"]) == {"raw", "normalised"}
     d = {"raw": [-2.01705, -2.2319, -0.23246], "normalised": [-1.98716, -2.1095, -0.225662]}
-    q = {"raw": [0.0005, 0.0005, 0.204], "normalised": [0.0005, 0.0005, 0.2135]}
+    p = {"raw": [0.0005, 0.0005, 0.204], "normalised": [0.0005, 0.0005, 0.2135]}
     for values, rows in pairs.groupby("values"):
         np.testing.assert_allclose(rows["d"], d[values], rtol=1e-5)
-        np.testing.assert_allclose(rows["q"], q[values], rtol=1e-5)
+        np.testing.assert_allclose(rows["p"], p[values], rtol=1e-5)
         # The report's own p against the control, none for the two treatments (owner, 25
         # December 2026; before, one over the pairs of the figure).
         reported = [*main.loc["Round", "p_paired"], np.nan]
@@ -99,10 +99,10 @@ def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(publ
         [
             r.condition,
             f"{r.d:+.2f}",
-            p_value(r.q_cells),
+            p_value(r.p_cells),
             change(r.change),
             change(r.median_change),  # beside the mean (owner, 26 December 2026)
-            p_value(r.q_paired),
+            p_value(r.p_paired),
         ]
         for r in tests.itertuples()
     ]
@@ -233,7 +233,7 @@ def test_a_condition_without_an_exploratory_test_says_nothing_on_its_values(miss
     result, objects, fovs, setup = _case(layout, {"siA": 0.4})
     tests = result.discovery.tests.copy()
     left = tests["condition"].isin(missing)
-    tests.loc[left, ["d", "p_cells", "q_cells"]] = np.nan
+    tests.loc[left, ["d", "p_cells"]] = np.nan
     tests.loc[left, "normalised"] = False
     tests.loc[left, "status"] = "too few values"
     ranking = replace(result.discovery, tests=tests)

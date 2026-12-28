@@ -8,17 +8,16 @@ under each plot: the effect size and the test, in one matrix.
   ``N_PERMUTATIONS`` shuffles), taken from the repeats that imaged both, so each condition meets
   the control of its own repeats (as the reading does). Two conditions imaged in different repeats
   (two sub-experiments) get their d, marked †, and no test: the batch between their repeats would
-  be in it. The p-values are Benjamini-Hochberg corrected over the pairs of the figure (``q``);
-  the report's tables correct over every feature and condition, and the figure's note says so. The
+  be in it. No p-value is corrected for the number of tests (owner, 28 December 2026). The
   paired t-test on the repeats' means stands before it (``p_paired``, for pairs imaged in
-  ``MIN_REPEATS`` shared repeats, uncorrected); its p, ``q_paired``, is the report's, for
+  ``MIN_REPEATS`` shared repeats); its p, ``p_paired``, is the report's, for
   the comparisons with the control alone (``with_reported``; owner, 25 December 2026). Pairs
   without the control are not declared comparisons: they describe, as the notebook's do. With
   several controls, only two conditions normalised to the same control are compared in the
   normalised values; the other pairs are marked ≠ (owner, 2026-10-05).
 - ``add_pairwise``: the matrix drawn under a ``plots.plots_of_data`` figure, the figure made
   taller for it: the lower-left triangle holds d (blue lower, red higher, full colour at
-  ``D_CAP``), the upper-right triangle the q-value (green and bold at or below ``ALPHA``,
+  ``D_CAP``), the upper-right triangle the p-value (green and bold at or below ``ALPHA``,
   darker the smaller; grey above it), and † where the two conditions were imaged in
   different repeats.
 
@@ -191,7 +190,6 @@ PAIR_COLUMNS = [
     "second_observations",
     "shared_repeats",
     "p",
-    "q",
     "p_paired",
     "paired_values",
     "status",
@@ -280,11 +278,8 @@ def pairwise_contrasts(
             rows.append(_apart(feature, first, second, a, b))
             continue
         rows.append(_pair(feature, (first, second), a, b, log, n_permutations, random_state))
-    table = pd.DataFrame(rows, columns=[c for c in PAIR_COLUMNS if c != "q"])
-    # No correction for the number of tests (owner, 28 December 2026); an unresolved
-    # cell-level test decides nothing.
-    table["q"] = table["p"].where(table["status"] != UNRESOLVED)
-    return table[PAIR_COLUMNS]
+    table = pd.DataFrame(rows, columns=PAIR_COLUMNS)
+    return table
 
 
 def _pair(
@@ -368,7 +363,7 @@ def d_colour(d: float) -> tuple[float, float, float]:
 
 
 def p_shade(p: float) -> float:
-    """How strongly a corrected p is shaded: 0 above ``ALPHA`` (so a p that does not pass is
+    """How strongly a p is shaded: 0 above ``ALPHA`` (so a p that does not pass is
     never coloured as if it did), then from 0.3 at ``ALPHA`` to 1 at 0.001."""
     if not np.isfinite(p) or p > ALPHA:
         return 0.0
@@ -377,7 +372,7 @@ def p_shade(p: float) -> float:
 
 
 def p_colour(p: float) -> tuple[float, float, float]:
-    """The colour of a corrected p (``p_shade``): grey when it does not pass, green when it
+    """The colour of a p (``p_shade``): grey when it does not pass, green when it
     does, darker the smaller."""
     return _mix(P_WEAK, P_STRONG, p_shade(p))
 
@@ -404,7 +399,7 @@ def _cells_d(pair: Any, row: Any) -> tuple[str, tuple, str]:
 
 
 def _cells_p(value: float, status: str = "") -> tuple[str, tuple, str]:
-    """A p- or q-value cell: green at or below ``ALPHA``, ``UNRESOLVED_MARK`` for a
+    """A p-value cell: green at or below ``ALPHA``, ``UNRESOLVED_MARK`` for a
     numerically unresolved test, "–" when there is none (a pair imaged in different repeats
     is not tested: its † is on its d)."""
     if status == APART:
@@ -445,7 +440,7 @@ def _matrix(
             if panel == SIZE_PANEL:
                 cell = _cells_d(pair, row)
             elif panel == CELL_PANEL:
-                cell = _cells_p(float(pair.q), pair.status)
+                cell = _cells_p(float(pair.p), pair.status)
             else:
                 value, mark, _ = paired_square(pair)
                 cell = (mark, *_cells_p(value)[1:])

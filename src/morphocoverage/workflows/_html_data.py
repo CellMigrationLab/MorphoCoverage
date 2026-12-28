@@ -7,7 +7,7 @@
 - ``embedding_data``: the PCA and UMAP coordinates of every point, with its condition,
   repeat, field, observation (its index in the observation table), ``label_id`` when the
   table has one, population and standardised features, and the PCA loadings.
-- ``heatmap_data``: Cohen's d and the q-values of every feature and condition.
+- ``heatmap_data``: Cohen's d and the p-values of every feature and condition.
 - ``across_data``: with several controls, the secondary rows of every feature.
 
 Each is written in ``folder`` (the report's ``figures``) by ``write_csv``, so that
@@ -29,7 +29,7 @@ from typing import Any
 import pandas as pd
 
 from .._repeat_groups import with_folders
-from .._statistics_roles import Q_UNPAIRED, across_column
+from .._statistics_roles import P_UNPAIRED, across_column
 from .._wording import count, unpaired_code
 from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
@@ -280,12 +280,12 @@ HEATMAP_COLUMNS = [
     "condition",
     "control_condition",
     "d",
-    "q_cells",
+    "p_cells",
     "passes",
     "repeats",
     "lower",
     "higher",
-    "q_paired",
+    "p_paired",
     "confirmed",
 ]
 
@@ -300,7 +300,7 @@ def heatmap_data(discovery: Any, folder: Path, unpaired: Any = None) -> list[tup
     order = {f: i for i, f in enumerate(discovery.ranking["feature"])}
     # Each feature's table after it, with explainable tables (owner, 2026-10-06).
     named = ["feature", *(["table"] if "table" in tests else []), *HEATMAP_COLUMNS[1:]]
-    named += [Q_UNPAIRED] if Q_UNPAIRED in tests else []  # a declared unpaired design
+    named += [P_UNPAIRED] if P_UNPAIRED in tests else []  # a declared unpaired design
     code = unpaired_code(getattr(discovery, "settings", None))
     frame = tests.reindex(columns=named).assign(**across_column(tests, code, unpaired))
     frame = frame.assign(_rank=frame["feature"].map(order)).sort_values("_rank", kind="stable")
@@ -337,7 +337,6 @@ def across_data(contrast: Any, folder: Path, setup: Any = None) -> list[tuple[st
             "lower": every["lower"],
             "higher": every["higher"],
             "p_paired_t": every["p_paired_t"],
-            "q_paired_t": every["q_paired_t"],
             "status": every["status"],
         }
     )

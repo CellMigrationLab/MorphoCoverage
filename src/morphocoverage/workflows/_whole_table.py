@@ -31,7 +31,6 @@ from .._control import ACROSS, MASTER_RAW, VS
 from .._style import wrap
 from .._wording import count, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
-from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.whole_table import (
     FEW_CONTROL,
     MIN_REPEATS,
@@ -101,7 +100,6 @@ def whole_table_in_report(
         tables=dict(read),
         pairs=pairs,
         random_state=setup.random_state,
-        families=setup.families(fovs),
         **setup.common,
     )
     table = setup.contrast_table
@@ -184,11 +182,10 @@ def whole_table_lines(result: WholeTable, indent: int = 2) -> list[str]:
         "its control's (each field's observations averaged first), projected on the other "
         "repeats' mean shift; a one-sided paired t-test that the projections are positive, "
         "corrected for the repeats they share by an asymptotic high-dimensional correction, "
-        f"not an exact one, from {MIN_REPEATS} repeats; q within each "
-        f"table and {family_noun(result.settings)}. Within-group SDs: the typical distance of an "
-        "observation "
-        "from its own group's centre. The CSV also gives an exploratory p with the labels of "
-        f"the {_shuffled(result)} shuffled within each repeat ({permutations} permutations), "
+        f"not an exact one, from {MIN_REPEATS} repeats. Within-group SDs: the typical "
+        "distance of an observation from its own group's centre. The CSV also gives an "
+        f"exploratory p with the labels of the {_shuffled(result)} shuffled within each "
+        f"repeat ({permutations} permutations), "
         "never part of the verdict: it ignores any well effect the data do not name."
     )
     lines.append(wrap(how, indent, hang=indent + 2))

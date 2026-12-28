@@ -60,7 +60,7 @@ def test_a_column_of_the_users_own_may_name_the_repeats():
     objects, fovs = (t.drop(columns="repeat_group").rename(columns=names) for t in _patients())
     found = _found(objects, fovs, repeat_col="patient", group_cols=["condition", "patient"])
     whole = _found(*_patients()).tests
-    for column in ("d", "p_cells", "q_cells", "evidence_level"):
+    for column in ("d", "p_cells", "evidence_level"):
         pd.testing.assert_series_equal(found.tests[column], whole[column])
 
 

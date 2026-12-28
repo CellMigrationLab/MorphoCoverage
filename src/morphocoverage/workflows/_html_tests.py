@@ -47,7 +47,6 @@ from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import NOT_CORRECTED, count, listing, p_value, unpaired_code
 from ..sampling_unit._discovery_ranking import none_screened
-from ..sampling_unit._experiments import family_noun
 from ..sampling_unit._reading_cells import (
     FIELDS_NOT_COUNTED,
     chance_words,
@@ -79,7 +78,7 @@ from ._sampling_unit import UNIT_KEY, no_field
 from ._unpaired_screen import report_inputs
 
 # The readout's cell-level versions: (label, column suffix, chance columns), the suffixes
-# those of the shared family (``_families``).
+# the discovery's (``_families``).
 _VERSIONS = tuple(
     (
         f"{'balanced' if balanced else 'as provided'}, {'normalised' if normalised else 'raw'}",
@@ -229,7 +228,7 @@ def _discovery_frame(discovery: Any) -> pd.DataFrame:
                 )
             ],
             "d": tests["d"],
-            "p": tests["q_cells"],
+            "p": tests["p_cells"],
             "candidate": tests["passes"],
         }
     )
@@ -242,7 +241,7 @@ def _readout_frame(by_condition: dict, readout: str) -> pd.DataFrame:
 
     rows = []
     for condition, row in by_condition.items():
-        label, d, q, _low, _high, p = _cell_version(row)
+        label, d, p, _low, _high = _cell_version(row)
         balanced = label.startswith("balanced")
         # The balanced test draws as many from each repeat: its own counts.
         repeats = row.get("balanced_repeats", np.nan)
@@ -259,7 +258,7 @@ def _readout_frame(by_condition: dict, readout: str) -> pd.DataFrame:
                 "version": NOT_RUN if row.get("too_few_values") else _LABELS.get(label, label),
                 "d": d,
                 "p": p,
-                "candidate": bool(pd.notna(q) and q <= ALPHA),
+                "candidate": bool(pd.notna(p) and p <= ALPHA),
             }
         )
     return pd.DataFrame(rows)
@@ -337,7 +336,7 @@ def _other_versions(
     chance_column: str = "p ≤ 0.05 with no effect",
     unpaired: bool = False,
 ) -> str:
-    """The readout's other versions of the screen, its own conditions as the family (``unpaired``:
+    """The readout's other versions of the screen, the contrast's own numbers (``unpaired``:
     the screen of unpaired tables, normalised to the control over the whole table)."""
     shown = set(
         zip(
@@ -351,7 +350,7 @@ def _other_versions(
         for label, suffix, chance in _VERSIONS:
             if (condition, label) in shown or pd.isna(row.get(f"p_{suffix}")):
                 continue
-            if label.startswith("as provided") and row.get("other_control_repeats", 0) > 0:
+            if label.startswith("as provided") and row.get("withheld", False):
                 skipped.append(str(condition))
                 continue
             rows.append(
@@ -359,7 +358,7 @@ def _other_versions(
                     condition,
                     label,
                     f"{row[f'd_{suffix}']:+.2f}",
-                    p_value(row[f"q_{suffix}"]),
+                    p_value(row[f"p_{suffix}"]),
                     _chance(row, chance),
                 ]
             )
@@ -411,11 +410,10 @@ def _beyond(result: Any, folder: Path) -> str:
                 names.get(r["statistic"], r["statistic"]),
                 value,
                 _direction(int(r["lower"]), int(r["higher"]), int(r["repeats"])),
-                p_value(r["q"]),
+                p_value(r["p"]),
             ]
         )
     frame = with_table(tests.drop(columns=["values"]), result.setup)
-    frame = frame.drop(columns="q")
     files = [(write_csv(frame, folder, "tests_beyond_the_mean.csv"), "Data (CSV)")]
     caption = (
         "<p>Per biological repeat against its own control: the spread (the condition's SD "
@@ -468,7 +466,7 @@ def _across_explained(unit: str, unpaired: bool) -> tuple[str, str]:
     )
 
 
-def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
+def _explainer(result: Any, kinds: Sequence[str]) -> str:
     """The tests, in short: one paragraph per test on the page, then p."""
     unit, one = result.setup.unit_words, result.setup.unit_word
     unpaired = declared_unpaired(unpaired_code(getattr(result, "settings", None)))
@@ -532,7 +530,7 @@ def tests_section(result: Any, rest: str, render: Callable[[str], str], folder: 
     if "Reagents" in blocks:
         items.append(("Reagents", "", render("\n".join(blocks["Reagents"]))))
     return (
-        _explainer(result, [name for name, _, _ in items], _family(result))
+        _explainer(result, [name for name, _, _ in items])
         + tabs_html("tests", items, "Tests")
         + (render("\n".join(cautions)) if cautions else "")
     )
@@ -556,23 +554,3 @@ def page_assumptions(section: str, contrast: Any) -> str:
     plan = [_plain(n) for n in plan_parts(contrast, 0, full=True)[1]] if contrast else []
     kept = [t for t in found if not any(_plain(t).startswith(n) for n in plan)]
     return "\n".join(assumption_lines([assumption(t) for t in kept], 2, detail="full"))
-
-
-def _family(result: Any) -> str:
-    """What p allows for: ``10 features and 2 conditions at once``, ``2
-    conditions at once in each of 6 sub-experiments``, as the legends count them."""
-    discovery, contrast = result.discovery, result.results.get("contrast")
-    if discovery is not None and len(discovery.tests):
-        tests, features = discovery.tests, count(discovery.tests["feature"].nunique(), "feature")
-    else:
-        tests, features = getattr(contrast, "repeats", pd.DataFrame()), ""
-        if not len(tests):
-            return "the conditions at once"
-        tested = tests["p_paired_t_normalised"].notna() | tests["p_paired_t"].notna()
-        tests = tests[tested] if tested.any() else tests
-    sizes = tests.groupby("experiment")["condition"].nunique()
-    low, high = int(sizes.min()), int(sizes.max())
-    conditions = count(high, "condition") if low == high else f"{low} to {high} conditions"
-    what = f"{features} and {conditions}" if features else conditions
-    noun = family_noun(getattr(discovery or contrast, "settings", None), plural=True)
-    return f"{what} at once" + (f" in each of {len(sizes)} {noun}" if len(sizes) > 1 else "")

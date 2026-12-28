@@ -805,13 +805,6 @@
   "reason": "different rows"
  },
  {
-  "a": "sampling_unit._experiments:corrected",
-  "b": "sampling_unit._experiments:screen_wide",
-  "source": "audit12",
-  "verdict": "helper",
-  "reason": "the BH-within-label loop is _experiments._within; screen_wide passes its several-families condition (audit 12, H3)"
- },
- {
   "a": "sampling_unit._group_text:distinct_labels",
   "b": "sampling_unit._unit_text:_named",
   "source": "jscpd-semantic",

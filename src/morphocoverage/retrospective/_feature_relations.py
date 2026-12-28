@@ -3,7 +3,7 @@ owner, 2026-10-05).
 
 On the owner's ECM data ``Porosity X (mean)`` and ``Porosity Y (mean)`` were copies of
 ``Porosity (mean)``, itself exactly 1 - ``HDM``: one measurement was counted four times in
-every Benjamini-Hochberg family, in the heatmap and in the discovery. So the declared
+every list of tests, in the heatmap and in the discovery. So the declared
 features of the observation table (the explainable ones; the other feature tables, whose
 dimensions are expected to correlate, are not checked) are compared pair by pair, on the
 rows where both are finite (at least ``MIN_ROWS``):

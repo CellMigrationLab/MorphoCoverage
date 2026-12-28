@@ -204,9 +204,9 @@ def _tests(result: Any, truth: dict[str, Any]) -> None:
         assert not across.loc[nulls, "verdict"].isin([CONFIRMED, CONSISTENT]).any()
     for table, conditions in truth.get("whole_table_planted", {}).items():
         rows = whole.tests[whole.tests["table"] == table].set_index("condition")
-        assert all(rows.loc[c, "q_repeats"] <= ALPHA for c in conditions)
+        assert all(rows.loc[c, "p_repeats"] <= ALPHA for c in conditions)
         null = rows.index.isin(truth.get("null_conditions", ()))
-        assert not (rows.loc[null, "q_repeats"] <= ALPHA).any()
+        assert not (rows.loc[null, "p_repeats"] <= ALPHA).any()
 
 
 @pytest.mark.parametrize("name", NAMES)

@@ -252,8 +252,8 @@ def _routes(transform, cells: dict[str, int]) -> tuple[pd.DataFrame, pd.DataFram
     ranked = feature_ranking(
         objects, fovs, features=["a"], n_permutations=199, fields_independent=True, **common
     ).tests
-    found = found[["p_cells", "q_cells", "passes", "balanced", "normalised"]]
-    ranked = ranked[["p_value", "q_value", "passes_gate"]]
+    found = found[["p_cells", "passes", "balanced", "normalised"]]
+    ranked = ranked[["p_value", "passes_gate"]]
     assert found["p_cells"].notna().all() and ranked["p_value"].notna().all()
     return found, ranked
 

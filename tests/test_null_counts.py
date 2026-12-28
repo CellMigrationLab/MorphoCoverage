@@ -148,7 +148,7 @@ def test_the_balanced_engine_observes_the_median_cohen_d_of_its_draws(seed):
     pools = [np.concatenate([t, c]) for t, c in zip(treated, control, strict=True)]
     rng = np.random.default_rng(seed)
     design, taken = BalancedDesign.of(pools, [len(t) for t in treated], 30, copy.copy(rng), False)
-    picks_t, picks_c = design.draws()
+    picks_t, picks_c = design.draws(copy.copy(rng))
     d = [
         cohen_d(
             np.concatenate([t[p[k]] for t, p in zip(treated, picks_t, strict=True)]),
@@ -162,7 +162,7 @@ def test_the_balanced_engine_observes_the_median_cohen_d_of_its_draws(seed):
 def _draw_d_by_loop(design, pools, treated_sizes, orders, normalise):
     """Each draw's ``statistics.cohen_d`` on the two sides it takes, labelling by labelling:
     the loop the balanced engine's matrix products stand for."""
-    picks_t, picks_c = design.draws()
+    picks_t, picks_c = design.draws(np.random.default_rng(0))
     n_draws = max(len(p) for p in (*picks_t, *picks_c))
     found = np.full((len(orders[0]), n_draws), np.nan)
     for row in range(len(orders[0])):

@@ -14,8 +14,7 @@ questions and says, for each, when it is enough as well as when it is not:
   observations, the rule per field answers and the one per observation is shown beside it
   (owner, 26 December 2026).
 
-A feature shown here that is no candidate once every feature is corrected for is ``ALONE``, not
-enough: "just shown when looked at alone" (owner, 26 December 2026).
+A feature shown here that is no candidate of the exploratory screen is ``ALONE``, not enough.
 
 ``enough_by_feature`` returns a ``FeatureEnough``: one row per feature (``table``, the order
 of the feature discovery: reproducible across repeats first), the contrast of each feature
@@ -75,8 +74,7 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 ENOUGH, PARTLY, NOT_YET = "enough", "partly", "not yet"
-# Every comparison answered, and the feature no candidate over all features (owner, 26 December
-# 2026).
+# Every comparison answered, and the feature no candidate of the exploratory screen.
 ALONE = "just shown when looked at alone"
 # Every comparison of a feature with fewer than MIN_FIELDS fields a side (audit 10, owner,
 # 2026-10-06).
@@ -173,7 +171,7 @@ def _row(
 ) -> dict[str, Any]:
     """One feature's row: its comparisons, those shown, its verdict, the fields to resolve the
     rest, and its mean-precision ``tallies`` or why its rule is ``undefined`` in every group;
-    ``flagged``: a candidate or significant over all features."""
+    ``flagged``: a candidate or reproducible."""
     rows = _table(contrast)
     shown, small, beyond, wells = _resolved_counts(rows)
     tally = tallies[0] if tallies else None
@@ -215,7 +213,7 @@ def _resolved_counts(rows: pd.DataFrame) -> tuple[int, int, int, int]:
 
 def _verdict(comparisons: int, shown: int, small: int, unassessed: int, flagged: bool) -> str:
     """A feature's verdict from its comparisons: those shown, those with a ``small`` difference
-    at most and those not assessable; ``flagged``: a candidate over all features."""
+    at most and those not assessable; ``flagged``: a candidate or reproducible."""
     if unassessed == comparisons:  # none at all included: nothing was compared
         return NOT_ASSESSABLE
     if shown + small < comparisons:
@@ -269,8 +267,7 @@ def enough_by_feature(
     contrasts = dict(zip(ordered, [c for part in found for c in part], strict=True))
     if not any(has_resolution(c) for c in contrasts.values()):
         return None  # a feature without any interval stays, "not assessable" (#252)
-    # One correction family on the page: each feature's verdicts are the discovery's
-    # (corrected over every feature and condition), never their own conditions' alone.
+    # Each feature's verdicts are the discovery's, so a comparison has one p on the page.
     from ._families import shared_family
 
     contrasts = {f: shared_family(c, discovery, f) for f, c in contrasts.items()}
@@ -306,7 +303,7 @@ def _needed(row: dict[str, Any], fields: str) -> str:
     return "; ".join(parts) or "–"
 
 
-def _shown_cell(row: dict[str, Any], features: int) -> str:
+def _shown_cell(row: dict[str, Any]) -> str:
     """``partly: shown in 4 of 6, a small difference at most in 1``: a feature's answer."""
     if row["verdict"] == NOT_ASSESSABLE:
         return f"{NOT_ASSESSABLE}: {row['reason']}"
@@ -314,13 +311,8 @@ def _shown_cell(row: dict[str, Any], features: int) -> str:
     if row["small"]:
         said += f", a small difference at most in {row['small']}"
     if row["shown"] and not row["flagged"]:
-        said += f"; {not_after_correction(features)}"
+        said += "; not a candidate of the exploratory screen"
     return said
-
-
-def not_after_correction(features: int) -> str:
-    """Why a feature shown alone is no more than that (owner, 26 December 2026)."""
-    return f"not after correction for {count(features, 'feature')}"
 
 
 def _precision_cells(
@@ -347,7 +339,7 @@ def features_table(features: FeatureEnough, word: str = "well", indent: int = 2)
     rows = [
         [
             r["feature"],
-            _shown_cell(r, len(features.table)),
+            _shown_cell(r),
             _needed(r, fields),
             *_precision_cells(r, features.precision.get(r["feature"], []), word, len(rules)),
         ]

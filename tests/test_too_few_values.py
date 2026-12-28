@@ -90,7 +90,7 @@ def test_the_reproducibility_test_alone_labels_a_blot(blot):
     discovery = blot[0].discovery
     tests = discovery.tests.set_index(["feature", "condition"])
     assert tests["status"].eq(TOO_FEW).all() and not tests["passes"].any()
-    assert tests[["d", "p_cells", "q_cells", "d_repeat_mean"]].isna().all(axis=None)
+    assert tests[["d", "p_cells", "d_repeat_mean"]].isna().all(axis=None)
     level = tests["evidence_level"]
     shown = [("band", "siA"), ("band", "siB"), ("ratio", "siA")]
     assert (level[shown] == REPRODUCIBLE).all()
@@ -100,9 +100,9 @@ def test_the_reproducibility_test_alone_labels_a_blot(blot):
     assert notes[("loading", "siA")] == f"{SCREEN_NOT_RUN}; t test not significant"
 
 
-def test_features_without_a_d_are_ranked_by_the_paired_q_then_p(blot):
+def test_features_without_a_d_are_ranked_by_the_paired_p(blot):
     discovery = blot[0].discovery
-    paired = discovery.tests[discovery.tests["confirmed"]].sort_values(["q_paired", "p_paired"])
+    paired = discovery.tests[discovery.tests["confirmed"]].sort_values("p_paired")
     assert discovery.top() == discovery.confirmed() == list(dict.fromkeys(paired["feature"]))
     assert len(discovery.top()) == 2
     assert discovery.ranking["score"].isna().all()
@@ -124,7 +124,7 @@ def test_no_d_and_no_empty_number_is_shown_for_a_blot(blot):
     cells = pd.read_csv(folder / "figures" / "tests_cell_level.csv")
     assert cells["version"].eq("not run: too few values").all() and cells["d"].isna().all()
     pairs = pd.read_csv(folder / "figures" / "band_pairs.csv")
-    assert pairs["status"].eq(TOO_FEW).all() and pairs[["d", "p", "q"]].isna().all(axis=None)
+    assert pairs["status"].eq(TOO_FEW).all() and pairs[["d", "p"]].isna().all(axis=None)
 
 
 @pytest.mark.parametrize("repeats", [1, 2])
@@ -161,7 +161,7 @@ def test_a_mouse_per_row_is_decided_by_welchs_test_when_declared_unpaired():
     assert tests.loc[("band", "siA"), "evidence_level"] == REPRODUCIBLE
     assert tests.loc[("loading", "siA"), "evidence_level"] == NOT_REPRODUCIBLE
     reproducible = declared.tests[declared.tests["confirmed"]]
-    assert declared.top() == list(dict.fromkeys(reproducible.sort_values("q_unpaired")["feature"]))
+    assert declared.top() == list(dict.fromkeys(reproducible.sort_values("p_unpaired")["feature"]))
     undeclared = _report(mice)[0].discovery
     assert undeclared.tests["status"].eq(TOO_FEW).all() and undeclared.top() == []
     assert undeclared.tests["evidence_level"].eq(DESCRIBED_ONLY).all()

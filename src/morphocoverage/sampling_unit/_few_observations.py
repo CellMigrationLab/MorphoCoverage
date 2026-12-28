@@ -101,8 +101,7 @@ def few_in_test(contrast: Any, conditions: Collection[IdentityKey]) -> str:
 
 def few_in_plan(contrast: Any, conditions: Collection[IdentityKey] | None = None) -> str:
     """In the plan of the next experiment (of ``conditions``, every one by default): the same,
-    what of the plan the average counts in, and that a condition with such a repeat still
-    counts among those the plan corrects over; empty without such a repeat. A condition whose
+    and what of the plan the average counts in; empty without such a repeat. A condition whose
     plan shows no change is left out: its average counts in nothing shown."""
     plan = getattr(contrast, "plan", pd.DataFrame())
     if not len(plan):
@@ -123,13 +122,4 @@ def few_in_plan(contrast: Any, conditions: Collection[IdentityKey] | None = None
             f"but counted in full in the change shown; {which} does not count in the number of "
             "repeats needed"
         )
-    treated = {f.condition: f.who for f in few if not f.is_control}
-    families = plan["experiment"].map(plan["experiment"].value_counts())
-    shared = [who for key, who in treated.items() if (families[(keys == key).to_numpy()] > 1).any()]
-    also = (
-        f" {listing(shared, _NAMED)} also {'counts' if len(shared) == 1 else 'count'} as "
-        f"{'a condition' if len(shared) == 1 else 'conditions'} in the plan for the others."
-        if shared
-        else ""
-    )
-    return f"{_who_has(contrast, few)}, {counted}.{also}"
+    return f"{_who_has(contrast, few)}, {counted}."

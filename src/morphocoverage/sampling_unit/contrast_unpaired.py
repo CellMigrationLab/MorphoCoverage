@@ -12,10 +12,7 @@ ADR 0017; never inferred from the tables), each condition is compared with its o
 - n is the number of biological repeats on each side, never the fields or the cells;
 - the effect is a fold change (the ratio of the geometric means of the repeat means) or a mean
   difference, with its Welch 95% interval (``statistics.welch_t``); no standardised effect;
-- the p-values are corrected (Benjamini-Hochberg, ``q``) over every feature and condition of a
-  sub-experiment (``_experiments``), as the paired test's. A comparison is made in the repeats
-  of both its sides, so the conditions that share a control are in one sub-experiment; the
-  controls compared with a master control are corrected in the family of their rows.
+- no p-value is corrected for the number of tests (owner, 28 December 2026).
 
 A comparison the design cannot support has a ``code`` and no p, and the repeat means
 (``UnpairedContrast.means``) stay as a description:
@@ -65,7 +62,7 @@ from .._wording import count, listing
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN, column_names
 from ..schema import ValidatedInput, fov_positions, validate_input_tables
 from ..statistics import log_scale, stable_mean, welch_t
-from ._experiments import declared, experiments
+from ._experiments import experiments
 from .contrast_repeats import MIN_REPEATS
 
 FEW_REPEATS_PER_ARM = "few_repeats_per_arm"
@@ -88,7 +85,6 @@ TEST_COLUMNS = [
     "t",
     "df",
     "p",
-    "q",
     "family",
     "code",
     "status",
@@ -105,8 +101,8 @@ class UnpairedContrast:
     - ``tests``: one row per feature and comparison (``TEST_COLUMNS``): the biological repeats
       on each side (``n_condition``, ``n_control``, and which), the scale (``values``:
       ``normalised`` for a fold change, else ``raw``), the ``effect`` and its 95% interval,
-      Welch's ``t``, ``df``, ``p`` and the corrected ``q`` within its ``family``; or the
-      ``code`` and, in words, the ``status`` that say why it has no p (``""`` and ``ok``).
+      Welch's ``t``, ``df``, ``p``; or the ``code`` and, in words, the ``status`` that say
+      why it has no p (``""`` and ``ok``).
     - ``means``: one row per feature, condition and biological repeat: its fields, its
       observations and their mean (``MEAN_COLUMNS``), what the test reads; descriptive. A
       repeat without a value has no mean and is not counted in n.
@@ -177,7 +173,7 @@ def _refused(entry: Mapping[str, Any], shared: list[Any]) -> tuple[str, str]:
 
 def _tested(entry: Mapping[str, Any], sides: list[pd.DataFrame], log: bool) -> dict[str, Any]:
     """One feature and comparison tested on the repeat means of its two ``sides``, or the
-    code that says why not (``TEST_COLUMNS`` but the feature, ``q`` and ``family``)."""
+    code that says why not (``TEST_COLUMNS`` but the feature and ``family``)."""
     n, m = (len(side) for side in sides)
     code, status = entry["code"], entry["status"]
     found = dict(_UNTESTED)
@@ -211,12 +207,10 @@ def _tested(entry: Mapping[str, Any], sides: list[pd.DataFrame], log: bool) -> d
     }
 
 
-def _designed(
-    table: pd.DataFrame, fovs: pd.DataFrame, families: Mapping[Any, Any] | None
-) -> list[dict[str, Any]]:
+def _designed(table: pd.DataFrame, fovs: pd.DataFrame) -> list[dict[str, Any]]:
     """Each comparison with what the design decides before any value is read: whether it is
-    refused, and its correction family (a main verdict's sub-experiment or declared
-    experiment, numbered from 0; a secondary row's own family)."""
+    refused, and its ``family`` (a main verdict's sub-experiment, numbered from 0; a secondary
+    row's own)."""
     held = fovs.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].agg(
         lambda repeats: sorted(set(repeats), key=identity_key)
     )
@@ -226,7 +220,7 @@ def _designed(
         code, status = _refused(entry, [r for r in mine if r in other])
         entries.append({**entry, "code": code, "status": status, "held": [*mine, *other]})
     main = {e["condition"]: e["held"] for e in entries if e["kind"] == OWN and not e["code"]}
-    numbers = declared(experiments(main), families)
+    numbers = experiments(main)
     for entry in entries:
         if entry["kind"] == OWN:
             entry["family"] = numbers.get(entry["condition"])
@@ -241,7 +235,6 @@ def unpaired_contrast(
     control: Mapping[str, Any] | None = None,
     contrasts: pd.DataFrame | None = None,
     scales: Mapping[str, str] | None = None,
-    families: Mapping[Any, Any] | None = None,
     **common: Any,
 ) -> UnpairedContrast:
     """Each condition against its own control by Welch's t-test on the biological-repeat
@@ -250,8 +243,7 @@ def unpaired_contrast(
     ``control`` names the one control, ``{"condition": "healthy"}``, or ``contrasts`` is a
     contrast table (``_control.CONTRAST_COLUMNS``): its ``own_control`` and ``vs_master_raw``
     rows are tested, its ``across_normalised`` rows need a paired design. ``scales`` are the
-    declared scales (``Setup.scales``), ``families`` the declared correction families
-    (``Setup.experiment``). ``common`` are the arguments of ``validate_input_tables``
+    declared scales (``Setup.scales``). ``common`` are the arguments of ``validate_input_tables``
     (``fov_col``, ``group_cols``, ``observation_unit``). The biological repeats are the
     ``repeat_group`` values, counted on each side; fields and cells are never counted."""
     features = list(column_names(features, "features"))
@@ -271,7 +263,7 @@ def unpaired_contrast(
         )
     data = validate_input_tables(objects, fovs=fovs, feature_cols=features, **common)
     held = sorted(data.fovs[CONDITION_COLUMN].unique(), key=identity_key)
-    entries = _designed(_comparisons(control, contrasts, held), data.fovs, families)
+    entries = _designed(_comparisons(control, contrasts, held), data.fovs)
     means = _repeat_means(data, features)
     known = means[means["mean"].notna()]
     rows = []
@@ -283,13 +275,11 @@ def unpaired_contrast(
             tested = _tested(entry, sides, log)
             rows.append({"feature": feature, "family": entry["family"], **tested})
     tests = pd.DataFrame(rows).reindex(columns=TEST_COLUMNS)
-    tests["q"] = tests["p"]  # no correction for the number of tests (owner, 28 December 2026)
     settings = {
         ACQUISITION: acquisition_identity(data),
         "design": UNPAIRED_DESIGN,
         "features": features,
         "scales": dict(scales or {}),
-        "declared_experiments": bool(families),
         "folders": dict(pairing.folders),
     }
     return UnpairedContrast(tests, means, settings)

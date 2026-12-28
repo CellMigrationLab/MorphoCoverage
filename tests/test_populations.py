@@ -105,7 +105,7 @@ def test_the_enrichment_is_tested_on_the_log_odds_across_repeats():
             ] * (n - k)
     tests = enrichment_tests(pd.DataFrame(rows), ["P2"], "ctrl")
     row = tests.iloc[0]
-    assert row["higher"] == 4 and row["q_paired"] < 0.001
+    assert row["higher"] == 4 and row["p_paired"] < 0.001
     assert row["d"] == pytest.approx(np.log((200.5 / 800.5) / (20.5 / 980.5)), abs=0.1)
 
 

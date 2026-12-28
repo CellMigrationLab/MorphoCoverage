@@ -72,8 +72,8 @@ def _direction(lower: int, higher: int, n: int) -> str:
     return f"lower in {lower}, higher in {higher} of {n}"
 
 
-def _verdict(
-    q: float,
+def across_verdict(
+    p: float,
     lower: int,
     higher: int,
     n: int,
@@ -83,16 +83,16 @@ def _verdict(
     """The verdict in the reading's words (``reading_text.VERDICTS``): a direction that
     changes between repeats first, then reproducible across repeats (the discovery's
     ``confirmed``, which also needs the cell-level screen, when given; else p <= 0.05); the
-    screen named for the observations, ``one`` (``patch-level``). Enough repeats and no q:
+    screen named for the observations, ``one`` (``patch-level``). Enough repeats and no p:
     not assessed, with the reason (``contrast_repeats.untested_reason``), never "not
     significant" (#90)."""
     if n < MIN_REPEATS:
         return f"not tested (needs {MIN_REPEATS} repeats)"
     if not (lower == n or higher == n):
         return MIXED
-    if pd.isna(q):
+    if pd.isna(p):
         return f"{NOT_ASSESSED}: {untested_reason(n, np.nan)}"
-    significant = pd.notna(q) and q <= ALPHA
+    significant = p <= ALPHA
     if confirmed if confirmed is not None else significant:
         return CONFIRMED
     if significant:
@@ -124,7 +124,7 @@ def across_frame(result: Any) -> pd.DataFrame:
         return pd.DataFrame()
     one = getattr(result.setup, "unit_word", "cell")
     frame["verdict"] = [
-        _verdict(r.p, r.lower, r.higher, r.repeats, getattr(r, "confirmed", None), one)
+        across_verdict(r.p, r.lower, r.higher, r.repeats, getattr(r, "confirmed", None), one)
         for r in frame.itertuples()
     ]
     return frame
@@ -145,7 +145,7 @@ def _tests_frame(discovery: Any) -> pd.DataFrame:
             "values": tests["paired_values"],
             "change": tests["change"],
             "median_change": tests["median_change"],
-            "p": tests["q_paired"],
+            "p": tests["p_paired"],
             "p_raw": tests["p_paired_raw"],
             "confirmed": tests["confirmed"].fillna(False).astype(bool),
             "d_per_repeat_mean": tests["d_repeat_mean"],

@@ -347,8 +347,8 @@ def test_the_heatmap_marks_the_gates():
             "d": [2.5, -0.4, np.nan, 0.9],
             "passes": [True, False, False, True],
             "confirmed": [True, False, False, False],
-            "q_cells": [0.001, 0.4, np.nan, 0.01],
-            "q_paired": [0.01, 0.6, np.nan, 0.2],
+            "p_cells": [0.001, 0.4, np.nan, 0.01],
+            "p_paired": [0.01, 0.6, np.nan, 0.2],
             "repeats": 3,
             "status": "ok",
         }
@@ -637,7 +637,7 @@ def test_a_trend_in_six_repeats_and_an_unpaired_condition_in_question_10(screene
     _, _, setup, result = screened
     found = result.results["populations"]
     enrichment = found.enrichment.copy()
-    enrichment.loc[1, ["repeats", "higher", "lower", "q_paired"]] = [6, 6, 0, 0.2]
+    enrichment.loc[1, ["repeats", "higher", "lower", "p_paired"]] = [6, 6, 0, 0.2]
     enrichment.attrs["unpaired"] = ["late"]
     text = populations_text(replace(found, enrichment=enrichment), setup)
     flat = " ".join(text.split())
@@ -668,7 +668,7 @@ def test_names_cannot_close_the_data_script():
 def test_the_screens_wording_leaves_the_figures_data_alone():
     data = '<script type="application/json">{"name":"cell-level"}</script>'
     markup = f"<p>cell-level screen</p>{data}"
-    assert screen_named(markup, "tracks", "track") == f"<p>track-level screen</p>{data}"
+    assert screen_named(markup, "track") == f"<p>track-level screen</p>{data}"
 
 
 def test_the_glossary_reads_the_pages_text_and_not_its_maps_data():

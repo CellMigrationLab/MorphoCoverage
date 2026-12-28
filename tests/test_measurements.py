@@ -102,7 +102,7 @@ def test_tables_with_repeats_show_what_the_report_shows(design):
     table = _mice(shift=0.8)
     found = compare_measurements(_declared(table, design, ["weight", "score"]), "vehicle")
     theirs, welch = _as_the_report_reads(table, design)
-    for column in ("d", "p_cells", "q_cells", "evidence_level", "evidence_note"):
+    for column in ("d", "p_cells", "evidence_level", "evidence_note"):
         assert found.discovery.tests[column].tolist() == theirs[column].tolist()
     for column in ("d", "evidence_level", "evidence_note"):
         assert found.tests[column].tolist() == theirs[column].tolist()

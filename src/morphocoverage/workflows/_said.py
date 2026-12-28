@@ -19,9 +19,11 @@ from .._style import Status, wrap
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN
 from ..retrospective.inspection_text import _fields, _keys, field_group
+from ..sampling_unit.reading_text import CONFIRMED
 from ._acquisition_gap import NAME as GAP
 from ._before_compare import finding_rows, unchecked_images
 from ._cells_per_field import lost_cells
+from ._html_across import across_verdict as _across
 from ._html_fields import flagged_fields
 from ._sampling_unit import UNIT_KEY, no_field
 from .answers import conditions, enough, fields, groups, images, known, next_time, overview, plan
@@ -191,7 +193,7 @@ def _candidates(results: Mapping[str, Any], condition: Any) -> tuple[int, int] |
     if tests is None or not len(tests):
         return None
     mine = tests[_named(tests, condition)]
-    run = mine[mine["q_cells"].notna()]
+    run = mine[mine["p_cells"].notna()]
     return (int(run["passes"].fillna(False).astype(bool).sum()), len(run)) if len(run) else None
 
 
@@ -217,7 +219,9 @@ def _share(words: Words, results: Mapping[str, Any], setup: Any, group: Any) -> 
     row: Any = next(mine.itertuples())
     named = row.condition, row.control_condition
     held = tuple(shares.get(name, np.nan) for name in named)
-    return conditions.share(words, setup.rare_label, named, held, bool(row.confirmed))
+    # The features' own rule: the same direction in every repeat too.
+    good = _across(row.p_paired, row.lower, row.higher, row.repeats, row.confirmed) == CONFIRMED
+    return conditions.share(words, setup.rare_label, named, held, good)
 
 
 def by_condition(

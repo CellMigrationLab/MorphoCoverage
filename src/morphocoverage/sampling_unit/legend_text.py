@@ -9,7 +9,7 @@ cells shown, from 3 biological repeats, at least 11 per condition and repeat``, 
 condition when the conditions are not all compared in the same repeats, repeats counted
 only where they hold both the condition and the control; wells only when there is more
 than one per condition and repeat. Then the test behind "reproducible across repeats" with
-its correction family counted, what the figure draws, and per condition the change (the
+its tests counted, what the figure draws, and per condition the change (the
 fold change the test compares, or the difference of the means), the mean per-repeat
 Cohen's d and p. With fewer than 3 biological repeats it says that there
 is no test across repeats and describes the result as one experiment (owner, 2026-10-01)."""
@@ -28,7 +28,6 @@ from .._wording import (
     SPLIT_FOLDERS_KEY,
     change,
     count,
-    features_counted,
     listing,
     p_value,
     unpaired_code,
@@ -37,9 +36,8 @@ from .._wording import (
 from ..data_check import validate_input_tables
 from ..schema import observation_words
 from ..statistics import repeat_values
-from ._experiments import family_noun
 from .contrast_cells import ALPHA
-from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
+from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason, with_both_means
 
 _NO_VARIATION = "the repeat effects do not vary or a value is missing"
 
@@ -198,37 +196,6 @@ def n_sentence(
     return f"{head}. " + "; ".join(entries) + (f"; {wells}" if wells else ""), True
 
 
-def _families(
-    across: pd.DataFrame,
-    features: int | None = None,
-    share: str | None = None,
-    settings: Any = None,
-) -> str:
-    """The correction family, counted: ``over 2 tests (siCCT8#5 and siCCT8#8 against
-    siCTRL)``, or the tests in each sub-experiment; a labelled state's ``share`` among the
-    ``features`` counted apart."""
-    if features and features > 1:
-        return f"over {features_counted(int(features), share, ', ')} and their conditions"
-    tested = across[across["p_paired_t_normalised"].notna() | across["p_paired_t"].notna()]
-    groups = list(tested.groupby("experiment", sort=False))
-    sizes = sorted({len(block) for _, block in groups})
-    if len(groups) == 1:
-        block = groups[0][1]
-        controls = list(dict.fromkeys(block["control_condition"].astype(str)))
-        labels = list(block["condition"].astype(str))
-        names = listing(labels, 4)
-        # A comparison's label names its reference already.
-        named = all(
-            label.endswith(f" vs {c}") for label, c in zip(labels, block["control_condition"])
-        )
-        against = f" against {controls[0]}" if len(controls) == 1 and not named else ""
-        return f"over {count(len(block), 'test')} ({names}{against})"
-    size = f"{sizes[0]}" if len(sizes) == 1 else f"{sizes[0]} to {sizes[-1]}"
-    if family_noun(settings) == "experiment":  # declared: one may hold several controls
-        return f"{size} tests in each of {len(groups)} experiments as declared"
-    return f"{size} tests in each of {len(groups)} sub-experiments, each with its own control"
-
-
 def _values(rows: pd.DataFrame, scale: str | None = None) -> str:
     """What the paired test compared: the log ratios, the differences (and why: the ``scale``
     declared for the feature, else a value that is not positive, #558), or each where it
@@ -266,7 +233,7 @@ def described_rows(contrast: Any) -> pd.DataFrame:
     repeat_col = contrast.settings.get("repeat_col")
     rows, few = [], not_run(getattr(contrast, "cells", None))
     for condition, block in table.groupby("condition", sort=False):
-        block = block[block["mean"].notna() & block["control_mean"].notna()]
+        block = with_both_means(block)
         if not len(block):
             continue
         log = contrast.settings.get("log_scale")

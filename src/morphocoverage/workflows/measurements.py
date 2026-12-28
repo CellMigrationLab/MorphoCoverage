@@ -112,9 +112,9 @@ _CONTROL = {"control_condition": "control"}
 _CELL_NAMES = {
     "observations": "n",
     "control_observations": "control_n",
-    "q_cells": "p",
+    "p_cells": "p",
 }
-_REPEAT_NAMES = {"repeats": "n", "q_paired": "p"}
+_REPEAT_NAMES = {"repeats": "n", "p_paired": "p"}
 _DISCOVERED = {**_CONTROL, "paired_values": "values", "change": "effect"}
 _WELCH = {**_CONTROL, "n_condition": "n", "n_control": "control_n"}
 # The table's own columns, which no feature may be named after.

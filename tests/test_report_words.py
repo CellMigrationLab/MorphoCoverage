@@ -278,9 +278,7 @@ def test_the_page_names_the_screen_once():
     """The text report already says the unit's word: the page's pass leaves it alone and
     names only what is still written of cells (the tab, the glossary)."""
     markup = "<p>Track-level screen; Cell-level screen</p>"
-    assert screen_named(markup, "tracks", "track") == (
-        "<p>Track-level screen; Track-level screen</p>"
-    )
+    assert screen_named(markup, "track") == ("<p>Track-level screen; Track-level screen</p>")
 
 
 @pytest.mark.parametrize(

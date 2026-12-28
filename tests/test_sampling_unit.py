@@ -367,9 +367,7 @@ def test_clustered_is_called_at_its_own_p():
         n_permutations=999,
     )
     table = result.table
-    expected = table["p_clustered"].astype(float)
-    np.testing.assert_allclose(table["q_clustered"], expected)
-    assert table.loc[table["condition"] == "c20", "q_clustered"].iloc[0] <= 0.05
+    assert table.loc[table["condition"] == "c20", "p_clustered"].iloc[0] <= 0.05
     text = " ".join(result.summary().split())
     assert "(p ≤ 0.05) in 2 of 21 groups where tested" in text and "c20 · repeat r1" in text
 
@@ -772,11 +770,10 @@ def test_technical_repeats_are_the_unit_when_each_side_holds_two():
     assert pooled.table["status"].tolist() == table["status"].tolist()
 
 
-def test_feature_ranking_gates_by_q_value_and_ranks_by_effect_size():
+def test_feature_ranking_gates_by_p_value_and_ranks_by_effect_size():
     from morphocoverage.sampling_unit import feature_ranking
 
-    # Five wells a side: 252 assignments, a floor of 2/252 (four a side give 2/70,
-    # which two tests of the readout cannot pass after the correction over four).
+    # Five wells a side: 252 assignments, a floor of 2/252.
     objects, fovs = _technical(
         *_two_conditions(shift=2.0, field_sd=0.3, seed=7, n_wells=5, n_fields=6)
     )
@@ -793,7 +790,6 @@ def test_feature_ranking_gates_by_q_value_and_ranks_by_effect_size():
     assert (tests["distinct_assignments"] == 252).all() and tests["p_exact"].all()
     x_rows, y_rows = tests[tests["feature"] == "x"], tests[tests["feature"] == "y"]
     assert x_rows["passes_gate"].all() and not y_rows["passes_gate"].any()
-    assert (tests["q_value"] >= tests["p_value"]).all()
     ranking = result.ranking
     assert ranking["feature"].tolist() == ["x", "y"]
     assert ranking.loc[0, "score"] > 1 and np.isnan(ranking.loc[1, "score"])

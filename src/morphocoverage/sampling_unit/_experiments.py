@@ -1,22 +1,9 @@
-"""Sub-experiments and the correction within them (private).
+"""Sub-experiments: which biological repeats may be compared (private).
 
 A screen often runs as several sub-experiments: each target's reagents imaged with their own
-control in their own biological repeats. The tests of one sub-experiment share its control
-and its repeats; the tests of two sub-experiments share nothing. Correcting every test of
-the report as one family would let the size of the screen decide what each sub-experiment
-can show, so the p-values are corrected (Benjamini-Hochberg, as the owner decided,
-2026-10-01) within each sub-experiment: the conditions linked by a biological repeat they
-were both compared in (``experiments``; the whole report when every condition shares the
-repeats).
-
-The Setup may name the families instead (``Setup(experiment=...)``, audit 10, owner,
-2026-10-06): each declared experiment is one family (``declared``), so a set imaged in the
-same repeats as another but answering another question, an untransfected pair beside an
-siRNA set, is not corrected with it, and a screen declared as one experiment is corrected as
-one; a condition no declaration names keeps its sub-experiment. When tests of two or more
-families share one control label (a screen whose targets were imaged in their own repeats
-against the same control), the screen-wide q, over every test against that label, is given
-beside each verdict (``screen_wide``).
+control in their own biological repeats. The conditions of one sub-experiment are linked by a
+biological repeat they were both compared in (``experiments``; the whole report when every
+condition shares the repeats); values of two sub-experiments share nothing and are not compared.
 """
 
 from __future__ import annotations
@@ -24,13 +11,10 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-import numpy as np
-import pandas as pd
-
 from .._connected import connected_groups
 from .._control import VS
 from .._seeds import group_key
-from .._wording import features_counted, listing
+from .._wording import listing
 
 
 def experiments(repeats: Mapping[Any, Iterable[Any]]) -> dict[Any, int]:
@@ -48,25 +32,6 @@ def experiments(repeats: Mapping[Any, Iterable[Any]]) -> dict[Any, int]:
     group = connected_groups(list(repeats), links)
     numbers: dict[Any, int] = {}
     return {c: numbers.setdefault(group[c], len(numbers)) for c in repeats}
-
-
-def declared(numbers: Mapping[Any, int], families: Mapping[Any, Any] | None) -> dict[Any, int]:
-    """Each condition's correction family, numbered from 0 in order: its declared experiment
-    (``families``: condition -> experiment; see the module), else its sub-experiment
-    (``numbers``, ``experiments``)."""
-    if not families:
-        return dict(numbers)
-    codes: dict[Any, int] = {}
-    keys = {
-        c: ("declared", families[c]) if c in families else ("derived", n)
-        for c, n in numbers.items()
-    }
-    return {c: codes.setdefault(key, len(codes)) for c, key in keys.items()}
-
-
-def screen_wide(p_values: pd.Series, controls: pd.Series, family: pd.Series) -> np.ndarray:
-    """No value: without a correction there is no screen-wide one either."""
-    return np.full(len(p_values), np.nan)
 
 
 def repeat_experiments(
@@ -149,37 +114,3 @@ def bridges(repeats: Mapping[Any, Iterable[Any]]) -> dict[Any, int]:
 def same_experiment(blocks: Mapping[Any, int], first: Any, second: Any) -> bool:
     """Whether two repeats may be compared: the same sub-experiment, or either in none."""
     return first not in blocks or second not in blocks or blocks[first] == blocks[second]
-
-
-def corrected(p_values: pd.Series, family: pd.Series) -> np.ndarray:
-    """The p-values themselves: no correction for the number of tests (owner, 28 December
-    2026: the exploratory and the reproducible test are enough)."""
-    return p_values.to_numpy(dtype=float)
-
-
-def family_sizes(p_values: pd.Series, family: pd.Series) -> np.ndarray:
-    """Per test, how many tests its family holds (those with a p-value)."""
-    tested = p_values.notna().to_numpy()
-    labels = family.to_numpy()
-    sizes = {label: int(tested[labels == label].sum()) for label in pd.unique(labels)}
-    return np.array([sizes[label] for label in labels])
-
-
-def family_noun(settings: Mapping[str, Any] | None, plural: bool = False) -> str:
-    """``sub-experiment``, or ``experiment`` when the Setup declares the correction families
-    (``settings["declared_experiments"]``, ``Setup.experiment``; owner, 2026-10-06)."""
-    word = "experiment" if (settings or {}).get("declared_experiments") else "sub-experiment"
-    return f"{word}s" if plural else word
-
-
-def family_words(settings: Mapping[str, Any], own: bool = False) -> str:
-    """Where a q-value was corrected, in words: within each sub-experiment (``own``: the
-    condition's), over every feature and condition of it when the report shares one family
-    across its features (``settings["family_features"]``, ``workflows._families``; a
-    labelled state's share among them, ``family_share``, counted apart)."""
-    where = f"the condition's {family_noun(settings)}" if own else f"each {family_noun(settings)}"
-    features = settings.get("family_features")
-    if features and features > 1:
-        counted = features_counted(int(features), settings.get("family_share"), ", ")
-        return f"within {where}, over its {counted} and their conditions"
-    return f"within {where}"

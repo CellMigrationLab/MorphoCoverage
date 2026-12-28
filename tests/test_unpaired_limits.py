@@ -126,7 +126,7 @@ def test_with_several_controls_each_comparison_reads_its_own_unpaired_test(sever
     assert set(tests.index) == set(welch.index)  # the screen names the comparison by its label
     for label in ("tumourA vs healthyA", "tumourB vs healthyB"):
         row = tests.loc[("area", label)]
-        assert row["q_unpaired"] == welch.loc[("area", label), "q"] <= 0.05
+        assert row["p_unpaired"] == welch.loc[("area", label), "p"] <= 0.05
         assert row["evidence_level"] == "reproducible" and bool(row["confirmed"])
     assert "None" not in " ".join(several.discovery.tests["evidence_note"])
 
@@ -326,14 +326,14 @@ def test_the_marks_and_the_columns_agree_with_the_evidence_level(missing, tmp_pa
     tests, ranking = found.discovery.tests, found.discovery.ranking.set_index("feature")
     assert list(tests["confirmed"]) == list(tests["evidence_level"] == "reproducible")
     assert found.discovery.confirmed() == ["area"] and bool(ranking.loc["area", "confirmed"])
-    q = found.results["unpaired"].tests.set_index("feature")["q"]
-    assert ranking.loc["area", "q_unpaired"] == q["area"]
+    p = found.results["unpaired"].tests.set_index("feature")["p"]
+    assert ranking.loc["area", "p_unpaired"] == p["area"]
     page = _page(found, tables, tmp_path)
     assert re.search(r"[+-]\d\.\d\d ✓", page)  # the heatmap's square
     (written,) = tmp_path.rglob("heatmap_d.csv")
     heatmap = pd.read_csv(written).set_index("feature")
     assert bool(heatmap.loc["area", "significant_across_repeats"])
-    assert heatmap.loc["area", "q_unpaired"] == pytest.approx(q["area"], rel=1e-4)
+    assert heatmap.loc["area", "p_unpaired"] == pytest.approx(p["area"], rel=1e-4)
 
 
 def test_the_glossary_of_a_paired_page_is_unchanged():
@@ -386,8 +386,9 @@ def test_no_comparison_is_corrected_for_the_others():
     common = {"features": ["area", "length"], "control": CONTROL, "observation_unit": "cell"}
     tested = _main_tested(unpaired_contrast(*tables, **common))
     assert len(tested) == 4 and tested["family"].nunique() == 1
-    expected = tested["p"].to_numpy(float)
-    assert tested["q"].to_numpy(float) == pytest.approx(expected, rel=1e-12)
+    alone = _main_tested(unpaired_contrast(*tables, **{**common, "features": ["area"]}))
+    both = tested[tested["feature"] == "area"]
+    assert both["p"].to_numpy(float) == pytest.approx(alone["p"].to_numpy(float), rel=1e-12)
 
 
 def test_the_page_calls_the_corrected_p_by_one_name(missing, tmp_path):

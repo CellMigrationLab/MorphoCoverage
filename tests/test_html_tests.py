@@ -35,17 +35,17 @@ def screen():
     return objects, fovs, result
 
 
-def test_the_readout_takes_the_correction_of_every_feature(screen):
+def test_the_readout_takes_the_discoverys_numbers(screen):
     _, _, result = screen
     contrast, tests = result.results["contrast"], result.discovery.tests
     mine = tests[tests["feature"] == result.setup.readout].set_index("condition")
     for row in contrast.repeats.itertuples():
-        assert row.q_paired_t_normalised == pytest.approx(mine.loc[row.condition, "q_paired"])
+        assert row.p_paired_t_normalised == pytest.approx(mine.loc[row.condition, "p_paired"])
         assert row.p_paired_t == pytest.approx(mine.loc[row.condition, "p_paired_raw"])
     cells = contrast.cells.set_index("condition")
     for condition, test in mine.iterrows():
         version = _CELL_VERSIONS[(bool(test["normalised"]), bool(test["balanced"]))]
-        assert cells.loc[condition, f"q_{version}"] == pytest.approx(test["q_cells"])
+        assert cells.loc[condition, f"p_{version}"] == pytest.approx(test["p_cells"])
         assert cells.loc[condition, f"d_{version}"] == pytest.approx(test["d"])
     assert contrast.settings["family_features"] == len(set(tests["feature"]))
     short = " ".join(result.document.short["conditions"].split())
@@ -95,15 +95,14 @@ def test_the_legend_of_a_labelled_share_counts_the_fields_its_figure_draws():
 def test_the_screen_as_provided_is_not_shown_with_another_repeats_control():
     row = {
         "condition": "<b>drug",
-        "other_control_repeats": 3,
+        "withheld": True,
         **{
             f"{k}_{s}": v
             for s in ("cells", "cells_normalised")
-            for k, v in (("d", 0.5), ("p", 0.01), ("q", 0.02))
+            for k, v in (("d", 0.5), ("p", 0.01))
         },
         "d_balanced": -0.2,
         "p_balanced": 0.3,
-        "q_balanced": 0.3,
         "p_balanced_normalised": np.nan,
     }
     frame = pd.DataFrame(
@@ -173,11 +172,9 @@ class _Discovery:
         {
             "feature": ["area"],
             "condition": ["A"],
-            "p_paired": [0.01],
-            "q_paired": [0.02],
+            "p_paired": [0.02],
             "paired_values": ["raw"],
-            "p_cells": [0.03],
-            "q_cells": [0.04],
+            "p_cells": [0.04],
             "d": [0.5],
             "normalised": [False],
             "balanced": [False],
@@ -188,22 +185,19 @@ class _Discovery:
 
 def test_shared_family_leaves_conditions_the_discovery_did_not_test():
     contrast = _Contrast(
-        pd.DataFrame({"condition": ["A", "B"], "p_paired_t": [0.5, 0.6], "q_paired_t": [0.5, 0.6]}),
+        pd.DataFrame({"condition": ["A", "B"], "p_paired_t": [0.5, 0.6]}),
         pd.DataFrame(
             {
                 "condition": ["A", "B"],
                 "d_cells": [0.0, 0.0],
                 "p_cells": [1.0, 1.0],
-                "q_cells": [1.0, 1.0],
             }
         ),
         {"x": 1},
     )
     shared = shared_family(contrast, _Discovery(), "area")
-    assert shared.repeats.to_csv(index=False) == (
-        "condition,p_paired_t,q_paired_t\nA,0.01,0.02\nB,0.6,0.6\n"
-    )
+    assert shared.repeats.to_csv(index=False) == ("condition,p_paired_t\nA,0.02\nB,0.6\n")
     assert shared.cells.to_csv(index=False) == (
-        "condition,d_cells,p_cells,q_cells\nA,0.5,0.03,0.04\nB,0.0,1.0,1.0\n"
+        "condition,d_cells,p_cells\nA,0.5,0.04\nB,0.0,1.0\n"
     )
     assert shared.settings == {"x": 1, "family_features": 1, "family_share": None}

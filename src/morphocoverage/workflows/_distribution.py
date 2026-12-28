@@ -68,7 +68,6 @@ def distribution_by_feature(
         features=features,
         random_state=setup.random_state,
         scales=setup.scales,
-        families=setup.families(fovs),
         **setup.contrast_arguments,
         **setup.common,
     )
@@ -89,14 +88,14 @@ def _consistent(rows: pd.DataFrame, tested: bool = True) -> pd.DataFrame:
     or, with ``tested=False``, not tested: fewer than ``MIN_REPEATS`` usable repeats."""
     alpha = ALPHA
     same = (rows["lower"] == rows["repeats"]) | (rows["higher"] == rows["repeats"])
-    kept = rows["q"].notna() & (rows["repeats"] >= TREND_REPEATS) if tested else rows["q"].isna()
-    return rows[same & (rows["repeats"] > 1) & kept & ~(rows["q"] <= alpha)]
+    kept = rows["p"].notna() & (rows["repeats"] >= TREND_REPEATS) if tested else rows["p"].isna()
+    return rows[same & (rows["repeats"] > 1) & kept & ~(rows["p"] <= alpha)]
 
 
 def _named(rows: pd.DataFrame) -> list[str]:
-    """``nuclear_ratio (spread, q 0.030)``, the strongest statistic of each feature."""
+    """``nuclear_ratio (spread, p 0.030)``, the strongest statistic of each feature."""
     best = rows.sort_values("p").drop_duplicates("feature")
-    return [f"{r.feature} ({_NAMES[r.statistic]}, p {p_value(r.q)})" for r in best.itertuples()]
+    return [f"{r.feature} ({_NAMES[r.statistic]}, p {p_value(r.p)})" for r in best.itertuples()]
 
 
 def _of_assessed(row: Any) -> str:
@@ -138,7 +137,7 @@ def split_words(result: DistributionContrast | None, condition: Any) -> str:
 
 
 def _condition_line(condition: Any, rows: pd.DataFrame, result: DistributionContrast) -> str:
-    significant = rows[rows["q"] <= ALPHA]
+    significant = rows[rows["p"] <= ALPHA]
     trend = _consistent(rows)
     trend = trend[~trend["feature"].isin(significant["feature"])]
     untested = _consistent(rows, tested=False)
@@ -195,10 +194,9 @@ def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
     lines = [intro]
     for condition, rows in tests.groupby("condition", sort=False):
         lines.append(wrap(_condition_line(condition, rows, result), 4, hang=6))
-    # The strongest corrected evidence first (q, then p; untested last), so a cut at
-    # MAX_ROWS never drops a smaller q of another sub-experiment for a smaller raw p.
-    grid = tests.groupby(["condition", "feature"], sort=False)[["q", "p"]].min()
-    order = grid.sort_values(["q", "p"], kind="stable").index[:MAX_ROWS]
+    # The smallest p first, untested last, so a cut at MAX_ROWS never drops a smaller one.
+    grid = tests.groupby(["condition", "feature"], sort=False)["p"].min()
+    order = grid.sort_values(kind="stable").index[:MAX_ROWS]
     keyed = tests.set_index(["condition", "feature", "statistic"])
     rows = [
         [condition, feature, *(_cell(keyed.loc[(condition, feature, s)], s) for s in _NAMES)]

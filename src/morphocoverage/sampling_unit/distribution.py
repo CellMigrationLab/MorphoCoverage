@@ -37,10 +37,8 @@ field variation left out, and its quantiles shift with the number of cells.
   assessed (``not_assessed``; owner, 2026-10-05, #301).
 
 Each statistic is tested across the biological repeats like a mean (a one-sample t-test
-on its per-repeat values, ``MIN_REPEATS`` repeats or more), its p-values Benjamini-Hochberg
-corrected within each sub-experiment over every feature, condition and statistic of this
-comparison (a family of its own, beside the means'). A feature and condition differ
-beyond the mean when one of its statistics has ``q <= alpha``. A feature without spread in
+on its per-repeat values, ``MIN_REPEATS`` repeats or more). A feature and condition differ
+beyond the mean when one of its statistics has ``p <= alpha``. A feature without spread in
 a control is not compared.
 """
 
@@ -78,7 +76,7 @@ from ..statistics import (
     spread_is_zero_at,
 )
 from ._common import groups, validated
-from ._experiments import corrected, declared, experiments, family_noun
+from ._experiments import experiments
 from ._units import (
     contrasts_of,
     control_label,
@@ -87,7 +85,7 @@ from ._units import (
     side_units,
     sides,
 )
-from .contrast_repeats import MIN_REPEATS
+from .contrast_repeats import MIN_REPEATS, directions
 
 QUANTILES = (0.1, 0.5, 0.9)
 # The field-balanced draws whose statistics are averaged, and the most cells kept a field.
@@ -108,7 +106,7 @@ SHAPE_COLUMNS = [
 # The columns of ``DistributionContrast.tests``, in order.
 _DISTRIBUTION_TEST_COLUMNS = (
     *("feature", "condition", "control_condition", "statistic", "repeats", "values"),
-    *("mean", "low", "high", "lower", "higher", "p", "q", "experiment"),
+    *("mean", "low", "high", "lower", "higher", "p", "experiment"),
 )
 # The excess kurtosis above which a sample has a heavy tail rather than two groups.
 HEAVY_TAIL = 2.0
@@ -247,9 +245,9 @@ class DistributionContrast:
         return pd.DataFrame(rows, columns=columns)
 
     def differing(self) -> pd.DataFrame:
-        """The feature and condition pairs whose distribution differs (some ``q <= alpha``),
+        """The feature and condition pairs whose distribution differs (some ``p <= alpha``),
         with the statistics that do."""
-        passing = self.tests[self.tests["q"] <= self.settings["alpha"]]
+        passing = self.tests[self.tests["p"] <= self.settings["alpha"]]
         return (
             passing.groupby(["condition", "feature"], sort=False)["statistic"]
             .agg(list)
@@ -352,8 +350,7 @@ def _rows(
                 "mean": float(np.mean(values)) if len(values) else np.nan,
                 "low": float(np.min(values)) if len(values) else np.nan,
                 "high": float(np.max(values)) if len(values) else np.nan,
-                "lower": int((values < 0).sum()),
-                "higher": int((values > 0).sum()),
+                **directions(values),
                 "p": paired_t(values) if tested else np.nan,
             }
         )
@@ -399,12 +396,11 @@ def distribution_contrast(
     comparisons: Sequence[tuple[Any, Any]] | None = None,
     random_state: int = 0,
     scales: Mapping[str, str] | None = None,
-    families: Mapping[Any, Any] | None = None,
 ) -> DistributionContrast:
     """Compare each feature's distribution with the control's (see the module); arguments
     follow ``feature_discovery`` (``comparisons``: each condition against its reference;
     ``random_state`` seeds the field-balanced draws; ``scales``: each feature's declared
-    scale, else the automatic rule; ``families``: each condition's declared experiment)."""
+    scale, else the automatic rule)."""
     group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     paired = pair_by_repeat_group(
         objects, fovs, repeat_col, condition_col, control, field=(fov_col, group_cols)
@@ -434,8 +430,7 @@ def distribution_contrast(
             shapes.extend(_shapes(feature, condition, side, logs[feature]))
     tests = pd.DataFrame(rows).reindex(columns=list(_DISTRIBUTION_TEST_COLUMNS))
     if len(tests):
-        tests["experiment"] = tests["condition"].map(declared(experiments(held), families))
-        tests["q"] = corrected(tests["p"], tests["experiment"])
+        tests["experiment"] = tests["condition"].map(experiments(held))
     settings = {
         "features": features,
         "control": dict(control or {}),
@@ -445,7 +440,6 @@ def distribution_contrast(
         "observation_unit_declared": data.observation_unit_declared,
         "repeat_col": repeat_col,
         "families": int(tests["experiment"].nunique()) if len(tests) else 0,
-        "declared_experiments": bool(families),
         "random_state": random_state,
         "draws": DRAWS,
         "cells_cap": CELLS_CAP,
@@ -472,7 +466,7 @@ def shift_words(row: Mapping[str, Any]) -> str:
 
 
 def tests_words(result: DistributionContrast) -> str:
-    """The correction family counted: ``40 tests``, ``40 tests in each of 2 sub-experiments``,
+    """The tests counted: ``40 tests``, ``40 tests in each of 2 sub-experiments``,
     ``16 to 48 tests in each of 2 sub-experiments`` when their sizes differ."""
     tests = result.tests
     sizes = tests.loc[tests["p"].notna()].groupby("experiment").size() if len(tests) else []
@@ -480,7 +474,7 @@ def tests_words(result: DistributionContrast) -> str:
         return count(result.n_tests, "test")
     low, high = int(min(sizes)), int(max(sizes))
     per = count(low, "test") if low == high else f"{low} to {high} tests"
-    return f"{per} in each of {len(sizes)} {family_noun(result.settings, plural=True)}"
+    return f"{per} in each of {len(sizes)} sub-experiments"
 
 
 __all__ = [

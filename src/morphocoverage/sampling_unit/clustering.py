@@ -19,15 +19,12 @@ features. Per analysis group and state it reports:
   the same fields (hypergeometric, ``scipy.stats.hypergeom``), and the
   **clustering ratio** expected / observed (1: spread like random objects);
 - a permutation p-value: how often labels shuffled across the group's objects
-  reach as few fields as observed, and its q, Benjamini-Hochberg over every
-  group and state of the analysis (the tests shown); a state is called
+  reach as few fields as observed; a state is called
   clustered at p <= 0.05 (owner, 2026-10-05). A group and state whose smallest possible p
   (``p_floor``: the p expected of a state in the fewest fields its objects could fill, from
   the exact chance of a shuffle reaching so few, so it does not depend on the seed)
-  cannot reach 0.05 after Bonferroni over the tests kept is left out, its p missing
-  and ``tested`` false, as every test the design cannot make informative (``_reach``; owner,
-  2026-10-06, audit 10: 14 of 18 groups that could not reach 0.05 diluted a planted
-  clustered state's q from 0.048 to 0.22, read "spread like random");
+  cannot reach 0.05 is left out, its p missing and ``tested`` false, as every test the
+  design cannot make informative (``_reach``; owner, 2026-10-06, audit 10);
 - the fields needed to see the state in at least ``min_fov_occurrences``
   fields with ``detection_probability``, from the incidence of the fields
   holding it (``statistics.fovs_to_detect``), with a bound from the low end
@@ -143,8 +140,7 @@ def fov_clustering(
     observations carry no label), ``fovs_acquired``, ``fovs_unlabelled``,
     ``fovs_with_state``, ``fov_incidence``,
     ``expected_fovs_if_random``, ``clustering_ratio``, ``p_clustered``,
-    ``q_clustered`` (Benjamini-Hochberg over every group and state of the table that can
-    reach 0.05), ``p_floor`` (its smallest possible p) and ``tested``,
+    ``p_floor`` (its smallest possible p) and ``tested``,
     ``largest_fov_share`` (the share of the state's objects in its fullest
     field), ``fovs_holding_state`` (fields with at least
     ``min_objects_per_fov`` of its objects) and ``holding_incidence``,
@@ -263,7 +259,6 @@ def _group_rows(
             rng,
             rules.n_permutations,
             rules.m,
-            rules.k,
         )
         per_fov = np.bincount(positions[is_state], minlength=n_acquired)
         if wells is not None:
@@ -284,16 +279,12 @@ def _group_rows(
 
 
 def _tested(table: pd.DataFrame) -> pd.DataFrame:
-    """``tested`` and ``q_clustered`` added in place: the p of a test that cannot reach 0.05
-    removed, the others corrected together."""
+    """``tested`` added in place, and the p of a test that cannot reach 0.05 removed."""
     if len(table):
-        # Only the tests that can reach 0.05 are run (audit 10); the tests kept are one
-        # family: every group and state of this analysis.
+        # Only the tests that can reach 0.05 are run (audit 10).
         floors = pd.to_numeric(table["p_floor"], errors="coerce")
         table["tested"] = reachable(floors).to_numpy()
         table.loc[~table["tested"], "p_clustered"] = None
-        p_values = pd.to_numeric(table["p_clustered"], errors="coerce").to_numpy(dtype=float)
-        table.insert(table.columns.get_loc("p_clustered") + 1, "q_clustered", p_values)
     return table
 
 
@@ -333,7 +324,6 @@ def _state_row(
     rng: np.random.Generator,
     n_permutations: int,
     m: int,
-    k: int,
 ) -> dict[str, Any]:
     """One state's counts and clustering; ``n_fovs`` fields were assessed, ``sizes`` their
     labelled counts. A field holds the state with at least ``m`` of its objects."""

@@ -19,7 +19,7 @@ class in one field.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
@@ -129,19 +129,15 @@ def _design(repeats: list[Pairs]) -> tuple[_Design, list[np.ndarray]]:
 
 def field_test(
     repeats: Mapping[Any, Pairs], count: int, rng: np.random.Generator
-) -> tuple[float, float, Callable[[int, np.random.Generator], float] | None]:
-    """``(d, p, rerun)`` over ``count`` shuffles inside each field, every repeat counting alike;
-    ``rerun(B, rng)`` is the p over ``B`` new shuffles. NaN when no field holds a spread: one cell
+) -> tuple[float, float]:
+    """``(d, p)`` over ``count`` shuffles inside each field, every repeat counting alike.
+    NaN when no field holds a spread: one cell
     of each class everywhere, or values that do not vary."""
     design, sums = _design(list(repeats.values()))
     if design.freedom < 1:
-        return np.nan, np.nan, None
+        return np.nan, np.nan
     difference, left = design.d(sums)
     observed = float(separations(difference, left, design.scale)[0])
     if np.isnan(observed):
-        return np.nan, np.nan, None
-
-    def rerun(shuffles: int, again: np.random.Generator) -> float:
-        return design.p_value(observed, shuffles, again)
-
-    return float(np.copysign(observed, difference[0])), rerun(count, rng), rerun
+        return np.nan, np.nan
+    return float(np.copysign(observed, difference[0])), design.p_value(observed, count, rng)

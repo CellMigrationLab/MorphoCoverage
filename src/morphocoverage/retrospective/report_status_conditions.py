@@ -65,8 +65,8 @@ def across_headline(across: pd.DataFrame, repeat_col: str | None) -> str:
         text += f" ({lower} lower, {higher} higher than the control)"
     tested = across[across["p_paired_t"].notna()]
     if len(tested):
-        differ = int((tested["q_paired_t"] <= ALPHA).sum())
-        normalised = int((tested["q_paired_t_normalised"] <= ALPHA).sum())
+        differ = int((tested["p_paired_t"] <= ALPHA).sum())
+        normalised = int((tested["p_paired_t_normalised"] <= ALPHA).sum())
         text += (
             f"; paired t on the repeat means, raw / normalised: {differ} / {normalised} of "
             f"{len(tested)} at p ≤ 0.05"
@@ -96,10 +96,10 @@ def _trends(tests: pd.DataFrame) -> str:
     """``trend: b higher in every repeat, not significant (area and length)``: the conditions
     on one side of the control in every one of 6 repeats or more without p ≤ 0.05, which the
     glance names (audit 10, C15); empty without."""
-    needed = {"repeats", "lower", "higher", "q_paired", "condition", "feature"}
+    needed = {"repeats", "lower", "higher", "p_paired", "condition", "feature"}
     if not len(tests) or not needed <= set(tests.columns):
         return ""
-    held = tests[(tests["repeats"] >= TREND_REPEATS) & ~(tests["q_paired"] <= ALPHA)]
+    held = tests[(tests["repeats"] >= TREND_REPEATS) & ~(tests["p_paired"] <= ALPHA)]
     parts = []
     for side in ("higher", "lower"):
         rows = held[held[side] == held["repeats"]]

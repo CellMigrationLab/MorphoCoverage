@@ -102,7 +102,6 @@ def test_e19_percent_rounds_half_up():
 
 def test_seed13_the_label_share_is_counted_apart_from_the_features():
     from morphocoverage._wording import features_counted
-    from morphocoverage.sampling_unit._experiments import family_words
     from morphocoverage.sampling_unit.discovery import feature_discovery
 
     assert features_counted(5, "mitotic share") == "4 features and the mitotic share"
@@ -111,10 +110,6 @@ def test_seed13_the_label_share_is_counted_apart_from_the_features():
     )
     assert features_counted(["mitotic share"], "mitotic share") == "the mitotic share"
     assert features_counted(["area", "perimeter"], "mitotic share") == "2 features"
-    settings = {"family_features": 5, "family_share": "mitotic share"}
-    assert family_words(settings).endswith(
-        "over its 4 features, the mitotic share and their conditions"
-    )
     objects, fovs = _signed(offset_b=3.0)
     objects["mitotic share"] = (objects["area"] > 2.5).astype(float)
     found = feature_discovery(

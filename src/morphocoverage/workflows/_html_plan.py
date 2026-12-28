@@ -32,6 +32,7 @@ from .._wording import count, listing, percent_fine, plural, rate
 from ..retrospective.report_status import group_word
 from ..sampling_unit.reading_text import CONFIRMED, condition_readings
 from ..sampling_unit.repeat_plan import POWER
+from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
 from ..strategies._averaging_cv import BOUND_FIELDS
 from ._enough_targets import held_back_note
 from ._html_next import (
@@ -61,8 +62,7 @@ from ._rule_values import group_labels, labels_code, live_labels_code, live_labe
 from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
 
 # Seeing a phenotype: the chance asked (a rule's risk is its complement) and the fields.
-DETECTION = 0.95
-OCCURRENCES = 3
+DETECTION, OCCURRENCES = RARE_CHANCE, RARE_FIELDS
 # The folder the acquisition writes each field to, and the watcher reads.
 LIVE_FOLDER = "live"
 
@@ -260,7 +260,7 @@ def _group(result: Any) -> Any | None:
     return row
 
 
-def _target_code(name: str, incidence: float, prevalence: float | None, phenotype: str) -> str:
+def _target_code(incidence: float, prevalence: float | None, phenotype: str) -> str:
     share = f"object_prevalence={round(prevalence, 4)}, " if prevalence is not None else ""
     return (
         f"target = RareTarget(fov_incidence={round(incidence, 4)}, {share}"
@@ -310,7 +310,7 @@ def _group_goals(
         "from morphocoverage import RareTarget\n"
         "from morphocoverage.workflows import optimise\n\n"
         + labels
-        + _target_code(name, incidence, prevalence, phenotype)
+        + _target_code(incidence, prevalence, phenotype)
         + f"setup = replace(result.setup, rare=target, rare_label={name!r})\n"
         f"plan = optimise(objects, fovs, setup, fov_counts={counts}, "
         f"reservoir_fraction={RESERVOIR})\n"
@@ -362,7 +362,7 @@ def _live_rare(
         "from morphocoverage import ObjectiveConfig, RareTarget\n"
         "from morphocoverage.strategies import RareIncidenceStrategy\n"
         "from morphocoverage.workflows import LiveFolder, live_session\n\n"
-        + _target_code(name, incidence, prevalence, phenotype)
+        + _target_code(incidence, prevalence, phenotype)
         + f"setup = replace(result.setup, rare=target, rare_label={name!r}"
         + _cleared(setup, keep_rare=True)
         + ")\n"
