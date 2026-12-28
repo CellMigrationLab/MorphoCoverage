@@ -68,6 +68,9 @@ p.status-line { padding-left: 1.6em; text-indent: -1.6em; }
 p.status-line .mark { display: inline-block; width: 1.6em; text-indent: 0; }
 .key { color: var(--text-3); font-size: 13px; margin: 0 0 8px; }
 .table-wrap { overflow-x: auto; margin: 8px 0 12px; }
+.cut::before { content: "Wider than the page: scroll sideways to see all of it →";
+  display: block; position: sticky; left: 0; width: max-content; max-width: 100%;
+  color: var(--link); font-size: 13px; padding: 2px 0 6px; }
 table { border-collapse: collapse; font-size: 13.5px; min-width: 50%; }
 th, td { text-align: left; padding: 5px 12px 5px 0; border-bottom: 1px solid var(--grid);
   vertical-align: top; white-space: nowrap; }
@@ -359,6 +362,10 @@ pre.code { overflow-x: auto; padding: 10px 12px; border: 1px solid var(--border)
   line-height: 1.5; }
 .general { color: var(--text-2); font-size: 14px; margin: 8px 0; max-width: 90ch; }
 .each td:first-child { white-space: normal; }
+.card .table-wrap .fields td:first-child { white-space: normal; overflow-wrap: anywhere;
+  width: 45%; }
+.answers th:first-child, .answers td:first-child { position: sticky; left: 0;
+  background: var(--surface); }
 .card .table-wrap .each td { white-space: normal; vertical-align: top; }
 .assumes { color: var(--text-2); font-size: 14px; margin: 8px 0; }
 @media (max-width: 900px) {

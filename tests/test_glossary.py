@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from morphocoverage.glossary import GLOSSARY
 
 
@@ -18,3 +20,8 @@ def test_the_sign_flip_entry_says_magnitudes_and_exact_or_monte_carlo_578():
     assert "test on the signs" not in meaning
     assert "magnitude" in meaning and "mean" in meaning
     assert "exact up to 16" in meaning and "Monte Carlo" in meaning
+
+
+def test_no_internal_note_reaches_the_reader():
+    shown = " ".join(f"{term.name} {term.meaning}" for term in GLOSSARY)
+    assert not re.search(r"owner|#\d|\b20\d\d-\d\d", shown)

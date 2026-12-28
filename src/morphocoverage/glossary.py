@@ -210,6 +210,29 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Do the conditions differ?",
+        "Likely range (95%)",
+        "How far the difference could move if other fields had been imaged: 95 of 100 such draws "
+        "are inside it. When it leaves out 0 (0.2 to 0.9), the difference is seen; when it holds 0 "
+        "(-0.3 to 0.9), it is not sure.",
+        "Is the difference from the control seen, and what should I add?",
+    ),
+    Term(
+        "Do the conditions differ?",
+        "Log ratios",
+        "The condition divided by its control in each repeat, on a scale where half (×0.5) and "
+        "double (×2) are equally far from no change (×1).",
+        "Do the conditions differ?",
+    ),
+    Term(
+        "Do the conditions differ?",
+        "Own control and comparison across experiments",
+        "With several controls, each condition is compared with its own (own_control). Two "
+        "conditions with different controls are compared after each is divided by its own control "
+        "(across_normalised).",
+        "Do the conditions differ?",
+    ),
+    Term(
+        "Do the conditions differ?",
         "Cell-level randomization test",
         "Shuffles the condition labels over every cell of a condition and its control, as the "
         "Plot&Stats notebook does. It asks whether these wells differ, not whether the effect "
@@ -284,10 +307,10 @@ GLOSSARY: tuple[Term, ...] = (
         "repeat, not significant', said from 6 repeats, is a "
         "consistent trend, not evidence of no effect; with fewer, every repeat goes the same "
         "way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not "
-        "significant across repeats' (owner, 2026-10-06). With 3 or more repeats that all "
+        "significant across repeats'. With 3 or more repeats that all "
         "give the same change the paired test has no variance to test with and gives no p: "
-        "that reads 'not assessed across repeats', with the reason, never 'not significant' "
-        "(#90).",
+        "that reads 'not assessed across repeats', with the reason, never 'not "
+        "significant'.",
         "Do the conditions differ?, the feature ranking",
     ),
     Term(
@@ -336,13 +359,49 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Figures",
+        "Explainable features",
+        "Measurements with a meaning of their own, such as an area or a brightness. The numbers of "
+        "an image embedding have none alone, so they are read only together.",
+        "Do the conditions look different overall?",
+    ),
+    Term(
+        "Figures",
+        "Image embedding (DINOv2)",
+        "A long list of numbers that a trained computer model gives to each image of a cell. "
+        "Cells that look alike have similar numbers. DINOv2 is one such model.",
+        "Do the conditions look different overall?",
+    ),
+    Term(
+        "Figures",
+        "HDBSCAN",
+        "The method that finds the groups: cells that lie close together, with fewer cells "
+        "around them, are one group.",
+        "Are there distinct groups of cells?",
+    ),
+    Term(
+        "Figures",
+        "Jaccard index",
+        "How much two groups overlap: the cells in both, divided by the cells in at least one. 1: "
+        "the same cells. 0: none in common.",
+        "Are there distinct groups of cells?",
+    ),
+    Term(
+        "Figures",
+        "Shape features",
+        "Solidity: 1 without dents, lower with dents or long arms. Form factor: 1 for a circle, "
+        "lower for a long or rough outline. Eccentricity: 0 for a circle, near 1 for a line. Mass "
+        "displacement: how far the bright part is from the middle of the outline.",
+        "The names of the features",
+    ),
+    Term(
+        "Figures",
         "Other feature tables and the combined map",
         "Features not read one by one, such as a deep-learning embedding, loaded as named "
         "tables beside the explainable features and never tested feature by feature: each is "
         "tested whole instead, its centre against its control's in every repeat. Each has "
-        "its own map; the combined map weighs every table as much as the explainable features, "
-        "each divided by its first singular value. Under each map, the share of each cell's "
-        "nearest neighbours in its biological repeat, outside its field, that have its "
+        "its own map; in the combined map every table has the same weight, however many columns it "
+        "has (each is divided by its first singular value). Under each map, the share of each "
+        "cell's nearest neighbours in its biological repeat, outside its field, that have its "
         "condition, against chance: how far the conditions separate in that table; and within "
         "each condition, the share that have its repeat: how far the repeats do. Describes, "
         "does not test.",
@@ -477,7 +536,18 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "JCS effect size": ("JCS effect size",),
     "PCA and loadings": ("PCA", "loadings"),
     "UMAP": ("UMAP",),
-    "Other feature tables and the combined map": ("other feature tables", "combined map"),
+    "Likely range (95%)": ("likely range",),
+    "Log ratios": ("log ratios",),
+    "Own control and comparison across experiments": ("own_control", "across_normalised"),
+    "Explainable features": ("explainable features", "explainable feature"),
+    "Image embedding (DINOv2)": ("DINOv2", "image embedding", "embedding"),
+    "HDBSCAN": ("HDBSCAN",),
+    "Jaccard index": ("Jaccard index",),
+    "Other feature tables and the combined map": (
+        "other feature tables",
+        "combined map",
+        "combined space",
+    ),
     "Integrity checks": ("integrity",),
     "Unusual cells": ("unusual",),
     "'Nothing new'": ("nothing new",),

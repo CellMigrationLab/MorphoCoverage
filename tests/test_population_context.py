@@ -21,6 +21,7 @@ import pytest
 
 from morphocoverage.sampling_unit.populations import Populations
 from morphocoverage.workflows import Setup, report
+from morphocoverage.workflows._html_groups import _about
 from morphocoverage.workflows._html_next import declare_group
 from morphocoverage.workflows._missing_features import read_together, with_left_out
 from morphocoverage.workflows._normalised import not_assessed_note
@@ -37,6 +38,8 @@ from morphocoverage.workflows._populations import (
     populations_in_report,
     with_populations,
 )
+from morphocoverage.workflows.answers import groups
+from morphocoverage.workflows.answers.words import Words
 
 SCENARIOS = Path(__file__).resolve().parents[1] / "data" / "scenarios"
 
@@ -82,7 +85,7 @@ def test_a_group_of_one_condition_is_its_shift_and_exploratory(a07):
     loaded, result = a07
     assert result.document.statuses["populations"].marker == "⚠️"
     text = _section(result)
-    assert "mostly a, 100% of its cells: its shift, not a subpopulation" in text
+    assert "mostly a, 100% of its cells: it can be the effect of a" in text
     assert "reproducible across repeats" not in text
     assert "more common in a (exploratory; 94% vs 0%, p" in text
     # The page gives no code that declares a whole condition as the rare phenotype.
@@ -306,3 +309,19 @@ def test_a_rule_on_a_feature_with_few_values_is_said():
     marked = pd.DataFrame({"count": [0.0] * 95 + [1.0] * 5, "area": np.linspace(1, 2, 100)})
     row = {"rule_terms": (("count", ">", 0.5), ("area", "<=", 1.5))}
     assert few_valued(row, marked) == ["count"]
+
+
+def test_the_table_of_groups_says_only_what_is_true_of_it():
+    def about(repeats, spaces, one_image, fields):
+        found = SimpleNamespace(
+            populations=SimpleNamespace(
+                settings={"spaces": spaces}, table=pd.DataFrame({"repeats": repeats})
+            ),
+            context={"G1": {"one_image": one_image}},
+        )
+        return _about(found, Words(fields=fields))
+
+    assert about([1], [], False, False) == groups.TABLE
+    everything = about([1, 3], ["Explainable", "Combined"], True, True)
+    for sentence in (groups.SEVERAL, groups.ONE_REPEAT, groups.ONE_IMAGE, groups.IMAGES):
+        assert sentence in everything
