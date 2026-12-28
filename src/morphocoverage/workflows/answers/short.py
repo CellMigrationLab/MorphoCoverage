@@ -23,11 +23,10 @@ THINGS = {
 
 def row(words: Words, group: conditions.Group) -> tuple[str, str, str]:
     """The three answers of one condition."""
-    kind = "embedding" if group.whole else "feature"
     return (
         conditions.short(words, group),
-        enough.line(words, group.rows, kind),
-        plan.line(words, group.rows, kind),
+        enough.line(words, group.rows, group.word),
+        plan.line(words, group.rows, group.word),
     )
 
 

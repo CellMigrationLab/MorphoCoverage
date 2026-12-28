@@ -138,7 +138,7 @@ def questions_for(units: str = "cells") -> tuple[tuple[str, str], ...]:
 QUESTIONS = questions_for()
 
 
-@owned("sections", "profile", "inputs", "short", "statuses", "headlines")
+@owned("sections", "profile", "inputs", "short", "statuses", "headlines", "titles")
 @dataclass(frozen=True)
 class MicroscopistReport:
     """The answers by question (``sections``) and the sampling profile (``profile``).
@@ -147,7 +147,8 @@ class MicroscopistReport:
     of the questions that have one (and of the opening, ``"overview"``; the
     others print their full text in both), ``statuses`` and ``headlines`` each
     answer's marker and one-line answer (``report_status``), keyed like
-    ``sections`` and ``"overview"``; ``units`` the observations, for the titles.
+    ``sections`` and ``"overview"``; ``units`` the observations, for the titles;
+    ``titles`` the questions that these data ask in other words.
     """
 
     sections: dict[str, str]
@@ -161,6 +162,12 @@ class MicroscopistReport:
     headlines: dict[str, str] = field(default_factory=dict)
     title: str = REPORT_TITLE
     units: str = "cells"
+    titles: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def questions(self) -> tuple[tuple[str, str], ...]:
+        """The questions, keyed, in the words of these data."""
+        return tuple((key, self.titles.get(key, said)) for key, said in questions_for(self.units))
 
     def summary(self, questions: Sequence[str] | None = None, detail: str = "short") -> str:
         """The whole report, question by question, or only the ``questions`` keys given.
@@ -176,7 +183,7 @@ class MicroscopistReport:
         ``questions`` selects.
         """
         short = check_detail(detail) == "short"
-        titles = questions_for(self.units)
+        titles = self.questions
         keys = [key for key, _ in titles]
         if questions is not None:
             unknown = sorted(set(questions) - set(keys))
@@ -206,7 +213,7 @@ class MicroscopistReport:
     def at_a_glance(self, keys: Sequence[str] | None = None) -> str:
         """One line per answer: ``<marker> <question> — <headline>``."""
         lines = [GLANCE_TITLE, wrap(GLANCE_KEY, "  ", hang=4)]
-        titles = {"overview": "The data", **dict(questions_for(self.units))}
+        titles = {"overview": "The data", **dict(self.questions)}
         chosen = [k for k, _ in QUESTIONS if keys is None or k in keys]
         for key in ["overview", *chosen]:
             status = self.statuses.get(key)
@@ -225,7 +232,7 @@ class MicroscopistReport:
     def limits(self, questions: Sequence[str] | None = None, detail: str = "full") -> str:
         """The limits (among ``questions``, or all; none: the notes alone): one line each
         pointing to its section, then the notes (``report_answers.limits_text``)."""
-        return limits_text(self, questions, detail, titles=questions_for(self.units))
+        return limits_text(self, questions, detail, titles=self.questions)
 
 
 # The type of each result ``microscopist_report`` takes, in the order they are checked.

@@ -13,8 +13,7 @@ from morphocoverage.retrospective import report_status, report_status_conditions
 from morphocoverage.workflows._html_plan import _live_mean
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows._population_spaces import found_words
-from morphocoverage.workflows._said import in_measurements
-from morphocoverage.workflows.answers.words import Words
+from morphocoverage.workflows._results import Report
 
 
 def test_a_live_rule_optimise_cannot_check_is_not_said_to_be_checked():
@@ -34,12 +33,10 @@ def test_the_fields_to_check_count_those_the_acquisition_names():
         found=3,
         settings={"fov_key": ["field"]},
         fields=fields,
-        groups=pd.DataFrame({"judged": [174]}),
+        checked="all",
     )
-    result = SimpleNamespace(
-        results={"acquisition": anomalies}, setup=SimpleNamespace(columns=["area"])
-    )
-    said = in_measurements(Words(), result)
+    result = Report({"acquisition": anomalies}, None, _setup())
+    said = result.said.sections["inspect"]
     assert said.status is Status.CAUTION and said.text.startswith("To check: 3 of ")
 
 

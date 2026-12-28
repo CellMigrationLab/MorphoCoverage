@@ -18,6 +18,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
+from .._control import comparison_label
 from .._identity import identity_key
 from .._single_values import rows_are_units
 from .._unpaired import UNPAIRED
@@ -58,6 +59,8 @@ class _Pair(NamedTuple):
     tested: bool
     same: bool
     needed: float
+    p: float = np.nan  # of the test across repeats
+    candidate: bool | None = None  # of the randomization test; None: not run for this result
     donors: tuple[int, int] | None = None  # on each side, when they are declared to be different
     refused: str = ""  # the code of the pairing or of the donors' test, when it was refused
 
@@ -86,6 +89,11 @@ def _in_repeats(contrast: Any) -> bool:
     return contrast.settings.get("repeat_col") is not None
 
 
+def _true(value: Any) -> bool:
+    """Whether a verdict of the tests is true; False when it is missing."""
+    return bool(pd.notna(value) and value)
+
+
 def _donors(result: Any) -> dict[Any, Any]:
     """The test for different donors of each feature and condition (``unpaired_contrast``)."""
     unpaired = result.results.get("unpaired")
@@ -97,9 +105,8 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
     """Every feature and condition with the verdict of the table across repeats, or of the test
     for different donors."""
     frame, donors = across_frame(result), _donors(result)
-    good = getattr(result.discovery, "tests", pd.DataFrame())
-    good = good[good["confirmed"].fillna(False).astype(bool)] if len(good) else good
-    found = {(r.feature, identity_key(r.condition)) for r in good.itertuples()}
+    tests = getattr(result.discovery, "tests", pd.DataFrame())
+    tested = {(r.feature, identity_key(r.condition)): r for r in tests.itertuples()}
     verdicts = {(r.feature, identity_key(r.condition)): r for r in frame.itertuples()}
     for feature, contrast in contrasts.items():
         paired = _in_repeats(contrast)
@@ -110,11 +117,15 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
             both = rows["mean"].notna() & rows["control_mean"].notna()
             rows = rows[~rows["status"].map(lacks_control) & both & paired]
             key = (feature, identity_key(condition))
+            alone_tested, candidate = tested.get(key), None
+            if alone_tested is not None and pd.notna(alone_tested.p_cells):
+                candidate = _true(alone_tested.passes)
             if (own := donors.get(key)) is not None:
                 sides = int(own.n_condition), int(own.n_control)
-                shown = key in found, bool(pd.notna(own.p))
+                good = alone_tested is not None and _true(alone_tested.confirmed)
+                shown = good, bool(pd.notna(own.p))
                 empty = feature, FEATURE, condition, control, rows.iloc[:0], 0
-                yield _Pair(*empty, *shown, False, np.nan, sides, own.code)
+                yield _Pair(*empty, *shown, False, np.nan, own.p, candidate, sides, own.code)
                 continue
             test = verdicts.get(key)
             needed = np.nan
@@ -133,11 +144,14 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
                 paired and test is not None and pd.notna(test.p),
                 bool(len(rows)) and way.nunique() == 1 and bool((way != 0).all()),
                 needed,
+                np.nan if test is None else test.p,
+                candidate,
             )
 
 
-def _whole_pairs(whole: Any) -> Iterator[_Pair]:
-    """Every table tested whole and condition, its shift in each repeat read as a feature."""
+def _whole_pairs(whole: Any, several: bool) -> Iterator[_Pair]:
+    """Every table tested whole and condition, its shift in each repeat read as a feature; with
+    ``several`` controls the condition has the name of its comparison, as for the features."""
     if whole is None:
         return
     confirmed = set(whole.significant().index)
@@ -150,7 +164,7 @@ def _whole_pairs(whole: Any) -> Iterator[_Pair]:
         yield _Pair(
             test.table,
             WHOLE,
-            test.condition,
+            comparison_label(test.condition, test.control) if several else test.condition,
             test.control,
             rows,
             held,
@@ -158,6 +172,7 @@ def _whole_pairs(whole: Any) -> Iterator[_Pair]:
             pd.notna(test.p_repeats),
             held > 1 and test.same_way == held,
             np.nan,
+            test.p_repeats,
         )
 
 
@@ -237,6 +252,8 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
         "repeats": pair.held,
         "repeats_judged": n,
         "difference": difference,
+        "p": pair.p,
+        "candidate": pair.candidate,
         "moves_by": moves,
         "moves_by_expected": expected,
         "stable_limit": limit,
@@ -390,7 +407,8 @@ def answers_in_report(
     refused = unpaired_code(getattr(results.get("contrast"), "settings", None)) or ""
     if refused == UNPAIRED:  # the repeats are known: none holds both
         refused = ""
-    for pair in [*_feature_pairs(result, contrasts), *_whole_pairs(results.get("whole_table"))]:
+    whole = _whole_pairs(results.get("whole_table"), setup.comparisons is not None)
+    for pair in [*_feature_pairs(result, contrasts), *whole]:
         if not pair.held and pair.donors is None:
             pair = pair._replace(refused=refused)
         mine = _repeat_rows(pair, in_fields)

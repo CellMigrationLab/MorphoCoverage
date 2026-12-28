@@ -99,6 +99,12 @@ class AcquisitionAnomalies:
         """How many fields were judged (in groups of ``MIN_OTHER_FIELDS + 1`` fields or more)."""
         return int(self.groups["judged"].sum()) if len(self.groups) else 0
 
+    @property
+    def checked(self) -> str:
+        """Whether the fields could be compared in ``all``, ``some`` or ``none`` of the groups."""
+        enough = self.groups["judged"].gt(0) if len(self.groups) else self.groups
+        return "none" if not enough.to_numpy().any() else "all" if enough.all() else "some"
+
     def _scope(self) -> str:
         """``48 fields judged in 6 groups``, with the fields of the groups too small to judge
         counted apart."""

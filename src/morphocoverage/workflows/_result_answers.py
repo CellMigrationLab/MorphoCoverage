@@ -23,7 +23,7 @@ ANSWERS_CSV = "results_and_advice.csv"
 # The columns of ``ResultAnswers.table`` and of ``ResultAnswers.repeats``, held also when empty.
 TABLE_COLUMNS = [
     "feature", "kind", "condition", "control", "compared", "donors", "control_donors", "repeats",
-    "repeats_judged", "difference",
+    "repeats_judged", "difference", "p", "candidate",
     "moves_by", "moves_by_expected", "stable_limit", "stable_now", "stable", "close_to_limit",
     "imaged", "imaged_reason", "fields_per_well", "fields_needed", "wells", "result", "seen",
     "higher", "lower", "same_direction", "large_ruled_out", "advice", "repeats_needed",
@@ -53,6 +53,9 @@ class ResultAnswers:
       least 5 fields on both sides, which ``moves_by`` and ``difference`` read;
     - ``difference`` (float, SD): the mean over the repeats, with its sign; for a whole table the
       size of the shift along its own direction;
+    - ``p`` (float): of the test across repeats (or for different donors), not corrected; NaN
+      when it was not run; ``candidate`` (bool): whether the randomization test makes it one,
+      None when it was not run;
     - ``moves_by`` (float, SD): how far it moves with other fields of the same wells (half the
       width of the 95% range), with the repeats of now; ``moves_by_expected``: the same with 3
       repeats like these (equal to ``moves_by`` from 3 repeats on);

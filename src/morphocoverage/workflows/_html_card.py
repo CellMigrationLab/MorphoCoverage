@@ -14,7 +14,6 @@ from .._unpaired_declared import declared_unpaired
 from .._wording import unpaired_code
 from ._html_render import Terms, chip, text_html
 from ._html_sections import page_titles
-from ._said import words_of
 from .answers.sections import SECTIONS
 from .answers.words import Words
 
@@ -33,7 +32,7 @@ class _Page:
 def use_words(result: Report) -> Words:
     """Set, and return, this page's words for its observations."""
     settings = result.settings or {}
-    words = _Page.words = words_of(result.results, result.setup, settings)
+    words = _Page.words = result.said.words
     TERMS.use(words, declared_unpaired(unpaired_code(settings)))
     return words
 

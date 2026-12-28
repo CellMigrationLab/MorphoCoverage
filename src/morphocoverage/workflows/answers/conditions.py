@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
 
-from ..._control import VS
 from ..._style import Status
 from ..._wording import p_value, percent_fine
 from ...sampling_unit import result_rules as rules
@@ -45,6 +44,7 @@ ANSWERS = {
         "can cause this: check them first."
     ),
 }
+MORE = "And {n} more."
 # The same, for "In short".
 SHORT = {
     "all": "Yes, for all {of}: {names}.",
@@ -64,28 +64,22 @@ class Group(NamedTuple):
     rows: pd.DataFrame
     whole: bool
 
+    @property
+    def word(self) -> str:
+        """What one result is."""
+        return "embedding" if self.whole else "feature"
 
-def groups(table: pd.DataFrame, features: Sequence[str] = ()) -> list[Group]:
+
+def groups(table: pd.DataFrame) -> list[Group]:
     """The conditions of ``ResultAnswers.table``, those with a reproducible result first, then by
-    the size of their differences; an image embedding has its own row, by its name. ``features``:
-    the order in which the features are named."""
-    several = table["control"].astype(str).nunique() > 1
-    found = []
-    for name, condition, mine in _parts(table, several):
-        whole = mine["kind"].iloc[0] != "feature"
-        place = {str(f): i for i, f in enumerate(features)}
-        at = [place.get(str(f), len(place)) for f in mine["feature"]]
-        rows = mine.assign(_at=at).sort_values("_at", kind="stable").drop(columns="_at")
-        found.append(Group(name, condition, rows, whole))
+    the size of their differences; an image embedding has its own row, by its name."""
+    found = [Group(*part, part[2]["kind"].iloc[0] != "feature") for part in _parts(table)]
     return sorted(found, key=lambda g: (not _reproducible(g.rows).any(), -_size(g.rows)))
 
 
-def _parts(table: pd.DataFrame, several: bool) -> Iterator[tuple[str, Any, pd.DataFrame]]:
-    # With several controls the features' conditions are "X vs Y", an embedding's is "X".
-    plain = table["condition"].astype(str).str.split(VS).str[0]
-    for (alone, control), rows in table.groupby([plain, "control"], sort=False):
-        name = f"{alone}{VS}{control}" if several else str(rows["condition"].iloc[0])
-        whole, condition = rows["kind"].ne("feature"), rows["condition"].iloc[0]
+def _parts(table: pd.DataFrame) -> Iterator[tuple[str, Any, pd.DataFrame]]:
+    for condition, rows in table.groupby("condition", sort=False):
+        name, whole = str(condition), rows["kind"].ne("feature")
         if (~whole).any():
             yield name, condition, rows[~whole]
         for feature, own in rows[whole].groupby("feature", sort=False):
@@ -119,17 +113,17 @@ def short(words: Words, group: Group) -> str:
     return words(SHORT[kind], **counted(group.rows))
 
 
-def answer(
-    words: Words, group: Group, candidates: tuple[int, int] | None = None, p: float = np.nan
-) -> str:
-    """The answer of one condition; ``candidates``: how many features are, of how many the
-    randomization test was run for (named when the condition cannot be compared); ``p``: an image
-    embedding's."""
+def answer(words: Words, group: Group) -> str:
+    """The answer of one condition; when it cannot be compared, with how many features are
+    candidates, of how many the randomization test was run for."""
     if said := why_not(words, group.rows):
-        found = "" if not candidates else words(ANSWERS["candidates"], **of(*candidates, "feature"))
+        run = group.rows["candidate"].dropna()
+        counts = of(int(run.sum()), len(run), "feature")
+        found = words(ANSWERS["candidates"], **counts) if len(run) else ""
         return f"{said} {found}".strip()
     yes = _reproducible(group.rows)
     if group.whole:
+        p = group.rows["p"].iloc[0]
         shown = f" (p {p_value(p)})" if np.isfinite(p) else ""
         return words(ANSWERS["whole yes" if yes.all() else "whole no"], p=shown)
     said = words(ANSWERS["reproducible" if yes.any() else "none"], **counted(group.rows))

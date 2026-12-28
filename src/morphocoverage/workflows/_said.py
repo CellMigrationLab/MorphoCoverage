@@ -1,14 +1,14 @@
 """What a report answers, section by section (private; the page and the text report).
 
-``words_of`` names what was measured from what was registered; the other functions read the
-results and give each section's answer, in the words of ``answers`` and no other. Nothing is
-calculated here: the numbers are the results'.
+``said`` makes every answer once, as ``Answered`` (``Report.said``), in the words of ``answers``
+and no other; the page and the text report both read it. Nothing is calculated here: the numbers
+are the results'. ``words_of`` names what was measured from what was registered.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import replace
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -19,11 +19,10 @@ from .._style import Status, wrap
 from .._style import table as text_table
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN
-from ..retrospective.inspection_text import _fields, _keys, field_group
 from ._acquisition_gap import NAME as GAP
 from ._before_compare import finding_rows, unchecked_images
 from ._cells_per_field import lost_cells
-from ._html_fields import flagged_fields
+from ._flagged_fields import Flag, flagged_fields, new_kinds
 from ._result_answers import ANSWERS_CSV
 from ._sampling_unit import UNIT_KEY, no_field
 from .answers import (
@@ -39,6 +38,7 @@ from .answers import (
     short,
 )
 from .answers.compared import nothing_compared
+from .answers.sections import SECTIONS
 from .answers.words import Words
 
 # The conditions named in a line; the CSV file and the page have every one.
@@ -46,12 +46,31 @@ NAMED = 12
 # The rows of the text report's table; the CSV file has every one.
 LISTED = 20
 
+Lines = Sequence[tuple[str, list[str]]]
+
 
 class Said(NamedTuple):
-    """One section's answer, and its status (None: the section has no badge)."""
+    """One section's answer, its status (None: the section has no badge) and, where each
+    condition has its own, the condition's name with its sentences."""
 
     text: str
     status: Status | None = None
+    lines: Lines = ()
+
+
+@dataclass(frozen=True)
+class Answered:
+    """What a report says, made once: the ``sections`` by key (``answers.sections``), in
+    ``words``; the conditions compared (``groups``, in the order of the page), the ``fields``
+    to look at with the columns of their identities, what to check in the ``tables`` with what to
+    do, and the fields with ``new_kinds`` (None: not asked for)."""
+
+    words: Words
+    sections: dict[str, Said]
+    groups: list[conditions.Group]
+    fields: tuple[list[Flag], list[str]]
+    tables: list[tuple[str, str]]
+    new_kinds: list[tuple[str, str]] | None
 
 
 def words_of(results: Mapping[str, Any], setup: Any, settings: Mapping[str, Any]) -> Words:
@@ -81,30 +100,20 @@ def conditions_of(results: Mapping[str, Any]) -> int:
     return 0 if seen is None else int(seen.counts.get("conditions") or 0)
 
 
-def controls_of(results: Mapping[str, Any], setup: Any) -> list[Any]:
+def _controls(results: Mapping[str, Any], setup: Any) -> list[Any]:
     """The controls compared with, else the one declared."""
     contrast = results.get("contrast")
     held = [] if contrast is None else contrast.table.get("control_condition", ())
     return list(dict.fromkeys(held)) or list((setup.single_control or {}).values())
 
 
-def imaged(words: Words, results: Mapping[str, Any], setup: Any) -> Said:
+def _imaged(words: Words, results: Mapping[str, Any], setup: Any) -> Said:
     """“What did I image?”."""
     seen = results.get("overview")
     if seen is None:
         return Said("")
     known_empty = not seen.settings.get("fovs_from_observations")
-    controls = controls_of(results, setup)
-    return Said(overview.answer(words, seen.counts, controls, known=known_empty))
-
-
-def in_images(words: Words, results: Mapping[str, Any]) -> Said:
-    """“Any issues with your images?”."""
-    found = results.get("findings")
-    if found is None or found.unknown is not None:
-        return Said(*reversed(images.answer(words, None)))
-    unchecked = bool(unchecked_images(found))
-    return Said(*reversed(images.answer(words, len(finding_rows(found, words)), unchecked)))
+    return Said(overview.answer(words, seen.counts, _controls(results, setup), known=known_empty))
 
 
 def in_tables(words: Words, results: Mapping[str, Any]) -> list[tuple[str, str]]:
@@ -126,28 +135,6 @@ def in_tables(words: Words, results: Mapping[str, Any]) -> list[tuple[str, str]]
     return [(said, words(todo)) for said, todo in found]
 
 
-def _judged(results: Mapping[str, Any]) -> str:
-    """Whether the fields could be compared in ``all``, ``some`` or ``none`` of the repeats."""
-    anomalies = results.get("acquisition")
-    held = pd.Series(dtype=float) if anomalies is None else anomalies.groups["judged"]
-    enough_fields = held.gt(0)
-    return "all" if len(held) and enough_fields.all() else "some" if enough_fields.any() else "none"
-
-
-def in_measurements(words: Words, result: Any) -> Said:
-    """“Any issues with your measurements?”."""
-    results, seen = result.results, result.results.get("overview")
-    status, said = fields.answer(
-        words,
-        len({flag.field for flag in flagged_fields(result)[0]}),
-        0 if seen is None else int(seen.counts.get("fields") or 0),
-        features=bool(result.setup.columns),
-        checked=_judged(results),
-        tables=len(in_tables(words, results)),
-    )
-    return Said(said, status)
-
-
 def in_groups(words: Words, results: Mapping[str, Any]) -> Said:
     """“Are there distinct groups?”."""
     found = results.get("populations")
@@ -163,25 +150,7 @@ def in_groups(words: Words, results: Mapping[str, Any]) -> Said:
     return Said(groups.answer(words, "found" if several else "none", len(several)), status)
 
 
-def new_kinds(results: Mapping[str, Any]) -> list[tuple[str, str]] | None:
-    """The fields that hold a new kind, ``(field, why)``, those that hold most first; None when
-    the check was not asked for."""
-    inspection = results.get("inspection")
-    if inspection is None or inspection.settings.get("novelty") is None:
-        return None
-    rows = []
-    if not inspection.fovs.empty:
-        names, _, _ = _keys(inspection)
-        for group, name, own in _fields(inspection):
-            own = own[own["reason"] == "new state"]
-            if len(own):
-                where = field_group(inspection, group) if names else ""
-                label = " · ".join(p for p in (where, name) if p)
-                rows.append((label, "; ".join(own["detail"]), float(own["value"].sum())))
-    return [row[:2] for row in sorted(rows, key=lambda row: -row[2])]
-
-
-def in_new_kinds(words: Words, results: Mapping[str, Any], listed: int) -> Said:
+def _in_new_kinds(words: Words, results: Mapping[str, Any], listed: int) -> Said:
     """“Do some fields hold a new kind?”."""
     settings = results["inspection"].settings
     informative = not settings.get("uninformative_novelty")
@@ -189,69 +158,33 @@ def in_new_kinds(words: Words, results: Mapping[str, Any], listed: int) -> Said:
     return Said(groups.new_kind(words, listed, chance, informative))
 
 
-def grouped(results: Mapping[str, Any], order: list[str] | None = None) -> list[conditions.Group]:
-    """The conditions compared, in the order of the page."""
-    table = table_of(results)
-    return [] if table is None else conditions.groups(table, order or [])
-
-
-def _named(tests: pd.DataFrame, condition: Any) -> pd.Series:
-    key = identity_key(condition)  # condition 1 is not condition "1"
-    return tests["condition"].map(lambda name: identity_key(name) == key).astype(bool)
-
-
-def _candidates(results: Mapping[str, Any], condition: Any) -> tuple[int, int] | None:
-    """How many features are candidates in ``condition``, of how many the test was run for."""
-    tests = getattr(results.get("discovery"), "tests", None)
-    if tests is None or not len(tests):
-        return None
-    mine = tests[_named(tests, condition)]
-    run = mine[mine["q_cells"].notna()]
-    return (int(run["passes"].fillna(False).astype(bool).sum()), len(run)) if len(run) else None
-
-
-def _whole_p(results: Mapping[str, Any], group: conditions.Group) -> float:
-    whole = results.get("whole_table")
-    if not group.whole or whole is None:
-        return np.nan
-    row: Any = next(group.rows.itertuples())
-    mine = whole.tests[_named(whole.tests, row.condition) & whole.tests["table"].eq(row.feature)]
-    return float(mine["p_repeats"].iloc[0]) if len(mine) else np.nan
-
-
-def _share(words: Words, results: Mapping[str, Any], setup: Any, group: Any) -> str:
+def _share(words: Words, results: Mapping[str, Any], setup: Any, condition: Any) -> str:
     """The share of the declared rare observations of one condition; empty without."""
     discovery = results.get("discovery")
     shares = {} if discovery is None else discovery.settings.get("shares") or {}
     if not shares:
         return ""
-    tests = discovery.tests
-    mine = tests[tests["feature"].eq(discovery.settings["share"]) & _named(tests, group.condition)]
+    tests, key = discovery.tests, identity_key(condition)  # condition 1 is not condition "1"
+    named = tests["condition"].map(lambda name: identity_key(name) == key).astype(bool)
+    mine = tests[tests["feature"].eq(discovery.settings["share"]) & named]
     if mine.empty or mine["p_paired"].isna().all():
         return ""
     row: Any = next(mine.itertuples())
-    named = row.condition, row.control_condition
-    held = tuple(shares.get(name, np.nan) for name in named)
-    return conditions.share(words, setup.rare_label, named, held, bool(row.confirmed))
+    pair = row.condition, row.control_condition
+    held = tuple(shares.get(name, np.nan) for name in pair)
+    return conditions.share(words, setup.rare_label, pair, held, bool(row.confirmed))
 
 
-def by_condition(
-    words: Words, results: Mapping[str, Any], setup: Any, order: list[str] | None = None
-) -> list[tuple[str, list[str]]]:
-    """“Do the conditions differ?”: each condition with its answers."""
+def _by_condition(
+    words: Words, results: Mapping[str, Any], setup: Any, held: Iterable[conditions.Group]
+) -> Lines:
+    """“Do the conditions differ?”: each condition with its answers; what is said of a condition
+    is said once, beside its features."""
     lost, seen, said = lost_cells(results), set(), []
-    for group in grouped(results, order):
-        named = results if group.condition not in seen else {}
-        lines = [
-            conditions.answer(
-                words,
-                group,
-                None if group.whole else _candidates(results, group.condition),
-                _whole_p(results, group),
-            )
-        ]
-        if named:
-            lines.append(_share(words, results, setup, group))
+    for group in held:
+        lines = [conditions.answer(words, group)]
+        if group.condition not in seen:
+            lines.append(_share(words, results, setup, group.condition))
             if group.condition in lost:
                 lines.append(conditions.per_field(words, *lost[group.condition]))
         seen.add(group.condition)
@@ -259,46 +192,33 @@ def by_condition(
     return said
 
 
-def differ(words: Words, results: Mapping[str, Any], setup: Any) -> Said:
-    """“Do the conditions differ?” in a line."""
+def _differ(
+    words: Words, results: Mapping[str, Any], setup: Any, held: list[conditions.Group]
+) -> Said:
+    """“Do the conditions differ?”: a line for all, and each condition."""
     table = table_of(results)
     if table is None:
         return Said(nothing_compared(words, conditions_of(results)), Status.NOT_ASSESSED)
-    parts = [f"{name}: {' '.join(said)}" for name, said in by_condition(words, results, setup)]
-    more = [f"And {len(parts) - NAMED} more."] if len(parts) > NAMED else []
-    return Said(" ".join([*parts[:NAMED], *more]), conditions.status(table))
+    lines = _by_condition(words, results, setup, held)
+    parts = [f"{name}: {' '.join(said)}" for name, said in lines]
+    more = [words(conditions.MORE, n=len(parts) - NAMED)] if len(parts) > NAMED else []
+    return Said(" ".join([*parts[:NAMED], *more]), conditions.status(table), lines)
 
 
-def imaged_enough(words: Words, results: Mapping[str, Any]) -> Said:
-    """“Did I image enough?” in a line."""
+def _imaged_enough(
+    words: Words, results: Mapping[str, Any], held: Iterable[conditions.Group]
+) -> Said:
+    """“Did I image enough?”: a line for all, and each condition."""
     answers, table = results.get("answers"), table_of(results)
     if table is not None:
-        return Said(enough.line(words, table, "result"), enough.status(table))
+        lines = [(g.name, [enough.line(words, g.rows, g.word)]) for g in held]
+        return Said(enough.line(words, table, "result"), enough.status(table), lines)
     if answers is None:
         return Said(enough.ANSWERS["no control"], Status.NOT_ASSESSED)
     return Said(enough.precise(words, answers.needs), None)
 
 
-def enough_rows(words: Words, results: Mapping[str, Any]) -> str:
-    """“Did I image enough?” of each feature and condition, as a text table: the first ``LISTED``,
-    then how many more the CSV file has."""
-    held = table_of(results)
-    if held is None:
-        return ""
-    rows = [(r.feature, r.condition, enough.answer(words, r)) for r in held.itertuples()]
-    said = text_table(rows[:LISTED], ("feature", "condition", words(short.HEADS[1])))
-    left = len(rows) - LISTED
-    more = words(enough.MORE_ROWS, n=left, file=ANSWERS_CSV) if left > 0 else ""
-    return "\n".join(filter(None, (said, more and f"  {more}")))
-
-
-def next_experiment(words: Words, results: Mapping[str, Any]) -> Said:
-    """“How should I plan the next experiment?”."""
-    answers = results.get("answers")
-    return Said("" if answers is None else next_time.answer(words, answers.needs, answers.table))
-
-
-def positive_of(setup: Any) -> Any:
+def _positive(setup: Any) -> Any:
     """The condition named as the positive control; None without one."""
     selector = dict(setup.positive.selector) if setup.positive is not None else {}
     condition = selector.get(CONDITION_COLUMN)
@@ -306,64 +226,106 @@ def positive_of(setup: Any) -> Any:
     return condition if single else None
 
 
-def known_effect(words: Words, results: Mapping[str, Any], setup: Any) -> Said:
+def _known_effect(words: Words, results: Mapping[str, Any], setup: Any) -> Said:
     """“Would I see a known effect?”."""
-    if setup.positive is not None and positive_of(setup) is None:
+    positive = _positive(setup)
+    if setup.positive is not None and positive is None:
         return Said(known.ANSWERS["not compared"], Status.NOT_ASSESSED)
-    return Said(*reversed(known.answer(words, table_of(results), positive_of(setup))))
+    return Said(*reversed(known.answer(words, table_of(results), positive)))
 
 
-def to_add(words: Words, results: Mapping[str, Any]) -> list[tuple[str, str]]:
-    """What to add, condition by condition."""
-    return [
-        (g.name, plan.line(words, g.rows, "embedding" if g.whole else "feature"))
-        for g in grouped(results)
-    ]
-
-
-def said(result: Any) -> dict[str, Said]:
-    """The answer of every section of ``result`` (``Report``) that the text report has too."""
+def said(result: Any) -> Answered:
+    """Every answer of ``result`` (``Report``)."""
     results, setup = result.results, result.setup
     words = words_of(results, setup, result.settings or {})
-    return {
-        "inspect": in_measurements(words, result),
+    answers, table, seen = results.get("answers"), table_of(results), results.get("overview")
+    held = [] if table is None else conditions.groups(table)
+    flags, tables, kinds = flagged_fields(results), in_tables(words, results), new_kinds(results)
+    odd = len({flag.field for flag in flags[0]})
+    found, anomalies = results.get("findings"), results.get("acquisition")
+    checked = found is not None and found.unknown is None
+    listed = len(finding_rows(found, words)) if checked else None
+    unchecked = checked and bool(unchecked_images(found))
+    following = "" if answers is None else next_time.answer(words, answers.needs, answers.table)
+    in_fields = fields.answer(
+        words,
+        odd,
+        0 if seen is None else int(seen.counts.get("fields") or 0),
+        features=bool(setup.columns),
+        checked="none" if anomalies is None else anomalies.checked,
+        tables=len(tables),
+    )
+    sections = {
+        "overview": _imaged(words, results, setup),
+        "glance": Said(short.first_line(listed or 0, odd, len(tables))),
+        "before-compare": Said(*reversed(images.answer(words, listed, unchecked))),
+        "inspect": Said(*reversed(in_fields)),
         "populations": in_groups(words, results),
-        "conditions": differ(words, results, setup),
-        "enough": imaged_enough(words, results),
-        "controls": known_effect(words, results, setup),
+        "conditions": _differ(words, results, setup, held),
+        "enough": _imaged_enough(words, results, held),
+        "plan": Said("", lines=[(g.name, [plan.line(words, g.rows, g.word)]) for g in held]),
+        "next": Said(following),
+        "controls": _known_effect(words, results, setup),
     }
+    if kinds is not None:
+        sections["new-states"] = _in_new_kinds(words, results, len(kinds))
+    return Answered(words, sections, held, flags, tables, kinds)
 
 
 def _block(lines: list[str]) -> str:
     return "\n".join(wrap(line, 2, hang=4) for line in lines)
 
 
-def without_answer(text: str, answer: str) -> str:
-    """The text of a section without the ``answer`` that ``with_said`` put first."""
-    return text.removeprefix(_block([answer])).lstrip("\n")
+def _first(result: Any, key: str) -> str:
+    """What ``with_said`` puts first in section ``key`` of the text report."""
+    said = _block([result.said.sections[key].text])
+    more = _enough_text(result.said, table_of(result.results)) if key == "enough" else ""
+    return "\n".join(filter(None, (said, more)))
+
+
+def without_answer(result: Any, key: str, text: str) -> str:
+    """The ``text`` of section ``key`` without what ``with_said`` put first."""
+    return text.removeprefix(_first(result, key)).lstrip("\n")
+
+
+def enough_rows(words: Words, table: pd.DataFrame | None) -> str:
+    """“Did I image enough?” of each feature and condition, as a text table: the first ``LISTED``,
+    then how many more the CSV file has."""
+    if table is None:
+        return ""
+    rows = [(r.feature, r.condition, enough.answer(words, r)) for r in table.itertuples()]
+    said = text_table(rows[:LISTED], ("feature", "condition", words(short.HEADS[1])))
+    left = len(rows) - LISTED
+    more = words(enough.MORE_ROWS, n=left, file=ANSWERS_CSV) if left > 0 else ""
+    return "\n".join(filter(None, (said, more and f"  {more}")))
+
+
+def _enough_text(made: Answered, table: pd.DataFrame | None) -> str:
+    """What the text report says after the answer of “Did I image enough?”: what to add, the next
+    experiment and the answer of each result."""
+    lines = [f"To add: {name}: {line}" for name, (line,) in made.sections["plan"].lines[:NAMED]]
+    if following := made.sections["next"].text:
+        lines.append(short.ANSWERS["next"].format(next=following))
+    return "\n\n".join(filter(None, (_block(lines), enough_rows(made.words, table))))
 
 
 def with_said(result: Any) -> Any:
     """``result`` whose text report gives the answers of the page: at a glance and first in
     each section, with what to add."""
-    document, held = result.document, said(result)
+    document, made = result.document, result.said
     statuses, headlines = dict(document.statuses), dict(document.headlines)
     texts = {"sections": dict(document.sections), "short": dict(document.short)}
-    words = words_of(result.results, result.setup, result.settings or {})
-    for key, (answer, status) in held.items():
+    for key, (answer, status, _) in made.sections.items():
         if key not in document.sections:
             continue
         headlines[key] = answer.removesuffix(".")
         statuses[key] = status or statuses.get(key) or Status.NOT_ASSESSED
-        lines = [answer]
-        if key == "enough" and (more := to_add(words, result.results)):
-            lines += [f"To add: {name}: {line}" for name, line in more[:NAMED]]
-        first = _block(lines)
-        if key == "enough" and (rows := enough_rows(words, result.results)):
-            first += f"\n\n{rows}"
+        first = _first(result, key)
         for text in texts.values():
             if key in text:
                 text[key] = f"{first}\n\n{text[key]}"
-    return replace(
-        result, document=replace(document, statuses=statuses, headlines=headlines, **texts)
-    )
+    titles = {k: made.words(SECTIONS[k].title) for k in made.sections if k in document.sections}
+    document = replace(document, statuses=statuses, headlines=headlines, titles=titles, **texts)
+    said_too = replace(result, document=document)
+    vars(said_too)["said"] = made  # of the same results: the page reads this one
+    return said_too

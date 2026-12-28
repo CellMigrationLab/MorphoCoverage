@@ -22,7 +22,7 @@ import os
 import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +36,6 @@ from .._wording import unpaired_code
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
-from . import _said
 from ._before_compare import images_body
 from ._feature_space import attached, with_table
 from ._html_answers import (
@@ -61,7 +60,7 @@ from ._html_data import (
 )
 from ._html_drawings import Drawings, drawings
 from ._html_enough import declared_targets, enough_details, precise_view
-from ._html_fields import fields_body, fields_table, flagged_fields
+from ._html_fields import fields_body, fields_table
 from ._html_groups import groups_table
 from ._html_heatmap import heatmap
 from ._html_imaged import imaged_table
@@ -83,6 +82,7 @@ from ._html_sections import limits_lines, what_checked
 from ._html_tests import page_assumptions, ranking_note, tests_section
 from ._pairing import paired_inputs
 from ._result_answers import ANSWERS_CSV
+from ._said import Said, conditions_of, without_answer
 from ._sampling_unit import UNIT_KEY, no_field, with_sampling_unit
 from ._source import verify_rows, verify_source, verify_tables
 from ._unit_names import markup_in_unit_names, names_of
@@ -101,7 +101,7 @@ REPORT_FILE = "report.html"
 @dataclass(frozen=True)
 class _Built:
     """What the cards are made of: the report, its words, the tables, the figures' folder, what
-    was drawn, the features in the page's order and the answers of the results."""
+    was drawn, and the answers of the results."""
 
     result: Report
     words: Words
@@ -111,8 +111,11 @@ class _Built:
     figures: Path
     drawn: Drawings
     unnamed: bool | None  # _html_next.fields_next
-    ranked: list[str]
     answers: Any  # ResultAnswers; None without a comparison
+
+    def said(self, key: str) -> Said:
+        """The answer of section ``key``."""
+        return self.result.said.sections[key]
 
     @property
     def results(self) -> dict[str, Any]:
@@ -177,7 +180,7 @@ def html_report(
         built = _Built(
             *(result, words, objects, fovs, paired_inputs(objects, fovs, result.setup)[:2]),
             *(figures, drawn, unnamed),
-            *(_ranked(result), _answers(result)),
+            _answers(result),
         )
         cards, icons = _cards(built, notes)
         save_tables(result, figures)
@@ -186,7 +189,7 @@ def html_report(
     cards["files"] = card("files", said, details=more)
     named = words.many, words.one
     shown = [inline_images(screen_named(card, *named), images) for card in cards.values()]
-    how = TERMS.annotate(how_to_read(words, _said.conditions_of(result.results) > 0))
+    how = TERMS.annotate(how_to_read(words, conditions_of(result.results) > 0))
     drawer = glossary_drawer(how + "".join(shown), TERMS, lambda text: page_titles(text, words))
     ends = screen_named(drawer, *named), plotly_scripts(drawn.specs, bool(drawn.maps.markup))
     nav = navigation(list(cards), icons, words)
@@ -239,26 +242,19 @@ def _imaged_card(built: _Built) -> Card:
     settings = built.result.settings or {}
     keys = (UNIT_KEY, "single_levels", "repeat_pairing", "folder_repeats")
     read = "".join(f"<p>{html.escape(settings[key])}</p>" for key in keys if settings.get(key))
-    said = _said.imaged(built.words, built.results, built.result.setup).text
     table = imaged_table(*built.named, built.words)
-    return card("overview", said, details=table + read), None
+    return card("overview", built.said("overview").text, details=table + read), None
 
 
 def _glance_card(built: _Built) -> Card:
     """ "In short": a row for each condition, what to check first and the next experiment."""
-    words, results = built.words, built.results
-    found = results.get("findings")
-    listed = 0 if found is None or found.unknown else len(_said.finding_rows(found, words))
-    odd = len({flag.field for flag in flagged_fields(built.result)[0]})
-    checks = [short.first_line(listed, odd, len(_said.in_tables(built.words, results)))]
+    checks, table = [built.said("glance").text], ""
     if built.answers is None:
-        checks.insert(0, _said.differ(words, results, built.result.setup).text)
-        checks.append(_said.imaged_enough(words, results).text)
-        table = ""
+        checks = [built.said("conditions").text, *checks, built.said("enough").text]
     else:
-        held = conditions.groups(built.answers.table, built.ranked)
-        table = glance_table(words, held, controls_of(built.answers.table))
-    if following := _said.next_experiment(words, results).text:
+        held = built.result.said.groups
+        table = glance_table(built.words, held, controls_of(built.answers.table))
+    if following := built.said("next").text:
         checks.append(short.ANSWERS["next"].format(next=following))
     after = "".join(f"<p>{html.escape(line)}</p>" for line in checks if line)
     return card("glance", view=table + after), None
@@ -273,15 +269,17 @@ def _notes_card(notes: Sequence[str]) -> Card:
 def _images_card(built: _Built) -> Card:
     if not built.words.fields:
         return None
-    said, status = _said.in_images(built.words, built.results)
+    said, status, _ = built.said("before-compare")
     view, details = images_body(built.results.get("findings"), built.words)
     return card("before-compare", said, view, details, status=status), status
 
 
 def _fields_card(built: _Built) -> Card:
-    said, status = _said.in_measurements(built.words, built.result)
-    tables = _said.in_tables(built.words, built.results)
-    view, details = fields_body(built.result, tables, TERMS.annotate, built.unnamed)
+    said, status, _ = built.said("inspect")
+    made = built.result.said
+    view, details = fields_body(
+        built.result, made.fields, made.tables, TERMS.annotate, built.unnamed
+    )
     assumes = None if built.words.fields else fields.VALUES_ASSUME
     return card("inspect", said, view, details, status=status, assumes=assumes), status
 
@@ -301,18 +299,16 @@ def _groups_card(built: _Built) -> Card:
     view = groups_table(result, *built.named, built.words)
     details = _inside(result, "populations", detail="full")
     details += declare_group(result, built.fovs, built.objects) if view else ""
-    return card(
-        "populations", _said.in_groups(built.words, built.results).text, view, details
-    ), None
+    return card("populations", built.said("populations").text, view, details), None
 
 
 def _new_kinds_card(built: _Built) -> Card:
-    listed = _said.new_kinds(built.results)
+    listed = built.result.said.new_kinds
     if listed is None or not built.words.fields:
         return None
-    said = _said.in_new_kinds(built.words, built.results, len(listed)).text
     view = fields_table(listed, TERMS.annotate) if listed else ""
-    return card("new-states", said, view, _inside(built.result, "inspect")), None
+    details = _inside(built.result, "inspect")
+    return card("new-states", built.said("new-states").text, view, details), None
 
 
 def _checked(built: _Built) -> str:
@@ -392,20 +388,12 @@ def _conditions_details(result: Report, rest: str, folder: Path) -> str:
 
 def _conditions_card(built: _Built) -> Card:
     """The conditions, a line each, and the figures; the tests behind them in Details."""
-    result, results, words = built.result, built.results, built.words
-    table = None if built.answers is None else built.answers.table
-    answer = ""
-    if table is None:
-        answer = _said.differ(words, results, result.setup).text
-        view = ""
-    else:
-        view = lines(_said.by_condition(words, results, result.setup, built.ranked))
-    said = _said.differ(words, results, result.setup)
-    status = said.status
+    result, results = built.result, built.results
+    said, status, each = built.said("conditions")
     contrast, unpaired = results.get("contrast"), results.get("unpaired")
     held = result.document
     rest = held.short.get("conditions", held.sections.get("conditions", ""))
-    rest = _said.without_answer(rest, said.text)
+    rest = without_answer(result, "conditions", rest)
     reading = "\n".join(readings_parts(contrast, indent=2)) if contrast is not None else ""
     if unpaired is not None:  # its own block, first (Spec ADR 0017)
         rest = rest.removeprefix(unpaired_parts(unpaired)).lstrip("\n")
@@ -414,49 +402,34 @@ def _conditions_card(built: _Built) -> Card:
     details += unshared_html(results.get("unshared"), built.figures)
     if "conditions" in held.sections:
         details += _conditions_details(result, rest, built.figures)
+    answer, view = "" if each else said, lines(each) if each else ""
     view += _condition_extras(built)
-    assumes = conditions.assumes(table)
+    assumes = conditions.assumes(None if built.answers is None else built.answers.table)
     return card("conditions", answer, view, details, status=status, assumes=assumes), status
-
-
-def _ranked(result: Report) -> list[str]:
-    """The features in the order of the page: the clearest differences first."""
-    discovery = getattr(result, "discovery", None)
-    ranking = getattr(discovery, "ranking", None)
-    first = [] if ranking is None or "feature" not in ranking else list(ranking["feature"])
-    return [str(f) for f in dict.fromkeys([*first, *result.setup.columns])]
 
 
 def _answers(result: Report) -> Any:
     """The answers for each feature and condition (``ResultAnswers``); None without any."""
     answers = result.results.get("answers")
-    if answers is None or not len(answers.table):
-        return None
-    return replace(answers, table=with_table(answers.table, result.setup))
+    return None if answers is None or not len(answers.table) else answers
 
 
 def _enough_card(built: _Built) -> Card:
     """ "Did I image enough?" of every result; without a comparison with a control, how precise
     each mean is."""
     result, words, answers = built.result, built.words, built.answers
-    said, status = _said.imaged_enough(words, built.results)
+    said, status, each = built.said("enough")
     alone = general(enough.ALONE) if words.alone else ""
-    details = enough_details(result, built.ranked, words)
+    details = enough_details(result, words)
     if wells := _inside(result, "unit", "profile"):
         details += f"<h3>How much the fields and the wells differ</h3>{wells}"
     if answers is None:
-        view, more = precise_view(result, built.ranked, words), _inside(result, "enough")
+        view, more = precise_view(result, words), _inside(result, "enough", said=False)
         details = more + details
     else:
-        held = conditions.groups(answers.table, built.ranked)
-        kinds = [(g.name, enough.line(words, g.rows, _kind(g))) for g in held]
-        said, view = "", lines(kinds) + enough_view(words, answers, built.ranked)
+        said, view = "", lines(each) + enough_view(words, answers)
     view = f"{alone}{view}{declared_targets(result)}"
     return card("enough", said, view, TERMS.annotate(details), status=status), status
-
-
-def _kind(group: conditions.Group) -> str:
-    return "embedding" if group.whole else "feature"
 
 
 def _plan_card(built: _Built) -> Card:
@@ -464,10 +437,10 @@ def _plan_card(built: _Built) -> Card:
     answers, result = built.answers, built.result
     if answers is None:
         return None
-    saved = write_csv(answers.table, built.figures, ANSWERS_CSV)
+    saved = write_csv(with_table(answers.table, result.setup), built.figures, ANSWERS_CSV)
     folds = fold_changes(result.discovery)
-    view, details = plan_view(built.words, answers, built.ranked, folds)
-    view = lines(_said.to_add(built.words, built.results)) + view
+    view, details = plan_view(built.words, answers, folds)
+    view = lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
     return card("plan", view=view, details=details), None
 
@@ -480,25 +453,23 @@ def _next_card(built: _Built) -> Card:
     if built.unnamed is not None and result.settings.get("fovs_from_observations"):
         plan = list_fields([c for c in built.fovs.columns if c in built.objects.columns]) + plan
     view = "" if answers is None else next_table(built.words, answers.needs)
-    return card("next", _said.next_experiment(built.words, built.results).text, view, plan), None
+    return card("next", built.said("next").text, view, plan), None
 
 
 def _known_card(built: _Built) -> Card:
     setup, held = built.result.setup, _inside(built.result, "controls", detail="full")
-    said = _said.known_effect(built.words, built.results, setup).text
     code = CONTROL_CODE if setup.positive is None and built.words.fields else ""
-    return card("controls", said, details=code + held), None
+    return card("controls", built.said("controls").text, details=code + held), None
 
 
-def _inside(result: Report, *keys: str, detail: str = "short") -> str:
+def _inside(result: Report, *keys: str, detail: str = "short", said: bool = True) -> str:
     """The text of the text report's sections ``keys``, for the Details of the section that
-    answers them on the page."""
-    held = result.document
-    texts = [
-        held.sections[k] if detail == "full" else held.short.get(k, held.sections[k])
-        for k in keys
-        if k in held.sections and held.inputs.get(k) != "not assessed"
-    ]
+    answers them on the page; ``said=False``: without the answer, which the page has given."""
+    held, texts = result.document, []
+    for k in keys:
+        if k in held.sections and held.inputs.get(k) != "not assessed":
+            text = held.sections[k] if detail == "full" else held.short.get(k, held.sections[k])
+            texts.append(text if said else without_answer(result, k, text))
     return "".join(map(text_markup, texts))
 
 

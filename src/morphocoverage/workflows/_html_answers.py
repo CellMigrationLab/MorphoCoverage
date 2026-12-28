@@ -54,11 +54,10 @@ def glance_table(words: Words, held: Sequence[conditions.Group], control: str) -
     return folded_rows(inside, len(body), "conditions", "even")
 
 
-def lines(said: Sequence[tuple[str, Any]]) -> str:
+def lines(said: Sequence[tuple[str, list[str]]]) -> str:
     """The answer of each condition, a line each: ``(name, its sentences)``."""
     body = [
-        f"<tr><td><strong>{_t(name)}</strong></td><td>"
-        f"{'<br>'.join(_t(part) for part in ([held] if isinstance(held, str) else held))}</td></tr>"
+        f"<tr><td><strong>{_t(name)}</strong></td><td>{'<br>'.join(map(_t, held))}</td></tr>"
         for name, held in said
     ]
     return folded_rows(f"<tbody>{''.join(body)}</tbody>", len(body), "conditions", "each")
@@ -104,10 +103,10 @@ def _named(rows: pd.DataFrame) -> list[Any]:
     return [_Row(values) for values in rows.to_dict("records")]
 
 
-def enough_view(words: Words, answers: Any, ranked: Sequence[str]) -> str:
+def enough_view(words: Words, answers: Any) -> str:
     """The figures and the table of "Did I image enough?", from the comparisons with the
-    control; ``ranked``: the features in the order of the page."""
-    table = in_order(answers.table, ranked)
+    control."""
+    table = answers.table
     judged = table[table["imaged"] != rules.NOT_JUDGED]
     if judged.empty:
         return ""
@@ -118,13 +117,6 @@ def enough_view(words: Words, answers: Any, ranked: Sequence[str]) -> str:
     figures, drawn = moves_figures(answers, judged, words)
     legend = legend_box(("", "".join(drawn))) if drawn else ""
     return figures + legend + _each(table) + _matrix(table, cell)
-
-
-def in_order(table: pd.DataFrame, ranked: Sequence[str]) -> pd.DataFrame:
-    """``table`` with its features in the page's order (``ranked`` first)."""
-    place = {str(name): i for i, name in enumerate(ranked)}
-    keys = [place.get(str(f), len(place)) for f in table["feature"]]
-    return table.assign(_at=keys).sort_values("_at", kind="stable").drop(columns="_at")
 
 
 def _symbol(row: Any, control: str) -> str:
@@ -152,12 +144,10 @@ def fold_changes(discovery: Any) -> dict[tuple[str, str], str]:
     }
 
 
-def plan_view(
-    words: Words, answers: Any, ranked: Sequence[str], folds: dict[tuple[str, str], str]
-) -> tuple[str, str]:
+def plan_view(words: Words, answers: Any, folds: dict[tuple[str, str], str]) -> tuple[str, str]:
     """The table and the Details of "Is the difference from the control seen, and what should I
     add?"."""
-    table = in_order(answers.table, ranked)
+    table = answers.table
     control = controls_of(table)
     drawn = answers.repeats
     # No symbol where no repeat of the result could be judged alone.
@@ -180,7 +170,7 @@ def plan_view(
         return f'{said.strip()}<br><span class="note">{add}</span>', _GREEN if good else ""
 
     legend = _plan_legend(drawn, table, control, bool(folds))
-    return f"{_each(table)}{_matrix(table, cell)}{legend}", _plan_details(table, drawn)
+    return f"{_each(table)}{_matrix(table, cell)}{legend}", _plan_details(drawn)
 
 
 def _each(table: pd.DataFrame) -> str:
@@ -209,12 +199,12 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: 
     return legend_box(("", "".join(shown))) if shown else ""
 
 
-def _plan_details(table: pd.DataFrame, repeats: pd.DataFrame) -> str:
+def _plan_details(repeats: pd.DataFrame) -> str:
     """Each repeat alone, one feature at a time."""
     if repeats.empty:
         return ""
-    ordered = in_order(repeats, list(table["feature"])).groupby("feature", sort=False)
-    items = [(str(feature), "", _one_feature(rows)) for feature, rows in ordered]
+    each = repeats.groupby("feature", sort=False)
+    items = [(str(feature), "", _one_feature(rows)) for feature, rows in each]
     return "<h3>Each repeat alone</h3>" + tabs_html("plan", items, "Features")
 
 

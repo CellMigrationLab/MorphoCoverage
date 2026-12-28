@@ -65,7 +65,6 @@ from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
 from ._populations import population_of
-from ._said import words_of
 from .answers import overall
 from .figures import colour_note, highlighted
 from .retrospective import Report
@@ -283,11 +282,12 @@ def _section(
     notes = (neighbours, centring, batch)
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note)
-    words = words_of(result.results, setup, result.settings or {})
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
-    answer, alike = neighbours_part(separations, data["values"][0], spaces[0], words, coloured)
+    answer, alike = neighbours_part(
+        separations, data["values"][0], spaces[0], result.said.words, coloured
+    )
     if left := len(objects) - len(first.points):
-        answer = f"{answer} {overall.left_out(words, left)}".strip()
+        answer = f"{answer} {overall.left_out(result.said.words, left)}".strip()
     details = _details(data["values"], comparison, data_files, notes)
     return Maps(markup, answer, details, static, alike)
 

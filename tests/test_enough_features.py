@@ -27,7 +27,7 @@ from morphocoverage.workflows._enough_targets import fingerprint_lines, fingerpr
 from morphocoverage.workflows._feature_space import attached
 from morphocoverage.workflows._html_answers import enough_view
 from morphocoverage.workflows._html_tabs import TABS_AT_MOST, tabs_html
-from morphocoverage.workflows._said import enough_rows, words_of
+from morphocoverage.workflows._said import enough_rows
 from morphocoverage.workflows.answers import enough
 from morphocoverage.workflows.answers.words import Words
 from morphocoverage.workflows.setup import PositiveControl, Setup, default_novelty
@@ -87,7 +87,7 @@ def test_every_result_enough_is_said_and_marked_enough(result):
 
 def test_the_text_has_the_answers_of_the_page_then_the_rules_and_nothing_older(result):
     table = result.results["answers"].table
-    words = words_of(result.results, result.setup, result.settings)
+    words = result.said.words
     for text in (result.document.short["enough"], result.document.sections["enough"]):
         said = [" ".join(line.split()) for line in text.splitlines()]
         rows = [f"{r.feature} {r.condition} {enough.answer(words, r)}" for r in table.itertuples()]
@@ -100,9 +100,8 @@ def test_the_text_has_the_answers_of_the_page_then_the_rules_and_nothing_older(r
 
 
 def test_a_long_table_says_how_many_more_the_file_has(result):
-    answers = result.results["answers"]
-    long = replace(answers, table=pd.concat([answers.table] * 9, ignore_index=True))
-    text = enough_rows(Words(), {"answers": long})
+    table = result.results["answers"].table
+    text = enough_rows(Words(), pd.concat([table] * 9, ignore_index=True))
     assert len(text.splitlines()) == 1 + 20 + 1
     assert text.endswith("  7 more in results_and_advice.csv.")
 
@@ -145,8 +144,7 @@ def test_a_feature_without_one_comparison_stays_in_the_table():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         made = report(objects, fovs, replace(SETUP, features=("area", "spots")))
-    words = words_of(made.results, made.setup, made.settings)
-    view = enough_view(words, made.results["answers"], [])
+    view = enough_view(made.said.words, made.results["answers"])
     assert "spots Not known: " in " ".join(re.sub("<[^>]+>", " ", view).split())
 
 

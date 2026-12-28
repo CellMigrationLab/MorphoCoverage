@@ -204,8 +204,8 @@ def test_quality_control_fields_and_new_states_are_listed_apart():
     from morphocoverage.retrospective import inspect_fovs
     from morphocoverage.sampling_unit.acquisition import acquisition_anomalies
     from morphocoverage.workflows import default_novelty
+    from morphocoverage.workflows._flagged_fields import flagged_fields, new_kinds
     from morphocoverage.workflows._html_fields import fields_body
-    from morphocoverage.workflows._said import new_kinds
 
     rng = np.random.default_rng(1)
     rows = []
@@ -229,7 +229,7 @@ def test_quality_control_fields_and_new_states_are_listed_apart():
     results = {"inspection": inspection, "acquisition": anomalies}
     result = SimpleNamespace(results=results, setup=None)
 
-    view, details = fields_body(result, [], lambda text: text)
+    view, details = fields_body(result, flagged_fields(results), [], lambda text: text)
     assert "times the usual spread between fields" in view and "ctrl · repeat R1 · 3" in view
     assert "ctrl · repeat R1 · 7" not in view
     code = html.unescape(re.search(r"<pre><code>(.*?)</code></pre>", details, re.DOTALL).group(1))

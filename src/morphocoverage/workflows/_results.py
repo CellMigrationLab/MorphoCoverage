@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any
 
 from .._caveats import caveat_lines
@@ -19,6 +20,7 @@ from ..retrospective.report_status import calibration_status
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
 from ..strategies.base import SamplingStrategy
 from ._document import plan_settings, report_settings
+from ._said import Answered, said
 from ._unit_names import in_unit_names, names_of
 from .sampling_plan import SamplingPlan, replayed_plan
 from .setup import Setup
@@ -64,6 +66,11 @@ class Report:
     source: str | None = None
     rows: str | None = None
     version: str = field(default_factory=version_text)
+
+    @cached_property
+    def said(self) -> Answered:
+        """What the report answers, section by section, made once for the page and the text."""
+        return said(self)
 
     def summary(self, detail: str = "short") -> str:
         """The report questions (``detail``: ``"short"`` or ``"full"``, as

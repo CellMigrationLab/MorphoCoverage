@@ -47,7 +47,6 @@ from ._html_data import data_buttons, json_island, write_csv
 from ._html_render import legend_box, legend_line
 from ._missing_features import read_together
 from ._pairing import paired_inputs
-from ._said import words_of
 from .answers import overall
 
 CSV = "condition_similarity.csv"
@@ -178,7 +177,7 @@ def similar_section(
             random_state=setup.random_state,
         )  # fmt: skip
     clusters = _clusters(result, z, place, found, control)
-    said = overall.similar(words_of(result.results, setup, result.settings or {}), found, matched)
+    said = overall.similar(result.said.words, found, matched)
     if found is None:
         return Similar("", clusters, said if len(every) >= MIN_CONDITIONS else "")
     left = "" if shown == every else _only(len(shown), len(every), control)

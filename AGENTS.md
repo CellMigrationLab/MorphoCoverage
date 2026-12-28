@@ -496,7 +496,8 @@ src/morphocoverage/
         _pairing.py          # private: the workflows' tables paired by repeat group; without, the report runs what needs no pairing and says why, the planning workflows refuse (#617)
         _described.py        # private: `described_setup` (controls default to the description's references, a user override stated), the scan's described design, the confirmed targets for the contrast (MC-2)
         sampling_plan.py   # SamplingPlan, sampling_plan: the frozen plan of a live session, saved as JSON and run by live_session (#83)
-        _said.py           # private: each section's answer from the results, for the page and the text report
+        _said.py           # private: each section's answer, made once from the results (Report.said), for the page and the text report
+        _flagged_fields.py  # private: the fields to look at and why, and those with a new kind
         answers/           # private: one module per section: its question, its general text, what it assumes, its rules and every answer it can give; `words.py` names what was measured (cell, nucleus, track, lane), `sections.py` is the page's order
         open_entry.py      # open_folder: the tables and the Setup of a folder of features, as the entry route opens them
         scan.py            # scan_design, DesignScan: the design and how it was loaded, before any analysis
@@ -535,7 +536,7 @@ src/morphocoverage/
         _html_groups.py    # private: the table of the groups of observations
         _html_enough_targets.py  # private: the rare phenotype and the fingerprint in it, a line and a tab each
         _html_next.py      # private: "What to do next" after the answers that call for a look at the images, with its code
-        _html_fields.py    # private: the fields to check (quality control) and the new states apart, two cards
+        _html_fields.py    # private: the tables of the fields to check and of the checks of the tables
         _html_plan.py      # private: "Plan the next experiment": what to optimise or watch for live, with the code filled in
         _html_plan_rarest.py  # private: the condition where a phenotype is rarest, and its share of fields there: what both plans count on
         _html_plan_repeats.py  # private: its difference from the control: the repeats each condition would need, as rows and a table
