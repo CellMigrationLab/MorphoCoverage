@@ -49,10 +49,10 @@ from ._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW, too_few_values
 from ._wording import p_value, shortened
 from .data_check import validate_input_tables
 from .metadata import CONDITION_COLUMN, sorted_labels
-from .sampling_unit.contrast_cells import UNRESOLVED, cell_test, for_correction
+from .sampling_unit.contrast_cells import UNRESOLVED, cell_test
 from .sampling_unit.contrast_repeats import MIN_REPEATS
 from .schema import fov_positions
-from .statistics import ALPHA, benjamini_hochberg, cohen_d, log_scale, paired_t, repeat_values
+from .statistics import ALPHA, cohen_d, log_scale, paired_t, repeat_values
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -298,11 +298,9 @@ def pairwise_contrasts(
             continue
         rows.append(_pair(feature, (first, second), a, b, log, n_permutations, random_state))
     table = pd.DataFrame(rows, columns=[c for c in PAIR_COLUMNS if c not in ("q", "q_paired")])
-    # An unresolved cell-level test stays in the family as one that rejects nothing, no q.
-    unresolved = (table["status"] == UNRESOLVED).to_numpy(dtype=bool)
-    p_values = for_correction(table["p"].to_numpy(float), unresolved)
-    q = benjamini_hochberg(p_values) if len(table) else np.array([])
-    table["q"] = np.where(unresolved, np.nan, q)
+    # No correction for the number of tests (owner, 28 December 2026); an unresolved
+    # cell-level test decides nothing.
+    table["q"] = table["p"].where(table["status"] != UNRESOLVED)
     table["q_paired"] = np.nan
     return table[PAIR_COLUMNS]
 

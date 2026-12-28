@@ -76,7 +76,6 @@ from ..schema import (
 )
 from ..statistics import (
     ALPHA,
-    benjamini_hochberg,
     log_scale,
     paired_t,
     repeat_effect,
@@ -339,8 +338,8 @@ def _corrected(
     tests["p_cells"], _ = refined(
         tests["p_cells"], one_family, tests["permutations"], retests, again
     )
-    tests["q_cells"] = benjamini_hochberg(tests["p_cells"].to_numpy(dtype=float))
-    tests["q"] = benjamini_hochberg(tests["p"].to_numpy(dtype=float))
+    tests["q_cells"] = tests["p_cells"].to_numpy(dtype=float)
+    tests["q"] = tests["p"].to_numpy(dtype=float)
     not_run = tests["cells_status"].eq(TOO_FEW)
     passes = tests["q_cells"].le(ALPHA)
     confirmed = (passes | not_run) & tests["q"].le(ALPHA)

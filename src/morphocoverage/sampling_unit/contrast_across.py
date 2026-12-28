@@ -44,7 +44,6 @@ from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
 from ..schema import fov_positions
 from ..statistics import (
-    benjamini_hochberg,
     log_scale,
     paired_t,
     repeat_values,
@@ -229,7 +228,7 @@ def _corrected(table: pd.DataFrame) -> pd.DataFrame:
         table.loc[mine & ~table.index.isin(kept[kept].index), "p_sign_flip"] = np.nan
         for column in ("p_paired_t", "p_sign_flip"):
             values = table.loc[mine, column].to_numpy(float)
-            table.loc[mine, column.replace("p_", "q_", 1)] = benjamini_hochberg(values)
+            table.loc[mine, column.replace("p_", "q_", 1)] = values
     return table
 
 

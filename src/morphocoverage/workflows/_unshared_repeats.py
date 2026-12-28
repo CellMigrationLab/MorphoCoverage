@@ -38,7 +38,7 @@ from .._wording import count, listing, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.discovery import feature_discovery
-from ..statistics import ALPHA, benjamini_hochberg
+from ..statistics import ALPHA
 from ._document import with_text
 from ._feature_space import with_table
 from ._html_data import data_buttons, write_csv
@@ -117,7 +117,7 @@ def unshared_in_report(
     held = fovs.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].nunique()
     sides = list(pairs.values())
     of = dict(zip([*comparison_pairs(sides), *pairs], [*sides, *sides], strict=True))
-    q = benjamini_hochberg(tests["p_cells"].to_numpy(dtype=float))
+    q = tests["p_cells"].to_numpy(dtype=float)
     rows = pd.DataFrame(
         {
             "feature": tests["feature"],

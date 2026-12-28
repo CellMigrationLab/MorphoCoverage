@@ -80,7 +80,7 @@ from .._seeds import group_key, group_rng
 from .._style import check_detail
 from ..bounds import chance_of_fewest, interval
 from ..schema import ValidatedInput, canonical_fields, fov_positions, technical_repeat_columns
-from ..statistics import benjamini_hochberg, fovs_to_detect, monte_carlo_p
+from ..statistics import fovs_to_detect, monte_carlo_p
 from ._common import groups, matching_groups, validated
 from ._reach import reachable
 from ._state_text import clustering_parts
@@ -293,9 +293,7 @@ def _tested(table: pd.DataFrame) -> pd.DataFrame:
         table["tested"] = reachable(floors).to_numpy()
         table.loc[~table["tested"], "p_clustered"] = None
         p_values = pd.to_numeric(table["p_clustered"], errors="coerce").to_numpy(dtype=float)
-        table.insert(
-            table.columns.get_loc("p_clustered") + 1, "q_clustered", benjamini_hochberg(p_values)
-        )
+        table.insert(table.columns.get_loc("p_clustered") + 1, "q_clustered", p_values)
     return table
 
 

@@ -21,7 +21,7 @@ beside each verdict (``screen_wide``).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 import numpy as np
@@ -29,10 +29,8 @@ import pandas as pd
 
 from .._connected import connected_groups
 from .._control import VS
-from .._identity import typed_labels
 from .._seeds import group_key
 from .._wording import features_counted, listing
-from ..statistics import benjamini_hochberg
 
 
 def experiments(repeats: Mapping[Any, Iterable[Any]]) -> dict[Any, int]:
@@ -67,30 +65,8 @@ def declared(numbers: Mapping[Any, int], families: Mapping[Any, Any] | None) -> 
 
 
 def screen_wide(p_values: pd.Series, controls: pd.Series, family: pd.Series) -> np.ndarray:
-    """The screen-wide q of each test (see the module): Benjamini-Hochberg over every test
-    against its control label when those tests fall in two or more families; NaN for a
-    label whose tests are one family, where the family's q is the screen's."""
-    families = family.to_numpy()
-    finite = np.isfinite(p_values.to_numpy(dtype=float))
-    return _within(
-        p_values,
-        typed_labels(controls),  # control 1 is not control "1" (#420)
-        lambda mine: len(pd.unique(families[mine & finite])) > 1,
-    )
-
-
-def _within(
-    p_values: pd.Series, labels: np.ndarray, applies: Callable[[np.ndarray], bool] | None = None
-) -> np.ndarray:
-    """Benjamini-Hochberg q-values of ``p_values`` within each label of ``labels``, for the
-    labels whose rows ``applies`` accepts (all by default); NaN elsewhere and NaN kept."""
-    q = np.full(len(p_values), np.nan)
-    values = p_values.to_numpy(dtype=float)
-    for label in pd.unique(labels):
-        mine = labels == label
-        if applies is None or applies(mine):
-            q[mine] = benjamini_hochberg(values[mine])
-    return q
+    """No value: without a correction there is no screen-wide one either."""
+    return np.full(len(p_values), np.nan)
 
 
 def repeat_experiments(
@@ -176,8 +152,9 @@ def same_experiment(blocks: Mapping[Any, int], first: Any, second: Any) -> bool:
 
 
 def corrected(p_values: pd.Series, family: pd.Series) -> np.ndarray:
-    """Benjamini-Hochberg q-values of ``p_values``, within each ``family`` (NaN kept)."""
-    return _within(p_values, family.to_numpy())
+    """The p-values themselves: no correction for the number of tests (owner, 28 December
+    2026: the exploratory and the reproducible test are enough)."""
+    return p_values.to_numpy(dtype=float)
 
 
 def family_sizes(p_values: pd.Series, family: pd.Series) -> np.ndarray:

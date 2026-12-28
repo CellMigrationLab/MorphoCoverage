@@ -64,7 +64,7 @@ from .._unpaired_declared import (
 from .._wording import count, listing
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN, column_names
 from ..schema import ValidatedInput, fov_positions, validate_input_tables
-from ..statistics import benjamini_hochberg, log_scale, stable_mean, welch_t
+from ..statistics import log_scale, stable_mean, welch_t
 from ._experiments import declared, experiments
 from .contrast_repeats import MIN_REPEATS
 
@@ -283,8 +283,7 @@ def unpaired_contrast(
             tested = _tested(entry, sides, log)
             rows.append({"feature": feature, "family": entry["family"], **tested})
     tests = pd.DataFrame(rows).reindex(columns=TEST_COLUMNS)
-    for _, block in tests.groupby(["kind", "family"], sort=False):
-        tests.loc[block.index, "q"] = benjamini_hochberg(block["p"].to_numpy(float))
+    tests["q"] = tests["p"]  # no correction for the number of tests (owner, 28 December 2026)
     settings = {
         ACQUISITION: acquisition_identity(data),
         "design": UNPAIRED_DESIGN,
