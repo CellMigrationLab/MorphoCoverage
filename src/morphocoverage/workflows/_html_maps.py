@@ -385,7 +385,7 @@ def _population_rows(result: Report, found: Any) -> list[dict[str, Any]]:
         {
             "name": r.population,
             "share": round(float(r.share), 4),
-            "clear": bool(r.kind != "group" or r.purity >= limit),
+            "clear": bool(r.kind != "group" or (r.purity >= limit and r.fields > 1)),
             "defined": r.defined_by or found_words(r._asdict()),
             "kind": r.kind,
         }

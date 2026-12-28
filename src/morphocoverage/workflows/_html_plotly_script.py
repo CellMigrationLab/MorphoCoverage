@@ -216,7 +216,7 @@ _FIGURES = r"""
     var side = cell * (n - 1), below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {
-      width: Math.max(left + side + 20, labels ? 0 : 240), height: side + 20 + below,
+      width: Math.max(left + side + 20, labels ? 0 : 220), height: side + 20 + below,
       margin: { l: left, r: 20, t: 20, b: below },
       xaxis: { tickangle: -35, showgrid: false, zeroline: false, tickfont: { size: 14 },
         constrain: 'domain', ticks: '', showline: false,
