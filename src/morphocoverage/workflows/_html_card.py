@@ -68,8 +68,8 @@ def card(
     about: str = "",
 ) -> str:
     """The card of a section, the same for every one: its badge and its question, the ``answer``
-    (text), the general text (``about`` in its place, when these data need another), what shows the answer (``view``, markup), what it assumes and the
-    rest folded (``details``, markup)."""
+    (text), the general text (``about`` in its place, when these data need another), what shows
+    the answer (``view``, markup), what it assumes and the rest folded (``details``, markup)."""
     section = SECTIONS[key]
     badge = chip(status, section.badges[status]) + " " if status in section.badges else ""
     parts = [

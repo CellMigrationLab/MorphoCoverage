@@ -16,9 +16,9 @@ from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.workflows._html_plan import _difference_goal
 from morphocoverage.workflows._html_render import chip
-from morphocoverage.workflows.answers.sections import SECTIONS
 from morphocoverage.workflows._html_sections import what_checked
 from morphocoverage.workflows._html_tests import figure_legends
+from morphocoverage.workflows.answers.sections import SECTIONS
 from morphocoverage.workflows.setup import Setup
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"

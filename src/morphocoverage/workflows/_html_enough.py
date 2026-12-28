@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from .._style import low_to_high
-from .._wording import percent_fine, plural, rate
+from .._wording import percent, percent_fine, plural, rate
 from ..retrospective.report_status import group_word
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
@@ -67,7 +67,7 @@ HOW = (
     ),
     (
         f"The limits ({rules.STABLE_SD:g} SD, or {rules.SHARE_WORDS} of the difference) are a "
-        f"choice. “Close to the limit”: less than {rules.NEAR:.0%} away from it. A new "
+        f"choice. “Close to the limit”: less than {percent(rules.NEAR)} away from it. A new "
         "calculation could give the other answer."
     ),
     (

@@ -93,6 +93,17 @@ def _donors(result: Any) -> dict[Any, Any]:
     return {(r.feature, identity_key(r.condition)): r for r in rows}
 
 
+def _donor_pair(
+    named: tuple[str, str, Any, Any], empty: pd.DataFrame, own: Any, screened: Any, candidate: Any
+) -> _Pair:
+    """One feature and condition with the test for different donors, ``own``, and its row of the
+    discovery, ``screened`` (None: without); no repeat is compared (``empty``)."""
+    good = screened is not None and _true(screened.confirmed)
+    sides = int(own.n_condition), int(own.n_control)
+    shown = good, bool(pd.notna(own.p))
+    return _Pair(*named, empty, 0, *shown, False, np.nan, own.p, candidate, sides, own.code)
+
+
 def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]:
     """Every feature and condition with the verdict of the table across repeats, or of the test
     for different donors."""
@@ -113,11 +124,8 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
             if alone_tested is not None and pd.notna(alone_tested.p_cells):
                 candidate = _true(alone_tested.passes)
             if (own := donors.get(key)) is not None:
-                sides = int(own.n_condition), int(own.n_control)
-                good = alone_tested is not None and _true(alone_tested.confirmed)
-                shown = good, bool(pd.notna(own.p))
-                empty = feature, FEATURE, condition, control, rows.iloc[:0], 0
-                yield _Pair(*empty, *shown, False, np.nan, own.p, candidate, sides, own.code)
+                named = feature, FEATURE, condition, control
+                yield _donor_pair(named, rows.iloc[:0], own, alone_tested, candidate)
                 continue
             test = verdicts.get(key)
             needed = np.nan
