@@ -47,7 +47,7 @@ from ._answers import answers_in_report
 from ._contrasts import experiments
 from ._distribution import distribution_by_feature
 from ._document import assemble, with_reasons
-from ._enough_features import enough_by_feature
+from ._enough_features import enough_by_feature, in_order
 from ._enough_targets import NO_TARGET, fingerprint_precision
 from ._feature_space import (
     analysed_tables,
@@ -226,7 +226,8 @@ def comparisons(
     # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
     each = results.get("enough_features")
-    judged = [setup.readout] if each is None else list(each.contrasts)
+    ranked = in_order(setup.columns, results.get("discovery"))
+    judged = [setup.readout] if each is None else ranked
     results["precision_now"] = precision_now(objects, fovs, setup, judged)
     results["answers"] = answers_in_report(results, objects, fovs, setup)
     return gaps
@@ -260,7 +261,6 @@ def _compared(
         if screen is not None:
             read = screen[:3]
             found = conditions(*read, reasons)
-    compared = read[0]
     results.update(found)
     said_as_run(reasons, design, results)
     gaps = with_gaps(results, objects, fovs, setup)  # several controls apart in intensity
@@ -268,18 +268,13 @@ def _compared(
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)
     if "contrast" in results:
         # “Did I image enough?” for every feature alike: the report is neutral (owner, 2026-10-01).
-        results["enough_features"] = enough_by_feature(
-            read[0], read[1], compared, read[2], results.get("discovery")
-        )
+        results["enough_features"] = enough_by_feature(*read, results.get("discovery"))
         results["distribution"] = distribution_by_feature(*read)
     unpaired = unpaired_in_report(paired, objects, fovs, setup)
     if unpaired is not None:  # the declared unpaired design (Spec ADR 0017)
         results["unpaired"] = unpaired
     if screen is not None:  # the same fields, the folder label under the screen's column
         screen_recorded(results, SCREENED, results["overview"], screen[3])
-        # “Did I image enough?” says it is the screen, when it was run.
-        if results.get("enough_features") is not None and _screen_run(results):
-            results["enough_features"] = replace(results["enough_features"], screened=screen[3])
         with_unpaired_evidence(results)
         with_one_test(results)
         with_split_folders_recorded(results, paired)

@@ -222,7 +222,6 @@ extend-select = ["E501"]
 "morphocoverage.retrospective.report_needs" = "orchestration"
 "morphocoverage.retrospective.report_plan" = "orchestration"
 "morphocoverage.retrospective.report_profile" = "orchestration"
-"morphocoverage.retrospective.report_resolved" = "orchestration"
 "morphocoverage.retrospective.report_sampling" = "orchestration"
 "morphocoverage.retrospective.report_status" = "orchestration"
 "morphocoverage.retrospective.report_status_conditions" = "orchestration"

@@ -263,7 +263,6 @@ def test_the_folder_unit_is_called_a_repeat_folder_and_its_column_never_printed(
     assert "No test over whole repeat folders in the contrast: too few repeat folders" in text
     assert "3 repeat folders per condition" in page
     # Nor is the whole table read "within each repeat" against "the control of the same repeat".
-    assert "Over the whole table, does the difference from the control show?" in text
     assert "control of the same repeat" not in text and "enough in this repeat?" not in text
     assert "normalised to the control over the whole table" in text
     assert "1 of 1 higher" not in text

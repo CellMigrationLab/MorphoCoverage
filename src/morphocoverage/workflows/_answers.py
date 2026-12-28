@@ -28,7 +28,7 @@ from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.reading_text import CONFIRMED
 from ..statistics import fovs_to_detect
-from ._enough_features import _contrasts
+from ._enough_features import feature_contrasts, in_order
 from ._html_across import across_frame
 from ._result_answers import REPEAT_COLUMNS, TABLE_COLUMNS, ResultAnswers
 from ._results import Report
@@ -65,19 +65,19 @@ class _Pair(NamedTuple):
 def _contrasts_of(
     results: Mapping[str, Any], objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any
 ) -> dict[str, Any]:
-    """Each feature's contrast: those of "Did I image enough?", the readout's own when it is
-    the only feature, else (no feature has an interval, so that section is empty) made here."""
+    """Each feature's contrast, in the order of the page: those of "Did I image enough?", the
+    readout's own when it is the only feature, else (no feature has an interval) made here."""
     contrast, each = results.get("contrast"), results.get("enough_features")
     if contrast is None:
         return {}
+    names = in_order(setup.columns, results.get("discovery"))
     if each is not None:
-        return dict(each.contrasts)
-    if len(setup.columns) < 2:
+        return {name: each.contrasts[name] for name in names}
+    if len(names) < 2:
         return {setup.readout: contrast}
-    names = list(setup.columns)
     if not _in_repeats(contrast):  # no repeat to compare within, for any feature
         return dict.fromkeys(names, contrast)
-    return dict(zip(names, _contrasts(objects, fovs, names, setup), strict=True))
+    return dict(zip(names, feature_contrasts(objects, fovs, names, setup), strict=True))
 
 
 def _in_repeats(contrast: Any) -> bool:

@@ -96,28 +96,6 @@ def undefined_rules(report: Any) -> list[str]:
     return [t["label"] for t in tallies if t["groups"] and t["undefined"] == t["groups"]]
 
 
-def several_per_field(report: Any) -> bool:
-    """Whether the fields of ``report`` hold more than one observation each."""
-    final = report.final
-    if not len(final):
-        return False
-    one = final[final["config_id"].eq(final["config_id"].iloc[0])]
-    return bool(one["n_observations"].sum() > one["n_fovs"].sum())
-
-
-def answering_first(tallies: list[dict[str, Any]], several: bool) -> list[dict[str, Any]]:
-    """The rules on the data that say how precise a mean is, of ``tallies`` (``rule_tallies``),
-    the one that answers first: with ``several`` observations per field the mean-precision rule
-    per field, then the one per observation, which takes fields that differ as alike (owner, 26
-    December 2026); else the first rule alone. A rule undefined in every group says nothing."""
-    defined = [t for t in tallies if t["data_rule"] and t["undefined"] < t["groups"]]
-    fields = [t for t in defined if t["label"].startswith(_PER_FIELD)]
-    if not several or not fields:
-        return defined[:1]
-    others = [t for t in defined if t["label"].startswith(_PRECISION) and t not in fields]
-    return [*fields[:1], *others[:1]]
-
-
 def _flagged(row: Mapping[str, Any]) -> bool:
     """Whether the order check flagged the group's fields for this rule's stop."""
     flagged = row.get("order_flagged")
@@ -128,9 +106,7 @@ def _flagged(row: Mapping[str, Any]) -> bool:
 
 
 __all__ = [
-    "answering_first",
     "awaits_fields",
     "rule_tallies",
-    "several_per_field",
     "undefined_rules",
 ]

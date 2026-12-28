@@ -3,7 +3,6 @@ control?"""
 
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -11,16 +10,7 @@ import pytest
 from _helpers_sampling_unit import _technical, _two_conditions
 from scipy import stats
 
-from morphocoverage._style import CAUTION, Status
-from morphocoverage.retrospective.report_enough import enough_short
-from morphocoverage.retrospective.report_resolved import resolved_full
-from morphocoverage.retrospective.report_status import enough_status
-from morphocoverage.sampling_unit._fields_text import (
-    fields_needed,
-    fields_sentence,
-    fields_short,
-    rounded_fields,
-)
+from morphocoverage.sampling_unit._fields_text import rounded_fields
 from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.sampling_unit.contrast_sampling import (
     LEVEL,
@@ -31,12 +21,10 @@ from morphocoverage.sampling_unit.contrast_sampling import (
     noncentral_d_interval,
     projected_fields,
     sampling_row,
-    units_said,
 )
 from morphocoverage.sampling_unit.repeat_plan import repeat_plan
 from morphocoverage.sampling_unit.repeat_plan_text import _fields_cell, plan_parts
 from morphocoverage.statistics import POWER, cohen_d
-from morphocoverage.workflows._enough_features import _needed
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
 sys.path.insert(0, str(LAB))
@@ -226,90 +214,9 @@ def test_wells_that_differ_can_leave_no_number_of_fields_for_4_of_5():
     assert projected_fields(18, 0.3, -0.05, 0.65, 0.5, POWER) == (np.inf, True)
 
 
-def _needing(*ranges, wells=1):
-    """Comparisons with their projected ranges, and ``wells`` a side."""
-    columns = ["fields_low", "fields_high", "power_fields_low", "power_fields_high"]
-    return pd.DataFrame(ranges, columns=columns).assign(technical=wells, control_technical=wells)
-
-
-def test_the_fields_needed_in_words():
-    needed = fields_needed(_needing((56, 84, 113, 171)))
-    assert fields_short(needed, "fields") == (
-        "about 60 to 85 fields a side for 1 experiment of 2, 120 to 180 for 4 of 5"
-    )
-    exact = _needing((18, 18, 36, 36))
-    assert fields_sentence(exact, "images", " in that repeat") == (
-        "about 18 images a side in that repeat would show it in 1 experiment of 2, about 40 in "
-        "4 of 5, if the difference is as large as seen here"
-    )
-    assert rounded_fields(1234) == 1300
-
-
-def test_a_flagged_feature_still_gets_its_projection():
-    row = dict.fromkeys(("small", "beyond", "between_wells", "unassessed"), 0)
-    row |= {
-        "needing": 2,
-        "flagged": True,
-        **fields_needed(_needing((12, 20, 25, 40), (12, 12, 25, 25))),
-    }
-    said = "about 12 to 20 images a side for 1 experiment of 2, 25 to 40 for 4 of 5"
-    assert _needed(row, "images") == said
-
-
-def test_with_several_wells_less_often_than_4_of_5_if_the_wells_differ():
-    rows = _needing((18, 18, 36, 36), wells=2)
-    assert "about 40 in 4 of 5 (less often if the wells differ), if the" in fields_sentence(
-        rows, "f"
-    )
-    assert fields_short(fields_needed(rows), "f").endswith(
-        "40 for 4 of 5 (less often if the wells differ)"
-    )
-    folders = SimpleNamespace(settings={"unit": "repeat_folder"})
-    said = units_said(fields_sentence(rows, "f"), folders)
-    assert "wells" not in said and "folders differ)" in said
-
-
-def test_a_comparison_that_needs_wells_is_counted_apart_from_the_range():
-    none = (8, 12, np.inf, np.inf)
-    rows = _needing((21, 30, 40, 60), none)
-    assert fields_sentence(rows, "fields") == (
-        "about 8 to 30 fields a side would show each in 1 experiment of 2, about 40 to 60 in 4 "
-        "of 5, if the differences are as large as seen here; for 1 of them, 4 of 5 needs more "
-        "wells in this repeat"
-    )
-    assert fields_short(fields_needed(_needing(none)), "fields") == (
-        "about 8 to 12 fields a side for 1 experiment of 2; 4 of 5 needs more wells in this repeat"
-    )
-
-
-def test_a_range_never_starts_below_the_fields_imaged_and_can_have_no_end():
-    assert "about 25 to 35 fields a side" in fields_sentence(_needing((23, 33, 45, 70)), "fields")
-    open_ = (75, np.inf, 150, np.inf)
-    assert "about 75 or more fields a side" in fields_sentence(_needing(open_), "fields")
-    both = fields_sentence(_needing((23, 40, 45, 80), open_), "fields")
-    assert "about 25 to 75 or more fields a side" in both and "about 45 to 150 or more in" in both
-
-
 def test_no_number_beyond_4_times_the_fields_acquired_for_4_of_5_either():
     """18 fields a side: "100 to 600 for 4 of 5" stood beside "beyond 4 times no number"."""
-    imaged = {"fields": 18, "control_fields": 18}
-    over = _needing((45, 70, 100, 600)).assign(**imaged)
-    assert fields_short(fields_needed(over), "fields") == (
-        "about 45 to 70 fields a side for 1 experiment of 2; 4 of 5 needs more than 4 times the "
-        "fields"
-    )
-    ends = _needing((30, 45, 60, 8500)).assign(**imaged)
-    assert fields_short(fields_needed(ends), "fields").endswith("of 2, 60 or more for 4 of 5")
-    within = _needing((20, 30, 40, 60)).assign(**imaged)
-    both = fields_sentence(pd.concat([within, over], ignore_index=True), "fields")
-    assert "about 40 to 60 in 4 of 5, if" in both
-    assert both.endswith("; for 1 of them, 4 of 5 needs more than 4 times the fields")
-    wells = _needing((8, 12, np.inf, np.inf)).assign(**imaged)
-    apart = fields_short(fields_needed(pd.concat([wells, over], ignore_index=True)), "fields")
-    assert apart.endswith(
-        "for 1 of them, 4 of 5 needs more wells in this repeat; for 1 of them, 4 of 5 needs more "
-        "than 4 times the fields"
-    )
+    assert rounded_fields(1234) == 1300
     assert _fields_cell(30, 70, reach=72) == "about 30 (70)"
     assert _fields_cell(30, 90, reach=72) == "about 30 (more than 4 times the fields)"
 
@@ -334,43 +241,9 @@ def test_too_few_fields_give_no_answer():
     assert np.isnan(row["d_low"]) and not row["resolved"]
 
 
-def test_question_2_leads_with_the_resolution_when_a_control_is_declared():
-    data = catalog.load("cct8_cdm_morphology")
-    contrast = condition_contrast(
-        *data.tables, feature="Area", control=data.control, observation_unit="cell"
-    )
-    status, headline = enough_status(None, None, contrast)
-    assert status is Status.CAUTION
-    assert headline.startswith(
-        "to compare with the control, within single repeats: shown in 2 of 6 comparisons"
-    )
-    # One cell per field: the advice counts cells.
-    assert "cells a side would show" in headline and "in 1 experiment of 2, about" in headline
-    short = " ".join(enough_short(None, None, None, contrast=contrast).split())
-    assert "Within each repeat, does the difference from the control show?" in short
-    # The exact noncentral t interval of one cell per field (audit 10, owner, 2026-10-06)
-    # replaced the bootstrap's; and from both sides, of unequal size (owner, 26 December 2026):
-    # about 35 cells a side, 30 before from the smaller side.
-    assert "about 35 cells a side for 1 experiment of 2, 75 for 4 of 5" in short
-
-
-def test_every_difference_resolved_is_ok_and_the_precision_cautions_stay_in_the_full_form():
-    objects, fovs = _technical(*_two_conditions(shift=2.0, field_sd=0.3, n_wells=1))
-    contrast = condition_contrast(
-        objects, fovs, feature="x", control={"condition": "control"}, n_draws=5
-    )
-    assert contrast.table["resolved"].all()
-    status, headline = enough_status(None, None, contrast)
-    assert status is Status.OK
-    assert headline == (
-        "to compare with the control, within single repeats: shown in 2 of 2 comparisons"
-    )
-    assert CAUTION not in enough_short(None, None, None, contrast=contrast)
-
-
 def test_a_comparison_without_an_interval_stays_in_the_count():
     """#252: one repeat's treated well imaged in one field has no interval; it is still a
-    comparison, said not assessed, never dropped from the denominator."""
+    comparison, never dropped from the denominator."""
     objects, fovs = _technical(*_two_conditions(shift=2.0, field_sd=0.3, n_wells=1))
     one = (fovs["condition"] == "treated") & (fovs["biological_repeat"] == "R2")
     fovs = fovs[~one | fovs["image_file"].str.endswith("_f0")]
@@ -378,13 +251,11 @@ def test_a_comparison_without_an_interval_stays_in_the_count():
     contrast = condition_contrast(
         objects, fovs, feature="x", control={"condition": "control"}, n_draws=5
     )
-    status, headline = enough_status(None, None, contrast)
-    assert status is Status.CAUTION
-    assert "shown in 1 of 2 comparisons" in headline
     # Fewer than 5 fields a side: not assessable (audit 10, owner, 2026-10-06).
-    assert "1 not assessable (fewer than 5 fields a side)" in headline
-    full = " ".join(resolved_full(contrast).split())
-    assert "repeat R2 1 vs 12 +1.70 not assessable: fewer than 5 fields a side" in full
+    row = contrast.table.set_index("biological_repeat").loc["R2"]
+    assert len(contrast.table) == 2 and int(contrast.table["resolved"].sum()) == 1
+    assert (row["fields"], row["control_fields"]) == (1, 12) and not row["assessable"]
+    assert row["d_objects"] == pytest.approx(1.70, abs=0.005)
 
 
 @pytest.mark.parametrize("dataset_id", ["cct8_filopodia_screen"])
@@ -425,15 +296,6 @@ def test_the_report_says_plainly_when_more_wells_not_fields_would_resolve_it():
     )
     table = contrast.table
     assert table["between_wells"].all() and table["fields_to_resolve"].isna().all()
-    _, headline = enough_status(None, None, contrast)
-    assert "in 2 the wells differ too much to tell: more wells in the same repeat" in headline
-    assert "would show" not in headline
-    full = " ".join(resolved_full(contrast).split())
-    assert (
-        "not settled, the wells differ too much to tell: more wells in this repeat would help"
-        in full
-    )
-    assert "More biological repeats answer another question: is it reproducible?" in full
     # The plan's fields a side per repeat take the same projection.
     plan = " ".join(" ".join(plan_parts(contrast, full=True)[0]).split())
     assert plan.endswith("more wells in the same repeat")

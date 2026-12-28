@@ -16,6 +16,7 @@ import pandas as pd
 
 from .._identity import identity_key
 from .._style import Status, wrap
+from .._style import table as text_table
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN
 from ..retrospective.inspection_text import _fields, _keys, field_group
@@ -23,13 +24,27 @@ from ._acquisition_gap import NAME as GAP
 from ._before_compare import finding_rows, unchecked_images
 from ._cells_per_field import lost_cells
 from ._html_fields import flagged_fields
+from ._result_answers import ANSWERS_CSV
 from ._sampling_unit import UNIT_KEY, no_field
-from .answers import conditions, enough, fields, groups, images, known, next_time, overview, plan
+from .answers import (
+    conditions,
+    enough,
+    fields,
+    groups,
+    images,
+    known,
+    next_time,
+    overview,
+    plan,
+    short,
+)
 from .answers.compared import nothing_compared
 from .answers.words import Words
 
 # The conditions named in a line; the CSV file and the page have every one.
 NAMED = 12
+# The rows of the text report's table; the CSV file has every one.
+LISTED = 20
 
 
 class Said(NamedTuple):
@@ -264,6 +279,19 @@ def imaged_enough(words: Words, results: Mapping[str, Any]) -> Said:
     return Said(enough.precise(words, answers.needs), None)
 
 
+def enough_rows(words: Words, results: Mapping[str, Any]) -> str:
+    """“Did I image enough?” of each feature and condition, as a text table: the first ``LISTED``,
+    then how many more the CSV file has."""
+    held = table_of(results)
+    if held is None:
+        return ""
+    rows = [(r.feature, r.condition, enough.answer(words, r)) for r in held.itertuples()]
+    said = text_table(rows[:LISTED], ("feature", "condition", words(short.HEADS[1])))
+    left = len(rows) - LISTED
+    more = words(enough.MORE_ROWS, n=left, file=ANSWERS_CSV) if left > 0 else ""
+    return "\n".join(filter(None, (said, more and f"  {more}")))
+
+
 def next_experiment(words: Words, results: Mapping[str, Any]) -> Said:
     """“How should I plan the next experiment?”."""
     answers = results.get("answers")
@@ -331,6 +359,8 @@ def with_said(result: Any) -> Any:
         if key == "enough" and (more := to_add(words, result.results)):
             lines += [f"To add: {name}: {line}" for name, line in more[:NAMED]]
         first = _block(lines)
+        if key == "enough" and (rows := enough_rows(words, result.results)):
+            first += f"\n\n{rows}"
         for text in texts.values():
             if key in text:
                 text[key] = f"{first}\n\n{text[key]}"

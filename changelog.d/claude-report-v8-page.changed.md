@@ -9,3 +9,4 @@
 - "Did I image enough?" draws a line under which a result is stable, from 1 field on.
 - **Every sentence of the report page comes from one list**: one module per section (`workflows/answers`) holds its question, a general text (what is shown, how to read it, what it assumes), its rules and all its possible answers. The text report gives the same answers.
 - The words of the page follow what was measured: cells, nuclei, tracks, patches or lanes, also in the titles and the glossary.
+- Text report: "Did I image enough?" has the answers of the page, one row for each feature and condition, in the order of the page. The older table and its sentences are gone.

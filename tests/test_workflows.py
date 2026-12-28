@@ -545,7 +545,6 @@ def test_b5_without_a_technical_repeat_the_fields_alone_are_resampled():
         warnings.simplefilter("ignore")
         result = report(objects, fovs, setup)
     full = " ".join(result.summary(detail="full").split())
-    assert "from resampling the fields as acquired" in full
     assert "resampling the technical repeats" not in full and "within wells" not in full
 
 

@@ -26,7 +26,6 @@ from .._caveats import ASSUMPTIONS, assumption, caveat_lines, pool_assumptions
 from .._style import CAUTION, Status, low_to_high, worst, wrap
 from .._wording import count, fields, listing, number, percent
 from ..retrospective import MicroscopistReport, SamplingHierarchy, microscopist_report
-from ..retrospective._report_assembly import adequacy_gate
 from ..retrospective.effort_design import between_technical_repeats
 from ..retrospective.report import questions_for, with_opening
 from ..retrospective.report_profile import sampling_profile
@@ -43,7 +42,6 @@ from ..schema import observation_words
 from ._declaration import declaration, declaration_short
 from ._distribution import with_distribution
 from ._effect_plan import effect_text
-from ._enough_features import with_features
 from ._enough_targets import with_targets
 from ._exploratory import with_exploratory
 from ._fingerprint_space import unassessed_criteria
@@ -168,11 +166,7 @@ def assemble(
         document = with_text(document, "next_time", effect_text(results["effect"]))
     document = _technical_repeats(document, results)
     document = replace(document, notes=(*document.notes, *coverage_notes(results, setup)))
-    # “Did I image enough?” over every feature alike (the report is neutral).
-    features, contrast = results.get("enough_features"), results.get("contrast")
-    word = group_word(results.get("sufficiency"))
-    gate = adequacy_gate(results.get("controls"), setup.minimum_detection)
-    document = with_features(document, features, contrast, word, gate)
+    contrast, word = results.get("contrast"), group_word(results.get("sufficiency"))
     words = field_words(contrast)[1] if contrast is not None else "fields"
     document = with_precision_now(document, results.get("precision_now"), setup, word, words)
     # The rare and fingerprint targets, answered from the fields acquired.

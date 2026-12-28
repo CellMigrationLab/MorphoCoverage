@@ -15,29 +15,19 @@ from _helpers_embedding import SEVERAL, _several
 from _helpers_feature_tables import COLUMNS, _cells, _fingerprint_data, _fingerprint_setup, _table
 from _helpers_html import _tables
 
-from morphocoverage._rule_tallies import rule_tallies
 from morphocoverage._style import Status
-from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.multivariate_outcomes import CentroidError, CovarianceError
 from morphocoverage.retrospective.criteria import OutcomeCriterion
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit.contrast import condition_contrast, contrasts_by_feature
-from morphocoverage.sufficiency import sufficiency_report
-from morphocoverage.workflows import _enough_features, _html_tabs, report
-from morphocoverage.workflows._enough_features import (
-    ENOUGH,
-    NOT_ASSESSABLE,
-    NOT_YET,
-    FeatureEnough,
-    _needed,
-    features_table,
-)
+from morphocoverage.sampling_unit.contrast_text import _name as contrast_name
+from morphocoverage.workflows import _html_tabs, report
 from morphocoverage.workflows._enough_targets import fingerprint_lines, fingerprint_precision
 from morphocoverage.workflows._feature_space import attached
 from morphocoverage.workflows._html_answers import enough_view
 from morphocoverage.workflows._html_tabs import TABS_AT_MOST, tabs_html
-from morphocoverage.workflows._said import words_of
+from morphocoverage.workflows._said import enough_rows, words_of
 from morphocoverage.workflows.answers import enough
 from morphocoverage.workflows.answers.words import Words
 from morphocoverage.workflows.setup import PositiveControl, Setup, default_novelty
@@ -80,20 +70,11 @@ def test_features_compared_together_give_what_each_gives_alone():
 
 
 def test_each_feature_is_asked_and_the_answer_says_enough_too(result):
-    features = result.results["enough_features"]
-    rows = features.table.set_index("feature")
-    assert list(rows.index) == ["area", "speed", "aspect"]
-    assert rows.loc["area", "verdict"] == ENOUGH and rows.loc["area", "shown"] == 3
-    assert (rows.loc[["speed", "aspect"], "verdict"] == NOT_YET).all()
-    # Each feature's own mean, by the readout's mean-precision rule run on it.
-    assert set(features.precision) == {"area", "speed", "aspect"}
-    status = result.document.statuses["enough"]
-    headline = result.document.headlines["enough"]
-    assert status is Status.CAUTION
+    assert list(result.results["enough_features"].contrasts) == ["area", "speed", "aspect"]
+    assert result.document.statuses["enough"] is Status.CAUTION
     # 2 fields a side: other fields could move each.
-    assert headline == "No (0 of 3 results). 1 reproducible, size uncertain"
-    # aspect differs in no test: no projection of the fields it would need (audit 10, C25).
-    assert not features.table.set_index("feature").loc["aspect", "flagged"]
+    said = "No (0 of 3 results). 1 reproducible, size uncertain"
+    assert result.document.headlines["enough"] == said
 
 
 def test_every_result_enough_is_said_and_marked_enough(result):
@@ -104,35 +85,26 @@ def test_every_result_enough_is_said_and_marked_enough(result):
     assert enough.status(table) is Status.OK
 
 
-def test_the_short_form_has_the_table_and_the_rules_the_full_form_every_feature(result):
+def test_the_text_has_the_answers_of_the_page_then_the_rules_and_nothing_older(result):
+    table = result.results["answers"].table
+    words = words_of(result.results, result.setup, result.settings)
+    for text in (result.document.short["enough"], result.document.sections["enough"]):
+        said = [" ".join(line.split()) for line in text.splitlines()]
+        rows = [f"{r.feature} {r.condition} {enough.answer(words, r)}" for r in table.itertuples()]
+        first = said.index("feature condition Imaged enough?")
+        assert said[first + 1 : first + 4] == rows
+        for old in ("Each feature alike", "to show the rest", "difference from the control show"):
+            assert old not in text
     short = result.document.short["enough"]
-    assert short.index("Each feature alike, 3 features") < short.index(
-        "The stopping rules, as optimise and live run them (on the readout):"
-    )
-    assert "enough: shown in 3 of 3" in short and "not yet: shown in 0 of 3" in short
-    # The readout's own resolution is one row of the table, not repeated in the short form.
-    assert "does the difference from the control show? area" not in short
-    full = result.document.sections["enough"]
-    for feature in ("area", "speed", "aspect"):
-        assert full.count(f"does the difference from the control show? {feature},") == 1
+    assert short.index("aspect") < short.index("The stopping rules, as optimise and live run them")
 
 
-def test_the_table_drops_the_precision_column_with_no_rule(result):
-    features = result.results["enough_features"]
-    table = features.table.assign(precision_rule=None, precision_met=float("nan"))
-    text = features_table(FeatureEnough(table, features.contrasts, {}), "group")
-    assert "meets the rule" not in text and "to show the rest" in text
-
-
-def test_the_columns_say_what_each_is(result):
-    """ "compared with the control" beside "own mean" read as contradictory ("enough: shown in
-    6 of 6" beside "0 of 9 wells", ChatGPT audit B6): each header names its goal."""
-    text = features_table(result.results["enough_features"], "group")
-    head = text.splitlines()[0]
-    for words in ("difference from the control shown", "to show the rest"):
-        assert words in head
-    assert "groups whose mean meets the rule" in head
-    assert "compared with the control" not in head and "own mean" not in head
+def test_a_long_table_says_how_many_more_the_file_has(result):
+    answers = result.results["answers"]
+    long = replace(answers, table=pd.concat([answers.table] * 9, ignore_index=True))
+    text = enough_rows(Words(), {"answers": long})
+    assert len(text.splitlines()) == 1 + 20 + 1
+    assert text.endswith("  7 more in results_and_advice.csv.")
 
 
 def test_up_to_twelve_tabs_then_a_list_to_search():
@@ -159,79 +131,9 @@ def test_the_tests_behind_the_reading_are_cut_by_kind():
     assert tail == ["  ⚠️ one caution.", "  Assumptions: fields independent."]
 
 
-def test_the_precision_of_every_feature_is_the_reports_own_without_a_replay(monkeypatch):
-    # The tallies the page reads (met, waiting, undefined, groups) need no replayed order.
-    objects, fovs = _tables()
-    rng = np.random.default_rng(1)
-    features = [f"f{i:02d}" for i in range(4)]
-    for i, name in enumerate(features):
-        objects[name] = objects["area"] * np.exp(rng.normal(0, 0.4 * i, len(objects)))
-    setup = Setup(
-        readout="f00",
-        features=tuple(features),
-        control={"condition": "ctrl"},
-        observation_unit="cell",
-    )
-    whole, met = {}, set()
-    for feature in features:
-        rules = [replace(r, feature=feature) for r in setup.stopping_rules()]
-        replayed = sufficiency_report(
-            objects,
-            fovs,
-            feature_cols=features,
-            strategies=rules,
-            objective=setup.objective(),
-            orders=[AcquisitionOrder.permuted(0)],
-            **setup.common,
-        )
-        tallies = [t for t in rule_tallies(replayed) if t["undefined"] < t["groups"]]
-        whole[feature] = [{k: v for k, v in t.items() if k != "lost"} for t in tallies[::-1]]
-        met.add(tallies[0]["met"])
-    monkeypatch.setattr("morphocoverage.sufficiency_tables.run_benchmark", None)
-    alone, undefined = _enough_features._precision(objects, fovs, setup, features)
-    assert not undefined
-    assert list(alone) == features
-    assert alone == whole
-    assert len(met) > 1  # the features do differ
-
-
 def test_a_repeat_the_folders_did_not_have_is_not_named():
-    from morphocoverage.retrospective.report_resolved import _name
-
-    row = {"condition": "drug", "control_condition": "ctrl"}
-    assert _name({**row, "biological_repeat": "single"}) == "drug vs ctrl"
-    assert _name({**row, "biological_repeat": "r1"}) == "drug vs ctrl, repeat r1"
-    from morphocoverage.sampling_unit.contrast_text import _name as contrast_name
-
-    single = {**row, "biological_repeat": "single"}
+    single = {"condition": "drug", "control_condition": "ctrl", "biological_repeat": "single"}
     assert contrast_name(single, "biological_repeat") == "drug vs ctrl"
-
-
-def test_the_rule_is_named_once_above_the_table(result):
-    short = " ".join(result.document.short["enough"].split())
-    assert "groups whose mean meets the rule per field, 5% groups whose mean meets" in short
-    assert "own mean (" not in short
-
-
-def test_one_comparison_needs_more_wells_a19():
-    row = {"needing": 0, "small": 2, "beyond": 0, "between_wells": 1}
-    assert _needed(row, "fields") == "1 needs more wells in the same repeat"
-    assert "2 need more wells" in _needed({**row, "between_wells": 2}, "fields")
-
-
-def _row(**changes):
-    row = {"needing": 0, "small": 0, "beyond": 0, "between_wells": 0, "unassessed": 0}
-    return {**row, "reason": "fewer than 5 images a side", **changes}
-
-
-def test_comparisons_not_projected_are_counted_so_the_row_adds_up():
-    """A4: 0 shown + 1 not settled + 1 not assessable of 3 left one comparison unaccounted for."""
-    said = _needed(_row(needing=1, flagged=False, beyond=1, unassessed=1), "images")
-    assert "1 not projected (no candidate difference)" in said
-    assert (
-        "1 not settled (more than 4 times the images)" in said
-        and "1 not assessable (fewer than 5 images a side)" in said
-    )
 
 
 def test_a_feature_without_one_comparison_stays_in_the_table():
@@ -243,11 +145,6 @@ def test_a_feature_without_one_comparison_stays_in_the_table():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         made = report(objects, fovs, replace(SETUP, features=("area", "spots")))
-    rows = made.results["enough_features"].table.set_index("feature")
-    assert rows.loc["spots", "verdict"] == NOT_ASSESSABLE
-    assert rows.loc["spots", "comparisons"] == rows.loc["area", "comparisons"] == 3
-    # 5 fields were acquired a side: "fewer than 5 fields" would be a false reason.
-    assert rows.loc["spots", "reason"] == "too few fields with a value, or no variation"
     words = words_of(made.results, made.setup, made.settings)
     view = enough_view(words, made.results["answers"], [])
     assert "spots Not known: " in " ".join(re.sub("<[^>]+>", " ", view).split())
@@ -290,7 +187,7 @@ def test_a_weak_representation_is_kept_with_several_features():
     for text in (document.short["enough"], document.sections["enough"]):
         flat = " ".join(text.split())
         assert flat.count("misses the positive control: fields of the declared positive") == 1
-        assert text.index("misses the positive control") < text.index("Each feature alike")
+        assert text.index("Imaged enough?") < text.index("misses the positive control")
 
 
 def test_planted_objects_that_cannot_be_tested_are_named():

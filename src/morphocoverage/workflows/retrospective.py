@@ -531,6 +531,10 @@ def document(*parts: Report | Plan) -> MicroscopistReport:
         elif "random_state" in part.settings:
             sentences.append(plan_settings(part.settings))
     merged_document = with_reasons(assemble(merged, parts[0].setup), reasons)
+    for part in parts:
+        if isinstance(part, Report):  # the answers are those of the report
+            said = replace(part, results=merged, document=merged_document)
+            merged_document = with_said(said).document
     return with_settings(merged_document, [said for said in sentences if said])
 
 

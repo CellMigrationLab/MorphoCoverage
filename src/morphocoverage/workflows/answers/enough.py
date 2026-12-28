@@ -53,6 +53,7 @@ LINES = {
     "one no, planned": "No, also with 3 repeats like {these}.",
     "uncertain": "{n} reproducible, size uncertain.",
 }
+MORE_ROWS = "{n} more in {file}."
 PRECISE = {
     "now": "{n} of {of} {have_} a precise mean of {feature}.",
     "needs": "About {fields} fields in the well that needs most (you have {have}).",

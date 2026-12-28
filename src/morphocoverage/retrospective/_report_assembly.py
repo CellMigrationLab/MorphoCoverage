@@ -117,9 +117,9 @@ def _foundation_parts(
     if controls is not None:
         parts["controls"].append(controls.summary(detail="full"))
         short["controls"] = controls_short(controls)
-    parts["enough"] += enough_full(sufficiency, calibration, controls, contrast)
+    parts["enough"] += enough_full(sufficiency, calibration, controls)
     if parts["enough"]:
-        short["enough"] = enough_short(sufficiency, calibration, controls, contrast=contrast)
+        short["enough"] = enough_short(sufficiency, calibration, controls, contrast is not None)
 
 
 def _planning_parts(

@@ -101,14 +101,12 @@ PRACTICAL = 4
 # 26 December 2026).
 SMALL_D = 0.2
 # Why more fields will not resolve a difference, and what would (owner, 25 December 2026): wells
-# of the same repeat, since repeats answer another question (``REPEATS_ANSWER``).
+# of the same repeat.
 WELLS_DIFFER = "the wells differ too much to tell"
 MORE_WELLS = "more wells in the same repeat"
-MORE_WELLS_HERE = "more wells in this repeat"
 # The wells resampled show too little of the variation between wells: of the experiments said to
 # show a difference, in fact fewer do.
 LESS_OFTEN = "less often if the wells differ"
-REPEATS_ANSWER = "More biological repeats answer another question: is it reproducible?"
 # The same on an unpaired table, whose units above the field are its repeat folders (the
 # exploratory screen, owner decision 68): there is no well to add, only repeats.
 MORE_FOLDERS = "more repeat folders (biological repeats)"
@@ -123,15 +121,14 @@ def units_said(text: str, contrast: object) -> str:
     settings = getattr(contrast, "settings", None) or {}
     if not folder_unit(settings.get("unit")):
         if settings.get("repeat_col", "") is None:
-            return text.replace(MORE_WELLS, "more wells").replace(MORE_WELLS_HERE, "more wells")
+            return text.replace(MORE_WELLS, "more wells")
         return text
     # Under the declared design n counts individuals: two folders of one are no more repeats.
     declared = unpaired_code(settings) == NEEDS_PAIRED_DESIGN
     more = MORE_REPEATS if declared else MORE_FOLDERS
-    text = text.replace(f" {REPEATS_ANSWER}", "")
     for words in (WELLS_DIFFER, LESS_OFTEN):
         text = text.replace(words, words.replace("wells", technical_words(settings["unit"])[1]))
-    return text.replace(MORE_WELLS, more).replace(MORE_WELLS_HERE, more)
+    return text.replace(MORE_WELLS, more)
 
 
 # Below this many fields with observations on a side, "shown" is not assessable (audit 10,

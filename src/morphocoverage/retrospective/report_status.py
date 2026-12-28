@@ -56,12 +56,8 @@ The rules, question by question:
   ``PREMATURE_CAUTION`` of the acquisitions of a group and order kind; ⚠️
   otherwise (met in some groups or by some rules only, or a caution). Only
   fixed amounts of effort: ⚠️ (reaching a target is not evidence).
-  With a control and other conditions, the answer is first whether the
-  fields acquired resolve the difference from the control in each repeat
-  (``report_resolved``): ✅ when every difference is resolved or too small to
-  settle with a practical number of fields, ⚠️ when some would be resolved
-  with more (the headline says about how many a side); the precision of each
-  group's mean follows without a marker of its own.
+  In a report with a control, the answer and its status are those of ``ResultAnswers``
+  (``workflows._said``).
   When the check for new kinds misses the positive control, never ✅ and never ❌ for it
   (``weak_status``), as for the two questions on the number of fields. When the check was not
   judged (planted objects that could not be tested, a control not judged or not told from the
@@ -166,7 +162,6 @@ from .calibration import PREMATURE_CAUTION
 from .inspection import SKIPPED_KEYS, SMALL_GROUP
 from .inspection_text import reason_counts, tally
 from .order_text import group_comparison
-from .report_resolved import has_resolution, precision_words, resolved_headline
 from .report_sampling import (
     clustered_states,
     largest_sources,
@@ -374,20 +369,6 @@ def _unconfirmed(share: float) -> str:
     return f"held-back fields: some rules stopped before the target was confirmed {stops}"
 
 
-def _resolved_status(
-    sufficiency: Any, calibration: Any, contrast: Any, tallies: list[dict[str, Any]]
-) -> Answer:
-    """2. with a control: whether the fields resolve the difference, with the rules' precision
-    and the stops that came too early."""
-    status, text = resolved_headline(contrast)
-    precision = precision_words(sufficiency, tallies, group_word(sufficiency)) if tallies else None
-    premature = _premature(calibration)
-    if premature is not None and premature > PREMATURE_CAUTION:
-        status = Status.CAUTION
-        precision = "; ".join(p for p in (precision, _unconfirmed(premature)) if p)
-    return status, text + (f"; {precision}" if precision else "")
-
-
 def _rules_said(tallies: list[dict[str, Any]], word: str, groups: int) -> list[str]:
     """How many rules said enough, counted as the table lists them (the fixed amounts of
     effort included), and the first two that did not."""
@@ -407,11 +388,9 @@ def _rules_said(tallies: list[dict[str, Any]], word: str, groups: int) -> list[s
     return parts
 
 
-def enough_status(sufficiency: Any, calibration: Any = None, contrast: Any = None) -> Answer:
+def enough_status(sufficiency: Any, calibration: Any = None) -> Answer:
     """Did I image enough? (see the module)."""
     tallies = rule_tallies(sufficiency) if sufficiency is not None else []
-    if has_resolution(contrast):
-        return _resolved_status(sufficiency, calibration, contrast, tallies)
     premature = _premature(calibration)
     if not tallies and premature is None:
         return Status.NOT_ASSESSED, "not assessed"
@@ -561,7 +540,7 @@ def question_statuses(
     return {
         "unit": unit_status(get("variability"), get("object_rules"), get("descriptor_spread")),
         "controls": controls_status(get("controls"), minimum_detection),
-        "enough": enough_status(get("sufficiency"), get("calibration"), get("contrast")),
+        "enough": enough_status(get("sufficiency"), get("calibration")),
         "profile": profile_status(profile, [get("clustering")], get("unusual"), get("variability")),
         "next_time": next_time_status(get("reliability"), get("protocol")),
         "bought": bought_status(get("adequacy")),

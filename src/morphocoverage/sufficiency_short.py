@@ -39,9 +39,7 @@ from ._rule_tallies import (
     _ever_met,
     _group,
     _warning_list,
-    answering_first,
     rule_tallies,
-    several_per_field,
 )
 from ._style import (
     among,
@@ -530,11 +528,9 @@ def short_summary(report: Any, target: float | None = None) -> str:
 
 
 __all__ = [
-    "answering_first",
     "field_bound_assumption",
     "met_count",
     "rule_tallies",
-    "several_per_field",
     "short_parts",
     "short_summary",
     "uniformity_assumption",

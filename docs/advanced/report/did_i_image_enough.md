@@ -18,30 +18,23 @@ This does not say whether the difference is reproducible: that needs other repea
 section, "Is the difference from the control seen, and what should I add?". Without a control, the
 section says how precise the mean of each well is.
 
-## Within one repeat, one feature at a time
+In the text report the same answers stand first, one row for each feature and condition (the first 20;
+every one is in `results_and_advice.csv`), then the stopping rules as optimise and live run them.
 
-`report.results["enough_features"]` and the text report also ask whether the fields of one repeat show
-the difference alone.
+## The interval of one repeat
 
-**The answer comes from the interval** (owner, 26 December 2026), not from the difference seen:
+Each repeat's 95% interval of d gives the symbols of "Is the difference from the control seen, and what
+should I add?" (owner, 26 December 2026):
 
-| The 95% interval of d | The page says |
+| The 95% interval of d | The repeat shows |
 |---|---|
-| excludes 0 | shown: enough |
-| lies between −0.2 and +0.2 | enough: any difference is small (below 0.2 SD) |
-| anything else | not settled: every difference inside the interval is possible |
+| excludes 0 | higher or lower |
+| lies between −0.2 and +0.2 | almost no difference (below 0.2 SD) |
+| anything else | not sure: every difference inside the interval is possible |
 
 A small difference seen with a wide interval is not a small difference: from −0.85 to +1.06, a large
-effect is still possible. "SD" is the spread of the cells of the condition and its control.
-
-**Looked at alone.** A feature can be shown here and still be no candidate once all features are
-corrected for. It is then not called enough: "just shown when looked at alone, not after correction for
-5 features".
-
-**Each well's own mean.** When a field holds several cells, the rule per field answers and the rule per
-cell stands beside it, since cells of one field are more alike than cells of different fields. The rule
-per field needs 6 fields with cells: with fewer it says "too few fields", never "not met", and the full
-report gives the standard error so far.
+effect is still possible. "SD" is the spread of the cells of the condition and its control. The
+contrasts are in `report.results["enough_features"].contrasts`.
 
 With one well a side the interval holds no variation between wells, and the
 projection is from its fields alone. Two numbers of fields are given (owner, 25 December
@@ -71,10 +64,7 @@ of each other, which the table cannot show; with fewer than 5 fields with
 observations on either side a comparison is "not assessable", never shown: a percentile
 bootstrap of 3 fields a side called 22% of null differences shown (audit 10, owner,
 2026-10-06). Its interval is still kept for the plan of the next experiment. A feature that
-no comparison could assess keeps its row in the table, with the reason, and is not counted in the answer. The fields are
-projected only for a feature that differs, a candidate of the screen or reproducible across
-repeats, and the answer's line says "needs the most if its difference is real": a feature no
-test flags gets no projection (audit 10, owner, 2026-10-06). The plan's repeats needed with
+no comparison could assess keeps its row in the table, with the reason, and is not counted in the answer. The plan's repeats needed with
 twice the fields halve
 only that part within wells too. The stopping rules and the
 plan `optimise` would make are in the text report (`report_full.txt`) and, on the page, in the

@@ -10,23 +10,11 @@ from _helpers_rare_fingerprint import _screen, _setup
 from morphocoverage._integrity_text import integrity_summary
 from morphocoverage._style import Status
 from morphocoverage.retrospective import report_status, report_status_conditions
-from morphocoverage.retrospective.report_resolved import _notes
 from morphocoverage.workflows._html_plan import _live_mean
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows._population_spaces import found_words
 from morphocoverage.workflows._said import in_measurements
 from morphocoverage.workflows.answers.words import Words
-
-
-def test_the_exact_interval_names_its_assumption_and_does_not_claim_it():
-    """One cell per field does not make the fields independent: neighbours can be alike."""
-    contrast = SimpleNamespace(
-        table=pd.DataFrame({"interval": ["noncentral t"]}),
-        settings={"unit": None, "observation_unit": "cell"},
-    )
-    said = " ".join(" ".join(_notes(contrast)).split())
-    assert "it takes the fields as sampled independently of each other" in said
-    assert "so the observations are independent" not in said
 
 
 def test_a_live_rule_optimise_cannot_check_is_not_said_to_be_checked():

@@ -141,7 +141,6 @@ def test_enough_status_with_late_stops_and_nothing_new_not_shown(monkeypatch):
         | {"warned": False, "flagged": False, "lost": False},
     ]
     monkeypatch.setattr(report_status, "rule_tallies", lambda sufficiency: tallies)
-    monkeypatch.setattr(report_status, "has_resolution", lambda contrast: False)
     monkeypatch.setattr(report_status, "_premature", lambda calibration: 0.5)
     monkeypatch.setattr(report_status, "group_word", lambda result: "group")
     assert report_status.enough_status(object()) == (

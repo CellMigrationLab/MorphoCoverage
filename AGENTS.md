@@ -400,7 +400,6 @@ src/morphocoverage/
         report_status_conditions.py  # the status and headline of “Do the conditions differ?” (the readings, reagents, ranking)
         report_status_controls.py  # the status and headline of “Would I see a known effect?” (weak, cannot tell, false alarms)
         report_plan.py     # “How many fields should I image next time?”, “What did the extra fields buy?” and “More fields or more samples?” in their short form
-        report_resolved.py # “Did I image enough?” with a control: do the fields acquired resolve the difference?
         report_enough.py   # “Did I image enough?”, short and full: sufficiency, detection-adjusted bound, calibration
         report_answers.py  # “Which fields have unusual measurements?”, “Could I have sampled more efficiently?” and “Do the conditions differ?” in short, caveats pooled; the closing "cannot tell me"
         report_sampling.py  # the Foundation and “Would I see a known effect?” and “What limits my sampling?”, short and full, and the counts their headlines read
@@ -575,7 +574,7 @@ src/morphocoverage/
         _unshared_repeats.py  # private: the conditions sharing no repeat with their control, in a paired design, compared on the observations as an exploratory screen of its own (owner, 2026-12-23)
         benchmarks.py      # benchmark, Family, default_families: the rule families at matched risk
         _document.py       # private: the assembled report of the workflows, its parts and settings
-        _enough_features.py  # private: "Did I sample enough?" for every feature alike (light contrasts, precision)
+        _enough_features.py  # private: the light contrast of every feature, and the features in the order of the page
         _enough_targets.py   # private: the rare and fingerprint targets answered in "Did I sample enough?"
         _exploratory.py      # private: the analyses not yet validated (populations' enrichment, beyond the mean, covariance fingerprint, rare target, novelty), one "exploratory" line per section, report and page
         _distribution.py   # private: "Beyond the mean" in "Do the conditions differ?" (with a fingerprint)
