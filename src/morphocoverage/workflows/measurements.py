@@ -62,7 +62,7 @@ from ..metadata import (
 )
 from ..normalize import normalize_to_control
 from ..plots import plots_of_data
-from ..plots_pairwise import add_pairwise, pairwise_contrasts, with_reported
+from ..plots_pairwise import add_pairwise, pairwise_contrasts
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.contrast_unpaired import unpaired_contrast
 from ..sampling_unit.discovery import FeatureDiscovery, feature_discovery
@@ -74,7 +74,7 @@ from ._scan_fields import row_names
 from ._shared import readout_contrast
 from ._unpaired_answer import unpaired_in_report, with_unpaired_evidence
 from ._unshared_repeats import unshared_in_report
-from .figures import paired_only, reported_q
+from .figures import paired_only
 from .setup import Setup
 
 Tables = tuple[pd.DataFrame, pd.DataFrame, Setup]  # objects, fields and how to read them
@@ -562,7 +562,6 @@ def measurement_figures(
                 **measured.common,
             )
             table = paired_only(table, control, None)  # as under the report's figures
-            table = with_reported(table, reported_q(discovery, feature, feature))
             figure.pairwise = table.assign(status=[plain(s, many) for s in table["status"]])
             across = measured.design == PAIRED
             add_pairwise(figure, table, conditions, rows=(one, many), across=across)

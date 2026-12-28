@@ -65,7 +65,7 @@ def test_no_number_of_the_report_or_the_pairs_changed(public, tmp_path):
     # The numbers of main at f970bb5c, before the result was written beside the raw plots.
     result, objects, fovs, _ = public
     tests = result.discovery.tests.set_index(["feature", "condition"])
-    columns = ["d", "p_cells", "q_cells", "p_paired", "q_paired", "change"]
+    columns = ["d", "p_cells", "p_paired", "change"]
     main = pd.read_json(Path(__file__).parent / "report_beside_main.json", orient="split")
     main = main.set_index(["feature", "condition"])
     np.testing.assert_allclose(
@@ -109,8 +109,7 @@ def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(publ
     assert "tatistics on raw values, the values drawn above" in words
     assert "ompares the log ratios of the repeat means, the same for raw" in words
     assert found.title in words
-    family = "Both p are corrected for every feature and condition of the sub-experiment"
-    assert any(note.startswith(family) for note in found.notes)
+    assert not any("corrected" in note for note in found.notes)
     assert "Exploratory: it describes the observations imaged" in words
 
 
@@ -138,8 +137,8 @@ def test_the_page_shows_each_views_label_and_the_result_with_the_raw_view(public
     page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
     block = page[page.index('<div class="feature" data-spec="Round"') :]
     block = block[: block.index("The static figure (as in the PDF)")]
-    assert block.count('data-view="raw"><strong>Statistics on raw values') == 1
-    assert block.count('data-view="normalised" hidden><strong>Statistics on normalised') == 1
+    assert block.count('data-view="raw"><strong>Statistics on raw values') == 2
+    assert block.count('data-view="normalised" hidden><strong>Statistics on normalised') == 2
     assert block.count("<strong>Compares the log ratios of the repeat means, the same for") == 2
     beside = re.search(r'<div class="beside" data-view="raw">(.*)', block, re.DOTALL).group(1)
     assert beside.count("<tr><td>") == 2 and "(normalised values)" in beside

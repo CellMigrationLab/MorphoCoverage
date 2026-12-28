@@ -291,7 +291,7 @@ def test_conditions_with_enough_and_too_few_repeats_are_decided_apart(tmp_path):
 
 def test_features_without_a_d_are_said_to_follow_the_candidates():
     table = _blot(4, each=lambda c, r: 6)
-    follow = "then the features without a d, by the q of the paired t-test on the repeat means"
+    follow = "then the features without a d, by the p of the paired t-test on the repeat means"
     assert follow not in _flat(_report(table)[0].summary())
     table.loc[~table["image_file"].str.endswith("_0"), "ratio"] = np.nan
     result = _report(table)[0]

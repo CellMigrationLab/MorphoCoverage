@@ -231,7 +231,7 @@ def test_the_discovery_gate_keeps_an_unresolved_test_in_the_family():
     )
     gated = _gated(tests, {"drug": {"r1"}}, {}, None, 0, 0.05, 1)
     assert np.isnan(gated.loc[0, "q_cells"]) and not gated.loc[0, "passes"]
-    assert gated.loc[1, "q_cells"] == pytest.approx(0.06)  # m = 2, not 1
+    assert gated.loc[1, "q_cells"] == pytest.approx(0.03)  # its own p
     assert for_correction(np.array([np.nan, 0.03]), np.array([True, False]))[0] == 1.0
 
 
@@ -269,7 +269,7 @@ def test_feature_ranking_withholds_the_unresolved_p_and_q():
     assert np.isnan(tests.loc["r1", "p_value"]) and np.isnan(tests.loc["r1", "q_value"])
     assert not tests.loc["r1", "passes_gate"]
     p2 = tests.loc["r2", "p_value"]
-    assert tests.loc["r2", "q_value"] == pytest.approx(min(1.0, 2 * p2))
+    assert tests.loc["r2", "q_value"] == pytest.approx(p2)
 
 
 # --- Numerical validity beyond the observed labelling (ChatGPT review bs, blocker 1) ---------
@@ -498,7 +498,7 @@ def test_the_discovery_gate_reruns_with_the_full_family():
 
     gated = _gated(tests, {"drug": {"r1"}}, {0: rerun}, None, 0, 0.05, 1)
     assert seen == [620]  # ceil(31 / 0.05)
-    assert gated.loc[0, "q_cells"] == pytest.approx(min(1.0, 31 / 621))
+    assert gated.loc[0, "q_cells"] == pytest.approx(1 / 621)
     assert gated["q_cells"][1:].isna().all() and not gated["passes"][1:].any()
 
 
@@ -522,7 +522,6 @@ def test_the_contrast_sets_aside_an_unreachable_unresolved_test_by_the_resolved_
     table = pd.DataFrame(
         {
             "p_value": [np.nan, 0.01, np.nan, np.nan],
-            "p_bonferroni": [np.nan] * 4,
             "p_exact": [False, True, False, False],
             "p_floor": [0.2, 0.001, 0.001, np.nan],
             "status": [UNRESOLVED, "ok", UNRESOLVED, "fewer than 2 fields"],
@@ -575,9 +574,6 @@ def test_every_table_and_text_of_the_contrast_marks_the_unresolved_test():
     )
     table = contrast.table.set_index("condition")
     assert table.loc["drug", "status"] == UNRESOLVED and np.isnan(table.loc["drug", "p_value"])
-    assert table.loc["drug2", "p_bonferroni"] == pytest.approx(
-        min(1.0, 2 * table.loc["drug2", "p_value"])
-    )
     text = contrast.summary()
     assert "p unresolved (beyond the precision of the values)" in text
     assert "one value everywhere" not in text and "no spread" not in text
@@ -633,8 +629,8 @@ def test_the_pairwise_plot_marks_the_unresolved_pair_apart_from_an_untested_one(
     assert pair["status"] == UNRESOLVED and np.isnan(pair["q"])
     assert plots_pairwise._cells_p(pair["q"], pair["status"])[0] == plots_pairwise.UNRESOLVED_MARK
     assert plots_pairwise._cells_p(np.nan, "one value everywhere")[0] == "–"
-    cell = _html_plotly._q_cell(pair, "ctrl", "drug")
-    assert cell[2] == plots_pairwise.UNRESOLVED_MARK
+    cell = _html_plotly._p_cell(pair, "ctrl", "drug")
+    assert cell[1] == plots_pairwise.UNRESOLVED_MARK
     # The hover says what the "?" says: unresolved, not "not tested" (review of #681).
     assert cell[3].startswith("ctrl and drug: unresolved (the spread is at the zero-spread")
     assert "not tested" not in cell[3] and "unresolved (numerically" not in cell[3]
@@ -706,9 +702,9 @@ def test_the_html_page_marks_the_unresolved_test(tmp_path):
     pairwise, _ = json.JSONDecoder().raw_decode(page, start + len('"pairwise":'))
     names = pairwise["names"]
     ctrl, drug = names.index("ctrl"), names.index("drug")
-    assert pairwise[CELL_PANEL]["text"][ctrl][drug] == UNRESOLVED_MARK
+    assert pairwise[CELL_PANEL]["text"][max(ctrl, drug)][min(ctrl, drug)] == UNRESOLVED_MARK
     reason = UNRESOLVED.removeprefix("numerically unresolved: ")
-    assert pairwise[CELL_PANEL]["hover"][ctrl][drug] == f"ctrl and drug: unresolved ({reason})"
+    assert pairwise[CELL_PANEL]["hover"][drug][ctrl] == f"drug and ctrl: unresolved ({reason})"
     assert "p unresolved (beyond the precision of the values)" in page
     assert "one value everywhere" not in page and "no spread" not in page
 
@@ -730,12 +726,9 @@ def test_the_texts_size_the_family_with_the_unresolved_test():
     contrast = condition_contrast(
         objects, fovs, feature="x", fields_independent=True, n_permutations=199, **settings
     )
-    table = contrast.table.set_index("condition")
-    assert table.loc["drug2", "p_bonferroni"] == pytest.approx(2 * table.loc["drug2", "p_value"])
     short = " ".join(contrast.summary().split())
     full = " ".join(contrast.summary(detail="full").split())
-    assert "Bonferroni-corrected over 2 comparisons" in short
-    assert "(Bonferroni over 2 comparisons: " in full
+    assert "2 comparisons, not corrected" in short
     assert "over 1 comparison" not in short + full
     ranking = feature_ranking(
         objects,
@@ -749,7 +742,7 @@ def test_the_texts_size_the_family_with_the_unresolved_test():
     for text in (ranking._head(), ranking._short_head(), ranking.summary()):
         flat = " ".join(text.split())
         assert not re.search(r"\b1 test\b", flat), flat
-    assert "over the 2 tests" in " ".join(ranking._head().split())
+    assert "2 tests, not corrected" in " ".join(ranking._head().split())
     assert ranking.ranking["tests"].tolist() == [2]
     # The floors: at 0.03 a lone contrast reaches 0.05 among 1 test, not among the 2 tested.
     floored = dataclasses.replace(
@@ -816,7 +809,6 @@ def test_a_test_unresolved_only_on_the_rerun_stays_unresolved_in_its_family(monk
     assert (rest["permutations"] == 200).all() and (rest["unresolved"].map(len) == 0).all()
     expected = (np.r_[1.0, rest["p_cells"].to_numpy()])[1:]
     assert rest["q_cells"].to_numpy() == pytest.approx(expected)
-    assert rest["q_cells"].to_numpy() == pytest.approx(rest["p_cells"].to_numpy() * 10 / 9)
 
 
 def test_the_discovery_gate_marks_a_test_the_rerun_leaves_unresolved(monkeypatch):

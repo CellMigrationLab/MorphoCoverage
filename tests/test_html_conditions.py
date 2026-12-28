@@ -94,8 +94,7 @@ def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_t
         for r in rows.itertuples():
             clause = (
                 f"{r.condition}: change {change(r.change, r.values)}, "
-                f"d {r.d_per_repeat_mean:+.2f}, p {p_value(r.adjusted_p)} "
-                f"(p {p_value(r.p)})"
+                f"d {r.d_per_repeat_mean:+.2f}, p {p_value(r.p)}"
             )
             assert clause in words
 
@@ -227,4 +226,4 @@ def test_the_heatmap_names_its_axes(card):
     # Its legend names the test behind each mark, and each pairwise panel what its halves hold.
     text = _text(section)
     assert "Reproducible: also the paired t-test on" in text
-    assert section.count('class="panel-key"') >= 2 and "◣ Lower left: how large?" in text
+    assert section.count('class="panel-key"') >= 2 and "How large is the difference?" in text

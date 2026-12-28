@@ -330,8 +330,8 @@ class FeatureDiscovery:
             return ""
         alpha = self.settings["alpha"]
         return (
-            f"; the p-values at or below {alpha:g} rerun with {span(list(rerun))} shuffles, so "
-            f"that p can reach {alpha:g}"
+            f"; the p-values at or below {alpha:g} rerun with {span(list(rerun))} shuffles, "
+            "for a precise small p"
         )
 
     def _unpaired(self) -> str:

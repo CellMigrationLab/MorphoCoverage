@@ -100,7 +100,13 @@ def _enriched(said: dict[str, dict[str, int]]) -> PopulationsResult:
             for condition, side in sides.items()
         ]
     )
-    settings = {"features": ["area", "speed"], "observations": len(labels), "assigned": 1.0}
+    table["purity"] = 0.95
+    settings = {
+        "features": ["area", "speed"],
+        "purity": 0.91,
+        "observations": len(labels),
+        "assigned": 1.0,
+    }
     return PopulationsResult(Populations(labels, table, settings), tests, None, "ctrl")
 
 

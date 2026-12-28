@@ -22,7 +22,6 @@ from morphocoverage.workflows._families import _CELL_VERSIONS, shared_family
 from morphocoverage.workflows._html_across import _across, across_frame
 from morphocoverage.workflows._html_heatmap import _legend
 from morphocoverage.workflows._html_maps import _batch_words
-from morphocoverage.workflows._html_render import adjusted_p
 from morphocoverage.workflows._html_tests import _cells, _other_versions
 
 # A q left on the page: before a number or comparison, in brackets, before a colon, or
@@ -50,7 +49,7 @@ def test_the_readout_takes_the_correction_of_every_feature(screen):
         assert cells.loc[condition, f"d_{version}"] == pytest.approx(test["d"])
     assert contrast.settings["family_features"] == len(set(tests["feature"]))
     short = " ".join(result.document.short["conditions"].split())
-    assert "within the condition's sub-experiment, over its 3 features and their" in short
+    assert "corrected" not in short.replace("not corrected", "")
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
@@ -63,14 +62,13 @@ def test_the_tests_are_explained_before_their_tables(screen, tmp_path):
     assert tests.index("The tests, in short") < tests.index("<table")
     assert "Paired t-test on the biological repeat means: reproducibility" in tests
     assert "Cell-level screen: exploratory" in tests
-    assert "<th>p</th><th>p</th>" in tests
-    # The q-value is called the p in the page's text, its tables and sentences:
-    # "q 0.26", "q ≤", "(q)", "q:" and "q corrected" alike.
+    assert "<th>p</th>" in tests and "<th>p</th><th>p</th>" not in tests
+    # One p, never a q (owner, 28 December 2026).
     text = html.unescape(re.sub(r"<[^>]+>", " ", section))
     assert not _Q.search(text), _Q.search(text)
     for name in ("tests_across_repeats", "tests_cell_level"):
         frame = pd.read_csv(tmp_path / "figures" / f"{name}.csv")
-        assert {"p", "adjusted_p"} <= set(frame.columns)
+        assert "p" in frame and "adjusted_p" not in frame
 
 
 def test_the_legend_of_a_labelled_share_counts_the_fields_its_figure_draws():
@@ -128,18 +126,6 @@ def test_names_and_the_observed_unit_are_text_in_every_sentence():
     words = _batch_words(setup, fovs, None, (True, False))
     assert "&lt;b&gt;a in &lt;b&gt;r2" in words
     assert "<b>" not in words + _legend("&lt;b&gt;a", "cell", ("3 repeats", False, ""), "●✓", "")
-
-
-def test_the_page_calls_the_q_value_the_adjusted_p():
-    markup = "<p>paired t-test p 0.21, q 0.26; p ≤ 0.05; raw: d, p (q); the q-value</p>"
-    assert adjusted_p(markup) == (
-        "<p>paired t-test p 0.21, p 0.26; p ≤ 0.05; raw: d, p (p); the q-value</p>"
-    )
-    assert adjusted_p('<a data-q="q 1">x</a>') == '<a data-q="q 1">x</a>'
-    # The forms an audit found left over (2026-10-02).
-    fixed = adjusted_p("<p>q: the version the reading uses; p uncorrected, q corrected</p>")
-    assert fixed == ("<p>p: the version the reading uses; p uncorrected, the p corrected</p>")
-    assert not _Q.search(fixed) and _Q.search("p uncorrected, q corrected")
 
 
 def test_the_page_table_and_its_csv_carry_each_repeats_change_and_the_interval(tmp_path):

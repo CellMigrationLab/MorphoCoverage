@@ -69,7 +69,7 @@ def test_a_condition_more_common_in_a_population_is_said_with_its_shares(screen)
     headline = result.document.headlines["populations"]
     assert headline.endswith("no condition consistently enriched")
     short = result.document.short["populations"]
-    found = r"arrest: higher in 3 of 3, \d+(\.\d)?% vs \d\.\d%, q 0\.\d+"
+    found = r"arrest: higher in 3 of 3, \d+(\.\d)?% vs \d\.\d%, p 0\.\d+"
     assert re.search(found, " ".join(short.split()))
     assert "in every repeat, not significant" not in short
     # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).
@@ -259,7 +259,7 @@ def test_no_group_reads_neutrally_in_the_text_the_chip_and_the_report():
     assert status is Status.NOT_ASSESSED and status.marker == "➖"
     assert headline == "no distinct group found"
     flat = " ".join(text.split())
-    assert "No group passed this check." in flat
+    assert "no smaller cluster was found in it" in flat
     assert "continuum" not in flat
     assert chip(status, "populations", headline).endswith("No group</span>")
 
@@ -303,6 +303,7 @@ def _found(index: pd.Index, members: dict[str, tuple[range, str]]) -> Population
                 "kind": kind,
                 "observations": len(inside),
                 "share": len(inside) / len(index),
+                "purity": 0.95,
                 "defining": [("f1", 2.0)],
                 "defined_by": "high f1 (d +2.0)",
                 "rule": "",
@@ -313,6 +314,7 @@ def _found(index: pd.Index, members: dict[str, tuple[range, str]]) -> Population
         "observations": len(index),
         "incomplete_observations": 0,
         "clustered": True,
+        "purity": 0.91,
         "sampled": len(index),
     }
     return Populations(labels, pd.DataFrame(rows), settings, kept)
@@ -548,7 +550,7 @@ def test_a_repeat_where_the_group_is_absent_on_both_sides_counts_as_no_change():
 
 
 def test_a_repeat_where_every_cell_is_in_the_group_on_both_sides_counts_as_no_change():
-    """It was left out of the test and not of the shares: q 0.037 from 3 of 4 repeats (km 4.4-a)."""
+    """It was left out of the test and not of the shares: p 0.037 from 3 of 4 repeats (km 4.4-a)."""
     counts = {}
     for repeat, (drug, ctrl) in enumerate(((10, 10), (8, 4), (7, 4), (9, 4))):
         counts |= {("drug", f"r{repeat}"): (drug, 10), ("ctrl", f"r{repeat}"): (ctrl, 10)}

@@ -87,7 +87,7 @@ def test_a_group_of_one_condition_is_its_shift_and_exploratory(a07):
     assert "mostly a, 100% of its cells: its shift, not a subpopulation" in headline
     text = _section(result)
     assert "reproducible across repeats" not in text
-    assert "more common in a (exploratory; 94% vs 0%, q" in text
+    assert "more common in a (exploratory; 94% vs 0%, p" in text
     assert chip(status, "populations", headline).endswith("A condition's shift</span>")
     # The page does not suggest a whole condition as the rare phenotype; it names a few of
     # its fields with their counts.
@@ -260,13 +260,16 @@ def _result(tests: list[dict]) -> PopulationsResult:
                 "kind": "group",
                 "observations": 40,
                 "share": 0.04,
+                "purity": 0.95,
                 "defining": [("area", 1.2)],
                 "defined_by": "high area (d +1.2)",
                 "rule": "",
             }
         ]
     )
-    populations = Populations(pd.Series(dtype=object), table, {"observation_unit": "cell"})
+    populations = Populations(
+        pd.Series(dtype=object), table, {"observation_unit": "cell", "purity": 0.91}
+    )
     columns = ["feature", "condition", "repeats", "higher", "lower", "d", "p_paired"]
     enrichment = pd.DataFrame(tests, columns=[*columns, "share", "control_share", "q_paired"])
     return PopulationsResult(populations, enrichment, None, "ctrl")
@@ -303,7 +306,7 @@ def test_a_trend_needs_six_repeats():
     assert _group_parts(three, "G1", "cells") == []
     six = _result([_test("drug", 6, 6, 1.0, q=0.2)])
     assert _group_parts(six, "G1", "cells") == [
-        "drug higher in every repeat, not significant (10% vs 2.0%, q 0.20)"
+        "drug higher in every repeat, not significant (10% vs 2.0%, p 0.20)"
     ]
 
 

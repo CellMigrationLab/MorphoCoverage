@@ -170,7 +170,7 @@ def _tests(result: Any, truth: dict[str, Any]) -> None:
     if whole is not None and "same way in every" in result.document.headlines["conditions"]:
         assert (whole.tests["repeats"] >= TREND_REPEATS).any()
     if truth.get("untested_across"):
-        assert across.empty or across["adjusted_p"].isna().all()
+        assert across.empty or across["p"].isna().all()
     if "untested_whole" in truth:
         statuses = whole.tests["status"]
         assert (statuses != "tested").all()
@@ -191,7 +191,7 @@ def _tests(result: Any, truth: dict[str, Any]) -> None:
     for feature, conditions in truth.get("planted", {}).items():
         for condition in conditions:
             row = across[(across["feature"] == feature) & (across["condition"] == condition)]
-            assert len(row) == 1 and row["adjusted_p"].iloc[0] <= ALPHA
+            assert len(row) == 1 and row["p"].iloc[0] <= ALPHA
             assert (row["higher"] == row["repeats"]).all()
             assert row["verdict"].iloc[0] == CONFIRMED
     headline = result.document.headlines.get("conditions", "")
@@ -200,14 +200,14 @@ def _tests(result: Any, truth: dict[str, Any]) -> None:
     for feature, conditions in truth.get("trend", {}).items():
         for condition in conditions:
             row = across[(across["feature"] == feature) & (across["condition"] == condition)]
-            assert len(row) == 1 and row["adjusted_p"].iloc[0] > ALPHA
+            assert len(row) == 1 and row["p"].iloc[0] > ALPHA
             assert row["verdict"].iloc[0] == CONSISTENT
             # T5, C15: the glance names the trend, never only the significant conditions.
             assert "trend: " in headline and f"{condition} higher in every repeat" in headline
     if not across.empty:
         nulls = across["condition"].isin(truth.get("null_conditions", ()))
         nulls |= across["feature"].isin(truth.get("null_features", ()))
-        assert not (across.loc[nulls, "adjusted_p"] <= ALPHA).any()
+        assert not (across.loc[nulls, "p"] <= ALPHA).any()
         assert not across.loc[nulls, "verdict"].isin([CONFIRMED, CONSISTENT]).any()
     for table, conditions in truth.get("whole_table_planted", {}).items():
         rows = whole.tests[whole.tests["table"] == table].set_index("condition")

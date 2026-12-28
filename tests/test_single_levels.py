@@ -450,7 +450,7 @@ def test_a_whole_table_keeps_main_caution(case) -> None:
     text = _flat(report(objects, fovs, setup).summary(detail="full"))
     reading = text.split("drug — no repeats paired:")[1].split(". ")[0]
     assert re.search(
-        r"cell-level screen \(exploratory\) q [^(]+ \(normalised; the whole table cannot show "
+        r"cell-level screen \(exploratory\) p [^(]+ \(normalised; the whole table cannot show "
         r"how much repeats vary: at typical variation, with no real effect this test gives "
         r"p ≤ 0\.05 in \d+% to \d+% of experiments\)\.?$",
         reading,

@@ -414,7 +414,7 @@ def test_a_table_whose_repeats_cannot_be_paired_is_checked_and_run_alike(tmp_pat
     output = entry.run_folder(table, settings=TABLE_SETTINGS).output
     text = re.sub(r"\s+", " ", (output / "report_full.txt").read_text(encoding="utf-8"))
     assert f"Exploratory screen only ({rc.ABSENT})" in text
-    assert "screen (exploratory) q" in text and (output / "report.html").is_file()
+    assert "screen (exploratory) p" in text and (output / "report.html").is_file()
 
 
 # --- 3. an undescribed feature output with entry.control runs again ----------------------------

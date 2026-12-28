@@ -21,7 +21,7 @@ from morphocoverage.retrospective.report_resolved import _answer, other_wells
 from morphocoverage.sampling_unit._reading_cells import FIELDS_NOT_COUNTED, chance_words
 from morphocoverage.sufficiency_text import NAME_THE_REPEAT, no_repeat_named, not_reached
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._html_render import adjusted_p
+from morphocoverage.workflows._html_render import screen_named
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
 SYNTHETIC = Path(__file__).resolve().parents[1] / "data" / "synthetic"
@@ -228,7 +228,7 @@ def test_a_report_on_tracks_says_tracks_never_cells(tracks):
     flat = " ".join(short.split())
     for words in (
         "Track-level screen (exploratory, as in Plot&Stats): Cohen's d on every track",
-        "track-level screen (exploratory) q",
+        "track-level screen (exploratory) p",
         "q track level",
         "The track-level test compares the tracks themselves; it does not show that the difference",
         "Candidates come from the track-level screen",
@@ -280,11 +280,10 @@ def test_a_pilot_on_patches_says_patches_never_cells(pilot):
 def test_the_page_names_the_screen_once():
     """The text report already says the unit's word: the page's pass leaves it alone and
     names only what is still written of cells (the tab, the glossary)."""
-    markup = "<p>Track-level screen; Cell-level screen; q track level</p>"
-    assert adjusted_p(markup, "tracks", "track") == (
-        "<p>Track-level screen; Track-level screen; p, tracks</p>"
+    markup = "<p>Track-level screen; Cell-level screen</p>"
+    assert screen_named(markup, "tracks", "track") == (
+        "<p>Track-level screen; Track-level screen</p>"
     )
-    assert adjusted_p("<th>q cell level</th>") == "<th>p, cells</th>"
 
 
 @pytest.mark.parametrize(

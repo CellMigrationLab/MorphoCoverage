@@ -111,7 +111,7 @@ def test_a_comparison_that_was_not_run_says_why(tmp_path):
     assert tests.loc["speed", "evidence_level"] == "described only"
     said = " ".join(found.summary().split())
     reason = tests.loc["speed", "status"]
-    assert f"Not tested: {reason} (B, speed)." in said and "over this test alone" in said
+    assert f"Not tested: {reason} (B, speed)." in said
     html_report(found, flat, fovs, tmp_path)
     assert f"Not tested: {reason} (B, speed)." in (tmp_path / "report.html").read_text("utf-8")
 

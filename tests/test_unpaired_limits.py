@@ -13,7 +13,6 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
-from scipy import stats
 
 from morphocoverage import _unpaired_declared as words
 from morphocoverage._condition_ids import PairingRefused
@@ -258,7 +257,7 @@ def test_no_randomization_over_whole_repeats_stands_beside_or_instead_of_welch(c
     _, found = request.getfixturevalue(case)
     contrasts = [found.results["contrast"], *found.results["enough_features"].contrasts.values()]
     for contrast in contrasts:
-        assert contrast.table[["p_value", "p_bonferroni", "p_floor"]].isna().all(axis=None)
+        assert contrast.table[["p_value", "p_floor"]].isna().all(axis=None)
         assert set(contrast.table["status"]) == {words.ONE_TEST}
         assert contrast.table["d_objects"].notna().all()  # the description stays
     assert "ranking" not in found.results
@@ -370,21 +369,10 @@ def test_two_groups_of_individuals_differ_between_these_repeats_never_reproducib
 # --- the correction family and q ---
 
 
-def test_the_comparisons_corrected_together_are_named_and_q_is_defined(several):
+def test_the_page_says_that_no_p_is_corrected(several):
     said = family_line(several.results["unpaired"])
-    assert "p corrected for testing several comparisons at once" in said
-    assert "share a control or a biological repeat" in said
-    assert "2 comparisons (2 features; tumourA vs healthyA)" in said
-    assert "and, apart, 2 comparisons (2 features; tumourB vs healthyB)" in said
+    assert "not corrected for the number of tests" in said
     assert said in _full(several).replace("  ", " ")
-
-
-def test_conditions_sharing_a_control_are_said_to_be_corrected_together():
-    tables = _tables(_own({"healthy": 0.0, "tumour": 0.6, "rare": 0.3}))
-    common = {"features": ["area", "length"], "control": CONTROL, "observation_unit": "cell"}
-    said = family_line(unpaired_contrast(*tables, **common))
-    assert "4 comparisons (2 features; rare vs healthy and tumour vs healthy)" in said
-    assert "apart" not in said
 
 
 def _main_tested(result):
@@ -392,24 +380,14 @@ def _main_tested(result):
     return tests[(tests["kind"] == OWN) & tests["p"].notna()]
 
 
-def test_q_is_benjamini_hochberg_over_every_p_of_the_shared_control_family():
-    """One family for the conditions that share a control (owner, 16 Dec 2026): q is
-    Benjamini-Hochberg over all its p at once, never per comparison."""
+def test_no_comparison_is_corrected_for_the_others():
+    """Owner, 28 December 2026."""
     tables = _tables(_own({"healthy": 0.0, "tumour": 0.6, "rare": 0.3}))
     common = {"features": ["area", "length"], "control": CONTROL, "observation_unit": "cell"}
     tested = _main_tested(unpaired_contrast(*tables, **common))
     assert len(tested) == 4 and tested["family"].nunique() == 1
-    expected = stats.false_discovery_control(tested["p"].to_numpy(float), method="bh")
+    expected = tested["p"].to_numpy(float)
     assert tested["q"].to_numpy(float) == pytest.approx(expected, rel=1e-12)
-
-
-def test_two_disjoint_controls_are_two_families_each_corrected_on_its_own(several):
-    tested = _main_tested(several.results["unpaired"])
-    assert tested["family"].nunique() == 2
-    for _, family in tested.groupby("family"):
-        assert len(family) == 2  # its two features
-        expected = stats.false_discovery_control(family["p"].to_numpy(float), method="bh")
-        assert family["q"].to_numpy(float) == pytest.approx(expected, rel=1e-12)
 
 
 def test_the_page_calls_the_corrected_p_by_one_name(missing, tmp_path):
@@ -417,7 +395,7 @@ def test_the_page_calls_the_corrected_p_by_one_name(missing, tmp_path):
     page = _page(found, tables, tmp_path)
     block = page[page.index("Each biological repeat counts once, by the mean") :]
     block = block[: block.index("Biological repeat means (CSV)")]
-    assert " df p p " in block and "p: p corrected" in block
+    assert " df p " in block and " df p p " not in block
     assert not re.search(r"\bq\b", block)
 
 

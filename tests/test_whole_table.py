@@ -135,7 +135,7 @@ def test_a_shift_in_every_repeat_is_found_and_said():
     assert "exploratory p with the labels of the fields shuffled" in lines
     assert "never part of the verdict" in lines
     _status, answer = whole_headline(result)
-    assert answer.startswith("the whole DINO table shifted across repeats in a (q ")
+    assert answer.startswith("the whole DINO table shifted across repeats in a (p ")
 
 
 def test_a_condition_named_by_a_number_is_compared_with_a_text_control():
@@ -159,7 +159,7 @@ def test_the_shuffle_p_permutes_labels_within_repeats_only():
     assert first == again and 1 / 200 <= first[1] <= 1
 
 
-def test_each_table_is_its_own_family_and_never_joins_the_features():
+def test_each_table_is_read_at_its_own_p():
     objects, fovs, names = _images(repeats=4, shift=1.0)
     objects = objects.assign(**{f"v{j}": objects[f"d{j}"] * 2 for j in range(5)})
     result = whole_table_tests(
@@ -172,7 +172,7 @@ def test_each_table_is_its_own_family_and_never_joins_the_features():
     )
     tests = result.tests
     for _, rows in tests.groupby("table"):
-        expected = stats.false_discovery_control(rows["p_repeats"].to_numpy())
+        expected = rows["p_repeats"].to_numpy()
         np.testing.assert_allclose(rows["q_repeats"], expected)
 
 

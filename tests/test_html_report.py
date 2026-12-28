@@ -28,7 +28,7 @@ from morphocoverage._parallel import work_beside
 from morphocoverage._style import Status
 from morphocoverage._unpaired import UNPAIRED
 from morphocoverage.glossary import GLOSSARY, PHRASES, glossary_markdown, glossary_terms, slug
-from morphocoverage.plots_pairwise import CELL_PANEL, PAIRED_PANEL
+from morphocoverage.plots_pairwise import CELL_PANEL, PAIRED_PANEL, SIZE_PANEL
 from morphocoverage.retrospective.report import questions_for
 from morphocoverage.retrospective.report_status_conditions import conditions_status
 from morphocoverage.sampling_unit.contrast import condition_contrast
@@ -37,7 +37,7 @@ from morphocoverage.workflows._html_data import json_island
 from morphocoverage.workflows._html_figures import file_stem
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_page import _on_page, glossary_drawer
-from morphocoverage.workflows._html_render import Terms, adjusted_p, chip, text_html
+from morphocoverage.workflows._html_render import Terms, chip, screen_named, text_html
 from morphocoverage.workflows._html_sections import hidden, page_titles, what_checked
 
 
@@ -108,7 +108,7 @@ def test_the_page_holds_every_answer_and_its_figures(tmp_path):
     assert {"report_short.txt", "report_full.txt", "figures/feature_discovery.csv"} <= set(files)
     assert base64.b64decode(files["figures/area.pdf"][1]).startswith(b"%PDF")
     assert 'data-file="figures/area.pdf"' in page and 'href="figures/' not in page
-    assert 'id="glossary"' in page and "Benjamini-Hochberg q-value" in page
+    assert 'id="glossary"' in page and "Many tests" in page
     # Every figure carries the data it draws, to draw it again outside (owner, 2026-10-02).
     figures = tmp_path / "figures"
     for name in ("area_data", "area_repeats", "heatmap_d", "embedding_raw", "pca_loadings_raw"):
@@ -399,16 +399,16 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     assert readout["points"]["shown"] == readout["points"]["total"] == len(objects)
     assert all(c["low"] <= c["median"] <= c["high"] for c in readout["clusters"])
     assert readout["points"]["alone"] == [False] * 6  # one value would have no median line
-    # The matrix: d below the diagonal, the corrected p above it.
+    # The heatmaps: each pair once, its d and its two p.
     matrix = readout["pairwise"]
     assert matrix["names"] == ["ctrl", "drug"]
-    assert "randomization test on d" in matrix[CELL_PANEL]["hover"][0][1]
+    assert "randomization test on d" in matrix[CELL_PANEL]["hover"][1][0]
     assert "paired t-test" in matrix[PAIRED_PANEL]["hover"][1][0]
-    assert "C Is the difference reproducible? (each repeat counts once)" in re.sub(
+    assert "D Is the difference reproducible? (p, each repeat counts once)" in re.sub(
         "<[^>]+>", "", page
     )
-    cells = matrix[CELL_PANEL]["text"]
-    assert cells[1][0].startswith("+") and cells[0][1]
+    cells = matrix[SIZE_PANEL]["text"]
+    assert cells[1][0].startswith("+") and not cells[0][1]
     assert 'class="pl-pair"' in page and "The static figure (as in the PDF)" in page
     # Its caption says how the interactive figure is coloured.
     assert "a point in its condition&#x27;s colour" in page
@@ -584,7 +584,7 @@ def test_the_chip_words_the_answers_decide():
     )
     nothing = chip(Status.CAUTION, "conditions", "nothing compared: one condition")
     assert nothing.endswith("> Nothing compared</span>")
-    assert chip(Status.CAUTION, "populations", "a (exploratory; q 0.01)").endswith(
+    assert chip(Status.CAUTION, "populations", "a (exploratory; p 0.01)").endswith(
         "> Share differs (exploratory)</span>"
     )
     assert chip(Status.CAUTION, "populations", "mostly a1: not a subpopulation").endswith(
@@ -675,7 +675,7 @@ def test_a_trend_in_six_repeats_and_an_unpaired_condition_in_question_10(screene
     assert status is Status.CAUTION
     assert headline == (
         "1 group of cells to validate on the images; G1 (4.7% of cells; high dna): higher in "
-        "arrest in every repeat, not significant (11% vs 1.5%, q 0.20)"
+        "arrest in every repeat, not significant (11% vs 1.5%, p 0.20)"
     )
     flat = " ".join(text.split())
     assert "Not compared: late (no biological repeat shared with the control)." in flat
@@ -701,11 +701,10 @@ def test_names_cannot_close_the_data_script():
     assert json.loads(text) == {"feature": "x<!--<script></script>&"}
 
 
-def test_the_adjusted_p_wording_leaves_the_figures_data_alone():
-    markup = '<p>q 0.04</p><script type="application/json">{"name":"raw q 1"}</script>'
-    assert adjusted_p(markup) == (
-        '<p>p 0.04</p><script type="application/json">{"name":"raw q 1"}</script>'
-    )
+def test_the_screens_wording_leaves_the_figures_data_alone():
+    data = '<script type="application/json">{"name":"cell-level"}</script>'
+    markup = f"<p>cell-level screen</p>{data}"
+    assert screen_named(markup, "tracks", "track") == f"<p>track-level screen</p>{data}"
 
 
 def test_the_glossary_reads_the_pages_text_and_not_its_maps_data():

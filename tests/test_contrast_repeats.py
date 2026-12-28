@@ -111,10 +111,10 @@ def test_the_sign_flip_test_runs_once_it_can_reach_the_threshold():
     six = _table([-2.0, -3.0, -1.0, -2.5, -1.5, -2.0])
     [row] = across_repeats(six, "biological_repeat", 0).to_dict("records")
     assert row["p_sign_flip"] == pytest.approx(2 / 64) and row["p_sign_flip_exact"]
-    # Two conditions at six repeats: 2/64 x 2 is above 0.05, so neither is run.
+    # As many conditions as wanted: none is corrected for the others.
     two = pd.concat([_table([-2.0, -3.0, -1.0, -2.5, -1.5, -2.0])] * 2).reset_index(drop=True)
     two.loc[6:, "condition"] = "OE"
-    assert across_repeats(two, "biological_repeat", 0)["p_sign_flip"].isna().all()
+    assert across_repeats(two, "biological_repeat", 0)["p_sign_flip"].notna().all()
 
 
 def test_fewer_than_three_repeats_get_the_direction_and_no_test():

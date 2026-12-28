@@ -136,22 +136,21 @@ def _contrast(objects, fovs, control):
     )
 
 
-def test_the_plan_corrects_over_the_declared_experiments_as_the_test_does():
-    # Regression (#436): the plan always took the sub-experiments, so with an experiment
-    # declared per condition it asked for more repeats than the test needs (owner, 2026-12-22).
+def test_the_plan_is_not_corrected_for_the_number_of_conditions():
+    # As the test (owner, 28 December 2026): each condition is planned at 0.05.
     kd = _table([-0.8, -1.4, -2.0], 0.3, 3)
     both = pd.concat([kd, kd.assign(condition="KO")], ignore_index=True)
     together = repeat_plan(both).set_index("condition")
     apart = repeat_plan(both, families={"KD": "first", "KO": "second"}).set_index("condition")
-    assert set(together["alpha_planned"]) == {0.025} and set(apart["alpha_planned"]) == {0.05}
+    assert set(together["alpha_planned"]) == {0.05} and set(apart["alpha_planned"]) == {0.05}
     assert apart["repeats_needed"]["KD"] == repeat_plan(kd)["repeats_needed"].iloc[0]
-    assert apart["repeats_needed"]["KD"] < together["repeats_needed"]["KD"]
-    # Two conditions in different repeats declared one experiment: corrected together.
+    assert apart["repeats_needed"]["KD"] == together["repeats_needed"]["KD"]
+    # Two conditions in different repeats declared one experiment: the same.
     other = kd.assign(condition="KO", biological_repeat=["s0", "s1", "s2"])
     screen = pd.concat([kd, other], ignore_index=True)
     assert set(repeat_plan(screen)["alpha_planned"]) == {0.05}
     one = repeat_plan(screen, families={"KD": "screen", "KO": "screen"})
-    assert set(one["alpha_planned"]) == {0.025}
+    assert set(one["alpha_planned"]) == {0.05}
 
 
 def test_the_contrast_and_its_words_plan_on_the_declared_experiments(cdm):
@@ -160,13 +159,9 @@ def test_the_contrast_and_its_words_plan_on_the_declared_experiments(cdm):
     treated = [c for c in fovs["condition"].unique() if c not in cdm.control.values()]
     families = {c: f"experiment {c}" for c in treated}
     apart = condition_contrast(objects, fovs, families=families, **common)
-    m = apart.repeats.groupby("experiment")["condition"].nunique()
-    tested = apart.repeats.set_index("condition")["experiment"].map(m)
-    planned = apart.plan.set_index("condition")["alpha_planned"]
-    assert (0.05 / planned).round().astype(int).to_dict() == tested.to_dict()
+    assert set(apart.plan["alpha_planned"]) == {0.05}
     text = " ".join(apart.summary("full").split())
-    assert "corrected over the conditions of its declared experiment (a follow-up on" in text
-    assert "m the conditions of the declared experiment (what" in text
+    assert "a follow-up on" in text and "corrected over the conditions" not in text
 
 
 def test_a_pilot_of_two_repeats_gets_a_plan(cdm):
@@ -178,7 +173,7 @@ def test_a_pilot_of_two_repeats_gets_a_plan(cdm):
     assert (plan["repeats_needed"] >= 2).all()
     text = " ".join(two.summary().split())
     assert "Planning the next experiment on Area (for a new experiment, if the" in text
-    assert "corrected over the conditions of its sub-experiment (a follow-up on Area" in text
+    assert "power (a follow-up on Area" in text
     # One cell per field here: the advice counts cells, not fields (images); no limiting
     # factor is named, which 2 or 3 repeats cannot tell (owner, 2026-10-02).
     assert "cells a side per repeat" in text and "limited by" not in text

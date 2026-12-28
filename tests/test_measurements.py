@@ -261,22 +261,18 @@ def test_the_figure_of_one_day_speaks_of_no_repeat():
     assert len(figure.axes) == 2
 
 
-def test_the_paired_matrix_shows_the_adjusted_p_of_the_table():
+def test_the_paired_matrix_shows_the_p_of_the_table():
     table = pd.concat([_mice(), _mice(shift=0.5, seed=1).replace("drug", "dose")])
     table = table.drop_duplicates(["Treatment", "Day", "weight"])
     measured = _declared(table, "paired", ["weight", "score"])
     found = compare_measurements(measured, "vehicle")
     drawn = measurement_figures(measured, control="vehicle", discovery=found.discovery)
     for feature, (figure,) in drawn.items():
-        pairs = figure.pairwise.set_index(["first", "second"])["q_paired"]
-        rows = found.tests[found.tests["feature"] == feature].set_index("condition")["q"]
+        pairs = figure.pairwise.set_index(["first", "second"])["p_paired"]
+        rows = found.tests[found.tests["feature"] == feature].set_index("condition")["p"]
         for condition in ("drug", "dose"):
             pair = next(p for p in pairs.index if set(p) == {condition, "vehicle"})
             assert pairs[pair] == pytest.approx(rows[condition])
-        treated = next(p for p in pairs.index if "vehicle" not in p)
-        assert np.isnan(pairs[treated])
-    (alone,) = measurement_figures(measured, control="vehicle")["weight"]
-    assert alone.pairwise["q_paired"].isna().all()
     with pytest.raises(TypeError, match=r"compare_measurements\(...\).discovery"):
         measurement_figures(measured, control="vehicle", discovery=found)
 

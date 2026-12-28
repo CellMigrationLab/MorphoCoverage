@@ -1,21 +1,21 @@
 """“Are there distinct groups of cells?”, "Are there distinct groups of cells?" (private;
 ``retrospective``, ``_document``).
 
-The groups are found on the cells of every condition pooled, on all the declared
-features (``sampling_unit.populations``), and then each condition is asked whether it is
-enriched in one (owner, 2026-10-02): per biological repeat, the share of its cells in the
-population against the control's, on the log-odds scale (``enrichment_tests``: a small
-share is as steady there as a large one, and a population reads like its complement),
-tested across the repeats by the paired t-test; a main population, holding most cells, is listed
-but not tested, its share being all but the complement of the others'; a repeat where the group is absent from both sides counts as no
-change (owner, 2026-10-02). A declared rare label is matched to the group that holds it,
-and a group most of whose cells carry it (``LABELLED``) is the label's own: its share is
-compared in “Do the conditions differ?”, so it is not tested again here (owner, 2026-10-02). A
-cell whose label is missing is unknown: out of both shares of the overlap (owner, 2026-10-05).
-Each group is a candidate to validate on the images, given with the rule on the features that
-picks out its cells (``sampling_unit._population_rule``). With other feature tables the groups
-are searched in each space apart and merged (``_population_spaces``, owner 2026-10-06); the
-enrichment tests then run on the merged list."""
+The groups are found on the cells of every condition pooled, on all the declared features
+(``sampling_unit.populations``), and then each condition is asked whether it is enriched in one
+(owner, 2026-10-02): per biological repeat, the share of its cells in the population against the
+control's, on the log-odds scale (``enrichment_tests``: a small share is as steady there as a
+large one, and a population reads like its complement), tested across the repeats by the paired
+t-test; a main population, holding most cells, is listed but not tested, its share being all but
+the complement of the others'; a repeat where the group is absent from both sides counts as no
+change (owner, 2026-10-02). A declared rare label is matched to the group that holds it, and a
+group most of whose cells carry it (``LABELLED``) is the label's own: its share is compared in “Do
+the conditions differ?”, so it is not tested again here (owner, 2026-10-02). A cell whose label is
+missing is unknown: out of both shares of the overlap (owner, 2026-10-05). Each group is a
+candidate to validate on the images, given with the rule on the features that picks out its cells
+(``sampling_unit._population_rule``). With other feature tables the groups are searched in each
+space apart and merged (``_population_spaces``, owner 2026-10-06); the enrichment tests then run
+on the merged list."""
 
 from __future__ import annotations
 

@@ -17,6 +17,7 @@ from .._progress import stage, steps
 from .._wording import count
 from ..statistics import ALPHA
 from ._cell_sums import cell_test
+from ._experiments import family_sizes
 from ._null_counts import for_correction
 
 # A treated and a control sample a randomization p can be rerun on; a test is rerun on its
@@ -85,7 +86,7 @@ def refined(
             "a test flagged unresolved has a finite p: an unresolved test has no p (refined)"
         )
     members = pd.Series(for_correction(p_values.to_numpy(dtype=float), flags), p_values.index)
-    sizes = np.ones(len(members), dtype=int)  # no correction (owner, 28 December 2026)
+    sizes = family_sizes(members, family)
     values = p_values.to_numpy(dtype=float).copy()
     counts = np.where(np.isfinite(values), used.to_numpy(dtype=float), np.nan)
     rerun: dict[int, tuple[Retest, int, np.random.Generator]] = {}

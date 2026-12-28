@@ -14,7 +14,7 @@ from matplotlib.figure import Figure
 
 from morphocoverage._plots_clusters import _draw_cluster
 from morphocoverage._style import Status
-from morphocoverage.plots_pairwise import CELL_PANEL, PAIRED_PANEL
+from morphocoverage.plots_pairwise import PANEL_TITLES
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._discovery_tests import POOLED_CONTROL
 from morphocoverage.workflows import PositiveControl, Setup, _html_figures, default_novelty
@@ -238,10 +238,10 @@ def test_a_repeat_with_one_value_has_its_point_and_no_median(each, lines):
 
 def test_a_panel_of_dashes_only_is_not_drawn(monkeypatch):
     pairs = pd.DataFrame({"status": [TOO_FEW, TOO_FEW]})
-    monkeypatch.setattr(_html_figures, "panel_words", lambda *_: {CELL_PANEL: "", PAIRED_PANEL: ""})
+    monkeypatch.setattr(_html_figures, "panel_words", lambda *_: dict.fromkeys(PANEL_TITLES, ""))
     figure = SimpleNamespace(pairwise=pairs)
     drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
     assert "every value" not in drawn and drawn.count("pl-pair") == 1
     pairs.loc[0, "status"] = "tested"
     drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
-    assert "Not drawn" not in drawn and drawn.count("pl-pair") == 2
+    assert "Not drawn" not in drawn and drawn.count("pl-pair") == 3

@@ -67,14 +67,14 @@ def test_each_verdict_follows_the_direction_and_the_paired_test():
     # Two repeats: the same direction, but the paired test cannot run.
     assert readings.loc["D", "verdict"] == NOT_TESTED
     assert "the paired test needs 3 biological repeats" in readings.loc["D", "reading"]
-    assert "paired t-test on the 3 repeat means q 0.010" in readings.loc["A", "reading"]
+    assert "paired t-test on the 3 repeat means p 0.010" in readings.loc["A", "reading"]
 
 
 def test_the_normalised_paired_test_is_read_and_a_disagreeing_raw_one_named():
     readings = condition_readings(_contrast([_row("A", 3, 0, 0.2, 0.01)]))
     [text] = readings["reading"]
     assert readings["verdict"].iloc[0] == CONFIRMED
-    assert "paired t-test on the 3 repeat means q 0.010; on raw values q 0.20" in text
+    assert "paired t-test on the 3 repeat means p 0.010; on raw values p 0.20" in text
 
 
 def test_three_equal_repeat_changes_are_not_read_as_too_few_repeats():
@@ -165,9 +165,9 @@ def test_the_short_note_names_the_q_the_readings_use():
         assert joined.endswith(f" {NOT_CORRECTED}")
         return joined.removesuffix(f" {NOT_CORRECTED}")
 
-    assert note(_row("A", 3, 0, 0.1, 0.1)).endswith("uses the normalised q.")
+    assert note(_row("A", 3, 0, 0.1, 0.1)).endswith("uses the normalised values.")
     assert note(_row("A", 3, 0, 0.1, np.nan)).endswith(
-        "uses the raw q: a value of the feature is not positive, so there is no ratio to the "
+        "uses the raw values: a value of the feature is not positive, so there is no ratio to the "
         "control."
     )
     assert note(_row("A", 3, 0, 0.1, 0.1), _row("B", 3, 0, 0.1, np.nan)).endswith(

@@ -583,15 +583,15 @@ COMMON = {
 }
 
 
-def test_g3_bonferroni_counts_the_contrasts_tested():
+def test_g3_the_contrasts_tested_are_counted():
     # Five wells a side, so the test within a repeat can reach p <= 0.05 and is run.
     objects, fovs = _two_conditions(shift=1.0, field_sd=0.3, n_wells=5)
     kept = fovs[~((fovs["biological_repeat"] == "R2") & (fovs["condition"] == "control"))]
     result = condition_contrast(
         objects[objects["image_file"].isin(kept["image_file"])], kept, **COMMON
     )
-    assert "Bonferroni over 1 comparison:" in " ".join(result.summary(detail="full").split())
-    assert "Bonferroni-corrected over 1 comparison;" in " ".join(result.summary().split())
+    assert "Bonferroni" not in " ".join(result.summary(detail="full").split())
+    assert "1 comparison, not corrected;" in " ".join(result.summary().split())
 
 
 def test_g4_the_jcs_line_is_kept_without_a_repeat_column():
@@ -724,7 +724,7 @@ def test_a_declared_difference_replaces_the_automatic_ratio():
     assert declared.repeats["q_paired_t_normalised"].isna().all()
     joined = " ".join(declared.summary().split())
     assert "the differences from each repeat's control, as declared in the Setup" in joined
-    assert "the raw q: the feature is declared on the difference scale" in joined
+    assert "the raw values: the feature is declared on the difference scale" in joined
     discovery = feature_discovery(
         objects,
         fovs,

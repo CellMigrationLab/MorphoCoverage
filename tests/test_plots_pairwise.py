@@ -14,8 +14,6 @@ from _helpers_workflows import _scenario_report
 
 from morphocoverage.plots_pairwise import (
     PAIR_COLUMNS,
-    PAIRED_PANEL,
-    PANEL_KEYS,
     add_pairwise,
     format_p,
     pairwise_contrasts,
@@ -87,17 +85,17 @@ def test_the_panel_is_drawn_under_each_figure_with_its_table():
     objects, fovs = _tables()
     setup = Setup(readout="area", control={"condition": "ctrl"}, observation_unit="cell")
     figure = plots(objects, fovs, setup)["area"][0]
-    # A plot and, under it, panels B (d, randomization) and C (the paired t-test).
-    assert len(figure.axes) == 3
-    plot, panel, paired = figure.axes
+    # A plot and, under it, a heatmap each: d, the randomization test's p, the paired t-test's.
+    assert len(figure.axes) == 4
+    plot, panel, cells, paired = figure.axes
     # The plot moved up, the panel sits under it.
     assert panel.get_position().y1 < plot.get_position().y0
     texts = [t.get_text() for t in panel.texts]
-    # Panel C: the paired test's p, and – where fewer than 3 repeats imaged both.
+    # Panel D: the paired test's p, and – where fewer than 3 repeats imaged both.
     assert "–" in [t.get_text() for t in paired.texts]
     # The legend at the bottom, a paragraph a panel, lettered.
     legend = figure.legend_artist.get_text()
-    assert legend.startswith("Legend:\n(A) ") and "\n\n(B) " in legend and "\n\n(C) " in legend
+    assert legend.startswith("Legend:\n(A) ") and "\n\n(B) " in legend and "\n\n(D) " in legend
     assert any(t.endswith("†") for t in texts)  # drug and other: different repeats
     assert sum(t.endswith("†") for t in texts) == 1  # its d; it is not tested
     assert len(figure.pairwise) == 3
@@ -105,11 +103,9 @@ def test_the_panel_is_drawn_under_each_figure_with_its_table():
     # panels' titles stay within their width.
     assert panel.get_xlabel() == "against" and panel.get_ylabel() == "condition"
     assert paired.get_xlabel() == "against"
-    assert "◣ lower left: Cohen's d" in panel.get_title(loc="left")
-    title_b = " ".join(paired.get_title(loc="left").split())
-    assert "◥ upper right: p of the report's table, against the control only" in title_b
-    # Drawn without a report: no p of the paired test, never one of the figure's own.
-    assert figure.pairwise["q_paired"].isna().all() and figure.pairwise["p_paired"].notna().any()
+    assert len(cells.texts) == len(panel.texts) == len(figure.pairwise)  # each pair once
+    assert "How large is the difference?" in " ".join(panel.get_title(loc="left").split())
+    assert figure.pairwise["p_paired"].notna().any()
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
     renderer = FigureCanvasAgg(figure).get_renderer()
@@ -163,7 +159,12 @@ def test_pairs_normalised_to_different_controls_are_not_compared():
     its own control, so two conditions normalised to different controls are not compared."""
     from ecm_design import CONTROLS, MASTER, PARENTS, tables
 
-    from morphocoverage.plots_pairwise import APART, APART_MARK, PAIR_NOTE_SEVERAL
+    from morphocoverage.plots_pairwise import (
+        APART,
+        APART_MARK,
+        PAIR_NOTE_SEVERAL,
+        SIZE_NOTE_SEVERAL,
+    )
 
     objects, fovs = tables()
     own = Setup(
@@ -195,36 +196,29 @@ def test_pairs_normalised_to_different_controls_are_not_compared():
         zip(zip(figure.pairwise["first"], figure.pairwise["second"]), figure.pairwise["status"])
     )
     assert APART in statuses.values()
-    assert "the pair of a condition and its own control answers the question" in (PAIR_NOTE_SEVERAL)
+    assert "The pair of a condition and its own control answers the question" in SIZE_NOTE_SEVERAL
     assert f"{APART_MARK}: in the normalised values" in PAIR_NOTE_SEVERAL
     raw = plots(objects, fovs, Setup(readout="area", control=CONTROLS, observation_unit="cell"))
     assert APART not in set(raw["area"][0].pairwise["status"])
 
 
-def test_the_paired_panel_shows_the_adjusted_p_of_the_reports_table_for_the_control_alone() -> None:
-    # A3, then owner 25 December 2026: a q over the figure's pairs was green where the table's was
-    # not significant. One p per comparison: the table's; two treatments have none.
+def test_the_paired_panel_shows_the_p_of_the_reports_table_for_the_control() -> None:
+    # A3: a pair in the figure and in the table is one comparison, so it has one p.
     name = "a15_expl_one_cells_tech_rare"
     loaded, result = make_scenarios.load(name), _scenario_report(name)
     discovery, control = result.discovery, result.setup.control["condition"]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         drawn = plots(loaded.objects, loaded.fovs, result.setup, ranking=discovery)
-    tests = discovery.tests
     checked = 0
     for feature, parts in drawn.items():
+        tests = discovery.tests
         mine = tests[tests["feature"].eq(feature)].set_index("condition")["q_paired"]
-        for figure in parts:
-            for pair in figure.pairwise.itertuples():
-                if pair.first != control:
-                    assert np.isnan(pair.q_paired)
-                    continue
-                assert pair.q_paired == pytest.approx(mine[pair.second], nan_ok=True)
-                checked += np.isfinite(pair.q_paired)
-            legend = " ".join(figure.legend_artist.get_text().split())
-            assert "the p of the report's table across repeats" in legend
+        for pair in (p for figure in parts for p in figure.pairwise.itertuples()):
+            if pair.first == control and np.isfinite(mine[pair.second]):
+                assert pair.p_paired == pytest.approx(mine[pair.second])
+                checked += 1
     assert checked
-    assert PANEL_KEYS[PAIRED_PANEL].endswith("against the control only")
 
 
 def test_pairwise_contrasts_without_conditions_and_with_a_condition_not_imaged():

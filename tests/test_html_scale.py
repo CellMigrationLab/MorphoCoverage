@@ -361,6 +361,7 @@ def test_long_condition_names_are_cut_in_the_static_matrices():
     objects, fovs = _tables(conditions=["ctrl", long, "c01"], features=("area",), fields=1)
     (figure,) = plots(objects, fovs, _setup(("area",)))["area"]
     labels = [t.get_text().split("\n")[0] for ax in figure.axes for t in ax.get_xticklabels()]
+    labels += [t.get_text() for ax in figure.axes for t in ax.get_yticklabels()]
     assert long not in labels and shortened(long, 24) in labels and shortened(long, 30) in labels
     assert long in set(figure.pairwise["second"]) | set(figure.pairwise["first"])
 

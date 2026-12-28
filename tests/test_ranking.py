@@ -149,27 +149,8 @@ def test_p1_3_the_ranking_states_the_smallest_reachable_q():
     objects["noise"] = np.random.default_rng(1).normal(size=len(objects))
     ranking = feature_ranking(objects, fovs, features=["x", "noise", "y"], control=CONTROL)
     text = " ".join(ranking.summary().split())
-    assert "a lone contrast at the floor cannot pass" in text
     assert "q = 0.086" in text
     assert "at least 2 of the 3 tests" in text
-
-
-def test_p3_6_a_field_floor_below_the_gate_is_stated_when_the_correction_puts_it_out_of_reach():
-    # 4 fields a side shuffled as independent: floor 2/70 = 0.029; 4 tests make q 0.11.
-    objects, fovs = _wells(1, shift=8.0)
-    objects, fovs = objects.drop(columns="technical_repeat"), fovs.drop(columns="technical_repeat")
-    rng = np.random.default_rng(2)
-    objects["n1"], objects["n2"] = rng.normal(size=len(objects)), rng.normal(size=len(objects))
-    ranking = feature_ranking(
-        objects,
-        fovs,
-        features=["x", "y", "n1", "n2"],
-        control=CONTROL,
-        fields_independent=True,
-    )
-    text = ranking.summary()
-    assert "shuffled so few whole fields" in text
-    assert "cannot pass: one at the floor passes only if at least 3 of the 4 tests" in text
 
 
 def test_p9_1_a_constant_offset_never_moves_the_p_value():
@@ -213,8 +194,7 @@ def test_g7_the_gate_sentence_follows_the_floor():
     # 70 assignments, 4 wells a side: the split and its mirror give a floor of 2/70,
     # under the gate; corrected over the 4 tests a lone contrast there gets q = 0.11
     # (audit 4 D4), which the sentence now says.
-    assert "cannot fall below 0.029;" in text and "cannot pass the gate" not in text
-    assert "a lone contrast at the floor cannot pass" in text
+    assert "cannot fall below 0.029" in text and "cannot pass the gate" not in text
 
 
 def _discovery_and_ranking_errors():
@@ -256,7 +236,7 @@ def test_the_ranking_is_a_table_of_the_best_features_with_its_caveats_once():
     )
     short = ranking.summary()
     assert "1 of 2 features pass the gate" in short
-    assert re.search(r"rank\s+feature\s+\|d\|\s+best contrast\s+q\s+passes in", short)
+    assert re.search(r"rank\s+feature\s+\|d\|\s+best contrast\s+p\s+passes in", short)
     assert short.count("distinct assignments") == 1
     full = ranking.summary(detail="full")
     assert (

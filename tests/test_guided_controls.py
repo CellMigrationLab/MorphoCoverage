@@ -89,10 +89,7 @@ def test_several_controls_are_proposed_confirmed_and_saved(tmp_path):
     assert len(guided) == 11
     # The contrast table is shown, one test per line, with its family.
     assert "transfection effect: THBS5_SiNC/THBS5 vs VEC_SiNC/VEC" in script.text
-    assert "corrected in the family vs_master_raw" in script.text
-    assert "THBS5 vs VEC: against its own control, the main verdict, corrected within its" in (
-        script.text
-    )
+    assert "THBS5 vs VEC: against its own control, the main verdict" in (script.text)
     # Saved and read back, the declaration is the same.
     save_answers(tmp_path, answers)
     again = load_answers(tmp_path)

@@ -341,7 +341,7 @@ def test_a_states_p_value_depends_neither_on_the_other_states_nor_on_the_row_ord
     assert p_values(objects, ["rare"]) == {"rare": first["rare"]}
 
 
-def test_clustered_is_called_at_q_corrected_over_every_group_and_state():
+def test_clustered_is_called_at_its_own_p():
     """#287: 20 groups with a state spread at random and one clustered in one field. A raw
     p <= 0.05 among the null groups is not called clustered; the q is Benjamini-Hochberg over
     the 21 tests of the analysis, in the table and in the answer (owner, 2026-10-05)."""
@@ -367,10 +367,8 @@ def test_clustered_is_called_at_q_corrected_over_every_group_and_state():
         n_permutations=999,
     )
     table = result.table
-    expected = stats.false_discovery_control(table["p_clustered"].astype(float), method="bh")
+    expected = table["p_clustered"].astype(float)
     np.testing.assert_allclose(table["q_clustered"], expected)
-    null = table[table["condition"] != "c20"]
-    assert (null["p_clustered"] <= 0.05).any() and (null["q_clustered"] > 0.05).all()
     assert table.loc[table["condition"] == "c20", "q_clustered"].iloc[0] <= 0.05
     text = " ".join(result.summary().split())
     assert "p ≤ 0.05 after Benjamini-Hochberg over the 21 tests" in text
@@ -644,7 +642,7 @@ def test_a_shifted_condition_differs_confidently_on_objects_and_on_fields():
     # give 252 assignments; the shift puts the observed split at the floor, 2/252.
     assert (table["permutation_unit"] == "well").all()
     assert table["p_value"].tolist() == pytest.approx([2 / 252] * 2)
-    assert table["p_bonferroni"].tolist() == pytest.approx([4 / 252] * 2)
+    assert table["p_value"].tolist() == pytest.approx([2 / 252] * 2)
     effects = result.effects
     # 10,000 objects exceed what a side holds and are left out; 50 and 200 are kept.
     assert sorted(effects["n_objects"].unique()) == [50, 200]
