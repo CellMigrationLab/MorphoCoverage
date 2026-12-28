@@ -148,6 +148,9 @@ def in_groups(words: Words, results: Mapping[str, Any]) -> Said:
     if not settings.get("clustered", True):
         return Said(groups.answer(words, "few"), Status.NOT_ASSESSED)
     several = held.of_kind("group")
+    if several and settings.get("one_cloud"):  # they may be pieces of one cloud
+        said = groups.answer(words, "one cloud", len(several))
+        return Said(said, Status.NOT_ASSESSED)
     status = Status.CAUTION if several else Status.NOT_ASSESSED  # exploratory: never ✅
     return Said(groups.answer(words, "found" if several else "none", len(several)), status)
 

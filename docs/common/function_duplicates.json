@@ -162,6 +162,7 @@
    ],
    "CELLS": [
     "data.crick_idr.evidence_at_fixed_fields = 'number of cells'",
+    "data.simulations.group_free = 2500",
     "data.simulations.group_repeatability = 40",
     "data.simulations.label_errors = (10, 40, 200)",
     "data.simulations.settings_search.fetch = 40",
@@ -286,6 +287,7 @@
    ],
    "FIELDS": [
     "data.simulations.decisions.real_parameters = ('position_id', 'image_file')",
+    "data.simulations.group_free = 60",
     "data.simulations.group_repeatability = (5, 10, 20)",
     "data.simulations.shapes = ('independent', 'fields differ', 'neighbours alike', 'uneven counts')",
     "workflows.answers.next_time = {'precise': 'Fields: {n} in the well that needs most, for a precise mean of {fea"
@@ -534,6 +536,7 @@
    ],
    "N_REPLICATES": [
     "data.simulations.beyond_the_mean = 400",
+    "data.simulations.group_free = 10",
     "data.simulations.group_repeatability = 30",
     "data.simulations.shapes = 400",
     "data.simulations.unusual_calibration = 400",
@@ -638,6 +641,7 @@
     "data.crick_idr.datasets = HERE / 'results'",
     "data.lab.catalog = HERE / 'results'",
     "data.simulations.cell_chance = Path(__file__).resolve().parent / 'results' / 'cell_chance.csv'",
+    "data.simulations.group_free = Path(__file__).resolve().parent / 'results'",
     "data.simulations.group_repeatability = Path(__file__).resolve().parent / 'results'",
     "data.simulations.label_errors = Path(__file__).resolve().parent / 'results'",
     "data.simulations.settings_search.summarise = Path(__file__).resolve().parent / 'results'",
@@ -652,6 +656,10 @@
    "ROWS": [
     "workflows._entry_measured = 'applicability_rows'",
     "workflows._sampling_unit = 'Sampling unit: each row, as no column names a field of view and none was chosen"
+   ],
+   "SAME": [
+    "data.simulations.group_free = 0.5",
+    "data.simulations.group_repeatability = 0.5"
    ],
    "SCALES": [
     "_repeat_statistics = ('ratio', 'difference')",

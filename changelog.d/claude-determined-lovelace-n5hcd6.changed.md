@@ -1,0 +1,1 @@
+- "Are there distinct groups of cells?" says "No group stands clearly apart" when the cells may be one cloud: no group is clear, and the clustering, allowed to answer one group, finds none. Every group stays listed (on the page under Details). A group is called clear only with 5 features or more. No group, share or p changes.

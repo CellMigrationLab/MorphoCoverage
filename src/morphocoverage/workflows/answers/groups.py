@@ -22,6 +22,7 @@ ANSWERS = {
     "missing": "Not known: every {one} misses a value.",
     "none": "No group found.",
     "found": "{groups} (exploratory).",
+    "one cloud": "No group stands clearly apart ({groups} listed, exploratory).",
 }
 
 NEW_TITLE = "Do some fields hold a new kind of {one}?"

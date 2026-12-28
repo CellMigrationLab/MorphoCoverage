@@ -303,6 +303,7 @@ def _found(index: pd.Index, members: dict[str, tuple[range, str]]) -> Population
         "observations": len(index),
         "incomplete_observations": 0,
         "clustered": True,
+        "one_cloud": False,
         "purity": 0.91,
         "sampled": len(index),
     }
@@ -463,7 +464,7 @@ EXPECTED_POPULATIONS_EDGES = (
     ],
     {"sampled": 150, "clustered": True, "assigned": 1.0, "min_cells": 20},
     {"P1": 210, "G1": 90},
-    (0, 18),
+    (0, 19),
     {
         "features": [],
         "observations": 0,

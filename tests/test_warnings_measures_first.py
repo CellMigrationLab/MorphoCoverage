@@ -78,7 +78,7 @@ def _groups(fields):
     names = [f"G{i}" for i in range(1, len(fields) + 1)]
     table = pd.DataFrame(
         {"population": names, "kind": "group", "fields": fields, "share": 0.01, "observations": 9}
-    ).assign(purity=0.95)
+    ).assign(purity=0.95, clear=True)
     populations = SimpleNamespace(
         table=table,
         settings={"observation_unit": "cell", "purity": 0.91},

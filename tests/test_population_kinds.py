@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from morphocoverage._style import Status
 from morphocoverage.sampling_unit import find_populations
 from morphocoverage.sampling_unit._population_rule import (
     Rule,
@@ -15,9 +16,11 @@ from morphocoverage.sampling_unit._population_rule import (
     population_rule,
     terms_code,
 )
-from morphocoverage.sampling_unit.populations import CLEAR, _purity
-from morphocoverage.workflows._populations import rule_words
+from morphocoverage.sampling_unit.populations import CLEAR, CLEAR_FEATURES, _clear, _purity
+from morphocoverage.workflows._populations import PopulationsResult, rule_words
 from morphocoverage.workflows._rule_values import rule_labels
+from morphocoverage.workflows._said import in_groups
+from morphocoverage.workflows.answers.words import Words
 
 
 def _tables(values: np.ndarray, seed: int = 0):
@@ -46,6 +49,39 @@ def test_a_gaussian_has_no_group_that_stands_clearly_apart():
     rng = np.random.default_rng(1)
     table = _found(rng.normal(size=(2400, 4)))
     assert (table.loc[table["kind"] == "group", "purity"] < CLEAR).all()
+
+
+def test_data_of_one_cloud_are_said_to_have_no_clear_group():
+    """HDBSCAN cuts an even cloud into pieces: they stay listed, and the answer says that none
+    stands clearly apart."""
+    objects, fovs, features = _tables(np.random.default_rng(1).normal(size=(2400, 12)))
+    found = find_populations(objects, fovs, features=features, observation_unit="cell")
+    groups = found.of_kind("group")
+    assert len(groups) > 5 and found.settings["one_cloud"] is True
+    result = PopulationsResult(found, None, None, None)
+    said = in_groups(Words(), {"populations": result})
+    count = f"{len(groups)} groups"
+    assert said.text == f"No group stands clearly apart ({count} listed, exploratory)."
+    assert said.status is Status.NOT_ASSESSED
+
+
+def test_a_clear_group_is_never_said_to_be_one_cloud():
+    rng = np.random.default_rng(1)
+    values = np.vstack([rng.normal(size=(2300, 6)), rng.normal(size=(100, 6)) + [6, 6, 0, 0, 0, 0]])
+    objects, fovs, features = _tables(values)
+    found = find_populations(objects, fovs, features=features, observation_unit="cell")
+    assert found.settings["one_cloud"] is False
+    assert found.table.set_index("population").loc["G1", "clear"]
+    said = in_groups(Words(), {"populations": PopulationsResult(found, None, None, None)})
+    assert said.text == "1 group (exploratory)."
+
+
+def test_no_group_stands_clearly_apart_on_fewer_than_five_features():
+    """Slices of an even cloud on two features hold nearly all their neighbours."""
+    table = _found(np.random.default_rng(1).normal(size=(2400, 2)))
+    assert (table["purity"] >= CLEAR).any()
+    assert not table["clear"].any()
+    assert _clear(0.99, CLEAR_FEATURES) and not _clear(0.99, CLEAR_FEATURES - 1)
 
 
 def test_a_line_is_at_most_a_group_to_validate():

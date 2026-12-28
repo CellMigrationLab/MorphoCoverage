@@ -298,6 +298,8 @@ def _groups_card(built: _Built) -> Card:
     view = groups_table(result, *built.named, built.words)
     details = _inside(result, "populations", detail="full")
     details += declare_group(result, built.fovs, built.objects) if view else ""
+    if view and result.results["populations"].populations.settings.get("one_cloud"):
+        view, details = "", view + details  # no group stands clearly apart
     return card("populations", built.said("populations").text, view, details), None
 
 

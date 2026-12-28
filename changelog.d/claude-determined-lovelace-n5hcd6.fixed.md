@@ -1,0 +1,1 @@
+- The guide to the report's questions described a filter on the groups of cells that was removed on 28 December 2026.

@@ -298,7 +298,7 @@ def _found_words(result: PopulationsResult) -> str:
     pops, single = result.populations, one_image_groups(result)
     table = pops.table[pops.table["kind"].eq("group")]
     held = table[~table["population"].isin(single)]
-    clear = int((held["purity"] >= pops.settings["purity"]).sum())
+    clear = int(held["clear"].sum())
     parts = [f"{clear} stand{'s' * (clear == 1)} clearly apart"] if clear else []
     if less := len(held) - clear:
         none = f"{less} not clearly apart" if single or less == 1 else "none clearly apart"
