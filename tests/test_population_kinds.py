@@ -15,7 +15,7 @@ from morphocoverage.sampling_unit._population_rule import (
     population_rule,
     terms_code,
 )
-from morphocoverage.sampling_unit.populations import _purity
+from morphocoverage.sampling_unit.populations import CLEAR, _purity
 from morphocoverage.workflows._populations import rule_words
 from morphocoverage.workflows._rule_values import rule_labels
 
@@ -41,9 +41,11 @@ def _found(values: np.ndarray) -> pd.DataFrame:
     return find_populations(objects, fovs, features=features, observation_unit="cell").table
 
 
-def test_a_gaussian_has_no_population():
+def test_a_gaussian_has_no_group_that_stands_clearly_apart():
+    """Its clusters are shown, exploratory (owner, 28 December 2026), never as clear ones."""
     rng = np.random.default_rng(1)
-    assert _found(rng.normal(size=(2400, 4))).empty
+    table = _found(rng.normal(size=(2400, 4)))
+    assert (table.loc[table["kind"] == "group", "purity"] < CLEAR).all()
 
 
 def test_a_line_is_at_most_a_group_to_validate():

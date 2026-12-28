@@ -71,9 +71,7 @@ def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, 
         # Not finding a group says nothing of a continuum, nor of rare states (#94; owner,
         # 2026-10-05): ➖, a neutral answer.
         text = wrap(
-            f"{method}. A group must also stand apart: for its {units}, "
-            f"{percent(settings['purity'])} or more of the {settings['neighbours']} closest "
-            "neighbours are in the same group. No group passed this check.",
+            f"{method}. The {units} make one cloud: no smaller cluster was found in it.",
             2,
             hang=4,
         )
@@ -127,10 +125,10 @@ def population_assumptions(
             + (control_unused(unpaired) if unpaired else "no control is declared")
         )
         + "; the main population, holding most of them, is the rest, listed and "
-        "not tested. A cluster on the UMAP is kept as a group when "
-        f"{percent(settings['purity'])} or more of its {units}' "
-        f"{settings['neighbours']} nearest neighbours on all the features are in it too "
-        "(neighbours inside). Whether a group is a separate state or the end of a "
+        "not tested. Every other cluster on the UMAP is a group: exploratory, none is rejected. "
+        f"It stands clearly apart when {percent(settings['purity'])} or more of its {units}' "
+        f"{settings['neighbours']} nearest neighbours are in it too (neighbours inside); below, "
+        "it can be a part of a continuum. Whether a group is a separate state or the end of a "
         f"continuum (the most extreme {units} of a gradient) is not decided from the "
         "numbers: no test of a gap told the two apart reliably at these sizes, so open "
         "the images of its fields to validate it. Its rule is the simplest one on the "

@@ -380,18 +380,20 @@ def one_image_groups(result: PopulationsResult) -> list[str]:
 
 
 def _found_words(result: PopulationsResult) -> str:
-    """``3 groups of cells to validate on the images``, those all in one image apart: ``5
-    groups of cells: 3 to validate on the images, 2 all in one image (not a result)``."""
-    pops = result.populations
-    groups, single = len(pops.of_kind("group")), len(one_image_groups(result))
-    found = f"{count(groups, 'group')} of {observation_words(pops.settings)[1]}"
-    if not single:
-        return f"{found} to validate on the images"
-    if single == groups:
-        return f"{found}, {'' if groups == 1 else 'each '}all in one image: not a result"
-    left = groups - single
-    each = "all in one image" if single == 1 else "each all in one image"
-    return f"{found}: {left} to validate on the images, {single} {each} (not a result)"
+    """``5 groups of cells (exploratory): 2 stand clearly apart, 1 less clearly, 2 all in one
+    image (not a result)``: the parts that hold a group."""
+    pops, single = result.populations, one_image_groups(result)
+    table = pops.table[pops.table["kind"].eq("group")]
+    held = table[~table["population"].isin(single)]
+    clear = int((held["purity"] >= pops.settings["purity"]).sum())
+    parts = [f"{clear} {'stands' if clear == 1 else 'stand'} clearly apart"] if clear else []
+    if less := len(held) - clear:
+        parts.append(f"{less} less clearly" if clear else f"{less} not clearly apart")
+    if single:
+        each = "all in one image" if len(single) == 1 else "each all in one image"
+        parts.append(f"{len(single)} {each} (not a result)")
+    found = f"{count(len(table), 'group')} of {observation_words(pops.settings)[1]}"
+    return f"{found} (exploratory): {', '.join(parts)}"
 
 
 def _shares_line(pops: Populations, units: str) -> str:
