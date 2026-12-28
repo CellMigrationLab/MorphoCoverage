@@ -163,6 +163,10 @@ def _table_one(t: Table) -> None:
         t.share(f"difference: p <= 0.05 {said}, any direction", passed[real], size)
         t.share(f"no difference: p <= 0.05 {said}, any direction", passed[null], by[1:2])
     t.share("no difference: p <= 0.05 now, any direction", (d["p"] <= ALPHA)[null], by)
+    either = d[["p", "added_p"]].min(axis=1) <= ALPHA
+    asked = "p <= 0.05 now, or once the repeats advised were added, any direction"
+    t.share(f"no difference: {asked}", either[null], by)
+    t.share(f"difference: {asked}", either[real], size[:3])
     t.share("difference: reproducible now, or once the advice was followed", ever[real], size[:3])
     settings = d[KEYS].drop_duplicates().reset_index(drop=True)
     plans = settings.join(pd.DataFrame([_planned(row) for row in settings.itertuples()]))
