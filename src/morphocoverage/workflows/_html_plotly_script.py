@@ -99,7 +99,7 @@ _FIGURES = r"""
       });
       block.querySelector('.sampled').textContent = points.shown < points.total ?
         points.shown + ' of ' + points.total + ' points are drawn, picked at random in each ' +
-        'condition and repeat. The lines and the tests use all of them.' : '';
+        'condition and repeat. The lines use all of them.' : '';
       var t = theme(), traces = [];
       spec.conditions.forEach(function (c, ci) {
         var x = [], y = [], text = [], symbol = [];

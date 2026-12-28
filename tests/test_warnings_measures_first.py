@@ -95,7 +95,9 @@ def _groups(fields):
 def test_a_group_in_one_image_says_that_the_image_can_be_the_reason():
     result = _groups([1, 6, 1])
     assert _group_parts(result, "G1", "cells") == ["all in one image: the image can be the reason"]
-    assert "it can be the effect of" in group_words(result.context["G2"], "cells")
+    assert "the difference between the conditions can be the reason" in group_words(
+        result.context["G2"], "cells"
+    )
     said = "3 groups of cells (exploratory): 1 stands clearly apart, 2 each all in one image"
     assert _found_words(result) == said
     assert _chosen_population(result).name == "G2"  # never "first validate" one image

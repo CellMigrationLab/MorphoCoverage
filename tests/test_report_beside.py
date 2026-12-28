@@ -195,6 +195,15 @@ def test_a_control_mean_that_cannot_divide_is_said_with_the_reason():
     assert "(normalised values)" in _figure(*case, "length")[0].report_result.title
 
 
+def test_a_feature_with_a_zero_says_that_its_repeat_means_are_raw():
+    def with_a_zero(objects):
+        return objects.assign(area=objects["area"].where(objects.index != 0, 0.0))
+
+    case = _case({"ctrl": REPEATS, "siA": REPEATS}, {"siA": 0.4}, with_a_zero)
+    title = _figure(*case)[0].report_result.title
+    assert title.endswith("(normalised values; the change and the paired t-test on raw values)")
+
+
 def test_without_the_reports_discovery_there_is_no_result():
     objects, fovs = _sets({"ctrl": REPEATS, "siA": REPEATS}, {"siA": 0.4})
     setup = Setup(readout="area", control=CONTROL)

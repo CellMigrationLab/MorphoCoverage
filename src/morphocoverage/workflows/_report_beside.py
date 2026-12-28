@@ -134,7 +134,7 @@ def report_result(
         *_raw_notes(tests, ran, raw, why, settings),
         *_role_notes(tests, across, panels, settings),
     ]
-    return ReportResult(_title(settings, ran, raw), columns, rows, notes)
+    return ReportResult(_title(settings, ran, raw, folds), columns, rows, notes)
 
 
 def _exploratory(row: dict[str, Any]) -> list[str]:
@@ -142,9 +142,10 @@ def _exploratory(row: dict[str, Any]) -> list[str]:
     return ["–" if pd.isna(row["d"]) else f"{row['d']:+.2f}", p_value(row["p_cells"])]
 
 
-def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame) -> str:
+def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame, folds: bool) -> str:
     """What the table is, against which control and on which values the tests that ``ran``
-    used (``raw``: those on raw values); no values when none ran."""
+    used (``raw``: those on raw values); no values when none ran. ``folds``: the repeat means are
+    compared as ratios, not as raw differences (a feature with zero or negative values)."""
     several = bool(settings.get("comparisons"))
     against = (
         "each against its own control" if several else f"compared with {compared_name(settings)}"
@@ -156,6 +157,7 @@ def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame) -> st
     if len(raw) == len(ran) or settings.get("repeat_col") is None:
         return f"{title} (raw values)"
     but = f", but raw values for {listing(list(raw['condition']), _NAMED)}" if len(raw) else ""
+    but += "" if folds else "; the change and the paired t-test on raw values"
     return f"{title} (normalised values{but})"
 
 

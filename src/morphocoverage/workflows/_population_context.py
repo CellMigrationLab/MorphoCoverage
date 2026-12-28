@@ -87,10 +87,11 @@ def group_words(context: Mapping[str, Any], units: str) -> str:
 
 
 def mostly_words(mostly: tuple[Any, float], units: str) -> str:
-    """``mostly a1, 94% of its cells: it can be the effect of a1``."""
+    """``mostly a1, 94% of its cells: the difference between the conditions can be the reason``."""
     condition, share = mostly
     return (
-        f"mostly {condition}, {percent(share)} of its {units}: it can be the effect of {condition}"
+        f"mostly {condition}, {percent(share)} of its {units}: the difference between the "
+        "conditions can be the reason"
     )
 
 

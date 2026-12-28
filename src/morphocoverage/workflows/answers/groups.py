@@ -23,7 +23,10 @@ ONE_REPEAT = (
     "When nearly all of the {many} of a group come from one repeat, a technical difference can be "
     "the reason: choose the repeat in “Highlight”, above the map."
 )
-MIDDLE = "The shares are those of the repeat in the middle."
+MIDDLE = (
+    "The shares are those of the repeat in the middle. With 2 or 4 repeats, they are the mean of "
+    "the two in the middle."
+)
 TOO_FEW = (
     "⚠️ “Too few {many}”: the condition has fewer than 5 {many} in the group, and fewer than 5 "
     "were expected. Chance alone can give this result. {Image} more {many} of this condition to be "

@@ -85,7 +85,7 @@ def test_a_group_of_one_condition_is_its_shift_and_exploratory(a07):
     loaded, result = a07
     assert result.document.statuses["populations"].marker == "⚠️"
     text = _section(result)
-    assert "mostly a, 100% of its cells: it can be the effect of a" in text
+    assert "mostly a, 100% of its cells: the difference between" in text
     assert "reproducible across repeats" not in text
     assert "more common in a (exploratory; 94% vs 0%, p" in text
     # The page gives no code that declares a whole condition as the rare phenotype.
