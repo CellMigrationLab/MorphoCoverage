@@ -100,7 +100,7 @@ def report_result(
     its ``discovery``; ``None`` without a discovery, or when it compared none of them.
     ``tables``: the raw observations and fields the figure draws, read only to say why the
     report could not normalise the feature. ``panels``: the figure has panels B and C, C's
-    adjusted p over other tests."""
+    p over other tests."""
     if not isinstance(discovery, FeatureDiscovery) or not len(discovery.tests):
         return None
     settings = discovery.settings
@@ -117,7 +117,7 @@ def report_result(
     why = _why_raw(raw, feature, tables, setup, settings) if len(raw) else ""
     across = _across(tests, settings)
     columns = ["condition"]
-    columns += ["Cohen's d", "adjusted p, randomization test"] if len(ran) else []
+    columns += ["Cohen's d", "p, randomization test"] if len(ran) else []
     folds = not tests["paired_values"].eq("raw").any()
     what = "fold change" if folds else "change"
     columns += [f"{what} of the mean", f"{what} of the median"]
@@ -151,7 +151,7 @@ def report_pointer(setup: Setup, discovery: Any) -> str:
 
 
 def _exploratory(row: dict[str, Any]) -> list[str]:
-    """The cells of one condition's exploratory test: d and its adjusted p."""
+    """The cells of one condition's exploratory test: d and its p."""
     return ["–" if pd.isna(row["d"]) else f"{row['d']:+.2f}", p_value(row["q_cells"])]
 
 
@@ -187,7 +187,7 @@ def _across(tests: pd.DataFrame, settings: dict[str, Any]) -> tuple[str, list[st
         else "– (not assessed)"
         for value, n in zip(q, tests["repeats"].astype(int), strict=True)
     ]
-    return f"adjusted p, {'Welch' if unpaired else 'paired'} t-test", cells, ""
+    return f"p, {'Welch' if unpaired else 'paired'} t-test", cells, ""
 
 
 def _why_raw(
@@ -247,7 +247,7 @@ def _role_notes(
     panels: bool,
     settings: dict[str, Any],
 ) -> list[str]:
-    """What the fold change divides, the tests the adjusted p are corrected for (the same family
+    """What the fold change divides, the tests p are corrected for (the same family
     for both) and, without the figure's ``panels``, which say it, what the randomization test is
     worth."""
     notes = []
@@ -261,7 +261,7 @@ def _role_notes(
         )
     explored = tests["q_cells"].notna().any()
     if explored or across[1]:
-        both = "Both adjusted p are" if explored and across[1] else "The adjusted p is"
+        both = "Both p are" if explored and across[1] else "p is"
         notes.append(
             f"{both} corrected for every feature and condition of the {family_noun(settings)}."
         )

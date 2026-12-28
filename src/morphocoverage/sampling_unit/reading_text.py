@@ -5,11 +5,11 @@ repeats, the cell-level test, raw and normalised, balanced when the repeats are 
 agreement of independent reagents); this module reads them together, condition by condition, so the
 reader does not have to. Each condition gets one verdict:
 
-- **reproducible across repeats**: the paired test across repeats gives q <= 0.05
+- **reproducible across repeats**: the paired test across repeats gives p <= 0.05
   (Benjamini-Hochberg within the condition's sub-experiment, ``_experiments``; on normalised values
   when they exist, else raw), with the condition on one side of the control in every repeat;
 - **same direction, not significant**: on one side of the control in every repeat, from
-  ``TREND_REPEATS`` (6) repeats, and the paired test does not reach q <= 0.05 (a consistent trend,
+  ``TREND_REPEATS`` (6) repeats, and the paired test does not reach p <= 0.05 (a consistent trend,
   not evidence of no effect); with fewer repeats every repeat goes the same way by chance too often
   (25% with 3), so the verdict is **not significant across repeats**, or **not tested across
   repeats** with 2, the directions given as for any condition (owner, 2026-10-06, audit 8);
@@ -18,7 +18,7 @@ reader does not have to. Each condition gets one verdict:
 
 Then the evidence: the direction, the mean per-repeat Cohen's d and the change in the feature's own
 terms (the geometric mean of the per-repeat ratios to the control, as the normalised paired test
-reads them), the paired test's p and q, the cell-level test's p in its most trustworthy version
+reads them), the paired test's p, the cell-level test's p in its most trustworthy version
 (balanced and normalised when the repeats are unbalanced, else normalised, else raw) with how often
 it gives p <= 0.05 without an effect at the variation between repeats seen (said as such: it is not
 the chance that this result is false), and, with a ``target`` column, whether the target's reagents
@@ -164,22 +164,20 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
 
 
 def _paired(row: pd.Series, n: int, word: str) -> tuple[bool, str]:
-    """``(confirmed, words)`` of the paired test across repeats: its p and its q."""
-    q, p, which = row["q_paired_t_normalised"], row.get("p_paired_t_normalised"), "normalised"
+    """``(confirmed, words)`` of the paired test across repeats: its p."""
+    q, which = row["q_paired_t_normalised"], "normalised"
     if pd.isna(q):
-        q, p, which = row["q_paired_t"], row.get("p_paired_t"), "raw"
+        q, which = row["q_paired_t"], "raw"
     if pd.isna(q) and n >= MIN_REPEATS:  # enough repeats, all equal (``paired_t``): no spread
         return False, f"no paired test: the change is the same in every {word}"
     if pd.isna(q):
         return False, f"the paired test needs {count(MIN_REPEATS, word)}"
     confirmed = bool(q <= ALPHA)
-    uncorrected = f"p {p_value(p)}, " if pd.notna(p) else ""
-    words = f"paired t-test on the {n} repeat means {uncorrected}q {p_value(q)}"
-    words += f" (screen-wide q {p_value(row['q_screen'])})" if pd.notna(row.get("q_screen")) else ""
+    words = f"paired t-test on the {n} repeat means p {p_value(q)}"
     words += "" if which == "normalised" else " (raw values)"
     raw = row["q_paired_t"]
     if which == "normalised" and pd.notna(raw) and (raw <= ALPHA) != confirmed:
-        words += f"; on raw values q {p_value(raw)}"
+        words += f"; on raw values p {p_value(raw)}"
     return confirmed, words
 
 
@@ -572,7 +570,7 @@ def _cells_headline(contrast: Any) -> str:
         if single
         else f"exploratory {unit}-level screen"
     )
-    screen = f"; {what}: {passing} of {len(tested)} at q ≤ {ALPHA:g}"
+    screen = f"; {what}: {passing} of {len(tested)} at p ≤ {ALPHA:g}"
     return screen + (f" ({_chance_sentence(chance, mode)})" if chance else "")
 
 

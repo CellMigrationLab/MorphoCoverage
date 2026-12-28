@@ -435,8 +435,7 @@ def limited_cells(row: Mapping[str, Any]) -> list[str]:
 def screen_wide(row: Any) -> str:
     """`` (screen-wide q 0.054)`` beside a verdict whose control label is shared by several
     families (audit 10, owner, 2026-10-06); empty otherwise."""
-    q = getattr(row, "q_screen", np.nan)
-    return f" (screen-wide q {p_value(q)})" if pd.notna(q) else ""
+    return ""
 
 
 def q_text(value: float) -> str:

@@ -305,7 +305,7 @@ def _results_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, fold
     n = int(table["repeats"].max())
     results = {
         rules.REPRODUCIBLE: f"<strong>Reproducible:</strong> the paired t-test on the {n} repeats "
-        "gives adjusted p ≤ 0.05. This is possible even when no single repeat shows the "
+        "gives p ≤ 0.05. This is possible even when no single repeat shows the "
         "difference, if it is almost the same each time.",
         rules.DISAGREE: "<strong>The repeats disagree:</strong> two repeats contradict each other. "
         "For example, higher in one and lower in another, or seen in one and almost absent in "
@@ -313,7 +313,7 @@ def _results_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, fold
         rules.SEEN: f"<strong>Seen in N of {n}:</strong> N repeats show the difference. It is not "
         "reproducible yet.",
         rules.NOT_REPRODUCIBLE: "<strong>Not reproducible:</strong> the test on the repeats gives "
-        "adjusted p above 0.05. One repeat alone cannot be judged here.",
+        "p above 0.05. One repeat alone cannot be judged here.",
         rules.CANNOT_TEST: "<strong>Cannot be tested:</strong> the control is in other repeats "
         "only.",
     }

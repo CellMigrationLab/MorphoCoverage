@@ -157,9 +157,8 @@ def _q_cell(pair: Any, row: Any, column: Any) -> _Cell:
         else ""
     )
     hover = (
-        f"{row} and {column}: randomization test on d, p {format_p(float(pair.p))},"
-        f" adjusted p {format_p(q)} (Benjamini-Hochberg over the pairs){paired}"
-        + ("; imaged in different repeats, so the batch is in it" if apart else "")
+        f"{row} and {column}: randomization test on d, p {format_p(float(pair.p))}"
+        f"{paired}" + ("; imaged in different repeats, so the batch is in it" if apart else "")
         if np.isfinite(q)
         else f"{row} and {column}: not tested ({pair.status})"
     )
@@ -171,8 +170,8 @@ def _q_cell(pair: Any, row: Any, column: Any) -> _Cell:
 
 
 def _paired_panel(lookup: dict, names: list[Any]) -> dict[str, Any]:
-    """The paired t-test on the repeats' means: uncorrected p in the lower-left triangle, the
-    adjusted p of the report's table above (``plots_pairwise.with_reported``)."""
+    """The paired t-test on the repeats' means: p in the lower-left triangle, each pair
+    once."""
     n = len(names)
     lower = [[None] * n for _ in range(n)]
     upper = [[None] * n for _ in range(n)]
@@ -181,18 +180,17 @@ def _paired_panel(lookup: dict, names: list[Any]) -> dict[str, Any]:
     for i, row in enumerate(names):
         for j, column in enumerate(names):
             pair = lookup.get((row, column)) or lookup.get((column, row))
-            if i == j or pair is None:
+            if i <= j or pair is None:  # each pair once, below the diagonal
                 continue
-            value, text[i][j], words = paired_square(pair, i > j)
-            target = lower if i > j else upper
+            value, text[i][j], words = paired_square(pair, True)
+            target = lower
             target[i][j] = round(p_shade(value), 3) if np.isfinite(value) else 0.0
             if not np.isfinite(value):  # why there is no p, never "not significant" (#90)
                 hover[i][j] = f"{row} and {column}: {words}"
                 continue
-            what = "p, uncorrected" if i > j else "adjusted p of the report's table"
             hover[i][j] = (
                 f"{row} and {column}: paired t-test on {pair.shared_repeats} repeats' means "
-                f"({pair.paired_values}), {what} {text[i][j]}"
+                f"({pair.paired_values}), p {text[i][j]}"
             )
     return {"lower": lower, "upper": upper, "text": text, "hover": hover, "lower_scale": "p"}
 

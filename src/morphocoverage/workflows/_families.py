@@ -9,9 +9,9 @@ page, and a readout could read as significant in its own table and not in the su
 share:
 
 - across the biological repeats, the paired t-test on the repeat means, normalised (or raw
-  when the discovery could not normalise) and raw: p and q;
+  when the discovery could not normalise) and raw: p;
 - the cell-level screen, in the version both trust (``trusted_test``: balanced and
-  normalised, balanced, normalised or as provided): d, p and q.
+  normalised, balanced, normalised or as provided): d, p.
 
 The other versions of the cell-level screen keep their own correction over the readout's
 conditions (``settings["family_features"]`` records the shared family, and the page says
@@ -74,7 +74,7 @@ def shared_family(contrast: Any, discovery: Any, readout: str) -> Any:
 
 
 def _shared_repeats(repeats: pd.DataFrame, mine: pd.DataFrame) -> pd.DataFrame:
-    """The contrast's repeat rows (a copy, set in place) with the discovery's paired p and q
+    """The contrast's repeat rows (a copy, set in place) with the discovery's paired p
     of their condition, and its screen's q."""
     for index, row in repeats.iterrows():
         if row["condition"] not in mine.index:
@@ -93,7 +93,7 @@ def _shared_repeats(repeats: pd.DataFrame, mine: pd.DataFrame) -> pd.DataFrame:
 
 
 def _shared_cells(cells: pd.DataFrame, mine: pd.DataFrame) -> None:
-    """The contrast's cell-level rows (a copy, set in place) with the discovery's d, p and q
+    """The contrast's cell-level rows (a copy, set in place) with the discovery's d, p
     of their condition, in the columns of the version it tested."""
     for index, row in cells.iterrows():
         if row["condition"] not in mine.index:

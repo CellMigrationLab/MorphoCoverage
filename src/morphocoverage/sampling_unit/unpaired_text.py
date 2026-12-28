@@ -14,7 +14,7 @@ from .._caveats import assumption, caveat_lines
 from .._statistics_roles import NO_UNPAIRED_ROW
 from .._style import Status, span, table, wrap
 from .._unpaired_declared import NOT_UNDER_UNPAIRED
-from .._wording import change, change_range, count, listing, number, p_value
+from .._wording import NOT_CORRECTED, change, change_range, count, listing, number, p_value
 from ..metadata import REPEAT_COLUMN
 from ..statistics import ALPHA
 from .contrast_repeats import MIN_REPEATS
@@ -68,34 +68,9 @@ def without_values_line(result: UnpairedContrast) -> str | None:
     )
 
 
-def family_line(result: UnpairedContrast, q: str = "q") -> str | None:
-    """What ``q`` is, and which comparisons were corrected together."""
-    rows = result.tests[result.tests["p"].notna()]
-    if not len(rows):
-        return None
-    main = rows[rows["kind"] == OWN]
-    groups = [
-        f"{count(len(mine), 'comparison')} ({count(mine['feature'].nunique(), 'feature')}; "
-        f"{listing(list(dict.fromkeys(mine['comparison'])), 6)})"
-        for _, mine in main.groupby("family", sort=True)
-    ]
-    together = (
-        "each experiment you declared"
-        if result.settings.get("declared_experiments")
-        else "every feature of all the conditions that share a control or a biological repeat"
-    )
-    apart = " The controls against the master control are corrected apart." * (
-        len(main) < len(rows)
-    )
-    name = q if len(q) == 1 else q.capitalize()
-    said = (
-        f" Corrected together: {together}; here {'; and, apart, '.join(groups)}." if groups else ""
-    )
-    return (
-        f"{name}: p corrected for testing several comparisons at once (Benjamini-Hochberg); of the "
-        f"changes with {q} ≤ 0.05, at most 5% are expected to be false discoveries, on average."
-        f"{said}{apart}"
-    )
+def family_line(result: UnpairedContrast, q: str = "p") -> str | None:
+    """That p is not corrected, with more than one comparison tested."""
+    return NOT_CORRECTED if result.tests["p"].notna().sum() > 1 else None
 
 
 def design_words(result: UnpairedContrast) -> str:
@@ -128,7 +103,7 @@ def unpaired_answer(result: UnpairedContrast) -> tuple[Status, str]:
             f"({listing(codes)})"
         )
     found = significant_rows(result)
-    text = f"{design_words(result)}: {len(found)} of {count(len(tested), 'comparison')} at q ≤ 0.05"
+    text = f"{design_words(result)}: {len(found)} of {count(len(tested), 'comparison')} at p ≤ 0.05"
     text += f" ({_named(found)})" if len(found) else ", which is not evidence of no difference"
     if left := len(main) - len(tested):
         text += f"; {left} not assessed"
@@ -149,16 +124,15 @@ def _row(row: Any) -> list[str]:
         f"{row.t:.2f}",
         number(row.df),
         p_value(row.p),
-        p_value(row.q),
     ]
 
 
-COLUMNS = ["feature", "comparison", "n", "change", "95% interval", "t", "df", "p", "q"]
+COLUMNS = ["feature", "comparison", "n", "change", "95% interval", "t", "df", "p"]
 
 
-def table_columns(q: str = "q") -> list[str]:
+def table_columns(q: str = "p") -> list[str]:
     """``COLUMNS``, the corrected p under the name its reader uses."""
-    return [*COLUMNS[:-1], q]
+    return list(COLUMNS)
 
 
 def table_rows(rows: pd.DataFrame) -> list[list[str]]:
@@ -210,7 +184,7 @@ def head(result: UnpairedContrast) -> str:
     )
 
 
-def reading(result: UnpairedContrast, q: str = "q") -> str | None:
+def reading(result: UnpairedContrast, q: str = "p") -> str | None:
     """What can, and cannot, be concluded from the comparisons tested."""
     rows = tested_rows(result)
     if not len(rows):
@@ -227,7 +201,7 @@ def reading(result: UnpairedContrast, q: str = "q") -> str | None:
     )
 
 
-def said_lines(result: UnpairedContrast, q: str = "q") -> list[str]:
+def said_lines(result: UnpairedContrast, q: str = "p") -> list[str]:
     """What is said under the table, in order: the repeats not counted, the reading, the
     correction (``q``: the corrected p's name) and the comparisons not assessed."""
     said = [without_values_line(result), reading(result, q), family_line(result, q)]
@@ -241,7 +215,7 @@ def unpaired_parts(result: UnpairedContrast, detail: str = "short", indent: int 
     shown = rows if detail == "full" else rows.head(SHORT_ROWS)
     lines = [wrap(head(result), indent, hang=indent + 2)]
     if len(shown):
-        align = "lllrlrrrr"
+        align = "lllrlrrr"
         lines.append(table(table_rows(shown), COLUMNS, indent=indent + 2, align=align))
     if len(rows) > len(shown):
         lines.append(" " * (indent + 2) + f"and {len(rows) - len(shown)} more (report_full.txt)")
@@ -265,15 +239,13 @@ def unpaired_legend(result: UnpairedContrast, feature: str) -> str:
             continue
         interval = change_range(r.ci_low, r.ci_high, r.values)
         effect = f"{change(r.effect, r.values)} (95% interval {interval})"
-        parts.append(f"{r.comparison}, {n}, {effect}, q {p_value(r.q)}")
+        parts.append(f"{r.comparison}, {n}, {effect}, p {p_value(r.q)}")
     empty = without_values(result)
     empty = empty[empty["feature"] == feature]
     named = [f"{r.biological_repeat} ({r.condition})" for r in empty.itertuples()]
     missing = f" Imaged without a value, not in n: {listing(named, 6)}." if named else ""
-    return (
-        f" Unpaired design: Welch's t-test on the biological-repeat means: {'; '.join(parts)} "
-        f"(q: p corrected over the features and conditions compared together).{missing}"
-    )
+    return f" Unpaired design: Welch's t-test on the biological-repeat means: "
+        f"{'; '.join(parts)}.{missing}"
 
 
 __all__ = [

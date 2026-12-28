@@ -21,9 +21,8 @@ from .._control import versus
 from .._single_values import SINGLE_VALUES
 from .._style import span
 from .._too_few import none_run
-from .._wording import NO_FIELD_KEY, WITHIN_FAMILY, column_word, count, listing, p_value
+from .._wording import NO_FIELD_KEY, NOT_CORRECTED, column_word, count, listing, p_value
 from ..schema import observation_words
-from ._experiments import family_words
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, NO_SPREAD
 
 
@@ -50,7 +49,7 @@ def _direction(row: dict[str, Any]) -> str:
 
 
 def _p_cell(p: float, corrected: float) -> str:
-    return "–" if pd.isna(p) else f"{p_value(p)} ({p_value(corrected)})"
+    return "–" if pd.isna(p) else p_value(p)
 
 
 def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], list[str]]:
@@ -76,8 +75,8 @@ def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], li
         rows.append(cells)
     columns = ["condition", "vs control, by repeat", f"d {words} per repeat: mean (range)"]
     columns += [
-        *(["paired t, raw: p (q)", "paired t, normalised: p (q)"] if tested else []),
-        *(["sign-flip: p (q)"] if flip else []),
+        *(["paired t, raw: p", "paired t, normalised: p"] if tested else []),
+        *(["sign-flip: p"] if flip else []),
     ]
     return rows, columns
 
@@ -182,11 +181,11 @@ def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
         else "a value of the feature is not positive, so there is no ratio to the control"
     )
     used = (
-        f"the raw q: {why}"
+        f"the raw values: {why}"
         if raw[repeats["p_paired_t"].notna()].all()
-        else "the normalised q"
+        else "the normalised values"
         + (
-            f", the raw q for {listing([str(c) for c in repeats.loc[raw, 'condition']], 3)}"
+            f", the raw values for {listing([str(c) for c in repeats.loc[raw, 'condition']], 3)}"
             " where a repeat mean is not positive"
             if raw.any()
             else ""
@@ -194,15 +193,14 @@ def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
     )
     # "with 3 repeats only large effects" only where 3 is the most held (audit 10, C24).
     few = (
-        f", but with 3 {word}s only large, consistent effects reach q ≤ 0.05"
+        f", but with 3 {word}s only large, consistent effects reach p ≤ 0.05"
         if repeats["repeats"].max() <= MIN_REPEATS
         else ""
     )
     return assumption(
         f"The paired t-test on the repeat means treats each {word} as one replicate: "
         f"it keeps false positives at 5%{few}. "
-        f"q: Benjamini-Hochberg {family_words(contrast.settings)}; "
-        f"'reproducible across repeats' uses {used}. {WITHIN_FAMILY}"
+        f"'Reproducible across repeats' uses {used}. {NOT_CORRECTED}"
     )
 
 
@@ -231,13 +229,8 @@ def _full_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
             if flip
             else ""
         )
-        + ". p uncorrected, q corrected (Benjamini-Hochberg within each "
-        + (
-            "experiment, as declared). "
-            if contrast.settings.get("declared_experiments")
-            else "sub-experiment: the conditions sharing their repeats and control). "
-        )
-        + WITHIN_FAMILY
+        + ". "
+        + NOT_CORRECTED
     )
 
 

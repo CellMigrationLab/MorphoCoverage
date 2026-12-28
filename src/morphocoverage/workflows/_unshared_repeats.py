@@ -164,12 +164,11 @@ def _head(result: UnsharedScreen) -> str:
         f"control, so the {result.units} are compared with the control's over every repeat. The "
         "difference between the repeats is part of these numbers and cannot be told from the "
         "effect of the condition: use them to find candidates, never as a reproducible "
-        f"difference. Cohen's d on the {result.units}, randomization test, q after "
-        f"Benjamini-Hochberg over {'this test' if tested == 1 else f'these {tested} tests'} alone"
+        f"difference. Cohen's d on the {result.units}, randomization test"
     )
 
 
-COLUMNS = ("condition", "feature", "d", "p", "q", "repeats (condition, control)", "repeats shared")
+COLUMNS = ("condition", "feature", "d", "p", "repeats (condition, control)", "repeats shared")
 
 
 def _cells(result: UnsharedScreen) -> list[list[str]]:

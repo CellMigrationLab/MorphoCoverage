@@ -19,7 +19,6 @@ from .._too_few import MIN_PER_REPEAT, MIN_VALUES, none_run
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import listing, p_value, percent, unpaired_code
 from ..schema import observation_words
-from ._experiments import family_words
 from .contrast_cells import ALPHA
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
 
@@ -149,7 +148,7 @@ def chance_words(low: float, high: float) -> str:
 
 
 # One biological repeat (owner decision 91): the cell-level comparison describes the cells
-# imaged; its p and q check the data's distribution; reproducibility needs biological repeats.
+# imaged; its p check the data's distribution; reproducibility needs biological repeats.
 ONE_REPEAT_SCREEN = "a check of the data's distribution, not of reproducibility"
 
 
@@ -210,7 +209,7 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = F
     chance = chance_words(low, high)
     one = single is True
     what = f", {ONE_REPEAT_SCREEN}," if one else " (exploratory)"
-    text = f"{words[0]}-level screen{what} q {p_value(q)} ({label}" + (
+    text = f"{words[0]}-level screen{what} p {p_value(q)} ({label}" + (
         f"; {_chance_sentence(chance, single)})" if chance else ")"
     )
     # A withheld test as provided has no q (contrast_cells): its p says whether to explain.
@@ -221,11 +220,11 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = F
 
 
 def _one_repeat_screen(contrast: Any, screen: str, unit: str) -> str:
-    """What the heading says of the screen with one repeat: what its p and q are, or
+    """What the heading says of the screen with one repeat: what its p are, or
     ``screen`` as it is where it was run for no condition."""
     if none_run(contrast.cells):
         return screen
-    return f"{unit}-level screen's p and q are {ONE_REPEAT_SCREEN}:"
+    return f"{unit}-level screen's p is {ONE_REPEAT_SCREEN}:"
 
 
 def reading_head(contrast: Any, control: str, screen: str, held: int, word: str) -> str:
@@ -277,7 +276,7 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
         few = " (with 3 repeats only large, consistent effects reach it)" if held == 3 else ""
         trend = (
             "Same direction, not significant: on one side of the control in every repeat without "
-            "reaching q ≤ 0.05, a consistent trend and not evidence of no effect, said from "
+            "reaching p ≤ 0.05, a consistent trend and not evidence of no effect, said from "
             f"{TREND_REPEATS} repeats"
             if held >= TREND_REPEATS
             else "All repeats going the same way is not evidence by itself: with 3 repeats this "
@@ -286,7 +285,7 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
         head = (
             f"Reading, condition by condition, against {control}. Reproducible across repeats: "
             f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
-            f"q ≤ 0.05 after Benjamini-Hochberg {family_words(contrast.settings, own=True)}: "
+            "p ≤ 0.05: "
             f"this is the result to report{few}. {trend}. Beside it, the {screen}"
         )
     return head

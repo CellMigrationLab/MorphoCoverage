@@ -36,11 +36,8 @@ fields resampled as acquired, ``contrast_sampling``):
   any of ``mean``, ``control_mean``, ``log_ratio_se``, ``difference_se``, ``d_low``,
   ``d_high``, ``widened`` or ``between_share`` is refused, never planned on d or on less in
   their place.
-  The report corrects with Benjamini-Hochberg within each sub-experiment
-  (``_experiments``), or each experiment the user declared (``Setup(experiment=...)``); the
-  plan holds at ``alpha / m`` (``alpha_planned``), ``m`` the conditions of that same family,
-  so the plan and the test agree (owner, 2026-12-22, #436). That is what
-  Benjamini-Hochberg asks at most of one test, so the plan never promises too few.
+  The plan holds at ``alpha`` (``alpha_planned``), as the test does: neither is corrected for
+  the number of tests (owner, 28 December 2026).
 
 ``d_mean``, ``between_sd`` and ``within_se`` stay on Cohen's d (the cell-level screen's
 chance of p <= 0.05 without an effect uses ``between_sd``, ``contrast_cells``).
@@ -236,12 +233,11 @@ def repeat_plan(
     named = REPEAT if REPEAT in compared else None
     held = {condition: list(block[named]) if named else [0] for (condition, _), block in groups}
     family = declared(experiments(held), families)
-    sizes = pd.Series(family).value_counts()
     rows = []
     for (condition, control), whole in groups:
         # Every repeat compared counts; the plan rests on those with an interval of d.
         block = whole[whole["d_low"].notna()]
-        planned = alpha / int(sizes[family[condition]])
+        planned = alpha
         row = _plan_row(condition, control, whole, block, planned, family[condition])
         if len(block):
             _plan(row, table, block, power, log)

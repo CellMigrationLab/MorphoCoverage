@@ -523,7 +523,7 @@ def measurement_figures(
     (``plots.plots_of_data``), one or more figures per feature. With ``pairwise``, the matrices
     of every pair of conditions under it (``plots_pairwise``), their table kept as the figure's
     ``pairwise``: with paired repeats the test on the repeat means, then the exploratory test on
-    the rows. The adjusted p of the first is ``compare_measurements``': give its ``discovery``
+    the rows. p of the first is ``compare_measurements``': give its ``discovery``
     (of the same ``measured``) to show it, else those squares are empty. An unpaired design has
     no matrix, since no repeat holds two conditions, nor have rows declared independent, whose
     legend says who declared it."""

@@ -21,10 +21,10 @@ features. Per analysis group and state it reports:
 - a permutation p-value: how often labels shuffled across the group's objects
   reach as few fields as observed, and its q, Benjamini-Hochberg over every
   group and state of the analysis (the tests shown); a state is called
-  clustered at q <= 0.05 (owner, 2026-10-05). A group and state whose smallest possible p
+  clustered at p <= 0.05 (owner, 2026-10-05). A group and state whose smallest possible p
   (``p_floor``: the p expected of a state in the fewest fields its objects could fill, from
   the exact chance of a shuffle reaching so few, so it does not depend on the seed)
-  cannot reach 0.05 after Bonferroni over the tests kept is left out, its p and q missing
+  cannot reach 0.05 after Bonferroni over the tests kept is left out, its p missing
   and ``tested`` false, as every test the design cannot make informative (``_reach``; owner,
   2026-10-06, audit 10: 14 of 18 groups that could not reach 0.05 diluted a planted
   clustered state's q from 0.048 to 0.22, read "spread like random");

@@ -231,8 +231,7 @@ class FeatureDiscovery:
             f"{self._unit()}-level screen: they differ for at least one condition (each "
             f"condition against {against}: Cohen's d on the observations normalised to "
             + ("the control over the whole table, " if whole else "each repeat's control, ")
-            + f"randomization test, q ≤ {alpha:g} after Benjamini-Hochberg within each "
-            f"{family_noun(self.settings)}: {family}{self._shuffles()})."
+            + f"randomization test, p ≤ {alpha:g}: {family}{self._shuffles()})."
             f"{self._partly()}{self._unpaired()} "
             f"{self._ranked_by()}; "
             f"change: the condition's mean over the control's, {self._compared_by()} "
@@ -246,7 +245,7 @@ class FeatureDiscovery:
         when others are ranked too, and where those without a d come."""
         size, mine = "by the largest difference (|d|)", self._ranked()
         test = "Welch's t-test" if self._declared_unpaired() else "the paired t-test"
-        without = f", then the features without a d, by the q of {test} on the repeat means"
+        without = f", then the features without a d, by the p of {test} on the repeat means"
         without = "" if mine["score"].notna().all() else without
         if mine["confirmed"].astype(bool).nunique() < 2:
             return f"Ranked {size}{without}"
@@ -269,7 +268,7 @@ class FeatureDiscovery:
         missing, and the ranking left."""
         words = observation_words(self.settings)
         ranks = (
-            " Ranked by the q of that test; change: the condition's mean over the control's (the "
+            " Ranked by the p of that test; change: the condition's mean over the control's (the "
             "difference of the means for a feature with a value that is not positive):"
             if self.top()
             else ""
@@ -285,7 +284,7 @@ class FeatureDiscovery:
         test = "is reproducible across repeats when the paired t-test on the repeat means"
         unpaired = "differs between these biological repeats when the unpaired test"  # owner
         test = unpaired if self._declared_unpaired() else test
-        return f"candidate {test} also gives q ≤ {alpha:g}:"
+        return f"candidate {test} also gives p ≤ {alpha:g}:"
 
     def _across_word(self) -> str:
         """What the test across biological repeats shows: the paired t-test, or Welch's."""
@@ -332,7 +331,7 @@ class FeatureDiscovery:
         alpha = self.settings["alpha"]
         return (
             f"; the p-values at or below {alpha:g} rerun with {span(list(rerun))} shuffles, so "
-            f"that q can reach {alpha:g} in a family this large"
+            f"that p can reach {alpha:g}"
         )
 
     def _unpaired(self) -> str:
@@ -389,8 +388,8 @@ class FeatureDiscovery:
             "change",
             "of the median",
             *(["change in each repeat", "95% t interval"] if three else []),
-            f"q {self._unit()} level",
-            "q repeat means",
+            f"p {self._unit()} level",
+            "p repeat means",
             "direction" if whole else "repeats",
         ]
         align = "rlrlrr" + ("ll" if three else "") + "rrl"
@@ -403,7 +402,7 @@ class FeatureDiscovery:
         lines.append(
             " " * indent
             + (
-                "Reproducible across repeats (paired t-test on the repeat means, q ≤ "
+                "Reproducible across repeats (paired t-test on the repeat means, p ≤ "
                 f"{self.settings['alpha']:g}): "
                 f"{self._counted(confirmed)}"
                 + (f" ({self._confirmed_where(confirmed)})." if confirmed else ".")

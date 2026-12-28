@@ -67,7 +67,7 @@ The rules, question by question:
   judged (planted objects that could not be tested, a control not judged or not told from the
   reference), ✅ is ⚠️ and the headline opens with it (``_report_assembly.AdequacyGate``).
 - **3. What is limiting my sampling?** (``profile_status``): ⚠️ when a labelled state is
-  clustered in a few fields (q <= 0.05) in some group, when the unusual-object labels are
+  clustered in a few fields (p <= 0.05) in some group, when the unusual-object labels are
   unstable (refits agree on fewer than 90% of them) in some group, or when the largest source
   of the variance of the mean is not established (few samples, an interval including zero) in
   some stratum; ✅ when something was measured and none of these holds. Headline: the design
@@ -111,7 +111,7 @@ The rules, question by question:
   repeats kept apart, the headline leads with the answer across them (the
   repeat is the replicate, ``contrast_repeats``): the conditions compared, how
   many are on one side of the control in every repeat (lower and higher), and
-  how many are significant on the repeat means (paired t-test, q ≤ 0.05 with
+  how many are significant on the repeat means (paired t-test, p ≤ 0.05 with
   Benjamini-Hochberg within each sub-experiment; the sign-flip test's floor is said
   in the section). With several features, the features lead: how many are
   reproducible across repeats (named), then the readout's own verdict; ✅ when

@@ -11,7 +11,7 @@ under each plot: the effect size and the test, in one matrix.
   be in it. The p-values are Benjamini-Hochberg corrected over the pairs of the figure (``q``);
   the report's tables correct over every feature and condition, and the figure's note says so. The
   paired t-test on the repeats' means stands before it (``p_paired``, for pairs imaged in
-  ``MIN_REPEATS`` shared repeats, uncorrected); its adjusted p, ``q_paired``, is the report's, for
+  ``MIN_REPEATS`` shared repeats, uncorrected); its p, ``q_paired``, is the report's, for
   the comparisons with the control alone (``with_reported``; owner, 25 December 2026). Pairs
   without the control are not declared comparisons: they describe, as the notebook's do. With
   several controls, only two conditions normalised to the same control are compared in the
@@ -78,9 +78,8 @@ PANEL_TESTS = {
 # Which test each triangle of a panel shows (owner, 2026-10-02): the lower left below the
 # diagonal, the upper right above it.
 PANEL_KEYS = {
-    CELL_PANEL: "◣ lower left: Cohen's d · ◥ upper right: adjusted p",
-    PAIRED_PANEL: "◣ lower left: p · ◥ upper right: adjusted p of the report's table, against "
-    "the control only",
+    CELL_PANEL: "◣ lower left: Cohen's d · ◥ upper right: p",
+    PAIRED_PANEL: "◣ lower left: p",
 }
 # A pair whose cell-level test is numerically unresolved (``_null_counts.UNRESOLVED``): its
 # own mark, never the "–" of a pair without a test (ChatGPT review bs).
@@ -96,14 +95,12 @@ PAIR_NOTE = (
     "the question, the other squares describe. Lower left: Cohen's d, the row's condition "
     "minus the column's (blue lower, red higher, full colour at |d| ≥ 2). Upper right: the "
     "randomization test on d, as Plot&Stats runs it, on the repeats that imaged both "
-    "conditions (so each condition meets the control of its own repeats), adjusted over the "
-    "pairs of this figure (Benjamini-Hochberg; green at ≤ 0.05, darker the smaller); the "
-    "tables adjust over every feature and condition, so their values differ. †: the two "
+    "conditions (so each condition meets the control of its own repeats); not corrected (green "
+    "at ≤ 0.05, darker the smaller). †: the two "
     "conditions were imaged in different repeats (two sub-experiments): d describes, and "
     "they are not tested, since the difference between their repeats would be in it. "
     f"{UNRESOLVED_MARK}: numerically unresolved, no p (the arithmetic cannot order the "
-    "shuffles at the values' precision); counted in the adjustment as a test that rejects "
-    "nothing."
+    "shuffles at the values' precision)."
 )
 # Several controls (owner, 2026-10-05): each condition is normalised to its own control, so
 # in the normalised values only two conditions normalised to the same control are compared.
@@ -130,10 +127,8 @@ FEW_NOTE = (
 PAIRED_NOTE = (
     f"{PAIRED_READING} The paired t-test on the biological repeats' means: each condition's "
     "mean paired with the other's in every repeat that imaged both (on the log ratios when "
-    "every value of the feature is positive). Lower left: its p-value, unadjusted; upper "
-    "right: the adjusted p of the report's table across repeats, for each condition against "
-    "its control. An empty square has none: a pair of two treatments, or a figure drawn "
-    "without the report. Green at ≤ 0.05, darker the smaller; – : fewer than 3 "
+    "every value of the feature is positive). Lower left: its p-value, not "
+    "corrected. Green at ≤ 0.05, darker the smaller; – : fewer than 3 "
     "repeats imaged both; =: not assessed, the difference is the same in every repeat imaged "
     "both, so the paired test has no variance to test with (not a result of no difference)."
 )
@@ -173,12 +168,12 @@ def unpaired_words(pair: Any) -> tuple[str, str]:
 
 def paired_square(pair: Any, lower: bool) -> tuple[float, str, str]:
     """A square of the paired panel: its p, its text and, without a p, why (empty where only the
-    adjusted p is missing: the report's table has none for this pair, ``with_reported``)."""
-    value = float(pair.p_paired if lower else pair.q_paired)
+    p is missing: the report's table has none for this pair, ``with_reported``)."""
+    if not lower:
+        return np.nan, "", "the same pair as below the diagonal"
+    value = float(pair.p_paired)
     if np.isfinite(value):
         return value, format_p(value), ""
-    if np.isfinite(float(pair.p_paired)):
-        return np.nan, "", "no adjusted p: only a comparison with the control is in the table"
     return np.nan, *unpaired_words(pair)
 
 
@@ -190,7 +185,7 @@ def panel_letters(across: bool = True) -> dict[str, str]:
 
 
 def with_reported(table: pd.DataFrame, reported: Mapping[tuple[str, str], float]) -> pd.DataFrame:
-    """The pairs ``table`` with ``q_paired`` from the report: ``reported`` holds the adjusted p
+    """The pairs ``table`` with ``q_paired`` from the report: ``reported`` holds p
     of its table across repeats by ``(condition, control)``; a pair it does not hold has none."""
     pairs = zip(table["first"].astype(str), table["second"].astype(str), strict=True)
     found = [reported.get((a, b), reported.get((b, a), np.nan)) for a, b in pairs]

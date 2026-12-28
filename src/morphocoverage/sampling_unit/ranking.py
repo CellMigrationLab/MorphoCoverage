@@ -40,7 +40,6 @@ consistent effect).
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -185,11 +184,11 @@ class FeatureRanking:
             + f": Cohen's d on field means and a randomization test over whole {self._units()} "
             "as in the contrast above, "
             + (
-                f"Benjamini-Hochberg corrected over the {count(n_tests, 'test')}"
+                f"{count(n_tests, 'test')}, not corrected"
                 if n_tests
                 else "though no contrast could be tested"
             )
-            + f"; a test passes the gate when q <= {alpha:g} (fiberfeatures' "
+            + f"; a test passes the gate when p <= {alpha:g} (fiberfeatures' "
             f"gated effect size). Features are ranked by the largest |d| among their passing "
             f"contrasts (|d| above {EFFECT_CAP:g} counts as {EFFECT_CAP:g})."
         )
@@ -209,7 +208,7 @@ class FeatureRanking:
         what = counted if counted == count(n, "feature") else f"{n} ({counted})"
         return (
             f"{name}: {passing} of {what} pass "
-            f"the gate (q <= {self.settings['alpha']:g}, Benjamini-Hochberg over "
+            f"the gate (p <= {self.settings['alpha']:g}; "
             f"{count(n_tests, 'test')}: Cohen's d on field means, each condition against "
             + ("its own control" if self.settings.get("comparisons") else f"the control ({label})")
             + f", and a randomization test over whole {self._units()}), ranked "
@@ -228,7 +227,7 @@ class FeatureRanking:
                 where += f" · {row[REPEAT_COLUMN]}"
             passes = f"{int(row['passing'])} of {int(row['tests'])}"
             rows.append([rank, row["feature"], f"{row['score']:.2f}", where, _q(row), passes])
-        columns = ["rank", "feature", "|d|", "best contrast", "q", "passes in"]
+        columns = ["rank", "feature", "|d|", "best contrast", "p", "passes in"]
         lines = [table(rows, columns, indent=indent, align="rlrllr")]
         if len(ranked) > max_rows:
             more = f"and {len(ranked) - max_rows} more ranked features"
@@ -468,19 +467,10 @@ _EMPTY = {
 
 def _consequence(floor: float, m: int, alpha: float, out_of_reach: str) -> str:
     """Why tests at ``floor`` cannot pass the gate (``out_of_reach`` when the floor itself
-    lies above it), or pass only in numbers after the correction (empty otherwise)."""
+    lies above it; empty otherwise)."""
     if floor > alpha:
         return out_of_reach
-    lone = floor * m
-    if lone <= alpha:
-        return ""
-    needed = math.ceil(lone / alpha - 1e-9)
-    return (
-        f"; corrected over the {m} tests, a lone contrast at that floor gets q = "
-        f"{min(lone, 1.0):.2g}, above the gate of {alpha:g}, so a lone contrast at the floor "
-        f"cannot pass: one at the floor passes only if at least {needed} of the {m} tests "
-        "reach it"
-    )
+    return ""
 
 
 def _listed(names: list[str], limit: int = MAX_ROWS_LISTED) -> str:

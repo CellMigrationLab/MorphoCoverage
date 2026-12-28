@@ -319,8 +319,7 @@ def ask_experiment(ask: Ask, say: Say, scan: Any, control: Any) -> dict[Any, Any
     named = listing([listing([str(c) for c in s], 3) for s in sets], 4)
     say(f"The conditions fall into {len(sets)} sets imaged in separate repeats: {named}.")
     prompt = (
-        f"Are they one experiment against {spec}, a screen corrected together? No: each set "
-        "corrected on its own, the screen-wide q beside each verdict."
+        f"Are they one experiment against {spec}, read together? No: each set is read on its own."
     )
     if not yes_no(ask, say, prompt, default=False):
         return None

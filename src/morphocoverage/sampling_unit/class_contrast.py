@@ -464,8 +464,8 @@ def _test_lines(result: ClassContrast) -> list[str]:
                     _reading(row),
                 )
             )
-        heads = ("condition", "class", "fields with both", "with one", "d", "q cells", "higher in")
-        heads = (*heads, "change", "95% interval", "q repeats", "")
+        heads = ("condition", "class", "fields with both", "with one", "d", "p cells", "higher in")
+        heads = (*heads, "change", "95% interval", "p repeats", "")
         lines += ["", f"{feature}:", text_table(rows, heads, align="llrrrr")]
     return lines
 
@@ -478,9 +478,9 @@ def _text(result: ClassContrast) -> str:
         wrap(
             f"Classes of {settings['class_col']}, each against {settings['class_reference']}, "
             "compared inside each field that holds both, then averaged over the fields of a "
-            "biological repeat. A field with one of them gives no difference. d and q cells "
+            "biological repeat. A field with one of them gives no difference. d and p cells "
             f"compare the {units} imaged, which is "
-            f"{EXPLORATORY_SCREEN}; q repeats is the paired t-test on the means of the biological "
+            f"{EXPLORATORY_SCREEN}; p repeats is the paired t-test on the means of the biological "
             "repeats that hold both. Higher in: how many of these repeats have the higher mean in "
             "the class."
         ),

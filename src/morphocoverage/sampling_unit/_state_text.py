@@ -381,11 +381,8 @@ def _state_answer(result: Any, state: Any, block: pd.DataFrame, words: str) -> s
     if not seen:
         text += "Not seen in any group."
     elif run:
-        tests = count(_family(result), "test")
-        text += (
-            f"Clustered in a few fields (q ≤ {CLUSTER_ALPHA:g} after Benjamini-Hochberg over the "
-            f"{tests} of every group and state) in {among(len(hits), len(run))} where tested"
-        )
+        text += f"Clustered in a few fields (p ≤ {CLUSTER_ALPHA:g}) in "
+            f"{among(len(hits), len(run))} where tested"
         text += f" ({listing([row_label(r, keys) for r in hits], 3)})." if hits else "."
         text += "" if hits else " No clustering shown."
     if len(run) < len(seen):
@@ -526,8 +523,7 @@ def clustering_parts(
         lines.append(
             wrap(
                 f"In fields: the fields holding the state; if random: the fields as many random "
-                f"{words} would fill; p: how often shuffled labels reach as few fields; q: that "
-                f"p corrected over every group and state tested (Benjamini-Hochberg; – not "
+                f"{words} would fill; p: how often shuffled labels reach as few fields (– not "
                 f"tested: its smallest possible p cannot reach {CLUSTER_ALPHA:g}). To see: "
                 f"the fields to see it from its field incidence (up to: from the low end of its "
                 f"interval), against the fields a count of random {words} asks for.",

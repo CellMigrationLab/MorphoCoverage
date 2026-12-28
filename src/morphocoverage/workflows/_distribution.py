@@ -9,7 +9,7 @@ fingerprint that reads no explainable feature (one declared on a DINO table) com
 and the report says so once (``NOT_RUN``). A
 condition whose distribution differs is a difference, so it answers “Do the conditions differ?”
 like a feature reproducible across repeats; one that moves the same way in every repeat without
-reaching q <= 0.05 is a trend from ``TREND_REPEATS`` repeats, said as such; with 2 repeats it is
+reaching p <= 0.05 is a trend from ``TREND_REPEATS`` repeats, said as such; with 2 repeats it is
 "lower (higher) in both repeats", not tested; nothing significant is "not significant", never "no
 difference" (audit 10, owner, 2026-10-06)."""
 
@@ -23,7 +23,6 @@ import pandas as pd
 
 from .._style import Status, table, wrap
 from .._wording import count, listing, p_value
-from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import (
     DRAWS,
@@ -97,7 +96,7 @@ def _consistent(rows: pd.DataFrame, tested: bool = True) -> pd.DataFrame:
 def _named(rows: pd.DataFrame) -> list[str]:
     """``nuclear_ratio (spread, q 0.030)``, the strongest statistic of each feature."""
     best = rows.sort_values("p").drop_duplicates("feature")
-    return [f"{r.feature} ({_NAMES[r.statistic]}, q {p_value(r.q)})" for r in best.itertuples()]
+    return [f"{r.feature} ({_NAMES[r.statistic]}, p {p_value(r.q)})" for r in best.itertuples()]
 
 
 def _of_assessed(row: Any) -> str:
@@ -188,7 +187,7 @@ def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
         "(their shift beyond the mean's, in control SDs), each on the feature's scale "
         f"(the log of its values when its tests read log ratios), tested across the {repeats} "
         "repeats (t-test on "
-        f"the per-repeat values; Benjamini-Hochberg within each {family_noun(result.settings)}: "
+        f"the per-repeat values: "
         f"{tests_words(result)}):",
         2,
         hang=4,
@@ -211,7 +210,7 @@ def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
         lines.append(f"    and {count(len(grid) - MAX_ROWS, 'more feature')} (report_full.txt)")
     lines.append(
         wrap(
-            f"With {repeats} biological repeats only large, consistent changes reach q ≤ 0.05; "
+            f"With {repeats} biological repeats only large, consistent changes reach p ≤ 0.05; "
             "not significant is not evidence of no difference.",
             4,
             hang=6,

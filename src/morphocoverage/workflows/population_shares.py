@@ -29,7 +29,7 @@ from .._frozen import owned
 from .._palette import INK, MUTED, condition_palette, style_axes
 from .._single_levels import single_levels
 from .._style import span
-from .._wording import count, listing, p_value
+from .._wording import listing, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..schema import observation_words, validate_input_tables
@@ -103,7 +103,7 @@ class PopulationShares:
         return figure
 
     def _legend(self) -> str:
-        """The figure's legend: what is drawn, n, and the test with its adjusted p."""
+        """The figure's legend: what is drawn, n, and the test with its p."""
         units = self.settings["words"][1]
         repeats = self.table[REPEAT_COLUMN].nunique()
         sizes = span(
@@ -139,11 +139,10 @@ class PopulationShares:
             return self._untested()
         ranked = run.sort_values("q_paired", kind="stable")
         rows = [f"{r.feature}, {r.condition} {p_value(r.q_paired)}" for r in ranked.itertuples()]
-        within = " within each sub-experiment" if run["experiment"].nunique() > 1 else ""
         return (
-            f"Adjusted p: {listing(rows, 8)} (exploratory: paired t-test on the log odds of the "
-            f"share in each repeat, n = {span(list(run['repeats']))} biological repeats, "
-            f"Benjamini-Hochberg over {count(len(run), 'test')}{within}). {self._untested()}"
+            f"p: {listing(rows, 8)} (exploratory: paired t-test on the log odds of the "
+            f"share in each repeat, n = {span(list(run['repeats']))} biological repeats). "
+            f"{self._untested()}"
         ).rstrip()
 
     def _untested(self) -> str:

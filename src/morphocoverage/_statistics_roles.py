@@ -156,7 +156,7 @@ def comparing_observations_meaning(units: str = "cells", in_fields: bool = True)
     meaning = (
         f"{_INDIVIDUALS.format(units=units)} {shared}, so they are not biological repeats. "
         f"A test on the {units} is "
-        f"{sentences[0].lower()}{sentences[1:]} Its p and q are a check of the data's "
+        f"{sentences[0].lower()}{sentences[1:]} Its p are a check of the data's "
         "distribution, not of reproducibility."
     )
     return said_of_individuals(meaning, units)
@@ -349,7 +349,7 @@ def unpaired_evidence(
 ) -> pd.DataFrame:
     """``tests`` of the exploratory screen under a declared unpaired design (Spec ADR 0017,
     UD8), its evidence read from the screen and ``unpaired``, the tests of the biological-repeat
-    means (``contrast_unpaired``): reproducible when both give q <= 0.05; a screen candidate
+    means (``contrast_unpaired``): reproducible when both give p <= 0.05; a screen candidate
     alone says why (``unpaired test not assessed: <code>``, ``refused`` when none was run, or
     ``unpaired test not significant``); two tests that pass in opposite directions say so.
     ``confirmed`` and ``q_unpaired`` agree with it. Where the screen was ``not_run`` for too few

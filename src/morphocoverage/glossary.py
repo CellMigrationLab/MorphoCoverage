@@ -111,8 +111,7 @@ GLOSSARY: tuple[Term, ...] = (
         "The design",
         "Sub-experiment",
         "The conditions that share their biological repeats and their control, as when a screen "
-        "runs target by target, each with its own control: the tests are corrected within it, "
-        "not over the whole report, so one part of a screen does not dilute another.",
+        "runs target by target, each with its own control.",
         "Do the conditions differ?",
     ),
     Term(
@@ -138,7 +137,7 @@ GLOSSARY: tuple[Term, ...] = (
         "repeats on each side. The differences between individuals stay in the comparison, so it "
         "needs larger effects or more biological repeats than a paired test. A feature then "
         "differs between these biological repeats when the exploratory cell-level screen and "
-        "Welch's t-test both give q ≤ 0.05, or Welch's t-test alone where too few values left "
+        "Welch's t-test both give p ≤ 0.05, or Welch's t-test alone where too few values left "
         "the screen not run.",
         "Do the conditions differ?",
     ),
@@ -245,7 +244,7 @@ GLOSSARY: tuple[Term, ...] = (
         "Paired t-test on the repeat means",
         "Each biological repeat's condition mean paired with its own control mean, the repeat "
         "as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats "
-        "only large, consistent effects reach q ≤ 0.05. Given raw and on log ratios to the "
+        "only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the "
         "control (normalised), corrected within each sub-experiment.",
         "Do the conditions differ?: the test behind 'reproducible across repeats', the result "
         "to report",
@@ -280,20 +279,18 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Do the conditions differ?",
-        "Benjamini-Hochberg q-value",
-        "A p-value corrected for the many tests made together (the conditions of one "
-        "experiment, the features ranked, or the pairs of a matrix): among the results with "
-        "q ≤ 0.05, at most 5% are expected to be false discoveries, on average and when each "
-        "p-value is valid (the cell-level screen's are not when the repeats differ).",
+        "Many tests",
+        "The p-values are not corrected for the number of tests made. With no real difference, "
+        "about 1 test in 20 still gives p ≤ 0.05. So a single small p among many tests is a "
+        "candidate, to confirm in new repeats.",
         "Do the conditions differ?",
-        (BH,),
     ),
     Term(
         "Do the conditions differ?",
         "Candidate and reproducible across repeats",
-        "A feature is a candidate when its exploratory cell-level screen has q ≤ 0.05 for a "
+        "A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a "
         "condition. Reproducible across repeats: the paired t-test on the biological-repeat "
-        "means, q ≤ 0.05 within its family, with n repeats (n is said beside it); with 3 "
+        "means, p ≤ 0.05, with n repeats (n is said beside it); with 3 "
         "repeats only large, consistent effects reach it. The first finds candidates; the "
         "second says the mean difference holds across the repeats. 'Same direction in every "
         "repeat, not significant', said from 6 repeats, is a "
@@ -418,11 +415,11 @@ def _under_unpaired(term: Term) -> Term | None:
         return None
     said = {
         "Candidate and reproducible across repeats": (
-            "A feature is a candidate when its exploratory cell-level screen has q ≤ 0.05 for a "
+            "A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a "
             "condition. It differs between these biological repeats, in this unpaired design, "
-            "when Welch's t-test on the biological-repeat means also gives q ≤ 0.05, with n "
+            "when Welch's t-test on the biological-repeat means also gives p ≤ 0.05, with n "
             "biological repeats on each side (n is said beside it). The first finds candidates; "
-            "the second says the mean differs between these biological repeats. A larger q is "
+            "the second says the mean differs between these biological repeats. A larger p is "
             "not evidence of no difference, and a comparison without a p reads 'not assessed', "
             "with the reason."
         ),
@@ -478,7 +475,6 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "Comparing cells": ("comparing cells",),
     "Sign-flip test": ("sign-flip test",),
     "Bonferroni correction": ("Bonferroni",),
-    "Benjamini-Hochberg q-value": ("Benjamini-Hochberg", "q-value", "q-values"),
     "Candidate and reproducible across repeats": (
         "reproducible across repeats",
         "candidate",

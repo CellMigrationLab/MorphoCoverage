@@ -118,8 +118,7 @@ def population_assumptions(
         + (  # compared only where a control is declared (audit 10, C24)
             f", then each condition is compared with its own control on its share of "
             f"{units} in each, per biological repeat (paired t-test on the log odds of the "
-            "repeat shares, Benjamini-Hochberg within each sub-experiment over every "
-            "population and condition)"
+            "repeat shares)"
             if setup.reference_control is not None
             else ", and no condition is compared, as "
             + (control_unused(unpaired) if unpaired else "no control is declared")

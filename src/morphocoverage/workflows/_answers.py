@@ -113,7 +113,7 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
                 rows,
                 len(rows),
                 paired and test is not None and test.verdict == CONFIRMED,
-                paired and test is not None and pd.notna(test.adjusted_p),
+                paired and test is not None and pd.notna(test.p),
                 bool(len(rows)) and way.nunique() == 1 and bool((way != 0).all()),
                 needed,
             )

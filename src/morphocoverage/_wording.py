@@ -16,9 +16,12 @@ import pandas as pd
 
 from ._checks import is_integer
 
-# Benjamini-Hochberg bounds the false discovery rate of each family it corrects, never of the
-# report as a whole (plan v2, owner, 2026-10-06): said once where the families are listed.
-WITHIN_FAMILY = "The false discovery rate is controlled within each family, not across the report."
+# No correction for the number of tests (owner, 28 December 2026): the exploratory and the
+# reproducible test are enough; the reader is told what that costs.
+NOT_CORRECTED = (
+    "The p-values are not corrected for the number of tests: with no real difference, about 1 "
+    "test in 20 still gives p ≤ 0.05."
+)
 
 
 def percent(value: float) -> str:

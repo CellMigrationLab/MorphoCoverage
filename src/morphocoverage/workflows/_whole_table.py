@@ -137,7 +137,7 @@ def _line(row: Any) -> str:
         floor = getattr(row, "sign_floor", float("nan"))
         verdict = (
             f"shifted the same way in {row.same_way} of {count(row.repeats, 'repeat')}, "
-            f"p {p_value(row.p_repeats)} (q {p_value(row.q_repeats)}) across repeats"
+            f"p {p_value(row.p_repeats)} (p {p_value(row.q_repeats)}) across repeats"
             + (
                 f" (an exact sign-flip test could give no p below {floor:g} with "
                 f"{_floor_repeats(floor, row.repeats)})"
@@ -212,7 +212,7 @@ def whole_headline(result: WholeTable) -> tuple[Status, str]:
         parts = []
         for name, rows in significant.groupby("table", sort=False):
             named = ", ".join(
-                f"{r.condition} (q {p_value(r.q_repeats)})" for r in rows.itertuples()
+                f"{r.condition} (p {p_value(r.q_repeats)})" for r in rows.itertuples()
             )
             parts.append(f"the whole {name} table shifted across repeats in {named}")
         return Status.OK, "; ".join(parts)
@@ -273,13 +273,13 @@ def with_whole_table(
 
 
 def _page_line(row: Any) -> str:
-    """One comparison for the page: ``strong vs ctrl: Reproducible: yes (adjusted p 0.009). The
+    """One comparison for the page: ``strong vs ctrl: Reproducible: yes (p 0.009). The
     same shift in 3 of 3 repeats.``; one that was not tested, as in the text report."""
     if row.status != "tested":
         return _line(row).removeprefix("- ")
     yes = "yes" if row.q_repeats <= ALPHA else "no"
     return (
-        f"{row.condition}{VS}{row.control}: Reproducible: {yes} (adjusted p "
+        f"{row.condition}{VS}{row.control}: Reproducible: {yes} (p "
         f"{p_value(row.q_repeats)}). The same shift in {row.same_way} of "
         f"{count(row.repeats, 'repeat')}."
     )

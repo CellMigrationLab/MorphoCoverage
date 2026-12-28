@@ -148,10 +148,10 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     shown = "–" if not np.isfinite(d) else f"{d:+.2f}"
     tip = f"{feature}, {condition}: d {shown}"
     if row is not None and np.isfinite(row.q_cells):
-        tip += f"; adjusted p, randomization test {p_value(row.q_cells)}"
+        tip += f"; p, randomization test {p_value(row.q_cells)}"
     q_repeats = getattr(row, Q_UNPAIRED, getattr(row, "q_paired", np.nan))
     if np.isfinite(q_repeats):
-        tip += f"; adjusted p, repeats {p_value(q_repeats)}"
+        tip += f"; p, repeats {p_value(q_repeats)}"
     return (
         f'<g><title>{html.escape(tip)}</title><rect x="{x + 1}" y="{y + 1}" '
         f'width="{_CELL_W - 2}" height="{_CELL_H - 2}" rx="3" fill="{fill}"/>'
@@ -179,12 +179,12 @@ def _legend(against: str, one: str, paired: tuple[str, bool, str], marks: str, o
     ]
     explained = {
         "●": (
-            f"Candidate: the randomization test on every {one} gives adjusted p ≤ 0.05. "
+            f"Candidate: the randomization test on every {one} gives p ≤ 0.05. "
             "Exploratory: risk of false positives when repeats are different."
         ),
         "✓": (
             f"<strong>{said[:1].upper()}{said[1:]}:</strong> also {test} on the means of "
-            f"{repeats} gives adjusted p ≤ 0.05{few}."
+            f"{repeats} gives p ≤ 0.05{few}."
         ),
         "–": "Not tested." if not few else "Too few values for d and its test.",
     }

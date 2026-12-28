@@ -235,10 +235,7 @@ def _in_repeats(row: Any) -> tuple[str, str]:
 
 
 def _significant(row: Any, unit: str) -> str:
-    q = f"adjusted p {p_value(row.q_paired)}" if np.isfinite(row.q_paired) else ""
-    # Beside it, over every test against a control label several families share (audit 10).
-    screen = getattr(row, "q_screen", np.nan)
-    q += f" (screen-wide {p_value(screen)})" if q and pd.notna(screen) else ""
+    q = f"p {p_value(row.q_paired)}" if np.isfinite(row.q_paired) else ""
     size = ", ".join(x for x in (_change(row), q) if x)
     word, held = _in_repeats(row)
     return f"{row.feature}: {word} in {held} ({size}" + (
@@ -249,7 +246,7 @@ def _significant(row: Any, unit: str) -> str:
 def _candidate(row: Any, unit: str) -> str:
     q = p_value(row.q_cells)
     size = f"{_change(row)}, " if _change(row) else ""
-    return f"{row.feature}: {_direction(row)} ({size}{unit}-level d {row.d:+.2f}, adjusted p {q})"
+    return f"{row.feature}: {_direction(row)} ({size}{unit}-level d {row.d:+.2f}, p {q})"
 
 
 def _condition_words(
@@ -333,8 +330,8 @@ def _largest_change(rows: Any) -> str:
     """The largest change of a condition no feature is reproducible for (owner, 25 December
     2026). The rule: among its features tested across repeats, the one with the largest
     |Cohen's d| over all observations, the order the report ranks features by; without a d (too
-    few values for the screen), the smallest adjusted p, then the largest |d| within the
-    repeats. Named with its change, its direction in the repeats and its adjusted p, never as a
+    few values for the screen), the smallest p, then the largest |d| within the
+    repeats. Named with its change, its direction in the repeats and its p, never as a
     trend."""
     tested = rows[(rows["repeats"] >= MIN_REPEATS) & rows["change"].notna()]
     if not len(tested):
@@ -347,7 +344,7 @@ def _largest_change(rows: Any) -> str:
     order = ["_size", "_q", "_within"]
     row = next(keyed.sort_values(order, ascending=[False, True, False]).itertuples())
     way, held = _in_repeats(row)
-    p = f" (adjusted p {p_value(row.q_paired)}; the limit is {ALPHA:g})"
+    p = f" (p {p_value(row.q_paired)}; the limit is {ALPHA:g})"
     p = p if np.isfinite(row.q_paired) else ""
     return (
         f"The largest change is {row.feature}, {_change(row)}: {way} in {held}, but not "

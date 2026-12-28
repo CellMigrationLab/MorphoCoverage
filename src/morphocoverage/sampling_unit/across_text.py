@@ -65,7 +65,7 @@ def _rows(block: pd.DataFrame, feature: bool = False) -> list[list[str]]:
                 row["comparison"],
                 _larger(row) if row["kind"] == ACROSS else _direction(row),
                 change(moved, NORMALISED if folded else RAW),
-                f"{p_value(row['p_paired_t'])} ({p_value(row['q_paired_t'])})" if tested else "–",
+                p_value(row["p_paired_t"]) if tested else "–",
                 _repeat_names(row),
             ]
         )
@@ -174,8 +174,8 @@ def _others(contrast: Any, word: str, indent: int) -> list[str]:
     hits = others[others["q_paired_t"] <= ALPHA]
     lines = []
     if len(hits):
-        lines.append(wrap(f"The other features' rows at q ≤ {ALPHA:g}:", indent, hang=indent + 2))
-        columns = ["feature", "comparison", f"by {word}", "change", "paired t: p (q)", f"{word}s"]
+        lines.append(wrap(f"The other features' rows at p ≤ {ALPHA:g}:", indent, hang=indent + 2))
+        columns = ["feature", "comparison", f"by {word}", "change", "paired t: p", f"{word}s"]
         lines.append(table(_rows(hits, feature=True), columns, indent=indent + 2))
         lines += _gap_note(hits, contrast.settings.get("acquisition_gaps", []), indent + 2)
     if not len(others):
@@ -187,7 +187,7 @@ def _others(contrast: Any, word: str, indent: int) -> list[str]:
     lines.append(
         wrap(
             f"Of the {owner} {count(len(others), 'row')} "
-            f"compared, {found} significant at q ≤ {ALPHA:g}; every row is in "
+            f"compared, {found} significant at p ≤ {ALPHA:g}; every row is in "
             f"{ACROSS_CSV}.",
             indent,
             hang=indent + 2,
@@ -238,7 +238,7 @@ def _normalised_lines(
     what, change_of = ("ratio", "log ratio of each to")
     if normalised["values"].eq(RAW).all():
         what, change_of = "difference", "difference of each from"
-    columns = ["comparison", f"larger {what}, by {word}", "change", "paired t: p (q)", f"{word}s"]
+    columns = ["comparison", f"larger {what}, by {word}", "change", "paired t: p", f"{word}s"]
     return [
         wrap(
             "The same treatment in two experiments, each condition normalised to its own "
@@ -269,7 +269,7 @@ def _raw_lines(contrast: Any, across: pd.DataFrame, word: str, indent: int) -> l
         )
     ]
     if len(raw):
-        columns = ["comparison", f"by {word}", "change", "paired t: p (q)", f"{word}s"]
+        columns = ["comparison", f"by {word}", "change", "paired t: p", f"{word}s"]
         lines.append(table(_rows(raw), columns, indent=indent + 2))
         lines += _gap_note(raw, contrast.settings.get("acquisition_gaps", []), indent + 2)
     return lines

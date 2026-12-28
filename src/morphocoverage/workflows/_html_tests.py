@@ -5,16 +5,16 @@ from the results rather than cut from the text report.
 - **The tests, in short**: each test in a paragraph (what it compares, on which unit, and its
   role, ``_statistics_roles``: the paired t-test assesses whether a difference is reproducible
   across biological repeats, the screen is exploratory), what comparing cells
-  means, Cohen's d in each table, p and the adjusted p.
+  means, Cohen's d in each table and p.
 - **Across repeats** (the result): every feature and condition (or the readout's conditions,
   with one feature): the direction in each repeat, the change, the mean and range of the
-  per-repeat d, p and the adjusted p (Benjamini-Hochberg, one family, ``_families``), the
+  per-repeat d and p (``_families``), the
   verdict, the raw values folded; its rows (``across_frame``) give each figure's legend.
 - **Cell-level screen** (exploratory): the balance of the repeats, d on the cells, p and
-  adjusted p in the version the report trusts, and for the readout how often it gives p <= 0.05
+  p in the version the report trusts, and for the readout how often it gives p <= 0.05
   with no effect; the readout's other versions folded, never a version whose control comes from
   repeats the condition was not imaged in.
-- **Beyond the mean** (a fingerprint declared): each statistic's value, p and adjusted p;
+- **Beyond the mean** (a fingerprint declared): each statistic's value and p;
   **Reagents**: its paragraph from the text report.
 
 The plan for the next experiment is not on this card (owner, 2026-10-02); the card's "Details"
@@ -45,7 +45,7 @@ from .._statistics_roles import (
 )
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
-from .._wording import WITHIN_FAMILY, count, listing, p_value, unpaired_code
+from .._wording import NOT_CORRECTED, count, listing, p_value, unpaired_code
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._experiments import family_noun
 from ..sampling_unit._reading_cells import (
@@ -170,7 +170,6 @@ def _cells(result: Any, folder: Path) -> str:
         f"{result.setup.unit_words} (vs control)",
         f"d ({result.setup.unit_words})",
         "p",
-        "adjusted p",
         "candidate",
     ]
     columns += [] if many else [_chance_column(contrast)]
@@ -206,7 +205,6 @@ def _cells_rows(frame: pd.DataFrame, chance: list[str], many: bool) -> list[list
             f"{int(r.cells)} vs {int(r.control_cells)}" if pd.notna(r.cells) else "–",
             f"{r.d:+.2f}" if pd.notna(r.d) else "–",
             p_value(r.p),
-            p_value(r.adjusted_p),
             "not run" if r.version == NOT_RUN else "yes" if r.candidate else "no",
         ]
         + ([] if many else [c])
@@ -231,8 +229,7 @@ def _discovery_frame(discovery: Any) -> pd.DataFrame:
                 )
             ],
             "d": tests["d"],
-            "p": tests["p_cells"],
-            "adjusted_p": tests["q_cells"],
+            "p": tests["q_cells"],
             "candidate": tests["passes"],
         }
     )
@@ -262,7 +259,6 @@ def _readout_frame(by_condition: dict, readout: str) -> pd.DataFrame:
                 "version": NOT_RUN if row.get("too_few_values") else _LABELS.get(label, label),
                 "d": d,
                 "p": p,
-                "adjusted_p": q,
                 "candidate": bool(pd.notna(q) and q <= ALPHA),
             }
         )
@@ -279,7 +275,7 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
         if not versions
         else f"<p>Every {html.escape(result.setup.unit_word)} against the control's, "
         f"{listing(versions, 3)}. A candidate: "
-        "adjusted p ≤ 0.05.</p>"
+        "p ≤ 0.05.</p>"
     )
     # The balance of the repeats, once, here (owner, 2026-10-02).
     caption += "".join(
@@ -377,7 +373,7 @@ def _other_versions(
         if skipped
         else ""
     )
-    columns = ["condition", "version", f"d ({unit})", "p", "adjusted p"]
+    columns = ["condition", "version", f"d ({unit})", "p"]
     columns.append(chance_column)
     return (
         f"<details><summary>The other versions, for the readout ({html.escape(readout)})</summary>"
@@ -388,7 +384,7 @@ def _other_versions(
             if unpaired
             else "Raw: not divided by each repeat's control mean. "
         )
-        + "Adjusted over the readout's conditions only.</p>"
+        + "</p>"
         + note
         + (_table(columns, rows, "rows") if rows else "")
         + "</details>"
@@ -421,12 +417,12 @@ def _beyond(result: Any, folder: Path) -> str:
             ]
         )
     frame = with_table(tests.drop(columns=["values"]), result.setup)
-    frame = frame.rename(columns={"q": "adjusted_p"})
+    frame = frame.rename(columns={"q": "p"})
     files = [(write_csv(frame, folder, "tests_beyond_the_mean.csv"), "Data (CSV)")]
     caption = (
         "<p>Per biological repeat against its own control: the spread (the condition's SD "
         "over the control's) and the 10%, 50% and 90% quantiles (their shift in control SDs), "
-        "each tested across the repeats like a mean. Differs: adjusted p ≤ 0.05.</p>"
+        "each tested across the repeats like a mean. Differs: p ≤ 0.05.</p>"
         + exploratory_html(result, "conditions")
     )
     columns = [
@@ -436,7 +432,6 @@ def _beyond(result: Any, folder: Path) -> str:
         "value: mean (range)",
         "in the repeats",
         "p",
-        "adjusted p",
     ]
     return caption + _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>'
 
@@ -462,13 +457,13 @@ def _across_explained(unit: str, unpaired: bool) -> tuple[str, str]:
             "condition's biological repeats are compared with those of the control's, which are "
             f"different ones: it {UNPAIRED_ROLE}. It needs {MIN_REPEATS} biological "
             "repeats on each side, and with so few only large, consistent changes reach "
-            "adjusted p ≤ 0.05. Its results are in \u201cUnpaired design, declared\u201d."
+            "p ≤ 0.05. Its results are in \u201cUnpaired design, declared\u201d."
         )
     return "Paired t-test on the biological repeat means: reproducibility", (
         f"In each biological repeat, the mean of the condition's {unit} is divided by the "
         "mean of the control of the same repeat; the repeats' ratios are tested against no "
         f"change. Each repeat counts once, so it {REPRODUCIBILITY_ROLE}. It needs "
-        f"{MIN_REPEATS} repeats, and with 3 only large, consistent effects reach adjusted "
+        f"{MIN_REPEATS} repeats, and with 3 only large, consistent effects reach "
         f"p ≤ 0.05: from {TREND_REPEATS} repeats, the same direction in every repeat without "
         "it is a trend, not evidence of no effect; with fewer it happens by chance too often "
         "(1 experiment in 4 with 3 repeats)."
@@ -476,7 +471,7 @@ def _across_explained(unit: str, unpaired: bool) -> tuple[str, str]:
 
 
 def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
-    """The tests, in short: one paragraph per test on the page, then p and adjusted p."""
+    """The tests, in short: one paragraph per test on the page, then p."""
     unit, one = result.setup.unit_words, result.setup.unit_word
     unpaired = declared_unpaired(unpaired_code(getattr(result, "settings", None)))
     evidence = UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE
@@ -509,12 +504,10 @@ def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
         f"every {one} at once, in the version of the screen. They differ when the repeats differ."
     )
     adjusted = (
-        "p is each test's own probability of a difference this large with no effect. The "
-        f"adjusted p (Benjamini-Hochberg, also called the q-value) allows for testing {family}: "
-        f"read it against 0.05. {WITHIN_FAMILY} A randomization p cannot fall below 1 in the "
-        "number of shuffles."
+        "Each test's own probability of a difference this large with no effect: read it against "
+        f"0.05. {NOT_CORRECTED} A randomization p cannot fall below 1 in the number of shuffles."
     )
-    parts += [("Cohen's d", effect), ("p and adjusted p", adjusted)]
+    parts += [("Cohen's d", effect), ("p", adjusted)]
     items = "".join(
         f"<dt>{html.escape(name)}</dt><dd>{html.escape(text)}</dd>" for name, text in parts
     )
@@ -568,7 +561,7 @@ def page_assumptions(section: str, contrast: Any) -> str:
 
 
 def _family(result: Any) -> str:
-    """What the adjusted p allows for: ``10 features and 2 conditions at once``, ``2
+    """What p allows for: ``10 features and 2 conditions at once``, ``2
     conditions at once in each of 6 sub-experiments``, as the legends count them."""
     discovery, contrast = result.discovery, result.results.get("contrast")
     if discovery is not None and len(discovery.tests):

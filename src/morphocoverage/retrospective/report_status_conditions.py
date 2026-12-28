@@ -69,7 +69,7 @@ def across_headline(across: pd.DataFrame, repeat_col: str | None) -> str:
         normalised = int((tested["q_paired_t_normalised"] <= ALPHA).sum())
         text += (
             f"; paired t on the repeat means, raw / normalised: {differ} / {normalised} of "
-            f"{len(tested)} at q ≤ 0.05"
+            f"{len(tested)} at p ≤ 0.05"
         )
     return text
 
@@ -94,7 +94,7 @@ def _untested_words(statuses: Sequence[str]) -> str:
 
 def _trends(tests: pd.DataFrame) -> str:
     """``trend: b higher in every repeat, not significant (area and length)``: the conditions
-    on one side of the control in every one of 6 repeats or more without q ≤ 0.05, which the
+    on one side of the control in every one of 6 repeats or more without p ≤ 0.05, which the
     glance names (audit 10, C15); empty without."""
     needed = {"repeats", "lower", "higher", "q_paired", "condition", "feature"}
     if not len(tests) or not needed <= set(tests.columns):
@@ -203,7 +203,7 @@ def _one_repeat_headline(discovery: Any, what: str, passing: int, words: tuple[s
     return (
         f"one biological repeat: reproducibility across independent experiments needs "
         f"biological repeats ({_no_test(discovery, 1)}); the {words[0]}-level screen of {what} "
-        f"({passing} at q ≤ 0.05) describes the {words[1]} imaged, its p {ONE_REPEAT_SCREEN}"
+        f"({passing} at p ≤ 0.05) describes the {words[1]} imaged, its p {ONE_REPEAT_SCREEN}"
     )
 
 

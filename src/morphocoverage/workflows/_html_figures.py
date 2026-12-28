@@ -19,7 +19,6 @@ import pandas as pd
 from .._palette import condition_palette
 from .._parallel import at_once
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW
-from .._wording import count
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..plots_pairwise import (
     APART,
@@ -118,7 +117,7 @@ def feature_figures(
     setup = result.setup
     if setup.embedding_only:  # no feature to plot one at a time (owner, 2026-10-06)
         return [], []
-    # The table across repeats the figures take the adjusted p from: every feature's, or the
+    # The table across repeats the figures take p from: every feature's, or the
     # readout's alone.
     table = result.discovery if result.discovery is not None else result.results.get("contrast")
     drawn = plots(objects, fovs, setup, ranking=table)
@@ -253,17 +252,11 @@ def _legend(
     )
     if pairs is None or not len(pairs):
         return legend_box((title, plot), more=folded)
-    letters, tested = _letters([pairs]), int(pairs["q"].notna().sum())
-    corrected = f", corrected for the {count(tested, 'pair')} of this figure" if tested else ""
+    letters = _letters([pairs])
     lines = {
         CELL_PANEL: legend_line("◣", _D_KEY)
-        + legend_line("◥", f"<strong>Upper right: how sure?</strong> Adjusted p{corrected}."),
-        PAIRED_PANEL: legend_line("◣", _P_KEY)
-        + legend_line(
-            "◥",
-            "<strong>Upper right: how sure?</strong> Adjusted p of the report, each condition "
-            "against its control. A pale square without a number: not one of these comparisons.",
-        ),
+        + legend_line("◥", "<strong>Upper right: how sure?</strong> p."),
+        PAIRED_PANEL: legend_line("◣", _P_KEY),
     }
     lines = {panel: lines[panel] for panel in letters}
     for panel in lines:

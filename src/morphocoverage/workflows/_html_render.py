@@ -131,20 +131,6 @@ RESULT_WORDS = {
 CHECK_FIRST = "(see Check first)"
 
 
-# The page calls the Benjamini-Hochberg q the adjusted p (owner, 2026-10-02): the text
-# report's wording, rewritten in the page's text (never inside its tags or scripts).
-_ADJUSTED = (
-    (re.compile(r"\bq-values\b"), "adjusted p-values"),
-    (re.compile(r"\(q\)"), "(adjusted p)"),
-    (re.compile(r"\bq repeat means\b"), "adjusted p, repeat means"),
-    (re.compile(r"\bq: Benjamini"), "adjusted p: Benjamini"),
-    (re.compile(r"Benjamini-Hochberg q\b(?!-)"), "Benjamini-Hochberg adjusted p"),
-    (re.compile(r"\b(normalised|raw|and) q\b(?!-)"), r"\1 adjusted p"),
-    (re.compile(r"\bq(?= (?:≤|<|&lt;|=|\d))"), "adjusted p"),
-    # "q: the version ...", "p uncorrected, q corrected": a q before a colon or a verb.
-    (re.compile(r"(?<![\w-])q(?=:)"), "adjusted p"),
-    (re.compile(r"(?<![\w-])q (corrected|uncorrected)\b"), r"the adjusted p \1"),
-)
 _TEXT_NODE = re.compile(r">([^<]+)<")
 
 
@@ -159,22 +145,16 @@ _SCRIPT = re.compile(r"(<script\b.*?</script>)", re.DOTALL)
 _SCREEN = re.compile(r"\b([Cc])ell([- ])level\b")
 
 
-def adjusted_p(markup: str, units: str = "cells", one: str = "cell") -> str:
-    """``markup`` with every q (a Benjamini-Hochberg q-value) in its text called the
-    adjusted p, and the cell-level screen named for the report's observations (``units``,
+def screen_named(markup: str, units: str = "cells", one: str = "cell") -> str:
+    """``markup`` with the cell-level screen named for the report's observations (``units``,
     ``one``); its scripts (the figures' data) left as they are."""
 
     def screen(match: re.Match) -> str:
         word = one.capitalize() if match.group(1) == "C" else one
         return f"{word}{match.group(2)}level"
 
-    # The discovery table's column, "q nucleus level" (as the text report writes it).
-    column = re.compile(rf"\bq {re.escape(one)} level\b")
-
     def fix(match: re.Match) -> str:
-        text = column.sub(f"adjusted p, {units}", match.group(1))
-        for pattern, words in _ADJUSTED:
-            text = pattern.sub(words, text)
+        text = match.group(1)
         return f">{_SCREEN.sub(screen, text)}<"
 
     parts = _SCRIPT.split(markup)

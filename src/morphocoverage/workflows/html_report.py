@@ -116,7 +116,7 @@ from ._html_page import (
     shown_sections,
 )
 from ._html_plan import plan_card
-from ._html_render import adjusted_p, chip, frame, text_html
+from ._html_render import chip, frame, screen_named, text_html
 from ._html_sections import (
     limits_lines,
     own_questions,
@@ -340,12 +340,12 @@ def html_report(
         save_tables(result, figures)
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     cards.append(card("files", files_body(files, attach, _checked(result))))
-    # The page names the q-value the adjusted p (owner, 2026-10-02); then each PNG it
+    # The page names the q-value p (owner, 2026-10-02); then each PNG it
     # carries is given its data, once (past the budget it stays a link, _html_data).
     named = UNITS["words"], UNITS["one"]
-    cards = [inline_images(adjusted_p(card, *named), images) for card in cards]
+    cards = [inline_images(screen_named(card, *named), images) for card in cards]
     how = TERMS.annotate(how_to_read(*named, repeats_of(result), UNITS["in_fields"]))
-    drawer = adjusted_p(glossary_drawer(how + "".join(cards), TERMS, own_titles), *named)
+    drawer = screen_named(glossary_drawer(how + "".join(cards), TERMS, own_titles), *named)
     ends = (drawer, plotly_scripts(specs, viz), result.version)
     # A sampling unit that is not a field of view is named in its own words, once, at the end.
     page = markup_in_unit_names(

@@ -60,7 +60,7 @@ def plots(
     also takes ``settings`` such as ``max_conditions``). Normalised values
     (``Setup.normalize``) say so on the value axis. With ``pairwise`` (the default) and two or
     more conditions, every pair of the figure's conditions is drawn under it, as Plot&Stats
-    does (``plots_pairwise``): the paired test on the repeat means, its adjusted p from the
+    does (``plots_pairwise``): the paired test on the repeat means, its p from the
     report (``reported_q``: ``ranking``, or with one feature the ``contrast``), then Cohen's d
     and its randomization test; ``pairwise`` holds the table. The panels say if they use raw or
     normalised values, those drawn; under raw values, with the report's discovery, the report's
@@ -140,7 +140,7 @@ def _file_name(name: str, taken: set[str]) -> str:
 
 
 def reported_q(ranking: Any, feature: str, readout: str) -> dict[tuple[str, str], float]:
-    """The adjusted p of the report's table across repeats for ``feature``, by ``(condition,
+    """p of the report's table across repeats for ``feature``, by ``(condition,
     control)``: the discovery's, or with one feature the contrast's (the readout's); empty
     without either. With several controls the table names a comparison (``siA vs ctrl``)."""
     if isinstance(ranking, FeatureDiscovery) and len(ranking.tests):
@@ -149,10 +149,10 @@ def reported_q(ranking: Any, feature: str, readout: str) -> dict[tuple[str, str]
         frame, settings = _repeats_frame(ranking, readout), ranking.settings
     else:
         return {}
-    frame = frame[frame["feature"].eq(feature) & frame["adjusted_p"].notna()]
+    frame = frame[frame["feature"].eq(feature) & frame["p"].notna()]
     named = comparison_pairs(settings.get("comparisons") or [])
     return {
-        tuple(map(str, named.get(r.condition, (r.condition, r.control)))): float(r.adjusted_p)
+        tuple(map(str, named.get(r.condition, (r.condition, r.control)))): float(r.p)
         for r in frame.itertuples()
     }
 
@@ -167,7 +167,7 @@ def _add_pairwise(
     """Every pair of each figure's conditions under it (see ``plots``), tested on that
     figure's conditions alone, so the randomization test's q are adjusted over the pairs it
     shows, as its legend says, and a split figure costs its own pairs only; the paired test's
-    adjusted p is the report's (``reported_q``; owner, 25 December 2026).
+    p is the report's (``reported_q``; owner, 25 December 2026).
     With several controls, the normalised values compare only the conditions normalised to
     the same control (owner, 2026-10-05). Each panel says what it uses, and a figure
     of raw values has the report's own result beside them (``_report_beside``; owner,

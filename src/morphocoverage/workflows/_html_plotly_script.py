@@ -12,7 +12,7 @@ _FIGURES = r"""
 (function () {
   if (typeof Plotly === 'undefined') return;
   var FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  // The matrices' colours: d diverging from the middle, p and q green when they pass.
+  // The matrices' colours: d diverging from the middle, p green when they pass.
   var DIVERGING = [[0, 'rgb(42,120,214)'], [0.5, 'rgb(240,239,236)'], [1, 'rgb(227,73,72)']];
   var GREENS = [[0, 'rgb(240,239,236)'], [1, 'rgb(46,125,50)']];
   // The technical repeats' shapes, by rank, as matplotlib's markers in the static figures.

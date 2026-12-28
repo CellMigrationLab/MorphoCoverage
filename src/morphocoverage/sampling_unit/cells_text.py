@@ -27,9 +27,9 @@ from .._statistics_roles import compares_the
 from .._style import span, table, wrap
 from .._too_few import not_run
 from .._wording import (
+    NOT_CORRECTED,
     column_word,
     count,
-    features_counted,
     folder_unit,
     listing,
     p_value,
@@ -37,7 +37,7 @@ from .._wording import (
     unpaired_code,
 )
 from ..schema import observation_words
-from ._experiments import control_only, family_noun
+from ._experiments import control_only
 from ._few_observations import few_in_test
 from ._reading_cells import (
     FIELDS_NOT_COUNTED,
@@ -105,7 +105,7 @@ def _unit(contrast: Any) -> str:
 
 
 def _test(d: float, p: float, corrected: float, unresolved: bool = False) -> str:
-    """``d, p (q)``: the effect, its uncorrected and its corrected p; ``unresolved`` says why
+    """``d, p``: the effect, its uncorrected and its corrected p; ``unresolved`` says why
     a defined d has no p (``_null_counts.UNRESOLVED``)."""
     if pd.isna(d):
         return "–"
@@ -343,7 +343,7 @@ def _balanced_table(cells: pd.DataFrame, words: str, full: bool, indent: int) ->
             values.append(f"{int(row['balanced_cells'])} / {int(row['balanced_control_cells'])}")
         values.append(_chance(row, "chance_balanced"))
         rows.append(values)
-    names = ["condition", "raw: d, p (q)", "normalised: d, p (q)"]
+    names = ["condition", "raw: d, p", "normalised: d, p"]
     names += [f"{words} per repeat, condition / control"] if full else []
     names.append(f"gives p ≤ {ALPHA:g} with no effect")
     return [
@@ -353,24 +353,9 @@ def _balanced_table(cells: pd.DataFrame, words: str, full: bool, indent: int) ->
 
 
 def _family_note(settings: dict[str, Any], indent: int) -> list[str]:
-    """What q is corrected over, with several features (empty with one)."""
+    """That p is not corrected, with several features (empty with one)."""
     features = settings.get("family_features")
-    if not (features and features > 1):
-        return []
-    # The version the reading uses shares the family of every feature (_families).
-    return [
-        wrap(
-            "q: the version the reading uses (balanced and normalised when given, else "
-            "normalised) is corrected over the "
-            f"{features_counted(int(features), settings.get('family_share'), ', ')} and "
-            "their conditions "
-            f"of each {family_noun(settings)}, as the feature ranking; the other columns over "
-            "this "
-            "feature's conditions only.",
-            indent,
-            hang=indent + 2,
-        )
-    ]
+    return [wrap(NOT_CORRECTED, indent, hang=indent + 2)] if features and features > 1 else []
 
 
 # The chance column with one biological repeat: what the p is for (owner decision 91).
@@ -391,7 +376,7 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
     heading = (
         f"{_unit(contrast).capitalize()}-level screen (as in Plot&Stats), describing the "
         f"{words} imaged: Cohen's d on every {_unit(contrast)} against the control; the "
-        f"randomization test's p and q, the labels shuffled over the {words}, are "
+        f"randomization test's p, the labels shuffled over the {words}, are "
         f"{ONE_REPEAT_SCREEN}:"
         if single
         else f"{_unit(contrast).capitalize()}-level screen (exploratory, as in Plot&Stats): "
@@ -410,8 +395,8 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
     as_provided = _as_provided(cells)
     columns = [
         "condition",
-        "raw: d, p (q)",
-        "normalised: d, p (q)",
+        "raw: d, p",
+        "normalised: d, p",
         ONE_REPEAT_CHANCE if single else f"gives p ≤ {ALPHA:g} with no effect",
     ]
     if balanced and as_provided:

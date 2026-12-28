@@ -274,8 +274,7 @@ def _plan_notes(contrast: Any, fields: str, full: bool) -> list[str]:
     repeats searched."""
     notes = [
         assumption(
-            f"Repeats needed: for a paired t-test at p ≤ {ALPHA:g}/m, m the conditions of the "
-            f"{_family(contrast)} (what Benjamini-Hochberg asks at most), on the values that test "
+            f"Repeats needed: for a paired t-test at p ≤ {ALPHA:g}, on the values that test "
             f"compares: {_planned_change(contrast.plan)}, its spread "
             "between the repeats and its sampling error within one. All projected from the "
             "repeats here, so the plan is a guide."

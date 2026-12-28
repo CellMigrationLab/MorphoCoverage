@@ -226,7 +226,7 @@ def _enriched(result: PopulationsResult, name: str) -> str:
     apart = (tests["share"] - tests["control_share"]).abs()
     best = tests.loc[apart.idxmax() if apart.notna().any() else 0]
     versus = _versus(best)
-    q = f", q {p_value(best['q_paired'])}" if pd.notna(best["q_paired"]) else ""
+    q = f", p {p_value(best['q_paired'])}" if pd.notna(best["q_paired"]) else ""
     untested = ", not tested" if int(best["repeats"]) < MIN_REPEATS else ""
     return f"{best['condition']}: {_side(best)}{', ' + versus if versus else ''}{q}{untested}"
 
@@ -283,7 +283,7 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     for index, t in tests.iterrows():
         side = "higher" if t["d"] > 0 else "lower"
         versus = _versus(t)
-        q = f"q {p_value(t['q_paired'])}" if pd.notna(t["q_paired"]) else ""
+        q = f"p {p_value(t['q_paired'])}" if pd.notna(t["q_paired"]) else ""
         inside = ", ".join(x for x in (versus, q) if x)
         if pd.notna(t["q_paired"]) and t["q_paired"] <= ALPHA:
             more = "more" if t["d"] > 0 else "less"
@@ -315,7 +315,7 @@ def _finding(result: PopulationsResult, name: str, units: str, trend: bool = Fal
     for _, t in tests.iterrows():
         versus = _versus(t)
         versus = f"{versus}, " if versus else ""
-        q = f"q {p_value(t['q_paired'])}" if pd.notna(t["q_paired"]) else ""
+        q = f"p {p_value(t['q_paired'])}" if pd.notna(t["q_paired"]) else ""
         if trend:
             side = "higher" if t["d"] > 0 else "lower"
             inside = ", ".join(x for x in (versus.rstrip(", "), q) if x)

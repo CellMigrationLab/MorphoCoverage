@@ -72,8 +72,8 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 TESTS_CSV, MEANS_CSV = "tests_unpaired.csv", "repeat_means.csv"
-# The page's name for q (owner, 2026-10-02; ``_html_render.adjusted_p``).
-_PAGE_Q = "adjusted p"
+# The page's name for q (owner, 2026-10-02; ``_html_render``).
+_PAGE_Q = "p"
 
 
 def unpaired_in_report(

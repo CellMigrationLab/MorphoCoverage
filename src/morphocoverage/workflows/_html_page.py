@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .._style import Status
+from .._wording import NOT_CORRECTED
 from ..glossary import PHRASES, slug
 from ._document import report_settings
 from ._html_data import LINKED, json_island
@@ -150,10 +151,7 @@ def how_to_read(units: str, one: str, repeats: bool, in_fields: bool) -> str:
             f"the {units} measured and finds candidates. To claim that a difference is "
             "reproducible, you need at least 3 biological repeats."
         ),
-        (
-            "An adjusted p is corrected for the number of comparisons. A large p does not prove "
-            "that there is no difference."
-        ),
+        (f"{NOT_CORRECTED} A large p does not prove that there is no difference."),
     ]
     lines = "".join(f"<p>{html.escape(line)}</p>" for line in said if line.strip())
     return f"<details><summary>How to read this report</summary>{lines}</details>"
