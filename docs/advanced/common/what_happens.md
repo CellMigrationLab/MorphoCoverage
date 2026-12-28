@@ -267,7 +267,7 @@ without explainable features the combined map has a centred view instead (owner,
 
 | Test | Unit of replication | Role |
 | --- | --- | --- |
-| Paired t on repeat means, main rows | biological repeat, from 3 | the verdict, "reproducible across repeats"; with exactly 3 repeats, each repeat's change and the 95% t interval beside it, "very limited biological replication" said once (plan v2, owner, 2026-10-06); ⚠️ "rests on 3 near-identical repeats" when its log ratios' SD across the 3 repeats is under a fifth of the median over its sub-experiment's features and conditions, ⚠️ for the question when every verdict does (audit 10, owner, 2026-10-06) |
+| Paired t on repeat means, main rows | biological repeat, from 3 | the verdict, "reproducible across repeats", for a candidate of the cell-level screen (or where the screen was not run); without it, "p ≤ 0.05, but not a candidate"; with exactly 3 repeats, each repeat's change and the 95% t interval beside it, "very limited biological replication" said once (plan v2, owner, 2026-10-06); ⚠️ "rests on 3 near-identical repeats" when its log ratios' SD across the 3 repeats is under a fifth of the median over its sub-experiment's features and conditions, ⚠️ for the question when every verdict does (audit 10, owner, 2026-10-06) |
 | Sign-flip test | biological repeat | in the full report, only where its smallest p can reach 0.05 |
 | `across_normalised`, `vs_master_raw` | biological repeat, from 3 | verdicts across experiments |
 | Whole-table test | biological repeat, from 3 | the verdict for a table |

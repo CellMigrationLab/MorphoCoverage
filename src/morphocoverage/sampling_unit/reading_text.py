@@ -7,7 +7,9 @@ reader does not have to. Each condition gets one verdict:
 
 - **reproducible across repeats**: the paired test across repeats gives p <= 0.05
   (on normalised values when they exist, else raw), with the condition on one side of the control
-  in every repeat;
+  in every repeat, and the cell-level test makes it a candidate (p <= 0.05 too, or not run for too
+  few values; both tests must pass, owner, 28 December 2026);
+- **p <= 0.05, but not a candidate**: the paired test alone gives p <= 0.05;
 - **same direction, not significant**: on one side of the control in every repeat, from
   ``TREND_REPEATS`` (6) repeats, and the paired test does not reach p <= 0.05 (a consistent trend,
   not evidence of no effect); with fewer repeats every repeat goes the same way by chance too often
@@ -74,10 +76,12 @@ from .repeats_verdict import (
     CONFIRMED,
     CONSISTENT,
     MIXED,
+    NO_CANDIDATE,
     NOT_ASSESSED,
     NOT_SIGNIFICANT,
     NOT_TESTED,
     repeats_verdict,
+    reproducible,
 )
 
 ONE_REPEAT = "one repeat"
@@ -93,6 +97,7 @@ LIMITED_REPLICATION = (
 )
 VERDICTS = (
     CONFIRMED,
+    NO_CANDIDATE,
     CONSISTENT,
     NOT_SIGNIFICANT,
     NOT_ASSESSED,
@@ -268,7 +273,7 @@ def _reading(
     n, lower, higher = int(row["repeats"]), int(row["lower"]), int(row["higher"])
     direction = "lower" if lower == n else "higher" if higher == n else "mixed"
     effect = _effect_words(contrast, condition, row, n)
-    verdict, parts = _verdict(row, n, direction, effect, word)
+    verdict, parts = _verdict(contrast, condition, row, n, effect)
     if contrast.settings.get("repeat_col") is None:  # the whole table: no repeat to name
         over = f"{direction} than the control over the whole table"
         verdict, parts = WHOLE_TABLE, [over + (f" ({effect})" if effect else "")]
@@ -308,16 +313,19 @@ def _effect_words(contrast: Any, condition: Any, row: pd.Series, n: int) -> str:
 
 
 def _verdict(
-    row: pd.Series, n: int, direction: str, effect: str, word: str
+    contrast: Any, condition: Any, row: pd.Series, n: int, effect: str
 ) -> tuple[str, list[str]]:
     """The verdict and the reading's first parts: the direction over the repeats, the paired
     test and, with exactly ``MIN_REPEATS`` repeats, the change in each."""
     lower, higher = int(row["lower"]), int(row["higher"])
+    direction = "lower" if lower == n else "higher" if higher == n else "mixed"
+    word = column_word(contrast.settings.get("repeat_col"))
     if n == 1:
         one = f"{direction} than the control in its one {word}"
         return ONE_REPEAT, [one + (f" ({effect})" if effect else "")]
     p, paired = _paired(row, n, word)
-    verdict = repeats_verdict(p, lower, higher, n)
+    both = reproducible(p, contrast.cells, condition)
+    verdict = repeats_verdict(p, lower, higher, n, both)
     if direction == "mixed":
         parts = [f"lower in {lower} and higher in {higher} of {n} {word}s"]
     else:
@@ -326,6 +334,12 @@ def _verdict(
     values = "normalised" if pd.notna(row.get("fold_change")) else "raw"
     limited = limited_words(row, values)
     parts += [limited] if limited else []
+    if verdict == NO_CANDIDATE:
+        units = observation_words(contrast.settings)[1]
+        parts.append(
+            "the change is consistent across the repeats, but the screen does not tell it from "
+            f"the spread between the {units}"
+        )
     return verdict, parts
 
 
@@ -578,6 +592,7 @@ __all__ = [
     "NOT_ASSESSED",
     "NOT_SIGNIFICANT",
     "NOT_TESTED",
+    "NO_CANDIDATE",
     "ONE_REPEAT",
     "VERDICTS",
     "WHOLE_TABLE",

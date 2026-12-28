@@ -29,6 +29,7 @@ from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.experiment_needs import experiment_needs
 from ..sampling_unit.repeats_verdict import CONFIRMED, across_frame
+from ..sampling_unit.repeats_verdict import candidate as screened
 from ._enough_features import feature_contrasts, in_order
 from ._result_answers import REPEAT_COLUMNS, TABLE_COLUMNS, ResultAnswers
 from ._results import Report
@@ -110,6 +111,8 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
             rows = rows[~rows["status"].map(lacks_control) & both & paired]
             key = (feature, identity_key(condition))
             row, candidate = tested.get(key), None
+            if row is None and paired:  # one feature: read from its contrast
+                candidate = screened(contrast.cells, condition)
             if row is not None and pd.notna(row.p_cells):
                 candidate = _true(row.passes)
             named = feature, FEATURE, condition, control

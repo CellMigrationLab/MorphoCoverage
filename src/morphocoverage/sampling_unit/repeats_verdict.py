@@ -10,7 +10,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._too_few import not_run
 from ..statistics import ALPHA
+from ._reading_cells import _cell_version
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS, untested_reason
 
 CONFIRMED = "reproducible across repeats"
@@ -29,8 +31,8 @@ def repeats_verdict(
     p: float, lower: int, higher: int, n: int, confirmed: bool | None = None
 ) -> str:
     """The verdict of one feature and condition over ``n`` repeats, ``lower`` and ``higher`` in so
-    many of them: a direction that changes between repeats first, then reproducible (``confirmed``
-    of the discovery, which also needs the randomization test, when given; else ``p`` <= 0.05).
+    many of them: a direction that changes between repeats first, then reproducible (``confirmed``:
+    both tests pass, from the discovery or ``reproducible``; ``p`` <= 0.05 alone without it).
     Enough repeats and no p is not assessed, never "not significant" (#90)."""
     if n not in (lower, higher):
         return MIXED
@@ -43,6 +45,26 @@ def repeats_verdict(
     if p <= ALPHA:
         return NO_CANDIDATE
     return CONSISTENT if n >= TREND_REPEATS else NOT_SIGNIFICANT
+
+
+def candidate(cells: Any, condition: Any) -> bool | None:
+    """Whether the cell-level test makes one feature a candidate for ``condition``: p <= 0.05 in
+    the version the readings trust most (``cells``: the contrast's table). ``None`` where it was
+    not run, without a table or for too few values: the paired test then decides alone (#788). A
+    test run without a p makes no candidate, as in the discovery (``_discovery_gate``)."""
+    if cells is None or not len(cells) or condition in not_run(cells):
+        return None
+    mine = cells[cells["condition"] == condition]
+    if mine.empty:
+        return None
+    _, d, p, *_ = _cell_version(mine.iloc[0])
+    return bool(pd.notna(d) and p <= ALPHA)
+
+
+def reproducible(p: float, cells: Any, condition: Any) -> bool:
+    """``confirmed`` of one feature read from its contrast: both tests give p <= 0.05 (owner,
+    28 December 2026), as ``feature_discovery`` decides it with several features."""
+    return bool(p <= ALPHA) and candidate(cells, condition) is not False
 
 
 def verdict_said(
@@ -123,6 +145,8 @@ def _repeats_frame(contrast: Any, readout: str) -> pd.DataFrame:
     rep = contrast.repeats
     # One mask for the values, the change and p: normalised on the feature's log scale.
     normalised = rep["fold_change"].notna()
+    p = rep["p_paired_t_normalised"].where(normalised, rep["p_paired_t"])
+    both = zip(p, rep["condition"], strict=True)
     return pd.DataFrame(
         {
             "feature": readout,
@@ -133,8 +157,9 @@ def _repeats_frame(contrast: Any, readout: str) -> pd.DataFrame:
             "higher": rep["higher"],
             "values": np.where(normalised, "normalised", "raw"),
             "change": rep["fold_change"].where(normalised, rep["mean_difference"]),
-            "p": rep["p_paired_t_normalised"].where(normalised, rep["p_paired_t"]),
+            "p": p,
             "p_raw": rep["p_paired_t"],
+            "confirmed": [reproducible(value, contrast.cells, name) for value, name in both],
             "d_per_repeat_mean": rep["d_mean"],
             "d_per_repeat_min": rep["d_min"],
             "d_per_repeat_max": rep["d_max"],
