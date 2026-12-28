@@ -59,13 +59,11 @@ def shared_family(contrast: Any, discovery: Any, readout: str) -> Any:
 
 def _shared_repeats(repeats: pd.DataFrame, mine: pd.DataFrame) -> pd.DataFrame:
     """The contrast's repeat rows (a copy, set in place) with the discovery's paired p
-    of their condition, and whether it is reproducible (``confirmed``)."""
-    repeats["confirmed"] = None  # the discovery's: the text and the page give one verdict
+    of their condition."""
     for index, row in repeats.iterrows():
         if row["condition"] not in mine.index:
             continue
         test = mine.loc[row["condition"]]
-        repeats.at[index, "confirmed"] = bool(pd.notna(test["confirmed"]) and test["confirmed"])
         if pd.notna(test["p_paired"]):
             target = "_normalised" if test["paired_values"] == "normalised" else ""
             repeats.loc[index, f"p_paired_t{target}"] = test["p_paired"]

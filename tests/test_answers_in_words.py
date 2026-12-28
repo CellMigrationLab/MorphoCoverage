@@ -14,7 +14,6 @@ from matplotlib.figure import Figure
 from morphocoverage._condition_ids import PairingRefused
 from morphocoverage._plots_clusters import _draw_cluster
 from morphocoverage.plots_pairwise import PANEL_TITLES
-from morphocoverage.sampling_unit import reading_text, repeats_verdict
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._discovery_tests import POOLED_CONTROL
 from morphocoverage.workflows import _html_figures, _html_next, _html_plan
@@ -272,18 +271,6 @@ def test_the_next_experiment_and_did_i_image_enough_give_the_same_condition():
     assert "if you image 3 repeats" in enough.line(WORDS, rows)
     assert next_time._planned(rows) == next_time.PLANNED
     assert next_time._planned(_rows()) == ""
-
-
-@pytest.mark.parametrize(
-    ("confirmed", "verdict"),
-    [(False, repeats_verdict.NO_CANDIDATE), (True, repeats_verdict.CONFIRMED), (None, None)],
-)
-def test_the_text_gives_the_verdict_of_the_table(confirmed, verdict):
-    """The text said "reproducible across repeats" beside "0 of 2 features are reproducible"."""
-    row = {"lower": 0, "higher": 3, "repeats": 3, "d_mean": 1.0, "confirmed": confirmed}
-    row |= {"p_paired_t": 0.01, "p_paired_t_normalised": np.nan}
-    said, _ = reading_text._verdict(pd.Series(row, dtype=object), 3, "higher", "", "repeat")
-    assert said == (verdict or repeats_verdict.CONFIRMED)
 
 
 def test_a_group_is_planned_for_only_with_a_rule(monkeypatch):

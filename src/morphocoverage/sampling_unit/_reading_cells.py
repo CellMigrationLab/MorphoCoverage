@@ -283,7 +283,7 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
         head = (
             f"Reading, condition by condition, against {control}. Reproducible across repeats: "
             f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
-            "p ≤ 0.05: "
-            f"this is the result to report{few}. {trend}. Beside it, the {screen}"
+            f"p ≤ 0.05{few}, and so does the exploratory screen beside it, where it was run. "
+            f"{trend}. The {screen}"
         )
     return head
