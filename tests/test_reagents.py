@@ -1,4 +1,5 @@
-"""Independent reagents for one target: do they agree across the repeats? (question 9)."""
+"""Independent reagents for one target: do they agree across the repeats? (“Do the conditions
+differ?”)."""
 
 import sys
 from pathlib import Path
@@ -123,7 +124,7 @@ def test_reagents_that_share_no_repeat_are_not_compared():
             [{"condition": "siKD#1", "control_condition": "CTRL", "repeats": 1, "lower": 1}]
             + [{"condition": "siB#1", "control_condition": "CTRL", "repeats": 2, "lower": 2}],
         ).assign(
-            higher=0, d_mean=-1.0, q_paired_t=float("nan"), q_paired_t_normalised=float("nan")
+            higher=0, d_mean=-1.0, p_paired_t=float("nan"), p_paired_t_normalised=float("nan")
         ),
         table=pd.DataFrame(),
         cells=pd.DataFrame(),

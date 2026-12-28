@@ -1,9 +1,10 @@
-"""The readable-reports foundation: the shared style helpers, and question 2 and the opening.
+"""The readable-reports foundation: the shared style helpers, and “Did I image enough?” and the
+opening.
 
 The owner's decisions (2026-09-28): markers ✅ ⚠️ ❌ ➖ with fixed meanings, a
 short default with every caveat once, and every number of the old text kept
 in ``detail="full"``. These tests hold the helpers of ``morphocoverage._style``
-to their contracts, the markers of question 2 and of the opening to their
+to their contracts, the markers of “Did I image enough?” and of the opening to their
 rules (``retrospective.report_status``), and the short and full forms to what
 each must contain.
 """
@@ -91,9 +92,9 @@ def test_detail_is_short_or_full_and_anything_else_names_both():
 
 
 def test_headline_puts_the_marker_first():
-    assert headline(Status.OK, "2. Did I sample enough?") == "✅ 2. Did I sample enough?"
-    line = headline(Status.CAUTION, "2. Did I sample enough?", "met in 3 of 4 groups")
-    assert line == "⚠️ 2. Did I sample enough? — met in 3 of 4 groups"
+    assert headline(Status.OK, "Did I image enough?") == "✅ Did I image enough?"
+    line = headline(Status.CAUTION, "Did I image enough?", "met in 3 of 4 groups")
+    assert line == "⚠️ Did I image enough? — met in 3 of 4 groups"
 
 
 # --- Labels -------------------------------------------------------------------
@@ -277,7 +278,7 @@ def test_spans_write_one_value_or_the_lowest_and_highest():
     assert span([-0.5, -0.4]) == "-0.5 to -0.4"
 
 
-# --- Question 2 and the opening ------------------------------------------------
+# --- “Did I image enough?” and the opening ------------------------------------------------
 
 
 def _groups_report(strategies, **kwargs):
@@ -444,10 +445,10 @@ def test_the_short_report_opens_with_a_title_and_one_line_per_question():
     assert lines[0] == GLANCE_TITLE and len(answers) == 1 + len(QUESTIONS)
     assert answers[0].startswith(f"  {NOT_ASSESSED} The data — ")
     assert all(line[2] in "✅⚠❌➖" for line in answers)
-    assert f"{CAUTION} 2. Did I sample enough? — only fixed amounts of effort" in glance
-    assert f"{NOT_ASSESSED} 5. What did the extra fields buy? — not assessed" in glance
+    assert f"{CAUTION} Did I image enough? — only fixed amounts of effort" in glance
+    assert f"{NOT_ASSESSED} What did the extra fields buy? — not assessed" in glance
     full = report.summary(detail="full")
-    assert GLANCE_TITLE not in full and f"{CAUTION} 2. Did I sample enough?\n" in full
+    assert GLANCE_TITLE not in full and f"{CAUTION} Did I image enough?\n" in full
     # The full form keeps the old full text of every answer, its long lines wrapped (A22).
     assert " ".join(report.sections["enough"].split()) in " ".join(full.split())
     with pytest.raises(ValueError, match="detail"):
@@ -466,7 +467,7 @@ def test_a_weak_representation_marks_the_control_and_the_adequacy_answers():
     assert report.headlines["enough"].endswith(f"; {missed}")
     short = report.summary()
     glance = short.split("\n\n")[1]
-    assert "⚠️ 2. Did I sample enough? — " in glance and missed in " ".join(glance.split())
+    assert "⚠️ Did I image enough? — " in glance and missed in " ".join(glance.split())
     assert "misses the positive control: fields of the declared" in " ".join(short.split())
     assert Status.PROBLEM not in report.statuses.values()
     relaxed = microscopist_report(controls=controls, sufficiency=sufficiency, minimum_detection=0.1)

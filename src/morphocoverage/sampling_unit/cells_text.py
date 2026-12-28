@@ -1,4 +1,5 @@
-"""The words of the cell-level test (Plot&Stats), part of question 9 (``contrast_cells``).
+"""The words of the cell-level test (Plot&Stats), part of “Do the conditions differ?”
+(``contrast_cells``).
 
 One sentence on the balance check (whether one repeat weighs more than the
 others, and whether the control comes from repeats a condition was not
@@ -26,9 +27,9 @@ from .._statistics_roles import compares_the
 from .._style import span, table, wrap
 from .._too_few import not_run
 from .._wording import (
+    NOT_CORRECTED,
     column_word,
     count,
-    features_counted,
     folder_unit,
     listing,
     p_value,
@@ -36,7 +37,7 @@ from .._wording import (
     unpaired_code,
 )
 from ..schema import observation_words
-from ._experiments import control_only, family_noun
+from ._experiments import control_only
 from ._few_observations import few_in_test
 from ._reading_cells import (
     FIELDS_NOT_COUNTED,
@@ -103,14 +104,14 @@ def _unit(contrast: Any) -> str:
     return observation_words(contrast.settings)[0]
 
 
-def _test(d: float, p: float, corrected: float, unresolved: bool = False) -> str:
-    """``d, p (q)``: the effect, its uncorrected and its corrected p; ``unresolved`` says why
-    a defined d has no p (``_null_counts.UNRESOLVED``)."""
+def _test(d: float, p: float, unresolved: bool = False) -> str:
+    """``d, p``: the effect and its p; ``unresolved`` says why a
+    defined d has no p (``_null_counts.UNRESOLVED``)."""
     if pd.isna(d):
         return "–"
     if unresolved:
         return f"{d:+.2f}, p unresolved (beyond the precision of the values)"
-    return f"{d:+.2f}" if pd.isna(p) else f"{d:+.2f}, {p_value(p)} ({p_value(corrected)})"
+    return f"{d:+.2f}" if pd.isna(p) else f"{d:+.2f}, {p_value(p)}"
 
 
 def _chance(row: dict[str, Any], prefix: str = "chance") -> str:
@@ -189,7 +190,7 @@ def _balance(contrast: Any, cells: pd.DataFrame) -> str:
             f"for {_which(uneven, cells)}, one {word} holds more than {percent(IMBALANCE - 1)} "
             f"more {words} than another on one side (up to {uneven['spread'].max():.1f} times)"
         )
-    others = unbalanced[unbalanced["other_control_repeats"] > 0]
+    others = unbalanced[unbalanced["withheld"]]
     if len(others):
         reasons.append(
             f"for {_which(others, cells)}, the control as provided is pooled from "
@@ -221,7 +222,7 @@ def _sparse(contrast: Any, cells: pd.DataFrame) -> list[str]:
     groups: dict[tuple, list[IdentityKey]] = {}
     for row in flagged.to_dict("records"):
         left = int(row["repeats"]) - len(row["sparse_repeats"])
-        provided = not row["other_control_repeats"] > 0
+        provided = not row["withheld"]
         key = (
             tuple(identity_key(r) for r in row["sparse_repeats"]),
             int(row["balanced_repeats"]),
@@ -286,19 +287,17 @@ def _as_provided(cells: pd.DataFrame) -> list[list[str]]:
             _test(
                 row["d_cells"],
                 row["p_cells"],
-                row["q_cells"],
                 "p_cells" in unresolved_columns(row.get("unresolved")),
             ),
             _test(
                 row["d_cells_normalised"],
                 row["p_cells_normalised"],
-                row["q_cells_normalised"],
                 "p_cells_normalised" in unresolved_columns(row.get("unresolved")),
             ),
             _chance(row),
         ]
         for row in cells.to_dict("records")
-        if row["other_control_repeats"] == 0
+        if not row["withheld"]
     ]
 
 
@@ -331,18 +330,17 @@ def _balanced_table(cells: pd.DataFrame, words: str, full: bool, indent: int) ->
     for row in cells[cells["p_balanced"].notna()].to_dict("records"):
         values = [
             versus(row["condition"], row["control_condition"]),
-            _test(row["d_balanced"], row["p_balanced"], row["q_balanced"]),
+            _test(row["d_balanced"], row["p_balanced"]),
             _test(
                 row["d_balanced_normalised"],
                 row["p_balanced_normalised"],
-                row["q_balanced_normalised"],
             ),
         ]
         if full:
             values.append(f"{int(row['balanced_cells'])} / {int(row['balanced_control_cells'])}")
         values.append(_chance(row, "chance_balanced"))
         rows.append(values)
-    names = ["condition", "raw: d, p (q)", "normalised: d, p (q)"]
+    names = ["condition", "raw: d, p", "normalised: d, p"]
     names += [f"{words} per repeat, condition / control"] if full else []
     names.append(f"gives p ≤ {ALPHA:g} with no effect")
     return [
@@ -352,24 +350,9 @@ def _balanced_table(cells: pd.DataFrame, words: str, full: bool, indent: int) ->
 
 
 def _family_note(settings: dict[str, Any], indent: int) -> list[str]:
-    """What q is corrected over, with several features (empty with one)."""
+    """That p is not corrected, with several features (empty with one)."""
     features = settings.get("family_features")
-    if not (features and features > 1):
-        return []
-    # The version the reading uses shares the family of every feature (_families).
-    return [
-        wrap(
-            "q: the version the reading uses (balanced and normalised when given, else "
-            "normalised) is corrected over the "
-            f"{features_counted(int(features), settings.get('family_share'), ', ')} and "
-            "their conditions "
-            f"of each {family_noun(settings)}, as the feature ranking; the other columns over "
-            "this "
-            "feature's conditions only.",
-            indent,
-            hang=indent + 2,
-        )
-    ]
+    return [wrap(NOT_CORRECTED, indent, hang=indent + 2)] if features and features > 1 else []
 
 
 # The chance column with one biological repeat: what the p is for (owner decision 91).
@@ -390,7 +373,7 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
     heading = (
         f"{_unit(contrast).capitalize()}-level screen (as in Plot&Stats), describing the "
         f"{words} imaged: Cohen's d on every {_unit(contrast)} against the control; the "
-        f"randomization test's p and q, the labels shuffled over the {words}, are "
+        f"randomization test's p, the labels shuffled over the {words}, are "
         f"{ONE_REPEAT_SCREEN}:"
         if single
         else f"{_unit(contrast).capitalize()}-level screen (exploratory, as in Plot&Stats): "
@@ -403,14 +386,12 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
     ]
     # A test that pools the control of repeats the condition was not imaged in gets no
     # number (the page leaves it out too): its d reads the batch between repeats.
-    pooled = [
-        str(r["condition"]) for r in cells.to_dict("records") if r["other_control_repeats"] > 0
-    ]
+    pooled = [str(r["condition"]) for r in cells.to_dict("records") if r["withheld"]]
     as_provided = _as_provided(cells)
     columns = [
         "condition",
-        "raw: d, p (q)",
-        "normalised: d, p (q)",
+        "raw: d, p",
+        "normalised: d, p",
         ONE_REPEAT_CHANCE if single else f"gives p ≤ {ALPHA:g} with no effect",
     ]
     if balanced and as_provided:
@@ -422,10 +403,10 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
     if balanced:
         lines += _balanced_table(cells, words, full, indent + 2)
     lines += _family_note(contrast.settings, indent + 2) + left
-    return lines, (_notes if full else _short_notes)(contrast, cells, balanced)
+    return lines, _notes(contrast, cells, balanced) if full else _short_notes(contrast, balanced)
 
 
-def _short_notes(contrast: Any, cells: pd.DataFrame, balanced: bool) -> list[str]:
+def _short_notes(contrast: Any, balanced: bool) -> list[str]:
     """The same assumptions in a sentence each, for the short report (the full report and
     docs/advanced/report/conditions.md give the formula and the simulations)."""
     words = observation_words(contrast.settings)[1]

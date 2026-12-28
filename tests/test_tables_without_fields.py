@@ -74,6 +74,7 @@ def test_the_test_across_repeats_is_the_one_of_a_named_lane(blot):
 
 
 NO_FIELD = "not assessed: no field recorded"
+ONE_VALUE = "Not known: one value for each repeat"
 
 
 def _cells() -> pd.DataFrame:
@@ -93,11 +94,11 @@ def cells():
 @pytest.mark.parametrize("key", ["enough", "unit"])
 def test_rows_never_answer_the_questions_on_fields(blot, cells, key):
     """Each row counts as a field for comparing the conditions only (owner, 2026-12-23): the
-    report answered "Did I sample enough?" and the Foundation was a green check."""
+    report answered "Did I image enough?" and the Foundation was a green check."""
     for found in (blot, cells):
         document = found.document
         assert document.statuses[key] is Status.NOT_ASSESSED
-        assert document.headlines[key] == NO_FIELD
+        assert document.headlines[key] == (ONE_VALUE if key == "enough" else NO_FIELD)
         for text in (document.short[key], document.sections[key]):
             assert "Not assessed: no field recorded." in text and "coincide" not in text
     assert not {"variability", "object_rules", "sufficiency"} & set(cells.results)
@@ -131,7 +132,7 @@ def test_planning_in_fields_is_refused_on_the_rows_the_scan_names():
         benchmark(scan.objects, scan.fovs, setup, reservoir_fraction=0.3)
     # The report of the scan's tables is the report of the table alone.
     found = report(scan.objects, scan.fovs, setup)
-    assert found.document.headlines["enough"] == NO_FIELD
+    assert found.document.headlines["enough"] == ONE_VALUE
 
 
 def test_the_scan_of_named_rows_does_not_speak_of_missing_fields():
@@ -166,7 +167,7 @@ def test_the_conditions_are_compared_as_with_each_row_named(cells):
     fovs = table.drop(columns=["signal", "loading"])
     named = report(table, fovs, _setup(observation_unit="cell"))
     pd.testing.assert_frame_equal(cells.discovery.tests, named.discovery.tests)
-    assert named.document.headlines["enough"] != NO_FIELD
+    assert named.document.headlines["enough"] != ONE_VALUE
 
 
 def test_comparing_cells_is_called_exploratory_only_where_it_ran(blot, cells):
@@ -326,7 +327,7 @@ def test_the_words_the_owner_chose_for_single_values(blot, cells):
     said = " ".join(cells.summary().split())
     assert "All repeats going the same way is not evidence by itself: with 3 repeats this" in said
     assert "than the control (geometric mean of the ratios per repeat)" in said
-    assert "are in question 2" not in said and "Planning the next experiment" in said
+    assert "are in “Did I image enough?”" not in said and "Planning the next experiment" in said
     figure = plots(_blot(), None, _setup(), features=["signal"])["signal"][0]
     legend = " ".join(" ".join(text.get_text().split()) for text in figure.texts)
     assert "imaged both" not in legend and "every repeat that holds both" in legend
@@ -422,7 +423,7 @@ def test_the_entry_reads_a_blot_row_by_row(tmp_path):
     given |= {"aim": "population", "control": CONTROL, "observation_unit": "band"}
     done = run_folder(path, settings={"entry": given})
     said = (done.output / "report_short.txt").read_text("utf-8")
-    assert "each row is read as its own sampling unit" in said
+    assert "Each row is one measurement: no fields are recorded." in said
     assert "undercounted" not in said and "8 bands in 8 rows" in said
     assert json.loads((done.output / "morphobricks_entry.json").read_text("utf-8"))
 
@@ -435,14 +436,14 @@ def _without(table: pd.DataFrame) -> dict[str, pd.DataFrame]:
 @pytest.mark.parametrize("change", ["dropped", "shuffled"])
 @pytest.mark.parametrize("listed", [True, False])
 def test_the_rows_stay_the_unit_when_one_is_left_out_or_they_are_shuffled(change, listed):
-    """The page's own code drops a row: the report then answered "Did I sample enough?"."""
+    """The page's own code drops a row: the report then answered "Did I image enough?"."""
     setup = _setup(observation_unit="cell")
     scan = scan_design(_cells(), None, feature_cols=["signal", "loading"], observation_unit="cell")
     objects = _without(scan.objects)[change]
     fovs = _without(scan.fovs)[change] if listed else None
     found = report(objects, fovs, setup)
     assert found.settings[UNIT_KEY].startswith("Sampling unit: each row")
-    assert found.document.headlines["enough"] == NO_FIELD
+    assert found.document.headlines["enough"] == ONE_VALUE
     names = set(with_sampling_unit(objects, fovs, setup).objects["position_id"])
     assert names == set(objects["position_id"])  # each row keeps its name
     with pytest.raises(ValueError, match=NO_FIELD):
@@ -478,7 +479,11 @@ def test_the_pages_code_runs_without_a_fov_table(column, tmp_path):
     exec(code.replace("    # (", "    ("), scope)  # noqa: S102 - the page's own code
     again = scope["result"]
     assert again.results["overview"].counts["objects"] == len(table) - (1 if column is None else 2)
-    assert again.document.headlines["enough"] == result.document.headlines["enough"]
+    said = [r.document.headlines["enough"].split(" of ")[-1] for r in (again, result)]
+    said = [
+        words.rstrip(")") for words in said
+    ]  # "no (0 of 2 results)" or "yes for 1 of 2 results"
+    assert said[0] == said[1]
 
 
 def test_the_plan_of_a_table_without_a_list_of_fields_says_how_to_make_one(tmp_path):

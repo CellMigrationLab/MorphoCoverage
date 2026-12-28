@@ -136,37 +136,17 @@ def _contrast(objects, fovs, control):
     )
 
 
-def test_the_plan_corrects_over_the_declared_experiments_as_the_test_does():
-    # Regression (#436): the plan always took the sub-experiments, so with an experiment
-    # declared per condition it asked for more repeats than the test needs (owner, 2026-12-22).
+def test_the_plan_is_not_corrected_for_the_number_of_conditions():
+    # As the test (owner, 28 December 2026): each condition is planned at 0.05.
     kd = _table([-0.8, -1.4, -2.0], 0.3, 3)
     both = pd.concat([kd, kd.assign(condition="KO")], ignore_index=True)
     together = repeat_plan(both).set_index("condition")
-    apart = repeat_plan(both, families={"KD": "first", "KO": "second"}).set_index("condition")
-    assert set(together["alpha_planned"]) == {0.025} and set(apart["alpha_planned"]) == {0.05}
-    assert apart["repeats_needed"]["KD"] == repeat_plan(kd)["repeats_needed"].iloc[0]
-    assert apart["repeats_needed"]["KD"] < together["repeats_needed"]["KD"]
-    # Two conditions in different repeats declared one experiment: corrected together.
+    assert set(together["alpha_planned"]) == {0.05}
+    assert together["repeats_needed"]["KD"] == repeat_plan(kd)["repeats_needed"].iloc[0]
+    # Two conditions in different repeats: the same.
     other = kd.assign(condition="KO", biological_repeat=["s0", "s1", "s2"])
     screen = pd.concat([kd, other], ignore_index=True)
     assert set(repeat_plan(screen)["alpha_planned"]) == {0.05}
-    one = repeat_plan(screen, families={"KD": "screen", "KO": "screen"})
-    assert set(one["alpha_planned"]) == {0.025}
-
-
-def test_the_contrast_and_its_words_plan_on_the_declared_experiments(cdm):
-    objects, fovs = cdm.tables
-    common = {"feature": "Area", "control": cdm.control, "observation_unit": "cell"}
-    treated = [c for c in fovs["condition"].unique() if c not in cdm.control.values()]
-    families = {c: f"experiment {c}" for c in treated}
-    apart = condition_contrast(objects, fovs, families=families, **common)
-    m = apart.repeats.groupby("experiment")["condition"].nunique()
-    tested = apart.repeats.set_index("condition")["experiment"].map(m)
-    planned = apart.plan.set_index("condition")["alpha_planned"]
-    assert (0.05 / planned).round().astype(int).to_dict() == tested.to_dict()
-    text = " ".join(apart.summary("full").split())
-    assert "corrected over the conditions of its declared experiment (a follow-up on" in text
-    assert "m the conditions of the declared experiment (what" in text
 
 
 def test_a_pilot_of_two_repeats_gets_a_plan(cdm):
@@ -178,7 +158,7 @@ def test_a_pilot_of_two_repeats_gets_a_plan(cdm):
     assert (plan["repeats_needed"] >= 2).all()
     text = " ".join(two.summary().split())
     assert "Planning the next experiment on Area (for a new experiment, if the" in text
-    assert "corrected over the conditions of its sub-experiment (a follow-up on Area" in text
+    assert "for 80% power, with the" in text
     # One cell per field here: the advice counts cells, not fields (images); no limiting
     # factor is named, which 2 or 3 repeats cannot tell (owner, 2026-10-02).
     assert "cells a side per repeat" in text and "limited by" not in text
@@ -358,7 +338,6 @@ def _plan_parts_unestimated():
                 "change": np.nan,
                 "repeats_needed": np.nan,
                 "repeats_needed_twice_fields": np.nan,
-                "repeats_needed_all": np.nan,
                 "fields_per_repeat": 4.0,
                 "power_fields_per_repeat": 9.0,
                 "status": "1 of 2 repeats with an interval of d",
@@ -372,7 +351,6 @@ def _plan_parts_unestimated():
                 "change": np.nan,
                 "repeats_needed": np.nan,
                 "repeats_needed_twice_fields": np.nan,
-                "repeats_needed_all": np.nan,
                 "fields_per_repeat": np.inf,
                 "power_fields_per_repeat": np.inf,
                 "status": "one biological repeat: the variation between repeats is unknown",
@@ -400,7 +378,6 @@ EXPECTED_REPEAT_PLAN_EDGES = (
         "limited_by",
         "repeats_needed",
         "repeats_needed_twice_fields",
-        "repeats_needed_all",
         "planned_effect",
         "planned_sd",
         "alpha_planned",
@@ -423,10 +400,9 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "limited_by": "",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
-            "repeats_needed_all": None,
             "planned_effect": None,
             "planned_sd": None,
-            "alpha_planned": 0.0125,
+            "alpha_planned": 0.05,
             "experiment": 0,
             "status": (
                 "0 of 2 repeats with an interval of d (two fields a side): the "
@@ -447,10 +423,9 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "limited_by": "",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
-            "repeats_needed_all": None,
             "planned_effect": None,
             "planned_sd": None,
-            "alpha_planned": 0.0125,
+            "alpha_planned": 0.05,
             "experiment": 0,
             "status": (
                 "1 of 2 repeats with an interval of d (two fields a side): the "
@@ -471,10 +446,9 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "limited_by": "within repeats",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
-            "repeats_needed_all": None,
             "planned_effect": 0.6931471805599453,
             "planned_sd": 0.0,
-            "alpha_planned": 0.0125,
+            "alpha_planned": 0.05,
             "experiment": 0,
             "status": (
                 "the estimated variance of the repeat effects is zero: the plan is not "
@@ -495,10 +469,9 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "limited_by": "within repeats",
             "repeats_needed": None,
             "repeats_needed_twice_fields": None,
-            "repeats_needed_all": None,
             "planned_effect": None,
             "planned_sd": None,
-            "alpha_planned": 0.0125,
+            "alpha_planned": 0.05,
             "experiment": 0,
             "status": ("a value the plan needs is missing, so the repeats needed are not planned"),
         },
@@ -516,10 +489,9 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
             "  Planning the next experiment on area (for a new experiment, if the "
             "difference and the variation\n    seen here recur; not what the "
             "current result needs): the biological repeats a paired t-test on\n    "
-            "the repeat means needs for 80% power, corrected over the conditions "
-            "of its sub-experiment (a\n    follow-up on area alone), with the "
-            "fields per repeat as now and with twice as many; then the\n    fields "
-            "a side each repeat needs to show the difference on its own:"
+            "the repeat means needs for 80% power, with the fields per repeat as now "
+            "and with twice as many;\n    then the fields a side each repeat needs to "
+            "show the difference on its own:"
         ),
         (
             "    condition  change across repeats  mean d per repeat (cells)  "
@@ -541,8 +513,7 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
     ],
     [
         (
-            "Repeats needed: for a paired t-test at p ≤ 0.05/m, m the conditions "
-            "of the sub-experiment (what Benjamini-Hochberg asks at most), on the "
+            "Repeats needed: for a paired t-test at p ≤ 0.05, on the "
             "values that test compares: each repeat's change, its spread between "
             "the repeats and its sampling error within one. All projected from the repeats "
             "here, so the plan is a guide."
@@ -571,7 +542,6 @@ def test_the_plans_table_says_less_often_with_several_wells_a_side():
         "change": np.nan,
         "repeats_needed": 4,
         "repeats_needed_twice_fields": 3,
-        "repeats_needed_all": np.nan,
     }
     plan = pd.DataFrame([row | {"fields_per_repeat": 20.0, "power_fields_per_repeat": 40.0}])
     said = {}

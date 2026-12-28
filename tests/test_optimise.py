@@ -60,7 +60,7 @@ def test_the_documents_open_with_the_declaration_and_judge_every_declared_criter
     opening = f"{result.document.statuses['overview'].marker} What is in the dataset"
     assert text.startswith(opening) and DECLARATION_TITLE in text
     fingerprint_line = text.index("Covariance fingerprint: the covariance")  # C22
-    assert fingerprint_line < text.index("Foundation: why count")
+    assert fingerprint_line < text.index("Why count")
     plan = optimise(
         objects,
         fovs,
@@ -104,9 +104,9 @@ def test_optimise_and_document_merge_report_and_plan():
         dispersed_orders=1,
     )
     text = plan.summary()
-    assert "4. How many fields" in text and "Foundation: why count fields" not in text
+    assert "How many fields" in text and "Why count fields" not in text
     merged = document(shared_report(objects, fovs, setup), plan).summary()
-    assert "Foundation: why count fields" in merged and "4. How many fields" in merged
+    assert "Why count fields" in merged and "How many fields" in merged
 
 
 def _with_technical_repeats(objects, fovs):
@@ -165,7 +165,7 @@ def test_a_technical_repeat_column_derives_the_hierarchy_and_ranks_the_features(
     assert set(effort.components["stratum"]) == {"condition=control", "condition=drug"}
     assert "more fields or more technical repeats, for the mean" in plan.summary(detail="full")
     assert "more fields or technical repeats?" in plan.summary()
-    assert "7. More fields or more samples?" in plan.summary()
+    assert "More fields or more samples?" in plan.summary()
 
 
 def _tables():
@@ -509,7 +509,7 @@ def plan():
 
 def test_plan_has_its_own_title_and_the_rule_check_at_a_glance(plan):
     short = plan.summary()
-    assert short.startswith("Plan the next experiment — 768 cells in 64 fields")
+    assert short.startswith("How should I plan the next experiment? — 768 cells in 64 fields")
     status, answer = calibration_status(plan.results["calibration"])
     glance = short.split("\n\n")[1]
     assert f"{status.marker} {CALIBRATION_SHORT}" in glance

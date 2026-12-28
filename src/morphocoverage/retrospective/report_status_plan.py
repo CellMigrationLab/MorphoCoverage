@@ -1,4 +1,5 @@
-"""The statuses of the report's planning answers, questions 4, 5 and 7 (see ``report_status``).
+"""The statuses of the report's planning answers, “How many fields should I image next time?”, “What
+did the extra fields buy?” and “More fields or more samples?” (see ``report_status``).
 
 ``report_status`` documents every question's rule and re-exports these; they
 live apart only to keep each module under 600 lines.
@@ -41,7 +42,8 @@ def _reliable_from(rows: pd.DataFrame) -> int | None:
 
 
 def _reliability_status(reliability: Any) -> Answer:
-    """Question 4 from the per-group curves alone: never ✅, as nothing was checked across
+    """“How many fields should I image next time?” from the per-group curves alone: never ✅, as
+    nothing was checked across
     samples; ❌ when no criterion reached ``RELIABLE_SHARE`` in every group."""
     curve, keys = reliability.curve, list(reliability.group_cols)
     labels = reliability.settings.get("labels", {})
@@ -113,7 +115,7 @@ def _left_unjudged(protocol: Any, answers: list[dict[str, Any]], sample: str) ->
 
 
 def next_time_status(reliability: Any, protocol: Any) -> Answer:
-    """4. How many fields should I image next time? (see the module)."""
+    """How many fields should I image next time? (see the module)."""
     if protocol is None:
         if reliability is None:
             return Status.NOT_ASSESSED, "not assessed"
@@ -162,7 +164,7 @@ def next_time_status(reliability: Any, protocol: Any) -> Answer:
 
 
 def bought_status(adequacy: Any) -> Answer:
-    """5. What did the extra fields buy? (see the module)."""
+    """What did the extra fields buy? (see the module)."""
     if adequacy is None:
         return Status.NOT_ASSESSED, "not assessed"
     rows = adequacy.realized[adequacy.realized["criterion"] == ALL_CRITERIA]
@@ -190,7 +192,7 @@ def bought_status(adequacy: Any) -> Answer:
 
 
 def effort_status(effort: Any) -> Answer:
-    """7. More fields or more samples? (see the module)."""
+    """More fields or more samples? (see the module)."""
     if effort is None:
         return Status.NOT_ASSESSED, "not assessed"
     if effort.comparisons.empty:

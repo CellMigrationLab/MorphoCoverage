@@ -37,13 +37,12 @@ from ..metadata import (
     CONDITION_COLUMN,
     MORPHOBRICKS_GROUP_COLUMNS,
     TECHNICAL_REPEAT_COLUMN,
-    WITHIN_FOV_METADATA_COLUMNS,
     column_names,
     refuse_former_repeat,
-    sorted_labels,
 )
 from ..sampling_unit._experiments import experiments
-from ..schema import ValidatedInput, fov_positions, observation_words
+from ..schema import observation_words
+from ._overview_counts import LAYOUT, field_counts, layout_of, overview_counts, within_field_values
 from ._value_checks import AS_GIVEN, given_text, normalised_features, value_checks
 from .report_status import data_check_status
 
@@ -207,16 +206,22 @@ class DatasetOverview:
             if group_cols
             else "every field in one group (pooled)"
         )
-        per = self.layout["fields"] if len(self.layout) and "fields" in self.layout else []
-        spread = ""
-        if len(per):
-            fields = " to ".join(dict.fromkeys(f"{int(end(per))}" for end in (min, max)))
-            # One observation per field: the fields are the cells a biologist counts.
-            word = observation_words(settings)[1] if c["objects"] == c["fields"] else "fields"
-            each = "one value" if settings.get(SINGLE_VALUES) else f"{fields} {word}"
-            spread = f"; {each} per condition and repeat"
+        spread = self._spread()
         joined = "; ".join(parts) if arrangement else ", ".join(parts)
         return f"{joined + '; ' if parts else ''}{groups}{spread}."
+
+    def _spread(self) -> str:
+        """The fields (or observations, one per field) of each condition and repeat."""
+        per = self.layout.get("fields", ())
+        if not len(per):
+            return ""
+        if self.settings.get(SINGLE_VALUES):
+            return "; one value per condition and repeat"
+        fields = " to ".join(dict.fromkeys(f"{int(end(per))}" for end in (min, max)))
+        # One observation per field: the fields are the cells a biologist counts.
+        alone = self.counts["objects"] == self.counts["fields"]
+        one, many = observation_words(self.settings) if alone else ("field", "fields")
+        return f"; {fields} {one if fields == '1' else many} per condition and repeat"
 
     def arrangement(self) -> str:
         """How the conditions fall across the repeats when not every condition is in every
@@ -412,87 +417,7 @@ class DatasetOverview:
         return lines
 
 
-def _within_field_values(data: Any) -> dict[str, tuple[int, int]]:
-    """For each within-field coordinate that varies within a field: its fewest and most values."""
-    planes = {}
-    key = list(data.fov_key)
-    for axis in WITHIN_FOV_METADATA_COLUMNS:
-        if axis not in data.objects.columns or axis in data.feature_cols:
-            continue
-        per_field = data.objects.groupby(key, sort=False, dropna=False)[axis].nunique()
-        if len(per_field) and int(per_field.max()) > 1:
-            planes[axis] = (int(per_field.min()), int(per_field.max()))
-    return planes
-
-
 _KEY_ARGUMENTS = ("condition_col", "repeat_col", "technical_col")
-_LAYOUT = ("fields", "objects", "empty_fields", "technical_repeats")
-
-
-def field_counts(data: ValidatedInput) -> pd.DataFrame:
-    """The FOV table with each field's observations (``objects``, 0 if none) and whether it
-    holds none (``empty_fields``), for the overview and notebook; such group names refused."""
-    names = [*data.group_cols, *data.fov_key]
-    refuse_result_names(names, ("objects", "empty_fields"), "field count", "group_cols or fov_col")
-    positions = fov_positions(data, data.fovs)
-    per_field = pd.Series(positions[positions >= 0]).value_counts()
-    table = data.fovs.copy()
-    table["objects"] = [int(per_field.get(i, 0)) for i in range(len(table))]
-    table["empty_fields"] = table["objects"] == 0
-    return table
-
-
-def _layout(
-    table: pd.DataFrame, keys: list[str], technical_col: str | None, first: Any
-) -> pd.DataFrame:
-    """The fields, empty fields, observations (and technical repeats) per condition and
-    repeat (``keys``), the control ``first``, then sorted labels."""
-    aggregations = {
-        "fields": ("objects", "size"),
-        "empty_fields": ("empty_fields", "sum"),
-        "objects": ("objects", "sum"),
-    }
-    if technical_col is not None:
-        aggregations["technical_repeats"] = (technical_col, "nunique")
-    if not keys:
-        return pd.DataFrame(columns=list(aggregations))
-    grouped = table.groupby(keys, sort=False, dropna=False, observed=True)  # acquired only
-    layout = grouped.agg(**aggregations).reset_index()
-    layout["empty_fields"] = layout["empty_fields"].astype(int)
-    # The control first, then sorted labels: the row order of the tables is not data.
-    ranks = [
-        layout[col].map({v: i for i, v in enumerate(sorted_labels(layout[col], first))})
-        for col in keys
-    ]
-    order = sorted(range(len(layout)), key=lambda i: tuple(int(r.iloc[i]) for r in ranks))
-    return layout.iloc[order].reset_index(drop=True)
-
-
-def _overview_counts(
-    data: ValidatedInput,
-    table: pd.DataFrame,
-    keys: list[str],
-    columns: tuple[str | None, str | None, str | None],
-) -> dict[str, int]:
-    """The counts of the overview; ``columns`` are the condition, repeat and technical-repeat
-    columns found (None when absent)."""
-    condition_col, repeat_col, technical_col = columns
-    if technical_col is None:
-        technical_repeats = 0
-    else:
-        technical_repeats = len(table[[*keys, technical_col]].drop_duplicates())
-    return {
-        "objects": len(data.objects),
-        "fields": len(data.fovs),
-        "empty_fields": int(table["empty_fields"].sum()),
-        "features": len(data.feature_cols),
-        "conditions": int(table[condition_col].nunique(dropna=False)) if condition_col else 0,
-        "repeats": int(table[repeat_col].nunique(dropna=False)) if repeat_col else 0,
-        "technical_repeats": technical_repeats,
-        "groups": len(data.fovs.loc[:, list(data.group_cols)].drop_duplicates())
-        if data.group_cols
-        else 1,
-    }
 
 
 def dataset_overview(
@@ -539,11 +464,11 @@ def dataset_overview(
     technical_col = technical_col if technical_col in data.fovs.columns else None
     keys = [col for col in (condition_col, repeat_col) if col is not None]
     for argument, column in zip(_KEY_ARGUMENTS, (condition_col, repeat_col, technical_col)):
-        refuse_result_names([column] if column else [], _LAYOUT, "overview's layout", argument)
+        refuse_result_names([column] if column else [], LAYOUT, "overview's layout", argument)
     table = field_counts(data)
-    layout = _layout(table, keys, technical_col, dict(control or {}).get(condition_col))
+    layout = layout_of(table, keys, technical_col, dict(control or {}).get(condition_col))
     layout = with_scope(layout, False, "empty_fields")  # what its fields are (#688)
-    counts = _overview_counts(data, table, keys, (condition_col, repeat_col, technical_col))
+    counts = overview_counts(data, table, keys, (condition_col, repeat_col, technical_col))
     settings: dict[str, Any] = {
         ACQUISITION: acquisition_identity(data),
         "observation_unit": data.observation_unit,
@@ -553,7 +478,7 @@ def dataset_overview(
         "repeat_col": repeat_col,
         "technical_col": technical_col,
         "group_cols": tuple(data.group_cols),
-        "planes": _within_field_values(data),
+        "planes": within_field_values(data),
         "normalized": normalized,
         "feature_tables": list(feature_tables),
         "control": dict(control or {}).get(condition_col),
@@ -597,4 +522,4 @@ def normalized_sentence(
     return f"every feature divided by the mean of the control {named} {observations} of {where}"
 
 
-__all__ = ["DatasetOverview", "dataset_overview", "field_counts", "normalized_sentence"]
+__all__ = ["DatasetOverview", "dataset_overview", "normalized_sentence"]

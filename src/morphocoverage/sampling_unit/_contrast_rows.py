@@ -115,7 +115,6 @@ def _contrast_row(
             if units > FEW_UNITS_D
             else np.nan
         ),
-        "p_bonferroni": np.nan,
         "effect_full": jcs_effect_size(t_objects, c_objects),
     }
     reference = reference_of(run.described, condition, run.control, run.condition_col)
@@ -124,7 +123,7 @@ def _contrast_row(
         pooled[condition]["held"] = tuple(
             values_per_repeat(run.all_groups, run.feature, side) for side in (treated, controls)
         )
-    # Question 2 with a control: do the fields acquired resolve this difference? Its own
+    # “Did I image enough?” with a control: do the fields acquired resolve this difference? Its own
     # generator, so the draws below are unchanged.
     own = group_rng(run.random_state, {**base, "question": "enough"})
     row.update(sampling_row(t_units, c_units, row["d_objects"], own))
@@ -269,7 +268,6 @@ _NO_TEST = {
     "permutation_unit": FIELD,
     "distinct_assignments": np.nan,
     "p_value": np.nan,
-    "p_bonferroni": np.nan,
     "p_exact": False,
     "p_floor": np.nan,
     "effect_full": np.nan,

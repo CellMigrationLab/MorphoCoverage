@@ -100,11 +100,6 @@
     "required": "never",
     "affects_values": true
   },
-  "entry.experiment": {
-    "type": "table",
-    "required": "never",
-    "affects_values": true
-  },
   "entry.design": {
     "type": "string",
     "allowed": [

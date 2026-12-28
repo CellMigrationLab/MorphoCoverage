@@ -1,0 +1,210 @@
+"""The script of the figures on how similar the conditions are, and of the heatmap of every
+feature with its two orders (private; a part of ``_html_plotly_script``'s function, whose
+helpers it uses).
+
+Each figure is small on the page; "Enlarge" fills the window and draws it again with every name
+and number. Without plotly.js the heatmap's static picture stays.
+"""
+
+SIMILAR_SCRIPT = r"""
+  // One block that fills the window; draw(large) draws it again at the size asked.
+  function resizable(block, draw) {
+    var button = block.querySelector('button.full'), large = false;
+    function again() { draw(large); }
+    button.addEventListener('click', function () {
+      large = !large;
+      block.classList.toggle('full', large);
+      document.body.classList.toggle('locked', large);
+      button.textContent = large ? 'Close the large view' : 'Enlarge';
+      again();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && large) button.click();
+    });
+    again();
+    redraws.push(again);
+    return again;
+  }
+  function bare(o) {
+    return merge({ showgrid: false, zeroline: false, showline: false, ticks: '' }, o);
+  }
+  function numbers(list) { return list.map(function (_, i) { return i; }); }
+  function longestOf(names) {
+    return Math.max.apply(null, names.map(function (s) { return s.length; }));
+  }
+  function lines(text) { return escape(text).replace(/\n/g, '<br>'); }
+  // A tree's branches as two traces, those not to trust first; across: its leaves on x.
+  function branchTraces(tree, across, xaxis, yaxis) {
+    return [false, true].map(function (trusted) {
+      var heights = [], places = [];
+      tree.forEach(function (branch) {
+        if (branch.s !== trusted) return;
+        heights = heights.concat(branch.h, [null]);
+        places = places.concat(branch.p, [null]);
+      });
+      return { type: 'scatter', mode: 'lines', x: across ? places : heights,
+        y: across ? heights : places, xaxis: xaxis, yaxis: yaxis, hoverinfo: 'skip',
+        line: { color: css(trusted ? '--link' : '--text-3'), width: trusted ? 2.4 : 1.2 } };
+    });
+  }
+  function topOf(tree) {
+    return Math.max.apply(null, tree.map(function (b) { return b.h[1]; })) || 1;
+  }
+  function largeConfig(large) {
+    return merge(merge({}, config), { responsive: false, displayModeBar: large });
+  }
+
+  var similarStore = document.getElementById('similar-data');
+  var similar = similarStore ? JSON.parse(similarStore.textContent) : null;
+  if (similar) document.querySelectorAll('.viz.sim').forEach(function (block) {
+    var node = block.querySelector('.sim-plot'), key = block.dataset.panel;
+    var far = key === 'distance', n = similar.names.length;
+    resizable(block, function (large) {
+      var t = theme(), panel = similar[key], at = numbers(similar.names);
+      var names = similar.names.map(function (s) { return cutName(s, large ? 40 : 16); });
+      var size = large ? 14 : 12, longest = longestOf(names);
+      var room = Math.ceil(longest * size * 0.6) + 10;
+      var tree = far ? (large ? 230 : 70) : 0;
+      var left = far ? tree + room : large ? room : 34;
+      var cell = large ? Math.max(34, Math.min(74, Math.floor(620 / n))) :
+        Math.max(9, Math.floor((far ? 190 : 186) / n));
+      var side = cell * n, width = left + side + 8, below = Math.ceil(longest * size * 0.42) + 20;
+      var inner = width - 8;
+      var most = Math.max.apply(null, panel.z.map(function (row) {
+        return Math.max.apply(null, row.map(function (v) { return v === null ? 0 : v; }));
+      }));
+      var traces = [{ type: 'heatmap', x: at, y: at, z: panel.z, text: panel.text,
+        customdata: similar.hover.map(function (row) { return row.map(lines); }),
+        texttemplate: large ? cell > 40 ? '%{text}' : '' : n <= 5 ? '%{text}' : '',
+        textfont: { size: large ? 13 : 11 }, xaxis: 'x2', yaxis: 'y', xgap: large ? 4 : 2,
+        ygap: large ? 4 : 2, showscale: false, hoverongaps: false,
+        zmin: 0, zmax: far ? most || 1 : 1,
+        colorscale: far ? [[0, 'rgb(31,95,168)'], [1, 'rgb(240,239,236)']] :
+          GREENS.map(function (stop) { return stop.slice(); }),
+        hovertemplate: '%{customdata}<extra></extra>' }];
+      if (far) {
+        traces = traces.concat(branchTraces(similar.tree, false, 'x', 'y'));
+        var inside = similar.tree.slice(0, -1);
+        if (large) traces.push({ type: 'scatter', mode: 'text', xaxis: 'x', yaxis: 'y',
+          x: inside.map(function (b) { return b.h[1]; }),
+          y: inside.map(function (b) { return (b.p[0] + b.p[2]) / 2 - 0.16; }),
+          text: similar.support, textposition: 'middle left', hoverinfo: 'skip',
+          textfont: { size: 12, color: t.muted } });
+      }
+      Plotly.react(node, traces, merge(base(t), {
+        width: width, height: side + below + 8, margin: { l: 0, r: 8, t: 8, b: below },
+        showlegend: false, dragmode: large ? 'zoom' : false,
+        shapes: at.map(function (i) {
+          return { type: 'rect', xref: 'x2', yref: 'y', x0: i - 0.46, x1: i + 0.46,
+            y0: i - 0.46, y1: i + 0.46, fillcolor: 'rgba(128,128,128,.28)', line: { width: 0 } };
+        }),
+        xaxis: bare({ domain: [0, far ? tree / inner : 0.001], fixedrange: true, anchor: 'y',
+          range: [topOf(similar.tree) * 1.12, 0], showticklabels: false }),
+        xaxis2: bare({ domain: [left / inner, 1], range: [-0.5, n - 0.5], tickvals: at,
+          ticktext: names.map(escape), tickangle: -38, tickfont: { size: size }, anchor: 'y' }),
+        yaxis: bare({ range: [n - 0.5, -0.5], tickvals: at, ticktext: names.map(escape),
+          tickfont: { size: size }, showticklabels: far || large, anchor: 'x2' })
+      }), largeConfig(large));
+    });
+  });
+
+  document.querySelectorAll('.hm-viz').forEach(function (block) {
+    var all = JSON.parse(block.querySelector('.hm-data').textContent);
+    var node = block.querySelector('.hm-plot'), clustered = false;
+    var key = block.parentNode.querySelector('.hm-clustered');
+    block.querySelector('.static').hidden = true;
+    block.querySelector('.controls').hidden = false;
+    // What is drawn: the rows and columns in the order asked; a null column is the control.
+    function drawnIn(field, empty) {
+      var rows = clustered ? all.rows : numbers(all.features);
+      var cols = clustered ? all.cols : numbers(all.conditions);
+      return rows.map(function (r) {
+        return cols.map(function (c) { return c === null ? empty : all[field][r][c]; });
+      });
+    }
+    var again = resizable(block, function (large) {
+      var t = theme(), rows = clustered ? all.rows : numbers(all.features);
+      var cols = clustered ? all.cols : numbers(all.conditions);
+      var m = rows.length, n = cols.length, size = large ? 13 : m > 16 ? 10.5 : 12;
+      var features = rows.map(function (r) { return cutName(all.features[r], large ? 60 : 44); });
+      var conditions = cols.map(function (c) {
+        return cutName(c === null ? all.control : all.conditions[c], large ? 40 : 20);
+      });
+      var tree = clustered ? (large ? 150 : 70) : 0;
+      var above = clustered && all.above.length ? (large ? 90 : 46) : 6;
+      var left = tree + Math.ceil(longestOf(features) * size * 0.57) + 10;
+      var room = (block.clientWidth || 860) - left - 8;
+      var wide = large ? Math.max(24, Math.min(76, room / n)) :
+        Math.max(9, Math.min(m > 16 ? 42 : 56, room / n));
+      var tall = large ? 25 : m > 16 ? 14 : 22;
+      var full = (large || m <= 16) && wide >= 48;  // room for d and its mark
+      var below = Math.ceil(longestOf(conditions) * size * 0.45) + 22;
+      var width = left + wide * n + 8, height = above + tall * m + below;
+      var inner = width - 8, high = height - below;
+      var text = drawnIn('text', '').map(function (row) {
+        return row.map(function (s) { return full ? s : s.replace(/^[^●✓]*/, ''); });
+      });
+      var shapes = [];
+      if (clustered) {
+        all.cuts.forEach(function (r) {
+          shapes.push({ type: 'line', xref: 'paper', yref: 'y', x0: tree / inner, x1: 1,
+            y0: r - 0.5, y1: r - 0.5, line: { color: t.muted, width: 0.8 } });
+        });
+        cols.forEach(function (c, i) {
+          if (c === null) shapes.push({ type: 'rect', xref: 'x2', yref: 'y', x0: i - 0.47,
+            x1: i + 0.47, y0: -0.5, y1: m - 0.5, fillcolor: 'rgba(128,128,128,.28)',
+            line: { width: 0 } });
+        });
+      }
+      var traces = [{ type: 'heatmap', x: numbers(cols), y: numbers(rows),
+        z: drawnIn('d', null), text: text, customdata: drawnIn('hover', '').map(function (row) {
+          return row.map(escape);
+        }), texttemplate: '%{text}', textfont: { size: large ? 12 : full ? 11 : 10 },
+        xaxis: 'x2', yaxis: 'y', xgap: 2, ygap: large ? 2 : 1, showscale: false,
+        hoverongaps: false, zmin: -all.cap, zmax: all.cap,
+        colorscale: DIVERGING.map(function (stop) { return stop.slice(); }),
+        hovertemplate: '%{customdata}<extra></extra>' }];
+      // A square without d has no colour, so the heatmap leaves it out: its mark and why.
+      var none = { x: [], y: [], text: [], hover: [] };
+      rows.forEach(function (r, y) {
+        cols.forEach(function (c, x) {
+          if (c === null || all.d[r][c] !== null) return;
+          none.x.push(x); none.y.push(y);
+          none.text.push(full ? all.text[r][c] : all.text[r][c].replace(/^[^●✓–]*/, ''));
+          none.hover.push(escape(all.hover[r][c]));
+        });
+      });
+      traces.push({ type: 'scatter', mode: 'text', x: none.x, y: none.y, text: none.text,
+        customdata: none.hover, textfont: { size: full ? 11 : 10, color: t.muted },
+        xaxis: 'x2', yaxis: 'y', hovertemplate: '%{customdata}<extra></extra>' });
+      if (clustered) {
+        traces = traces.concat(branchTraces(all.tree, false, 'x', 'y'));
+        if (all.above.length) traces = traces.concat(branchTraces(all.above, true, 'x2', 'y2'));
+      }
+      Plotly.react(node, traces, merge(base(t), {
+        width: width, height: height, margin: { l: 0, r: 8, t: 0, b: below }, shapes: shapes,
+        showlegend: false, dragmode: large ? 'zoom' : false,
+        xaxis: bare({ domain: [0, tree ? tree / inner : 0.001], fixedrange: true, anchor: 'y',
+          range: [topOf(all.tree) * 1.04, 0], showticklabels: false }),
+        xaxis2: bare({ domain: [left / inner, 1], range: [-0.5, n - 0.5],
+          tickvals: numbers(cols), ticktext: conditions.map(escape), tickangle: -38,
+          tickfont: { size: size + 1 }, anchor: 'y' }),
+        yaxis: bare({ domain: [0, 1 - above / high], range: [m - 0.5, -0.5],
+          tickvals: numbers(rows), ticktext: features.map(escape), tickfont: { size: size },
+          anchor: 'x2' }),
+        yaxis2: bare({ domain: [1 - above / high + 0.001, 1], fixedrange: true, anchor: 'x2',
+          range: [0, (all.above.length ? topOf(all.above) : 1) * 1.08], showticklabels: false })
+      }), largeConfig(large));
+    });
+    block.querySelectorAll('.seg button').forEach(function (button) {
+      button.addEventListener('click', function () {
+        clustered = button.dataset.value === 'clustered';
+        block.querySelectorAll('.seg button').forEach(function (other) {
+          other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
+        });
+        if (key) key.hidden = !clustered;
+        again();
+      });
+    });
+  });
+"""

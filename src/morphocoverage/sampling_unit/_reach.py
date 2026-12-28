@@ -8,8 +8,8 @@ from ..statistics import ALPHA
 
 # Why a test is not run when the design cannot make it informative.
 UNREACHABLE = (
-    "too few technical repeats on a side for the randomization test to reach p ≤ 0.05 after "
-    "the Bonferroni correction, so it is not run"
+    "too few technical repeats on a side for the randomization test to reach p ≤ 0.05, "
+    "so it is not run"
 )
 
 
@@ -22,14 +22,6 @@ def with_test(table: pd.DataFrame) -> pd.Series:
 
 
 def reachable(floors: pd.Series, alpha: float = ALPHA) -> pd.Series:
-    """Which tests can reach ``alpha`` once corrected over the tests kept: their smallest
-    possible p times the number kept is at most ``alpha``, so a test can pass however the
-    others fall, under Bonferroni and Benjamini-Hochberg alike (dropping a test lowers the
-    factor, so this is repeated until it holds for every test kept)."""
-    keep = floors.notna()
-    while keep.any():
-        kept = keep & (floors * int(keep.sum()) <= alpha)
-        if kept.equals(keep):
-            break
-        keep = kept
-    return keep
+    """Which tests can reach ``alpha``: their smallest possible p is at most ``alpha`` (no
+    correction for the number of tests; owner, 28 December 2026)."""
+    return floors.notna() & (floors <= alpha)

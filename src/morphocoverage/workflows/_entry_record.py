@@ -51,7 +51,7 @@ class EntryResult(_RecordResult):
     ``DataCheck`` in ``check``, with no record (no run is planned before every setting is
     given); every other result has ``check`` None. ``notes``: what
     the check of a feature output says before the run (the columns not tested, too few fields
-    for "Did I sample enough?")."""
+    for "Did I image enough?")."""
 
     check: DataCheck | None = None
     notes: tuple[str, ...] = ()

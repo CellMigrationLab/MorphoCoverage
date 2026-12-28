@@ -62,7 +62,7 @@ from ..metadata import (
 )
 from ..normalize import normalize_to_control
 from ..plots import plots_of_data
-from ..plots_pairwise import add_pairwise, pairwise_contrasts, with_reported
+from ..plots_pairwise import add_pairwise, pairwise_contrasts
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.contrast_unpaired import unpaired_contrast
 from ..sampling_unit.discovery import FeatureDiscovery, feature_discovery
@@ -74,7 +74,7 @@ from ._scan_fields import row_names
 from ._shared import readout_contrast
 from ._unpaired_answer import unpaired_in_report, with_unpaired_evidence
 from ._unshared_repeats import unshared_in_report
-from .figures import paired_only, reported_q
+from .figures import paired_only
 from .setup import Setup
 
 Tables = tuple[pd.DataFrame, pd.DataFrame, Setup]  # objects, fields and how to read them
@@ -102,7 +102,6 @@ TEST_COLUMNS = [
     "ci_high",
     "d",
     "p",
-    "q",
     "status",
     EVIDENCE_COLUMN,
     EVIDENCE_NOTE_COLUMN,
@@ -114,9 +113,8 @@ _CELL_NAMES = {
     "observations": "n",
     "control_observations": "control_n",
     "p_cells": "p",
-    "q_cells": "q",
 }
-_REPEAT_NAMES = {"repeats": "n", "p_paired": "p", "q_paired": "q"}
+_REPEAT_NAMES = {"repeats": "n", "p_paired": "p"}
 _DISCOVERED = {**_CONTROL, "paired_values": "values", "change": "effect"}
 _WELCH = {**_CONTROL, "n_condition": "n", "n_control": "control_n"}
 # The table's own columns, which no feature may be named after.
@@ -326,8 +324,8 @@ class MeasurementComparison:
     - ``tests``: the result to report, one row per feature and condition
       (``TEST_COLUMNS``): the test on the replicates, how many there are on each side, the
       ``effect`` (a fold change when every value of the feature is positive, else a difference
-      of means) with its 95% interval, Cohen's ``d``, ``p``, and ``q`` adjusted as the report
-      adjusts it, ``status`` (why a comparison has no p), and the report's ``evidence_level``
+      of means) with its 95% interval, Cohen's ``d``, ``p`` (not corrected for the
+      number of tests), ``status`` (why a comparison has no p), and the report's ``evidence_level``
       and ``evidence_note`` (empty for rows declared independent).
     - ``discovery``: the report's comparison of the features that ``tests`` is read from, with
       the exploratory test on the rows and its sentences (``discovery.summary()``); ``None`` for
@@ -523,7 +521,7 @@ def measurement_figures(
     (``plots.plots_of_data``), one or more figures per feature. With ``pairwise``, the matrices
     of every pair of conditions under it (``plots_pairwise``), their table kept as the figure's
     ``pairwise``: with paired repeats the test on the repeat means, then the exploratory test on
-    the rows. The adjusted p of the first is ``compare_measurements``': give its ``discovery``
+    the rows. p of the first is ``compare_measurements``': give its ``discovery``
     (of the same ``measured``) to show it, else those squares are empty. An unpaired design has
     no matrix, since no repeat holds two conditions, nor have rows declared independent, whose
     legend says who declared it."""
@@ -564,7 +562,6 @@ def measurement_figures(
                 **measured.common,
             )
             table = paired_only(table, control, None)  # as under the report's figures
-            table = with_reported(table, reported_q(discovery, feature, feature))
             figure.pairwise = table.assign(status=[plain(s, many) for s in table["status"]])
             across = measured.design == PAIRED
             add_pairwise(figure, table, conditions, rows=(one, many), across=across)

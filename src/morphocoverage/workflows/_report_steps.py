@@ -43,11 +43,11 @@ from ..sampling_unit._discovery_ranking import none_screened
 from ..sufficiency_tables import enough_table
 from ._acquisition_block import acquisition_in_report, gap_moved, with_acquisition
 from ._acquisition_gap import with_gap_caution, with_gaps
-from ._cells_per_field import with_lost_cells
+from ._answers import answers_in_report
 from ._contrasts import experiments
 from ._distribution import distribution_by_feature
 from ._document import assemble, with_reasons
-from ._enough_features import enough_by_feature
+from ._enough_features import enough_by_feature, in_order
 from ._enough_targets import NO_TARGET, fingerprint_precision
 from ._feature_space import (
     analysed_tables,
@@ -65,6 +65,7 @@ from ._rare_share import unlabelled_note
 from ._sampling_unit import UNIT_KEY, SampledTables, no_field, with_unit_note, without_field_results
 from ._setup_parts import planning_jobs, report_jobs
 from ._shared import conditions, pooled_columns
+from ._similarity import similarity_in_report
 from ._unpaired_answer import (
     unpaired_in_report,
     with_one_test,
@@ -75,7 +76,6 @@ from ._unpaired_answer import (
 )
 from ._unpaired_screen import described_only, unpaired_design, unpaired_screen
 from ._unshared_repeats import unshared_in_report, with_unshared
-from ._verdict_notes import with_verdict_notes
 from ._whole_table import whole_table_in_report
 from .setup import Setup
 
@@ -212,11 +212,12 @@ def comparisons(
     paired: Paired | None = None,
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
-    fingerprint's precision, the populations and how precise each mean is now, added to
+    fingerprint's precision, the populations, how precise each mean is now, what the report
+    answers of each result (``_answers``) and how similar the conditions are, added to
     ``results`` (in place); returns the controls apart in intensity. The populations, often the
     longest step, are found beside the others, in a worker process when the report has several."""
-    # Question 10: populations on every condition pooled, then their enrichment.
-    # The tables centred per repeat with normalize, as the features are divided.
+    # “Are there distinct groups of cells?”: populations on every condition pooled, then their
+    # enrichment. The tables centred per repeat with normalize, as the features are divided.
     analysed = analysed_tables(prepared, fovs, setup)
     stage(f"looking for groups of {setup.unit_words}")
     with one_beside(report_jobs(setup)) as start:
@@ -226,8 +227,13 @@ def comparisons(
     # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
     each = results.get("enough_features")
-    judged = [setup.readout] if each is None else list(each.contrasts)
+    ranked = in_order(setup.columns, results.get("discovery"))
+    judged = [setup.readout] if each is None else ranked
     results["precision_now"] = precision_now(objects, fovs, setup, judged)
+    results["answers"] = answers_in_report(results, objects, fovs, setup)
+    results["similarity"] = similarity_in_report(
+        objects, fovs, setup, paired, results.get("discovery")
+    )
     return gaps
 
 
@@ -254,31 +260,25 @@ def _compared(
     design = unpaired_design(paired, found) if screen is None else None
     if design is not None and paired is not None:
         # Paired, yet no repeat holds a condition and its control: the screen runs too
-        # (owner decision of 12 December 2026, #708 question 5).
+        # (owner decision of 12 December 2026, #708 “What did the extra fields buy?”).
         screen = unpaired_screen(paired, design, read, reasons)
         if screen is not None:
             read = screen[:3]
             found = conditions(*read, reasons)
-    compared = read[0]
     results.update(found)
     said_as_run(reasons, design, results)
     gaps = with_gaps(results, objects, fovs, setup)  # several controls apart in intensity
     gap_moved(results)  # said in the acquisition block, beside the fields far from their group
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)
     if "contrast" in results:
-        # Question 2 for every feature alike: the report is neutral (owner, 2026-10-01).
-        results["enough_features"] = enough_by_feature(
-            read[0], read[1], compared, read[2], results.get("discovery")
-        )
+        # “Did I image enough?” for every feature alike: the report is neutral (owner, 2026-10-01).
+        results["enough_features"] = enough_by_feature(*read, results.get("discovery"))
         results["distribution"] = distribution_by_feature(*read)
     unpaired = unpaired_in_report(paired, objects, fovs, setup)
     if unpaired is not None:  # the declared unpaired design (Spec ADR 0017)
         results["unpaired"] = unpaired
     if screen is not None:  # the same fields, the folder label under the screen's column
         screen_recorded(results, SCREENED, results["overview"], screen[3])
-        # Question 2 says it is the screen, when it was run.
-        if results.get("enough_features") is not None and _screen_run(results):
-            results["enough_features"] = replace(results["enough_features"], screened=screen[3])
         with_unpaired_evidence(results)
         with_one_test(results)
         with_split_folders_recorded(results, paired)
@@ -311,10 +311,8 @@ def report_document(
     document = with_unpaired(with_reasons(document, reasons), results.get("unpaired"))
     document = with_split_folders(document, results.get("contrast"))
     document = with_unshared(document, results.get("unshared"))
-    document = with_verdict_notes(document, results)
     document = with_gap_caution(document, gaps)
     document = with_acquisition(document, results.get("acquisition"), gaps)
-    document = with_lost_cells(document, results)
     # What missing values take out of the analyses reading every feature (owner, 2026-12-22).
     document = replace(document, notes=(*document.notes, *missing_notes(*tables[:2], setup)))
     lost = not_assessed_note(setup, *tables[:2])

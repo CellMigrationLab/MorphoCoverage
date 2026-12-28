@@ -3,13 +3,11 @@
 The lab's Plot&Stats test compares every observation of a condition with every
 observation of the control, pooled as provided (all repeats together): Cohen's
 d on the observations, with a randomization test that shuffles the condition
-labels over the observations (``n_permutations``, ``(extreme + 1) / (n + 1)``),
-Benjamini-Hochberg corrected within each sub-experiment (``_experiments``; the ``q_``
-columns). It asks whether these wells differ,
+labels over the observations (``n_permutations``, ``(extreme + 1) / (n + 1)``; not
+corrected for the number of tests, owner, 28 December 2026). It asks whether these wells differ,
 and it is the only test that responds with one or two biological repeats. A test as provided
-whose control pools repeats the condition was not imaged in is withheld from the report, so
-it has no q and leaves the family: the q-values are corrected over the tests reported
-(owner, 2026-10-05).
+whose control pools repeats the condition was not imaged in is ``withheld``: its p is
+kept in the table, never reported (owner, 2026-10-05).
 
 Every number is given on the raw values and on the **normalised** values: each
 value divided by the mean of the control of its own repeat (the control's
@@ -33,7 +31,7 @@ condition's and the control's separately), so every repeat weighs the same; acro
 draws every observation is used. Its null shuffles the condition and control labels
 within each repeat, ``BALANCED_PERMUTATIONS`` times, and computes the same statistic, on
 the same draws (the same positions in each repeat), for each labelling:
-``p = (extreme + 1) / (B + 1)``, corrected the same way. Given the draws, the statistic is a
+``p = (extreme + 1) / (B + 1)``. Given the draws, the statistic is a
 fixed function of the labels, so the p is calibrated when the observations of the condition
 and the control of a repeat are exchangeable (``tests/test_contrast_cells.py`` simulates
 it). Normalised, each labelling divides a repeat by the mean of its control as labelled.
@@ -50,19 +48,6 @@ small is worth looking at before any test) and left out of the balanced test
 only, which balances the other repeats (``balanced_repeats``). The test as
 provided keeps every observation. A sparse repeat on either side is left out of
 both sides, so each condition stays paired with its own repeats' control.
-
-**More permutations where the correction needs them** (owner, 2026-10-02). A
-randomization p from ``B`` shuffles cannot fall below ``1 / (B + 1)``, so with ``K`` tests
-in a family Benjamini-Hochberg cannot give a q below ``K / (B + 1)``: with 210 tests and the
-balanced test's 999 shuffles, three features at that floor got q 0.07, never 0.05,
-whatever their effect. Every test whose p is at most ``ALPHA`` after the first pass is
-therefore rerun with ``B = max(default, ceil(K / ALPHA))`` shuffles (``permutations_for``;
-``K`` the tests of its sub-experiment), so that ``K / (B + 1) < ALPHA``. Only those: the
-threshold of rank ``r`` is ``ALPHA r / K``, at most ``ALPHA``, so a test above it cannot
-pass at any rank, and a smaller p moving never changes the q of a larger one (a q depends
-only on the p-values at or above it). The rerun is seeded from the test's own identity, so
-it does not depend on the order of the tests. The balanced test is rerun with ``B`` new
-labellings, its observed statistic kept (``balanced_draws``, ``refined``).
 
 It is not run with too few values (``_too_few``; owner, 2026-12-22, #788).
 
@@ -98,7 +83,7 @@ count.
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -108,7 +93,7 @@ from .._binary_scale import stable_mean
 from .._too_few import repeats_compared, too_few_values, untested
 from ..normalize import control_mean_refusal
 from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two
-from ._balanced import BalancedDesign, BalancedRerun
+from ._balanced import BalancedDesign
 from ._cell_chance import (
     TYPICAL_BETWEEN,
     _chance_columns,
@@ -116,9 +101,8 @@ from ._cell_chance import (
     effective_per_well,
 )
 from ._cell_sums import CellTest, cell_test, skip_doubles
-from ._experiments import corrected, declared, experiments
-from ._null_counts import UNRESOLVED, for_correction
-from ._refine import Retest, permutations_for, refined
+from ._experiments import experiments
+from ._null_counts import UNRESOLVED
 
 # Balanced resamples per condition, and the shuffles of the randomization test in each.
 BALANCED_DRAWS = 100
@@ -136,13 +120,12 @@ CELL_COLUMNS = [
     "control_observations",
     "d_cells",
     "p_cells",
-    "q_cells",
     "d_cells_normalised",
     "p_cells_normalised",
-    "q_cells_normalised",
     "repeats",
     "spread",
     "other_control_repeats",
+    "withheld",
     "control_shift",
     "unbalanced",
     "sparse_repeats",
@@ -151,10 +134,8 @@ CELL_COLUMNS = [
     "balanced_control_cells",
     "d_balanced",
     "p_balanced",
-    "q_balanced",
     "d_balanced_normalised",
     "p_balanced_normalised",
-    "q_balanced_normalised",
     "per_well",
     "between_sd",
     "chance_low",
@@ -184,12 +165,11 @@ def balanced_draws(
     control: list[np.ndarray],
     rng: np.random.Generator,
     normalise: bool = False,
-) -> tuple[float, float, int, int, Callable[[int, np.random.Generator], float]]:
-    """``(d, p, cells, control cells, rerun)`` of the balanced permutation test: d the median
+) -> tuple[float, float, int, int]:
+    """``(d, p, cells, control cells)`` of the balanced permutation test: d the median
     over ``BALANCED_DRAWS`` draws taking the same number of observations from every repeat (the
     fewest any repeat holds), p over ``BALANCED_PERMUTATIONS`` labellings shuffled within each
-    repeat (see the module); NaN when a repeat holds fewer than 2 on a side. ``rerun(B, rng)``
-    is its p over ``B`` new labellings, the observed d and the draws kept (``refined``).
+    repeat (see the module); NaN when a repeat holds fewer than 2 on a side.
     ``normalise`` divides each repeat by the mean of its control, as labelled in each labelling
     (see the module). Values must be finite (``ValueError`` otherwise; missing values are
     dropped before the test)."""
@@ -197,7 +177,7 @@ def balanced_draws(
         raise ValueError("the balanced test needs finite values; drop missing values first")
     per_t, per_c = min(len(t) for t in treated), min(len(c) for c in control)
     if per_t < 2 or per_c < 2:
-        return np.nan, np.nan, per_t, per_c, BalancedRerun(None, np.nan)
+        return np.nan, np.nan, per_t, per_c
     pools = [np.concatenate([t, c]) for t, c in zip(treated, control, strict=True)]
     # One power of two: the same d and rules, no overflow or underflow (review bs). No
     # unresolved status: a draw below the kept 0.2.0 floor reads as flat (#677).
@@ -209,7 +189,7 @@ def balanced_draws(
     )
     observed = design.observed(taken)
     p = design.p_value(observed, BALANCED_PERMUTATIONS, rng, taken)
-    return observed, p, per_t, per_c, BalancedRerun(design, observed)
+    return observed, p, per_t, per_c
 
 
 def repeats_to_balance(by_t: Mapping[Any, Any], small: Any, unbalanced: bool) -> list[Any]:
@@ -273,13 +253,11 @@ def _tests(
     n_permutations: int,
     rng: np.random.Generator,
     balanced_first: bool = False,
-) -> tuple[float, float, float, float, int, int, dict[str, Retest], bool]:
-    """``(d, p, d balanced, p balanced, cells, control cells, retests, unresolved)`` on raw
-    values or,
+) -> tuple[float, float, float, float, int, int, bool]:
+    """``(d, p, d balanced, p balanced, cells, control cells, unresolved)`` on raw values or,
     with ``scale``, normalised ones: every observation pooled, and the balanced permutation
     test over the ``kept`` repeats (none when empty), which normalises each labelling
-    itself; ``retests`` holds what ``refined`` reruns, as provided (``"cells"``) and
-    balanced (its ``rerun``); ``unresolved``: the test as provided is numerically unresolved
+    itself; ``unresolved``: the test as provided is numerically unresolved
     (``cell_test``). ``balanced_first``: the test as provided only when the balanced test
     gives no p (NaN otherwise), as ``trusted_test`` reads them."""
     pooled_sides = (by_t, every_control)
@@ -300,15 +278,13 @@ def _tests(
     per_t = min(len(x) for x in by_t.values())
     per_c = min(len(x) for x in by_c.values())
     d_bal = p_bal = np.nan
-    rerun: Retest = []
     if kept:
-        d_bal, p_bal, per_t, per_c, rerun = balanced_draws(
+        d_bal, p_bal, per_t, per_c = balanced_draws(
             [by_t[r] for r in kept], [by_c[r] for r in kept], rng, scale
         )
     if later is not None and not np.isfinite(p_bal):
         d, p, unresolved = cell_test(treated, control, n_permutations, later)
-    retests: dict[str, Retest] = {"cells": [(treated, control)], "balanced": rerun}
-    return d, p, d_bal, p_bal, per_t, per_c, retests, unresolved
+    return d, p, d_bal, p_bal, per_t, per_c, unresolved
 
 
 def trusted_test(
@@ -338,7 +314,7 @@ def trusted_test(
     kept = repeats_to_balance(by_t, small, unbalanced)
     scaled = normalised(by_t, every), normalised(by_c, every), normalised(every, every)
     scale = all(x is not None for x in scaled)
-    d, p, d_bal, p_bal, per_t, per_c, retests, unresolved = _tests(
+    d, p, d_bal, p_bal, per_t, per_c, unresolved = _tests(
         by_t, by_c, every, kept, scale, n_permutations, rng, balanced_first=True
     )
     balanced = bool(kept) and bool(np.isfinite(p_bal))
@@ -358,8 +334,7 @@ def trusted_test(
         "control_observations": (
             per_c * len(kept) if balanced else sum(len(x) for x in every.values())
         ),
-        # What refined reruns, and the shuffles behind p (the labellings, when balanced).
-        "retest": retests["balanced" if balanced else "cells"],
+        # The shuffles behind p (the labellings, when balanced).
         "permutations": BALANCED_PERMUTATIONS if balanced else n_permutations,
     }
 
@@ -414,6 +389,9 @@ def _described(condition: Any, side: dict[str, Any], check: Any, s: float) -> di
         "repeats": len(repeats_compared(by_t, by_c) if few else check.sizes),
         "spread": float(check.spread),
         "other_control_repeats": check.others,
+        # The test as provided pools the control of repeats the condition was not imaged in: its p
+        # is kept for inspection and never reported (owner, 2026-10-05).
+        "withheld": check.others > 0,
         "control_shift": check.shift,
         "unbalanced": check.unbalanced,
         "sparse_repeats": check.small,
@@ -429,36 +407,25 @@ def _cell_row(
     between: pd.Series,
     n_permutations: int,
     rng_for: Any,
-    retests: dict[str, dict[Any, Retest]],
 ) -> dict[str, Any]:
-    """One condition's row of ``cell_table``; what ``refined`` may rerun added to
-    ``retests`` for its tests at p <= ``ALPHA``."""
+    """One condition's row of ``cell_table``."""
     by_t, by_c = side["treated_by_repeat"], side["control_by_repeat"]
     every = side["control_all"]
     check = _balance(by_t, by_c, every)
     s = float(between.get(condition, np.nan)) if condition in between.index else np.nan
     row = _described(condition, side, check, s)
     if row["too_few_values"]:
-        return row  # not run: no d, p, q or chance (NaN)
-    d, p, d_bal, p_bal, per_t, per_c, raw, raw_unresolved = _tests(
+        return row  # not run: no d, p or chance (NaN)
+    d, p, d_bal, p_bal, per_t, per_c, raw_unresolved = _tests(
         by_t, by_c, every, check.kept, False, n_permutations, rng_for(condition, "raw")
     )
     scaled = normalised(by_t, every), normalised(by_c, every), normalised(every, every)
     d_n = p_n = d_bal_n = p_bal_n = np.nan
-    scaled_retests: dict[str, Retest] = {}
     scaled_unresolved = False
     if all(x is not None for x in scaled):
-        d_n, p_n, d_bal_n, p_bal_n, _, _, scaled_retests, scaled_unresolved = _tests(
+        d_n, p_n, d_bal_n, p_bal_n, _, _, scaled_unresolved = _tests(
             by_t, by_c, every, check.kept, True, n_permutations, rng_for(condition, "normalised")
         )
-    for column, value, pairs in (
-        ("p_cells", p, raw["cells"]),
-        ("p_balanced", p_bal, raw["balanced"]),
-        ("p_cells_normalised", p_n, scaled_retests.get("cells", [])),
-        ("p_balanced_normalised", p_bal_n, scaled_retests.get("balanced", [])),
-    ):
-        if value <= ALPHA:
-            retests[column][condition] = pairs
     return {
         **row,
         "d_cells": d,
@@ -490,7 +457,6 @@ def cell_table(
     plan: pd.DataFrame,
     n_permutations: int,
     rng_for: Any,
-    families: Mapping[Any, Any] | None = None,
 ) -> pd.DataFrame:
     """One row per condition: the cell-level test pooled as provided, the balance check and,
     when unbalanced, the balanced test over the repeats that are not sparse, each on raw and
@@ -500,69 +466,27 @@ def cell_table(
     ``control_by_repeat``: repeat -> values), every control observation of the dataset by
     repeat (``control_all``) and the control label; ``plan`` gives the variation between
     repeats. ``rng_for(condition, values)`` gives the generator of each set of values
-    (``"raw"`` or ``"normalised"``; with `` refined`` and the version, the rerun of a small
-    p, ``refined``). A condition below the limits (``too_few_values``) has no test, no d and
-    no chance."""
+    (``"raw"`` or ``"normalised"``). A condition below the limits (``too_few_values``)
+    has no test, no d and no chance."""
     between = plan.set_index("condition")["between_sd"] if len(plan) else pd.Series(dtype=float)
-    # What refined may rerun, per p column: only the tests at p <= ALPHA keep theirs.
-    retests: dict[str, dict[Any, Retest]] = {column: {} for column in _P_COLUMNS}
     rows = [
-        _cell_row(condition, side, between, n_permutations, rng_for, retests)
+        _cell_row(condition, side, between, n_permutations, rng_for)
         for condition, side in pooled.items()
     ]
     table = pd.DataFrame(rows, columns=CELL_COLUMNS)
     family = experiments(
         {condition: list(side["treated_by_repeat"]) for condition, side in pooled.items()}
     )
-    table["experiment"] = table["condition"].map(declared(family, families))
-    table = table.set_index("condition", drop=False)
-    _correct(table, n_permutations, rng_for, retests)
-    return table.reset_index(drop=True)
-
-
-def _correct(
-    table: pd.DataFrame,
-    n_permutations: int,
-    rng_for: Any,
-    retests: dict[str, dict[Any, Retest]],
-) -> None:
-    """Each p column refined and corrected within its sub-experiment, in place: its ``q_``
-    column, and the shuffles behind the p-values."""
-    # A test as provided whose control pools repeats the condition lacks is withheld, so it
-    # leaves the correction family: q only over the tests reported (owner, 2026-10-05).
-    withheld = table["other_control_repeats"] > 0
-    for column in _P_COLUMNS:
-        balanced = "balanced" in column
-        used = BALANCED_PERMUTATIONS if balanced else n_permutations
-        values = "normalised" if column.endswith("normalised") else "raw"
-        version = "balanced" if balanced else "as provided"
-        out = withheld if not balanced else pd.Series(False, index=table.index)
-        # An unresolved test stays in its family as one that rejects nothing, without a q,
-        # and counts in the family size its others are rerun for (one family mask).
-        flagged = table["unresolved"].map(lambda c, k=column: k in c).to_numpy(dtype=bool)
-        unresolved = flagged & ~out.to_numpy(dtype=bool)
-        before = unresolved.copy()
-        p_values, shuffles = refined(
-            table[column].where(~out),
-            table["experiment"],
-            pd.Series(used, index=table.index),
-            retests[column],
-            lambda condition, v=values, w=version: rng_for(condition, f"{v} refined {w}"),
-            unresolved=unresolved,
-        )
-        # A test the rerun left unresolved (refined sets its flag) is marked so, as one
-        # unresolved at the first count.
-        for condition in table.index[unresolved & ~before]:
-            table.at[condition, "unresolved"] = [*table.at[condition, "unresolved"], column]
-        name = "balanced_permutations" if balanced else "permutations"
-        table[name] = np.fmax(table[name].to_numpy(dtype=float), shuffles)
-        q = corrected(
-            pd.Series(for_correction(p_values, unresolved), index=table.index),
-            table["experiment"],
-        )
-        table[column.replace("p_", "q_", 1)] = np.where(unresolved, np.nan, q)
-        # A withheld test keeps its p, for inspection only: it has no q.
-        table[column] = np.where(out, table[column], p_values)
+    table["experiment"] = table["condition"].map(family)
+    for name, used, columns in (
+        ("permutations", n_permutations, ["p_cells", "p_cells_normalised"]),
+        ("balanced_permutations", BALANCED_PERMUTATIONS, ["p_balanced", "p_balanced_normalised"]),
+    ):
+        given = table[columns].notna().any(axis=1)
+        if name == "permutations":
+            given &= ~table["withheld"].astype(bool)
+        table[name] = np.where(given, float(used), np.nan)
+    return table
 
 
 __all__ = [
@@ -582,11 +506,8 @@ __all__ = [
     "cell_test",
     "chance_without_effect",
     "effective_per_well",
-    "for_correction",
     "normalisation_refusal",
     "normalised",
-    "permutations_for",
-    "refined",
     "skip_doubles",
     "sparse",
     "trusted_test",

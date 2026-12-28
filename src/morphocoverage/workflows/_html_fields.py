@@ -1,50 +1,97 @@
-"""The page's fields to open (private; ``html_report``; owner, 2026-10-06, audit 10, A14
-and B3): two cards.
+"""The cards on the images and on the measurements of the HTML report (private;
+``html_report``): "Any issues with your images?" (what ``_before_compare`` read), and "Any issues
+with your measurements?": the measured values of single fields, as quality control, then what the
+checks of the tables found; and apart from it the fields holding a new kind of observation.
 
-- "Fields to check (quality control)": the fields the copy checks name, those far from the
-  other fields of their condition and repeat (the acquisition anomalies), and those that
-  sway the result, hold an unusual count or differ from their stage neighbours, with the
-  code to run the report again without the ones the images show to be artefacts, every one
-  commented out (removing a field is opt-in).
-- "Fields to look at (new states, exploratory)": the fields holding a state no other field
-  shows, exploratory, to look at and never among the fields to remove; or why a group lists
-  none (the definition of new not informative at its size).
+The fields and why are ``_flagged_fields``'s, the answers ``_said``'s, in the words of
+``answers.fields``.
 """
 
 from __future__ import annotations
 
 import html
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
-from ._exploratory import exploratory_line
-from ._html_cards import fields_table, flagged_fields, new_state_fields
+from ..retrospective.inspection_text import _elsewhere, _skipped
+from ..sampling_unit.acquisition import ANOMALY_Z
+from ._before_compare import Findings, finding_rows, unchecked_images
+from ._flagged_fields import Flag
 from ._html_next import fields_next
+from ._html_tabs import folded_rows
+from .answers.words import Words
 
-NEW_STATES = "new-states"
-NEW_STATES_TITLE = "Fields to look at (new states, exploratory)"
-NEW_STATES_HELP = (
-    "Fields holding a state no other field shows, by the declared definition of new: a rare "
-    "phenotype, or an artefact. Exploratory: open their images; they are never removed."
+# The fields shown first; the others behind a button.
+FIRST_FIELDS = 10
+
+
+_RUN_IT = (
+    "Run morphobricks-preprocessing on the images before you measure them:",
+    "morphobricks-preprocessing run EXPERIMENT --output OUTPUT",
+    "EXPERIMENT is your image folder, OUTPUT a new one. Measure OUTPUT, then make a new report.",
+    "https://github.com/CellMigrationLab/morphobricks-preprocessing",
 )
-_NOT_AN_ERROR = (
-    '<p class="note">None of these is called an error: look at the images to see whether it '
-    "is biology, technique or simply a large field.</p>"
-)
 
 
-def has_new_states(result: Any) -> bool:
-    """Whether the page has the new states' card."""
-    rows, reasons = new_state_fields(result)
-    return bool(rows or reasons)
+def _run_it() -> str:
+    """How to run preprocessing, for the Details of a card without its results."""
+    why, command, then, link = (html.escape(part) for part in _RUN_IT)
+    return (
+        f"<h3>How to check the images</h3><p>{why}</p><pre>{command}</pre><p>{then}</p>"
+        f'<p><a href="{link}">Guide of morphobricks-preprocessing</a></p>'
+    )
+
+
+def images_body(findings: Findings | None, words: Words) -> tuple[str, str]:
+    """The card's table and its Details."""
+    if findings is None or findings.unknown is not None:
+        why = "" if findings is None else f"<p>Not found: {html.escape(findings.unknown)}.</p>"
+        return "", why + _run_it()
+    rows = [
+        (html.escape(what), "<br>".join(html.escape(s) for s in where) or "–", html.escape(todo))
+        for what, where, todo in finding_rows(findings, words)
+    ]
+    view = todo_table(rows, "What may be wrong", "Where", "What to do") if rows else ""
+    if rows and findings.page is not None:
+        view += (
+            "<p>The images and their outlines are in the preprocessing report: "
+            f"{html.escape(findings.page)}</p>"
+        )
+    return view, not_checked(unchecked_images(findings))
+
+
+def not_checked(unchecked: Sequence[str]) -> str:
+    """What was not checked, and why, for the Details of a card."""
+    details = "".join(f"<p>{html.escape(line)}</p>" for line in unchecked)
+    return f"<h3>What was not checked</h3>{details}" if details else ""
+
+
+def todo_table(rows: Sequence[Sequence[str]], *heads: str) -> str:
+    """A table of what to check (markup)."""
+    head = "".join(f"<th>{text}</th>" for text in heads)
+    body = "".join(f"<tr>{''.join(f'<td>{cell}</td>' for cell in row)}</tr>" for row in rows)
+    return (
+        f'<div class="table-wrap"><table class="findings"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{body}</tbody></table></div>"
+    )
+
+
+def fields_table(rows: Sequence[tuple[str, str]], annotate: Callable[[str], str]) -> str:
+    """One row per field with why, sortable."""
+    body = "".join(
+        f"<tr><td>{html.escape(field)}</td><td>{annotate(html.escape(why))}</td></tr>"
+        for field, why in rows
+    )
+    inside = f"<thead><tr><th>field</th><th>why</th></tr></thead><tbody>{body}</tbody>"
+    return folded_rows(inside, len(rows), "rows", "fields", FIRST_FIELDS)
 
 
 def given_identities(
     result: Any, identities: list[tuple[Any, ...]], key: list[str]
 ) -> list[tuple[Any, ...]]:
     """The flagged fields' identities in the tables as given: the report reads conditions and
-    repeats by their IDs (``_pairing``), and the code under "What to do next" runs on the
+    repeats by their IDs (``_pairing``), and the code under "Details" runs on the
     user's tables, which hold the folder labels (``settings["folder_labels"]``)."""
     labels = (getattr(result, "settings", None) or {}).get("folder_labels")
     if not labels or CONDITION_COLUMN not in key:
@@ -67,40 +114,42 @@ def given_identities(
     return given
 
 
-def fields_cards(
+def _unusual_words(anomalies: Any) -> str:
+    """What "unusual values" means and how many chance gives, in Details."""
+    if anomalies is None or not anomalies.found:
+        return ""
+    chance = anomalies.chance()
+    return (
+        f'<p class="note">Unusual values: {ANOMALY_Z:g} SDs or more from the other fields of the '
+        "same condition and repeat. SD is the usual spread between fields. "
+        f"{html.escape(chance[:1].upper() + chance[1:])}.</p>"
+    )
+
+
+def _not_judged(inspection: Any) -> str:
+    """What the inspection could not judge, and the fields it lists elsewhere."""
+    if inspection is None:
+        return ""
+    said = [*_skipped(inspection, full=False), *_elsewhere(inspection, 0)]
+    return "".join(f"<p>{html.escape(line)}</p>" for line in said)
+
+
+def fields_body(
     result: Any,
-    chip_html: str,
-    short_html: str,
-    full_html: str,
-    card: Callable[[str, str, str, str], str],
+    flagged: tuple[Sequence[Flag], list[str]],
+    tables: Sequence[tuple[str, str]],
     annotate: Callable[[str], str],
-    title: str,
     unnamed: bool | None = None,
-) -> str:
-    """The two cards (see the module): ``card(key, title, chip, body)`` draws one,
-    ``short_html`` and ``full_html`` are question 6's text, ``annotate`` links the glossary
-    and ``unnamed`` is ``fields_next``'s."""
-    rows, identities, key = flagged_fields(result)
-    identities = given_identities(result, identities, key)
-    if rows:
-        body = (
-            "<p>Please check these fields of view, and why:</p>"
-            + fields_table(rows, annotate)
-            + _NOT_AN_ERROR
-        )
-    else:
-        body = short_html
-    body += f"<details><summary>Show more</summary>{full_html}</details>"
-    body += fields_next(identities, key, unnamed)
-    cards = card("inspect", title, chip_html, body)
-    new, reasons = new_state_fields(result)
-    if not (new or reasons):
-        return cards
-    parts = []
-    if new:
-        parts.append("<p>These fields hold a state no other field shows:</p>")
-        parts.append(fields_table(new, annotate))
-    for reason in reasons:
-        parts.append(f'<p class="note">{html.escape(reason)}.</p>')
-    parts.append(f'<p class="note">{html.escape(exploratory_line(["novelty"]))}</p>')
-    return cards + card(NEW_STATES, NEW_STATES_TITLE, "", "".join(parts))
+) -> tuple[str, str]:
+    """The card's tables, the fields (``flagged``: ``flagged_fields``'s) then what is to check in
+    the ``tables``, and its Details, with the code that leaves fields out (``unnamed``:
+    ``fields_next``'s)."""
+    flags, key = flagged
+    results = result.results or {}
+    identities = given_identities(result, [f.identity for f in flags if f.identity], key)
+    view = fields_table([(f.field, f.why) for f in flags], annotate) if flags else ""
+    if tables:
+        rows = [(html.escape(what), html.escape(todo)) for what, todo in tables]
+        view += todo_table(rows, "In the tables", "What to do")
+    details = _unusual_words(results.get("acquisition")) + _not_judged(results.get("inspection"))
+    return view, details + fields_next(identities, key, unnamed)

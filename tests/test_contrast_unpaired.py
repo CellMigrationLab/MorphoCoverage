@@ -18,7 +18,7 @@ from scipy import integrate, special, stats
 from morphocoverage._condition_ids import PairingRefused
 from morphocoverage.sampling_unit import condition_contrast, unpaired_contrast
 from morphocoverage.sampling_unit import contrast_unpaired as cu
-from morphocoverage.statistics import benjamini_hochberg, welch_t
+from morphocoverage.statistics import welch_t
 
 KEYS = ["condition", "biological_repeat", "repeat_group", "position_id"]
 CONTROL = {"condition": "healthy"}
@@ -186,8 +186,10 @@ def test_each_row_reports_the_repeats_of_each_side_and_the_test_on_their_means()
     means = objects.groupby(["condition", "repeat_group"])["area"].mean()
     expected = welch_t(means["tumour"], means["healthy"], log=True)
     assert {k: row[k] for k in expected} == pytest.approx(expected)
-    assert row["values"] == "normalised" and row["q"] == row["p"] and row["code"] == ""
-    assert not any("d" == c or "cohen" in c or "hedges" in c for c in found.tests)  # question 5
+    assert row["values"] == "normalised" and row["code"] == ""
+    assert not any(
+        "d" == c or "cohen" in c or "hedges" in c for c in found.tests
+    )  # “What did the extra fields buy?”
     assert found.settings["design"] == "unpaired"
 
 
@@ -206,7 +208,7 @@ def test_more_cells_or_fields_never_add_a_replicate():
 
 
 def test_the_repeat_means_are_those_the_paired_test_reads():
-    """Question 4: the two designs differ only in the test."""
+    """“How many fields should I image next time?”: the two designs differ only in the test."""
     rng = np.random.default_rng(3)
     shared = {"healthy": {}, "tumour": {}}
     for i in range(4):
@@ -248,7 +250,7 @@ def test_fewer_than_three_repeats_on_a_side_is_not_assessed(n, m):
     assert row["code"] == cu.FEW_REPEATS_PER_ARM == "few_repeats_per_arm"
     assert (row["n_condition"], row["n_control"]) == (n, m)
     assert f"{n} biological repeat" in row["status"] and f"and {m} of healthy" in row["status"]
-    assert row[["effect", "ci_low", "ci_high", "t", "df", "p", "q"]].isna().all()
+    assert row[["effect", "ci_low", "ci_high", "t", "df", "p"]].isna().all()
     assert len(found.means) == n + m and found.means["mean"].notna().all()  # still described
 
 
@@ -267,7 +269,7 @@ def test_repeat_means_that_do_not_vary_are_not_assessed_never_not_significant():
     row = _run(objects, fovs).tests.iloc[0]
     assert row["code"] == cu.NO_VARIANCE == "no_variance"
     assert row["status"].startswith("not assessed across repeats")
-    assert row["effect"] == pytest.approx(1.2) and np.isnan(row["p"]) and np.isnan(row["q"])
+    assert row["effect"] == pytest.approx(1.2) and np.isnan(row["p"])
 
 
 def test_a_repeat_in_both_arms_refuses_that_row_and_names_the_repeat():
@@ -308,7 +310,8 @@ def test_the_repeats_are_the_repeat_groups_never_the_folder_names():
 
 
 def test_the_secondary_rows_of_several_controls():
-    """Question 8: a control against the master is tested as a main row, in its own family;
+    """“Could I have sampled more efficiently?”: a control against the master is tested as a main
+    row, in its own family;
     two conditions each normalised to its own control need the paired design."""
     levels = {"healthy": 10, "tumour": 13, "healthy_b": 11, "tumour_b": 15}
     means = {c: [v, v + 1, v + 0.5] for c, v in levels.items()}
@@ -326,26 +329,16 @@ def test_the_secondary_rows_of_several_controls():
     master = tests.loc["vs_master_raw"]
     sides = found.means.groupby("condition")["mean"].apply(list)
     assert master["p"] == pytest.approx(welch_t(sides["healthy_b"], sides["healthy"], True)["p"])
-    assert master["q"] == master["p"]  # alone in its family
     assert tests.loc["own_control", "family"].tolist() == [0, 1]  # no repeat nor control shared
 
 
-# --- the correction family ------------------------------------------------------------------------
-
-
-def test_q_is_corrected_over_the_features_and_conditions_that_share_a_control():
+def test_conditions_that_share_a_control_are_one_sub_experiment():
     means = {"healthy": [10, 11, 12], "a": [12, 13, 15], "b": [11, 12, 12.5], "c": [20, 25]}
     objects, fovs = _tables(means)
     objects["length"] = np.random.default_rng(1).normal(5, 1, len(objects))
     tests = _run(objects, fovs, features=["area", "length"]).tests
     assert tests["family"].nunique() == 1
-    assert tests["q"].to_numpy() == pytest.approx(
-        benjamini_hochberg(tests["p"].to_numpy(float)), nan_ok=True
-    )
-    assert tests["p"].notna().sum() == 4  # c, with 2 repeats, is in no family
-    apart = _run(objects, fovs, features=["area"], families={"a": "first", "b": "second"}).tests
-    tested = apart[apart["p"].notna()]
-    assert tested["q"].tolist() == tested["p"].tolist()  # each declared experiment on its own
+    assert tests["p"].notna().sum() == 4  # c has 2 repeats
 
 
 def test_a_condition_the_tables_do_not_hold_is_refused():

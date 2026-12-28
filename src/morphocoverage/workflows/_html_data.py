@@ -7,7 +7,7 @@
 - ``embedding_data``: the PCA and UMAP coordinates of every point, with its condition,
   repeat, field, observation (its index in the observation table), ``label_id`` when the
   table has one, population and standardised features, and the PCA loadings.
-- ``heatmap_data``: Cohen's d and the q-values of every feature and condition.
+- ``heatmap_data``: Cohen's d and the p-values of every feature and condition.
 - ``across_data``: with several controls, the secondary rows of every feature.
 
 Each is written in ``folder`` (the report's ``figures``) by ``write_csv``, so that
@@ -29,12 +29,13 @@ from typing import Any
 import pandas as pd
 
 from .._repeat_groups import with_folders
-from .._statistics_roles import Q_UNPAIRED, across_column
-from .._wording import unpaired_code
+from .._statistics_roles import P_UNPAIRED, across_column
+from .._wording import count, unpaired_code
 from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
 from ._file_names import names_in, unique_name
 from ._html_plotly import _observations
+from .answers.limits import FILES
 
 # The columns of a feature's observations, named as the MorphoBricks tables name them.
 _NAMES = {"technical": "technical_repeat"}
@@ -76,7 +77,7 @@ def page_files(
     this run wrote in ``folder/figures`` (``folder``: the run's own staging folder, so an
     earlier run's are never among them), the ``texts`` written here, and the ``attach`` files; each
     ``[type, base64, bytes]``. The texts and attachments are always carried, an attachment
-    whose name is taken as ``<name>_2`` (``_3``, ...), a missing one not (``files_card`` says
+    whose name is taken as ``<name>_2`` (``_3``, ...), a missing one not (``files_body`` says
     so); the figures'
     files, smallest first, while all of it stays within ``budget``, the others linked
     (``LINKED``: the page's button opens ``figures/<name>``). A PNG carried is written once,
@@ -126,35 +127,42 @@ def inline_images(markup: str, images: dict[str, str]) -> str:
     return markup
 
 
-def files_card(files: dict[str, list[Any]], attach: Sequence[str | Path] = ()) -> str:
-    """The card listing every file the page carries or links to, each with its size and
-    save button; a line names the ``attach`` files that were not found."""
+# The code to go on with these data (each code of the page needs it first).
+OPEN_DATA = """<h3 id="open-data">Open the data in Python</h3>
+<p>The other code on this page needs these lines first. “features” is the folder or the table with
+your features. “settings_used.toml” is in the folder of this page. Write the complete paths.</p>
+<pre><code>\
+from morphocoverage.workflows import report
+from morphocoverage.workflows.open_entry import open_folder
+
+objects, fovs, setup = open_folder("features", settings="settings_used.toml")
+result = report(objects, fovs, setup, integrity=True)</code></pre>
+<p>You made this report in Python? Then you have objects, fovs and result already.</p>"""
+
+
+def files_answer(files: dict[str, list[Any]], attach: Sequence[str | Path]) -> str:
+    """How many files the page carries or links to, and the ``attach`` files not found."""
+    said = [FILES["files"].format(files=count(len(files), "file"))]
+    if linked := [entry[2] for entry in files.values() if entry[1] == LINKED]:
+        said.append(FILES["linked"].format(n=len(linked), size=f"{sum(linked) / 1024**2:.0f} MB"))
+    if missing := dict.fromkeys(str(p) for p in attach if not Path(p).is_file()):
+        said.append(FILES["missing"].format(files=", ".join(missing)))
+    return " ".join(said)
+
+
+def files_body(files: dict[str, list[Any]], checked: str) -> str:
+    """The Details of "Where are my results?": each file with its size and save button, what was
+    ``checked`` and the settings (markup)."""
     rows = "".join(
         f'<tr><td>{html.escape(name)}</td><td class="num">'
         f"{entry[2] / 1024:.0f} kB</td><td>{download(name, 'Save')}</td></tr>"
         for name, entry in files.items()
     )
-    linked = [entry[2] for entry in files.values() if entry[1] == LINKED]
-    note = (
-        "Everything this report was made with and from is inside this page: save any file "
-        "with its button, no folder needed. The figures and their data are also in the "
-        "figures folder beside it."
-        if not linked
-        else f"The page carries its files up to {EMBED_BUDGET // 1024**2} MB in all; the "
-        f"{len(linked)} largest, {sum(linked) / 1024**2:.0f} MB, open from the figures folder "
-        "beside it, so keep the page with its folder."
+    table = (
+        '<h3>All files</h3><div class="table-wrap"><table class="sortable"><thead><tr>'
+        f"<th>file</th><th>size</th><th></th></tr></thead><tbody>{rows}</tbody></table></div>"
     )
-    if (tests := "feature_discovery.csv") in files:  # carried by the page alone
-        note += f" {tests} is not written beside the page: save it from here."
-    missing = list(dict.fromkeys(str(p) for p in attach if not Path(p).is_file()))
-    if missing:
-        names = html.escape(", ".join(missing))
-        note += f'</p><p class="note">Not found, so not attached: {names}.'
-    return (
-        f'<section class="card" id="files"><h2>Files</h2><p class="note">{note}</p>'
-        '<div class="table-wrap"><table class="sortable"><thead><tr><th>file</th><th>size</th>'
-        f"<th></th></tr></thead><tbody>{rows}</tbody></table></div></section>"
-    )
+    return OPEN_DATA + table + checked
 
 
 def json_island(data: Any) -> str:
@@ -203,7 +211,8 @@ def feature_data(
         for figure in figures.get(values, ()):
             summaries = getattr(figure, "cluster_summaries", None)
             if summaries is not None and len(summaries):
-                repeats.append(summaries.rename(columns=_NAMES).assign(values=values))
+                own = summaries.drop(columns="n").rename(columns=_NAMES)
+                repeats.append(own.assign(values=values))
             table_ = getattr(figure, "pairwise", None)
             if table_ is not None and len(table_):
                 pairs.append(table_.assign(values=values))
@@ -271,12 +280,12 @@ HEATMAP_COLUMNS = [
     "condition",
     "control_condition",
     "d",
-    "q_cells",
+    "p_cells",
     "passes",
     "repeats",
     "lower",
     "higher",
-    "q_paired",
+    "p_paired",
     "confirmed",
 ]
 
@@ -291,7 +300,7 @@ def heatmap_data(discovery: Any, folder: Path, unpaired: Any = None) -> list[tup
     order = {f: i for i, f in enumerate(discovery.ranking["feature"])}
     # Each feature's table after it, with explainable tables (owner, 2026-10-06).
     named = ["feature", *(["table"] if "table" in tests else []), *HEATMAP_COLUMNS[1:]]
-    named += [Q_UNPAIRED] if Q_UNPAIRED in tests else []  # a declared unpaired design
+    named += [P_UNPAIRED] if P_UNPAIRED in tests else []  # a declared unpaired design
     code = unpaired_code(getattr(discovery, "settings", None))
     frame = tests.reindex(columns=named).assign(**across_column(tests, code, unpaired))
     frame = frame.assign(_rank=frame["feature"].map(order)).sort_values("_rank", kind="stable")
@@ -305,7 +314,7 @@ def across_data(contrast: Any, folder: Path, setup: Any = None) -> list[tuple[st
     """The secondary rows of every feature (``ACROSS_CSV``, owner 2026-10-05): kind, label,
     feature (and its table, with explainable tables and ``setup``), the biological repeats
     each used (named), the change (a fold change, or the difference for a feature with a
-    value that is not positive), p and q; empty without them."""
+    value that is not positive), p; empty without them."""
     every = getattr(contrast, "settings", {}).get("across_features")
     if every is None:
         across = getattr(contrast, "across", None)
@@ -328,7 +337,6 @@ def across_data(contrast: Any, folder: Path, setup: Any = None) -> list[tuple[st
             "lower": every["lower"],
             "higher": every["higher"],
             "p_paired_t": every["p_paired_t"],
-            "q_paired_t": every["q_paired_t"],
             "status": every["status"],
         }
     )

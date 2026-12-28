@@ -1,0 +1,256 @@
+"""The rules behind the answers in words say no more, and no less, than the numbers: image
+embeddings apart from features, what holds with 1 or 2 repeats, and what was never tested (audit,
+28 December 2026)."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+from matplotlib.figure import Figure
+
+from morphocoverage._plots_clusters import _draw_cluster
+from morphocoverage.plots_pairwise import PANEL_TITLES
+from morphocoverage.sampling_unit import result_rules as rules
+from morphocoverage.sampling_unit._discovery_tests import POOLED_CONTROL
+from morphocoverage.workflows import _html_figures
+from morphocoverage.workflows._html_answers import next_table
+from morphocoverage.workflows._html_figures import TOO_FEW
+from morphocoverage.workflows._html_heatmap import NO_SQUARE, heatmap
+from morphocoverage.workflows._html_map_sets import only_features
+from morphocoverage.workflows._html_style import CSS
+from morphocoverage.workflows._populations import enriched
+from morphocoverage.workflows._said import _share, in_tables
+from morphocoverage.workflows.answers import compared, conditions, enough, fields, known, plan
+from morphocoverage.workflows.answers.next_time import REPRODUCIBLE
+from morphocoverage.workflows.answers.words import Words
+
+WORDS = Words()
+
+
+def _rows(n=3, **given):
+    """``n`` results of one condition, as ``ResultAnswers.table`` holds them."""
+    row = {
+        "feature": [f"f{i}" for i in range(n)],
+        "kind": "feature",
+        "condition": "drug",
+        "control": "ctrl",
+        "compared": rules.COMPARED,
+        "repeats": 3,
+        "repeats_judged": 3,
+        "donors": 0,
+        "control_donors": 0,
+        "wells": 2,
+        "difference": 1.0,
+        "imaged": rules.ENOUGH,
+        "imaged_reason": "",
+        "result": rules.NOT_SEEN,
+        "advice": rules.RULED_OUT,
+        "more_repeats": np.nan,
+        "follow_first": False,
+    }
+    return pd.DataFrame(row | given)
+
+
+def test_an_image_embedding_is_counted_apart_from_the_features():
+    rows = _rows(
+        4,
+        kind=["feature"] * 3 + ["image embedding"],
+        result=[rules.NOT_SEEN] * 3 + [rules.REPRODUCIBLE],
+    )
+    features, whole = sorted(conditions.groups(rows), key=lambda g: g.whole)
+    assert (features.name, whole.name) == ("drug", "drug, f3")
+    assert conditions.short(WORDS, features) == "No (0 of 3 features)."  # never "Yes, for 0"
+    assert conditions.short(WORDS, whole) == "Yes."
+    assert enough.line(WORDS, features.rows) == "Yes, for all 3 features."
+    assert enough.line(WORDS, whole.rows, "embedding") == "Yes."
+
+
+@pytest.mark.parametrize(
+    ("repeats", "yes", "said"),
+    [
+        (1, 3, "Yes, for all 3 features, if you image 3 repeats like this one."),
+        (2, 2, "Yes, for 2 of 3 features, if you image 3 repeats like these."),
+        (1, 0, "No (0 of 3 features), also with 3 repeats like this one."),
+        (3, 2, "Yes, for 2 of 3 features."),
+        (3, 0, "No (0 of 3 features)."),
+    ],
+)
+def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
+    imaged = [rules.ENOUGH] * yes + [rules.NOT_ENOUGH] * (3 - yes)
+    rows = _rows(repeats=repeats, repeats_judged=repeats, imaged=imaged)
+    assert enough.line(WORDS, rows) == said
+
+
+@pytest.mark.parametrize(
+    ("given", "said"),
+    [
+        (
+            {"repeats": 0, "advice": rules.CONTROL_TOO},
+            "Image drug and its control in the same repeats.",
+        ),
+        (
+            {"repeats": 5, "advice": rules.REPEATS_VARY},
+            "Not known: the direction or the size changes between repeats.",
+        ),
+        ({}, "Nothing for a large difference (0.8 SD or more). A smaller one is possible."),
+        (
+            {"repeats": 1, "advice": f"{rules.FIVE_FIELDS}; {rules.MORE_REPEATS}"},
+            "At least 5 fields for each condition in each repeat. Repeats: at least 3 in all.",
+        ),
+        (
+            {"repeats": 2, "advice": f"{rules.MORE_REPEATS}; {rules.TWO_WELLS}"},
+            "Repeats: at least 3 in all. At least 2 wells for each condition.",
+        ),
+    ],
+)
+def test_what_to_add_is_asked_for_together(given, said):
+    assert plan.line(WORDS, _rows(**given)) == said
+
+
+def test_one_value_for_each_repeat_never_says_nothing_to_add():
+    alone = pd.DataFrame({"shows": [rules.NOT_JUDGED] * 5, "low": np.nan, "high": np.nan})
+    alone = alone.assign(few_fields=False, wells_differ=False, same_mean=False, difference=1.0)
+    for same, needed in ((False, np.nan), (True, 40.0)):
+        given = rules.advice_of(rules.NOT_REPRODUCIBLE, alone, rules.NOT_JUDGED, same, needed, 0)
+        assert given == (rules.REPEATS_VARY,)
+
+
+@pytest.mark.parametrize(
+    ("condition", "given", "said"),
+    [
+        (None, {}, known.ANSWERS["unnamed"]),
+        ("other", {}, known.ANSWERS["not compared"]),
+        ("drug", {"result": [rules.REPRODUCIBLE, rules.NOT_SEEN]}, "Yes: 1 of 2 results is"),
+        (
+            "drug",
+            {"compared": rules.FEW_REPEATS, "seen": 1},
+            "Seen: 2 of 2 results. Reproducible: not",
+        ),
+        ("drug", {}, "No: 0 of 2 results."),
+    ],
+)
+def test_a_known_effect_is_answered_from_the_positive_controls_results(condition, given, said):
+    table = _rows(2, **{"seen": 0} | given)
+    assert known.answer(WORDS, table, condition)[1].startswith(said)
+
+
+@pytest.mark.parametrize(
+    ("can", "said"),
+    [
+        (
+            rules.UNSHARED,
+            (
+                "Not known: no repeat holds both drug and its control. If the repeats are "
+                'different patients or animals, declare design = "unpaired".'
+            ),
+        ),
+        (rules.FEW_DONORS, "Not known: 2 and 4 donors, at least 3 each are needed."),
+    ],
+)
+def test_why_a_condition_has_no_result(can, said):
+    rows = _rows(compared=can, donors=2, control_donors=4)
+    assert compared.why_not(WORDS, rows) == said
+    assert compared.nothing_compared(WORDS, 1) == "Only one condition: nothing to compare."
+    assert "name your control" in compared.nothing_compared(WORDS, 2)
+
+
+def _tests(**given):
+    row = {"feature": ["area"], "condition": "drug", "control_condition": "ctrl", "d": np.nan}
+    row |= {"status": POOLED_CONTROL, "p_paired": np.nan, "p_cells": np.nan}
+    row |= {"confirmed": False, "passes": False, "repeats": 1, "lower": 0, "higher": 1}
+    return pd.DataFrame(row | given)
+
+
+def test_the_heatmap_explains_a_square_without_a_test_and_is_left_out_when_all_are():
+    ranking = pd.DataFrame({"feature": ["area", "speed"]})
+    both = pd.concat([_tests(), _tests(feature=["speed"], d=0.5, status="tested")])
+    drawn = heatmap(SimpleNamespace(tests=both, ranking=ranking, settings={}), ["drug"])
+    assert "<svg" in drawn and "Not tested." in drawn
+    empty = heatmap(SimpleNamespace(tests=_tests(), ranking=ranking, settings={}), ["drug"])
+    assert "<svg" not in empty and NO_SQUARE in empty
+
+
+@pytest.mark.parametrize(("repeats", "untested"), [(3, False), (2, True)])
+def test_the_most_different_condition_has_the_largest_difference_of_shares(repeats, untested):
+    shares = pd.DataFrame(
+        {
+            "feature": "G1",
+            "condition": ["weak", "strong"],
+            "share": [0.03, 0.99],
+            "control_share": [0.0, 0.0],
+            "d": [9.0, 4.0],
+            "p_paired": [0.002, 0.02] if repeats >= 3 else np.nan,
+            "higher": repeats,
+            "lower": 0,
+            "repeats": repeats,
+        }
+    )
+    said = enriched(SimpleNamespace(enrichment=shares), "G1")
+    assert said.startswith(f"strong: higher in {repeats} of {repeats}, 99% vs 0%")
+    assert said.endswith(", not tested") == untested
+
+
+def test_what_to_check_in_the_tables_is_said_without_its_code_and_wraps():
+    warnings = [
+        SimpleNamespace(code="W_REFERENCE_UNPAIRED", title="The design pairs nothing"),
+        SimpleNamespace(code="fields_without_observations", title="4 fields hold nothing"),
+    ]
+    overview = SimpleNamespace(warnings=warnings, value_checks=[])
+    first, second = in_tables(WORDS, {"overview": overview})
+    assert first[0] == "The design pairs nothing" and "W_" not in " ".join(first)
+    assert second == ("4 fields hold nothing", fields.TABLES["empty"])
+    assert ".findings td { white-space: normal" in CSS
+
+
+def test_an_embedding_has_no_arrow_on_the_map():
+    sets = {"raw": {"PCA": {"arrows": [["area", 1, 0], ["dino_7", 0, 1]]}, "UMAP": None}}
+    only_features(sets, ["area"])
+    assert sets["raw"]["PCA"]["arrows"] == [["area", 1, 0]]
+
+
+def test_the_plan_names_no_repeats_that_bring_nothing():
+    row = {"about": REPRODUCIBLE, "feature": "", "reason": "", "have_repeats": 3, "of": 3}
+    row |= dict.fromkeys(
+        ("limit", "fields_per_well", "fields_per_condition", "have_fields"), np.nan
+    )
+    for now, said in ((3, ">Enough<"), (2, "No more expected with 6 repeats")):
+        needs = pd.DataFrame([row | {"repeats": 6.0, "now": now, "results": now}])
+        assert said in next_table(WORDS, needs)
+
+
+@pytest.mark.parametrize(("each", "lines"), [(1, 0), (4, 2)])
+def test_a_repeat_with_one_value_has_its_point_and_no_median(each, lines):
+    rows = pd.DataFrame({"condition": "drug", "area": np.arange(float(each))})
+    layout = SimpleNamespace(technical_col=None, pooled_cols=())
+    ax = Figure().add_subplot()
+    slot, every = (0.0, 1.0), np.ones(each, dtype=bool)
+    values = rows["area"].to_numpy()
+    _draw_cluster(ax, slot, every, values, rows, layout, "red", np.random.default_rng(0))
+    assert len(ax.collections) - 1 == lines
+
+
+def test_a_panel_of_dashes_only_is_not_drawn(monkeypatch):
+    pairs = pd.DataFrame({"status": [TOO_FEW, TOO_FEW]})
+    monkeypatch.setattr(_html_figures, "panel_words", lambda *_: dict.fromkeys(PANEL_TITLES, ""))
+    figure = SimpleNamespace(pairwise=pairs)
+    drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
+    assert "every value" not in drawn and drawn.count("pl-pair") == 1
+    pairs.loc[0, "status"] = "tested"
+    drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
+    assert "Not drawn" not in drawn and drawn.count("pl-pair") == 3
+
+
+@pytest.mark.parametrize(("lower", "said"), [(0, "share yes"), (1, "share no")])
+def test_the_rare_share_is_reproducible_only_one_way_in_every_repeat(lower, said):
+    """The features' own rule (owner, 28 December 2026)."""
+    row = {"feature": ["mitotic share"], "condition": "drug", "control_condition": "ctrl"}
+    row |= {"p_paired": 0.01, "lower": lower, "higher": 4 - lower, "repeats": 4, "confirmed": True}
+    settings = {"share": "mitotic share", "shares": {"drug": 0.2, "ctrl": 0.1}}
+    found = {"discovery": SimpleNamespace(tests=pd.DataFrame(row), settings=settings)}
+    setup = SimpleNamespace(rare_label="mitotic")
+    named, held = ("drug", "ctrl"), (0.2, 0.1)
+    expected = conditions.share(WORDS, "mitotic", named, held, said == "share yes")
+    assert _share(WORDS, found, setup, "drug") == expected

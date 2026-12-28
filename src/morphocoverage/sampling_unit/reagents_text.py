@@ -1,10 +1,11 @@
-"""Whether independent reagents for one target agree (question 9, with a ``target`` column).
+"""Whether independent reagents for one target agree (“Do the conditions differ?”, with a
+``target`` column).
 
 One table: per target with two or more reagents, the reagents and in how many
 of the repeats holding them all every one is on the same side of the control;
 one note: agreement between independent reagents speaks against an off-target
 effect of one, and it is described, not tested. ``reagents_headline`` gives the
-"At a glance" words.
+"In short" words.
 """
 
 from __future__ import annotations

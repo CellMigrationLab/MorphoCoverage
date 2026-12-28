@@ -1,4 +1,4 @@
-"""Are there populations or groups of cells? Groups of observations that cluster on all the
+"""Are there distinct groups of cells? Groups of observations that cluster on all the
 features.
 
 A rare phenotype is a group of cells that sit together when every declared feature is
@@ -21,12 +21,15 @@ features:
 
 - the **main** population (``P1``), when one cluster holds more than ``MAIN_SHARE`` of the
   observations: the rest of the cells, listed when a group is found;
-- a **group** (``G1``, ``G2``, ...): ``PURITY`` or more of its observations' ``NEIGHBOURS``
-  nearest neighbours on all the features are in it too, observations tied at the last
-  distance sharing the places left (HDBSCAN on a Gaussian or a line cuts clusters that fail
-  this);
-- otherwise the cluster is not a group and is not reported; finding no group says
-  nothing of a continuum or of rare states (owner, 2026-10-05).
+- a **group** (``G1``, ``G2``, ...): every other cluster. Exploratory (owner, 28 December 2026):
+  none is rejected, since a group is where a hypothesis starts. Its ``purity`` says how far it
+  stands apart: the share of its observations' ``NEIGHBOURS`` nearest neighbours that are in it
+  too, observations tied at the last distance sharing the places left. From ``CLEAR`` it stands
+  clearly apart: made-up data without any group stay below it (24 runs, the best 0.90). Below,
+  it can be a part of a continuum.
+
+The map, the clusters and the purity read the first ``DIRECTIONS`` principal components: on all
+of the hundreds of columns of an embedding, their noise hides small groups.
 
 Whether a group is a separate state or the end of a continuum is not decided here: no test
 of a gap of low density told the two apart reliably at the sizes of an experiment (owner,
@@ -38,11 +41,11 @@ that fits them does refitted with whole fields held out), to label it and study 
 phenotype.
 
 Each is reported with its share of the observations, the fields and biological repeats it
-is seen in, the share of its observations in its largest field (``largest_field``: a group
-living mostly in one field may be that image's artefact) and, with a ``technical_repeat``
-column, the technical repeats it is seen in (owner, 2026-10-05), the features that set it
-apart from the other observations (Cohen's d), its ``purity`` and its rule. Observations
-with a missing value are left out, counted.
+is seen in, the share of its observations in its largest field and repeat (``largest_field``,
+``largest_repeat``: a group living mostly in one may be its artefact) and, with a
+``technical_repeat`` column, the technical repeats it is seen in (owner, 2026-10-05), the features
+that set it apart from the other observations (Cohen's d), its ``purity`` and its rule.
+Observations with a missing value are left out, counted.
 
 A description, not a test: the clusters depend on the features declared and on the
 standardisation, and a group seen in one field only may be one image's artefact (its
@@ -81,7 +84,9 @@ MAP_COMPONENTS = 5
 MAIN_SHARE = 0.5
 # A group: this share of its observations' nearest neighbours is inside it.
 NEIGHBOURS = 10
-PURITY = 0.94
+CLEAR = 0.91
+# The principal components the clusters and their purity are read on.
+DIRECTIONS = 30
 KINDS = ("main", "group")
 _COLUMNS = [
     "population",
@@ -91,6 +96,7 @@ _COLUMNS = [
     "fields",
     "repeats",
     "largest_field",
+    "largest_repeat",
     "technical_repeats",
     "defined_by",
     "defining",
@@ -153,6 +159,15 @@ def _components(z: np.ndarray) -> tuple[np.ndarray, int]:
     share = np.cumsum(variance) / variance.sum()
     k = int(min(MAX_COMPONENTS, np.searchsorted(share, VARIANCE) + 1, len(vt)))
     return centred @ vt[:k].T, k
+
+
+def _directions(z: np.ndarray) -> np.ndarray:
+    """``z`` on its first ``DIRECTIONS`` principal components; as it is with no more columns."""
+    if not len(z) or z.shape[1] <= DIRECTIONS:
+        return z
+    centred = z - z.mean(axis=0)
+    _, _, vt = np.linalg.svd(centred, full_matrices=False)
+    return centred @ vt[:DIRECTIONS].T
 
 
 def _cluster(points: np.ndarray, min_cells: int) -> np.ndarray:
@@ -228,25 +243,24 @@ def traits(pairs: Sequence[tuple[str, float]]) -> str:
     return ", ".join(f"{'high' if d > 0 else 'low'} {f}" for f, d in pairs)
 
 
-def _kinds(raw: np.ndarray, z: np.ndarray) -> dict[int, tuple[str | None, float]]:
-    """Each cluster's kind (``KINDS``, or ``None``: not a group) and purity
-    (see the module)."""
+def _kinds(raw: np.ndarray, z: np.ndarray) -> dict[int, tuple[str, float]]:
+    """Each cluster's kind (``KINDS``) and purity (see the module)."""
     sizes = pd.Series(raw[raw >= 0]).value_counts()
-    judged: dict[int, tuple[str | None, float]] = {}
+    judged: dict[int, tuple[str, float]] = {}
     for cluster, size in sizes.items():
         member = raw == cluster
         if size / len(raw) > MAIN_SHARE:
             judged[int(cluster)] = ("main", np.nan)
             continue
         purity = _purity(z, member)
-        judged[int(cluster)] = ("group" if purity >= PURITY else None, purity)
+        judged[int(cluster)] = ("group", purity)
     return judged
 
 
 def _names(raw: np.ndarray, judged: dict) -> dict[int, str]:
     """``P1`` for the main population, ``G1``, ``G2``, ... for the groups, the largest first;
-    none when nothing but a main population and continua is found."""
-    found = [c for c, (kind, _) in judged.items() if kind is not None]
+    none when nothing but a main population is found."""
+    found = list(judged)
     if not any(judged[c][0] == "group" for c in found):
         return {}
     found.sort(key=lambda c: (judged[c][0] != "main", -int((raw == c).sum())))
@@ -261,14 +275,19 @@ def _names(raw: np.ndarray, judged: dict) -> dict[int, str]:
 
 
 def _support(member: np.ndarray, field_keys: pd.Series, meta: pd.DataFrame) -> dict[str, Any]:
-    """The share of ``member``'s observations in its largest field, and the technical
-    repeats holding it (``None`` without a ``technical_repeat`` column)."""
-    largest = float(field_keys[member].value_counts().iloc[0] / member.sum())
+    """The shares of ``member``'s observations in its largest field and in its largest
+    biological repeat, and the technical repeats holding it (``None`` without the column)."""
+
+    def largest(keys: pd.Series) -> float:
+        return float(keys[member].value_counts().iloc[0] / member.sum())
+
+    repeat = largest(meta[REPEAT_COLUMN]) if REPEAT_COLUMN in meta else None
+    held = {"largest_field": largest(field_keys), "largest_repeat": repeat}
     if TECHNICAL_REPEAT_COLUMN not in meta:
-        return {"largest_field": largest, "technical_repeats": None}
+        return {**held, "technical_repeats": None}
     columns = [c for c in (CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN) if c in meta]
     wells = set(row_keys(meta.loc[member], columns))
-    return {"largest_field": largest, "technical_repeats": len(wells)}
+    return {**held, "technical_repeats": len(wells)}
 
 
 def find_populations(
@@ -304,9 +323,10 @@ def find_populations(
         observation_unit=observation_unit,
     )
     space = _space(data, features, weights, named_by, blocks)
-    clusters = _clusters(data, space, min_cells, max_points, random_state)
+    main = space._replace(z=_directions(space.z))
+    clusters = _clusters(data, main, min_cells, max_points, random_state)
     raw = clusters.raw
-    judged = _kinds(raw, space.z)
+    judged = _kinds(raw, main.z)
     names = _names(raw, judged)
     labels = pd.Series([None] * len(data.objects), index=data.objects.index, dtype=object)
     labels.iloc[np.flatnonzero(space.complete)] = [names.get(c) for c in raw]
@@ -415,7 +435,7 @@ def _population_row(
     keys: Any,
     member: np.ndarray,
     name: str,
-    judged: tuple[str | None, float],
+    judged: tuple[str, float],
     random_state: int,
 ) -> dict[str, Any]:
     """One population's row: its size, fields and repeats, the features that set it apart
@@ -474,7 +494,8 @@ def _settings(
         "map_components": min(MAP_COMPONENTS, max(2, len(kept))),
         "compatibility_layout": COMPATIBILITY_LAYOUT,
         "min_cells": int(clusters.size),
-        "purity": PURITY,
+        "purity": CLEAR,
+        "directions": DIRECTIONS,
         "neighbours": NEIGHBOURS,
         "observations": n,
         "incomplete_observations": int((~space.complete).sum()),
@@ -491,10 +512,10 @@ def _settings(
 
 
 __all__ = [
+    "CLEAR",
     "KINDS",
     "MIN_CELLS",
     "MIN_SHARE",
-    "PURITY",
     "Populations",
     "defined_by",
     "find_populations",

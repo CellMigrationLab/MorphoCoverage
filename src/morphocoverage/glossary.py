@@ -57,11 +57,6 @@ PLOTSOFDATA = Reference(
     "summaries. PLoS Biol. 2019;17(3):e3000202.",
     "https://doi.org/10.1371/journal.pbio.3000202",
 )
-BH = Reference(
-    "Benjamini Y, Hochberg Y. Controlling the false discovery rate: a practical and powerful "
-    "approach to multiple testing. J R Stat Soc B. 1995;57(1):289-300.",
-    "https://doi.org/10.1111/j.2517-6161.1995.tb02031.x",
-)
 UMAP = Reference(
     "McInnes L, Healy J, Melville J. UMAP: Uniform Manifold Approximation and Projection for "
     "dimension reduction. arXiv:1802.03426. 2018.",
@@ -84,7 +79,7 @@ GLOSSARY: tuple[Term, ...] = (
         "only, or something to look at; ❌ check the data first; ➖ no conclusion possible "
         "here (not assessed, one biological repeat, or no candidate group of cells passed the "
         "check). The word beside the marker says which.",
-        "At a glance, every answer",
+        "In short, every answer",
     ),
     Term(
         "Reading the report",
@@ -111,8 +106,7 @@ GLOSSARY: tuple[Term, ...] = (
         "The design",
         "Sub-experiment",
         "The conditions that share their biological repeats and their control, as when a screen "
-        "runs target by target, each with its own control: the tests are corrected within it, "
-        "not over the whole report, so one part of a screen does not dilute another.",
+        "runs target by target, each with its own control.",
         "Do the conditions differ?",
     ),
     Term(
@@ -127,7 +121,7 @@ GLOSSARY: tuple[Term, ...] = (
         'setting design = "unpaired" declares such a design. The '
         "values per repeat may be reported, descriptive only. The cells and fields are never "
         "counted as replicates to confirm a difference.",
-        "Do the conditions differ?, Which fields should I look at?, the data check",
+        "Do the conditions differ?, Any issues with your measurements?, the data check",
     ),
     Term(
         "The design",
@@ -138,7 +132,7 @@ GLOSSARY: tuple[Term, ...] = (
         "repeats on each side. The differences between individuals stay in the comparison, so it "
         "needs larger effects or more biological repeats than a paired test. A feature then "
         "differs between these biological repeats when the exploratory cell-level screen and "
-        "Welch's t-test both give q ≤ 0.05, or Welch's t-test alone where too few values left "
+        "Welch's t-test both give p ≤ 0.05, or Welch's t-test alone where too few values left "
         "the screen not run.",
         "Do the conditions differ?",
     ),
@@ -167,43 +161,43 @@ GLOSSARY: tuple[Term, ...] = (
         "Do the conditions differ?, the plots, the PCA and UMAP",
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "Mean-precision rule",
         "Stops once the mean of the readout is precise enough: its standard error at most a "
         "share of the mean you choose, e.g. 5% (its 95% interval is then about ±10%). 'Per "
         "cell' treats cells as independent; 'per field' uses field means.",
-        "Did I sample enough?",
+        "Did I image enough?",
         (ZWEIFACH,),
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "Mean-precision count check",
         "Whether the number of cells the mean-precision rule asks for still gives that "
         "precision when the cells come as whole fields, as they are acquired.",
-        "Why count fields, and not only cells?",
+        "Did I image enough?",
         (ZWEIFACH,),
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "JCS spread and plateau rules",
         "Stop once the mean, median, SD and IQR of a feature stabilise as cells are added "
         "(within a tolerance you choose, in the feature's units).",
-        "Did I sample enough?",
+        "Did I image enough?",
         (MARCOTTI,),
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "Held-back fields",
         "Fields set aside before a rule is replayed, so whether the rule stopped too early is "
         "judged on fields it never saw.",
-        "Plan the next experiment, the optimise workflow",
+        "How should I plan the next experiment?, the optimise workflow",
     ),
     Term(
-        "Did I sample enough?",
+        "Did I image enough?",
         "Resolved",
         "The 95% interval of the difference from the control, from the fields resampled as "
         "they were acquired, excludes zero: the difference shows within that repeat.",
-        "Did I sample enough?",
+        "Did I image enough?",
     ),
     Term(
         "Do the conditions differ?",
@@ -245,8 +239,8 @@ GLOSSARY: tuple[Term, ...] = (
         "Paired t-test on the repeat means",
         "Each biological repeat's condition mean paired with its own control mean, the repeat "
         "as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats "
-        "only large, consistent effects reach q ≤ 0.05. Given raw and on log ratios to the "
-        "control (normalised), corrected within each sub-experiment.",
+        "only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the "
+        "control (normalised).",
         "Do the conditions differ?: the test behind 'reproducible across repeats', the result "
         "to report",
         (SUPERPLOTS,),
@@ -258,7 +252,7 @@ GLOSSARY: tuple[Term, ...] = (
         f"one repeat are {EXPLORATORY_SCREEN} for this reason, usable with one or two "
         f"repeats; the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}. "
         f"{EVIDENCE_NOTE}",
-        "Do the conditions differ?, the tests behind the reading",
+        "Do the conditions differ?, the tests in its Details",
         (SUPERPLOTS,),
     ),
     Term(
@@ -267,33 +261,24 @@ GLOSSARY: tuple[Term, ...] = (
         "A two-sided paired permutation test on the mean of the per-repeat differences: each "
         "difference keeps its magnitude while its sign is flipped under the null. The p is "
         "exact up to 16 repeats (every sign assignment enumerated) and Monte Carlo above "
-        "(20,000 random assignments). Given only where its smallest p can reach 0.05 after "
-        "the correction (from 6 repeats for one condition).",
+        "(20,000 random assignments). Given only where its smallest p can reach 0.05 "
+        "(from 6 repeats).",
         "Do the conditions differ?, full detail",
     ),
     Term(
         "Do the conditions differ?",
-        "Bonferroni correction",
-        "Each p-value multiplied by the number of tests, so that across all of them the chance "
-        "of even one false positive stays at 5%. Used for the tests within one repeat.",
-        "Do the conditions differ?, within repeats",
-    ),
-    Term(
+        "Many tests",
+        "The p-values are not corrected for the number of tests made. With no real difference, "
+        "about 1 test in 20 still gives p ≤ 0.05. So a single small p among many tests is a "
+        "candidate, to confirm in new repeats.",
         "Do the conditions differ?",
-        "Benjamini-Hochberg q-value",
-        "A p-value corrected for the many tests made together (the conditions of one "
-        "experiment, the features ranked, or the pairs of a matrix): among the results with "
-        "q ≤ 0.05, at most 5% are expected to be false discoveries, on average and when each "
-        "p-value is valid (the cell-level screen's are not when the repeats differ).",
-        "Do the conditions differ?",
-        (BH,),
     ),
     Term(
         "Do the conditions differ?",
         "Candidate and reproducible across repeats",
-        "A feature is a candidate when its exploratory cell-level screen has q ≤ 0.05 for a "
+        "A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a "
         "condition. Reproducible across repeats: the paired t-test on the biological-repeat "
-        "means, q ≤ 0.05 within its family, with n repeats (n is said beside it); with 3 "
+        "means, p ≤ 0.05, with n repeats (n is said beside it); with 3 "
         "repeats only large, consistent effects reach it. The first finds candidates; the "
         "second says the mean difference holds across the repeats. 'Same direction in every "
         "repeat, not significant', said from 6 repeats, is a "
@@ -338,7 +323,7 @@ GLOSSARY: tuple[Term, ...] = (
         "The two directions along which the standardised features vary most, each labelled "
         "with its share of the variance; an arrow shows how much a best-ranked feature weighs "
         "on each direction. Describes, does not test.",
-        "The whole dataset at once",
+        "Do the conditions look different overall?",
     ),
     Term(
         "Figures",
@@ -346,7 +331,7 @@ GLOSSARY: tuple[Term, ...] = (
         "A map that keeps each cell's nearest neighbours close, so it can show groups that PCA "
         "mixes. Its axes have no units and distances between groups are not to scale. "
         "Describes, does not test; on raw values a separation can be a batch between repeats.",
-        "The whole dataset at once",
+        "Do the conditions look different overall?",
         (UMAP,),
     ),
     Term(
@@ -361,7 +346,7 @@ GLOSSARY: tuple[Term, ...] = (
         "condition, against chance: how far the conditions separate in that table; and within "
         "each condition, the share that have its repeat: how far the repeats do. Describes, "
         "does not test.",
-        "The whole dataset at once",
+        "Do the conditions look different overall?",
     ),
     Term(
         "The data",
@@ -369,35 +354,35 @@ GLOSSARY: tuple[Term, ...] = (
         "Exact checks for accidents of image analysis: a field exported twice, rows pasted into "
         "another field, a change of units, a summary written twice. A finding is structure to "
         "inspect, not a judgement.",
-        "The data, the fields to check, the design scan",
+        "Any issues with your images?, Any issues with your measurements?, the design scan",
     ),
     Term(
         "The data",
         "Unusual cells",
         "Cells far from those of their own control in the same repeat, on values relative to "
         "that control; exploratory, never an error or a new state.",
-        "What limits the sampling?",
+        "Did I image enough?",
     ),
     Term(
         "The data",
         "'Nothing new'",
         "Whether later fields still showed states earlier fields did not, by the definition "
         "of new declared in the setup; not the same as unusual cells.",
-        "Did I sample enough?",
+        "Did I image enough?",
     ),
     Term(
         "The data",
         "Positive control (representation)",
         "A condition known to differ, used to check that the features can see the phenotype "
         "at all before 'nothing new' is trusted.",
-        "Can these features detect what I care about?",
+        "Would I see a known effect?",
     ),
     Term(
         "The data",
         "Between-field share",
         "The part of a feature's variance that lies between fields rather than between cells "
         "of one field: when it is large, more fields help more than more cells per field.",
-        "Why count fields, and not only cells?, What limits the sampling?",
+        "Did I image enough?",
     ),
 )
 
@@ -418,11 +403,11 @@ def _under_unpaired(term: Term) -> Term | None:
         return None
     said = {
         "Candidate and reproducible across repeats": (
-            "A feature is a candidate when its exploratory cell-level screen has q ≤ 0.05 for a "
+            "A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a "
             "condition. It differs between these biological repeats, in this unpaired design, "
-            "when Welch's t-test on the biological-repeat means also gives q ≤ 0.05, with n "
+            "when Welch's t-test on the biological-repeat means also gives p ≤ 0.05, with n "
             "biological repeats on each side (n is said beside it). The first finds candidates; "
-            "the second says the mean differs between these biological repeats. A larger q is "
+            "the second says the mean differs between these biological repeats. A larger p is "
             "not evidence of no difference, and a comparison without a p reads 'not assessed', "
             "with the reason."
         ),
@@ -460,6 +445,7 @@ def glossary_terms(unpaired: bool = False, in_fields: bool = True) -> tuple[Term
 # The words the report uses for each term, for its inline tooltips (``html_report``): a term
 # not listed here is in the glossary only. Matched whole, ignoring case.
 PHRASES: dict[str, tuple[str, ...]] = {
+    "Many tests": ("not corrected for the number of tests",),
     "Biological repeat": ("biological repeat", "biological repeats"),
     "Well (technical repeat)": ("technical repeat", "technical repeats", "well", "wells"),
     "Pilot": ("pilot",),
@@ -477,8 +463,6 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "Paired t-test on the repeat means": ("paired t-test", "paired test", "paired t"),
     "Comparing cells": ("comparing cells",),
     "Sign-flip test": ("sign-flip test",),
-    "Bonferroni correction": ("Bonferroni",),
-    "Benjamini-Hochberg q-value": ("Benjamini-Hochberg", "q-value", "q-values"),
     "Candidate and reproducible across repeats": (
         "reproducible across repeats",
         "candidate",

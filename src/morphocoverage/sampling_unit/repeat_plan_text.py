@@ -1,13 +1,13 @@
-"""The words of "Planning the next experiment" (``repeat_plan``), part of question 9.
+"""The words of "Planning the next experiment" (``repeat_plan``), part of “Do the conditions
+differ?”.
 
-At the design the user ran: per condition, the repeats a paired test needs at the
-report's correction, with the fields per repeat as now and twice as many, then the fields a
-side each repeat needs to resolve the difference on its own. When every field holds one
-observation, the advice says cells (the unit), not fields. With one repeat, one sentence
-says the variation between repeats needs a second repeat. None of it is a caution: it is
-advice. It names no limiting factor (owner, 2026-10-02): whether the repeats differ more
-than their sampling error is not something 3 repeats can tell (docs/advanced/optimise/optimise.md,
-P10).
+At the design the user ran: per condition, the repeats a paired test needs
+with the fields per repeat as now and twice as many, then the fields a side each repeat needs to
+resolve the difference on its own. When every field holds one observation, the advice says cells
+(the unit), not fields. With one repeat, one sentence says the variation between repeats needs a
+second repeat. None of it is a caution: it is advice. It names no limiting factor (owner,
+2026-10-02): whether the repeats differ more than their sampling error is not something 3 repeats
+can tell (docs/advanced/optimise/optimise.md, P10).
 """
 
 from __future__ import annotations
@@ -123,15 +123,8 @@ def plan_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list
     return lines, _plan_notes(contrast, fields, full)
 
 
-def _family(contrast: Any) -> str:
-    """The conditions the plan corrects over, in words: those the test corrects over."""
-    return (
-        "declared experiment" if contrast.settings.get("declared_experiments") else "sub-experiment"
-    )
-
-
 def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> str:
-    """The sentence above the plan's table: what is planned, at which power and correction."""
+    """The sentence above the plan's table: what is planned, at which power."""
     feature = contrast.settings.get("feature", "the readout")
     held = sorted({int(n) for n in plan["repeats"]})
     # Each condition's own repeats: "each of 3 repeats", "the one repeat", or "each repeat".
@@ -146,8 +139,7 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
         f"Planning the next experiment on {feature} (for a new experiment, if the "
         "difference and the variation seen here recur; not what the current result "
         "needs): the biological repeats a paired t-test on the repeat means needs for "
-        f"{percent(POWER)} power, corrected over the conditions of its {_family(contrast)} "
-        f"{_tested(plan, feature, contrast)}, with the "
+        f"{percent(POWER)} power, with the "
         f"{fields} per repeat as now and with twice as many; then the {fields} a side "
         f"{each} needs to show the difference on its own:",
         indent,
@@ -155,27 +147,9 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
     )
 
 
-def _together(plan: pd.DataFrame) -> bool:
-    """Whether the plan also gives the repeats for every feature tested together."""
-    return bool(plan["repeats_needed_all"].notna().any())
-
-
-def _tested(plan: pd.DataFrame, feature: str, contrast: Any) -> str:
-    """For what the repeats are enough: a follow-up on this feature alone, and beside it all
-    the features of this report tested together, as its verdicts are."""
-    if not _together(plan):
-        return f"(a follow-up on {feature} alone)"
-    features = int(contrast.settings["family_features"])
-    return (
-        f"when {feature} alone is tested, and when the {features} features are tested together "
-        "as in this report"
-    )
-
-
 def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> str:
     """The plan's table, one row per condition."""
     words = observation_words(contrast.settings)[1]
-    together = _together(plan)
     rows = []
     for row in plan.to_dict("records"):
         own = _own(contrast, row)
@@ -185,7 +159,6 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
                 change_cell(row),
                 "–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}",
                 _repeats_cell(row["repeats_needed"]),
-                *([_repeats_cell(row["repeats_needed_all"])] if together else []),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
                 _fields_cell(
                     row["fields_per_repeat"],
@@ -203,8 +176,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
         "condition",
         "change across repeats",
         f"mean d per repeat ({words})",
-        "repeats needed, this feature alone" if together else "repeats needed",
-        *([f"all {int(contrast.settings['family_features'])} features"] if together else []),
+        "repeats needed",
         f"with twice the {fields}",
         f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5{less})",
     ]
@@ -273,8 +245,7 @@ def _plan_notes(contrast: Any, fields: str, full: bool) -> list[str]:
     repeats searched."""
     notes = [
         assumption(
-            f"Repeats needed: for a paired t-test at p ≤ {ALPHA:g}/m, m the conditions of the "
-            f"{_family(contrast)} (what Benjamini-Hochberg asks at most), on the values that test "
+            f"Repeats needed: for a paired t-test at p ≤ {ALPHA:g}, on the values that test "
             f"compares: {_planned_change(contrast.plan)}, its spread "
             "between the repeats and its sampling error within one. All projected from the "
             "repeats here, so the plan is a guide."
@@ -296,11 +267,7 @@ def _plan_notes(contrast: Any, fields: str, full: bool) -> list[str]:
                 f"{WELLS_DIFFER}: {MORE_WELLS} would help."
             )
         )
-        notes.append(
-            assumption(
-                f"Most repeats searched: {MAX_REPEATS}; per condition, its own experiment's m."
-            )
-        )
+        notes.append(assumption(f"Most repeats searched: {MAX_REPEATS}."))
     return notes
 
 

@@ -1,4 +1,4 @@
-"""The words of "Do the conditions differ, and how confidently?" (question 9), short and full.
+"""The words of "Do the conditions differ, and how confidently?", short and full.
 
 ``contrast_summary(contrast, detail)`` writes a ``ConditionContrast``:
 
@@ -14,13 +14,13 @@
   caveat once: why a contrast has no test, an unstable d, what the test and
   the draws cannot say;
 - **full**: the same comparison with every number: the counts and effect
-  sizes of each contrast, each test with its unit, assignments and
-  Bonferroni factor, the JCS effect size of every draw size with its median
+  sizes of each contrast, each test with its unit and
+  assignments, the JCS effect size of every draw size with its median
   and interquartile band, and every caveat once, naming the contrasts it
   concerns.
 
 ``contrast_parts(contrast, indent)`` gives the short form as ``(lines,
-cautions)``, so the report can print the caveats of question 9 once.
+cautions)``, so the report can print the caveats of “Do the conditions differ?” once.
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ from .._wording import (
     folder_unit,
     listing,
     number,
+    p_value,
     percent,
     technical_drawn,
     technical_named,
@@ -53,7 +54,7 @@ from ..metadata import REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import ALPHA
 from ._groups import lacks_control
-from ._null_counts import family_rows
+from ._null_counts import counted_tests
 from ._units import FIELD, NOT_INDEPENDENT, UNKNOWN_WELLS_ADVICE, opposite_signs
 from .across_text import across_parts
 from .cells_text import cells_parts
@@ -136,7 +137,7 @@ def _test_cell(row: dict[str, Any]) -> str:
         return "no control fields"
     if row["status"] != "ok":
         return "no test"
-    return f"{row['p_value']:.3g} ({row['p_bonferroni']:.3g})"
+    return p_value(row["p_value"])
 
 
 def _one_per_field(contrast: Any) -> bool:
@@ -167,7 +168,7 @@ def _contrast_rows(contrast: Any, full: bool) -> tuple[list[list[str]], list[str
     columns += [f"d on {technical} means"] if with_technical else []
     unit = observation_words(settings)[0]
     # The JCS effect size: the difference over the control's SD (Glass's delta).
-    columns += [f"over control SD, every {unit}"] if full else ["p (Bonferroni)"]
+    columns += [f"over control SD, every {unit}"] if full else ["p"]
     rows = []
     for row in contrast.table.to_dict("records"):
         if lacks_control(row["status"]):
@@ -424,7 +425,7 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
 
 def _tests_short(contrast: Any) -> str | None:
     """How the tested contrasts were tested, in one sentence: the unit shuffled, the fewest
-    distinct assignments, exact or shuffled, the Bonferroni factor."""
+    distinct assignments, exact or shuffled, and how many were tested."""
     tested = contrast.table[contrast.table["status"] == "ok"]
     if tested.empty:
         return None
@@ -448,14 +449,14 @@ def _tests_short(contrast: Any) -> str | None:
         if tested["p_exact"].all()
         else (f"{contrast.settings['n_permutations']} shuffles where the assignments are more")
     )
-    n = int(family_rows(contrast.table, "p_value").sum())
+    n = int(counted_tests(contrast.table, "p_value").sum())
     return (
-        f"Randomization tests over {over}{fewest} ({exact}); p Bonferroni-corrected over "
-        f"{count(n, 'comparison')}; {WITHIN_REPEAT_ROLE}."
+        f"Randomization tests over {over}{fewest} ({exact}); "
+        f"{count(n, 'comparison')}, not corrected; {WITHIN_REPEAT_ROLE}."
     )
 
 
-def _test_sentence(contrast: Any, row: dict[str, Any], n_contrasts: int) -> str:
+def _test_sentence(contrast: Any, row: dict[str, Any]) -> str:
     """The randomization-test sentence of one tested contrast."""
     if row["permutation_unit"] == FIELD:
         shuffled = _DECLARED
@@ -472,8 +473,7 @@ def _test_sentence(contrast: Any, row: dict[str, Any], n_contrasts: int) -> str:
     )
     return (
         f"{_name(row, contrast.settings['repeat_col'])}: randomization test over {shuffled}, "
-        f"{how}: p = {row['p_value']:.3g} (Bonferroni over "
-        f"{count(n_contrasts, 'comparison')}: {row['p_bonferroni']:.3g})."
+        f"{how}: p {p_value(row['p_value'])}."
     )
 
 
@@ -542,11 +542,7 @@ def _full(contrast: Any) -> str:
     rows, columns = _contrast_rows(contrast, full=True)
     lines.append(table(rows, columns))
     tested = contrast.table[contrast.table["status"] == "ok"]
-    n_contrasts = int(family_rows(contrast.table, "p_value").sum())
-    lines += [
-        wrap(_test_sentence(contrast, row, n_contrasts), 2, hang=4)
-        for row in tested.to_dict("records")
-    ]
+    lines += [wrap(_test_sentence(contrast, row), 2, hang=4) for row in tested.to_dict("records")]
     if len(tested):
         lines.append(wrap(f"These tests within a repeat are {WITHIN_REPEAT_ROLE}.", 2, hang=4))
     if not contrast.effects.empty:

@@ -349,7 +349,7 @@ def criteria_tables(
 def enough_table(
     final: pd.DataFrame, stops: pd.DataFrame, group_cols: list[str], rebuilt: bool = False
 ) -> pd.DataFrame:
-    """Question 1, one row per group and criterion.
+    """“Would I see a known effect?”, one row per group and criterion.
 
     ``sampled_enough`` is ``"yes"`` when a rule on the data met its threshold,
     ``"target reached"`` when a fixed-effort rule (FOVs, objects, area) reached

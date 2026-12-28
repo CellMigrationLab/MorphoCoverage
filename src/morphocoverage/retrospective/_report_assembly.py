@@ -45,9 +45,10 @@ _NO_CONTROL_NOTE = (
 
 @dataclass(frozen=True)
 class AdequacyGate:
-    """What the representation control says before the adequacy answers (questions 2, 4 and
+    """What the representation control says before the adequacy answers (“Did I image enough?” and
+    “How many fields should I image next time?” and
     5): its sentence, and whether the representation is weak (else not assessed). One place,
-    so an answer rewritten later (question 2 over every feature) keeps it (#510)."""
+    so an answer rewritten later (“Did I image enough?” over every feature) keeps it (#510)."""
 
     sentence: str
     weak: bool
@@ -99,7 +100,8 @@ class _Gate:
 def _foundation_parts(
     given: Mapping[str, Any], parts: dict[str, list[str]], short: dict[str, str]
 ) -> None:
-    """Add the Foundation's, question 1's and question 2's texts to ``parts`` and ``short``."""
+    """Add the Foundation's, “Would I see a known effect?” and “Did I image enough?” texts to
+    ``parts`` and ``short``."""
     variability, object_rules = given["variability"], given["object_rules"]
     descriptor_spread, controls = given["descriptor_spread"], given["controls"]
     sufficiency, calibration, contrast = (
@@ -115,15 +117,16 @@ def _foundation_parts(
     if controls is not None:
         parts["controls"].append(controls.summary(detail="full"))
         short["controls"] = controls_short(controls)
-    parts["enough"] += enough_full(sufficiency, calibration, controls, contrast)
+    parts["enough"] += enough_full(sufficiency, calibration, controls)
     if parts["enough"]:
-        short["enough"] = enough_short(sufficiency, calibration, controls, contrast=contrast)
+        short["enough"] = enough_short(sufficiency, calibration, controls, contrast is not None)
 
 
 def _planning_parts(
     given: Mapping[str, Any], parts: dict[str, list[str]], short: dict[str, str]
 ) -> None:
-    """Add the texts of questions 4 to 8 to ``parts`` and ``short``."""
+    """Add the texts of “How many fields should I image next time?” to 8 to ``parts`` and
+    ``short``."""
     adequacy, reliability, protocol = given["adequacy"], given["reliability"], given["protocol"]
     inspection, effort, efficiency = given["inspection"], given["effort"], given["efficiency"]
     if adequacy is not None:
@@ -223,7 +226,7 @@ def _gate(
                 short[key] = f"{gate.line}\n{short[key]}"
     # The notes close the report: the adequacy answers are above them.
     notes.append(
-        f"{gate.sentence}, so the adequacy answers (questions 2, 4 and 5) "
+        f"{gate.sentence}, so the answers on the number of fields "
         + ("cannot exclude a phenotype like it." if gate.weak else "are not checked for it.")
     )
     return _Gate(weakened, gate)
@@ -236,8 +239,10 @@ def _closing_notes(
     notes: list[str],
 ) -> str | None:
     """Add the drift note to ``notes``, and the sampling-frame caveat where it belongs: with
-    question 8, in ``notes``, or returned to close question 3 (else None)."""
-    # Redundancy alone feeds the profile; question 8 is answered by an order replay.
+    “Could I have sampled more efficiently?”, in ``notes``, or returned to close “What limits my
+    sampling?” (else None)."""
+    # Redundancy alone feeds the profile; “Could I have sampled more efficiently?” is answered by
+    # an order replay.
     frame = assumption(
         "Whether these were the right positions needs every candidate position from an "
         "overview (not available: sampling-frame bias is not assessed)."
@@ -253,9 +258,9 @@ def _closing_notes(
         parts["order"].append("\n".join(caveat_lines([frame], 0, detail="full")))
         short["order"] = short_section([order_parts(efficiency, indent=2)], frame)
     elif redundancy is not None and parts["profile"]:
-        return frame  # it closes question 3 (profile_full, profile_short)
+        return frame  # it closes “What limits my sampling?” (profile_full, profile_short)
     elif redundancy is not None:
-        # A caveat alone does not assess question 3: it stays "not assessed", and
+        # A caveat alone does not assess “What limits my sampling?”: it stays "not assessed", and
         # the caveat is kept with the notes.
         notes.append(frame)
     return None
@@ -269,7 +274,7 @@ def _sections(
     framed: str | None,
 ) -> dict[str, str]:
     """Every question's full text (``Not assessed`` with what it needs when it has none),
-    after adding question 3's short form to ``short``."""
+    after adding “What limits my sampling?” short form to ``short``."""
     variability, unusual, clustering = given["variability"], given["unusual"], given["clustering"]
     if parts["profile"]:
         short["profile"] = profile_short(

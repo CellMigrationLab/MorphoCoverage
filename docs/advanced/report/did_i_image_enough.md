@@ -1,6 +1,6 @@
-# Did I sample enough?
+# Did I image enough?
 
-Question 2 of the report asks whether the fields acquired were enough for what you
+“Did I image enough?” of the report asks whether the fields acquired were enough for what you
 declared: the difference from the control, the mean of each feature, a rare phenotype,
 a fingerprint, and whether one more field would likely have shown something new (R2 and
 R3 of [the report's questions](questions.md)). This page gives the answer on the page and in the text report, then the function
@@ -8,46 +8,33 @@ behind the stopping rules and the next field, `sufficiency_report`.
 
 ## On the page
 
-"Did I sample enough?" answers in one sentence (owner, 2026-10-02): within each
-biological repeat, for which features the fields imaged show the difference from
-the control in every comparison (a condition against the control in one repeat), in
-some or in none; with fewer than 3 biological repeats it first says that no
-difference can be called reproducible. With a rare phenotype or a fingerprint
-declared, a line each says in how many wells it was seen in enough fields, or is
-within its tolerance. A compact table follows, one row per feature: the comparisons
-shown and what would show the rest (how many comparisons would need about how many
-fields a side, or cells, tracks, patches when the comparison counts those, how
-many are not settled and need more than 4 times as many, and in
-how many the wells differ too much to tell: more wells in the same repeat would help). The fields a side are projected from
-the part of the interval of d within wells only (owner, 2026-10-05): the interval
-comes from resampling the wells and then their fields as acquired, fields without
-cells included, and a nested bootstrap splits its variance into a part between wells,
-which more fields of the same wells do not reduce, and a part within wells, which
-shrinks as 1/fields. When the part between wells alone is as wide as the difference,
-the answer is that the wells differ too much to tell: more wells in this repeat would help.
-More biological repeats answer another question: is it reproducible? "Shown" reads "yes, in these wells", and under the
-table once that other wells of the same conditions may differ, which 1 or 2 wells a side cannot
-judge (owner, 25 December 2026).
+"Did I image enough?" says how much your result would change with other fields of the same wells. In
+400 draws, whole fields are taken at random inside each well, and the difference from the control (in
+SD of the cells, the mean of the repeats) is calculated again. The result is **stable**, so enough was
+imaged, when it moves by 0.2 SD or less, or by a fifth of the difference or less. The figure shows how
+this movement falls with more fields. The numbers are in `report.results["answers"]`.
 
-**The answer comes from the interval** (owner, 26 December 2026), not from the difference seen:
+This does not say whether the difference is reproducible: that needs other repeats and is the next
+section, "Is the difference from the control seen, and what should I add?". Without a control, the
+section says how precise the mean of each well is.
 
-| The 95% interval of d | The page says |
+In the text report the same answers stand first, one row for each feature and condition (the first 20;
+every one is in `results_and_advice.csv`), then the stopping rules as optimise and live run them.
+
+## The interval of one repeat
+
+Each repeat's 95% interval of d gives the symbols of "Is the difference from the control seen, and what
+should I add?" (owner, 26 December 2026):
+
+| The 95% interval of d | The repeat shows |
 |---|---|
-| excludes 0 | shown: enough |
-| lies between −0.2 and +0.2 | enough: any difference is small (below 0.2 SD) |
-| anything else | not settled: every difference inside the interval is possible |
+| excludes 0 | higher or lower |
+| lies between −0.2 and +0.2 | almost no difference (below 0.2 SD) |
+| anything else | not sure: every difference inside the interval is possible |
 
 A small difference seen with a wide interval is not a small difference: from −0.85 to +1.06, a large
-effect is still possible. "SD" is the spread of the cells of the condition and its control.
-
-**Looked at alone.** A feature can be shown here and still be no candidate once all features are
-corrected for. It is then not called enough: "just shown when looked at alone, not after correction for
-5 features".
-
-**Each well's own mean.** When a field holds several cells, the rule per field answers and the rule per
-cell stands beside it, since cells of one field are more alike than cells of different fields. The rule
-per field needs 6 fields with cells: with fewer it says "too few fields", never "not met", and the full
-report gives the standard error so far.
+effect is still possible. "SD" is the spread of the cells of the condition and its control. The
+contrasts are in `report.results["enough_features"].contrasts`.
 
 With one well a side the interval holds no variation between wells, and the
 projection is from its fields alone. Two numbers of fields are given (owner, 25 December
@@ -77,21 +64,11 @@ of each other, which the table cannot show; with fewer than 5 fields with
 observations on either side a comparison is "not assessable", never shown: a percentile
 bootstrap of 3 fields a side called 22% of null differences shown (audit 10, owner,
 2026-10-06). Its interval is still kept for the plan of the next experiment. A feature that
-no comparison could assess keeps its row in the table, with the reason, and the answer
-counts it ("enough for 2; not assessable for 1"), never ✅. The fields are
-projected only for a feature that differs, a candidate of the screen or reproducible across
-repeats, and the answer's line says "needs the most if its difference is real": a feature no
-test flags gets no projection (audit 10, owner, 2026-10-06). The plan's repeats needed with
+no comparison could assess keeps its row in the table, with the reason, and is not counted in the answer. The plan's repeats needed with
 twice the fields halve
-only that part within wells too. Then one feature at a time,
-as tabs: its comparisons, the precision of each well's own mean and its table within
-each repeat; the rare phenotype and the fingerprint have their own tabs after the
-features. What every tab would repeat (that this is per repeat, what each well's own
-mean is for) is said once, in the card's "?", and the assumptions of these answers
-once, at its end. With one feature the card is the same, the comparison table given
-once, in full. The stopping rules, the repeats a new experiment would need and the
-plan `optimise` would make are not in this card: they are in the text report
-(`report_full.txt`) and, on the page, in its last section, "Plan the next experiment".
+only that part within wells too. The stopping rules and the
+plan `optimise` would make are in the text report (`report_full.txt`) and, on the page, in the
+Details of "How should I plan the next experiment?".
 
 ## How precise now, and how many in all
 
@@ -111,6 +88,28 @@ or less in about 40% of them, with 5 fields in 9 to 20%. Below 5 the page gives 
 now, and why there is no number. With several wells it says how many have none: "For 2
 wells the number of images the rule needs in all is not given: from fewer than 5 images with cells it
 is often far too low."
+
+## Would other fields change the result?
+
+`report.results["answers"]` holds one answer for each feature (or whole feature table) and condition,
+against its own control (owner, 27 December 2026). It asks whether the result would stay almost the
+same with other fields of the same wells, not whether there is a difference. The rules are in
+`sampling_unit.result_rules`.
+
+- **How far it moves.** Whole fields are drawn again in their wells (the draws of the interval of d). The
+  standard error of the difference, in SD of both sides together, is taken from them for each repeat, its
+  variance multiplied by fields / (fields - wells), since a sample of n fields drawn again shows
+  (n - 1) / n of it. The movement is half the width of the 95% range of the mean over the repeats.
+- **Enough**: it moves by 0.2 SD or less, or by 20% of the difference or less. With 1 or 2 repeats it is judged
+  for 3 repeats like these. With 1 well on a side, the fields can be enough and the wells stay unknown. A repeat with
+  fewer than 5 fields on a side is not judged.
+- **Fields needed**: the variance falls with 1 / fields.
+- **A whole feature table** (an embedding) is read in the same way: the cells of each repeat are projected on the
+  direction in which the other repeats moved, which gives one value for each cell. So it needs 2 repeats. The test
+  of the whole table is unchanged.
+- **Each repeat** shows higher, lower, almost no difference (the 95% range lies inside -0.2 to +0.2 SD) or "not sure".
+  **Together**: reproducible (the test across repeats), the repeats disagree, seen in some, or not seen. **What to add**
+  follows from both; after 1 or 2 repeats, what to follow first.
 
 ## A rare phenotype and a fingerprint
 
@@ -151,7 +150,7 @@ Novelty, the chance that one more field shows something new, is exploratory (pla
 `sufficiency_report(objects, fovs, feature_cols=..., strategies=..., objective=..., orders=..., novelty=..., novelty_target=..., calibration=...)` answers two questions per analysis group of an analysed dataset:
 
 1. **Did each criterion say enough?** (`enough`) For each criterion, judged by its own threshold and not by held-out FOVs: `sampled_enough` (`yes`, `no` or `undefined` on the acquired FOVs; a fixed-effort rule, an `EffortPolicy` or a strategy flagged `effort_rule`, reports `target reached`, since reaching a fixed effort says nothing about the data), after how many FOVs it was first met across the declared acquisition orders (median and 10-90% range), and the FOVs imaged beyond that point. The recorded and the permuted orders are kept apart (`order_kind` in the stops table; the answer gives each kind in its own clause, for example "in 2 of 9 random orders, first met after ..."), never pooled into one median. A rule that cannot be judged yet gives the reason (`insufficient_reason`); the table across groups counts the groups it judged apart from those with too few fields and those where it is undefined, "0 of 27 judged; 12 too few fields; 1 undefined", never "0 of 40" (audit 10, owner, 2026-10-06); and a rule's caveats (the FOV-size warning of the per-field mean-precision rule, the object-unit JCS assumption of random objects) are carried into its sentence (`warnings`, printed as `Caution:`). Verdicts hold only for each criterion and threshold, so compare several.
-2. **Would one more FOV show something new?** (`next_fov`, given a `SupportNoveltyEstimator` that defines "new") The chance, its nominal upper bound (Clopper–Pearson on leave-one-FOV-out outcomes, which are not independent, so its coverage is approximate and is checked by the calibration below), and, for a `novelty_target`, the extra FOVs needed before the bound can fall below it: at least this many if none of them shows anything new, and this many if new FOVs keep appearing at the current rate. The target is also added as a criterion to question 1. `new_observations` lists the observations counted as new so they can be inspected in the images: debris or segmentation errors count as new too.
+2. **Would one more FOV show something new?** (`next_fov`, given a `SupportNoveltyEstimator` that defines "new") The chance, its nominal upper bound (Clopper–Pearson on leave-one-FOV-out outcomes, which are not independent, so its coverage is approximate and is checked by the calibration below), and, for a `novelty_target`, the extra FOVs needed before the bound can fall below it: at least this many if none of them shows anything new, and this many if new FOVs keep appearing at the current rate. The target is also added as a criterion to “Would I see a known effect?”. `new_observations` lists the observations counted as new so they can be inspected in the images: debris or segmentation errors count as new too.
 
 With `few_fovs`, it also counts the FOVs holding a state that fewer than `few_fovs` other FOVs show: a state recurring in two neighbouring FOVs is not new to the next FOV, yet not established either. It also states what the FOVs rule out: a state that no FOV has shown yet is present in at most `1 - (1 - confidence) ** (1 / k)` of FOVs (about `3 / k` at 95%; `unseen_state_max_frequency`), with the extra FOVs needed to rule out states above `novelty_target`. A small chance for the next FOV is not evidence that no rare state remains (preliminary findings, entry 3). `summary()` states both answers in short (the rules in one table across the groups, each caveat once); `summary(detail="full")` gives every number group by group, and the `answer` columns keep one sentence per group and rule. `final` and `stops` keep the full evidence and stop distributions.
 

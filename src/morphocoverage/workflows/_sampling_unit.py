@@ -4,7 +4,7 @@ Every analysis needs a sampling unit. It is the field of view by default (``posi
 ``image_file``, ``fov_id``), or the column ``Setup(fov_col=...)`` names, such as a well or an
 animal. When the tables have neither, each row is its own sampling unit: a western blot has no
 field, and one value per lane. A row stands in for a field where the conditions are compared, and
-only there: "Did I sample enough?" and the Foundation say that no field was recorded
+only there: "Did I image enough?" and the Foundation say that no field was recorded
 (``with_unit_note``).
 
 ``with_sampling_unit`` completes the tables given without a FOV table; tables with one are
@@ -113,7 +113,7 @@ def _rows_said(objects: pd.DataFrame, setup: Setup, readings: str | None) -> str
         )
     if empty:
         found += f" The table's {listing([repr(c) for c in empty], 3)} is empty."
-    if row_names_for(objects) is None:  # the report keeps its own words
+    if row_names_for(objects, setup) is None:  # the report keeps its own words
         found = f" Where this report says field, read row.{found}"
     return ROWS + found
 
@@ -184,7 +184,11 @@ def with_sampling_unit(
         if isinstance(fovs, pd.DataFrame) and rows_are_units(objects, fovs):
             readings = readings_said(objects, setup.observation_unit)
             return SampledTables(
-                objects, fovs, False, _rows_said(objects, setup, readings), row_names_for(objects)
+                objects,
+                fovs,
+                False,
+                _rows_said(objects, setup, readings),
+                row_names_for(objects, setup),
             )
         if rebuilt and setup.fov_col is not None:  # as the design scan completes the tables
             return SampledTables(objects, fovs, rebuilt, *_unit_said(setup.fov_col, objects))
@@ -199,7 +203,7 @@ def with_sampling_unit(
         said = _rows_said(given, setup, readings_said(objects, setup.observation_unit))
     fovs = _units_table(objects, column, setup)
     if rows:
-        return SampledTables(objects, fovs, False, said, row_names_for(objects))
+        return SampledTables(objects, fovs, False, said, row_names_for(objects, setup))
     return SampledTables(objects, fovs, True, *_unit_said(column, objects))
 
 
@@ -230,5 +234,5 @@ def _declared(setup: Setup) -> list[str]:
     """The columns of the unit's table a Setup names: the control's, the order, the stage."""
     selectors = (setup.control, getattr(setup.positive, "selector", None))
     named = [c for s in selectors if isinstance(s, Mapping) for c in s]
-    one = [setup.acquisition_order_col, setup.experiment]
-    return [*named, *(c for c in one if isinstance(c, str)), *(setup.stage_cols or ())]
+    order = [setup.acquisition_order_col] if setup.acquisition_order_col is not None else []
+    return [*named, *order, *(setup.stage_cols or ())]

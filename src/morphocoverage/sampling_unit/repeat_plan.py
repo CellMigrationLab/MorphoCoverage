@@ -18,14 +18,11 @@ fields resampled as acquired, ``contrast_sampling``):
   repeats vary more than their sampling error, more fields per repeat help little. The
   report no longer prints it as a verdict (owner, 2026-10-02: from 3 repeats it
   contradicted the readings, and docs/advanced/optimise/optimise.md, P10, needs 5 or more units);
-  the column stays for the advice of "Did I sample enough?" (``_html_sections``);
-- **the repeats needed**, for this feature tested alone (``with_all_features``: for every
-  feature tested together): the fewest biological repeats (from ``MIN_REPEATS``, the paired
-  test's minimum, to ``MAX_REPEATS``)
-  for which a paired t-test on the repeat values reaches ``power`` at the
-  correction the report uses, with the fields acquired and with twice as many (which
-  halve only the part of the sampling error within wells, ``between_share``; owner,
-  2026-10-05).
+  the column stays for the advice of "Did I image enough?" (``_html_sections``);
+- **the repeats needed**: the fewest biological repeats (from ``MIN_REPEATS``, the paired
+  test's minimum, to ``MAX_REPEATS``) for which a paired t-test on the repeat values reaches
+  ``power`` at p of 0.05, with the fields acquired and with twice as many (which halve
+  only the part of the sampling error within wells, ``between_share``; owner, 2026-10-05).
   The values are the test's (``contrast_repeats``): the log of each repeat's ratio of the
   condition's mean to the control's when the feature is read on the log scale (every value
   positive, ``log``; ``planned_on``
@@ -36,11 +33,8 @@ fields resampled as acquired, ``contrast_sampling``):
   any of ``mean``, ``control_mean``, ``log_ratio_se``, ``difference_se``, ``d_low``,
   ``d_high``, ``widened`` or ``between_share`` is refused, never planned on d or on less in
   their place.
-  The report corrects with Benjamini-Hochberg within each sub-experiment
-  (``_experiments``), or each experiment the user declared (``Setup(experiment=...)``); the
-  plan holds at ``alpha / m`` (``alpha_planned``), ``m`` the conditions of that same family,
-  so the plan and the test agree (owner, 2026-12-22, #436). That is what
-  Benjamini-Hochberg asks at most of one test, so the plan never promises too few.
+  The plan holds at ``alpha`` (``alpha_planned``), as the test does: neither is corrected for
+  the number of tests (owner, 28 December 2026).
 
 ``d_mean``, ``between_sd`` and ``within_se`` stay on Cohen's d (the cell-level screen's
 chance of p <= 0.05 without an effect uses ``between_sd``, ``contrast_cells``).
@@ -54,7 +48,6 @@ estimated from two or three repeats is itself uncertain, so the numbers are a gu
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
@@ -65,8 +58,8 @@ from .._checks import is_integer, is_number
 from ..metadata import REPEAT_COLUMN as REPEAT
 from ..statistics import ALPHA, POWER, repeat_values
 from ._cell_chance import equal_sides
-from ._experiments import declared, experiments
-from .contrast_repeats import MIN_REPEATS
+from ._experiments import experiments
+from .contrast_repeats import MIN_REPEATS, with_both_means
 from .contrast_sampling import PRACTICAL, projected_fields
 
 MAX_REPEATS = 30
@@ -89,7 +82,6 @@ PLAN_COLUMNS = [
     "limited_by",
     "repeats_needed",
     "repeats_needed_twice_fields",
-    "repeats_needed_all",
     "planned_effect",
     "planned_sd",
     "alpha_planned",
@@ -198,7 +190,7 @@ def _change(table: pd.DataFrame, condition: Any, control: Any, log: bool | None)
     """The change against the control over every repeat holding both means, as the verdict
     gives it (``statistics.repeat_values``), whether or not a repeat has an interval of d."""
     rows = table[(table["condition"] == condition) & (table["control_condition"] == control)]
-    rows = rows[rows["mean"].notna() & rows["control_mean"].notna()]
+    rows = with_both_means(rows)
     return repeat_values(rows["mean"], rows["control_mean"], log)[2] if len(rows) else np.nan
 
 
@@ -207,14 +199,12 @@ def repeat_plan(
     alpha: float = ALPHA,
     power: float = POWER,
     log: bool | None = None,
-    families: Mapping[Any, Any] | None = None,
 ) -> pd.DataFrame:
     """One row per condition and control: the plan for the next experiment (see the module).
 
     ``table`` is ``condition_contrast``'s per-repeat table (with ``d_low``/``d_high``, and
     ``mean``, ``control_mean``, ``difference_se`` and ``log_ratio_se``); ``log`` the
     feature's scale (``statistics.log_scale``; ``None``: read from each condition's means);
-    ``families`` the declared experiments (condition -> experiment), as the test takes them.
     A table without ``mean``, ``control_mean``, ``log_ratio_se``, ``difference_se``,
     ``d_low``, ``d_high``, ``widened`` or ``between_share`` raises ``ValueError``.
     """
@@ -235,13 +225,12 @@ def repeat_plan(
     groups = list(compared.groupby(["condition", "control_condition"], sort=False))
     named = REPEAT if REPEAT in compared else None
     held = {condition: list(block[named]) if named else [0] for (condition, _), block in groups}
-    family = declared(experiments(held), families)
-    sizes = pd.Series(family).value_counts()
+    family = experiments(held)
     rows = []
     for (condition, control), whole in groups:
         # Every repeat compared counts; the plan rests on those with an interval of d.
         block = whole[whole["d_low"].notna()]
-        planned = alpha / int(sizes[family[condition]])
+        planned = alpha
         row = _plan_row(condition, control, whole, block, planned, family[condition])
         if len(block):
             _plan(row, table, block, power, log)
@@ -274,7 +263,6 @@ def _plan_row(
         "limited_by": "",
         "repeats_needed": np.nan,
         "repeats_needed_twice_fields": np.nan,
-        "repeats_needed_all": np.nan,
         "planned_effect": np.nan,
         "planned_sd": np.nan,
         "alpha_planned": alpha_planned,
@@ -322,20 +310,6 @@ def _plan(
         _needed(row, column, mean, between + error, power)
 
 
-def with_all_features(plan: pd.DataFrame, features: int, power: float) -> pd.DataFrame:
-    """``plan`` with ``repeats_needed_all``: the repeats needed when ``features`` features are
-    tested together, as the report's verdict corrects (``alpha_planned / features``), beside
-    ``repeats_needed``, for this feature alone (owner, 26 December 2026). ``power``: the one
-    ``plan`` was made with (``repeat_plan``), so that both numbers aim at the same."""
-    needed = [
-        repeats_needed(row.planned_effect, row.planned_sd, row.alpha_planned / features, power)
-        if np.isfinite([row.planned_effect, row.planned_sd]).all()
-        else np.nan
-        for row in plan.itertuples()
-    ]
-    return plan.assign(repeats_needed_all=needed)
-
-
 def _needed(row: dict[str, Any], column: str, mean: float, variance: float, power: float) -> None:
     """The repeats needed into ``row[column]``, for repeat effects of ``mean`` and
     ``variance``; a missing value or a degenerate variance said in ``status``."""
@@ -360,5 +334,4 @@ __all__ = [
     "paired_power",
     "repeat_plan",
     "repeats_needed",
-    "with_all_features",
 ]

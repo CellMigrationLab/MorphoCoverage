@@ -38,7 +38,7 @@ def fov_column(objects: pd.DataFrame, fov_col: str | None) -> str | None:
 def few_fields_line(
     objects: pd.DataFrame, fov_col: str | None, control: Mapping[str, Any] | None
 ) -> tuple[str, ...]:
-    """What a check says before the run when "Did I sample enough?" cannot judge some comparison:
+    """What a check says before the run when "Did I image enough?" cannot judge some comparison:
     a condition of one biological repeat holds observations in fewer than ``MIN_FIELDS`` fields.
     Empty with enough fields, without a control, a condition or a recorded field."""
     column = fov_column(objects, fov_col)
@@ -53,7 +53,7 @@ def few_fields_line(
     if fewest >= MIN_FIELDS:
         return ()
     line = (
-        f'"Did I sample enough?" needs at least {MIN_FIELDS} fields a side, the condition and its '
+        f'"Did I image enough?" needs at least {MIN_FIELDS} fields a side, the condition and its '
         f"control, in each biological repeat; the fewest here is {fewest}."
     )
     return (line,)

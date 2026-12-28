@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 from .._acquisition_scope import refuse_result_names, with_scope
-from ..retrospective.overview import field_counts
+from ..retrospective._overview_counts import field_counts
 from ..schema import ValidatedInput
 from ._guided_tables import TEXT_IDENTITY, read_table
 from ._missing_features import TakenByPrefix
@@ -102,14 +102,14 @@ def positive_control(
     """Return the notebook's positive control for ``condition``, or None when it is not given.
 
     A positive control is judged with the definition of new against the negative control, so
-    without either it is left out (printed, and question 2 is then "Not assessed"). Its fields
-    are paired by ``repeat_group``: a FOV table without that column is refused (``ValueError``).
-    """
+    without either it is left out (printed, and “Did I image enough?” is then "Not assessed").
+    Its fields are paired by ``repeat_group``: a FOV table without that column is refused
+    (``ValueError``)."""
     use = bool(condition and negative and novelty is not None)
     if condition and not use:
         print(
             "⚠️  The positive control needs a negative control and 'Assess novelty': "
-            "it is left out, and question 2 will be 'Not assessed'."
+            "it is left out, and “Would I see a known effect?” will be 'Not assessed'."
         )
     if not use:
         return None
@@ -137,11 +137,10 @@ def acquisition_overview(validated: ValidatedInput) -> pd.DataFrame:
     columns, ``fovs_from_observations`` and ``acquisition_scope``, say which FOV table it is.
 
     Each field's objects are counted once, as the report's overview counts them
-    (``retrospective.overview.field_counts``), so ``objects`` is a whole number. A missing group
-    label would be listed as its own row, never dropped (``dropna=False``), but cannot reach
-    here: a ``ValidatedInput`` refuses missing key values when it is built. A group column
-    named as one of the table's columns is refused, never overwritten
-    (``refuse_result_names``)."""
+    (``retrospective._overview_counts.field_counts``), so ``objects`` is a whole number. A missing
+    group label would be listed as its own row, never dropped (``dropna=False``), but cannot reach
+    here: a ``ValidatedInput`` refuses missing key values when it is built. A group column named
+    as one of the table's columns is refused, never overwritten (``refuse_result_names``)."""
     refuse_result_names(validated.group_cols, OVERVIEW_COLUMNS, "acquisition overview")
     acquisition = field_counts(validated)
     by = list(validated.group_cols) or (lambda frame: "all fields")

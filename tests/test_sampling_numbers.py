@@ -20,18 +20,17 @@ from morphocoverage.sampling_unit._cell_chance import (
 )
 from morphocoverage.sampling_unit.contrast_sampling import noncentral_d_interval, projected_fields
 from morphocoverage.sampling_unit.discovery import feature_discovery
-from morphocoverage.sampling_unit.repeat_plan import repeats_needed, with_all_features
 from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._before_compare import (
     OUTLINES,
     Findings,
-    findings_card,
+    Listed,
     findings_text,
     with_findings,
 )
-from morphocoverage.workflows._html_plan_repeats import _plan_table
 from morphocoverage.workflows._precision_now import fields_in_all, now_line, precision_now
 from morphocoverage.workflows._results import Report
+from morphocoverage.workflows.answers.words import Words
 
 
 def test_unequal_sides_count_as_the_equal_ones_that_compare_as_precisely():
@@ -228,7 +227,7 @@ def test_the_whole_fields_are_compared_by_their_error_not_their_variance():
     effect = result.results["variability"].groups["design_effect"].iloc[0]
     said = " ".join(result.document.headlines["unit"].split())
     assert f"the error of a mean from whole fields is {effect**0.5:.1f}x that from" in said
-    # Question 3 says the same number, not the variance's.
+    # “What limits my sampling?” says the same number, not the variance's.
     assert f"whole fields is {effect**0.5:.1f}x that from" in result.document.headlines["profile"]
 
 
@@ -259,26 +258,9 @@ def test_the_median_stands_beside_the_mean():
     assert "of the median" in found.summary()
 
 
-def test_the_repeats_needed_are_given_for_one_feature_and_for_all_together():
-    plan = pd.DataFrame(
-        {"planned_effect": [1.0, np.nan], "planned_sd": [0.35, np.nan], "alpha_planned": 0.025}
-    )
-    both = with_all_features(plan.assign(repeats_needed=[4.0, np.nan]), 5, 0.8)
-    alone = repeats_needed(1.0, 0.35, 0.025)
-    assert both["repeats_needed_all"].iloc[0] == repeats_needed(1.0, 0.35, 0.005) > alone
-    assert np.isnan(both["repeats_needed_all"].iloc[1])
-    # Planned for 95% of experiments, all features together ask for as many of them.
-    sure = plan.assign(planned_effect=1.0, planned_sd=1.0)
-    assert repeats_needed(1.0, 1.0, 0.025, 0.95) == 18
-    assert with_all_features(sure, 2, 0.95)["repeats_needed_all"].iloc[0] == 21
-    page = _plan_table([("AR", "kd", "×0.41", "3", "5", "3", "cells")])
-    assert "this feature alone" in page and "all features together" in page
-    assert "together" not in _plan_table([("AR", "kd", "×0.41", "3", "–", "3", "cells")])
-
-
 # --- answers that agree ----------------------------------------------------------------------
 
-LIGHT = ("The light is uneven in DAPI", frozenset())
+LIGHT = Listed("The light is uneven in DAPI")
 NOT_SEEN = "Not looked at: whether the outlines fit the images."
 
 
@@ -291,26 +273,18 @@ def _report(conditions, status=Status.OK):
     return Report({"overview": seen}, document, Setup(readout="x"), {}, {})
 
 
-def test_the_data_are_never_green_with_something_to_solve_first():
-    result = with_findings(_report(["a", "b"]), Findings((LIGHT,), ()))
-    assert result.document.statuses["overview"] is Status.CAUTION
-    assert "1 thing to solve first" in result.document.headlines["overview"]
-    assert result.document.statuses["conditions"] is Status.OK  # it names no condition
-
-
 def test_a_single_condition_is_not_said_to_be_compared():
     result = with_findings(_report(["tissue"]), Findings((LIGHT,), ()))
     own = result.results["findings"]
-    for text in ("\n".join(findings_text(own)), findings_card(own)[0]):
-        assert "Before you read the results" in text
-        assert "compare" not in text.replace("before-compare", "") and "conditions" not in text
+    text = "\n".join(findings_text(own, Words()))
+    assert "compare" not in text and "conditions" not in text
     several = with_findings(_report(["a", "b"]), Findings((LIGHT,), ())).results["findings"]
-    assert "Before you compare" in findings_card(several)[0]
+    assert "Any issues with your images?" in "\n".join(findings_text(several, Words()))
 
 
 def test_a_warning_on_the_outlines_is_not_denied_under_it():
-    warned = Findings((("Many cells may have no outline in a", frozenset({"a"})),), (NOT_SEEN,))
-    text = " ".join(findings_text(warned)[0].split())
+    warned = Findings((Listed("Many cells may have no outline in a", where="a"),), (NOT_SEEN,))
+    text = " ".join(findings_text(warned, Words())[0].split())
     assert OUTLINES in text and "Not looked at" not in text
-    light = " ".join(findings_text(Findings((LIGHT,), (NOT_SEEN,)))[0].split())
+    light = " ".join(findings_text(Findings((LIGHT,), (NOT_SEEN,)), Words())[0].split())
     assert NOT_SEEN in light

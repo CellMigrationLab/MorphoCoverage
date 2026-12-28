@@ -30,7 +30,6 @@ def _paired(condition="drug", repeats=3, values="raw", p=0.01):
         "change": 4.0,
         "d_per_repeat_mean": 1.0,
         "p": p,
-        "adjusted_p": p,
     }
 
 

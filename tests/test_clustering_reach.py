@@ -53,7 +53,7 @@ def test_groups_that_cannot_reach_005_are_left_out_of_the_family():
     assert table.loc[~small, "tested"].all()
     planted = table[table["condition"] == "c14"].iloc[0]
     # Corrected over the 4 tests that can reach 0.05, not 18: the planted state is clustered.
-    assert planted["q_clustered"] <= 0.05
+    assert planted["p_clustered"] <= 0.05
     text = " ".join(result.summary().split())
     assert "in 1 of 4 groups where tested (c14 · repeat R1)" in text
     assert "Not tested in c0 · repeat R1, c1 · repeat R1, c2 · repeat R1 and 11 more" in text

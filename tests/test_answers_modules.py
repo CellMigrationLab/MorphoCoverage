@@ -1,0 +1,92 @@
+"""The sentences of the page: each is in the module of its section, none names an observation."""
+
+from __future__ import annotations
+
+import re
+
+import pandas as pd
+import pytest
+from _helpers_answers import MODULES, answers_of, templates, unwritten
+
+from morphocoverage.sampling_unit import result_rules as rules
+from morphocoverage.workflows.answers import conditions, overall, plan
+from morphocoverage.workflows.answers.sections import SECTIONS
+from morphocoverage.workflows.answers.words import Words, of
+
+LANES = Words("lane", "lanes", fields=False, wells=False)
+
+
+def _name(module) -> str:
+    return module.__name__.rsplit(".", 1)[-1]
+
+
+@pytest.mark.parametrize("module", MODULES, ids=_name)
+def test_no_sentence_names_an_observation(module) -> None:
+    """What was measured is a cell, a nucleus, a track or a lane: a place, never a word."""
+    texts = [re.sub(r"\{\w+\}", "", text) for text in templates(module)]
+    named = [text for text in texts if re.search(r"\b(cells?|nucle\w+)\b", text, re.IGNORECASE)]
+    # "rare cells" joins the rows of the plan and is not shown; a speck is a cell without nucleus.
+    known = ("rare cells", "have no nucleus")
+    assert [text for text in named if not any(word in text for word in known)] == []
+
+
+def test_the_rules_words_name_no_observation() -> None:
+    assert not [text for text in (*rules.ADVICE, *rules.RESULTS) if "cell" in text]
+
+
+@pytest.mark.parametrize("key", SECTIONS)
+def test_every_section_speaks_of_what_was_registered(key: str) -> None:
+    section = SECTIONS[key]
+    for text in (section.title, section.general, section.assumes):
+        said = LANES(text)
+        assert "{" not in said and not re.search(r"\bcells?\b", said)
+    assert section.title.endswith("?") or key in ("glance", "input-notes")
+
+
+@pytest.mark.parametrize(
+    ("words", "said"),
+    [
+        (Words(), "Did I image enough? a cell, cells in each well"),
+        (Words("nucleus", "nuclei"), "Did I image enough? a nucleus, nuclei in each well"),
+        (LANES, "Did I measure enough? a lane, lanes for each condition in each repeat"),
+        (Words("axon", "axons"), "Did I image enough? an axon, axons in each well"),
+    ],
+)
+def test_words_change_with_what_was_measured(words: Words, said: str) -> None:
+    assert words("Did I {image} enough? {a} {one}, {many} {place}") == said
+
+
+def test_an_answer_that_no_table_holds_is_found() -> None:
+    card = '<section class="card" id="populations"><p class="answer">{}</p></section>'
+    good, bad = card.format("2 groups (exploratory)."), card.format("The largest group is G1.")
+    assert list(answers_of(good)) == [("populations", "2 groups (exploratory).")]
+    assert unwritten(good) == []
+    assert unwritten(bad) == [("populations", "The largest group is G1.")]
+
+
+def test_the_features_and_the_embedding_of_a_condition_have_their_own_names() -> None:
+    """Both rows of "In short" had the same name."""
+    rows = [
+        ("area", "feature", "drug vs DMSO", "DMSO"),
+        ("area", "feature", "si vs siC", "siC"),
+        ("dino", "image embedding", "drug vs DMSO", "DMSO"),
+    ]
+    table = pd.DataFrame(rows, columns=["feature", "kind", "condition", "control"])
+    table["result"], table["difference"] = rules.NOT_REPRODUCIBLE, 0.1
+    named = sorted(group.name for group in conditions.groups(table))
+    assert named == ["drug vs DMSO", "drug vs DMSO, dino", "si vs siC"]
+
+
+def test_the_number_of_features_stands_with_the_advice() -> None:
+    small = next(advice for advice in rules.ADVICE if ". " in advice)
+    rows = pd.DataFrame({"advice": [small, small, rules.MORE_FIELDS], "condition": "drug"})
+    said = plan.line(Words(), rows.assign(follow_first=False))
+    first, rest = small.split(". ")
+    assert f"{first[:1].upper()}{first[1:]} for 2 features. {rest}." in said
+
+
+def test_one_is_singular() -> None:
+    assert of(0, 1, "feature")["are"] == of(1, 2, "feature")["are"] == "is"
+    assert of(0, 2, "feature")["are"] == "are"
+    assert overall.left_out(LANES, 1).startswith("1 lane is not on the map")
+    assert overall.left_out(LANES, 2).startswith("2 lanes are not on the map")

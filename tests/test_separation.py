@@ -7,7 +7,8 @@ from _helpers_feature_tables import KEY, _batch, _cells, _table
 
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.separation import Separation, _scores, separation
-from morphocoverage.workflows._html_map_text import comparison_table
+from morphocoverage.workflows._html_map_text import comparison_table, neighbours_part
+from morphocoverage.workflows.answers.words import Words
 
 
 def test_one_well_per_condition_says_a_well_difference_reads_as_a_condition_separation():
@@ -129,3 +130,35 @@ def test_the_combined_space_is_shown_apart_under_feature_table():
     page = comparison_table(found)
     assert "<th>feature table</th>" in page and "Combined: all the tables at once" in page
     assert page.index("DINO") < page.index("Explainable") < page.index("Combined")
+
+
+def test_each_condition_alone_averages_to_the_score_of_its_repeat():
+    merged, fovs, names = _batch()
+    found = separation(merged, fovs, spaces={"DINO": names})
+    alone, table = found.conditions, found.table
+    for row in table[table["score"] == "condition"].itertuples():
+        mine = alone[alone["group"] == row.group]
+        assert mine["observations"].sum() == row.observations
+        for column in ("share", "chance"):
+            mean = np.average(mine[column], weights=mine["observations"])
+            assert mean == pytest.approx(getattr(row, column))
+
+
+def test_the_bars_of_the_neighbours_start_with_the_clearest_condition():
+    alone = pd.DataFrame(
+        {
+            "space": "all",
+            "group": ["r1", "r1", "r1", "r2", "r2", "r2"],
+            "condition": ["ctrl", "far", "near"] * 2,
+            "share": [0.9, 0.8, 0.2, 0.9, 0.6, 0.2],
+            "chance": [0.6, 0.2, 0.2] * 2,
+        }
+    )
+    spaces = pd.DataFrame({"space": ["all"], "share": 0.6, "chance": 0.3, "repeats": 2})
+    found = {"raw": Separation(pd.DataFrame(), spaces, {}, alone)}
+    answer, figure = neighbours_part(found, "raw", "all", Words(), {})
+    assert (
+        answer == "60% of a cell's closest neighbours are from its own condition. By chance: 30%."
+    )
+    assert figure.index("far") < figure.index("ctrl") < figure.index("near")
+    assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == ("", "")

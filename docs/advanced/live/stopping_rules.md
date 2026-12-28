@@ -109,16 +109,16 @@ in each rule's line and after the overall decision):
 - with neither, the stop says that it treats the fields as a random sample of
   the well's positions, and that a raster over a spatial trend can stop early.
 
-The two tests share a 5% level (Bonferroni), and each needs 5 fields with a
+Each of the two tests is held to 5%, not corrected for the other (owner, 28 December 2026), so with
+both, random fields raise the caution in up to about 10% of wells; and each needs 5 fields with a
 mean, the fewest that can raise the caution: with 4, even a perfect order has p = 2/24 = 0.083.
 With fewer, or when ties mean that no order of the fields could be flagged, the check says "not
-enough fields to assess", never "no trend". When only one of the two tests can run (fewer than 5
-fields with a stage position, or an order that is constant or missing), it keeps the whole 5%.
+enough fields to assess", never "no trend".
 The trend's p-value is exact up to 8 fields (every
 order enumerated) and scipy's approximation from 9: at 5%, random fields are flagged in 1.7% of
 wells of 5 fields, 3.3% of 6, 4.8% of 7, 4.6% of 8, 5.9% of 9 and 5.4% of 10. A check that flags nothing says so at that threshold, "no trend with acquisition order
-or spatial autocorrelation flagged at the Bonferroni threshold of 0.025", never "no
-spatial autocorrelation" for a p of 0.037 (audit 10, owner, 2026-10-06). The check **flags, it never vetoes**: a flagged stop stays a stop. A
+or spatial autocorrelation flagged at p < 0.05", never "no
+spatial autocorrelation" for a p of 0.087 (audit 10, owner, 2026-10-06). The check **flags, it never vetoes**: a flagged stop stays a stop. A
 check that finds nothing does not show the fields to be representative: in a
 raster over a gradient it has little power in the first rows, where the
 early stops happen. It reads only the fields seen so far, so a replay of the

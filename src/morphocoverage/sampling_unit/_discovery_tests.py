@@ -19,10 +19,9 @@ from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
 from .._progress import steps
 from .._seeds import group_rng
 from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
-from .._style import low_to_high
 from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired, not_paired
-from .._wording import change, contrasts_words, listing, p_value
+from .._wording import change_range, contrasts_words, listing
 from ..statistics import (
     cohen_d,
     contrasts_text,
@@ -131,8 +130,8 @@ def _paired(
 ) -> tuple[float, str, int, int, float, float]:
     """The paired t-test on the repeat means (``statistics.repeat_values``: log ratios when
     ``log``, the feature's scale), how many repeats are lower and higher than the control, the
-    test on the raw differences (as ``condition_contrast`` gives it beside, so the readout's
-    reading shares this family) and the change it tests (a fold change, else the mean
+    test on the raw differences (as ``condition_contrast`` gives it beside, for the readout's
+    reading) and the change it tests (a fold change, else the mean
     difference)."""
     means = np.array([np.mean(by_t[r]) for r in by_t])
     controls = np.array([np.mean(by_c[r]) for r in by_t])
@@ -210,11 +209,11 @@ def paired_test_note(tests: pd.DataFrame, code: str | None = None) -> str | None
 
 
 def resting(tests: pd.DataFrame, alpha: float) -> pd.DataFrame:
-    """The tests reproducible across repeats (paired q at most ``alpha``) that rest on
+    """The tests reproducible across repeats (paired p at most ``alpha``) that rest on
     ``MIN_REPEATS`` near-identical repeats (``near_identical``)."""
     if "near_identical" not in tests or not len(tests):
         return tests.iloc[:0]
-    significant = (tests["q_paired"] <= alpha).fillna(False)
+    significant = (tests["p_paired"] <= alpha).fillna(False)
     return tests[significant & tests["near_identical"].fillna(False).astype(bool)]
 
 
@@ -284,10 +283,8 @@ def _row(
     side: dict[str, Any],
     n_permutations: int,
     rng: np.random.Generator,
-    alpha: float,
-) -> tuple[dict[str, Any], Any]:
-    """One test's row, and what ``contrast_cells.refined`` reruns when its p is at most
-    ``alpha`` (empty otherwise, so only those samples are kept)."""
+) -> dict[str, Any]:
+    """One test's row."""
     by_t, by_c = side["by_t"], side["by_c"]
     p_paired, paired_values, lower, higher, p_raw, change = _paired(by_t, by_c, side["log"])
     row: dict[str, Any] = {
@@ -308,11 +305,10 @@ def _row(
     }
     values = np.concatenate([*by_t.values(), *side["every"].values()])
     if np.ptp(values) == 0:
-        return {**row, "d": np.nan, "p_cells": np.nan, "status": "one value everywhere"}, []
+        return {**row, "d": np.nan, "p_cells": np.nan, "status": "one value everywhere"}
     test = trusted_test(by_t, by_c, side["every"], n_permutations, rng, side.get("held"))
     if test["too_few"]:  # no exploratory d, in one repeat either
         row.update(dict.fromkeys(("d_repeat_mean", "d_repeat_min", "d_repeat_max"), np.nan))
-    retest = test["retest"] if test["p"] <= alpha else []
     if test["unresolved"]:
         # d defined, p NaN: the arithmetic, not the data, leaves the test without a p.
         row["status"] = UNRESOLVED
@@ -327,7 +323,7 @@ def _row(
         "normalised": test["normalised"],
         "balanced": test["balanced"],
         "permutations": test["permutations"] if np.isfinite(test["p"]) else np.nan,
-    }, retest
+    }
 
 
 def _feature_tests(
@@ -335,8 +331,7 @@ def _feature_tests(
     pooled: dict[Any, dict[str, Any]],
     n_permutations: int,
     random_state: int,
-    alpha: float,
-) -> list[tuple[dict[str, Any], Any]]:
+) -> list[dict[str, Any]]:
     """One feature's ``_row`` per condition, each seeded from its feature and condition, so
     the same in any worker."""
     return [
@@ -346,7 +341,6 @@ def _feature_tests(
             side,
             n_permutations,
             group_rng(random_state, {"feature": feature, "condition": side["condition"]}),
-            alpha,
         )
         for side in pooled.values()
     ]
@@ -355,15 +349,14 @@ def _feature_tests(
 def tested_rows(
     data: tuple[list, Any, list, str | None, dict[str, str]],
     features: list[str],
-    settings: tuple[int, int, float],
+    settings: tuple[int, int],
     workers: int,
-) -> tuple[list[dict[str, Any]], dict[int, Any], dict[Any, set]]:
+) -> tuple[list[dict[str, Any]], dict[Any, set]]:
     """Every feature's rows, in ``workers`` processes: ``data`` is the groups, their
     description, the contrasts, the technical-repeat column and the declared scales;
-    ``settings`` the shuffles, the random state and alpha. Also what ``refined`` may rerun,
-    by row, and the repeats each condition is compared in."""
+    ``settings`` the shuffles and the random state. Also the repeats each condition is compared
+    in."""
     rows: list[dict[str, Any]] = []
-    retests: dict[int, Any] = {}
     held: dict[Any, set] = {}
     done = steps("measurement", len(features))
     with worker_pool(workers) as pool:
@@ -377,12 +370,9 @@ def tested_rows(
             for (_, pooled), feature_rows in zip(jobs, tested, strict=True):
                 for side in pooled.values():
                     held.setdefault(side["condition"], set()).update(side["by_t"])
-                for row, retest in feature_rows:
-                    if retest:
-                        retests[len(rows)] = retest
-                    rows.append(row)
+                rows += feature_rows
             done(min(first + len(jobs), len(features)))
-    return rows, retests, held
+    return rows, held
 
 
 def uncompared_repeats(contrasts: list, held: dict, repeat_col: str | None) -> list[dict[str, Any]]:
@@ -429,19 +419,5 @@ def limited_cells(row: Mapping[str, Any]) -> list[str]:
     if row["repeats"] != MIN_REPEATS or not row["repeat_contrasts"]:
         return ["–", "–"]
     low, high = row["ci_low"], row["ci_high"]
-    interval = low_to_high(change(low, values), change(high, values)) if np.isfinite(low) else "–"
+    interval = change_range(low, high, values) if np.isfinite(low) else "–"
     return [contrasts_words(row["repeat_contrasts"], values), interval]
-
-
-def screen_wide(row: Any) -> str:
-    """`` (screen-wide q 0.054)`` beside a verdict whose control label is shared by several
-    families (audit 10, owner, 2026-10-06); empty otherwise."""
-    q = getattr(row, "q_screen", np.nan)
-    return f" (screen-wide q {p_value(q)})" if pd.notna(q) else ""
-
-
-def q_text(value: float) -> str:
-    """A q in the table, a dash where none was computed."""
-    if not np.isfinite(value):
-        return "–"
-    return p_value(value)

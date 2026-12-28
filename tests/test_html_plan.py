@@ -1,6 +1,6 @@
-"""The page's last section, "Plan the next experiment" (owner, 2026-10-02): the reader picks
-what the next experiment should get right, or what the microscope should watch for, and the
-code it gives runs on the session's ``result``, ``objects`` and ``fovs``."""
+"""The page's last section, "How should I plan the next experiment?" (owner, 2026-10-02): the
+reader picks what the next experiment should get right, or what the microscope should watch for, and
+the code it gives runs on the session's ``result``, ``objects`` and ``fovs``."""
 
 import html
 import re
@@ -90,7 +90,7 @@ def test_a_group_is_planned_where_it_is_rarest_with_its_rule(plain, monkeypatch)
     seen = {}
     monkeypatch.setattr(workflows, "optimise", _fake_optimise(seen))
     choices = _choices(plan_card(result, objects, fovs, str), "plan-optimise")
-    name, panel = next((o, p) for o, p in choices.items() if " seen in at least 3 fields" in o)
+    name, panel = next((o, p) for o, p in choices.items() if " seen in at least 2 fields" in o)
     group = name.split()[0]
     words = re.sub(r"<[^>]+>", " ", panel)
     assert "Once" in words and "validated on the images" in words and "rarest" in words
@@ -110,7 +110,7 @@ def test_live_on_a_group_stops_on_the_group_alone(plain, monkeypatch):
     monkeypatch.setattr(workflows, "LiveFolder", _Folder)
     choices = _choices(plan_card(result, objects, fovs, str), "plan-live")
     name, panel = next(iter(choices.items()))
-    assert "has been seen in 3 fields" in name
+    assert "has been seen in 2 fields" in name
     # max_risk is a posterior risk, not the false-stop rate at 3 occurrences (#345, in #343).
     assert "the posterior risk of stopping too early is 5%" in re.sub(r"\s+", " ", panel)
     exec(_code(panel), {"result": result, "objects": objects, "fovs": fovs})  # noqa: S102
@@ -194,14 +194,15 @@ def test_the_page_ends_with_the_plan_its_code_left_as_it_is(plain, tmp_path):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
-    order = [page.index(f'id="{key}"') for key in ("limits", "plan", "files")]
+    order = [page.index(f'id="{key}"') for key in ("next", "limits", "files")]
     assert order == sorted(order) and 'href="#plan"' in page
-    plan = page[order[1] : order[2]]
+    plan = page[order[0] : order[1]]
     # Neither the code nor a list's options carry the glossary's links.
     for block in re.findall(r"<pre>.*?</pre>|<select.*?</select>", plan, re.DOTALL):
         assert "<a " not in block and 'class="tip"' not in block
     # The cards no longer give optimise's code: the plan does.
-    before = page[: order[1]]
+    before = page[: order[0]]
+    assert "optimise(objects" in html.unescape(plan)
     assert "optimise(objects" not in html.unescape(before)
 
 
@@ -336,7 +337,6 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
             "condition": ["a", "b", "c"],
             "repeats_needed": [4.0, np.nan, 5.0],
             "repeats_needed_twice_fields": [3.0, np.nan, np.inf],
-            "repeats_needed_all": [6.0, np.nan, 9.0],
             "planned_on": ["log ratio", "difference", "log ratio"],
             "change": [0.2, np.nan, -0.1],
             "status": ["ok", DEGENERATE, "ok"],
@@ -358,11 +358,10 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
         "control. Reproducible across repeats already: area. Not assessable: these data give "
         "no plan, for the reason in its row.</p>"
         '<div class="table-wrap"><table class="sortable"><thead><tr><th>feature</th>'
-        "<th>condition</th><th>change seen</th><th>repeats needed, this feature "
-        "alone</th><th>all features together</th><th>alone, with twice "
+        "<th>condition</th><th>change seen</th><th>repeats needed</th><th>with twice "
         "the fields per repeat</th></tr></thead><tbody><tr><td>area</td>"
-        f"<td>b</td><td>–</td><td>not assessable: {html.escape(DEGENERATE)}</td><td>–</td>"
-        "<td>–</td></tr><tr><td>area</td>"
-        "<td>c</td><td>×-0.10</td><td>5</td><td>9</td><td>more than 30</td></tr></tbody>"
+        f"<td>b</td><td>–</td><td>not assessable: {html.escape(DEGENERATE)}</td><td>–</td></tr>"
+        "<tr><td>area</td>"
+        "<td>c</td><td>×-0.10</td><td>5</td><td>more than 30</td></tr></tbody>"
         "</table></div>"
     )

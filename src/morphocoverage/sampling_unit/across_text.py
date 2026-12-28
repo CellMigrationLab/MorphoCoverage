@@ -1,18 +1,16 @@
 """The secondary rows of the contrast table in words: "Compared across experiments" (owner,
 2026-10-05).
 
-After the main verdicts (each condition against its own control), question 9 gives the
-secondary rows of ``contrast_across``: each condition normalised to its own control against
-a condition of another experiment with the same treatment, and the controls against the
-master control on the raw values, with the master's repeats and the one sentence that raw
-comparisons across experiments assume they were imaged and processed alike. Each family is
-corrected on its own; the rows held in too few repeats are named once as not compared, and
-the rows tested as differences (a value that is not positive, or the scale declared) are named. With
-controls apart in intensity (``settings["acquisition_gaps"]``, ``workflows._acquisition_gap``)
-the rows that join two of them are named under their table (owner, 2026-10-05): a caution
-for the raw rows, a softer note for the rows normalised to their own controls (owner,
-2026-10-06, audit 10).
-"""
+After the main verdicts (each condition against its own control), “Do the conditions differ?” gives
+the secondary rows of ``contrast_across``: each condition normalised to its own control against a
+condition of another experiment with the same treatment, and the controls against the master control
+on the raw values, with the master's repeats and the one sentence that raw comparisons across
+experiments assume they were imaged and processed alike. The
+rows held in too few repeats are named once as not compared, and the rows tested as differences (a
+value that is not positive, or the scale declared) are named. With controls apart in intensity
+(``settings["acquisition_gaps"]``, ``workflows._acquisition_gap``) the rows that join two of them
+are named under their table (owner, 2026-10-05): a caution for the raw rows, a softer note for the
+rows normalised to their own controls (owner, 2026-10-06, audit 10)."""
 
 from __future__ import annotations
 
@@ -25,7 +23,6 @@ from .._control import ACROSS, MASTER_RAW, OWN, comparison_label
 from .._style import CAUTION, table, wrap
 from .._wording import change, column_word, count, listing, p_value
 from ..statistics import ALPHA
-from ._experiments import family_noun
 from .contrast_across import NORMALISED, RAW
 from .contrast_repeats import MIN_REPEATS
 from .repeats_text import _direction
@@ -67,7 +64,7 @@ def _rows(block: pd.DataFrame, feature: bool = False) -> list[list[str]]:
                 row["comparison"],
                 _larger(row) if row["kind"] == ACROSS else _direction(row),
                 change(moved, NORMALISED if folded else RAW),
-                f"{p_value(row['p_paired_t'])} ({p_value(row['q_paired_t'])})" if tested else "–",
+                p_value(row["p_paired_t"]) if tested else "–",
                 _repeat_names(row),
             ]
         )
@@ -143,50 +140,48 @@ def _master(contrast: Any, word: str) -> str:
 
 def contrast_lines(contrast: Any, indent: int = 2) -> list[str]:
     """The contrast table the tests ran, one row per test (saved as ``contrasts.csv``);
-    empty with a single control."""
+    empty when each condition is compared with its own control only."""
     rows = contrast.settings.get("contrasts")
-    if rows is None or not len(rows):
+    if rows is None or rows["kind"].eq(OWN).all():
         return []
     every = contrast.settings.get("across_features")
     features = every["feature"].nunique() if every is not None and len(every) else 1
     over = f" over the {features} features" if features > 1 else ""
     head = wrap(
         "The contrasts tested, one row per test (contrasts.csv): the main verdicts, "
-        f"own_control, corrected within each {family_noun(contrast.settings)}{over}; then the "
-        "secondary ones, "
-        f"each family corrected on its own{over}:",
+        f"own_control, then the secondary ones{over}:",
         indent,
         hang=indent + 2,
     )
-    cells = [
-        [r["kind"], r["label"], family_noun(contrast.settings) if r["kind"] == OWN else r["family"]]
-        for r in rows.to_dict("records")
-    ]
-    return [head, table(cells, ["kind", "contrast", "corrected within"], indent=indent + 2)]
+    cells = [[r["kind"], r["label"]] for r in rows.to_dict("records")]
+    return [head, table(cells, ["kind", "contrast"], indent=indent + 2)]
 
 
 def _others(contrast: Any, word: str, indent: int) -> list[str]:
-    """The other features' secondary rows with q at most ``ALPHA``, then a count of them
+    """The other features' secondary rows with p at most ``ALPHA``, then a count of them
     all (empty with one feature)."""
     every = contrast.settings.get("across_features")
     readout = contrast.settings["feature"]
     if every is None or every["feature"].nunique() < 2:
         return []
     others = every[(every["feature"] != readout) & (every["status"] == "ok")]
-    hits = others[others["q_paired_t"] <= ALPHA]
+    hits = others[others["p_paired_t"] <= ALPHA]
     lines = []
     if len(hits):
-        lines.append(wrap(f"The other features' rows at q ≤ {ALPHA:g}:", indent, hang=indent + 2))
-        columns = ["feature", "comparison", f"by {word}", "change", "paired t: p (q)", f"{word}s"]
+        lines.append(wrap(f"The other features' rows at p ≤ {ALPHA:g}:", indent, hang=indent + 2))
+        columns = ["feature", "comparison", f"by {word}", "change", "paired t: p", f"{word}s"]
         lines.append(table(_rows(hits, feature=True), columns, indent=indent + 2))
         lines += _gap_note(hits, contrast.settings.get("acquisition_gaps", []), indent + 2)
+    if not len(others):
+        fewest = f"Not compared: fewer than {MIN_REPEATS} {word}s hold all the conditions."
+        return [wrap(f"The other features: {fewest[0].lower()}{fewest[1:]}", indent)]
     n_features = every["feature"].nunique() - 1
     owner = f"other {n_features} features'" if n_features > 1 else "other feature's"
     found = "none is" if not len(hits) else "1 is" if len(hits) == 1 else f"{len(hits)} are"
     lines.append(
         wrap(
             f"Of the {owner} {count(len(others), 'row')} "
-            f"compared, {found} significant at q ≤ {ALPHA:g}; every row is in "
+            f"compared, {found} significant at p ≤ {ALPHA:g}; every row is in "
             f"{ACROSS_CSV}.",
             indent,
             hang=indent + 2,
@@ -197,14 +192,14 @@ def _others(contrast: Any, word: str, indent: int) -> list[str]:
 
 def secondary_headline(contrast: Any) -> str:
     """``across experiments: 1 of 12 significant`` when a secondary row of any feature has
-    q at most ``ALPHA``; empty otherwise."""
+    p at most ``ALPHA``; empty otherwise."""
     every = contrast.settings.get("across_features") if contrast is not None else None
     if every is None:
         every = getattr(contrast, "across", None)
     if every is None or not len(every):
         return ""
     compared = every[every["status"] == "ok"]
-    hits = int((compared["q_paired_t"] <= ALPHA).sum())
+    hits = int((compared["p_paired_t"] <= ALPHA).sum())
     return f"across experiments: {hits} of {len(compared)} significant" if hits else ""
 
 
@@ -214,13 +209,10 @@ def _across_head(contrast: Any, word: str, indent: int) -> str:
     every = contrast.settings.get("across_features")
     features = every["feature"].nunique() if every is not None and len(every) else 1
     readout = contrast.settings["feature"]
-    family = "each family corrected on its own" + (
-        f", over its rows of the {features} features" if features > 1 else ""
-    )
     lead = f"; first {readout}, the readout:" if features > 1 else ":"
     return wrap(
         "Compared across experiments, secondary to the verdicts above: the paired t-test on "
-        f"the {word} means, one value per {word}, {family}{lead}",
+        f"the {word} means, one value per {word}{lead}",
         indent,
         hang=indent + 2,
     )
@@ -237,7 +229,7 @@ def _normalised_lines(
     what, change_of = ("ratio", "log ratio of each to")
     if normalised["values"].eq(RAW).all():
         what, change_of = "difference", "difference of each from"
-    columns = ["comparison", f"larger {what}, by {word}", "change", "paired t: p (q)", f"{word}s"]
+    columns = ["comparison", f"larger {what}, by {word}", "change", "paired t: p", f"{word}s"]
     return [
         wrap(
             "The same treatment in two experiments, each condition normalised to its own "
@@ -268,7 +260,7 @@ def _raw_lines(contrast: Any, across: pd.DataFrame, word: str, indent: int) -> l
         )
     ]
     if len(raw):
-        columns = ["comparison", f"by {word}", "change", "paired t: p (q)", f"{word}s"]
+        columns = ["comparison", f"by {word}", "change", "paired t: p", f"{word}s"]
         lines.append(table(_rows(raw), columns, indent=indent + 2))
         lines += _gap_note(raw, contrast.settings.get("acquisition_gaps", []), indent + 2)
     return lines
@@ -314,8 +306,8 @@ def _not_compared(across: pd.DataFrame, word: str, indent: int) -> list[str]:
 
 def across_parts(contrast: Any, indent: int = 2) -> list[str]:
     """``Compared across experiments`` and its tables, the readout's rows first, then the
-    other features' significant rows and their count, then the contrast table (empty with a
-    single control)."""
+    other features' significant rows and their count, then the contrast table (empty without
+    secondary rows)."""
     across = getattr(contrast, "across", None)
     if across is None or not len(across):
         return contrast_lines(contrast, indent)

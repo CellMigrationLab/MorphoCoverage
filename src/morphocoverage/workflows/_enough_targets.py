@@ -1,4 +1,4 @@
-"""The declared rare and fingerprint targets in "Did I sample enough?" (private; ``retrospective``,
+"""The declared rare and fingerprint targets in "Did I image enough?" (private; ``retrospective``,
 ``_document``).
 
 The report answers the targets declared beside the mean (owner, 2026-10-02), from the
@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 
 from .._seeds import group_key, group_rng
-from .._style import Status, low_to_high, span, worst, wrap
+from .._style import low_to_high, span, wrap
 from .._wording import count, listing, percent, plural, rate
 from ..evaluator import FovSubsets, iter_analysis_groups
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
@@ -309,7 +309,7 @@ def partly_undefined(judged: pd.DataFrame, word: str) -> str:
 def held_back_note(judged: pd.DataFrame, word: str, fields: str) -> str:
     """That optimise's held-back fields cannot confirm the fingerprint target, when their own
     error exceeds the tolerance in every group; empty otherwise. Said in the text report and,
-    on the page, by the plan of the next experiment, not by "Did I sample enough?"."""
+    on the page, by the plan of the next experiment, not by "Did I image enough?"."""
     if not len(judged) or not (judged["held_back_error"] > judged["tolerance"]).all():
         return ""
     return (
@@ -447,56 +447,10 @@ def rare_lines(clustering: Any, setup: Setup, word: str, field: str) -> list[str
     return [wrap(text, 2, hang=4)]
 
 
-def targets_status(
-    clustering: Any, precision: pd.DataFrame | None, setup: Setup
-) -> tuple[list[Status], list[str]]:
-    """The status and headline parts of the targets: every group meets them, or not."""
-    statuses, parts = [], []
-    if clustering is not None and setup.rare is not None:
-        rows = clustering.table
-        seen = int((rows["fovs_with_state"] >= setup.rare.min_fov_occurrences).sum())
-        parts.append(
-            f"{setup.rare_label} seen in at least {setup.rare.min_fov_occurrences} fields in "
-            f"{seen} of {len(rows)}"
-        )
-        statuses.append(Status.OK if seen == len(rows) else Status.CAUTION)
-    if precision is not None:
-        # With other feature tables, a verdict per table (owner, 2026-10-06).
-        tables = precision["table"] if "table" in precision else pd.Series(None, precision.index)
-        by_table = tables.notna().all() and tables.nunique() > 1
-        for table, rows in precision.groupby(
-            tables if by_table else [0] * len(precision), sort=False
-        ):
-            only = tables.dropna().unique()
-            named = table if by_table else (only[0] if len(only) == 1 else None)
-            what = _noun(rows)
-            name = f"the {what} of {named}" if isinstance(named, str) else f"the {what}"
-            status, part = _precision_status(name, rows)
-            parts.append(part)
-            statuses.append(status)
-    return statuses, parts
-
-
-def _precision_status(name: str, rows: pd.DataFrame) -> tuple[Status, str]:
-    """The status and headline part of one table's fingerprint precision (``name``)."""
-    judged = rows[rows["met"].notna()]
-    if assessable_reason(rows) is not None:
-        return Status.NOT_ASSESSED, f"{name} not assessable"
-    if not len(judged):
-        groups = len(rows) // rows["criterion"].nunique()
-        return Status.NOT_ASSESSED, f"{name} judged in none of {groups}"
-    met = int(judged["met"].sum())
-    # Groups it could not be judged in are not counted: say the tally is of the judged.
-    of = f"{len(judged)} judged" if len(judged) < len(rows) else f"{len(judged)}"
-    # ✅ only when every group was judged and met it (owner, 2026-12-22, #333).
-    status = Status.OK if met == len(rows) else Status.CAUTION
-    return status, f"{name} within its tolerance in {met} of {of}"
-
-
 def with_targets(
     document: MicroscopistReport, results: dict[str, Any], setup: Setup, word: str, field: str
 ) -> MicroscopistReport:
-    """The report with the rare and fingerprint targets answered in question 2."""
+    """The report with the rare and fingerprint targets answered in “Did I image enough?”."""
     clustering = results.get("rare_clustering") if setup.rare is not None else None
     precision = results.get("fingerprint_precision")
     lines = []
@@ -515,10 +469,6 @@ def with_targets(
         # The targets alone answer it (an embedding-only report, owner 2026-10-06).
         sections["enough"] = short["enough"] = paragraph
         inputs["enough"] = "given"
-        statuses = {k: v for k, v in document.statuses.items() if k != "enough"}
-        document = replace(
-            document, headlines={**document.headlines, "enough": ""}, statuses=statuses
-        )
     else:
         stopping = "\n\n  The stopping rules, as optimise and live run them"
         text = short.get("enough", "")
@@ -533,23 +483,4 @@ def with_targets(
             if first >= 0
             else f"{paragraph}\n\n{full}"
         )
-    statuses, parts = targets_status(clustering, precision, setup)
-    headline = document.headlines.get("enough", "")
-    headlines = {
-        **document.headlines,
-        "enough": "; ".join(
-            p
-            for p in (headline, *(p if p.endswith("assessable") else f"{p} {word}s" for p in parts))
-            if p
-        ),
-    }
-    current = document.statuses.get("enough")
-    status = worst([s for s in (current, *statuses) if s is not None])
-    return replace(
-        document,
-        short=short,
-        sections=sections,
-        inputs=inputs,
-        headlines=headlines,
-        statuses={**document.statuses, "enough": status},
-    )
+    return replace(document, short=short, sections=sections, inputs=inputs)

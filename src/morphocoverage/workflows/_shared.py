@@ -480,7 +480,6 @@ def readout_contrast(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) ->
         random_state=setup.random_state,
         fields_independent=setup.fields_independent,
         scale=setup.scale_of(setup.readout),
-        families=setup.families(fovs),  # declared experiments (audit 10, 2026-10-06)
         **({"control": setup.control} if table is None else {"contrasts": table}),
         **setup.common,
     )

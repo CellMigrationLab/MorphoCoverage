@@ -17,7 +17,6 @@ the MorphoFeature commit and the git blob hash of its fixture, which must be the
 from __future__ import annotations
 
 import re
-from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -64,7 +63,7 @@ from morphocoverage.workflows import (
     report,
     scan_design,
 )
-from morphocoverage.workflows._guided_controls import _sets, ask_gate, image_table, most_imaged
+from morphocoverage.workflows._guided_controls import ask_gate, image_table, most_imaged
 
 FAST = {"n_permutations": 99, "n_draws": 2, "object_counts": (2,)}
 
@@ -276,25 +275,6 @@ def _renamed_v27() -> tuple[pd.DataFrame, pd.DataFrame]:
     return objects, fovs
 
 
-def test_a_setup_naming_an_experiment_by_folder_label_is_refused_with_its_id() -> None:
-    # Keyed by folder label, the mapping would no longer match the conditions (named by their
-    # IDs), and DrugA would be corrected in a family of its own without a word.
-    objects, fovs = _renamed_v27()
-    setup = Setup(
-        readout="x",
-        features=("x",),
-        control={"condition": "CTRL"},
-        experiment={"DrugA": "e1", "DrugB": "e1", "DrugC": "e2"},
-    )
-    with pytest.raises(PairingRefused, match="declare it as 'DA'") as refused:
-        report(objects, fovs, setup)
-    assert refused.value.code == FOLDER_CONTROL
-    by_id = replace(setup, experiment={"DA": "e1", "DrugB": "e1", "DrugC": "e2"})
-    cells = report(objects, fovs, by_id).results["contrast"].cells.set_index("condition")
-    assert cells.loc["DA", "experiment"] == cells.loc["DrugB", "experiment"]
-    assert cells.loc["DA", "experiment"] != cells.loc["DrugC", "experiment"]
-
-
 def test_a_positive_control_named_by_folder_label_is_refused_with_its_id() -> None:
     # Selected on tables whose conditions are named by their IDs, the folder label would select
     # no field, and the positive control would be judged on nothing without a word.
@@ -344,21 +324,6 @@ def test_a_positive_control_matching_no_condition_is_refused_with_the_ids() -> N
     with pytest.raises(PairingRefused, match="declare it as 'DA'") as refused:
         report(objects, fovs, setup)
     assert refused.value.code == FOLDER_CONTROL
-
-
-def test_an_experiment_key_matching_no_condition_is_refused_with_the_ids() -> None:
-    # Ignored, it changed the correction families without a word.
-    objects, fovs = _renamed_v27()
-    setup = Setup(
-        readout="x",
-        features=("x",),
-        control={"condition": "CTRL"},
-        experiment={"DA": "e1", "DrugB": "e1", "DrugX": "e2"},
-    )
-    with pytest.raises(PairingRefused, match="'DrugX' names no condition") as refused:
-        report(objects, fovs, setup)
-    assert refused.value.code == NOT_FOUND
-    assert "'CTRL', 'DA', 'DrugB', 'DrugC'" in str(refused.value)
 
 
 def _errors(name: str, control: str) -> list[str]:
@@ -433,7 +398,6 @@ def test_v33_the_guided_control_questions_read_the_scan_by_condition_id() -> Non
     assert ask_gate(lambda prompt: "", said.append, scan) is True
     assert not any("not imaged" in line for line in said)
     assert image_table(scan).split("\n")[2].split() == ["ctrl", "12", "10"]
-    assert _sets(scan, "ctrl") == [["DrugA"]]
     one = ~((fovs["condition"] == "DrugA") & (fovs["biological_repeat"] == "rep2"))
     kept = objects.merge(fovs.loc[one, KEY], on=KEY)
     fewer = scan_design(kept, fovs.loc[one], feature_cols=["x"])

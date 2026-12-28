@@ -1,6 +1,6 @@
 """The rare phenotype's label as a positive control (private; ``retrospective``, ``_document``).
 
-"Can these features detect what I care about?" needs a condition known to change the
+"Would I see a known effect?" needs a condition known to change the
 phenotype. A labelled rare state is such a check already (owner, 2026-10-02): its cells
 were told apart by another channel, so the features should place them together. For every
 labelled cell, the nearest cell of another field (on the declared features, robustly
@@ -43,9 +43,9 @@ import pandas as pd
 from scipy.spatial import cKDTree
 
 from .._identity import typed_labels
-from .._style import Status, wrap
+from .._style import wrap
 from .._wording import count, listing, percent, plural
-from ..embedding import robust_scale
+from ..embedding import robust_z
 from ..feature_tables import mfa_weights
 from ..metadata import CONDITION_COLUMN
 from ..schema import fov_positions, validate_input_tables
@@ -86,8 +86,7 @@ class LabelControl:
 def _robust(matrix: np.ndarray, setup: Setup) -> np.ndarray:
     """``matrix`` (complete, the declared features) robustly standardised as the other
     explainable spaces are, each table weighted by MFA with two or more (see the module)."""
-    centre, scale = robust_scale(matrix)
-    z = (matrix - centre) / np.where(scale > 0, scale, 1.0)
+    z = robust_z(matrix)
     blocks = explainable_space(setup)[1]
     return z if blocks is None else z * mfa_weights(z, list(setup.columns), blocks)
 
@@ -226,33 +225,25 @@ def _unlabelled_centres(
     return centres
 
 
-def label_answer(check: LabelControl) -> tuple[Status, str, str]:
-    """Question 1's status, headline and text (unindented) from the label check; ➖ with its
-    reason when the declared label was not assessable."""
+def label_text(check: LabelControl) -> str:
+    """The text of “Would I see a known effect?” (unindented) from the label check."""
     unit, units = check.unit, plural(check.unit)
     if check.reason:
-        text = (
+        return (
             f"Can the features see the labelled state? {check.label.capitalize()} {units}, "
             f"{check.phenotype}: declared, but not assessable: {check.reason}. Assessed: "
             f"{check.assessed} of {count(check.labelled, 'labelled ' + unit)}, among "
             f"{check.observations} with a label. No other positive control was declared, so "
             f"the representation is not checked.{_not_read(check)}"
         )
-        headline = f"{check.label} declared, not assessable: {check.reason}"
-        return Status.NOT_ASSESSED, headline, text
     seen = check.recognized >= check.minimum
-    status = Status.OK if seen else Status.CAUTION
     named = [f"{f} (d {d:+.1f})" for f, d in check.separation.head(3).items()]
-    headline = (
-        f"{check.label} {units} recognized by their nearest neighbour in "
-        f"{percent(check.recognized)} of cases ({percent(check.chance)} by chance)"
-    )
     verdict = (
         "the features see this state"
         if seen
         else "the features see this state only in part: a phenotype like it may be missed"
     )
-    text = (
+    return (
         f"Can the features see the labelled state? {check.label.capitalize()} {units}, "
         f"{check.phenotype}: {count(check.labelled, 'labelled ' + unit)} of "
         f"{check.observations}. For {percent(check.recognized)} of {_assessed(check)}, the "
@@ -263,7 +254,6 @@ def label_answer(check: LabelControl) -> tuple[Status, str, str]:
         f"separate it most within its conditions: {listing(named, 3)}. No other positive "
         f"control was declared, so this is the check of the representation.{_not_read(check)}"
     )
-    return status, headline, text
 
 
 def _not_read(check: LabelControl) -> str:
@@ -283,17 +273,11 @@ def _assessed(check: LabelControl) -> str:
 def with_label_check(
     document: MicroscopistReport, check: LabelControl | None, results: dict[str, Any]
 ) -> MicroscopistReport:
-    """The report with question 1 answered by the label when no positive control ran."""
+    """The report with “Would I see a known effect?” answered by the label when no positive
+    control ran."""
     if check is None or results.get("controls") is not None:
         return document
     from ._document import with_text  # the assembly imports this module
 
-    status, headline, text = label_answer(check)
-    return with_text(
-        document,
-        "controls",
-        text,
-        status=status,
-        headline=headline,
-        short_text=wrap(text, 2, hang=4),
-    )
+    text = label_text(check)
+    return with_text(document, "controls", text, short_text=wrap(text, 2, hang=4))

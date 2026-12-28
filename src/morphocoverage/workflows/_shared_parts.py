@@ -23,7 +23,7 @@ from ..sampling_unit import (
 )
 from ._feature_space import unusual_space, with_table
 from ._one_per_field import field_unit
-from ._rare_share import share_column, with_share
+from ._rare_share import condition_shares, share_column, with_share
 from ._setup_parts import report_jobs
 from ._unusual_values import biological_values
 from .setup import Setup, default_novelty
@@ -99,12 +99,12 @@ def feature_results(
         random_state=setup.random_state,
         n_jobs=report_jobs(setup),
         scales=setup.scales,
-        families=setup.families(fovs),
         **setup.contrast_arguments,
         **setup.common,
     )
     # The headline counts the share apart from the features (report_status_conditions).
-    discovery = replace(discovery, settings={**discovery.settings, "share": share_column(setup)})
+    named = {"share": share_column(setup), "shares": condition_shares(shared, setup)}
+    discovery = replace(discovery, settings={**discovery.settings, **named})
     # Each feature's table named (owner, 2026-10-06).
     discovery = replace(
         discovery,

@@ -1,5 +1,5 @@
 """The whole-table test: does a condition's centre in a feature table move away from its
-control's, the same way in every biological repeat? (owner, 2026-10-06; question 9)
+control's, the same way in every biological repeat? (owner, 2026-10-06; “Do the conditions differ?”)
 
 A feature table that is not read one column at a time, such as a DINO embedding, is tested
 whole, beside the per-feature tests of the explainable features, for each comparison of a
@@ -53,9 +53,7 @@ the ``n`` repeats could give, ``2^(1-n)`` (``sign_floor``: 0.25 with 3 repeats, 
 repeats whose control holds fewer than ``FEW_CONTROL`` fields (``few_control``), whose
 shift one field can carry.
 
-Benjamini-Hochberg: the repeat-level tests of one table form one family per
-sub-experiment (the conditions linked by the repeats they were compared in, ``_experiments``),
-as the per-feature main rows do, and never join the per-feature families.
+No p-value is corrected for the number of tests (owner, 28 December 2026).
 
 Observations missing a value of the table are left out (counted, ``left_out``). The
 permutations are vectorised (one matrix product per comparison), so the test costs little
@@ -80,8 +78,9 @@ from ..embedding import robust_scale
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, validate_input_tables
 from ..statistics import ALPHA, monte_carlo_p
-from ._experiments import corrected, declared, experiments
+from ._experiments import experiments
 from ._label_shuffles import MIN_ASSIGNMENTS, assignments, count_at_least, permuted_within
+from ._shift_rows import shift_rows
 from .contrast_repeats import MIN_REPEATS, sign_flip_floor
 
 PERMUTATIONS = 999
@@ -97,7 +96,6 @@ COLUMNS = (
     "mean_projection",
     "t",
     "p_repeats",
-    "q_repeats",
     "experiment",
     "distance",
     "effect",
@@ -175,18 +173,20 @@ def _mean_by(values: np.ndarray, keys: np.ndarray) -> tuple[np.ndarray, np.ndarr
     return sums / np.bincount(codes)[:, None], codes
 
 
-@owned("tests", "settings")
+@owned("tests", "settings", "shifts")
 @dataclass(frozen=True)
 class WholeTable:
     """The whole-table tests: ``tests`` one row per table and comparison (``COLUMNS``), the
-    ``settings`` (tables and columns, permutations, the comparisons tested)."""
+    ``settings`` (tables and columns, permutations, the comparisons tested) and
+    ``shifts``: each repeat's shift read as a feature (``_shift_rows``)."""
 
     tests: pd.DataFrame
     settings: dict[str, Any] = field(default_factory=dict)
+    shifts: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def significant(self, alpha: float = ALPHA) -> pd.DataFrame:
-        """The rows whose repeat-level q is at most ``alpha``."""
-        return self.tests[self.tests["q_repeats"] <= alpha]
+        """The rows whose repeat-level p is at most ``alpha``."""
+        return self.tests[self.tests["p_repeats"] <= alpha]
 
 
 def _scaled(values: np.ndarray, groups: np.ndarray) -> np.ndarray | None:
@@ -211,13 +211,15 @@ def _table_rows(
     permutations: int,
     random_state: int,
     shuffled: str = "field",
+    shifts: bool = False,
 ) -> list[dict[str, Any]]:
     """One row per comparison for one table (``values``: the complete observations, raw,
     scaled here per comparison; ``meta`` their condition, repeat, field and, when the data
-    name one, the unit shuffled, ``shuffled`` its name)."""
+    name one, the unit shuffled, ``shuffled`` its name); ``shifts``: with each repeat's shift
+    as a feature, under ``"shifts"``."""
     layout = _layout(values, meta)
     return [
-        _pair_row(layout, treated, control, name, permutations, random_state, shuffled)
+        _pair_row(layout, treated, control, name, permutations, random_state, shuffled, shifts)
         for treated, control in pairs
     ]
 
@@ -262,6 +264,7 @@ def _pair_row(
     permutations: int,
     random_state: int,
     shuffled: str,
+    shifts: bool = False,
 ) -> dict[str, Any]:
     """One comparison of one table: the repeat-level test, the shuffle test and the shift,
     or why it is not tested."""
@@ -293,6 +296,10 @@ def _pair_row(
     distance, p_shuffle, units = _shuffled_units(
         means[chosen], layout.unit[chosen], repeat[chosen], side, permutations, rng
     )
+    if shifts:
+        seen = meta[observed].assign(field=layout.field_codes[observed])
+        wells = shuffled == TECHNICAL_REPEAT_COLUMN
+        row["shifts"] = shift_rows(z, seen, both, deltas, row, random_state, wells)
     status = "tested" if np.isfinite(p) else NO_VARIATION
     if len(both) < MIN_REPEATS:
         status = f"not tested: {len(both)} repeats"
@@ -384,13 +391,12 @@ def whole_table_tests(
     fov_col: str | None = None,
     group_cols: Sequence[str] | None = None,
     observation_unit: str | None = None,
-    families: Mapping[Any, Any] | None = None,
 ) -> WholeTable:
     """The whole-table tests of every table (``tables``: each name and its columns) for each
-    ``(condition, control)`` of ``pairs`` (see the module); ``families``, each condition's
-    declared experiment (``Setup.experiment``), sets the correction families.
-    ``permutations`` is a count of at least 1 and ``random_state`` a seed: no draws would
-    print a p of 1 that no shuffle computed (#491)."""
+    ``(condition, control)`` of ``pairs`` (see the module).
+    With one permutation, the repeat-level test is all that is asked for (a trial's score) and
+    ``WholeTable.shifts`` stays empty. ``permutations`` is a count of at least 1 and
+    ``random_state`` a seed: no draws would print a p of 1 that no shuffle computed (#491)."""
     permutations = as_count(permutations, "permutations")
     random_state = check_seed(random_state)
     rows: list[dict[str, Any]] = []
@@ -421,19 +427,15 @@ def whole_table_tests(
                 "unit": unit.to_numpy(),
             }
         )
-        found = _table_rows(
-            name, matrix[complete], meta, pairs, permutations, random_state, shuffled
-        )
+        asked = (pairs, permutations, random_state, shuffled, permutations > 1)
+        found = _table_rows(name, matrix[complete], meta, *asked)
         rows += [{**row, "left_out": left[name]} for row in found]
     tests = pd.DataFrame(rows).reindex(columns=list(COLUMNS))
     if len(tests):
         # The sub-experiments: the conditions linked by the repeats they were compared in.
         held = fovs.groupby(CONDITION_COLUMN)[REPEAT_COLUMN].agg(set).to_dict()
         numbers = experiments({c: held.get(c, set()) & held.get(k, set()) for c, k in pairs})
-        numbers = declared(numbers, families)
         tests["experiment"] = tests["condition"].map(numbers)
-        family = tests["table"].astype(str) + "\x1f" + tests["experiment"].astype(str)
-        tests["q_repeats"] = corrected(tests["p_repeats"], family)
     settings = {
         "tables": {n: len(c) for n, c in tables.items()},
         "pairs": [tuple(p) for p in pairs],
@@ -443,9 +445,8 @@ def whole_table_tests(
         "min_repeats": MIN_REPEATS,
         "min_assignments": MIN_ASSIGNMENTS,
         "few_control": FEW_CONTROL,
-        "declared_experiments": bool(families),
     }
-    return WholeTable(tests, settings)
+    return WholeTable(tests, settings, pd.DataFrame([s for r in rows for s in r.get("shifts", ())]))
 
 
 __all__ = [

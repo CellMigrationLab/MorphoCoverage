@@ -1,14 +1,20 @@
 """The HTML report's Plotly figures (private; ``html_report``): the script that draws, from
 the page's data, every feature figure (its observations, each repeat's median and quartiles,
-and the matrix of every pair of conditions under it) and the PCA and UMAP (with a lasso
-that says which conditions the points drawn around come from). It follows the page's light
-or dark theme; without plotly.js (``_html_plotly.plotly_js``) the static figures stay."""
+and the matrix of every pair of conditions under it), then how similar the conditions are and the
+heatmap (``_html_similar_script``) and the maps (``_html_map_script``), in the same function: they
+read the theme and the helpers here. It follows the page's light or dark
+theme; without plotly.js (``_html_plotly.plotly_js``) the static figures stay."""
 
-PLOTLY_SCRIPT = r"""
+from __future__ import annotations
+
+from ._html_map_script import MAP_SCRIPT
+from ._html_similar_script import SIMILAR_SCRIPT
+
+_FIGURES = r"""
 (function () {
   if (typeof Plotly === 'undefined') return;
   var FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  // The matrices' colours: d diverging from the middle, p and q green when they pass.
+  // The matrices' colours: d diverging from the middle, p green when they pass.
   var DIVERGING = [[0, 'rgb(42,120,214)'], [0.5, 'rgb(240,239,236)'], [1, 'rgb(227,73,72)']];
   var GREENS = [[0, 'rgb(240,239,236)'], [1, 'rgb(46,125,50)']];
   // The technical repeats' shapes, by rank, as matplotlib's markers in the static figures.
@@ -84,14 +90,13 @@ PLOTLY_SCRIPT = r"""
     });
     function draw() {
       var spec = entry.views[state], points = spec.points, many = spec.conditions.length > 5;
-      block.querySelector('.caption').textContent = spec.caption;
       // What belongs to one kind of values: the panels' label, the report's result.
       block.querySelectorAll('[data-view]').forEach(function (node) {
         node.hidden = node.dataset.view !== state;
       });
       block.querySelector('.sampled').textContent = points.shown < points.total ?
-        points.shown + ' of ' + points.total + ' observations drawn (a seeded sample of ' +
-        'each cluster); the medians, quartiles and tests use every one.' : '';
+        points.shown + ' of ' + points.total + ' points are drawn, picked at random in each ' +
+        'condition and repeat. The lines and the tests use all of them.' : '';
       var t = theme(), traces = [];
       spec.conditions.forEach(function (c, ci) {
         var x = [], y = [], text = [], symbol = [];
@@ -102,20 +107,22 @@ PLOTLY_SCRIPT = r"""
         });
         traces.push({ type: 'scatter', mode: 'markers', x: x, y: y, text: text,
           name: c.name, legendgroup: c.name,
-          marker: { color: c.colour, size: 7, opacity: 0.55, symbol: symbol },
+          marker: { color: c.colour, size: spec.one_column ? 11 : 7,
+            opacity: spec.one_column ? 0.85 : 0.55, symbol: symbol },
           hovertemplate: '<b>' + escape(c.name) + '</b> · %{text}<br>' + escape(spec.feature) +
             ' %{y}<extra></extra>' });
       });
       spec.conditions.forEach(function (c, ci) {
-        var mine = spec.clusters.filter(function (k) {
-          return k.condition === ci && k.median !== null;
+        var mine = spec.clusters.filter(function (k, i) {  // one value: the point says it all
+          return k.condition === ci && k.median !== null && !spec.points.alone[i];
         });
         traces.push({ type: 'scatter', mode: 'markers', name: c.name, legendgroup: c.name,
           showlegend: false,
           x: mine.map(function (k) { return k.x; }),
           y: mine.map(function (k) { return k.median; }),
           customdata: mine.map(function (k) {
-            return [k.biological_repeat || 'repeats pooled', k.low, k.high];
+            return [k.biological_repeat ||
+              (spec.one_column ? 'all repeats' : 'repeats pooled'), k.low, k.high];
           }),
           marker: { symbol: 'line-ew', size: 30, line: { width: 4, color: t.text } },
           error_y: { type: 'data', symmetric: false, thickness: 2.5, width: 0, color: t.text,
@@ -139,7 +146,7 @@ PLOTLY_SCRIPT = r"""
       var layout = merge(base(t), {
         // Taller by the room the long names take, so the plot keeps its height.
         height: height + (many ? Math.max(0, 7 * names - 80) : 0),
-        margin: { l: 70, r: 16, t: slant ? 30 + 6 * longest : 34,
+        margin: { l: 70, r: slant ? 16 + 4 * longest : 16, t: slant ? 30 + 6 * longest : 34,
           b: many ? Math.max(110, 30 + 7 * names) : 70 },
         hovermode: 'closest', showlegend: false, dragmode: 'zoom',
         xaxis: { tickvals: spec.conditions.map(function (c) { return c.centre; }),
@@ -173,8 +180,8 @@ PLOTLY_SCRIPT = r"""
     enlarger(block, [plot], [height]);
   });
 
-  // A matrix of every pair (panel B or C): its lower-left and upper-right triangles drawn as
-  // two heatmaps with their own colours, the text and the hover of every cell.
+  // One heatmap (panel B, C or D): each pair once, its row against its column; every
+  // condition is a row and a column.
   // A matrix writes a name of up to 24 characters in full; a longer one ends in an ellipsis,
   // the full name in the hover (as in the static figure). Functions, not variables: the
   // figures above are drawn before a variable here would be set.
@@ -190,411 +197,48 @@ PLOTLY_SCRIPT = r"""
     var n = pw.names.length, longest = Math.max.apply(null, pw.names.map(function (s) {
       return shortName(s).length;
     }));
-    function half(below) {
-      return panel.text.map(function (row, i) {
-        return row.map(function (v, j) { return (below ? i > j : i < j) ? v : ''; });
-      });
-    }
     // Plotly reads names and hovers as HTML: the conditions' names are escaped. The cells sit
     // at 0..n-1 so two names cut alike stay two rows.
     var names = pw.names.map(function (s) { return escape(shortName(s)); });
     var at = pw.names.map(function (_, i) { return i; });
+    // Every condition is a row and a column; the square of one against itself is grey.
+    var itself = at.map(function (i) {
+      return { type: 'rect', x0: i - 0.46, x1: i + 0.46, y0: i - 0.46, y1: i + 0.46,
+        fillcolor: 'rgba(128,128,128,.28)', line: { width: 0 } };
+    });
     var hovers = panel.hover.map(function (row) { return row.map(escape); });
     var common = { type: 'heatmap', x: at, y: at, showscale: false, xgap: 4,
       ygap: 4, hoverongaps: false, customdata: hovers, texttemplate: '%{text}',
-      textfont: { size: n > 8 ? 12 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
+      textfont: { size: n > 3 ? 11 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
     function scale(stops) { return stops.map(function (stop) { return stop.slice(); }); }
-    var lowerScale = panel.lower_scale === 'd' ?
+    var colours = panel.scale === 'd' ?
       { zmin: -pw.cap, zmax: pw.cap, colorscale: scale(DIVERGING) } :
       { zmin: 0, zmax: 1, colorscale: scale(GREENS) };
-    var traces = [
-      merge(merge(merge({}, common), lowerScale), { z: panel.lower, text: half(true) }),
-      merge(merge({}, common), { z: panel.upper, text: half(false), zmin: 0, zmax: 1,
-        colorscale: scale(GREENS) })
-    ];
+    var traces = [merge(merge(merge({}, common), colours),
+      { z: panel.z, text: panel.text })];
     // Each cell reads its row's condition against its column's: the axes say so.
-    var cell = n > 8 ? 58 : 80, left = labels ? Math.min(48 + 8.5 * longest, 250) : 20;
+    var cell = n > 8 ? 52 : n > 3 ? 44 : n > 2 ? 60 : 80;
+    var left = labels ? Math.min(48 + 8.5 * longest, 250) : 20;
     var side = cell * n, below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {
-      width: left + side + 20, height: side + 20 + below,
-      margin: { l: left, r: 20, t: 20, b: below },
+      width: Math.max(left + side + 12, labels ? 0 : 214), height: side + 20 + below,
+      margin: { l: left, r: 12, t: 20, b: below },
       xaxis: { tickangle: -35, showgrid: false, zeroline: false, tickfont: { size: 14 },
-        constrain: 'domain', ticks: '', showline: false, tickvals: at, ticktext: names,
+        constrain: 'domain', ticks: '', showline: false,
+        tickvals: at, ticktext: names, range: [-0.5, n - 0.5],
         title: merge({ text: 'against' }, title) },
-      yaxis: { autorange: 'reversed', showgrid: false, zeroline: false, tickfont: { size: 14 },
+      shapes: itself,
+      yaxis: { range: [n - 0.5, -0.5], showgrid: false, zeroline: false, tickfont: { size: 14 },
         scaleanchor: 'x', constrain: 'domain', ticks: '', showline: false, tickvals: at,
         ticktext: names,
         showticklabels: labels, title: merge({ text: labels ? 'condition' : '' }, title) }
     });
-    Plotly.react(node, traces, layout, merge(merge({}, config), { responsive: false }));
+    // The panel is as wide as its matrix, so no column is cut; the row wraps when it must.
+    node.parentNode.style.flexBasis = layout.width + 'px';
+    Plotly.react(node, traces, layout, merge(merge({}, config),
+      { responsive: false, displayModeBar: false }));
   }
-
-  // The PCA and UMAP: coloured by condition, population or a feature; the populations and
-  // the labelled cells ringed; the lasso says which conditions, populations and features the
-  // points drawn around come from.
-  var source = document.getElementById('embedding-data');
-  var data = source ? JSON.parse(source.textContent) : null;
-  var RINGS = ['#111111', '#7a1fa2', '#b8860b', '#00695c', '#ad1457', '#37474f'];
-  var GROUPS = ['#1b9e77', '#d95f02', '#7570b3', '#e7298a', '#66a61e', '#e6ab02', '#a6761d'];
-  function ringColour(k) { return RINGS[k % RINGS.length]; }
-  function quantile(sorted, q) {
-    if (!sorted.length) return 0;
-    var i = Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))));
-    return sorted[i];
-  }
-  function popName(k) {
-    var p = data.populations[k];
-    // On two lines where it is long: the legend does not wrap.
-    return escape(p.name + (p.kind === 'group' ? ', a group to validate' : '') + ' (' +
-      Math.round(p.share * 1000) / 10 + '%' + (p.defined ? ': ' +
-      p.defined.split(' (d')[0] : '') + ')').replace('; no rule', ';<br>no rule');
-  }
-  document.querySelectorAll('.viz[data-viz]').forEach(function (viz) {
-    if (!data) return;
-    // With other feature tables, a map per table, the combined one first (data.tables).
-    var state = { method: data.methods[0], values: data.values[0], colour: 'condition',
-      pick: null, table: data.tables ? data.tables[0] : null };
-    var drawn = null;  // the points drawn around, none after a redraw
-    var node = viz.querySelector('.pl-embed'), panel = viz.querySelector('.selection');
-    var menu = viz.querySelector('select.colour-by'), find = viz.querySelector('input.find');
-    // Past 12 conditions most are grey: the legend names the coloured ones, and the search
-    // highlights the condition picked.
-    var many = data.colours.indexOf(data.grey) >= 0;
-    var height = 600;
-    // An other table's normalised map is its raw one (never divided by a control).
-    function setOf(values, table) {
-      var sets = data.sets[values];
-      if (!data.tables) return sets;
-      return sets[table] || (values === 'normalised' ? data.sets.raw[table] : undefined);
-    }
-    function current() {
-      return setOf(state.values, state.table)[state.method];
-    }
-    function hiddenConditions() {
-      var hidden = {};
-      if (state.colour !== 'condition') return hidden;
-      (node.data || []).forEach(function (trace) {
-        if (trace.meta && trace.meta.condition !== undefined && trace.visible === 'legendonly')
-          hidden[trace.meta.condition] = true;
-      });
-      return hidden;
-    }
-    function describe(selected) {
-      if (!selected) {
-        panel.innerHTML = '<p class="note">Draw around points with the mouse (or a finger) ' +
-          'to see which conditions and populations they come from; double-click the plot ' +
-          'to clear.</p>';
-        return;
-      }
-      var set = current(), hidden = hiddenConditions(), seen = {}, picked = [];
-      selected.forEach(function (p) {
-        var i = p.customdata;
-        // A ring stays when its condition is hidden: such a point is not among those shown.
-        if (i === undefined || seen[i] || hidden[set.cond[i]]) return;
-        seen[i] = true; picked.push(i);
-      });
-      var total = {}, shown = 0, mine = {}, fields = {};
-      set.cond.forEach(function (c) {
-        if (!hidden[c]) { total[c] = (total[c] || 0) + 1; shown++; }
-      });
-      picked.forEach(function (i) {
-        mine[set.cond[i]] = (mine[set.cond[i]] || 0) + 1;
-        fields[set.fov[i]] = true;
-      });
-      var n = picked.length, nf = Object.keys(fields).length;
-      var rows = data.conditions.map(function (name, c) {
-        if (!total[c]) return '';
-        var k = mine[c] || 0, share = n ? k / n : 0, chance = total[c] / shown;
-        if (many && !k) return '';
-        return '<tr><td><span class="swatch" style="background:' + data.colours[c] +
-          '"></span> ' + escape(name) + '</td><td class="num">' + k + '</td><td>' +
-          '<span class="bar" style="width:' + (share * 100).toFixed(1) + '%;background:' +
-          data.colours[c] + '"></span> ' + Math.round(share * 100) + '%</td><td class="num">' +
-          Math.round(chance * 100) + '%</td><td class="num">' +
-          (k ? '×' + (share / chance).toFixed(1) : '–') + '</td></tr>';
-      }).join('');
-      var pops = '';
-      if (set.pop && data.populations.length) {
-        var count = {};
-        picked.forEach(function (i) { count[set.pop[i]] = (count[set.pop[i]] || 0) + 1; });
-        pops = '<p>Populations: ' + data.populations.map(function (p, k) {
-          return count[k] ? escape(p.name) + ' ' + Math.round(count[k] / n * 100) + '%' : '';
-        }).filter(Boolean).concat(count[-1] ? ['between them ' +
-          Math.round(count[-1] / n * 100) + '%'] : []).join(' · ') + '.</p>';
-      }
-      panel.innerHTML = '<p><strong>' + n + ' point' + (n === 1 ? '' : 's') +
-        '</strong> drawn around, from ' + nf + ' field' + (nf === 1 ? '' : 's') + '.</p>' +
-        '<div class="table-wrap"><table><thead><tr><th>condition</th><th>points</th>' +
-        '<th>share</th><th>by chance</th><th>ratio</th></tr></thead><tbody>' + rows +
-        '</tbody></table></div>' + pops + '<p class="note">' +
-        'Share: of the points drawn around. By chance: the condition\'s share of every point ' +
-        'shown. A ratio above 1: the condition is more common here than in the whole plot. ' +
-        'A pattern to read with the tests, not a test.</p>' +
-        '<p><button type="button" class="dl save-points">Save these points (CSV)</button></p>' +
-        '<p class="note">Only the points drawn around, among those this map shows; not every ' +
-        'matching one of the whole dataset.</p>';
-      var button = panel.querySelector('.save-points');
-      button.disabled = !n;
-      button.addEventListener('click', function () { save(set, picked); });
-    }
-    // The points drawn around as a CSV, one row each: which map, which observation and field
-    // (every column that names the field, and one key that keeps 1 and "1" apart), and where
-    // it is drawn (#398).
-    function save(set, picked) {
-      var map = [state.table || '', state.method, state.values];
-      var head = ['feature_table', 'map', 'values', 'observation', 'label_id'].concat(
-        set.field_cols, ['field_key', 'map_x', 'map_y']);
-      var lines = [head].concat(picked.slice().sort(function (a, b) { return a - b; }).map(
-        function (i) {
-          return map.concat([set.obs[i], set.lid ? set.lid[i] : ''], set.fields[set.fov[i]],
-            [set.x[i], set.y[i]]);
-        }));
-      var text = lines.map(function (line) { return line.map(cell).join(','); }).join('\n');
-      var url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/csv' }));
-      var link = document.createElement('a');
-      link.href = url;
-      link.download = ['selected', state.table, state.method, state.values].filter(Boolean)
-        .join('_').replace(/[^A-Za-z0-9_-]+/g, '-') + '.csv';
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    }
-    function cell(value) {
-      var text = value === null || value === undefined ? '' : String(value);
-      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
-    }
-    function points(index) {
-      var set = current();
-      return { x: index.map(function (i) { return set.x[i]; }),
-        y: index.map(function (i) { return set.y[i]; }),
-        text: index.map(function (i) { return escape(set.labels[i]) + where(set, i); }),
-        customdata: index };
-    }
-    // The point's line naming its row in the observation table, and its label_id (#74).
-    function where(set, i) {
-      if (!set.obs) return '';
-      var lid = set.lid && set.lid[i] !== null ? ' · label_id ' + set.lid[i] : '';
-      return '<br>observation ' + escape(String(set.obs[i])) + escape(lid);
-    }
-    // The points not highlighted are dimmed (_html_map_highlight).
-    var light = window.mcHighlight(viz, data, function () { draw(); });
-    function scatter(name, index, marker, extra) {
-      marker.opacity = light.opacity(current(), index,
-        marker.opacity === undefined ? 1 : marker.opacity);
-      return Object.assign({ type: 'scatter', mode: 'markers', name: name, marker: marker,
-        selected: { marker: { opacity: 1 } }, unselected: { marker: { opacity: 0.12 } },
-        hovertemplate: '<b>' + name + '</b><br>%{text}<extra></extra>' }, points(index),
-        extra || {});
-    }
-    function rings(set) {
-      var traces = [];
-      // In population colours the populations are the colours: no rings over them.
-      if (set.pop && state.colour !== '@population') {
-        data.populations.forEach(function (p, k) {
-          var index = [];
-          set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
-          if (!index.length) return;
-          traces.push(scatter(popName(k), index, { symbol: 'circle-open',
-            size: 10, color: ringColour(k), line: { width: 1.6 } },
-            { visible: p.share < 0.5 ? true : 'legendonly' }));
-        });
-      }
-      if (set.lab && data.label) {
-        var marked = [];
-        set.lab.forEach(function (v, i) { if (v) marked.push(i); });
-        if (marked.length) traces.push(scatter('labelled ' + escape(data.label), marked,
-          { symbol: 'x-thin-open', size: 8, color: '#000000', line: { width: 1.2 } }));
-      }
-      return traces;
-    }
-    function base_traces(set) {
-      if (state.colour === '@population' && set.pop) {
-        var groups = data.populations.map(function (p, k) {
-          var index = [];
-          set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
-          return scatter(popName(k), index,
-            { color: GROUPS[k % GROUPS.length], size: 7, opacity: 0.75 });
-        });
-        var between = [];
-        set.pop.forEach(function (v, i) { if (v < 0) between.push(i); });
-        return [scatter('between populations (' + between.length + ')', between,
-          { color: '#9e9e9e', size: 6, opacity: 0.35 })].concat(groups);
-      }
-      if (state.colour !== 'condition' && set.z && set.z[state.colour]) {
-        var all = set.x.map(function (_, i) { return i; }), z = set.z[state.colour];
-        var sorted = z.filter(function (v) { return v !== null; }).sort(function (a, b) {
-          return a - b;
-        });
-        return [scatter(escape(state.colour), all, { color: z, colorscale: 'Viridis',
-          cmin: quantile(sorted, 0.02), cmax: quantile(sorted, 0.98), size: 7, opacity: 0.8,
-          colorbar: { title: { text: escape(state.colour) + ' (SD)' }, thickness: 14 } },
-          { showlegend: false, hovertemplate: '%{text}<br>' + escape(state.colour) +
-            ' %{marker.color:.2f} SD<extra></extra>' })];
-      }
-      var greyed = data.colours.filter(function (c, k) {
-        return c === data.grey && k !== state.pick;
-      }).length;
-      var first = true, picked = null, traces = [];
-      data.conditions.forEach(function (name, c) {
-        var index = [], grey = data.colours[c] === data.grey;
-        set.cond.forEach(function (k, i) { if (k === c) index.push(i); });
-        var marker = { color: data.colours[c], size: grey ? 6 : 7,
-          opacity: state.pick === null ? (grey ? 0.45 : 0.7) : 0.2 };
-        var extra = { meta: { condition: c } };
-        // A long name is cut in the legend, whole in the hover.
-        var label = escape(cutName(name, 40)) + ' (' + index.length + ')';
-        extra.hovertemplate = '<b>' + escape(name) + '</b><br>%{text}<extra></extra>';
-        if (c === state.pick) {
-          // The condition picked: on top, in its colour (ink when grey), larger.
-          picked = scatter(label, index,
-            { color: grey ? theme().text : data.colours[c], size: 9, opacity: 1 }, extra);
-          return;
-        }
-        if (grey) {
-          extra.legendgroup = 'grey';
-          extra.showlegend = first;
-          first = false;
-          traces.unshift(scatter('the other ' + greyed + ' conditions, grey', index, marker,
-            extra));
-          return;
-        }
-        traces.push(scatter(label, index, marker, extra));
-      });
-      return picked ? traces.concat([picked]) : traces;
-    }
-    function draw() {
-      var t = theme(), set = current();
-      var traces = base_traces(set).concat(rings(set));
-      var annotations = [];
-      (set.arrows || []).forEach(function (a) {
-        annotations.push({ x: a[1], y: a[2], ax: 0, ay: 0, axref: 'x', ayref: 'y', text: '',
-          showarrow: true, arrowhead: 2, arrowwidth: 1.8, arrowcolor: t.text });
-        var name = cutName(a[0], 30);
-        annotations.push({ x: a[1], y: a[2], text: '<b>' + escape(name) + '</b>',
-          name: name, hovertext: escape(a[0]),
-          showarrow: false, xanchor: a[1] >= 0 ? 'left' : 'right', yanchor: 'bottom',
-          font: { size: 13, color: t.text }, bgcolor: t.surface, opacity: 0.9 });
-      });
-      var layout = merge(base(t), {
-        height: viz.classList.contains('full') ? Math.max(height, innerHeight - 200) : height,
-        margin: { l: 70, r: 16, t: 16, b: 60 }, dragmode: 'lasso', hovermode: 'closest',
-        // Under the x axis's title, never over it.
-        legend: { orientation: 'h', yanchor: 'top', y: -0.2, font: { size: 14 } },
-        xaxis: { title: { text: escape(set.xlabel) }, gridcolor: t.grid, zeroline: false },
-        yaxis: { title: { text: escape(set.ylabel) }, gridcolor: t.grid, zeroline: false },
-        annotations: annotations
-      });
-      viz.querySelector('.caption').textContent = set.caption;
-      light.describe(set);
-      Plotly.react(node, traces, layout, config);
-      // Raised labels can widen the axis, which draws the arrows closer: looked at again.
-      for (var i = 0; i < 4 && spread(annotations); i += 1) {
-        layout.annotations = annotations.map(function (a) { return merge({}, a); });
-        Plotly.react(node, traces, layout, config);
-      }
-      drawn = null;
-      describe(null);
-    }
-    // The labels of arrows that end close together are raised above one another, the lowest
-    // staying, so each can be read; whether one was moved.
-    function spread(annotations) {
-      var axes = node._fullLayout, pen = document.createElement('canvas').getContext('2d');
-      var tall = 20, placed = [], moved = false;
-      pen.font = 'bold 13px ' + axes.font.family;
-      annotations.filter(function (a) { return !a.showarrow; }).map(function (a) {
-        var wide = pen.measureText(a.name).width + 4, x = axes.xaxis.l2p(a.x);
-        var left = a.xanchor === 'left' ? x : x - wide;
-        return { label: a, left: left, right: left + wide, y: axes.yaxis.l2p(a.y) };
-      }).sort(function (a, b) { return b.y - a.y; }).forEach(function (box) {
-        var y = box.y;
-        function covers(other) {
-          return box.left < other.right && other.left < box.right &&
-            Math.abs(y - other.y) < tall - 0.5;
-        }
-        for (var under = placed.find(covers); under; under = placed.find(covers)) {
-          y = under.y - tall;
-        }
-        placed.push({ left: box.left, right: box.right, y: y });
-        moved = moved || Math.abs((box.label.yshift || 0) - (box.y - y)) > 1;
-        box.label.yshift = box.y - y;
-      });
-      return moved;
-    }
-    // The values views: "raw" and the corrected ones (the methods of the dropdown, shown only
-    // when the Normalised button is on and there is more than one); a view a table lacks (the
-    // centred view of the explainable features) is off.
-    var methods = data.values.filter(function (v) { return v !== 'raw'; });
-    var methodMenu = viz.querySelector('select.values-menu');
-    // A view the table has of its own: an other table's normalised map is its raw one, so
-    // "divided by the control mean" is not offered for it.
-    function ownSet(v) {
-      return data.tables ? !!(data.sets[v] && data.sets[v][state.table]) : !!data.sets[v];
-    }
-    function sync() {
-      var have = ownSet;
-      // The reader's choice (Normalised or Raw) is kept across tables: a table without the
-      // method shown moves to one it has, and back when the table does.
-      if (state.wantCorrected === undefined) state.wantCorrected = state.values !== 'raw';
-      var mine = methods.filter(have);
-      if (state.wantCorrected && mine.length) {
-        if (!have(state.values) || state.values === 'raw') state.values = mine[0];
-      } else if (have('raw')) state.values = 'raw';
-      else state.values = mine[0];
-      var corrected = state.values !== 'raw';
-      viz.querySelectorAll('.seg button[data-key="values"]').forEach(function (o) {
-        var isRaw = o.dataset.value === 'raw';
-        o.disabled = isRaw ? !have('raw') : !methods.some(have);
-        o.setAttribute('aria-pressed', isRaw !== corrected ? 'true' : 'false');
-      });
-      if (methodMenu) {
-        Array.prototype.forEach.call(methodMenu.options, function (o) {
-          o.disabled = !have(o.value);
-        });
-        if (corrected) methodMenu.value = state.values;
-        methodMenu.parentNode.hidden = !corrected;
-      }
-    }
-    viz.querySelectorAll('.seg button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        if (b.dataset.key === 'values') {
-          var have = ownSet;
-          state.wantCorrected = b.dataset.value !== 'raw';
-          state.values = b.dataset.value === 'raw' ? 'raw'
-            : (methodMenu && have(methodMenu.value) ? methodMenu.value : methods.filter(have)[0]);
-        } else {
-          state[b.dataset.key] = b.dataset.value;
-          viz.querySelectorAll('.seg button[data-key="' + b.dataset.key + '"]').forEach(
-            function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-        }
-        sync();
-        draw();
-      });
-    });
-    if (methodMenu) methodMenu.addEventListener('change', function () {
-      state.values = methodMenu.value; sync(); draw();
-    });
-    sync();
-    if (menu) menu.addEventListener('change', function () { state.colour = menu.value; draw(); });
-    if (find) find.addEventListener('input', function () {
-      var index = data.conditions.indexOf(find.value.trim());
-      var pick = index >= 0 ? index : null;
-      if (pick === state.pick) return;
-      state.pick = pick;
-      if (pick !== null && menu && state.colour !== 'condition') {
-        state.colour = 'condition'; menu.value = 'condition';
-      }
-      draw();
-    });
-    draw();
-    node.on('plotly_selected', function (event) {
-      drawn = event && event.points && event.points.length ? event.points : null;
-      describe(drawn);
-    });
-    node.on('plotly_deselect', function () { drawn = null; describe(null); });
-    // A condition hidden or shown in the legend: the selection is counted again without it.
-    node.on('plotly_restyle', function () { if (drawn) describe(drawn); });
-    redraws.push(draw);
-    enlarger(viz, [node], [height]);
-  });
-})();
 """
+
+PLOTLY_SCRIPT = _FIGURES + SIMILAR_SCRIPT + MAP_SCRIPT

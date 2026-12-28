@@ -65,11 +65,11 @@
    "unit": "random images and whole fields are the same draws"
   },
   "table_column": false,
-  "headlines": {
-   "enough": "the covariance fingerprint not assessable"
-  },
   "separation_spaces": [
    "Features"
+  ],
+  "full": [
+   "The covariance fingerprint: not assessable"
   ],
   "html": false,
   "null_features": [

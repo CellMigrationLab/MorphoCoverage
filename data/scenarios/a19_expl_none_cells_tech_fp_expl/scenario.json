@@ -57,11 +57,11 @@
    "conditions": "no control is declared"
   },
   "table_column": false,
-  "headlines": {
-   "enough": "the covariance fingerprint within its tolerance"
-  },
   "separation_spaces": [
    "Features"
+  ],
+  "full": [
+   "The covariance fingerprint, read on"
   ],
   "html": false
  }

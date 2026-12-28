@@ -16,7 +16,7 @@ is the observation unit (the FOV itself, for FOV-level measurements).
 
 Decide these before the first run, because MorphoCoverage never guesses them: the feature columns to
 analyse, the readout (the one feature of the main comparison), what one row is (`cell`, `nucleus`,
-`patch`, ...), and the control condition. Each cell is a unique individual, and
+`patch`, ...), and the control condition. Each cell is counted once, as its own measurement, and
 comparing cells describes the cells imaged. Only the claim that a difference is reproducible needs
 biological repeats: the paired test on the repeat means needs 3 repeats or more.
 
@@ -75,10 +75,8 @@ pipeline, MorphoFeature's run folder with its MorphoCoverage export, is read the
 ## Choose your main measurements before you look
 
 Before you open a report, write down the few measurements your question is about, and name them in
-`features`. Every feature you list is one more test, and the correction for many tests then asks for a
-stronger difference from each. In a public Cell Painting example (two conditions, three repeats), the
-nuclear area was reproducible across repeats among 11 chosen measurements (q 0.045) and not among 161
-(q 0.093), on the same nuclei.
+`features`. Every feature you list is one more test, and the p-values are not corrected for their
+number: with no real difference, about 1 test in 20 still gives p ≤ 0.05.
 
 Look at the rest afterwards, in another output folder. On a feature output, `features = "all"` takes every
 measurement except the positions and identifiers, and the report says how many columns it left out. What
@@ -86,7 +84,7 @@ such a report finds is exploratory: a candidate for your next experiment. Do not
 measurements from it.
 
 Plan at least 5 fields a side, for the condition and for its control, in each biological repeat. With fewer,
-"Did I sample enough?" says "not assessable"; `morphocoverage check` says so before the run. How precise
+"Did I image enough?" says "not assessable"; `morphocoverage check` says so before the run. How precise
 each well's own mean is needs 6 fields per well.
 
 ## Your first analysis
@@ -187,13 +185,13 @@ and `report_full.txt` (the report in sentences), `scan.txt` (the design scan), `
 report was run with (`morphocoverage_answers.json`), the settings used (`settings_used.toml`) and the run's
 record (`morphobricks_entry.json`).
 
-Open `report_short.txt` or `report.html`. The report opens with a verdict per question ("At a glance"),
+Open `report_short.txt` or `report.html`. The report opens with a verdict per question ("In short"),
 each with its marker: ✅ fine, ⚠️ look at this, ❌ a problem that changes how to read the answers,
 ➖ not assessed. Then it says what is in the dataset: the numbers of cells, fields, conditions and
 biological repeats. Check that the
 conditions, repeats and fields are the ones you acquired. In "Do the conditions differ?", a difference is
-reproducible only when it holds across the biological repeats; the cell-level screen is exploratory: its p
-and q values only check the distribution of the data. Every answer is explained in
+reproducible only when it holds across the biological repeats; the cell-level screen is exploratory: its
+p-values only check the distribution of the data. Every answer is explained in
 [the report's questions](advanced/report/questions.md).
 
 ## If something does not work

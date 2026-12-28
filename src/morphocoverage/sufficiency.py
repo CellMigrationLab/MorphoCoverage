@@ -501,7 +501,8 @@ def _enough_tables(
     resolved_groups: list[str],
     rebuilt: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Question 1: every rule on the full acquisition (``final``), its stops over the
+    """“Would I see a known effect?”: every rule on the full acquisition (``final``), its stops
+    over the
     orders and the "enough" table (``rebuilt``: as ``enough_table``); empty without a rule."""
     final, stops, enough = pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
     parts = [

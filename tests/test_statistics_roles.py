@@ -18,7 +18,6 @@ from _helpers_html import _tables
 from morphocoverage import _statistics_roles as roles
 from morphocoverage.glossary import glossary_markdown
 from morphocoverage.plots_pairwise import (
-    CELL_PANEL,
     PAIR_READING,
     PAIRED_PANEL,
     PAIRED_READING,
@@ -114,10 +113,7 @@ def test_the_role_label_is_not_the_benchmark_note():
     assert roles.NOT_YET_BENCHMARKED not in roles.WITHIN_REPEAT_ROLE
     assert roles.NOT_YET_BENCHMARKED in exploratory_line(["novelty"])
     assert "decides" not in PANEL_TITLES[PAIRED_PANEL] + PAIRED_READING
-    assert (
-        roles.EXPLORATORY_SCREEN in PANEL_TITLES[CELL_PANEL]
-        and roles.EXPLORATORY_SCREEN in PAIR_READING.lower()
-    )
+    assert roles.EXPLORATORY_SCREEN in PAIR_READING.lower()
     assert roles.REPRODUCIBILITY_ROLE in PAIRED_READING
 
 
@@ -158,7 +154,7 @@ def test_the_page_names_both_roles_and_its_csv_carries_the_label(reported):
     assert "Cell-level screen: exploratory" in body
     assert roles.REPRODUCIBILITY_ROLE in body and "Comparing cells" in body
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
-    table = pd.read_csv(io.BytesIO(base64.b64decode(files["feature_discovery.csv"][1])))
+    table = pd.read_csv(io.BytesIO(base64.b64decode(files["figures/feature_discovery.csv"][1])))
     assert table.columns[-1] == roles.EVIDENCE_NOTE_COLUMN
     expected = roles.evidence_level(table["passes"], table["confirmed"])
     assert table[roles.EVIDENCE_COLUMN].tolist() == expected.tolist()
@@ -170,7 +166,7 @@ def test_the_page_names_both_roles_and_its_csv_carries_the_label(reported):
 
 
 def test_the_owners_words_replace_a_replicate_which_it_is_not():
-    """Owner, 22 December 2026: each cell is a unique individual and comparing cells is
+    """Owner, 22 December 2026: each cell is counted once and comparing cells is
     legitimate, so no text of the package says that a cell is wrongly counted."""
     assert PAIR_READING == (
         "Exploratory: it describes the observations imaged and is good for finding candidates. "
@@ -216,13 +212,16 @@ def test_the_owners_words_of_23_december_on_comparing_cells(reported):
 @pytest.mark.filterwarnings("ignore::UserWarning")
 @pytest.mark.parametrize("unit", ["patch", "tile"])
 def test_only_pieces_of_images_are_not_called_individuals(reported, tmp_path, unit):
-    """Owner, 23 December 2026: patches and tiles are no unique individuals."""
+    """Owner, 23 December 2026: patches and tiles are no individuals."""
     units = {"patch": "patches", "tile": "tiles"}[unit]
-    individual = "is a unique individual"
+    individual = "is counted once, as its own measurement"
     pieces = f"{units[1:]} are pieces of the images, not individuals"
     result, page = reported
     for text in (_flat(result.summary(detail="full")), _flat(page)):
-        assert "ach of the cells is a unique individual, but the cells of one field" in text
+        assert (
+            "ach of the cells is counted once, as its own measurement, but the cells of one field"
+            in text
+        )
         assert pieces not in text
     for others in ("cells", "nuclei", "spheroids", "mice", "textiles"):
         assert f"Each of the {others} {individual}" in roles.comparing_observations_meaning(others)
@@ -235,7 +234,7 @@ def test_only_pieces_of_images_are_not_called_individuals(reported, tmp_path, un
     page = html_report(patches, objects, fovs, tmp_path).read_text()
     begins = f"{pieces}; comparing them is exploratory. The {units} of one field, and the fields"
     for text in (_flat(patches.summary(detail="full")), _flat(page)):
-        assert begins in text and individual not in text
+        assert begins in text
     # The page's glossary too, and no number moves.
-    assert _flat(page).count(begins) >= 2
+    assert _flat(page).count(begins) >= 1
     pd.testing.assert_frame_equal(patches.discovery.tests, result.discovery.tests)

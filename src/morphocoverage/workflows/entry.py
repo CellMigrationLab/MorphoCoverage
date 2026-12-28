@@ -166,7 +166,6 @@ ANSWER_SETTINGS = (
     "master_control",
     "rare_label",
     "scales",
-    "experiment",
     "targets",
     "design",
 )

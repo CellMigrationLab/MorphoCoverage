@@ -1,9 +1,8 @@
 """Do the conditions differ, and how confidently, given that objects came as whole fields?
 
 The lab's Plot&Stats notebook compares conditions with Cohen's d on the observations and a
-randomization test that shuffles condition labels over the observations, with a Bonferroni
-correction over the comparisons. That compares the objects themselves; it does
-not show that a difference is reproducible. The Foundation
+randomization test that shuffles condition labels over the observations. That
+compares the objects themselves; it does not show that a difference is reproducible. The Foundation
 of the report says a microscope acquires objects through fields, and objects of one field enter
 together, so this check computes the effect size and the test both ways: as Plot&Stats does, on
 the objects, and with the field (or the technical repeat) as the unit.
@@ -34,8 +33,8 @@ pooled within the repeat, and the summary says so):
   absolute Cohen's d on field means, the p-value ``(extreme + 1) / (n + 1)``
   as in Plot&Stats, never below the smallest p-value the exact test can
   give, or exact when the distinct assignments are no more than the shuffles
-  or 20000 (every one is then enumerated), with a Bonferroni factor equal to
-  the number of contrasts tested. With few units only a few distinct
+  or 20000 (every one is then enumerated), not corrected for the number of
+  contrasts tested. With few units only a few distinct
   assignments exist, and the summary says how many. A side holding a single
   unit gets no test: its fields cannot stand in for technical repeats, since
   a well-to-well shift would then pass for a condition effect; its effect
@@ -105,7 +104,6 @@ from ..schema import ValidatedInput
 from ..statistics import log_scale
 from ._common import groups, validated
 from ._contrast_rows import _contrast_rows, _ContrastRun
-from ._null_counts import UNRESOLVED, in_family
 from ._reach import UNREACHABLE, reachable, with_test
 from ._units import (
     check_arguments,
@@ -129,67 +127,65 @@ DEFAULT_OBJECT_COUNTS = (50, 100, 200, 500)
 class ConditionContrast:
     """Each condition against the control, per repeat, with objects and with fields as the unit.
 
-    - ``table``: one row per repeat and condition: fields and observations on
-      each side, technical repeats on each side (``technical``,
-      ``control_technical``: units of ``settings["unit"]``, the
-      technical-repeat column or the nested group column; 0 without a unit),
-      ``d_objects``, ``d_fields``, ``d_technical``, the randomization
-      ``p_value`` over whole units (``permutation_unit``: the unit or
-      ``field``, with the ``distinct_assignments`` that exist for units) and
-      its Bonferroni-corrected ``p_bonferroni``, whether the p-value is exact
-      (``p_exact``: every assignment enumerated), the smallest p-value the
-      test can give (``p_floor``), the JCS effect size from every object
-      (``effect_full``), and ``status`` (``"ok"``, or why there is no test;
-      the effect sizes are computed either way); and for question 2, whether the
-      fields acquired resolve the difference (``contrast_sampling``: ``d_low``
-      and ``d_high``, the 95% bootstrap interval of ``d_objects`` over whole
-      fields; ``resolved``; ``fields_to_resolve`` per side when not, from the
-      interval's part within wells, with its range (``fields_low`` to ``fields_high``)
-      and that for 80% power (``power_fields_low`` to ``power_fields_high``);
-      ``beyond`` when that is beyond a practical number of fields; ``small`` when the
-      interval leaves room for a small difference only; ``between_wells``
-      when the part between wells alone is as wide as the difference, ``between_share`` that
-      part's share).
-    - ``effects``: one row per repeat, condition, sampling and object count:
-      the median and interquartile band of the JCS effect size over the draws,
-      the share of draws with the sign of ``effect_full``, and for whole
-      fields the mean number of acquired fields the objects took (fields
-      without observations included, as a microscope acquires them) and
-      ``resampled``, the unit whose technical repeats the draws resampled
-      with replacement (``None`` when they resample fields only).
-    - ``settings``: the arguments, with ``unit`` (what the test shuffles
-      beyond fields, ``None`` without one), ``unit_note`` (why a group column
-      was not used as the unit) and ``fields_independent``.
-    - ``repeats``: one row per condition and control across the biological
-      repeats, the repeat as the replicate (``contrast_repeats.across_repeats``):
-      the repeats holding both sides, how many have the condition below or above
-      the control (``lower``, ``higher``), the mean difference of the repeat
-      means, the mean and range of the per-repeat ``d_objects``, an exact
-      sign-flip test and a paired t-test on the repeat means, raw and on the log
-      ratios to the control (``p_paired_t_normalised``), each with its
-      Benjamini-Hochberg q within the condition's sub-experiment (``experiment``,
-      ``_experiments``), with the sign-flip test's smallest possible p
-      (``p_sign_flip_floor``) and ``status``. Empty without repeats kept apart.
-      The per-repeat ``table`` holds each side's ``mean`` of the observations.
-    - ``plan``: the next experiment planned from these repeats
-      (``repeat_plan``): per condition, the mean per-repeat d, the variation
-      between repeats, and the repeats a paired test needs (at alpha/m, m the
-      conditions of the sub-experiment) with the fields a side acquired and with
-      twice as many; with one repeat, why it cannot be
-      planned yet. Empty without repeats kept apart.
-    - ``targets``: with the FOV table's ``target`` column (``target_col``),
-      one row per target with two or more reagents: in how many repeats all
-      of them are on the same side of the control (``reagent_agreement``).
-    - ``cells``: the lab's Plot&Stats test, one row per condition, pooled as
-      provided (``contrast_cells``): Cohen's d on every observation against
-      every control observation, the randomization p over observations and its
-      Benjamini-Hochberg q within the sub-experiment, on raw and on normalised
-      values (``*_normalised``: divided by the own repeat's control mean), and
-      the chance it gives
-      p <= 0.05 without an effect given the variation between repeats
-      (``chance_low``/``chance_high``, a range when one repeat cannot estimate it);
-      the balance check (``unbalanced``, ``sparse_repeats``) and, when unbalanced,
-      the same test balanced over the repeats (``d_balanced``, ``p_balanced``).
+     - ``table``: one row per repeat and condition: fields and observations on
+       each side, technical repeats on each side (``technical``,
+       ``control_technical``: units of ``settings["unit"]``, the
+       technical-repeat column or the nested group column; 0 without a unit),
+       ``d_objects``, ``d_fields``, ``d_technical``, the randomization
+       ``p_value`` over whole units (``permutation_unit``: the unit or
+       ``field``, with the ``distinct_assignments`` that exist for units) and
+    whether the p-value is exact
+       (``p_exact``: every assignment enumerated), the smallest p-value the
+       test can give (``p_floor``), the JCS effect size from every object
+       (``effect_full``), and ``status`` (``"ok"``, or why there is no test;
+       the effect sizes are computed either way); and for “Did I image enough?”, whether the
+       fields acquired resolve the difference (``contrast_sampling``: ``d_low``
+       and ``d_high``, the 95% bootstrap interval of ``d_objects`` over whole
+       fields; ``resolved``; ``fields_to_resolve`` per side when not, from the
+       interval's part within wells, with its range (``fields_low`` to ``fields_high``)
+       and that for 80% power (``power_fields_low`` to ``power_fields_high``);
+       ``beyond`` when that is beyond a practical number of fields; ``small`` when the
+       interval leaves room for a small difference only; ``between_wells``
+       when the part between wells alone is as wide as the difference, ``between_share`` that
+       part's share).
+     - ``effects``: one row per repeat, condition, sampling and object count:
+       the median and interquartile band of the JCS effect size over the draws,
+       the share of draws with the sign of ``effect_full``, and for whole
+       fields the mean number of acquired fields the objects took (fields
+       without observations included, as a microscope acquires them) and
+       ``resampled``, the unit whose technical repeats the draws resampled
+       with replacement (``None`` when they resample fields only).
+     - ``settings``: the arguments, with ``unit`` (what the test shuffles
+       beyond fields, ``None`` without one), ``unit_note`` (why a group column
+       was not used as the unit) and ``fields_independent``.
+     - ``repeats``: one row per condition and control across the biological
+       repeats, the repeat as the replicate (``contrast_repeats.across_repeats``):
+       the repeats holding both sides, how many have the condition below or above
+       the control (``lower``, ``higher``), the mean difference of the repeat
+       means, the mean and range of the per-repeat ``d_objects``, an exact
+       sign-flip test and a paired t-test on the repeat means, raw and on the log
+       ratios to the control (``p_paired_t_normalised``), each with
+       the condition's sub-experiment (``experiment``, ``_experiments``), the
+       sign-flip test's smallest possible p (``p_sign_flip_floor``) and
+       ``status``. Empty without repeats kept apart. The per-repeat ``table`` holds each side's
+       ``mean`` of the observations.
+     - ``plan``: the next experiment planned from these repeats
+       (``repeat_plan``): per condition, the mean per-repeat d, the variation
+       between repeats, and the repeats a paired test needs (at alpha) with the
+       fields a side acquired and with twice as many; with one repeat, why it cannot be
+       planned yet. Empty without repeats kept apart.
+     - ``targets``: with the FOV table's ``target`` column (``target_col``),
+       one row per target with two or more reagents: in how many repeats all
+       of them are on the same side of the control (``reagent_agreement``).
+     - ``cells``: the lab's Plot&Stats test, one row per condition, pooled as
+       provided (``contrast_cells``): Cohen's d on every observation against
+       every control observation, the randomization p over observations, on raw and on normalised
+       values (``*_normalised``: divided by the own repeat's control mean), and
+       the chance it gives
+       p <= 0.05 without an effect given the variation between repeats
+       (``chance_low``/``chance_high``, a range when one repeat cannot estimate it);
+       the balance check (``unbalanced``, ``sparse_repeats``) and, when unbalanced,
+       the same test balanced over the repeats (``d_balanced``, ``p_balanced``).
     """
 
     table: pd.DataFrame
@@ -231,7 +227,6 @@ def condition_contrast(
     comparisons: Sequence[tuple[Any, Any]] | None = None,
     contrasts: pd.DataFrame | None = None,
     scale: str | None = None,
-    families: Mapping[Any, Any] | None = None,
 ) -> ConditionContrast:
     """Each condition against the control condition, per repeat, with objects and with fields.
 
@@ -256,7 +251,7 @@ def condition_contrast(
     left out. ``target_col`` names what each condition acts on (default the ``target`` column,
     when the FOV table has it): the reagents of one target are then said to agree or not across
     the repeats. ``cell_test=False`` leaves out the cell-level test (``cells`` empty), the slow
-    part, when only the sampling of each feature is asked ("Did I sample enough?" per feature).
+    part, when only the sampling of each feature is asked ("Did I image enough?" per feature).
     ``comparisons``, ``(condition, reference)`` pairs, replace the single control (which may
     then be ``None``): each pair is compared per repeat, its rows labelled ``condition vs
     reference`` in the ``condition`` column (``_control``, owner 2026-10-05); the cell-level
@@ -265,8 +260,7 @@ def condition_contrast(
     secondary rows, tested on the repeat means (``contrast_across``, the table ``across``).
     ``scale``, the feature's declared scale (``Setup.scales``: ``"ratio"`` or ``"difference"``;
     plan v2, owner, 2026-10-06), replaces the automatic rule (``statistics.log_scale``) for the
-    paired test across repeats. ``families``, each condition's declared experiment
-    (``Setup.experiment``), sets the correction families.
+    paired test across repeats.
     """
     if not isinstance(feature, str) or not feature:
         raise TypeError("feature must be one column name")
@@ -300,7 +294,7 @@ def _contrasts(
     compared = contrasts_of(shared.described)
     for feature, scale in scales.items():
         run = shared._replace(feature=feature)
-        settings = _settings(run, data, unit_note, scale, given.families)
+        settings = _settings(run, data, unit_note, scale)
         settings["undeclared"] = list(undeclared)
         if not compared:
             settings["reason"] = (
@@ -309,7 +303,7 @@ def _contrasts(
             )
             yield ConditionContrast(pd.DataFrame(), pd.DataFrame(), settings)
             continue
-        judged = given.target_col, given.cell_test, given.families
+        judged = given.target_col, given.cell_test
         result = _compared(run, compared, settings, fovs, declared, *judged)
         # Each per-repeat row names its folders beside the IDs it is paired by (experiment-v1
         # 3.4).
@@ -393,7 +387,6 @@ def _settings(
     data: ValidatedInput,
     unit_note: str | None,
     scale: str | None,
-    families: Mapping[Any, Any] | None,
 ) -> dict[str, Any]:
     """The settings of a ``condition_contrast`` call: its arguments, the unit and the scale."""
     settings = {
@@ -416,7 +409,6 @@ def _settings(
         SINGLE_VALUES: single_values(data.observations, data.observation_unit),
         "log_scale": log_scale(data.feature_values(run.feature), scale, repr(run.feature)),
         "scale": scale,  # declared in the Setup, else None (the automatic rule)
-        "declared_experiments": bool(families),  # Setup.experiment (audit 10)
     }
     # Repeats holding only the control: in no comparison, so not in the pooled control.
     described = run.described
@@ -437,25 +429,19 @@ def _compared(
     declared: pd.DataFrame | None,
     target_col: str | None,
     cell_test: bool,
-    families: Mapping[Any, Any] | None,
 ) -> ConditionContrast:
     """Every contrast compared: the per-repeat table, then across the repeats, across
     experiments, the plan, the reagents and the cell-level test, in that order."""
     rows, effect_rows, pooled = _contrast_rows(run, contrasts)
     table = _without_unreachable(pd.DataFrame(rows)[_COLUMNS])
-    tested = table["p_value"].notna()
-    # An unresolved test counts among the comparisons, without a corrected p: the one family
-    # mask (_null_counts.in_family).
-    counted = int(in_family(table["p_value"], table["status"] == UNRESOLVED).sum())
-    table["p_bonferroni"] = np.where(tested, np.minimum(1.0, table["p_value"] * counted), np.nan)
     log, random_state = settings["log_scale"], run.random_state
-    repeats = across_repeats(table, run.repeat_col, random_state, log, families)
+    repeats = across_repeats(table, run.repeat_col, random_state, log)
     held = (run.all_groups, run.described, run.feature, run.technical_col)
     between = across_table(held, declared, random_state, log)
     settings.update(between.attrs)  # the contrast table and the master's repeats
     plan = pd.DataFrame(columns=PLAN_COLUMNS)
     if run.repeat_col:
-        plan = repeat_plan(table, log=log, families=families)
+        plan = repeat_plan(table, log=log)
     agreement = reagent_agreement(
         table, _comparison_targets(fovs, run.condition_col, target_col, run.comparisons)
     )
@@ -467,7 +453,6 @@ def _compared(
             lambda condition, values: group_rng(
                 random_state, {"condition": condition, "test": "cells", "values": values}
             ),
-            families,
         )
         if pooled and cell_test
         else pd.DataFrame(columns=CELL_COLUMNS)
@@ -484,8 +469,8 @@ def _without_d(
 ) -> None:
     """The effect sizes of the conditions with too ``few`` values for the cell-level test
     emptied, in place: one or two values a repeat give a meaningless d (#788). A comparison
-    question 2 can assess (enough fields a side) or tested within its repeat keeps its own.
-    The plan is projected before, and only its d is left out."""
+    “Did I image enough?” can assess (enough fields a side) or tested within its repeat keeps its
+    own. The plan is projected before, and only its d is left out."""
     if not few:
         return
     plan.loc[plan["condition"].isin(few), "d_mean"] = np.nan
@@ -535,10 +520,10 @@ def _without_unreachable(table: pd.DataFrame) -> pd.DataFrame:
     with 2 technical repeats a side the exact test's smallest p is 1/3, so it is not run.
     Decided from the design's floors of every test run, resolved or unresolved
     (``_reach.with_test``), before any p is read, so an unresolved test is set aside, or
-    kept in the Bonferroni family, by the rule that sets a resolved one aside or keeps it."""
+    kept, by the rule that sets a resolved one aside or keeps it."""
     tested = with_test(table)
     drop = tested & ~reachable(table["p_floor"].where(tested))
-    table.loc[drop, ["p_value", "p_bonferroni"]] = np.nan
+    table.loc[drop, "p_value"] = np.nan
     table.loc[drop, "p_exact"] = False
     table.loc[drop, "status"] = UNREACHABLE
     return table
@@ -562,7 +547,6 @@ _COLUMNS = [
     "permutation_unit",
     "distinct_assignments",
     "p_value",
-    "p_bonferroni",
     "p_exact",
     "p_floor",
     "effect_full",

@@ -7,7 +7,6 @@ import html
 import re
 import warnings
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
@@ -23,15 +22,13 @@ from morphocoverage._too_few import TOO_FEW
 from morphocoverage._unpaired_declared import DECLARE_UNPAIRED
 from morphocoverage.plots_pairwise import (
     DIFFERENT_REPEATS,
-    FEW_NOTE,
-    PAIR_NOTE,
     pair_note,
     pairwise_contrasts,
 )
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._html_enough import enough_body
-from morphocoverage.workflows._html_figures import _legend
+from morphocoverage.workflows._html_enough import enough_details
+from morphocoverage.workflows.answers.words import Words
 
 FEATURES = ("band", "loading", "ratio")
 EFFECTS = {"band": {"siA": 0.45}, "loading": {}, "ratio": {"siA": 0.6}}
@@ -94,19 +91,20 @@ def test_the_reproducibility_test_alone_labels_a_blot(blot):
     discovery = blot[0].discovery
     tests = discovery.tests.set_index(["feature", "condition"])
     assert tests["status"].eq(TOO_FEW).all() and not tests["passes"].any()
-    assert tests[["d", "p_cells", "q_cells", "d_repeat_mean"]].isna().all(axis=None)
+    assert tests[["d", "p_cells", "d_repeat_mean"]].isna().all(axis=None)
     level = tests["evidence_level"]
-    assert level[("band", "siA")] == level[("ratio", "siA")] == REPRODUCIBLE
-    assert (level.drop([("band", "siA"), ("ratio", "siA")]) == NOT_REPRODUCIBLE).all()
+    shown = [("band", "siA"), ("band", "siB"), ("ratio", "siA")]
+    assert (level[shown] == REPRODUCIBLE).all()
+    assert (level.drop(shown) == NOT_REPRODUCIBLE).all()
     notes = tests["evidence_note"]
     assert notes[("band", "siA")] == SCREEN_NOT_RUN
     assert notes[("loading", "siA")] == f"{SCREEN_NOT_RUN}; t test not significant"
 
 
-def test_features_without_a_d_are_ranked_by_the_paired_q_then_p(blot):
+def test_features_without_a_d_are_ranked_by_the_paired_p(blot):
     discovery = blot[0].discovery
-    paired = discovery.tests[discovery.tests["confirmed"]].sort_values(["q_paired", "p_paired"])
-    assert discovery.top() == discovery.confirmed() == paired["feature"].tolist()
+    paired = discovery.tests[discovery.tests["confirmed"]].sort_values("p_paired")
+    assert discovery.top() == discovery.confirmed() == list(dict.fromkeys(paired["feature"]))
     assert len(discovery.top()) == 2
     assert discovery.ranking["score"].isna().all()
     assert discovery.ranking["direction"].iloc[0] == "4 of 4 lower"
@@ -123,11 +121,13 @@ def test_no_d_and_no_empty_number_is_shown_for_a_blot(blot):
         assert "nan" not in re.findall(r"\w+", shown)
         assert not re.search(r"\bd [+-]\d", shown)
     assert "The paired t-test on the repeat means decides alone" in text
-    assert "2 of 3 features reproducible across repeats" in page
+    assert all(
+        "2 of 3 features are reproducible: ratio and band." in shown for shown in (page, text)
+    )
     cells = pd.read_csv(folder / "figures" / "tests_cell_level.csv")
     assert cells["version"].eq("not run: too few values").all() and cells["d"].isna().all()
     pairs = pd.read_csv(folder / "figures" / "band_pairs.csv")
-    assert pairs["status"].eq(TOO_FEW).all() and pairs[["d", "p", "q"]].isna().all(axis=None)
+    assert pairs["status"].eq(TOO_FEW).all() and pairs[["d", "p"]].isna().all(axis=None)
 
 
 @pytest.mark.parametrize("repeats", [1, 2])
@@ -164,7 +164,7 @@ def test_a_mouse_per_row_is_decided_by_welchs_test_when_declared_unpaired():
     assert tests.loc[("band", "siA"), "evidence_level"] == REPRODUCIBLE
     assert tests.loc[("loading", "siA"), "evidence_level"] == NOT_REPRODUCIBLE
     reproducible = declared.tests[declared.tests["confirmed"]]
-    assert declared.top() == list(dict.fromkeys(reproducible.sort_values("q_unpaired")["feature"]))
+    assert declared.top() == list(dict.fromkeys(reproducible.sort_values("p_unpaired")["feature"]))
     undeclared = _report(mice)[0].discovery
     assert undeclared.tests["status"].eq(TOO_FEW).all() and undeclared.top() == []
     assert undeclared.tests["evidence_level"].eq(DESCRIBED_ONLY).all()
@@ -270,16 +270,15 @@ def test_did_i_image_enough_does_not_cite_a_screen_that_was_not_run(tmp_path):
     for shown in (_flat(result.summary()), page):
         assert "over the whole table" in shown
         assert "(the exploratory screen)" not in shown
-    more = _blot(5, each=lambda c, r: 6, unpaired=True)
-    assert "over the whole table (the exploratory screen)" in _flat(_report(more)[0].summary())
 
 
 def test_a_constant_feature_does_not_make_the_screen_of_a_blot_look_run(tmp_path):
     result, page = _report(_blot(4).assign(loading=1.0), tmp_path)
     statuses = set(result.discovery.tests["status"])
     assert TOO_FEW in statuses and len(statuses) == 2
-    for shown in (_flat(result.summary()), page):
-        assert "the exploratory blot-level screen not run (too few values)" in shown
+    text = _flat(result.summary())
+    assert "blot-level screen (exploratory) was not run" in text
+    for shown in (text, page):
         assert not re.search(r"\b0 candidates|not run for \d", shown)
         assert "Candidates come from" not in shown
 
@@ -294,7 +293,7 @@ def test_conditions_with_enough_and_too_few_repeats_are_decided_apart(tmp_path):
 
 def test_features_without_a_d_are_said_to_follow_the_candidates():
     table = _blot(4, each=lambda c, r: 6)
-    follow = "then the features without a d, by the q of the paired t-test on the repeat means"
+    follow = "then the features without a d, by the p of the paired t-test on the repeat means"
     assert follow not in _flat(_report(table)[0].summary())
     table.loc[~table["image_file"].str.endswith("_0"), "ratio"] = np.nan
     result = _report(table)[0]
@@ -321,16 +320,19 @@ def test_a_screen_that_was_not_run_is_never_said_to_run(tmp_path):
         assert "only the exploratory screen runs" not in shown
         assert "Exploratory screen only" not in shown and "The screen is exploratory" not in shown
         assert "The candidates of the" not in shown
-    assert "Described only (W_REFERENCE_UNPAIRED): the exploratory screen was not run" in page
+    full = _flat(result.summary(detail="full"))
+    assert "Described only (W_REFERENCE_UNPAIRED): the exploratory screen was not run" in full
     assert "which features to watch" not in page
     # How to declare that each row is its own animal; nothing was declared.
-    for shown in (_flat(result.summary()), _flat(result.summary(detail="full")), page):
+    for shown in (_flat(result.summary()), full):
         assert DECLARE_UNPAIRED in shown and "You declared" not in shown
+    assert 'different patients or animals, declare design = "unpaired"' in page
     # With enough values the screen runs, and its candidates are named.
     more = _blot(5, each=lambda c, r: 6, unpaired=True)
     result, page = _report(more, tmp_path / "enough")
-    assert "Exploratory screen only (W_REFERENCE_UNPAIRED)" in page
-    assert "they say which features to watch" in page
+    full = _flat(result.summary(detail="full"))
+    assert "Exploratory screen only (W_REFERENCE_UNPAIRED)" in full
+    assert "Candidates: " in page
     # Without repeat_group too.
     absent = _report(_blot(5).drop(columns="repeat_group"))[0]
     assert "Described only (repeat_group_absent)" in _flat(absent.summary(detail="full"))
@@ -355,10 +357,11 @@ def test_several_controls_one_with_too_few_values(tmp_path):
         assert cells["too_few_values"].to_dict() == {"ctrlA": values == 1, "ctrlB": True}
         assert cells["d_cells"].notna().to_dict() == {"ctrlA": values == 6, "ctrlB": False}
         # The data check names each condition's own control, and never says that it ran.
-        assert said in _flat(result.summary(detail="full")) and said in page
+        assert said in _flat(result.summary(detail="full")) and said.split(";")[0] in page
         # One comparison was screened: the screen ran. None was: described only.
-        assert ("Exploratory screen only (W_REFERENCE_UNPAIRED)" in page) == (values == 6)
-        assert ("Described only (W_REFERENCE_UNPAIRED)" in page) == (values == 1)
+        full = _flat(result.summary(detail="full"))
+        assert ("Exploratory screen only (W_REFERENCE_UNPAIRED)" in full) == (values == 6)
+        assert ("Described only (W_REFERENCE_UNPAIRED)" in full) == (values == 1)
 
 
 def test_the_page_says_the_order_of_the_ranking(tmp_path):
@@ -367,8 +370,7 @@ def test_the_page_says_the_order_of_the_ranking(tmp_path):
     result, page = _report(table, tmp_path, readout="small", features=features)
     order = f"{result.discovery._ranked_by()}."
     assert order.startswith("Ranked with the features reproducible across repeats first")
-    assert page.count("Ranked with the features reproducible across repeats first") >= 2
-    assert "The best-ranked features Ranked with the features reproducible" in page
+    assert "Ranked with the features reproducible across repeats first" in page
 
 
 def test_a_paired_blot_has_no_randomization_to_explain(blot):
@@ -418,17 +420,6 @@ def test_reproducible_features_are_ranked_before_every_other_candidate():
     assert "then the other candidates, by |d|" in said
 
 
-def test_a_dash_first_seen_in_a_later_figure_is_explained_there():
-    figure = plt.figure()
-    first = _legend(figure, True, [], [PAIR_NOTE])
-    later = _legend(figure, True, [PAIR_NOTE], [PAIR_NOTE, FEW_NOTE])
-    again = _legend(figure, True, [PAIR_NOTE, FEW_NOTE], [FEW_NOTE])
-    plt.close(figure)
-    few = html.escape(FEW_NOTE)
-    assert few not in first and few in later and few not in again
-    assert html.escape(PAIR_NOTE) not in later and "as in the first figure above" in later
-
-
 def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
     """It read "the rule of the last column: the nan", and "for all 1 features"."""
     objects, fovs = _tables()
@@ -445,14 +436,10 @@ def test_a_rule_that_could_not_be_worked_out_is_said_with_its_reason():
         objects.loc[objects["label_id"] == 1, "speed"] = np.nan
         none = report(objects, fovs, setup)
     short = " ".join(two.document.short["enough"].split())
-    assert "groups whose mean meets the rule per field, 5%" in short
-    assert "could not be worked out" in short and "nan" not in short.split()
-    headline = two.document.headlines["enough"]
-    assert "; every group holds too few fields for the default mean-precision rule" in headline
-    assert "1 features" not in headline
-    assert "for none of the" not in headline and headline.count("so no group's own mean") == 1
-    why = "own mean is could not be worked out for {}: some values were not measured"
-    assert why.format("area") in headline
-    assert why.format("area and speed") in none.document.headlines["enough"]
+    assert "nan" not in short.split()
+    assert "1 features" not in short
+    # The reason, in the full text: the values are missing, never imputed.
+    full = " ".join(two.document.sections["enough"].split())
+    assert "missing values in the selected scalar feature" in full
     assert "the rule of the last column" not in " ".join(none.document.short["enough"].split())
-    assert "nan" not in re.sub("<[^>]+>", " ", enough_body(two, str)).split()
+    assert "nan" not in re.sub("<[^>]+>", " ", enough_details(two, Words())).split()

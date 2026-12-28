@@ -74,9 +74,9 @@ def test_p1_7_the_report_names_the_variance_between_technical_repeats():
     profile = document.sections["profile"]
     assert "Between technical repeats (x): in 2 condition and repeat groups" in profile
     assert "as much as their fields alone predict" in profile
-    assert "only more technical repeats reduce (optimise, question 7)" in profile
+    assert "only more technical repeats reduce (workflows.optimise)" in profile
     # The comparison's "enough" resamples the wells: only each well's own says nothing of them.
-    assert "Each well's own 'enough' of question 2 says nothing about this variation" in profile
+    assert "Each well's own 'enough' says nothing about this variation" in profile
     assert any("Each well's own 'enough' is for that well alone" in note for note in document.notes)
 
 
@@ -101,7 +101,7 @@ def test_p1_9_the_limits_say_what_was_not_read_or_not_recorded():
     # Every note is standing: options left at their defaults (no stage coordinates, no
     # acquisition order) are notes on what was not assessed, not cautions about these data.
     kinds = {n.split(" ")[0]: is_assumption(n) for n in notes}
-    assert kinds == {"The": True, "No": True}
+    assert kinds == {"How": True, "No": True}
     # Nothing left unassessed still reads as "on the assumptions stated", never "everything".
     assessed = MicroscopistReport({}, pd.DataFrame(), inputs={})
     closing = assessed.limits()
@@ -124,7 +124,7 @@ def test_issue_151_the_coverage_note_names_only_the_analyses_that_ran():
     custom = Setup(readout="x", features=("x", "y"), rules=(FixedFOVStrategy(4),))
     (note, *_) = coverage_notes(ran, custom)
     assert "stopping rule" not in note
-    assert "The Foundation and the inspection's influence" in note
+    assert "How much the fields differ and the reasons to inspect a field" in note
 
 
 def test_dead_private_surface_stays_removed():
@@ -189,10 +189,9 @@ def test_assemble_puts_the_integrity_checks_in_the_overview_without_one():
     assert document.overview.startswith(
         "❌ Data integrity — 1 finding in 2 fields (structure to inspect, not a judgment)\n"
     )
-    assert (
-        "⚠️ 6. Which fields should I look at? — not assessed; needs inspect_fovs; integrity "
-        "names 2 fields"
-    ) in document.summary()
+    inspect = " ".join(document.sections["inspect"].split())
+    assert "The data-integrity checks (in the overview) name 2 fields" in inspect
+    assert any(note.startswith("Data integrity: ") for note in document.notes)
 
 
 def test_a_text_added_to_a_short_section_goes_before_its_caveats_each_once():

@@ -14,9 +14,9 @@ from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report
 
 from morphocoverage._wording import change, p_value
 from morphocoverage.sampling_unit.legend_text import _wells, n_sentence
+from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import html_report
 from morphocoverage.workflows._html_across import d_per_repeat
-from morphocoverage.workflows._html_tests import _family, across_frame
 
 
 @pytest.fixture(scope="module")
@@ -62,11 +62,8 @@ def test_no_readout_block_repeats_the_readings(card):
 
 def test_show_more_holds_the_assumptions_only(card):
     _, _, section = card
-    more = section[section.index("<summary>Show more</summary>") :]
-    more = more[: more.index("</details>")]
-    text = _text(more)
-    assert text.startswith("Show more Assumptions")
-    assert "<table" not in more and "Within each repeat (exploratory):" not in text
+    text = _text(section[section.rindex("<summary>Details</summary>") :])
+    assert "Within each repeat (exploratory):" not in text
     assert "Repeats needed" not in text and "Most repeats searched" not in text
 
 
@@ -97,8 +94,7 @@ def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_t
         for r in rows.itertuples():
             clause = (
                 f"{r.condition}: change {change(r.change, r.values)}, "
-                f"d {r.d_per_repeat_mean:+.2f}, adjusted p {p_value(r.adjusted_p)} "
-                f"(p {p_value(r.p)})"
+                f"d {r.d_per_repeat_mean:+.2f}, p {p_value(r.p)}"
             )
             assert clause in words
 
@@ -179,16 +175,6 @@ def test_wells_and_the_correction_family_are_said_as_the_legend_says_them():
         ),
         False,
     )
-    repeats = pd.DataFrame(
-        {
-            "condition": [f"c{i}" for i in range(12)],
-            "experiment": [i // 2 for i in range(12)],
-            "p_paired_t": [0.01] * 12,
-            "p_paired_t_normalised": [0.01] * 12,
-        }
-    )
-    result = SimpleNamespace(discovery=None, results={"contrast": SimpleNamespace(repeats=repeats)})
-    assert _family(result) == "2 conditions at once in each of 6 sub-experiments"
 
 
 def test_the_legend_counts_only_repeats_holding_the_condition_and_the_control():
@@ -227,8 +213,7 @@ def test_the_heatmap_names_its_axes(card):
     _, _, section = card
     heatmap = section[section.index('class="heatmap"') : section.index("</svg>")]
     assert "condition, against siCTRL" in heatmap and "feature, best-ranked first" in heatmap
-    # Its key comes first and names the test behind each value and mark.
-    key = section[section.index('class="note hm-legend"') : section.index('class="heatmap"')]
-    assert "randomization test" in key and "paired t-test on the repeat means" in key
-    # Each pairwise panel says what its two triangles hold.
-    assert section.count('class="panel-key"') >= 2 and "◣ lower left: Cohen" in section
+    # Its legend names the test behind each mark, and each pairwise panel what its halves hold.
+    text = _text(section)
+    assert "Reproducible: also the paired t-test on" in text
+    assert section.count('class="panel-key"') >= 2 and "How large is the difference?" in text

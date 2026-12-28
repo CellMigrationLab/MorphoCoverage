@@ -103,7 +103,7 @@ def test_j2_j16_shares_are_worded_once_and_modules_list_their_names():
     line = text.summary()
     assert "1 (1%)" in line and "1 objects" not in line
     assert "Are the state 'rare' cells spread over the fields?" in line
-    # No contrast can be tested: the ranking does not speak of BH over 0 tests.
+    # No contrast can be tested: the ranking does not speak of 0 tests.
     spec = [("ctrl", "r1", "c0", 1, 0.0, 0.2), ("drug", "r1", "d0", 1, 1.0, 0.2)]
     ranking = feature_ranking(
         *_well_tables_with_empty_fields(spec), features=["x"], control=CONTROL

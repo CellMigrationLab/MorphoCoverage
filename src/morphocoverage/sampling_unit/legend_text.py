@@ -1,4 +1,5 @@
-"""What to write in a figure legend for a plotted feature (question 9, ``figure_legend``).
+"""What to write in a figure legend for a plotted feature (“Do the conditions differ?”,
+``figure_legend``).
 
 One paragraph per plotted feature, under its figure on the page (owner, 2026-10-02), from
 the numbers the report already holds (no new test), each one the page's table across
@@ -8,9 +9,9 @@ cells shown, from 3 biological repeats, at least 11 per condition and repeat``, 
 condition when the conditions are not all compared in the same repeats, repeats counted
 only where they hold both the condition and the control; wells only when there is more
 than one per condition and repeat. Then the test behind "reproducible across repeats" with
-its correction family counted, what the figure draws, and per condition the change (the
+its tests counted, what the figure draws, and per condition the change (the
 fold change the test compares, or the difference of the means), the mean per-repeat
-Cohen's d, the adjusted p and p. With fewer than 3 biological repeats it says that there
+Cohen's d and p. With fewer than 3 biological repeats it says that there
 is no test across repeats and describes the result as one experiment (owner, 2026-10-01)."""
 
 from __future__ import annotations
@@ -27,7 +28,6 @@ from .._wording import (
     SPLIT_FOLDERS_KEY,
     change,
     count,
-    features_counted,
     listing,
     p_value,
     unpaired_code,
@@ -36,9 +36,8 @@ from .._wording import (
 from ..data_check import validate_input_tables
 from ..schema import observation_words
 from ..statistics import repeat_values
-from ._experiments import family_noun
 from .contrast_cells import ALPHA
-from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
+from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason, with_both_means
 
 _NO_VARIATION = "the repeat effects do not vary or a value is missing"
 
@@ -197,37 +196,6 @@ def n_sentence(
     return f"{head}. " + "; ".join(entries) + (f"; {wells}" if wells else ""), True
 
 
-def _families(
-    across: pd.DataFrame,
-    features: int | None = None,
-    share: str | None = None,
-    settings: Any = None,
-) -> str:
-    """The correction family, counted: ``over 2 tests (siCCT8#5 and siCCT8#8 against
-    siCTRL)``, or the tests in each sub-experiment; a labelled state's ``share`` among the
-    ``features`` counted apart."""
-    if features and features > 1:
-        return f"over {features_counted(int(features), share, ', ')} and their conditions"
-    tested = across[across["p_paired_t_normalised"].notna() | across["p_paired_t"].notna()]
-    groups = list(tested.groupby("experiment", sort=False))
-    sizes = sorted({len(block) for _, block in groups})
-    if len(groups) == 1:
-        block = groups[0][1]
-        controls = list(dict.fromkeys(block["control_condition"].astype(str)))
-        labels = list(block["condition"].astype(str))
-        names = listing(labels, 4)
-        # A comparison's label names its reference already.
-        named = all(
-            label.endswith(f" vs {c}") for label, c in zip(labels, block["control_condition"])
-        )
-        against = f" against {controls[0]}" if len(controls) == 1 and not named else ""
-        return f"over {count(len(block), 'test')} ({names}{against})"
-    size = f"{sizes[0]}" if len(sizes) == 1 else f"{sizes[0]} to {sizes[-1]}"
-    if family_noun(settings) == "experiment":  # declared: one may hold several controls
-        return f"{size} tests in each of {len(groups)} experiments as declared"
-    return f"{size} tests in each of {len(groups)} sub-experiments, each with its own control"
-
-
 def _values(rows: pd.DataFrame, scale: str | None = None) -> str:
     """What the paired test compared: the log ratios, the differences (and why: the ``scale``
     declared for the feature, else a value that is not positive, #558), or each where it
@@ -246,12 +214,12 @@ def _values(rows: pd.DataFrame, scale: str | None = None) -> str:
 
 
 def _condition(row: Any) -> str:
-    """``siCCT8#5: change ×0.77, d -0.57, adjusted p 0.26 (p 0.21)``, as the table has them."""
+    """``siCCT8#5: change ×0.77, d -0.57, p 0.26 (p 0.21)``, as the table has them."""
     parts = [f"change {change(row.change, row.values)}"] if pd.notna(row.change) else []
     if pd.notna(row.d_per_repeat_mean):
         parts.append(f"d {row.d_per_repeat_mean:+.2f}")
-    if pd.notna(row.adjusted_p):
-        parts.append(f"adjusted p {p_value(row.adjusted_p)} (p {p_value(row.p)})")
+    if pd.notna(row.p):
+        parts.append(f"p {p_value(row.p)}")
     return f"{row.condition}: " + ", ".join(parts)
 
 
@@ -265,7 +233,7 @@ def described_rows(contrast: Any) -> pd.DataFrame:
     repeat_col = contrast.settings.get("repeat_col")
     rows, few = [], not_run(getattr(contrast, "cells", None))
     for condition, block in table.groupby("condition", sort=False):
-        block = block[block["mean"].notna() & block["control_mean"].notna()]
+        block = with_both_means(block)
         if not len(block):
             continue
         log = contrast.settings.get("log_scale")
@@ -280,7 +248,6 @@ def described_rows(contrast: Any) -> pd.DataFrame:
                 "change": fold,
                 "d_per_repeat_mean": float(d.mean()) if len(d) else np.nan,
                 "p": np.nan,
-                "adjusted_p": np.nan,
             }
         )
     return pd.DataFrame(rows)
@@ -298,7 +265,7 @@ def figure_legend(
     """The figure-legend paragraph for one feature (see the module), or ``None`` without a
     contrast or rows. ``rows`` are the feature's rows of the page's table across repeats
     (``condition``, ``repeats``, ``values``, ``change``, ``d_per_repeat_mean``, ``p``,
-    ``adjusted_p``), so every number is the table's; ``unit_words`` names the observations;
+    ``p``), so every number is the table's; ``unit_words`` names the observations;
     ``counts`` are the feature's observations shown per condition and repeat
     (``observation_counts``; the readout's ``table_counts`` when not given); ``scale``: the
     feature's declared scale; ``by_field``: the figure draws one point per field, the field's
@@ -331,17 +298,15 @@ def figure_legend(
         return _whole_legend(rows, f"{n}{join}", (by_condition, drawn, one), contrast.settings)
     if rows["p"].isna().all():
         return _untested_legend(rows, f"{n}{join}", by_condition, drawn, one)
-    within, family = _family_words(contrast)
     conditions = "; ".join(_condition(r) for r in rows.itertuples())
     test = (
-        f"paired t-test on the repeat means ({_values(rows, scale)}), Benjamini-Hochberg{within}"
-        f"{family}; significant at adjusted p ≤ {ALPHA:g}"
+        f"paired t-test on the repeat means ({_values(rows, scale)}); significant at p ≤ {ALPHA:g}"
     )
     defined = rows["d_per_repeat_mean"].notna().any()  # none with too few values (#788)
     size = " d: Cohen's d, the mean of the per-repeat values." if defined else ""
     return (
         f"{n}{join}{_lead(test, by_condition)}. {drawn}{size} {conditions}. Report the "
-        f"change and the adjusted p; the {one}-level screen is exploratory."
+        f"change and p; the {one}-level screen is exploratory."
     )
 
 
@@ -406,25 +371,6 @@ def _untested_legend(
         f"{described} Repeat the experiment before testing; the {one}-level screen is "
         "exploratory."
     )
-
-
-def _family_words(contrast: Any) -> tuple[str, str]:
-    """``(within, family)``: ``within each sub-experiment`` when there are several, and the
-    correction family counted, as the test's clause reads them."""
-    across = getattr(contrast, "repeats", None)
-    features = contrast.settings.get("family_features")
-    share = contrast.settings.get("family_share")
-    settings = contrast.settings
-    families = (
-        _families(across, features, share, settings) if across is not None and len(across) else ""
-    )
-    many = across is not None and "experiment" in across and across["experiment"].nunique() > 1
-    within = f" within each {family_noun(settings)}" if many else ""
-    if families.startswith("over "):
-        family = f"{',' if within else ''} {families}"
-    else:
-        family = f" ({families})" if families else ""
-    return within, family
 
 
 __all__ = [

@@ -1,4 +1,4 @@
-"""Question 2 of the microscopist's report, "Did I sample enough?", short and full.
+"""“Did I image enough?” of the microscopist's report, "Did I image enough?", short and full.
 
 The section puts three results together: what each rule says by its own
 threshold and whether one more field would show something new
@@ -6,9 +6,7 @@ threshold and whether one more field would show something new
 control's detection rate (``report_profile``), and how often each rule's stop
 preserved the criterion in held-back fields (``stopping_calibration``).
 
-With a control and other conditions, the section opens with whether the
-fields acquired resolve the difference from the control (``report_resolved``);
-the precision of each group's own mean follows.
+With a control, ``workflows._said`` puts the answer of each feature and condition first.
 
 - ``enough_short``: the rules in one table across the analysis groups, the
   novelty answers in a few lines (``sufficiency_short``), the adjusted bound
@@ -32,7 +30,8 @@ from ..sufficiency_short import short_parts
 from .calibration import calibration_short_parts
 from .controls_text import pooled_over
 from .report_profile import _CONFIDENCE, _detection, _detection_adjusted_bounds, _words
-from .report_resolved import has_resolution, other_wells, resolved_full, resolved_parts
+
+RULES_HEAD = "The stopping rules, as optimise and live run them (on the readout):"
 
 
 def _span(values: list[float]) -> str:
@@ -83,24 +82,19 @@ def detection_line(sufficiency: Any, controls: Any) -> tuple[str | None, list[st
 
 
 def enough_short(
-    sufficiency: Any, calibration: Any, controls: Any, indent: int = 2, contrast: Any = None
+    sufficiency: Any, calibration: Any, controls: Any, compared: bool = False, indent: int = 2
 ) -> str:
-    """The short form of question 2 (see the module), under ``indent``; with a contrast that
-    carries a resolution answer, that answer first (``report_resolved``). The HTML page's
-    "Did I sample enough?" leaves its stopping rules to the plan of the next experiment."""
+    """The short form of “Did I image enough?” (see the module), under ``indent``. With
+    conditions ``compared`` with a control the rules are not the answer: their cautions are in
+    the full report."""
     lines: list[str] = []
     cautions: list[str] = []
-    if has_resolution(contrast):
-        lines, cautions = resolved_parts(contrast, indent=indent)
-        lines.append(wrap(other_wells(contrast), indent, hang=indent + 2))
-        if sufficiency is not None:
-            lines.append(wrap("The precision of each group's own mean:", indent, hang=indent + 2))
     if sufficiency is not None:
+        if compared:
+            lines.append(wrap(RULES_HEAD, indent, hang=indent + 2))
         own, own_cautions = short_parts(sufficiency, indent=indent)
         lines += own
-        if has_resolution(contrast):
-            # The precision of each mean is the secondary answer here: its own cautions are
-            # in the full report, so they do not stand for the answer to the question.
+        if compared:
             if any(not is_assumption(c) for c in own_cautions):
                 lines.append(
                     wrap(
@@ -122,12 +116,9 @@ def enough_short(
     return "\n".join([*lines, *caveat_lines(cautions, indent=indent)])
 
 
-def enough_full(
-    sufficiency: Any, calibration: Any, controls: Any, contrast: Any = None
-) -> list[str]:
-    """The full form of question 2: each summary's every sentence, one block each (the
-    resolution of the difference from the control first, when there is one)."""
-    blocks = [resolved_full(contrast)] if has_resolution(contrast) else []
+def enough_full(sufficiency: Any, calibration: Any, controls: Any) -> list[str]:
+    """The full form of “Did I image enough?”: each summary's every sentence, one block each."""
+    blocks = []
     if sufficiency is not None:
         blocks.append(full_summary(sufficiency))  # a rebuilt FOV table is the report's note
         adjusted = _detection_adjusted_bounds(sufficiency, controls)

@@ -17,13 +17,18 @@ from morphocoverage.embedding import _pca, _standardised, embed
 from morphocoverage.plots import plots_of_data
 from morphocoverage.plots_embedding import embedding_figures
 from morphocoverage.plots_pairwise import pairwise_contrasts
-from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, html_report, plots, report
-from morphocoverage.workflows._html_data import LINKED, files_card, inline_images, page_files
-from morphocoverage.workflows._html_enough import _needs, shown_note
+from morphocoverage.workflows._html_data import (
+    LINKED,
+    files_answer,
+    files_body,
+    inline_images,
+    page_files,
+)
+from morphocoverage.workflows._html_heatmap import heatmap
+from morphocoverage.workflows._html_map_script import MAP_SCRIPT
 from morphocoverage.workflows._html_map_sets import _set
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
-from morphocoverage.workflows._html_sections import heatmap
 from morphocoverage.workflows.figures import colour_note, highlighted
 from morphocoverage.workflows.guided import rough_runtime
 
@@ -149,8 +154,7 @@ def test_a_split_figures_pairs_are_adjusted_over_its_own_pairs():
         n = len(conditions)
         assert len(table) == n * (n - 1) // 2
         assert set(table["first"]) | set(table["second"]) == set(conditions)
-        assert np.allclose(table["q"], benjamini_hochberg(table["p"].to_numpy(float)))
-    # The p-values are those of the pairs tested over every condition: only q changes.
+    # The p-values are those of the pairs tested over every condition.
     every = pairwise_contrasts(
         objects, fovs, feature="area", control="ctrl", random_state=setup.random_state
     )
@@ -221,9 +225,10 @@ def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnu
             "d": np.linspace(-1, 1, 12),
             "passes": False,
             "confirmed": False,
-            "q_cells": 0.5,
-            "q_paired": np.nan,
+            "p_cells": 0.5,
+            "p_paired": np.nan,
             "status": "ok",
+            "repeats": 3,
         }
     )
 
@@ -239,7 +244,7 @@ def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnu
     rows = re.findall(r'class="hm-row"[^>]*>([^<]*)<', svg)
     columns = re.findall(r'class="hm-col"[^>]*>([^<]*)<', svg)
     assert columns == ["area", "speed"] and rows[1:] == conditions[1:]
-    assert rows[0] == shortened(long, 30) and len(rows[0]) == 30 and "…" in rows[0]
+    assert rows[0] == shortened(long, 60) and len(rows[0]) == 60 and "…" in rows[0]
     # Cut in the middle: names of a series that differ only at their end stay apart.
     assert rows[0].endswith(long[-5:])
     assert f"<title>{long}</title>" in svg
@@ -258,7 +263,7 @@ def test_the_heatmaps_axis_titles_are_whole_inside_the_picture(n_features):
     """With few features the title up the side was cut at the bottom of the picture."""
     names = [f"f{i}" for i in range(n_features)]
     tests = pd.DataFrame({"feature": names, "condition": "drug", "control_condition": "ctrl"})
-    tests = tests.assign(d=0.5, passes=False, confirmed=False, q_cells=0.5, status="ok")
+    tests = tests.assign(d=0.5, passes=False, confirmed=False, p_cells=0.5, status="ok", repeats=3)
 
     class Discovery:
         ranking = pd.DataFrame({"feature": names})
@@ -273,37 +278,6 @@ def test_the_heatmaps_axis_titles_are_whole_inside_the_picture(n_features):
         assert half <= middle <= room - half, title
 
 
-def _contrast(fields):
-    class Contrast:
-        table = pd.DataFrame(
-            {
-                "fields_low": fields,
-                "fields_high": fields,
-                "power_fields_low": [2 * f for f in fields],
-                "power_fields_high": [2 * f for f in fields],
-                "d_low": 0.1,
-                "d_objects": 0.5,
-                "resolved": False,
-                "small": [False] * len(fields),
-                "beyond": [False] * len(fields),
-            }
-        )
-
-    return Contrast()
-
-
-def test_the_fields_to_show_the_rest_are_a_range_with_many_values():
-    many = _needs(_contrast([6, 6, 7, 9, 12, 24]), "fields")
-    assert many == (
-        "6 need about 6 to 25 fields a side in their repeat for 1 experiment of 2, 12 to 50 for "
-        "4 of 5"
-    )
-    one = _needs(_contrast([7]), "fields")
-    assert one == (
-        "1 needs about 7 fields a side in its repeat for 1 experiment of 2, 14 for 4 of 5"
-    )
-
-
 def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path):
     figures = tmp_path / "figures"
     figures.mkdir()
@@ -315,33 +289,20 @@ def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path)
     assert base64.b64decode(files["figures/b.csv"][1]) == b"x\n1\n"
     assert files["figures/c.pdf"][1] == LINKED and files["figures/c.pdf"][2] == 5004
     assert files["report_short.txt"][1]
-    card = files_card(files)
-    assert "the 1 largest" in card and "open from the figures folder" in card
+    said = files_answer(files, [])
+    assert "The 1 largest" in said and "open from the figures folder" in said
     markup = inline_images('<img src="figures/a.png" data-file="figures/a.png">', images)
     assert markup.startswith('<img src="data:image/png;base64,')
     everything, _ = page_files(tmp_path, {}, [])
     assert all(entry[1] != LINKED for entry in everything.values())
-    assert "inside this page" in files_card(everything)
     # Only what is true of every folder: no zip, and the tests' table is in the page alone.
     for given in (files, everything):
-        assert "zip" not in files_card(given) and "results folder" not in files_card(given)
-        listed = files_card({**given, "feature_discovery.csv": ("text/csv", "eA==", 1)})
-        assert "feature_discovery.csv is not written beside the page" in listed
+        assert "zip" not in files_answer(given, []) + files_body(given, "")
 
 
 def test_plotly_strings_escape_only_what_html_reads():
     script = PLOTLY_SCRIPT
     assert "'&quot;'" not in script and "/[&<>]/g" in script
-
-
-def test_the_lasso_computes_no_effect_size_in_the_browser():
-    # #656 (owner, 2026-11-30): every d of the report is statistics.cohen_d's, in Python; the
-    # lasso names the conditions, fields and populations of the points drawn around.
-    script = PLOTLY_SCRIPT
-    assert "featureRows" not in script and "/ sd" not in script and "Cohen" not in script
-    assert "set them apart" not in script
-    for kept in ("<th>by chance</th>", "<p>Populations: ", "drawn around, from "):
-        assert kept in script
 
 
 def test_the_runtime_estimate_is_said_in_minutes():
@@ -405,6 +366,7 @@ def test_long_condition_names_are_cut_in_the_static_matrices():
     objects, fovs = _tables(conditions=["ctrl", long, "c01"], features=("area",), fields=1)
     (figure,) = plots(objects, fovs, _setup(("area",)))["area"]
     labels = [t.get_text().split("\n")[0] for ax in figure.axes for t in ax.get_xticklabels()]
+    labels += [t.get_text() for ax in figure.axes for t in ax.get_yticklabels()]
     assert long not in labels and shortened(long, 24) in labels and shortened(long, 30) in labels
     assert long in set(figure.pairwise["second"]) | set(figure.pairwise["first"])
 
@@ -431,22 +393,14 @@ def test_a_map_tells_apart_fields_of_one_name_and_the_selection_can_be_saved():
     keys = [json.loads(field[-1]) for field in drawn["fields"]]
     assert keys[1][-1] == ["1", "int"] and keys[2][-1] == ["1", "str"]
     assert drawn["labels"][0] == "r1 · A · 1"  # the hover names the well
-    assert "fields[set.fov[i]]" in PLOTLY_SCRIPT and "Save these points (CSV)" in PLOTLY_SCRIPT
+    assert "fields[set.fov[i]]" in MAP_SCRIPT and "Save these points (CSV)" in MAP_SCRIPT
 
 
 def test_the_maps_arrow_labels_are_moved_apart_before_they_are_read():
     """Labels of arrows that end close together covered one another on the interactive map (the
     static map moves its own, ``plots_embedding._spread_labels``)."""
-    drawn = PLOTLY_SCRIPT.index("Plotly.react(node, traces, layout, config);\n      // Raised")
-    assert PLOTLY_SCRIPT.index("spread(annotations); i += 1") > drawn
-    assert "function spread(annotations)" in PLOTLY_SCRIPT and "yshift" in PLOTLY_SCRIPT
-
-
-def test_a_feature_shown_that_is_no_candidate_comes_with_why():
-    """The page said "enough" of a feature and listed no candidate, and nothing said why."""
-    table = pd.DataFrame({"feature": ["a", "b"], "shown": [1, 0], "flagged": [False, False]})
-    wells = SimpleNamespace(settings={"unit": "technical_repeat"})
-    assert "a feature can be shown here and not be a candidate" in shown_note(table, wells)
-    flagged = shown_note(table.assign(flagged=True), wells)
-    assert "candidate" not in flagged and "Other wells of the same conditions" in flagged
-    assert shown_note(table.assign(shown=0), wells) == ""
+    drawn = MAP_SCRIPT.index(
+        "Plotly.react(node, traces, layout, config);\n      mapLegend(set);\n      // Raised"
+    )
+    assert MAP_SCRIPT.index("spread(annotations); i += 1") > drawn
+    assert "function spread(annotations)" in MAP_SCRIPT and "yshift" in MAP_SCRIPT

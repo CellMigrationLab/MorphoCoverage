@@ -104,16 +104,14 @@
   ],
   "not_applicable": {},
   "table_column": true,
-  "headlines": {
-   "enough": "the covariance fingerprint of DINO1 within its tolerance"
-  },
   "separation_spaces": [
    "Combined",
    "DINO1",
    "Explainable"
   ],
   "full": [
-   "Beyond the mean: not compared, as the fingerprint reads no"
+   "Beyond the mean: not compared, as the fingerprint reads no",
+   "The covariance fingerprint of DINO1, read on"
   ],
   "contrast_kinds": [
    "across_normalised",

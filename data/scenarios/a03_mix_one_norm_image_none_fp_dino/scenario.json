@@ -91,16 +91,14 @@
    "unit": "random images and whole fields are the same draws"
   },
   "table_column": true,
-  "headlines": {
-   "enough": "the covariance fingerprint of DINO1 not assessable"
-  },
   "separation_spaces": [
    "Combined",
    "DINO1",
    "Explainable"
   ],
   "full": [
-   "Beyond the mean: not compared, as the fingerprint reads no"
+   "Beyond the mean: not compared, as the fingerprint reads no",
+   "The covariance fingerprint of DINO1: not assessable"
   ],
   "html": false
  }

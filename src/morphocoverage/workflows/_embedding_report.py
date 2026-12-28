@@ -7,7 +7,7 @@ feature tables alone: the questions that need explainable features say so once e
 - "Do the conditions differ?": the whole-table test of each table (``_whole_table``), the
   only test, which the answer leads with; the per-feature discovery, the heatmap and the
   SuperPlots are not applicable;
-- "Did I sample enough?": the fingerprint of each table (on its first principal components,
+- "Did I image enough?": the fingerprint of each table (on its first principal components,
   ``_fingerprint_space``) and the labelled phenotype, as the user chose; per feature it is
   not applicable, and the mean-precision rules (no readout) are said once, in the
   declaration;
@@ -15,9 +15,8 @@ feature tables alone: the questions that need explainable features say so once e
 - the maps, the populations, the separation and the copy checks of each table, as in any
   report.
 
-The Foundation, question 1 (what the features can see) and the fields to check (influence
-on the readout) are not applicable.
-"""
+The Foundation, “Would I see a known effect?” (what the features can see) and the fields to check
+(influence on the readout) are not applicable."""
 
 from __future__ import annotations
 
@@ -33,6 +32,7 @@ from .._wording import count
 from ..data_check import check_designed_tables
 from ..metadata import REPEAT_COLUMN
 from ..retrospective import dataset_overview
+from ._answers import answers_in_report
 from ._contrasts import own_references
 from ._document import assemble, with_reasons
 from ._enough_targets import fingerprint_precision
@@ -50,8 +50,10 @@ from ._pairing import Paired, said_alone, unused_control
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._results import PLAN_TITLE, Plan, Report
+from ._said import with_said
 from ._sampling_unit import rows_are_units
 from ._shared import control_checks, rare_clustering
+from ._similarity import similarity_in_report
 from ._whole_table import whole_table_in_report
 
 if TYPE_CHECKING:
@@ -203,6 +205,8 @@ def embedding_report(
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
     results["populations"] = populations_in_report(analysed, fovs, setup, objects)
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
+    results["answers"] = answers_in_report(results, objects, fovs, setup)
+    results["similarity"] = similarity_in_report(objects, fovs, setup, paired, None)
     reasons = embedding_reasons(results, setup, fovs, per_field)
     if "profile" in side:  # the groups pool the control: the reason, not "no features" (#561)
         reasons["profile"] = side["profile"]
@@ -212,7 +216,7 @@ def embedding_report(
     document = with_reasons(assemble(results, setup, per_field, in_fields, unused), reasons)
     notes = [*missing_notes(objects, fovs, setup), unlabelled_note(objects, setup)]
     document = replace(document, notes=(*document.notes, *(note for note in notes if note)))
-    return Report(results, document, declared, reasons, settings)
+    return with_said(Report(results, document, declared, reasons, settings))
 
 
 def embedding_plan(

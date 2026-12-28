@@ -1,4 +1,4 @@
-"""The status of question 1, "Can these features detect what I care about?" (private,
+"""The status of “Would I see a known effect?”, "Would I see a known effect?" (private,
 re-exported by ``report_status``, whose module text gives the rule).
 
 ⚠️ "the check for new kinds of cells misses the positive control" when the declared positive
@@ -7,7 +7,7 @@ control (the planted objects when declared) was recognized in fewer than
 this definition of new", not judged, when it was recognized no more often than the
 reference's false alarms (owner, 2026-10-06, audit 10). The check turns nothing ❌, and what
 the measured features say of the positive control comes before it
-(``workflows._positive_measures``; owner, 26 December 2026); ⚠️ when a stratum could not be
+(``workflows.answers.known``; owner, 26 December 2026); ⚠️ when a stratum could not be
 judged, planted objects were declared but could not be tested (whole fields only, #270), the
 false-alarm rate was not assessed or is above ``FALSE_ALARM_CAUTION``; ➖ without a control; ✅
 otherwise. Split from ``report_status`` to keep it under 600 lines.
@@ -57,9 +57,9 @@ def _recognized(
     control = controls.settings.get("control") or {}
     # The headline leads with the positive control itself; the planted rate gates the status.
     positive = _rate(controls, "positive")
-    name = selector_values(control.get("positive")) or "positive-control"
+    name = selector_values(control.get("positive")) or "the positive control"
     headline = (
-        f"{name} fields recognized in {percent(positive)} of checks"
+        f"fields of {name} recognized in {percent(positive)} of checks"
         if positive is not None
         else f"{what} recognized in {percent(detection)} of checks"
     )
@@ -77,7 +77,7 @@ def _recognized(
 
 
 def controls_status(controls: Any, minimum_detection: float = 0.9) -> tuple[Status, str]:
-    """1. Can these features detect what I care about? (see the module)."""
+    """Would I see a known effect? (see the module)."""
     unjudged = _not_judged(controls)
     if unjudged is not None:
         return unjudged

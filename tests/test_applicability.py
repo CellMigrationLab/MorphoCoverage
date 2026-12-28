@@ -208,7 +208,7 @@ def test_observations_left_out_before_are_said_and_a_field_that_lost_all_is_not_
     write_manifest(folder)
     (note,) = _read(folder).notes
     total = sum(f["kept"] + f["dropped"] for f in fields)
-    assert f"left out 5 of the {total} " in note and "5 border (morphofeature)" in note
+    assert note.startswith(f"5 of {total} ") and "were left out: 5 cut by the image border." in note
     assert "1 more field held" in note and "not counted as empty" in note
 
 
@@ -220,11 +220,8 @@ def test_the_observations_left_out_are_said_by_reason_the_most_first():
         "dropped_by": {"brick_a": sizes, "brick_b": {"border": 38, "too long (over 3)": 2}},
     }
     note = observations_note(record)
-    assert "left out 60 of the 120 " in note
-    assert (
-        ": 38 border (brick_b), 20 smaller than 40 (brick_a) and "
-        "2 too long (over 3) (brick_b). " in note
-    )
+    assert note.startswith("60 of 120 cells were left out: 38 cut by the image border, ")
+    assert "20 smaller than 40 and 2 too long (over 3). Large cells touch" in note
 
 
 def test_a_malformed_or_missing_table_is_refused(tmp_path: Path) -> None:

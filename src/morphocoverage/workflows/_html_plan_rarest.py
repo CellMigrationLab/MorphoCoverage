@@ -1,7 +1,6 @@
-"""Where a phenotype is rarest, for "Plan the next experiment" (private; ``_html_plan``): the
-share of fields that hold it in the condition where it is hardest to find, which both the number
-of fields (``optimise``) and the live stop are planned on.
-"""
+"""Where a phenotype is rarest, for "How should I plan the next experiment?" (private;
+``_html_plan``): the share of fields that hold it in the condition where it is hardest to find,
+which both the number of fields (``optimise``) and the live stop are planned on."""
 
 from __future__ import annotations
 

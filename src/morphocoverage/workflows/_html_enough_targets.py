@@ -1,4 +1,4 @@
-"""The declared rare phenotype and fingerprint in the page's "Did I sample enough?" (private;
+"""The declared rare phenotype and fingerprint in the page's "Did I image enough?" (private;
 ``_html_enough``): a line each for the top of the card and a tab each."""
 
 from __future__ import annotations

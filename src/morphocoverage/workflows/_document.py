@@ -6,9 +6,8 @@
   and the exploratory lines (``_exploratory``);
 - ``with_reasons`` adds, by question, why an analysis was not assessed
   (``pooling_reason``, ``protocol_reason``, ``no_hierarchy_reasons``);
-- ``report_settings`` and ``plan_settings`` state the computational settings
-  and presets of a run in one sentence, which ``with_settings`` keeps among
-  the closing notes of a merged report.
+- ``report_settings`` and ``plan_settings`` state the settings and presets of a run in one
+  sentence, which ``with_settings`` keeps among the closing notes of a merged report.
 
 Shared-private: every name in ``__all__`` is used by ``workflows.retrospective``
 (``pooling_reason`` also by ``workflows._shared``), not part of the public API.
@@ -27,7 +26,6 @@ from .._caveats import ASSUMPTIONS, assumption, caveat_lines, pool_assumptions
 from .._style import CAUTION, Status, low_to_high, worst, wrap
 from .._wording import count, fields, listing, number, percent
 from ..retrospective import MicroscopistReport, SamplingHierarchy, microscopist_report
-from ..retrospective._report_assembly import adequacy_gate
 from ..retrospective.effort_design import between_technical_repeats
 from ..retrospective.report import questions_for, with_opening
 from ..retrospective.report_profile import sampling_profile
@@ -44,14 +42,12 @@ from ..schema import observation_words
 from ._declaration import declaration, declaration_short
 from ._distribution import with_distribution
 from ._effect_plan import effect_text
-from ._enough_features import default_precision, with_features
 from ._enough_targets import with_targets
 from ._exploratory import with_exploratory
 from ._fingerprint_space import unassessed_criteria
 from ._label_control import with_label_check
 from ._missing_features import read_together
 from ._populations import with_populations
-from ._positive_measures import with_measures
 from ._precision_now import with_precision_now
 from ._sampling_unit import UNIT_KEY, no_field
 from ._whole_table import with_whole_table
@@ -62,6 +58,7 @@ if TYPE_CHECKING:
 # Results of the report that ``microscopist_report`` does not take; ``assemble`` adds them.
 _EXTRA_RESULTS = (
     "acquisition",
+    "answers",
     "rare_clustering",
     "integrity",
     "effect",
@@ -72,6 +69,7 @@ _EXTRA_RESULTS = (
     "populations",
     "precision_now",
     "separation",
+    "similarity",
     "unpaired",
     "unshared",
     "whole_table",
@@ -167,14 +165,9 @@ def assemble(
         document = with_text(document, "controls", paired, status=Status.CAUTION, short_text=brief)
     if results.get("effect") is not None:
         document = with_text(document, "next_time", effect_text(results["effect"]))
-    document = with_measures(document, results, setup)
     document = _technical_repeats(document, results)
     document = replace(document, notes=(*document.notes, *coverage_notes(results, setup)))
-    # Question 2 over every feature alike (the report is neutral).
-    features, contrast = results.get("enough_features"), results.get("contrast")
-    word = group_word(results.get("sufficiency"))
-    gate = adequacy_gate(results.get("controls"), setup.minimum_detection)
-    document = with_features(document, features, contrast, word, default_precision(setup), gate)
+    contrast, word = results.get("contrast"), group_word(results.get("sufficiency"))
     words = field_words(contrast)[1] if contrast is not None else "fields"
     document = with_precision_now(document, results.get("precision_now"), setup, word, words)
     # The rare and fingerprint targets, answered from the fields acquired.
@@ -182,10 +175,10 @@ def assemble(
     document = with_targets(document, results, setup, word, field)
     document = with_populations(document, results.get("populations"), setup, unused)
     document = with_label_check(document, results.get("label_control"), results)
-    # Beyond the mean, with a fingerprint declared (question 9).
+    # Beyond the mean, with a fingerprint declared (“Do the conditions differ?”).
     document = with_distribution(document, results.get("distribution"), setup.unit_words, setup)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
-    document = with_whole_table(document, results, bool(setup.columns))
+    document = with_whole_table(document, results)
     return with_exploratory(document, dict(results), setup)  # plan v2 (owner, 2026-10-06)
 
 
@@ -228,16 +221,7 @@ def _with_integrity(document: MicroscopistReport, integrity: Any) -> Microscopis
     sections["inspect"] = f"{sections['inspect']}\n\n{wrap(sentence, 2, hang=4)}"
     if "inspect" in short:
         short["inspect"] = f"{short['inspect']}\n\n{wrap(pointer, 2, hang=4)}"
-    statuses = {**document.statuses, "inspect": Status.CAUTION}
-    headlines = dict(document.headlines)
-    headlines["inspect"] = "; ".join(
-        part
-        for part in (headlines.get("inspect"), f"integrity names {count(len(involved), 'field')}")
-        if part
-    )
-    document = replace(
-        document, sections=sections, short=short, statuses=statuses, headlines=headlines
-    )
+    document = replace(document, sections=sections, short=short)
     note = (
         f"Data integrity: the checks in the overview name {named}, and every answer counts "
         "them as independent fields."
@@ -248,8 +232,8 @@ def _with_integrity(document: MicroscopistReport, integrity: Any) -> Microscopis
 def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any]) -> Any:
     """What every "enough" leaves out about technical repeats (audit 4, P1-7 and P1-8).
 
-    With technical repeats kept apart, question 3 gets how much their means
-    differ against what their fields predict; with them pooled, question 2
+    With technical repeats kept apart, “What limits my sampling?” gets how much their means
+    differ against what their fields predict; with them pooled, “Did I image enough?”
     says that its groups pool them. Either way a closing note says what an
     "enough" is per.
     """
@@ -285,7 +269,7 @@ def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any])
     note = assumption(
         "Each well's own 'enough' is for that well alone; the condition mean also varies between "
         "technical repeats, which more fields of one technical repeat cannot reduce "
-        "(question 3; optimise, question 7: more fields or more technical repeats?)."
+        "(workflows.optimise compares more fields with more technical repeats)."
     )
     if found:
         ratios = sorted(r for r, _, _ in found)
@@ -304,8 +288,8 @@ def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any])
             f"predict, and the mean over them has a relative standard error of about "
             f"{percent(error)} (median; {low_to_high(percent(errors[0]), percent(errors[-1]))}) "
             "from that spread. Each well's own 'enough' "
-            "of question 2 says nothing about this variation, "
-            f"which only more technical repeats reduce (optimise, question 7){uncertain}."
+            "says nothing about this variation, "
+            f"which only more technical repeats reduce (workflows.optimise){uncertain}."
             f"{_left_out(left)}"
         )
         brief = "\n".join(caveat_lines([text], indent=2))
@@ -352,9 +336,10 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
         rules = setup.rules is None
         notes.append(
             assumption(
-                f"The Foundation{', the stopping rules' if rules else ''} and the inspection's "
-                f"influence and neighbour reasons read the readout ({setup.readout}) only"
-                f"{rest} is not judged by {'any stopping rule' if rules else 'them'}."
+                f"How much the fields differ{', the stopping rules' if rules else ''} and the "
+                "reasons to inspect a field (influence, neighbours) read the readout "
+                f"({setup.readout}) only{rest}"
+                f" is not judged by {'any stopping rule' if rules else 'them'}."
             )
         )
     # Options left at their defaults: what they leave unassessed, as notes, not cautions.
@@ -519,7 +504,7 @@ def report_settings(settings: Mapping[str, Any]) -> str:
     said = [settings.get(k) for k in ("single_levels", "repeat_pairing", "folder_repeats")]
     if "random_state" in settings:  # an embedding-only report replays nothing
         orders = _orders_text(settings["recorded_order"], settings["permuted_orders"])
-        replays = f"'Did I sample enough?' replays each rule in {orders} (seeded from random_state)"
+        replays = f"'Did I image enough?' replays each rule in {orders} (seeded from random_state)"
         replays = "" if no_field(settings.get(UNIT_KEY)) else f"{replays}; "
         said.insert(0, f"Settings: {replays}random_state {settings['random_state']}.")
     return " ".join(note for note in said if note)
@@ -563,8 +548,8 @@ def protocol_reason(
 
 
 def no_hierarchy_reasons(setup: Setup, fovs: pd.DataFrame) -> dict[str, str]:
-    """Why questions 4 (across samples) and 7 were not assessed although the FOV
-    table has technical repeats: ``group_cols`` leave them out."""
+    """Why the questions on the next experiment across technical repeats were not assessed
+    although the FOV table has them: ``group_cols`` leave them out."""
     technical = setup.technical_col(fovs)
     if technical is None:
         return {}  # the generic need (a technical_repeat column or a hierarchy) holds

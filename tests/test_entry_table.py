@@ -49,6 +49,7 @@ from morphocoverage.workflows._before_compare import NOT_PASSED_ON, with_finding
 from morphocoverage.workflows._entry_input import REBUILT_NOTE
 from morphocoverage.workflows._entry_settings import declaration, given_values
 from morphocoverage.workflows._guided_tables import TEXT_IDENTITY
+from morphocoverage.workflows._html_card import card
 from morphocoverage.workflows._report_steps import REBUILT_LIMIT
 from morphocoverage.workflows.cli import main
 from morphocoverage.workflows.retrospective import report
@@ -144,7 +145,7 @@ def test_the_entry_run_names_both_roles_and_labels_each_test(ran) -> None:
     page = (output / "report.html").read_text(encoding="utf-8")
     assert "Paired t-test on the biological repeat means: reproducibility" in page
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
-    data = base64.b64decode(files["feature_discovery.csv"][1])
+    data = base64.b64decode(files["figures/feature_discovery.csv"][1])
     table = pd.read_csv(io.BytesIO(data))
     assert list(table.columns[-2:]) == [roles.EVIDENCE_COLUMN, roles.EVIDENCE_NOTE_COLUMN]
     expected = roles.evidence_level(table["passes"], table["confirmed"])
@@ -315,7 +316,8 @@ def test_the_data_check_of_a_rebuilt_fov_table_warns_as_without_one(tmp_path) ->
 
 def test_without_a_control_the_comparison_is_not_applicable(other) -> None:
     text = (other[1] / "report_short.txt").read_text(encoding="utf-8")
-    assert "9. Do the conditions differ? — not applicable: no control is declared" in text
+    assert "Do the conditions differ? — Not known: name your control" in text
+    assert "Not applicable: no control is declared" in text
 
 
 # --- T5, T7 on the page: the notes of the text reports, from the same source (#673) ----------
@@ -323,7 +325,7 @@ def test_without_a_control_the_comparison_is_not_applicable(other) -> None:
 
 def _notes_card(notes: list[str]) -> str:
     said = "".join(f"<p>{html.escape(note)}</p>" for note in notes)
-    return f'<section class="card" id="input-notes"><h2>About the input</h2>{said}</section>'
+    return card("input-notes", view=said)
 
 
 @pytest.mark.parametrize(
@@ -341,7 +343,7 @@ def test_the_page_says_the_notes_the_text_reports_start_with(
         assert (output / name).read_text(encoding="utf-8").startswith(f"{said}\n\n")
     assert _notes_card([said]) in page
     assert html.escape(not_said) not in page
-    assert page.index('id="input-notes"') < page.index('id="glance"')
+    assert page.index('id="glance"') < page.index('id="input-notes"')
 
 
 def test_both_notes_are_on_the_page_in_the_text_reports_order(tmp_path) -> None:
@@ -354,8 +356,9 @@ def test_both_notes_are_on_the_page_in_the_text_reports_order(tmp_path) -> None:
     with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
         prepared = entry.prepare(source, entry.resolve_settings(source, settings))
     assert prepared.notes == (REBUILT_NOTE, DROPPED_NOTE)
-    assert page._notes_card(prepared.notes) == [_notes_card(list(prepared.notes))]
-    assert page._notes_card(()) == []
+    markup, _ = page._notes_card(prepared.notes)
+    assert 0 < markup.index(html.escape(REBUILT_NOTE)) < markup.index(html.escape(DROPPED_NOTE))
+    assert page._notes_card(()) is None
 
 
 def test_an_unmapped_near_miss_is_refused_with_the_mapping_line(tmp_path) -> None:
@@ -969,7 +972,6 @@ def test_each_key_given_in_entry_is_read_from_there(tmp_path) -> None:
         "fingerprint_tolerance": 0.2,
         "rare_label": "mitotic",
         "scales": {"x": "ratio"},
-        "experiment": {"drug": "e1"},
         "design": "unpaired",
         "targets": {"drug": ["t1"]},
         "n_jobs": 2,

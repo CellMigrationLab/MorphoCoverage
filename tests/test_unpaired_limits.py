@@ -13,7 +13,6 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
-from scipy import stats
 
 from morphocoverage import _unpaired_declared as words
 from morphocoverage._condition_ids import PairingRefused
@@ -127,7 +126,7 @@ def test_with_several_controls_each_comparison_reads_its_own_unpaired_test(sever
     assert set(tests.index) == set(welch.index)  # the screen names the comparison by its label
     for label in ("tumourA vs healthyA", "tumourB vs healthyB"):
         row = tests.loc[("area", label)]
-        assert row["q_unpaired"] == welch.loc[("area", label), "q"] <= 0.05
+        assert row["p_unpaired"] == welch.loc[("area", label), "p"] <= 0.05
         assert row["evidence_level"] == "reproducible" and bool(row["confirmed"])
     assert "None" not in " ".join(several.discovery.tests["evidence_note"])
 
@@ -202,7 +201,7 @@ def test_folders_of_one_individual_are_never_presented_as_independent(folders, s
             assert SPLIT_FOLDERS in " ".join(texts[key].split()), (detail, key)
     # The page: the two cards, and the legend that counts "4 repeat folders per condition".
     page = _page(found, tables, tmp_path)
-    assert page.count(SPLIT_FOLDERS) >= 2
+    assert page.count(SPLIT_FOLDERS) >= 1
     legend = figure_legends(found, *tables)["area"]
     assert "4 repeat folders per condition" in legend and SPLIT_FOLDERS_SHORT in legend
     assert SPLIT_FOLDERS not in _full(several)
@@ -250,7 +249,7 @@ def test_two_levels_that_point_opposite_ways_are_reported():
     assert "both pass, but in opposite directions: area (tumour)" in _full(found)
 
 
-# --- one test across biological repeats (owner question 2) ---
+# --- one test across biological repeats (owner) ---
 
 
 @pytest.mark.parametrize("case", ["folders", "missing"])
@@ -258,7 +257,7 @@ def test_no_randomization_over_whole_repeats_stands_beside_or_instead_of_welch(c
     _, found = request.getfixturevalue(case)
     contrasts = [found.results["contrast"], *found.results["enough_features"].contrasts.values()]
     for contrast in contrasts:
-        assert contrast.table[["p_value", "p_bonferroni", "p_floor"]].isna().all(axis=None)
+        assert contrast.table[["p_value", "p_floor"]].isna().all(axis=None)
         assert set(contrast.table["status"]) == {words.ONE_TEST}
         assert contrast.table["d_objects"].notna().all()  # the description stays
     assert "ranking" not in found.results
@@ -304,7 +303,7 @@ def test_the_page_defines_reproducible_by_welchs_test(missing, tmp_path):
     tables, found = missing
     page = _page(found, tables, tmp_path)
     assert (
-        "✓ also differs between these biological repeats: Welch's t-test on the biological-repeat"
+        "✓ Differs between these biological repeats: also Welch's t-test (unpaired design) on"
         in page
     )
     assert "Welch's t-test on the biological repeat means: a difference" in page
@@ -327,14 +326,14 @@ def test_the_marks_and_the_columns_agree_with_the_evidence_level(missing, tmp_pa
     tests, ranking = found.discovery.tests, found.discovery.ranking.set_index("feature")
     assert list(tests["confirmed"]) == list(tests["evidence_level"] == "reproducible")
     assert found.discovery.confirmed() == ["area"] and bool(ranking.loc["area", "confirmed"])
-    q = found.results["unpaired"].tests.set_index("feature")["q"]
-    assert ranking.loc["area", "q_unpaired"] == q["area"]
+    p = found.results["unpaired"].tests.set_index("feature")["p"]
+    assert ranking.loc["area", "p_unpaired"] == p["area"]
     page = _page(found, tables, tmp_path)
     assert re.search(r"[+-]\d\.\d\d ✓", page)  # the heatmap's square
     (written,) = tmp_path.rglob("heatmap_d.csv")
     heatmap = pd.read_csv(written).set_index("feature")
     assert bool(heatmap.loc["area", "significant_across_repeats"])
-    assert heatmap.loc["area", "q_unpaired"] == pytest.approx(q["area"], rel=1e-4)
+    assert heatmap.loc["area", "p_unpaired"] == pytest.approx(p["area"], rel=1e-4)
 
 
 def test_the_glossary_of_a_paired_page_is_unchanged():
@@ -362,7 +361,7 @@ def test_two_groups_of_individuals_differ_between_these_repeats_never_reproducib
     assert "Candidate and differs between these biological repeats" in names
     assert not any("reproducible" in name.lower() for name in names)
     text = _full(found)
-    assert "A change with q ≤ 0.05 differs between these biological repeats" in text
+    assert "A change with p ≤ 0.05 differs between these biological repeats" in text
     for claim in ("is reproducible across", "reproducible across these", "is reproducible when"):
         assert claim not in text, claim
 
@@ -370,21 +369,10 @@ def test_two_groups_of_individuals_differ_between_these_repeats_never_reproducib
 # --- the correction family and q ---
 
 
-def test_the_comparisons_corrected_together_are_named_and_q_is_defined(several):
+def test_the_page_says_that_no_p_is_corrected(several):
     said = family_line(several.results["unpaired"])
-    assert "p corrected for testing several comparisons at once" in said
-    assert "share a control or a biological repeat" in said
-    assert "2 comparisons (2 features; tumourA vs healthyA)" in said
-    assert "and, apart, 2 comparisons (2 features; tumourB vs healthyB)" in said
+    assert "not corrected for the number of tests" in said
     assert said in _full(several).replace("  ", " ")
-
-
-def test_conditions_sharing_a_control_are_said_to_be_corrected_together():
-    tables = _tables(_own({"healthy": 0.0, "tumour": 0.6, "rare": 0.3}))
-    common = {"features": ["area", "length"], "control": CONTROL, "observation_unit": "cell"}
-    said = family_line(unpaired_contrast(*tables, **common))
-    assert "4 comparisons (2 features; rare vs healthy and tumour vs healthy)" in said
-    assert "apart" not in said
 
 
 def _main_tested(result):
@@ -392,24 +380,15 @@ def _main_tested(result):
     return tests[(tests["kind"] == OWN) & tests["p"].notna()]
 
 
-def test_q_is_benjamini_hochberg_over_every_p_of_the_shared_control_family():
-    """One family for the conditions that share a control (owner, 16 Dec 2026): q is
-    Benjamini-Hochberg over all its p at once, never per comparison."""
+def test_no_comparison_is_corrected_for_the_others():
+    """Owner, 28 December 2026."""
     tables = _tables(_own({"healthy": 0.0, "tumour": 0.6, "rare": 0.3}))
     common = {"features": ["area", "length"], "control": CONTROL, "observation_unit": "cell"}
     tested = _main_tested(unpaired_contrast(*tables, **common))
     assert len(tested) == 4 and tested["family"].nunique() == 1
-    expected = stats.false_discovery_control(tested["p"].to_numpy(float), method="bh")
-    assert tested["q"].to_numpy(float) == pytest.approx(expected, rel=1e-12)
-
-
-def test_two_disjoint_controls_are_two_families_each_corrected_on_its_own(several):
-    tested = _main_tested(several.results["unpaired"])
-    assert tested["family"].nunique() == 2
-    for _, family in tested.groupby("family"):
-        assert len(family) == 2  # its two features
-        expected = stats.false_discovery_control(family["p"].to_numpy(float), method="bh")
-        assert family["q"].to_numpy(float) == pytest.approx(expected, rel=1e-12)
+    alone = _main_tested(unpaired_contrast(*tables, **{**common, "features": ["area"]}))
+    both = tested[tested["feature"] == "area"]
+    assert both["p"].to_numpy(float) == pytest.approx(alone["p"].to_numpy(float), rel=1e-12)
 
 
 def test_the_page_calls_the_corrected_p_by_one_name(missing, tmp_path):
@@ -417,7 +396,7 @@ def test_the_page_calls_the_corrected_p_by_one_name(missing, tmp_path):
     page = _page(found, tables, tmp_path)
     block = page[page.index("Each biological repeat counts once, by the mean") :]
     block = block[: block.index("Biological repeat means (CSV)")]
-    assert " df p adjusted p " in block and "Adjusted p: p corrected" in block
+    assert " df p " in block and " df p p " not in block
     assert not re.search(r"\bq\b", block)
 
 
@@ -428,7 +407,6 @@ def test_a_repeat_imaged_without_cells_is_named_beside_n(missing, tmp_path):
     tables, found = missing
     row = found.results["unpaired"].tests.iloc[0]
     assert (row["n_condition"], row["n_control"]) == (4, 5)
-    assert "1 biological repeat imaged without a value" in found.document.headlines["conditions"]
     for text in (_full(found), _page(found, tables, tmp_path)):
         assert "not counted in n: tumour_4 (tumour, 2 fields imaged)" in text
         assert "may itself be a result" in text

@@ -1,24 +1,21 @@
-"""Question 10, "Are there populations or groups of cells?" (private; ``retrospective``,
-``_document``).
+"""“Are there distinct groups of cells?”, "Are there distinct groups of cells?" (private;
+``retrospective``, ``_document``).
 
-The groups are found on the cells of every condition pooled, on all the declared
-features (``sampling_unit.populations``), and then each condition is asked whether it is
-enriched in one (owner, 2026-10-02): per biological repeat, the share of its cells in the
-population against the control's, on the log-odds scale (``enrichment_tests``: a small
-share is as steady there as a large one, and a population reads like its complement),
-tested across the repeats by the paired t-test, Benjamini-Hochberg within each
-sub-experiment over every population and condition (a family of its own); a main
-population, holding most cells, is listed but not tested, its share being all but the
-complement of the others'; a repeat where the group is absent from both sides counts as no
-change (owner, 2026-10-02). A declared rare label is matched to the group that holds it,
-and a group most of whose cells carry it (``LABELLED``) is the label's own: its share is
-compared in question 9, so it is not tested again here (owner, 2026-10-02). A cell whose
-label is missing is unknown: out of both shares of the overlap (owner, 2026-10-05).
-Each group is a candidate to validate on the images, given with the rule on the features
-that picks out its cells (``sampling_unit._population_rule``). With other feature tables the
-groups are searched in each space apart and merged (``_population_spaces``, owner
-2026-10-06); the enrichment tests then run on the merged list, one family as before.
-"""
+The groups are found on the cells of every condition pooled, on all the declared features
+(``sampling_unit.populations``), and then each condition is asked whether it is enriched in one
+(owner, 2026-10-02): per biological repeat, the share of its cells in the population against the
+control's, on the log-odds scale (``enrichment_tests``: a small share is as steady there as a
+large one, and a population reads like its complement), tested across the repeats by the paired
+t-test; a main population, holding most cells, is listed but not tested, its share being all but
+the complement of the others'; a repeat where the group is absent from both sides counts as no
+change (owner, 2026-10-02). A declared rare label is matched to the group that holds it, and a
+group most of whose cells carry it (``LABELLED``) is the label's own: its share is compared in “Do
+the conditions differ?”, so it is not tested again here (owner, 2026-10-02). A cell whose label is
+missing is unknown: out of both shares of the overlap (owner, 2026-10-05). Each group is a
+candidate to validate on the images, given with the rule on the features that picks out its cells
+(``sampling_unit._population_rule``). With other feature tables the groups are searched in each
+space apart and merged (``_population_spaces``, owner 2026-10-06); the enrichment tests then run
+on the merged list."""
 
 from __future__ import annotations
 
@@ -27,11 +24,11 @@ from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
-from .._style import Status, table, wrap
+from .._style import table, wrap
 from .._wording import count, listing, p_value, percent, percent_fine
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
-from ..sampling_unit.populations import Populations, defined_by, traits
+from ..sampling_unit.populations import Populations, defined_by
 from ..schema import observation_words, validate_input_tables
 from ..statistics import ALPHA
 from ._feature_space import table_columns
@@ -56,7 +53,6 @@ from ._population_spaces import (
 )
 from ._population_tests import enrichment_tests, one_sided
 from ._population_text_parts import (
-    control_unused,
     no_group_answer,
     population_assumptions,
     population_method,
@@ -160,7 +156,8 @@ def populations_in_report(
                 )
         label = pd.DataFrame(rows, columns=["population", "held", "purity"])
     if control is not None and several and not pooled:
-        # The declared label's group is compared once, as the label's share (question 9).
+        # The declared label's group is compared once, as the label's share (“Do the conditions
+        # differ?”).
         own = set(labelled_populations(label))
         names = [name for name in tested_populations(populations) if name not in own]
         enrichment = enrichment_tests(marked, names, control)
@@ -178,7 +175,8 @@ def populations_in_report(
 
 def labelled_populations(label: pd.DataFrame | None) -> list[str]:
     """The groups most of whose cells carry the declared rare label (``LABELLED``): the
-    label's own, whose share question 9 compares, so not tested again (owner, 2026-10-02)."""
+    label's own, whose share “Do the conditions differ?” compares, so not tested again (owner,
+    2026-10-02)."""
     if label is None or not len(label):
         return []
     return [str(r.population) for r in label.itertuples() if r.purity >= LABELLED]
@@ -216,46 +214,18 @@ def _versus(row: Any) -> str:
     return f"{percent_fine(row['share'])} vs {percent_fine(row['control_share'])}"
 
 
-def _enriched(result: PopulationsResult, name: str) -> str:
-    """``drugB: higher in 3 of 3, 7.1% vs 1.8%, q 0.040`` for its most different condition
-    (the smallest q, then the largest effect), ``, not tested`` below 3 repeats, or ``–``."""
-    tests = _tests(result, name)
-    if not len(tests):
+def enriched(result: PopulationsResult, name: str) -> str:
+    """``drugB: higher in 3 of 3, 7.1% vs 1.8%, p 0.040`` for its most different condition
+    (largest difference of shares, then evidence), ``, not tested`` below 3 repeats, or ``–``."""
+    if not len(tests := _tests(result, name)):
         return "–"
-    best = by_evidence(tests).iloc[0]  # the smallest q, then the largest effect (audit 10)
+    tests = by_evidence(tests).reset_index(drop=True)
+    apart = (tests["share"] - tests["control_share"]).abs()
+    best = tests.loc[apart.idxmax() if apart.notna().any() else 0]
     versus = _versus(best)
-    q = f", q {p_value(best['q_paired'])}" if pd.notna(best["q_paired"]) else ""
+    p = f", p {p_value(best['p_paired'])}" if pd.notna(best["p_paired"]) else ""
     untested = ", not tested" if int(best["repeats"]) < MIN_REPEATS else ""
-    return f"{best['condition']}: {_side(best)}{', ' + versus if versus else ''}{q}{untested}"
-
-
-def _verdict(result: PopulationsResult) -> tuple[list[str], list[str]]:
-    """The populations a condition is enriched in across repeats, and those with a trend."""
-    significant, trend = [], []
-    for name in result.populations.names:
-        tests = _tests(result, name)
-        if not len(tests):
-            continue
-        if (tests["q_paired"] <= ALPHA).any():
-            significant.append(name)
-        elif trends(tests).any():
-            trend.append(name)
-    return significant, trend
-
-
-def share_word(result: PopulationsResult | None) -> str | None:
-    """``More common``, ``Less common`` or, with both, ``Share differs``: the direction of every
-    exploratory difference in a group's share, also of those the headline does not name; a group
-    all in one image or mostly of one condition is not counted. ``None`` without any."""
-    if result is None or result.enrichment is None or not len(result.enrichment):
-        return None
-    tests = result.enrichment[result.enrichment["q_paired"] <= ALPHA]
-    units = observation_words(result.populations.settings)[1]
-    shifts = [name for name, said in result.context.items() if group_words(said, units)]
-    more = set(tests.loc[~tests["feature"].isin(shifts), "d"] > 0)
-    if not more:
-        return None
-    return "Share differs" if len(more) == 2 else "More common" if True in more else "Less common"
+    return f"{best['condition']}: {_side(best)}{', ' + versus if versus else ''}{p}{untested}"
 
 
 def trends(tests: pd.DataFrame) -> pd.Series:
@@ -266,7 +236,8 @@ def trends(tests: pd.DataFrame) -> pd.Series:
 
 
 def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
-    """What question 10 says of a group's conditions: mostly one condition (its shift); each
+    """What “Are there distinct groups of cells?” says of a group's conditions: mostly one
+    condition (its shift); each
     condition more or less common across repeats (exploratory); a trend from 6 repeats; "not
     tested" below 3 (owner, 2026-10-06, audit 10)."""
     what = group_words(result.context.get(name, {}), units)
@@ -280,9 +251,9 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     for index, t in tests.iterrows():
         side = "higher" if t["d"] > 0 else "lower"
         versus = _versus(t)
-        q = f"q {p_value(t['q_paired'])}" if pd.notna(t["q_paired"]) else ""
-        inside = ", ".join(x for x in (versus, q) if x)
-        if pd.notna(t["q_paired"]) and t["q_paired"] <= ALPHA:
+        p = f"p {p_value(t['p_paired'])}" if pd.notna(t["p_paired"]) else ""
+        inside = ", ".join(x for x in (versus, p) if x)
+        if pd.notna(t["p_paired"]) and t["p_paired"] <= ALPHA:
             more = "more" if t["d"] > 0 else "less"
             parts.append(f"{more} common in {t['condition']} (exploratory; {inside})")
         elif bool(trend.loc[index]):
@@ -294,78 +265,23 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     return parts
 
 
-def _rarest(result: PopulationsResult, names: list[str]) -> list[str]:
-    shares = result.populations.table.set_index("population")["share"]
-    return sorted(names, key=lambda name: shares[name])
-
-
-def _finding(result: PopulationsResult, name: str, units: str, trend: bool = False) -> str:
-    """``G2 (3% of cells; high dna_intensity): more common in drugB (exploratory; 7% vs 2%,
-    q 0.048)``, for its significant conditions; with ``trend``, those on one side of the
-    control in every one of 6 or more repeats, ``higher in every repeat, not significant``;
-    a group mostly of one condition, ``mostly a1, 94% of its cells: its shift, not a
-    subpopulation`` (owner, 2026-10-06, audit 10: never "reproducible across repeats")."""
-    row = result.populations.table.set_index("population").loc[name]
-    tests = _tests(result, name)
-    tests = tests[trends(tests)] if trend else tests[tests["q_paired"] <= ALPHA]
-    parts = []
-    for _, t in tests.iterrows():
-        versus = _versus(t)
-        versus = f"{versus}, " if versus else ""
-        q = f"q {p_value(t['q_paired'])}" if pd.notna(t["q_paired"]) else ""
-        if trend:
-            side = "higher" if t["d"] > 0 else "lower"
-            inside = ", ".join(x for x in (versus.rstrip(", "), q) if x)
-            parts.append(f"{side} in {t['condition']} in every repeat, not significant ({inside})")
-        else:
-            more = "more" if t["d"] > 0 else "less"
-            parts.append(f"{more} common in {t['condition']} (exploratory; {versus}{q})")
-    feature = traits(row["defining"][:1]) if described(row) else found_words(row, rule=False)
-    share = percent_fine(row["share"])
-    found = group_words(result.context.get(name, {}), units) or listing(parts, 3)
-    return f"{name} ({share} of {units}; {feature}): {found}"
-
-
-def _label_line(
-    result: PopulationsResult, label: str, units: str, said: bool = False
-) -> str | None:
-    """Where the declared label's observations are; ``said`` when the headline already
-    says the group is the label's (``label_words``), which is then not said again."""
+def _label_line(result: PopulationsResult, label: str, units: str) -> str | None:
+    """Where the declared label's observations are."""
     if result.label is None or not len(result.label):
         return None
     best = result.label.sort_values("held", ascending=False).iloc[0]
     own = best["population"] in labelled_populations(result.label)
-    if own and said:
-        return (
-            f"{best['population']}: {percent(best['purity'])} of its {units} carry the label "
-            f"{label}, and it holds {percent(best['held'])} of the labelled ones; not tested "
-            "again here."
-        )
     if own:
         return (
-            f"{label_words(best['population'], label, units)} ({percent(best['purity'])} of "
-            f"them; it holds {percent(best['held'])} of the labelled ones); its share is "
+            f"{best['population']} is the declared rare phenotype, {label}: most of its {units} "
+            f"carry the label ({percent(best['purity'])} of them; it holds "
+            f"{percent(best['held'])} of the labelled ones); its share is "
             f"compared in {COMPARED_IN}, so it is not tested again here."
         )
     return (
         f"The {units} labelled {label}: {percent(best['held'])} of them in "
         f"{best['population']}, which they make {percent(best['purity'])} of."
     )
-
-
-def label_words(name: str, label: str, units: str) -> str:
-    """``G1 is the declared rare phenotype, mitotic: most of its cells carry the label``
-    (``units``: the observations' plural word)."""
-    return f"{name} is the declared rare phenotype, {label}: most of its {units} carry the label"
-
-
-def only_labelled(result: PopulationsResult | None) -> list[str]:
-    """The groups found when every one is the declared label's own (empty otherwise)."""
-    if result is None:
-        return []
-    groups = tested_populations(result.populations)
-    own = labelled_populations(result.label)
-    return groups if groups and all(name in own for name in groups) else []
 
 
 _KIND_WORDS = {"main": "main (the rest)", "group": "group"}
@@ -377,18 +293,22 @@ def one_image_groups(result: PopulationsResult) -> list[str]:
 
 
 def _found_words(result: PopulationsResult) -> str:
-    """``3 groups of cells to validate on the images``, those all in one image apart: ``5
-    groups of cells: 3 to validate on the images, 2 all in one image (not a result)``."""
-    pops = result.populations
-    groups, single = len(pops.of_kind("group")), len(one_image_groups(result))
-    found = f"{count(groups, 'group')} of {observation_words(pops.settings)[1]}"
-    if not single:
-        return f"{found} to validate on the images"
-    if single == groups:
-        return f"{found}, {'' if groups == 1 else 'each '}all in one image: not a result"
-    left = groups - single
-    each = "all in one image" if single == 1 else "each all in one image"
-    return f"{found}: {left} to validate on the images, {single} {each} (not a result)"
+    """``5 groups of cells (exploratory): 2 stand clearly apart, 1 less clearly, 2 all in one
+    image (not a result)``: the parts that hold a group."""
+    pops, single = result.populations, one_image_groups(result)
+    table = pops.table[pops.table["kind"].eq("group")]
+    held = table[~table["population"].isin(single)]
+    clear = int((held["purity"] >= pops.settings["purity"]).sum())
+    parts = [f"{clear} stand{'s' * (clear == 1)} clearly apart"] if clear else []
+    if less := len(held) - clear:
+        none = f"{less} not clearly apart" if single or less == 1 else "none clearly apart"
+        parts.append(f"{less} less clearly" if clear else none)
+    if single:
+        parts.append(f"{len(single)} {'each ' * (len(single) > 1)}all in one image (not a result)")
+    found = f"{count(len(table), 'group')} of {observation_words(pops.settings)[1]}"
+    if len(table) == 1:
+        parts = [parts[0].removeprefix("1 ").removeprefix("stands ")]
+    return f"{found} (exploratory): {', '.join(parts)}"
 
 
 def _shares_line(pops: Populations, units: str) -> str:
@@ -398,11 +318,9 @@ def _shares_line(pops: Populations, units: str) -> str:
     return f"{shares}; {percent_fine(max(none, 0.0))} of the {units} in none"
 
 
-def populations_text(
-    result: PopulationsResult, setup: Setup, unpaired: str | None = None
-) -> tuple[Status, str, str]:
-    """Question 10's status, headline and text (indented for the report); ``unpaired``: why a
-    declared control was not used (``control_unused``)."""
+def populations_text(result: PopulationsResult, setup: Setup, unpaired: str | None = None) -> str:
+    """The text of “Are there distinct groups of cells?”, indented for the report;
+    ``unpaired``: why a declared control was not used (``control_unused``)."""
     pops = result.populations
     settings = pops.settings
     units = setup.unit_words
@@ -417,20 +335,14 @@ def populations_text(
         lines.append(wrap(AGAINST_WORDS.format(units=units, unit=setup.unit_word), 4, hang=6))
     if undescribed_line(pops):
         lines.append(wrap(undescribed_line(pops), 4, hang=6))
-    significant, trend = _verdict(result)
     lines += _group_lines(result, units, relative)
     lines += unpaired_lines(result)
-    labelled = only_labelled(result)
     if setup.rare_label is not None:
-        # When the label's group is the only one, the headline says so (In short).
-        line = _label_line(result, setup.rare_label, units, said=bool(labelled))
+        line = _label_line(result, setup.rare_label, units)
         if line:
             lines.append(wrap(line, 4, hang=6))
     lines.append(population_assumptions(setup, settings, unpaired))
-    status, headline = _headline(result, setup, labelled, significant, trend)
-    if unpaired and result.enrichment is None:
-        headline = headline.replace(NO_CONTROL, control_unused(unpaired))
-    return status, headline, "\n".join(lines)
+    return "\n".join(lines)
 
 
 def _groups_table(result: PopulationsResult, units: str, relative: bool = False) -> str:
@@ -478,7 +390,7 @@ def _group_row(result: PopulationsResult, r: Any, tested: set[str], own: set[str
         r.fields,
         percent(r.largest_field),
         r.repeats,
-        _enriched(result, r.population)
+        enriched(result, r.population)
         if r.population in tested and r.population not in own
         else "the declared label (not tested again)"
         if r.population in own
@@ -515,55 +427,6 @@ def _group_lines(result: PopulationsResult, units: str, relative: bool = False) 
     return lines
 
 
-NO_CONTROL = "no control to compare their shares"
-
-
-def _headline(
-    result: PopulationsResult,
-    setup: Setup,
-    labelled: list[str],
-    significant: list[str],
-    trend: list[str],
-) -> tuple[Status, str]:
-    """Question 10's status and headline: the label's own group, the groups more common in a
-    condition (exploratory), a trend, or none; not assessed without a test across repeats."""
-    units = setup.unit_words
-    found = _found_words(result)
-    if labelled and setup.rare_label is not None:
-        # The label's group is compared once, as the label's share: no q of its own here.
-        headline = (
-            f"{found}; {label_words(labelled[0], setup.rare_label, units)}; its share is compared "
-            f"in {COMPARED_IN}"
-        )
-        return Status.OK, headline
-    if significant:
-        # Exploratory until validated: ⚠️, never ✅ (owner, 2026-10-06, audit 10).
-        headline = f"{found}; " + "; ".join(
-            _finding(result, name, units) for name in _rarest(result, significant)[:3]
-        )
-        status = Status.CAUTION
-    elif result.enrichment is None:
-        headline = f"{found}; {NO_CONTROL}"
-        status = Status.NOT_ASSESSED
-    elif trend:
-        headline = f"{found}; " + "; ".join(
-            _finding(result, name, units, trend=True) for name in _rarest(result, trend)[:3]
-        )
-        status = Status.CAUTION
-    else:
-        headline = f"{found}; no condition consistently enriched"
-        status = Status.CAUTION
-    held = (
-        int(result.enrichment["repeats"].max())
-        if result.enrichment is not None and len(result.enrichment)
-        else 0
-    )
-    if result.enrichment is not None and held < MIN_REPEATS:
-        headline += f" (n = {held}: no test across repeats)"
-        status = Status.NOT_ASSESSED
-    return status, headline
-
-
 def population_of(result: PopulationsResult | None, objects: pd.DataFrame) -> pd.Series | None:
     """Each observation's population (``None`` unassigned), for the maps."""
     if result is None or not result.populations.names:
@@ -577,16 +440,13 @@ def with_populations(
     setup: Setup,
     unused: str | None = None,
 ) -> MicroscopistReport:
-    """The report with question 10 answered (``populations_text``); ``unused`` is why
-    a declared control was left unused (``_pairing.unused_control``)."""
+    """The report with the groups answered; ``unused``: why a declared control was left unused."""
     if result is None:
         return document
     from ._document import with_text  # the assembly imports this module
 
-    status, headline, text = populations_text(result, setup, unused)
+    text = populations_text(result, setup, unused)
     if result.not_normalised:  # said, never a silent fallback (audit 12)
         text += "\n" + wrap(f"{NOT_NORMALISED}: {result.not_normalised}.", 2, hang=4)
     plain = "\n".join(line.removeprefix("  ") for line in text.splitlines())
-    return with_text(
-        document, "populations", plain, status=status, headline=headline, short_text=text
-    )
+    return with_text(document, "populations", plain, short_text=text)

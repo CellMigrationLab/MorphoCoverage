@@ -1,5 +1,5 @@
-"""What question 10's groups are, read against the conditions (private; ``_populations``,
-``_html_next``; owner, 2026-10-06, audit 10: A7, A8, C3, C4, A13).
+"""What “Are there distinct groups of cells?” groups are, read against the conditions (private;
+``_populations``, ``_html_next``; owner, 2026-10-06, audit 10: A7, A8, C3, C4, A13).
 
 - **Mostly one condition** (``composition``): a group of which one condition holds
   ``MOSTLY`` or more of the cells is that condition's shift, not a subpopulation (a condition
@@ -10,7 +10,8 @@
   its cells' Cohen's d against the cells of the control its cells are compared with (each
   condition's own control; a control's parent, else itself), not against every cell pooled,
   so a group of a condition's cells that reads "low area" against cells pooled over two
-  experiments 2.4-fold apart reads "high area" against its control, as question 9 does.
+  experiments 2.4-fold apart reads "high area" against its control, as “Do the conditions
+  differ?” does.
 - **Values when experiments differ** (``compared_values``): with several controls and no
   ``normalize``, the groups are found on the values normalised to each condition's own
   control (the other tables centred per repeat), as with ``normalize``, so raw values pooled
@@ -18,8 +19,8 @@
 - **A rule on few values** (``few_valued``): a rule that thresholds a feature taking few
   distinct values (``_value_checks.has_few_values``) is said, as it rests on the cells off its
   most common value.
-- **Ranking** (``by_evidence``): the most different condition is the one of the smallest q,
-  then the largest effect; without any q, the largest effect (before, the order of the rows).
+- **Ranking** (``by_evidence``): the most different condition is the one of the smallest p,
+  then the largest effect; without any p, the largest effect (before, the order of the rows).
 - **Rare** (``RARE_SHARE``): the page suggests declaring a group as the rare phenotype only
   when it holds at most this share of the cells and is not mostly one condition.
 """
@@ -209,7 +210,7 @@ def few_words(features: list[str], units: str) -> str:
 
 
 def by_evidence(tests: pd.DataFrame) -> pd.DataFrame:
-    """The tests ordered by evidence: the smallest q, then the largest effect (|d|)."""
+    """The tests ordered by evidence: the smallest p, then the largest effect (|d|)."""
     return tests.assign(_effect=-tests["d"].abs()).sort_values(
-        ["q_paired", "_effect", "p_paired"], na_position="last"
+        ["p_paired", "_effect"], na_position="last"
     )

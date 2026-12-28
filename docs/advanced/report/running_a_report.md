@@ -66,7 +66,7 @@ or "rare", ...)` builds a Setup without a readout
 ([the setup](../../common/setup.md#embedding-only-reports-no-explainable-features)). The report
 then answers "Do the conditions differ?" with the
 [whole-table test](conditions.md#the-whole-table-test-other-feature-tables) of each table,
-"Did I sample enough?" with the fingerprint of each table and the labelled phenotype, and
+"Did I image enough?" with the fingerprint of each table and the labelled phenotype, and
 says once per section what needs explainable features ("not applicable: no explainable
 features", ➖); a question with several reasons gives them in one sentence, "not applicable"
 once and no second ➖, and the closing section repeats that reason, never a list of functions
@@ -105,7 +105,7 @@ control, the control imaged in the most biological repeats proposed (ties to the
 declared). After the conditions of each control, a condition still compared with nothing is
 asked "Which control should THBS5 be compared with?", none by default, so a condition not
 named like a control, such as `VEC`, can become one (owner, 2026-10-05). The tests these
-answers give are then listed, one per line with where it is corrected. Then
+answers give are then listed, one per line. Then
 a positive control, a
 condition known to change the phenotype, which checks that the features can see
 a change ("none", the default, leaves that check out; it can be named later,
@@ -118,7 +118,7 @@ whether to test their changes as ratios to the control, yes by default, no testi
 differences (`Setup.scales`, saved with the answers; plan v2, owner, 2026-10-06); an
 optional column that marks a phenotype you care about (true/false or 0/1 per cell,
 such as mitotic: `Setup.rare_label`, its share taken as the rare target's prevalence, to be
-seen in 3 fields with 95% chance); and, for the whole distribution, its tolerance (the
+seen in 2 fields with 95% chance); and, for the whole distribution, its tolerance (the
 covariance of the standardised features within a share you state; 10% is offered, with no
 published meaning). The whole distribution alone declares no mean target, so no
 mean-precision rule; both keeps the mean (owner, 2026-10-06). When the observation table holds no numeric feature (a 0/1 column
@@ -152,12 +152,12 @@ Extra `Setup` fields go through
 from morphocoverage.workflows import report
 
 result = report(objects, fovs, setup)        # fovs lists every acquired field
-print(result.summary())                      # title, At a glance, overview, declaration, answers, limits
+print(result.summary())                      # title, In short, overview, declaration, answers, limits
 print(result.summary(detail="full"))         # every sentence and number
 result.results["sufficiency"]                # each analysis, for further use
 ```
 
-`summary()` is short by default: a title line, an **At a glance** block with
+`summary()` is short by default: a title line, an **In short** block with
 one line per answer (✅ answered and good for the goal, ⚠️ answered but look
 at this, ❌ a problem that changes how the answers are read, ➖ not assessed;
 the rules per question are in `retrospective/report_status.py`), then each
@@ -207,7 +207,7 @@ another name, in another order or in other units, a block of rows pasted into
 another field, observations shared by two fields or repeated within one, a
 field summary written twice. A finding is structure to inspect, not a
 judgment. The fields the checks name are also listed under "6. Which fields
-should I look at?" and in "What this dataset cannot tell me", since every
+should I look at?" and in "What can this report not tell?", since every
 other answer still counts them as independent fields; see
 [`integrity.md`](integrity.md).
 
@@ -225,16 +225,22 @@ emailed or archived as it is; the guided session writes it too. It carries its
 figures and data files up to about 25 MB in all; past that, as with hundreds of
 conditions, the largest open from `figures/` beside it, so keep the page with its
 folder (or send the zip of the guided session). It reads in the
-order a user acts on it, with titles instead of the text report's question
-numbers: the data, the fields to check (quality control), with three or more
-features the whole dataset at once (the PCA and UMAP), whether there are distinct
-populations, whether the conditions differ, whether enough was imaged, and the
-rest. A section this design cannot answer ("not applicable", such as the
-field-versus-cell check when every field holds one cell) is left out; its reason
-stays in "What this dataset cannot tell me". What a section is for is under the
-"?" beside its title (on hover or a tap); its answer comes first and the rest is
-folded under "Show more", in the words of `Report.summary`, its aligned tables as
-tables you can sort by clicking a header.
+order a user acts on it, each section under one question: In short, what to check first, the fields
+with unusual measurements, all the features at once (a map), groups of cells, whether the conditions
+differ, whether enough was imaged, what to add, and the next experiment. A section without content is
+left out; its reason stays in "What can this report not tell?". What a section is for is under the
+"?" beside its title (on hover or a tap). The answer comes first, and the rest is under **Details**.
+On the map you can select points with the mouse: a table beside it counts them for each condition.
+
+To go on in Python with the data of a report made by `run_folder`:
+
+```python
+from morphocoverage.workflows import report
+from morphocoverage.workflows.open_entry import open_folder
+
+objects, fovs, setup = open_folder("features", settings="settings_used.toml")
+result = report(objects, fovs, setup, integrity=True)
+```
 
 Every figure is also saved in `figures/` as PNG and as PDF (vector, for papers). On a
 wide screen the page uses the width, the feature figures two to a row. The page follows

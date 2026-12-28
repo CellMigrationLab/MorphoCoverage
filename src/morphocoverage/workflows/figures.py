@@ -9,7 +9,6 @@ from typing import Any
 import pandas as pd
 from matplotlib.figure import Figure
 
-from .._control import comparison_pairs
 from .._palette import COLOURS, GREY
 from .._repeat_groups import pairs_nothing_declared
 from .._single_values import rows_are_units
@@ -18,11 +17,10 @@ from ..embedding import MIN_FEATURES, embed
 from ..metadata import CONDITION_COLUMN
 from ..plots import plots_of_data
 from ..plots_embedding import embedding_figures
-from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts, with_reported
+from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
 from ..sampling_unit import ConditionContrast, FeatureDiscovery, FeatureRanking
 from ..sampling_unit.ranking import TOP_FEATURES
 from ._file_names import unique_name
-from ._html_across import _repeats_frame, _tests_frame
 from ._missing_features import read_together, with_left_out
 from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
@@ -60,7 +58,7 @@ def plots(
     also takes ``settings`` such as ``max_conditions``). Normalised values
     (``Setup.normalize``) say so on the value axis. With ``pairwise`` (the default) and two or
     more conditions, every pair of the figure's conditions is drawn under it, as Plot&Stats
-    does (``plots_pairwise``): the paired test on the repeat means, its adjusted p from the
+    does (``plots_pairwise``): the paired test on the repeat means, its p from the
     report (``reported_q``: ``ranking``, or with one feature the ``contrast``), then Cohen's d
     and its randomization test; ``pairwise`` holds the table. The panels say if they use raw or
     normalised values, those drawn; under raw values, with the report's discovery, the report's
@@ -139,24 +137,6 @@ def _file_name(name: str, taken: set[str]) -> str:
     return unique_name(stem, taken)
 
 
-def reported_q(ranking: Any, feature: str, readout: str) -> dict[tuple[str, str], float]:
-    """The adjusted p of the report's table across repeats for ``feature``, by ``(condition,
-    control)``: the discovery's, or with one feature the contrast's (the readout's); empty
-    without either. With several controls the table names a comparison (``siA vs ctrl``)."""
-    if isinstance(ranking, FeatureDiscovery) and len(ranking.tests):
-        frame, settings = _tests_frame(ranking), ranking.settings
-    elif isinstance(ranking, ConditionContrast) and len(ranking.repeats):
-        frame, settings = _repeats_frame(ranking, readout), ranking.settings
-    else:
-        return {}
-    frame = frame[frame["feature"].eq(feature) & frame["adjusted_p"].notna()]
-    named = comparison_pairs(settings.get("comparisons") or [])
-    return {
-        tuple(map(str, named.get(r.condition, (r.condition, r.control)))): float(r.adjusted_p)
-        for r in frame.itertuples()
-    }
-
-
 def _add_pairwise(
     figures: dict[str, list[Figure]],
     prepared: pd.DataFrame,
@@ -165,9 +145,7 @@ def _add_pairwise(
     ranking: Any = None,
 ) -> None:
     """Every pair of each figure's conditions under it (see ``plots``), tested on that
-    figure's conditions alone, so the randomization test's q are adjusted over the pairs it
-    shows, as its legend says, and a split figure costs its own pairs only; the paired test's
-    adjusted p is the report's (``reported_q``; owner, 25 December 2026).
+    figure's conditions alone, shows, and a split figure costs its own pairs only.
     With several controls, the normalised values compare only the conditions normalised to
     the same control (owner, 2026-10-05). Each panel says what it uses, and a figure
     of raw values has the report's own result beside them (``_report_beside``; owner,
@@ -179,7 +157,6 @@ def _add_pairwise(
     # a split figure may show no condition beside its own control (dp B1).
     unpaired = pairs_nothing_declared(fovs, control, own)
     for feature, parts in figures.items():
-        reported = reported_q(ranking, feature, setup.readout)
         for figure in parts:
             summaries = getattr(figure, "cluster_summaries", None)
             if summaries is None or summaries.empty:
@@ -199,7 +176,7 @@ def _add_pairwise(
             table = paired_only(table, control, own, unpaired)
             if setup.design == UNPAIRED_DESIGN:
                 table = table.iloc[:0]  # no pair of conditions is compared within a repeat
-            figure.pairwise = with_reported(table, reported).reset_index(drop=True)
+            figure.pairwise = table.reset_index(drop=True)
             add_pairwise(
                 figure,
                 figure.pairwise,
@@ -224,14 +201,13 @@ def paired_only(
 ) -> pd.DataFrame:
     """The pairs ``table`` without its pairs imaged in different repeats when nothing is
     paired: no condition shares a biological repeat with its control (``own``: each
-    condition's own control, else ``control``), the design question 9 reads "nothing
-    compared". A d between conditions of different repeats holds the difference between the
-    repeats, so it is no comparison and is not shown (owner, 2026-12-12); the figure then
-    has no panels B and C, and no pairs CSV is written, when no pair is left. ``unpaired``:
-    the whole declared design pairs nothing (``pairs_nothing_declared``), so a part of a
-    split figure that shows no condition beside its own control drops them too. Unchanged
-    when some condition shares a repeat with its control: there such a pair keeps its d,
-    marked †."""
+    condition's own control, else ``control``), the design “Do the conditions differ?” reads
+    "nothing compared". A d between conditions of different repeats holds the difference between
+    the repeats, so it is no comparison and is not shown (owner, 2026-12-12); the figure then has
+    no panels under it, and no pairs CSV is written, when no pair is left. ``unpaired``: the whole
+    declared design pairs nothing (``pairs_nothing_declared``), so a part of a split figure that
+    shows no condition beside its own control drops them too. Unchanged when some condition
+    shares a repeat with its control: there such a pair keeps its d, marked †."""
     if unpaired:
         return table[table["status"] != DIFFERENT_REPEATS]
     own = own or {}

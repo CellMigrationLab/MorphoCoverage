@@ -98,31 +98,21 @@ def _as_the_report_reads(table: pd.DataFrame, design: str) -> tuple:
 
 @pytest.mark.parametrize("design", ["paired", "unpaired"])
 def test_tables_with_repeats_show_what_the_report_shows(design):
-    """One route: the d, p, q, interval and evidence of the report, none computed here."""
+    """One route: the d, p, interval and evidence of the report, none computed here."""
     table = _mice(shift=0.8)
     found = compare_measurements(_declared(table, design, ["weight", "score"]), "vehicle")
     theirs, welch = _as_the_report_reads(table, design)
-    for column in ("d", "p_cells", "q_cells", "evidence_level", "evidence_note"):
+    for column in ("d", "p_cells", "evidence_level", "evidence_note"):
         assert found.discovery.tests[column].tolist() == theirs[column].tolist()
     for column in ("d", "evidence_level", "evidence_note"):
         assert found.tests[column].tolist() == theirs[column].tolist()
-    paired = {"p": "p_paired", "q": "q_paired", "effect": "change", "n": "repeats"}
-    unpaired = {"p": "p", "q": "q", "effect": "effect", "n": "n_condition"}
+    paired = {"p": "p_paired", "effect": "change", "n": "repeats"}
+    unpaired = {"p": "p", "effect": "effect", "n": "n_condition"}
     across = theirs if design == "paired" else welch.tests
     for mine, column in (paired if design == "paired" else unpaired).items():
         assert found.tests[mine].tolist() == pytest.approx(across[column].tolist())
     for column in ("ci_low", "ci_high"):
         assert found.tests[column].tolist() == pytest.approx(across[column].tolist())
-
-
-def test_q_is_adjusted_within_each_sub_experiment():
-    """Two drugs, each with a control of its own days: two families, as in the report."""
-    second = _mice(shift=0.3, seed=1)
-    second["Day"] += 10
-    second["Treatment"] = second["Treatment"].replace("drug", "other")
-    table = pd.concat([_mice(shift=0.3), second], ignore_index=True)
-    tests = compare_measurements(_declared(table, "paired"), "vehicle").tests
-    assert len(tests) == 2 and tests["q"].tolist() == pytest.approx(tests["p"].tolist())
 
 
 @pytest.mark.parametrize("unit", ["cell", "neuron", "mouse"])
@@ -220,21 +210,21 @@ def test_the_cells_of_one_day_are_compared_as_with_fields():
             observation_unit="cell",
         ).tests
 
-    # Fields named as the rows are: the same shuffles, so the same p and q.
+    # Fields named as the rows are: the same shuffles, so the same p.
     exact = with_fields(measured.fovs[MEASUREMENT_COLUMN].to_numpy())
-    same = {"d": "d", "p": "p_cells", "q": "q_cells", "effect": "change", "n": "observations"}
+    same = {"d": "d", "p": "p_cells", "effect": "change", "n": "observations"}
     same |= {c: c for c in ("status", "evidence_level", "evidence_note")}
     for mine, theirs in same.items():
         assert found.tests[mine].tolist() == exact[theirs].tolist()
     # Fields of 20 cells order the cells otherwise: p to the error of 9,999 shuffles.
     fielded = with_fields(table["fov_id"])
-    for mine, error in {"d": 1e-9, "effect": 1e-9, "p": 0.02, "q": 0.02}.items():
+    for mine, error in {"d": 1e-9, "effect": 1e-9, "p": 0.02}.items():
         assert found.tests[mine].tolist() == pytest.approx(fielded[same[mine]].tolist(), abs=error)
     assert found.tests["evidence_level"].tolist() == fielded["evidence_level"].tolist()
 
     area = found.tests.iloc[0]
     assert (area["evidence_level"], area["n"], area["status"]) == ("exploratory", 200, "ok")
-    assert area["evidence_note"] == "t test not assessed: few_repeats" and area["q"] <= 0.05
+    assert area["evidence_note"] == "t test not assessed: few_repeats" and area["p"] <= 0.05
     said = " ".join(found.discovery.summary(detail="full").split())
     assert "hether a difference is reproducible is tested on the biological repeats" in said
 
@@ -258,25 +248,21 @@ def test_the_figure_of_one_day_speaks_of_no_repeat():
     words = _words(figure)
     assert plain(PAIR_NOTE, "cells") in words and "independent sample" not in words
     assert "side by side" not in words and plain(PAIRED_NOTE, "cells") not in words
-    assert len(figure.axes) == 2
+    assert len(figure.axes) == 3
 
 
-def test_the_paired_matrix_shows_the_adjusted_p_of_the_table():
+def test_the_paired_matrix_shows_the_p_of_the_table():
     table = pd.concat([_mice(), _mice(shift=0.5, seed=1).replace("drug", "dose")])
     table = table.drop_duplicates(["Treatment", "Day", "weight"])
     measured = _declared(table, "paired", ["weight", "score"])
     found = compare_measurements(measured, "vehicle")
     drawn = measurement_figures(measured, control="vehicle", discovery=found.discovery)
     for feature, (figure,) in drawn.items():
-        pairs = figure.pairwise.set_index(["first", "second"])["q_paired"]
-        rows = found.tests[found.tests["feature"] == feature].set_index("condition")["q"]
+        pairs = figure.pairwise.set_index(["first", "second"])["p_paired"]
+        rows = found.tests[found.tests["feature"] == feature].set_index("condition")["p"]
         for condition in ("drug", "dose"):
             pair = next(p for p in pairs.index if set(p) == {condition, "vehicle"})
             assert pairs[pair] == pytest.approx(rows[condition])
-        treated = next(p for p in pairs.index if "vehicle" not in p)
-        assert np.isnan(pairs[treated])
-    (alone,) = measurement_figures(measured, control="vehicle")["weight"]
-    assert alone.pairwise["q_paired"].isna().all()
     with pytest.raises(TypeError, match=r"compare_measurements\(...\).discovery"):
         measurement_figures(measured, control="vehicle", discovery=found)
 
@@ -301,13 +287,6 @@ def test_a_batch_effect_is_not_an_effect_across_repeats():
     assert np.mean(np.array(passed) <= 0.05) < 0.11
 
 
-def test_the_q_adjusts_over_every_feature_and_condition():
-    measured = _declared(_mice(), "paired", ["weight", "score", "t"])
-    found = compare_measurements(measured, "vehicle").tests
-    assert found["q"].to_numpy() == pytest.approx(stats.false_discovery_control(found["p"]))
-    assert list(found["values"]) == ["fold change", "difference", "fold change"]
-
-
 @pytest.mark.parametrize("design", ["paired", "unpaired"])
 def test_too_few_repeats_describe_and_do_not_test(design):
     row = compare_measurements(_declared(_mice(repeats=2), design), "vehicle").tests.iloc[0]
@@ -316,7 +295,7 @@ def test_too_few_repeats_describe_and_do_not_test(design):
     assert np.isfinite(row["d"]) and not MICROSCOPY.search(row["status"])
 
 
-CELL_LEVEL = {"d": "d", "p": "p_cells", "q": "q_cells", "n": "observations"}
+CELL_LEVEL = {"d": "d", "p": "p_cells", "n": "observations"}
 
 
 def _same(mine: pd.DataFrame, theirs: pd.DataFrame, names: dict[str, str]) -> None:
@@ -365,7 +344,7 @@ def test_a_condition_sharing_no_repeat_with_the_control_gets_the_report_s_compar
         == unshared.set_index("feature").loc[["weight", "score"], "evidence_level"].tolist()
     )
     assert found.tests.loc[alone, "evidence_level"].iloc[0] == "exploratory"
-    paired = {"p": "p_paired", "q": "q_paired", "d": "d", "n": "repeats"}
+    paired = {"p": "p_paired", "d": "d", "n": "repeats"}
     _same(found.tests[~alone], results["discovery"].tests, paired)
     assert set(found.tests.loc[~alone, "test"]) == {"paired t-test"}
     assert set(found.tests.loc[alone, "test"]) == {"randomization test on Cohen's d"}
@@ -407,7 +386,7 @@ def test_a_feature_with_one_value_everywhere_keeps_a_row_without_a_p(design, rep
     tests = compared()
     assert len(tests) == len(features) * (table["Treatment"].nunique() - 1)
     flat = tests["feature"] == "score"
-    assert tests.loc[flat, ["d", "p", "q"]].isna().all(axis=None)
+    assert tests.loc[flat, ["d", "p"]].isna().all(axis=None)
     assert tests.loc[flat, "status"].str.contains("one value|not tested|not assessed").all()
     assert np.isfinite(tests.loc[~flat, ["n", "control_n", "d", "p"]].to_numpy(dtype=float)).all()
     assert tests[["control", "test", "replicate", "status"]].notna().all(axis=None)
@@ -431,7 +410,7 @@ def test_no_figure_names_a_field_or_an_image(design, normalised):
     assert "mice" in words and not MICROSCOPY.findall(words)
     assert ("across repeats" in figure.caption) == (design != "independent")
     assert hasattr(figure, "pairwise") == (design == "paired")
-    assert len(figure.axes) == {"paired": 3, "unpaired": 1, "independent": 1}[design]
+    assert len(figure.axes) == {"paired": 4, "unpaired": 1, "independent": 1}[design]
 
 
 def test_the_notes_have_no_microscopy_words_left():

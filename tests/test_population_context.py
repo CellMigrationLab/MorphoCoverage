@@ -1,11 +1,11 @@
-"""Question 10's groups read against the conditions (owner, 2026-10-06, audit 10: A7, A8, C3,
-C4, A13): population enrichment is exploratory (⚠️, "more common (exploratory)", never
-"reproducible across repeats" or ✅); a group mostly of one condition is its shift, not a
-subpopulation; a group is described against the control it is compared with, on values
-normalised to each own control when the experiments have their own controls; the most
-different condition is ranked by effect when no q exists; a trend needs 6 repeats and below
-3 nothing is tested; a rule on a feature with few values is said; the page suggests the rare
-target only for a rare group that is not one condition."""
+"""“Are there distinct groups of cells?” groups read against the conditions (owner, 2026-10-06,
+audit 10: A7, A8, C3, C4, A13): population enrichment is exploratory (⚠️, "more common
+(exploratory)", never "reproducible across repeats" or ✅); a group mostly of one condition is its
+shift, not a subpopulation; a group is described against the control it is compared with, on
+values normalised to each own control when the experiments have their own controls; the most
+different condition is ranked by effect when no q exists; a trend needs 6 repeats and below 3
+nothing is tested; a rule on a feature with few values is said; the page suggests the rare target
+only for a rare group that is not one condition."""
 
 from __future__ import annotations
 
@@ -21,8 +21,7 @@ import pytest
 
 from morphocoverage.sampling_unit.populations import Populations
 from morphocoverage.workflows import Setup, report
-from morphocoverage.workflows._html_next import populations_next
-from morphocoverage.workflows._html_render import chip
+from morphocoverage.workflows._html_next import declare_group
 from morphocoverage.workflows._missing_features import read_together, with_left_out
 from morphocoverage.workflows._normalised import not_assessed_note
 from morphocoverage.workflows._population_context import (
@@ -33,8 +32,8 @@ from morphocoverage.workflows._population_context import (
 )
 from morphocoverage.workflows._populations import (
     PopulationsResult,
-    _enriched,
     _group_parts,
+    enriched,
     populations_in_report,
     with_populations,
 )
@@ -81,19 +80,13 @@ def _section(result) -> str:
 
 def test_a_group_of_one_condition_is_its_shift_and_exploratory(a07):
     loaded, result = a07
-    status = result.document.statuses["populations"]
-    headline = result.document.headlines["populations"]
-    assert status.marker == "⚠️"
-    assert "mostly a, 100% of its cells: its shift, not a subpopulation" in headline
+    assert result.document.statuses["populations"].marker == "⚠️"
     text = _section(result)
+    assert "mostly a, 100% of its cells: its shift, not a subpopulation" in text
     assert "reproducible across repeats" not in text
-    assert "more common in a (exploratory; 94% vs 0%, q" in text
-    assert chip(status, "populations", headline).endswith("A condition's shift</span>")
-    # The page does not suggest a whole condition as the rare phenotype; it names a few of
-    # its fields with their counts.
-    page = populations_next(result, loaded.fovs, loaded.objects)
-    assert "not a rare phenotype to declare" in page and "for example" in page
-    assert "declare it as the rare phenotype" not in page
+    assert "more common in a (exploratory; 94% vs 0%, p" in text
+    # The page gives no code that declares a whole condition as the rare phenotype.
+    assert declare_group(result, loaded.fovs, loaded.objects) == ""
 
 
 def test_groups_are_found_on_normalised_values_and_described_against_their_control(e16):
@@ -104,10 +97,10 @@ def test_groups_are_found_on_normalised_values_and_described_against_their_contr
     assert populations.normalised and populations.against
     table = populations.populations.table.set_index("population")
     group = table.loc["G1"]
-    # a1's cells against cA's: higher, as question 9 reads them (before: "low area" against
-    # every cell of two experiments pooled).
+    # a1's cells against cA's: higher, as “Do the conditions differ?” reads them (before: "low
+    # area" against every cell of two experiments pooled).
     assert all(d > 0 for _, d in group["defining"])
-    assert "mostly a1" in result.document.headlines["populations"]
+    assert "mostly a1" in text
     assert "Defined by: each group's cells against those of the control they are compared" in text
 
 
@@ -260,19 +253,22 @@ def _result(tests: list[dict]) -> PopulationsResult:
                 "kind": "group",
                 "observations": 40,
                 "share": 0.04,
+                "purity": 0.95,
                 "defining": [("area", 1.2)],
                 "defined_by": "high area (d +1.2)",
                 "rule": "",
             }
         ]
     )
-    populations = Populations(pd.Series(dtype=object), table, {"observation_unit": "cell"})
+    populations = Populations(
+        pd.Series(dtype=object), table, {"observation_unit": "cell", "purity": 0.91}
+    )
     columns = ["feature", "condition", "repeats", "higher", "lower", "d", "p_paired"]
-    enrichment = pd.DataFrame(tests, columns=[*columns, "share", "control_share", "q_paired"])
+    enrichment = pd.DataFrame(tests, columns=[*columns, "share", "control_share"])
     return PopulationsResult(populations, enrichment, None, "ctrl")
 
 
-def _test(condition: str, repeats: int, higher: int, d: float, q: float = np.nan) -> dict:
+def _test(condition: str, repeats: int, higher: int, d: float, p: float = np.nan) -> dict:
     return {
         "feature": "G1",
         "condition": condition,
@@ -280,18 +276,17 @@ def _test(condition: str, repeats: int, higher: int, d: float, q: float = np.nan
         "higher": higher,
         "lower": repeats - higher,
         "d": d,
-        "p_paired": q,
+        "p_paired": p,
         "share": 0.1,
         "control_share": 0.02,
-        "q_paired": q,
     }
 
 
-def test_the_most_different_condition_is_ranked_by_effect_without_a_q():
-    # Two repeats: no q; the condition of the largest effect leads, not the first row.
+def test_the_most_different_condition_is_ranked_by_effect_without_a_p():
+    # Two repeats: no p; the condition of the largest effect leads, not the first row.
     result = _result([_test("LATS1", 2, 2, 0.1), _test("YAP", 2, 2, 4.0)])
-    assert _enriched(result, "G1").startswith("YAP: higher in 2 of 2")
-    assert _enriched(result, "G1").endswith("not tested")
+    assert enriched(result, "G1").startswith("YAP: higher in 2 of 2")
+    assert enriched(result, "G1").endswith("not tested")
     assert (
         _group_parts(result, "G1", "cells")[-1]
         == "YAP higher in both repeats (10% vs 2.0%), not tested"
@@ -299,11 +294,11 @@ def test_the_most_different_condition_is_ranked_by_effect_without_a_q():
 
 
 def test_a_trend_needs_six_repeats():
-    three = _result([_test("drug", 3, 3, 1.0, q=0.2)])
+    three = _result([_test("drug", 3, 3, 1.0, p=0.2)])
     assert _group_parts(three, "G1", "cells") == []
-    six = _result([_test("drug", 6, 6, 1.0, q=0.2)])
+    six = _result([_test("drug", 6, 6, 1.0, p=0.2)])
     assert _group_parts(six, "G1", "cells") == [
-        "drug higher in every repeat, not significant (10% vs 2.0%, q 0.20)"
+        "drug higher in every repeat, not significant (10% vs 2.0%, p 0.20)"
     ]
 
 

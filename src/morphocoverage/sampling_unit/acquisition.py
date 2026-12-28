@@ -99,6 +99,12 @@ class AcquisitionAnomalies:
         """How many fields were judged (in groups of ``MIN_OTHER_FIELDS + 1`` fields or more)."""
         return int(self.groups["judged"].sum()) if len(self.groups) else 0
 
+    @property
+    def checked(self) -> str:
+        """Whether the fields could be compared in ``all``, ``some`` or ``none`` of the groups."""
+        enough = self.groups["judged"].gt(0) if len(self.groups) else self.groups
+        return "none" if not enough.to_numpy().any() else "all" if enough.all() else "some"
+
     def _scope(self) -> str:
         """``48 fields judged in 6 groups``, with the fields of the groups too small to judge
         counted apart."""
@@ -136,7 +142,7 @@ class AcquisitionAnomalies:
         unit, units = self.settings.get("unit", ("observation", "observations"))
         return f"; each field holds one {unit}, so this reads single {units}"
 
-    def _chance(self) -> str:
+    def chance(self) -> str:
         """``about 0.0017 expected by chance in 3,000 values judged ...``."""
         values = int(self.settings.get("values_judged", 0))
         expected = float(self.settings.get("expected_by_chance", 0.0))
@@ -158,7 +164,7 @@ class AcquisitionAnomalies:
         listed = listing([*named, *([f"{more} more"] if more > 0 else [])])
         return (
             f"{count(self.found, 'field')} {far} {'its' if self.found == 1 else 'their'} "
-            f"condition and repeat{how}: {listed}; {self._chance()}; an engineering "
+            f"condition and repeat{how}: {listed}; {self.chance()}; an engineering "
             "quality-control threshold, never a biological verdict: "
             f"open {'its image' if self.found == 1 else 'their images'}, {scope}"
         )
@@ -187,13 +193,16 @@ class AcquisitionAnomalies:
         return table(cells, columns, indent=indent, align="llrrrr")
 
 
-def difference_words(row: Mapping[str, Any]) -> str:
-    """``+25%`` (relative, a feature on the log scale) or ``+0.31`` (the difference)."""
+def difference_words(row: Mapping[str, Any], fold: bool = True) -> str:
+    """``+25%`` (relative, a feature on the log scale; with ``fold``, twice or half the others
+    reads ``×2``) or ``+0.31`` (the difference)."""
     relative = row.get("relative")
     if relative is not None and not pd.isna(relative):
-        if relative >= 1 or relative <= -0.5:  # twice or half the others: a fold reads better
-            fold = 1 + float(relative)
-            return f"×{fold:.0f}" if fold >= 10 else f"×{fold:.2g}"
+        if fold and (
+            relative >= 1 or relative <= -0.5
+        ):  # twice or half the others: a fold reads better
+            times = 1 + float(relative)
+            return f"×{times:.0f}" if times >= 10 else f"×{times:.2g}"
         return f"{'+' if relative >= 0 else '−'}{percent_fine(abs(float(relative)))}"
     return f"{float(row['difference']):+.3g}"
 

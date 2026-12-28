@@ -4,7 +4,7 @@ Each function below reads one question's results and returns ``(Status,
 headline)``: the marker of the answer (``_style``: ✅ answered and good for
 the user's goal, ⚠️ answered but look at this, ❌ a problem that changes how
 the answers are read or acted on, ➖ not assessed) and its answer in one
-line, for the report's "At a glance" block and its section header. Nothing is
+line, for the report's "In short" block and its section header. Nothing is
 recomputed: the statuses read the result tables.
 
 **Cautions and assumptions** (the project owner's decision, ``_caveats``): ⚠️
@@ -46,7 +46,7 @@ The rules, question by question:
   false-alarm rate was not assessed or is above ``FALSE_ALARM_CAUTION``; ➖ without a control; ✅
   otherwise. The rates are pooled over the control's strata, and the headline says so (owner,
   2026-10-05).
-- **2. Did I sample enough?** (``enough_status``): over the rules that judge
+- **2. Did I image enough?** (``enough_status``): over the rules that judge
   the data (not the fixed amounts of effort), each by its own threshold: ⚠️
   "Not yet" when none was met in any group; ✅ when every one was met in every group,
   none carries a caution of its own where it was met (a non-normal readout,
@@ -56,18 +56,14 @@ The rules, question by question:
   ``PREMATURE_CAUTION`` of the acquisitions of a group and order kind; ⚠️
   otherwise (met in some groups or by some rules only, or a caution). Only
   fixed amounts of effort: ⚠️ (reaching a target is not evidence).
-  With a control and other conditions, the answer is first whether the
-  fields acquired resolve the difference from the control in each repeat
-  (``report_resolved``): ✅ when every difference is resolved or too small to
-  settle with a practical number of fields, ⚠️ when some would be resolved
-  with more (the headline says about how many a side); the precision of each
-  group's mean follows without a marker of its own.
+  In a report with a control, the answer and its status are those of ``ResultAnswers``
+  (``workflows._said``).
   When the check for new kinds misses the positive control, never ✅ and never ❌ for it
-  (``weak_status``), as for questions 4 and 5. When the check was not judged (planted objects
-  that could not be tested, a control not judged or not told from the reference), their ✅ is
-  ⚠️ and the headline opens with it (``_report_assembly.AdequacyGate``).
+  (``weak_status``), as for the two questions on the number of fields. When the check was not
+  judged (planted objects that could not be tested, a control not judged or not told from the
+  reference), ✅ is ⚠️ and the headline opens with it (``_report_assembly.AdequacyGate``).
 - **3. What is limiting my sampling?** (``profile_status``): ⚠️ when a labelled state is
-  clustered in a few fields (q <= 0.05) in some group, when the unusual-object labels are
+  clustered in a few fields (p <= 0.05) in some group, when the unusual-object labels are
   unstable (refits agree on fewer than 90% of them) in some group, or when the largest source
   of the variance of the mean is not established (few samples, an interval including zero) in
   some stratum; ✅ when something was measured and none of these holds. Headline: the design
@@ -92,7 +88,7 @@ The rules, question by question:
   that could be judged, ⚠️ when some never had everything wanted reliably confirmed by
   held-back fields or some acquisition could not be judged (counted), ✅ otherwise; the
   headline gives the median field from which it was, and the field by which 90% of runs had it.
-- **6. Which fields should I look at?** (``inspect_status``): ⚠️ when fields are listed (the
+- **6. Any issues with your measurements?** (``inspect_status``): ⚠️ when fields are listed (the
   headline counts them, their groups and each reason), or when none is but some reason could
   not be judged in some group; ➖ when no reason could be judged anywhere; ✅ when none is listed
   and every reason turned on was judged.
@@ -111,27 +107,25 @@ The rules, question by question:
   repeats kept apart, the headline leads with the answer across them (the
   repeat is the replicate, ``contrast_repeats``): the conditions compared, how
   many are on one side of the control in every repeat (lower and higher), and
-  how many are significant on the repeat means (paired t-test, q ≤ 0.05 with
-  Benjamini-Hochberg within each sub-experiment; the sign-flip test's floor is said
+  how many are significant on the repeat means (paired t-test, p ≤ 0.05;
+  the sign-flip test's floor is said
   in the section). With several features, the features lead: how many are
   reproducible across repeats (named), then the readout's own verdict; ✅ when
   any feature is reproducible across repeats for a condition, whichever was
   declared the readout (owner, 2026-10-01). ⚠️ when none is: a trend at most is
   never a green answer. Then the
   contrasts within repeats: without the across-repeat answer, their number and
-  the range of |d| on field means; how many tested contrasts differ after the
-  Bonferroni correction; and how many features pass the ranking's gate. One
-  well or dish per condition and repeat is the usual design, so when a
-  condition has a test across repeats neither the untested contrasts within
-  repeats nor a ranking without tests is a caution. ⚠️ when some contrast
-  within a repeat has no randomization test (one technical repeat or too few
-  fields on a side, wells unknown, no control) and no condition has a test
-  across repeats, when a condition differs from the control at p <= 0.05 in
-  opposite directions in different repeats, or when the feature ranking could
-  test no contrast and nothing was tested across repeats; ➖ when no test could
-  run because of the design (few technical repeats a side, fewer than 3 biological
-  repeats): the effect sizes are given, a test that cannot help is left out, not
-  flagged; ➖ when no repeat could be paired (only the screen ran); ✅ otherwise.
+  the range of |d| on field means; how many tested contrasts have p ≤ 0.05; and how many features
+  pass the ranking's gate. One well or dish per condition and repeat is the usual design, so when
+  a condition has a test across repeats neither the untested contrasts within repeats nor a
+  ranking without tests is a caution. ⚠️ when some contrast within a repeat has no randomization
+  test (one technical repeat or too few fields on a side, wells unknown, no control) and no
+  condition has a test across repeats, when a condition differs from the control at p <= 0.05 in
+  opposite directions in different repeats, or when the feature ranking could test no contrast and
+  nothing was tested across repeats; ➖ when no test could run because of the design (few technical
+  repeats a side, fewer than 3 biological repeats): the effect sizes are given, a test that cannot
+  help is left out, not flagged; ➖ when no repeat could be paired (only the screen ran); ✅
+  otherwise.
 - **optimise's rule check** (``calibration_status``, P5 and P6: how reliable
   is each stopping rule?): ⚠️ when some rule stopped where a criterion was
   not preserved in held-back fields in more than ``PREMATURE_CAUTION`` of the
@@ -166,7 +160,6 @@ from .calibration import PREMATURE_CAUTION
 from .inspection import SKIPPED_KEYS, SMALL_GROUP
 from .inspection_text import reason_counts, tally
 from .order_text import group_comparison
-from .report_resolved import has_resolution, precision_words, resolved_headline
 from .report_sampling import (
     clustered_states,
     largest_sources,
@@ -187,7 +180,7 @@ from .report_status_plan import (
     next_time_status,
 )
 
-# The reasons of question 6 in a word or two, for its headline.
+# The reasons of “Any issues with your measurements?” in a word or two, for its headline.
 _REASONS = {"count": "unusual count", "neighbours": "unlike neighbours"}
 
 Answer = tuple[Status, str]
@@ -197,7 +190,7 @@ _BOTH_RUN = "report(..., integrity=True) runs both)"
 
 
 # The question whose marker says what the answer found (owner, 2026-10-01): a caution in its
-# section is read there, it does not turn "Differs" into a caution. "Did I sample enough?"
+# section is read there, it does not turn "Differs" into a caution. "Did I image enough?"
 # keeps the cautions of its rules (an unchecked order, say): they are part of its answer.
 RESULT_QUESTIONS = ("conditions", "populations")
 
@@ -374,20 +367,6 @@ def _unconfirmed(share: float) -> str:
     return f"held-back fields: some rules stopped before the target was confirmed {stops}"
 
 
-def _resolved_status(
-    sufficiency: Any, calibration: Any, contrast: Any, tallies: list[dict[str, Any]]
-) -> Answer:
-    """2. with a control: whether the fields resolve the difference, with the rules' precision
-    and the stops that came too early."""
-    status, text = resolved_headline(contrast)
-    precision = precision_words(sufficiency, tallies, group_word(sufficiency)) if tallies else None
-    premature = _premature(calibration)
-    if premature is not None and premature > PREMATURE_CAUTION:
-        status = Status.CAUTION
-        precision = "; ".join(p for p in (precision, _unconfirmed(premature)) if p)
-    return status, text + (f"; {precision}" if precision else "")
-
-
 def _rules_said(tallies: list[dict[str, Any]], word: str, groups: int) -> list[str]:
     """How many rules said enough, counted as the table lists them (the fixed amounts of
     effort included), and the first two that did not."""
@@ -407,11 +386,9 @@ def _rules_said(tallies: list[dict[str, Any]], word: str, groups: int) -> list[s
     return parts
 
 
-def enough_status(sufficiency: Any, calibration: Any = None, contrast: Any = None) -> Answer:
-    """2. Did I sample enough? (see the module)."""
+def enough_status(sufficiency: Any, calibration: Any = None) -> Answer:
+    """Did I image enough? (see the module)."""
     tallies = rule_tallies(sufficiency) if sufficiency is not None else []
-    if has_resolution(contrast):
-        return _resolved_status(sufficiency, calibration, contrast, tallies)
     premature = _premature(calibration)
     if not tallies and premature is None:
         return Status.NOT_ASSESSED, "not assessed"
@@ -469,8 +446,8 @@ def group_word(result: Any) -> str:
 
 
 def weak_status(answer: Answer) -> Answer:
-    """Questions 2, 4 and 5 when the check for new kinds misses the positive control: never ✅,
-    and never ❌ for it, the headline saying it last (owner, 26 December 2026)."""
+    """The answers on the number of fields when the check for new kinds misses the positive
+    control: never ✅, never ❌ for it, the headline saying it last (owner, 26 December 2026)."""
     status, headline = answer
     raised = Status.CAUTION if status is Status.OK else status
     return raised, f"{headline}; the check for new kinds misses the positive control"
@@ -479,7 +456,7 @@ def weak_status(answer: Answer) -> Answer:
 def profile_status(
     profile: pd.DataFrame, clustering: Sequence[Any] = (), unusual: Any = None, fields: Any = None
 ) -> Answer:
-    """3. What is limiting my sampling? (see the module)."""
+    """What is limiting my sampling? (see the module)."""
     _, clustered, seen = clustered_states(clustering)
     if not len(profile) and not seen and not unusual_alone(unusual, clustering):
         return Status.NOT_ASSESSED, "not assessed"
@@ -490,7 +467,7 @@ def profile_status(
 
 
 def inspect_status(inspection: Any) -> Answer:
-    """6. Which fields should I look at? (see the module)."""
+    """Any issues with your measurements? (see the module)."""
     if inspection is None:
         return Status.NOT_ASSESSED, "not assessed"
     settings = inspection.settings
@@ -524,7 +501,7 @@ def inspect_status(inspection: Any) -> Answer:
 
 
 def order_status(efficiency: Any) -> Answer:
-    """8. Could I have sampled more efficiently? (see the module)."""
+    """Could I have sampled more efficiently? (see the module)."""
     if efficiency is None or efficiency.table.empty:
         return Status.NOT_ASSESSED, "not assessed"
     compared = group_comparison(efficiency)
@@ -561,7 +538,7 @@ def question_statuses(
     return {
         "unit": unit_status(get("variability"), get("object_rules"), get("descriptor_spread")),
         "controls": controls_status(get("controls"), minimum_detection),
-        "enough": enough_status(get("sufficiency"), get("calibration"), get("contrast")),
+        "enough": enough_status(get("sufficiency"), get("calibration")),
         "profile": profile_status(profile, [get("clustering")], get("unusual"), get("variability")),
         "next_time": next_time_status(get("reliability"), get("protocol")),
         "bought": bought_status(get("adequacy")),

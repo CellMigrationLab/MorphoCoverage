@@ -101,7 +101,9 @@ def _fit(values: np.ndarray, member: np.ndarray, features: Sequence[str], seed: 
         f1 = 2 * hits / (int(picked.sum()) + int(member.sum()))
         if f1 > score + 1e-9:
             best, score = terms, f1
-    return best
+    # Two thresholds on one side of one feature: the second, always the stricter, says both.
+    strictest = {(feature, side): threshold for feature, side, threshold in best}
+    return tuple((*key, threshold) for key, threshold in strictest.items())
 
 
 def _folds(

@@ -1,13 +1,12 @@
-"""Parts of question 10's text (private; ``_populations``, whose ``PopulationsResult`` they
-read): how the groups were searched (the method), the answer when none could be or none was
-found, the conditions not compared and the assumptions.
-"""
+"""Parts of “Are there distinct groups of cells?” text (private; ``_populations``, whose
+``PopulationsResult`` they read): how the groups were searched (the method), the answer when none
+could be or none was found, the conditions not compared and the assumptions."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .._style import Status, wrap
+from .._style import wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, percent
 from ._population_context import EXPERIMENTS_DIFFER
@@ -44,8 +43,8 @@ def population_method(result: Any, setup: Setup) -> str:
     return method
 
 
-def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, str] | None:
-    """Question 10's status, headline and text when no group could be searched (a missing
+def no_group_answer(method: str, pops: Any, setup: Setup) -> str | None:
+    """The text of “Are there distinct groups of cells?” when no group could be searched (a missing
     value in every observation, too few of them) or none passed the check; ``None`` when
     groups were found."""
     settings = pops.settings
@@ -58,7 +57,7 @@ def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, 
             2,
             hang=4,
         )
-        return Status.NOT_ASSESSED, f"not assessed: every {setup.unit_word} misses a value", text
+        return text
     if not settings.get("clustered", True):
         text = wrap(
             f"{method}: not clustered: too few {units} (or no feature that varies) for two "
@@ -66,19 +65,14 @@ def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, 
             2,
             hang=4,
         )
-        return Status.NOT_ASSESSED, f"not clustered: too few {units}", text
+        return text
     if not pops.names:
-        # Not finding a group says nothing of a continuum, nor of rare states (#94; owner,
-        # 2026-10-05): ➖, a neutral answer.
         text = wrap(
-            f"{method}: no candidate group passed the neighbours-inside check on these "
-            f"features ({percent(settings['purity'])} or more of a cluster's {units}' "
-            f"{settings['neighbours']} nearest neighbours in it).",
+            f"{method}. The {units} make one cloud: no smaller cluster was found in it.",
             2,
             hang=4,
         )
-        headline = "no group: no candidate group passed the check on these features"
-        return Status.NOT_ASSESSED, headline, text
+        return text
     return None
 
 
@@ -111,7 +105,8 @@ def control_unused(code: str) -> str:
 def population_assumptions(
     setup: Setup, settings: dict[str, Any], unpaired: str | None = None
 ) -> str:
-    """Question 10's assumptions, as a wrapped paragraph; ``unpaired``: the code of a declared
+    """“Are there distinct groups of cells?” assumptions, as a wrapped paragraph; ``unpaired``:
+    the code of a declared
     control left unused (``control_unused``)."""
     units = setup.unit_words
     return wrap(
@@ -119,17 +114,17 @@ def population_assumptions(
         + (  # compared only where a control is declared (audit 10, C24)
             f", then each condition is compared with its own control on its share of "
             f"{units} in each, per biological repeat (paired t-test on the log odds of the "
-            "repeat shares, Benjamini-Hochberg within each sub-experiment over every "
-            "population and condition)"
+            "repeat shares)"
             if setup.reference_control is not None
             else ", and no condition is compared, as "
             + (control_unused(unpaired) if unpaired else "no control is declared")
         )
         + "; the main population, holding most of them, is the rest, listed and "
-        "not tested. A cluster on the UMAP is kept as a group when "
-        f"{percent(settings['purity'])} or more of its {units}' "
-        f"{settings['neighbours']} nearest neighbours on all the features are in it too "
-        "(neighbours inside). Whether a group is a separate state or the end of a "
+        "not tested. Every other cluster on the UMAP is a group: exploratory, none is rejected. "
+        f"It stands clearly apart when {percent(settings['purity'])} or more of the "
+        f"{settings['neighbours']} nearest neighbours of its {units} are in it too (neighbours "
+        "inside); below, it can be a part of a continuum. Whether a group is a separate state or "
+        "the end of a "
         f"continuum (the most extreme {units} of a gradient) is not decided from the "
         "numbers: no test of a gap told the two apart reliably at these sizes, so open "
         "the images of its fields to validate it. Its rule is the simplest one on the "

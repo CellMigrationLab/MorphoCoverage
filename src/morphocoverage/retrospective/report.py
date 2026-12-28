@@ -10,17 +10,17 @@ foundation every other answer rests on, then answers the questions in order:
   How much do the acquired fields differ, and would an object-count rule have
   held when its objects came as whole fields?
 
-1. Can these features detect what I care about? (``representation_control``)
-2. Did I sample enough? (``sufficiency_report``, ``stopping_calibration``)
-3. What is limiting my sampling? (the sampling profile, below, and
+Would I see a known effect? (``representation_control``)
+Did I image enough? (``sufficiency_report``, ``stopping_calibration``)
+What is limiting my sampling? (the sampling profile, below, and
    ``sampling_unit.fov_clustering`` of rare or unusual objects)
-4. How many fields next time? (``sampling_reliability``, ``protocol_reliability``)
-5. What did the extra fields buy? (``adequacy_points``)
+How many fields next time? (``sampling_reliability``, ``protocol_reliability``)
+What did the extra fields buy? (``adequacy_points``)
 6. Which fields should I inspect? (``inspect_fovs``)
-7. More fields or more samples? (``effort_projection``)
+More fields or more samples? (``effort_projection``)
 8. Could the same positions have been visited in a better order?
    (``order_efficiency``, ``redundancy_distance``)
-9. Do the conditions differ, and how confidently? (``sampling_unit.condition_contrast``
+Do the conditions differ? (``sampling_unit.condition_contrast``
    and, with several features, ``sampling_unit.feature_ranking``:
    each condition against the control, with objects and with fields as the unit)
 
@@ -28,7 +28,7 @@ The report opens with what the tables hold (``dataset_overview``: objects,
 fields, features, conditions and repeats, normalisation) and with the
 declaration of what the acquisition was asked to preserve
 (``workflows.Setup.declaration()``), so every answer is read against a named
-target; it closes with "What this dataset cannot tell me" (R6): every question
+target; it closes with "What can this report not tell?" (R6): every question
 not assessed, with what it needs, and the notes to read the answers with. A
 question without its analysis says "not assessed" and what it needs; nothing
 is filled in. The **sampling
@@ -45,12 +45,12 @@ be needed, the report says so (P9, not implemented).
 glance" block with each answer's status marker and one-line headline
 (``report_status``, the rules question by question), then each answer in its
 short form where it has one (the opening, ``opening``; the Foundation and
-questions 1 and 3, ``report_sampling``; question 2, ``report_enough``;
-questions 4, 5 and 7, ``report_plan``; questions 6, 8 and 9 and the closing,
-``report_answers``; the declaration, ``workflows``), each caveat once;
-``summary(detail="full")`` gives every sentence, each section's header with
-its marker.
-"""
+“Would I see a known effect?” and “What limits my sampling?”, ``report_sampling``; “Did I image
+enough?”, ``report_enough``; “How many fields should I image next time?”, “What did the extra fields
+buy?” and “More fields or more samples?”, ``report_plan``; “Any issues with your
+measurements?”, “Could I have sampled more efficiently?” and “Do the conditions differ?” and the
+closing, ``report_answers``; the declaration, ``workflows``), each caveat once;
+``summary(detail="full")`` gives every sentence, each section's header with its marker."""
 
 from __future__ import annotations
 
@@ -95,7 +95,6 @@ from .overview import DatasetOverview
 from .protocol import ProtocolResult
 from .reliability import ReliabilityResult
 from .report_answers import limits_text
-from .report_needs import _NEEDS
 from .report_status import (
     integrity_status,
     overview_status,
@@ -104,13 +103,11 @@ from .spatial import EfficiencyResult, RedundancyResult
 
 OVERVIEW_TITLE = "What is in the dataset"
 DECLARATION_TITLE = "What this acquisition was asked to preserve"
-LIMITS_TITLE = "What this dataset cannot tell me"
+LIMITS_TITLE = "What can this report not tell?"
 REPORT_TITLE = "Microscopist's report"
-GLANCE_TITLE = "At a glance"
-# The planning questions, answered by workflows.optimise rather than by report.
+GLANCE_TITLE = "In short"
 # The answers on the fields of tables that record none (``workflows._sampling_unit``).
 NO_FIELD = "not assessed: no field recorded"
-_PLANNING = ("next_time", "bought", "effort", "order")
 # What the markers mean: what each answer found (owner, 2026-10-01).
 GLANCE_KEY = (
     "Key: ✅ yes, or a clear answer · ⚠️ partly, not yet, a trend only, or something to "
@@ -122,42 +119,24 @@ GLANCE_KEY = (
 def questions_for(units: str = "cells") -> tuple[tuple[str, str], ...]:
     """The report's questions, keyed, in the words of its observations (``tracks``)."""
     return (
-        ("unit", f"Foundation: why count fields, and not only {units}?"),
-        ("controls", "1. Can these features detect what I care about?"),
-        ("enough", "2. Did I sample enough?"),
-        ("profile", "3. What is limiting my sampling?"),
-        ("next_time", "4. How many fields should I image next time?"),
-        ("bought", "5. What did the extra fields buy?"),
-        ("inspect", "6. Which fields should I look at?"),
-        ("effort", "7. More fields or more samples?"),
-        ("order", "8. Could I have sampled more efficiently?"),
-        ("conditions", "9. Do the conditions differ, and how confidently?"),
-        ("populations", f"10. Are there groups of {units}, and is a condition enriched in one?"),
+        ("unit", f"Why count fields, and not only {units}?"),
+        ("controls", "Would I see a known effect?"),
+        ("enough", "Did I image enough?"),
+        ("profile", "What limits my sampling?"),
+        ("next_time", "How many fields should I image next time?"),
+        ("bought", "What did the extra fields buy?"),
+        ("inspect", "Any issues with your measurements?"),
+        ("effort", "More fields or more samples?"),
+        ("order", "Could I have sampled more efficiently?"),
+        ("conditions", "Do the conditions differ?"),
+        ("populations", f"Are there distinct groups of {units}?"),
     )
-
-
-def short_questions_for(units: str = "cells") -> dict[str, str]:
-    """The questions as the "At a glance" block names them, in the observations' words."""
-    return {
-        "overview": "The data",
-        "unit": "Foundation. Why count fields?",
-        "controls": "1. Can the features see the phenotype?",
-        "enough": "2. Did I sample enough?",
-        "profile": "3. What limits my sampling?",
-        "next_time": "4. How many fields next time?",
-        "bought": "5. What did the extra fields buy?",
-        "inspect": "6. Which fields should I look at?",
-        "effort": "7. More fields or more samples?",
-        "order": "8. A better order?",
-        "conditions": "9. Do the conditions differ?",
-        "populations": f"10. Groups of {units}?",
-    }
 
 
 QUESTIONS = questions_for()
 
 
-@owned("sections", "profile", "inputs", "short", "statuses", "headlines")
+@owned("sections", "profile", "inputs", "short", "statuses", "headlines", "titles")
 @dataclass(frozen=True)
 class MicroscopistReport:
     """The answers by question (``sections``) and the sampling profile (``profile``).
@@ -166,7 +145,8 @@ class MicroscopistReport:
     of the questions that have one (and of the opening, ``"overview"``; the
     others print their full text in both), ``statuses`` and ``headlines`` each
     answer's marker and one-line answer (``report_status``), keyed like
-    ``sections`` and ``"overview"``; ``units`` the observations, for the titles.
+    ``sections`` and ``"overview"``; ``units`` the observations, for the titles;
+    ``titles`` the questions that these data ask in other words.
     """
 
     sections: dict[str, str]
@@ -180,6 +160,12 @@ class MicroscopistReport:
     headlines: dict[str, str] = field(default_factory=dict)
     title: str = REPORT_TITLE
     units: str = "cells"
+    titles: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def questions(self) -> tuple[tuple[str, str], ...]:
+        """The questions, keyed, in the words of these data."""
+        return tuple((key, self.titles.get(key, said)) for key, said in questions_for(self.units))
 
     def summary(self, questions: Sequence[str] | None = None, detail: str = "short") -> str:
         """The whole report, question by question, or only the ``questions`` keys given.
@@ -195,7 +181,7 @@ class MicroscopistReport:
         ``questions`` selects.
         """
         short = check_detail(detail) == "short"
-        titles = questions_for(self.units)
+        titles = self.questions
         keys = [key for key, _ in titles]
         if questions is not None:
             unknown = sorted(set(questions) - set(keys))
@@ -223,49 +209,22 @@ class MicroscopistReport:
         return title if status is None else headline(status, title)
 
     def at_a_glance(self, keys: Sequence[str] | None = None) -> str:
-        """One line per answer: ``<marker> <n>. <short question> — <headline>``."""
+        """One line per answer: ``<marker> <question> — <headline>``."""
         lines = [GLANCE_TITLE, wrap(GLANCE_KEY, "  ", hang=4)]
-        short_titles = short_questions_for(self.units)
+        titles = {"overview": "The data", **dict(self.questions)}
         chosen = [k for k, _ in QUESTIONS if keys is None or k in keys]
         for key in ["overview", *chosen]:
             status = self.statuses.get(key)
             if status is None:
                 continue
-            line = headline(status, short_titles[key], self.headlines.get(key))
+            line = headline(status, titles[key], self.headlines.get(key))
             lines.append(wrap(line, "  ", hang=5))
-        # The planning questions come from optimise; say so rather than skip their numbers.
-        missing = [
-            title.split(".")[0]
-            for key, title in QUESTIONS
-            if key in _PLANNING and key not in chosen
-        ]
-        if missing and any(key in chosen for key in ("inspect", "conditions")):
-            subject = (
-                f"Questions {listing(missing, 8)}"
-                if len(missing) > 1
-                else (f"Question {missing[0]}")
-            )
-            note = f"{subject}, planning the next experiment, come from workflows.optimise."
-            if self.headlines.get("enough") == NO_FIELD:
-                note = f"{subject}, planning the number of fields: {NO_FIELD}."
-            lines.append(wrap(note, "  ", hang=4))
         return "\n".join(lines)
 
-    def limits(
-        self, questions: Sequence[str] | None = None, detail: str = "full", pointers: bool = True
-    ) -> str:
-        """The limits (among ``questions``, or all): one line each pointing to its section,
-        then the notes (``report_answers.limits_text``); ``pointers=False`` gives the reasons
-        instead, for a page that leaves the sections out."""
-        return limits_text(
-            self,
-            questions,
-            detail,
-            titles=questions_for(self.units),
-            needs=_NEEDS,
-            short_titles=short_questions_for(self.units),
-            pointers=pointers,
-        )
+    def limits(self, questions: Sequence[str] | None = None, detail: str = "full") -> str:
+        """The limits (among ``questions``, or all; none: the notes alone): one line each
+        pointing to its section, then the notes (``report_answers.limits_text``)."""
+        return limits_text(self, questions, detail, titles=self.questions)
 
 
 # The type of each result ``microscopist_report`` takes, in the order they are checked.
@@ -476,6 +435,5 @@ __all__ = [
     "microscopist_report",
     "opening",
     "questions_for",
-    "short_questions_for",
     "with_opening",
 ]

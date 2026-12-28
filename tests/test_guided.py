@@ -185,7 +185,7 @@ def test_the_session_ends_with_the_report_saved(tmp_path):
     assert "report.html, one file to open with a double click" in script.text
     assert (tmp_path / f"{tmp_path.name}.zip").exists()
     page = (tmp_path / "report.html").read_text()
-    assert "All 3 features at once" in page and "embedding-data" in page
+    assert "Do the conditions look different overall?" in page and "embedding-data" in page
     for name in ("area", "pca_raw", "umap_raw", "pca_normalised", "umap_normalised"):
         for kind in ("png", "pdf"):
             assert (tmp_path / "figures" / f"{name}.{kind}").exists()
@@ -511,7 +511,6 @@ def test_answers_name_every_optional_answer():
         positive={"condition": "YAP"},
         rare_label="m",
         fingerprint_tolerance=0.1,
-        experiment={"a": "e1", "A": "e2"},
         scales={"area": "log"},
         dataset={
             "feature_tables": [
@@ -528,9 +527,8 @@ def test_answers_name_every_optional_answer():
         "One row is a cell.",
         "Other feature tables: D (non-explainable, a DataFrame), E (explainable, x.csv).",
         "Positive control: YAP.",
-        "Phenotype column: m (its share as the rare target, seen in 3 fields with 95% chance).",
+        "Phenotype column: m (its share as the rare target, seen in 2 fields with 95% chance).",
         "Fingerprint tolerance: 10%.",
-        "Experiments, each corrected on its own: e1 and e2.",
     ]
 
 
@@ -575,12 +573,10 @@ def test_357_saved_labels_keep_their_type(tmp_path):
         "area",
         "cell",
         positive={"condition": day},
-        experiment={1: "first", 2: "second"},
     )
     save_answers(tmp_path, answers)
     loaded = load_answers(tmp_path)
     assert loaded.control == {"condition": 1} and loaded.positive == {"condition": day}
-    assert loaded.experiment == {1: "first", 2: "second"}
     with pytest.raises(TypeError, match="write that column as text"):
         save_answers(tmp_path, replace(answers, positive={"condition": object()}))
 

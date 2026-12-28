@@ -3,7 +3,7 @@
 With many declared features the report cannot plot them all, so it ranks
 them the way fiberfeatures scores a feature set (its ``gated_effect_size``):
 every feature is tested for every condition against the declared control,
-within each repeat, with the same statistics as question 9
+within each repeat, with the same statistics as “Do the conditions differ?”
 (``condition_contrast``): Cohen's d on field means and a randomization test
 over whole technical repeats (the FOV table's technical-repeat column,
 whatever ``group_cols`` says, or else a group column nested within
@@ -13,15 +13,14 @@ technical repeat is not tested, and the ranking does not gate on it).
 Without such a unit there is no test, since fields of one dish or well are
 not independent of each other (with three unrecorded wells a side and no effect, a
 null feature was ranked in 95% of datasets), unless ``fields_independent``
-declares them independent: whole fields are then shuffled. The p-values of all
-feature-and-contrast tests are
-Benjamini-Hochberg corrected together; a test passes the gate when its
-q-value is at most ``alpha``. A feature's score is the largest |d| among its
+declares them independent: whole fields are then shuffled. No p-value is
+corrected for the number of tests (owner, 28 December 2026); a test passes the gate
+when its p-value is at most ``alpha``. A feature's score is the largest |d| among its
 passing contrasts (|d| above ``EFFECT_CAP`` counts as the cap, so a perfectly
 separated feature ranks first rather than as undefined); a feature with no
 passing contrast is unranked, and the summary tells a feature that was tested
-and failed from one that could not be tested. The report lists the ranking under question 9
-and the plots draw the readout and the ``TOP_FEATURES`` best-ranked features.
+and failed from one that could not be tested. The report lists the ranking under “Do the
+conditions differ?” and the plots draw the readout and the ``TOP_FEATURES`` best-ranked features.
 
 The gate rejects chance separations; |d| then orders the survivors even when
 many p-values sit at their floor. With few technical repeats only a few
@@ -29,10 +28,7 @@ distinct label assignments exist and the p-value cannot fall below their
 share (twice their share with as many on each side, since the sides swapped
 give the same |d|), so with three technical repeats a side no test passes a
 5% gate; the summary then says so rather than ranking nothing silently. The
-same holds for a test over very few fields (3 a side: a floor of 0.1). A
-floor below the gate can still be out of reach after the correction: over
-``m`` tests a lone contrast at floor ``p`` gets ``q = m p``, and the summary
-gives that q and how many tests must reach the floor for one to pass. It
+same holds for a test over very few fields (3 a side: a floor of 0.1). It
 also flags a feature whose passing contrasts for one condition have opposite
 signs in different repeats (a shift between repeats or wells, not a
 consistent effect).
@@ -40,7 +36,6 @@ consistent effect).
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -54,7 +49,7 @@ from .._frozen import owned
 from .._seeds import group_rng
 from .._statistics_roles import ranking_name
 from .._style import check_detail, table, wrap
-from .._wording import column_word, count, features_counted, technical_named, well_words
+from .._wording import column_word, count, features_counted, p_value, technical_named, well_words
 from ..metadata import (
     MORPHOBRICKS_GROUP_COLUMNS,
     REPEAT_COLUMN,
@@ -62,9 +57,9 @@ from ..metadata import (
     TECHNICAL_REPEAT_COLUMN,
 )
 from ..schema import ValidatedInput
-from ..statistics import ALPHA, benjamini_hochberg
+from ..statistics import ALPHA
 from ._groups import NO_CONTROL
-from ._null_counts import UNRESOLVED, family_rows, for_correction
+from ._null_counts import counted_tests
 from ._screen_opening import ScreenRequest, screen_opening
 from ._units import (
     FIELD,
@@ -100,11 +95,11 @@ class FeatureRanking:
       ``condition_contrast``) and technical repeats, ``d_fields``, the
       ``permutation_unit`` (the technical-repeat column or ``field``) with its
       ``distinct_assignments``, ``p_value`` (``p_exact`` when every assignment
-      was enumerated; ``p_floor`` the smallest it can be), ``q_value``,
+      was enumerated; ``p_floor`` the smallest it can be),
       ``passes_gate`` and ``status``.
     - ``ranking``: one row per feature, best first: ``score`` (the capped |d|
       of the best passing contrast; NaN when none passes), the contrast it
-      comes from (``biological_repeat``, ``condition``, ``q_value``), ``passing`` and
+      comes from (``biological_repeat``, ``condition``, ``p_value``), ``passing`` and
       ``tests`` counts.
     """
 
@@ -117,18 +112,12 @@ class FeatureRanking:
 
         Tests over whole technical repeats are always described, since their
         few assignments set the floor; tests over whole fields only when the
-        floor limits the gate. A floor below the gate can still be out of
-        reach once corrected: Benjamini-Hochberg over ``m`` tests gives a lone
-        contrast at floor ``p`` the q-value ``m p``, and ``k`` contrasts at the
-        floor ``m p / k``, so the sentence gives the smallest q a lone contrast
-        can reach and how many tests must reach the floor for one to pass.
+        floor lies above the gate.
         """
         alpha = self.settings["alpha"]
         if self.tests.empty:
             return []
-        # The family the correction reads: an unresolved test counts (in_family).
-        tested = self.tests[family_rows(self.tests, "p_value")]
-        m = len(tested)
+        tested = self.tests[counted_tests(self.tests, "p_value")]
         lines = []
         by_unit = tested[tested["permutation_unit"] != FIELD]
         if len(by_unit):
@@ -137,15 +126,15 @@ class FeatureRanking:
             lines.append(
                 f"  {len(by_unit)} of the tests shuffled whole technical repeats; with as few as "
                 f"{int(worst['distinct_assignments'])} distinct assignments a "
-                f"p-value cannot fall below {floor:.2g}{_consequence(floor, m, alpha, _UNITS_OUT)}."
+                f"p-value cannot fall below {floor:.2g}{_UNITS_OUT if floor > alpha else ''}."
             )
-        by_field = tested[(tested["permutation_unit"] == FIELD) & (tested["p_floor"] * m > alpha)]
+        by_field = tested[(tested["permutation_unit"] == FIELD) & (tested["p_floor"] > alpha)]
         if len(by_field):
             floor = float(by_field["p_floor"].max())
             lines.append(
                 f"  {len(by_field)} of the tests shuffled so few whole fields that a p-value "
                 f"cannot fall below {floor:.2g}"
-                f"{_consequence(floor, m, alpha, _FIELDS_OUT.format(alpha=alpha))}."
+                f"{_FIELDS_OUT.format(alpha=alpha)}."
             )
         return lines
 
@@ -171,7 +160,7 @@ class FeatureRanking:
     def _head(self) -> str:
         """How the ranking was made, in one sentence (the full form's first line)."""
         control, alpha = self.settings["control"], self.settings["alpha"]
-        n_tests = int(family_rows(self.tests, "p_value").sum())
+        n_tests = int(counted_tests(self.tests, "p_value").sum())
         repeat_col = self.settings["repeat_col"]
         return (
             f"{ranking_name(self._unit_words())}: each of the "
@@ -185,18 +174,18 @@ class FeatureRanking:
             + f": Cohen's d on field means and a randomization test over whole {self._units()} "
             "as in the contrast above, "
             + (
-                f"Benjamini-Hochberg corrected over the {count(n_tests, 'test')}"
+                f"{count(n_tests, 'test')}, not corrected"
                 if n_tests
                 else "though no contrast could be tested"
             )
-            + f"; a test passes the gate when q <= {alpha:g} (fiberfeatures' "
+            + f"; a test passes the gate when p <= {alpha:g} (fiberfeatures' "
             f"gated effect size). Features are ranked by the largest |d| among their passing "
             f"contrasts (|d| above {EFFECT_CAP:g} counts as {EFFECT_CAP:g})."
         )
 
     def _short_head(self) -> str:
         """The short form's first line: how many features pass, and how they were tested."""
-        n_tests = int(family_rows(self.tests, "p_value").sum())
+        n_tests = int(counted_tests(self.tests, "p_value").sum())
         n = self.settings["n_features"]
         units = self._unit_words()
         # Its own name: the discovery asks "Which features separate the conditions?" (A9).
@@ -209,7 +198,7 @@ class FeatureRanking:
         what = counted if counted == count(n, "feature") else f"{n} ({counted})"
         return (
             f"{name}: {passing} of {what} pass "
-            f"the gate (q <= {self.settings['alpha']:g}, Benjamini-Hochberg over "
+            f"the gate (p <= {self.settings['alpha']:g}; "
             f"{count(n_tests, 'test')}: Cohen's d on field means, each condition against "
             + ("its own control" if self.settings.get("comparisons") else f"the control ({label})")
             + f", and a randomization test over whole {self._units()}), ranked "
@@ -227,8 +216,8 @@ class FeatureRanking:
             if self.settings["repeat_col"]:
                 where += f" · {row[REPEAT_COLUMN]}"
             passes = f"{int(row['passing'])} of {int(row['tests'])}"
-            rows.append([rank, row["feature"], f"{row['score']:.2f}", where, _q(row), passes])
-        columns = ["rank", "feature", "|d|", "best contrast", "q", "passes in"]
+            rows.append([rank, row["feature"], f"{row['score']:.2f}", where, _p(row), passes])
+        columns = ["rank", "feature", "|d|", "best contrast", "p", "passes in"]
         lines = [table(rows, columns, indent=indent, align="rlrllr")]
         if len(ranked) > max_rows:
             more = f"and {len(ranked) - max_rows} more ranked features"
@@ -347,7 +336,7 @@ def feature_ranking(
     ``technical_col`` names the FOV-table column of the technical repeats
     (the units whatever ``group_cols`` says; without it a nested group
     column), ``fields_independent`` declares the fields independent
-    when no unit exists, ``alpha`` is the Benjamini-Hochberg gate, ``comparisons`` replace
+    when no unit exists, ``alpha`` is the gate on p, ``comparisons`` replace
     the control by ``(condition, reference)`` pairs. See the module.
     """
     request = ScreenRequest(
@@ -390,11 +379,9 @@ def feature_ranking(
         return FeatureRanking(pd.DataFrame(), pd.DataFrame(), settings)
     rows = _feature_rows(all_groups, described, contrasts, settings)
     tests = pd.DataFrame(rows)
-    # An unresolved test stays in the family as one that rejects nothing, without a q.
-    unresolved = (tests["status"] == UNRESOLVED).to_numpy(dtype=bool)
-    q = benjamini_hochberg(for_correction(tests["p_value"].to_numpy(dtype=float), unresolved))
-    tests["q_value"] = np.where(unresolved, np.nan, q)
-    tests["passes_gate"] = (tests["q_value"] <= alpha).fillna(False) & tests["d_fields"].notna()
+    # No correction for the number of tests (owner, 28 December 2026); an unresolved test
+    # decides nothing.
+    tests["passes_gate"] = (tests["p_value"] <= alpha).fillna(False) & tests["d_fields"].notna()
     ranking = _rank(tests, features)
     return FeatureRanking(tests, ranking, settings)
 
@@ -467,23 +454,6 @@ _EMPTY = {
 }
 
 
-def _consequence(floor: float, m: int, alpha: float, out_of_reach: str) -> str:
-    """Why tests at ``floor`` cannot pass the gate (``out_of_reach`` when the floor itself
-    lies above it), or pass only in numbers after the correction (empty otherwise)."""
-    if floor > alpha:
-        return out_of_reach
-    lone = floor * m
-    if lone <= alpha:
-        return ""
-    needed = math.ceil(lone / alpha - 1e-9)
-    return (
-        f"; corrected over the {m} tests, a lone contrast at that floor gets q = "
-        f"{min(lone, 1.0):.2g}, above the gate of {alpha:g}, so a lone contrast at the floor "
-        f"cannot pass: one at the floor passes only if at least {needed} of the {m} tests "
-        "reach it"
-    )
-
-
 def _listed(names: list[str], limit: int = MAX_ROWS_LISTED) -> str:
     """Names joined by commas, the first ``limit`` and how many more."""
     shown = ", ".join(names[:limit])
@@ -491,9 +461,9 @@ def _listed(names: list[str], limit: int = MAX_ROWS_LISTED) -> str:
     return f"{shown} and {more} more" if more > 0 else shown
 
 
-def _q(row: Mapping[str, Any]) -> str:
-    """The q-value of a ranked feature's best contrast, to three significant digits."""
-    return f"{row['q_value']:.3g}"
+def _p(row: Mapping[str, Any]) -> str:
+    """The p-value of a ranked feature's best contrast."""
+    return p_value(row["p_value"])
 
 
 def _rank(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
@@ -512,9 +482,9 @@ def _rank(tests: pd.DataFrame, features: list[str]) -> pd.DataFrame:
                 REPEAT_COLUMN: best[REPEAT_COLUMN] if best is not None else None,
                 "condition": best["condition"] if best is not None else None,
                 "control_condition": best["control_condition"] if best is not None else None,
-                "q_value": float(best["q_value"]) if best is not None else np.nan,
+                "p_value": float(best["p_value"]) if best is not None else np.nan,
                 "passing": int(block["passes_gate"].sum()),
-                "tests": int(family_rows(block, "p_value").sum()),
+                "tests": int(counted_tests(block, "p_value").sum()),
             }
         )
     ranking = pd.DataFrame(rows)

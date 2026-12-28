@@ -1,0 +1,250 @@
+"""The page's figures and tables of the results (private; ``html_report``): "In short", "Did I
+image enough?", "Is the difference from the control seen, and what should I add?" and the needs of
+the next experiment.
+
+The numbers are those of ``ResultAnswers`` (``report.results["answers"]``) and the words those of
+``answers``: nothing is decided or calculated here.
+"""
+
+from __future__ import annotations
+
+import html
+from collections.abc import Callable, Sequence
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from .._wording import change, listing
+from ..sampling_unit import result_rules as rules
+from ._html_curves import moves_figures
+from ._html_render import legend_box, legend_line
+from ._html_tabs import folded_rows, tabs_html
+from .answers import conditions, enough, next_time, plan, short
+from .answers.words import Words, capital
+
+# With more conditions than this, they are the table's rows and the features its columns.
+CONDITIONS_ACROSS = 8
+_GREEN = "yes"
+_CLASS = {rules.HIGHER: "su", rules.LOWER: "sd"}
+
+
+def _t(text: Any) -> str:
+    return html.escape(str(text))
+
+
+def controls_of(table: pd.DataFrame) -> str:
+    """The control's name; "its control" when each condition has its own."""
+    names = table["control"].astype(str).unique()
+    return names[0] if len(names) == 1 else "its control"
+
+
+def glance_table(words: Words, held: Sequence[conditions.Group], control: str) -> str:
+    """ "In short": one row for each condition."""
+    said = [words(head, control=control) for head in short.HEADS]
+    keys = ("conditions", "enough", "plan")
+    head = "".join(f'<th><a href="#{k}">{_t(s)}</a></th>' for k, s in zip(keys, said, strict=True))
+    body = [
+        f"<tr><td>{_t(group.name)}</td>"
+        + "".join(f"<td>{_t(answer)}</td>" for answer in short.row(words, group))
+        + "</tr>"
+        for group in held
+    ]
+    inside = f"<thead><tr><th>condition</th>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
+    return folded_rows(inside, len(body), "conditions", "even")
+
+
+def lines(said: Sequence[tuple[str, list[str]]]) -> str:
+    """The answer of each condition, a line each: ``(name, its sentences)``."""
+    body = [
+        f"<tr><td><strong>{_t(name)}</strong></td><td>{'<br>'.join(map(_t, held))}</td></tr>"
+        for name, held in said
+    ]
+    return folded_rows(f"<tbody>{''.join(body)}</tbody>", len(body), "conditions", "each")
+
+
+def _kind(table: pd.DataFrame) -> str:
+    return "embedding" if table["kind"].ne("feature").all() else "feature"
+
+
+def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
+    """Each feature: one row per feature and one column per condition, or the other way round
+    with many conditions. ``cell`` gives a result's markup and its class."""
+    named = rows.assign(_f=rows["feature"].astype(str), _c=rows["condition"].astype(str))
+    features, conditions = (list(dict.fromkeys(named[c])) for c in ("_f", "_c"))
+    across = len(conditions) <= max(CONDITIONS_ACROSS, len(features))
+    down, right = (features, conditions) if across else (conditions, features)
+    held = {(r._f, r._c) if across else (r._c, r._f): cell(r) for r in _named(named)}
+    empty = ("–", "")
+    body = "".join(
+        f"<tr><td>{_t(a)}</td>"
+        + "".join(
+            f'<td class="{held.get((a, b), empty)[1]}">{held.get((a, b), empty)[0]}</td>'
+            for b in right
+        )
+        + "</tr>"
+        for a in down
+    )
+    head = "".join(f"<th>{_t(b)}</th>" for b in right)
+    kind = _kind(named)
+    name = kind if across else "condition"
+    inside = f"<thead><tr><th>{name}</th>{head}</tr></thead><tbody>{body}</tbody>"
+    return folded_rows(inside, len(down), f"{name}s", "answers")
+
+
+class _Row:
+    """One row of the table with its columns as attributes (``itertuples`` renames ``_f``)."""
+
+    def __init__(self, values: dict[str, Any]) -> None:
+        self.__dict__.update(values)
+
+
+def _named(rows: pd.DataFrame) -> list[Any]:
+    return [_Row(values) for values in rows.to_dict("records")]
+
+
+def enough_view(words: Words, answers: Any) -> str:
+    """The figures and the table of "Did I image enough?", from the comparisons with the
+    control."""
+    table = answers.table
+    judged = table[table["imaged"] != rules.NOT_JUDGED]
+    if judged.empty:
+        return ""
+
+    def cell(row: Any) -> tuple[str, str]:
+        return _t(enough.answer(words, row)), _GREEN if row.imaged in enough.YES else ""
+
+    figures, drawn = moves_figures(answers, judged, words)
+    legend = legend_box(("", "".join(drawn))) if drawn else ""
+    return figures + legend + _each(table) + _matrix(table, cell)
+
+
+def _symbol(row: Any, control: str) -> str:
+    """One repeat's symbol, with its name and numbers on hover."""
+    mark, css = plan.SYMBOLS[row.shows][0], _CLASS.get(row.shows, "s0")
+    said = f"{row.repeat}: {row.shows}"
+    if row.shows in (rules.HIGHER, rules.LOWER):
+        said += f" than {control}"
+    if np.isfinite(row.difference):
+        said += f", d {row.difference:+.2f}"
+    if np.isfinite(row.low):
+        said += f" ({row.low:+.2f} to {row.high:+.2f})"
+    return f'<span class="{css}" title="{_t(said)}">{mark}</span>'
+
+
+def fold_changes(discovery: Any) -> dict[tuple[str, str], str]:
+    """Each feature and condition's change against the control, as the paired test compares it."""
+    tests = getattr(discovery, "tests", None)
+    if tests is None or "change" not in tests:
+        return {}
+    return {
+        (str(r.feature), str(r.condition)): change(r.change, r.paired_values)
+        for r in tests.itertuples()
+        if pd.notna(r.change)
+    }
+
+
+def plan_view(words: Words, answers: Any, folds: dict[tuple[str, str], str]) -> tuple[str, str]:
+    """The table and the Details of "Is the difference from the control seen, and what should I
+    add?"."""
+    table = answers.table
+    control = controls_of(table)
+    drawn = answers.repeats
+    # No symbol where no repeat of the result could be judged alone.
+    known = drawn["shows"].notna() & drawn["shows"].ne(rules.NOT_JUDGED)
+    seen = set(zip(drawn["feature"][known], drawn["condition"][known], strict=True))
+    pairs = zip(drawn["feature"], drawn["condition"], strict=True)
+    drawn = drawn.loc[[pair in seen for pair in pairs]]
+    marks: dict[tuple[str, str], list[str]] = {}
+    for row in drawn.itertuples():
+        marks.setdefault((str(row.feature), str(row.condition)), []).append(_symbol(row, control))
+
+    def cell(row: Any) -> tuple[str, str]:
+        key = (str(row.feature), str(row.condition))
+        good = row.result == rules.REPRODUCIBLE
+        fold = f" {folds[key]}" if good and folds.get(key) else ""
+        said = (
+            f"{' '.join(marks.get(key, []))} <strong>{_t(plan.result(words, row))}{fold}</strong>"
+        )
+        add = "<br>".join(_t(line) for line in plan.add(words, row))
+        return f'{said.strip()}<br><span class="note">{add}</span>', _GREEN if good else ""
+
+    legend = _plan_legend(drawn, table, control, bool(folds))
+    return f"{_each(table)}{_matrix(table, cell)}{legend}", _plan_details(drawn)
+
+
+def _each(table: pd.DataFrame) -> str:
+    return f"<h3>Each {_kind(table)}</h3>"
+
+
+def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: bool) -> str:
+    """The legend of the table: the order of the repeats and the symbols that it shows."""
+    repeats = list(dict.fromkeys(str(r) for r in drawn["repeat"]))
+    shown = []
+    if len(repeats) > 1:
+        order = f"The repeats, in this order: {listing(repeats, 8)}."
+        if drawn.groupby("condition")["repeat"].nunique().min() < len(repeats):
+            order += " Each condition shows only its own."
+        shown.append(legend_line("", _t(order)))
+    for key, (mark, words) in plan.SYMBOLS.items():
+        kinds = drawn.loc[drawn["shows"].eq(key), "kind"].eq("feature")
+        texts = [words] if kinds.any() else []
+        if not kinds.all() and (whole := plan.WHOLE_SYMBOLS.get(key, words)) not in texts:
+            texts.append(f"For an embedding: {whole}" if texts else whole)
+        if texts:
+            sign = f'<span class="{_CLASS.get(key, "s0")}">{mark}</span>'
+            shown.append(legend_line(sign, _t(" ".join(texts).format(control=control))))
+    if folds and table["result"].eq(rules.REPRODUCIBLE).any():
+        shown.append(legend_line("×", _t(f"The mean of the condition, divided by {control}'s.")))
+    return legend_box(("", "".join(shown))) if shown else ""
+
+
+def _plan_details(repeats: pd.DataFrame) -> str:
+    """Each repeat alone, one feature at a time."""
+    if repeats.empty:
+        return ""
+    each = repeats.groupby("feature", sort=False)
+    items = [(str(feature), "", _one_feature(rows)) for feature, rows in each]
+    return "<h3>Each repeat alone</h3>" + tabs_html("plan", items, "Features")
+
+
+def _one_feature(rows: pd.DataFrame) -> str:
+    """The comparisons of one feature, a row for each condition and repeat."""
+    body = "".join(
+        f"<tr><td>{_t(r.condition)}</td><td>{_t(r.repeat)}</td>"
+        f"<td>{r.fields} vs {r.control_fields}</td><td>{_t(_range(r))}</td>"
+        f"<td>{_t(capital(r.shows))}{_t(' The wells differ too much.' if r.wells_differ else '')}"
+        "</td></tr>"
+        for r in rows.itertuples()
+    )
+    inside = (
+        "<thead><tr><th>condition</th><th>repeat</th><th>fields (condition vs control)</th>"
+        f"<th>Cohen's d (95% range)</th><th>what this repeat shows</th></tr></thead><tbody>{body}"
+        "</tbody>"
+    )
+    return folded_rows(inside, len(rows), "rows", "")
+
+
+def _range(row: Any) -> str:
+    if not np.isfinite(row.difference):
+        return "–"
+    ends = f" ({row.low:+.2f} to {row.high:+.2f})" if np.isfinite(row.low) else ""
+    return f"{row.difference:+.2f}{ends}"
+
+
+def next_table(words: Words, needs: pd.DataFrame) -> str:
+    """What the next experiment needs for each aim (``answers.next``)."""
+    body = []
+    for goal, meaning, held in next_time.aims(words, needs):
+        need, have = ("<br>".join(_t(x) for x in dict.fromkeys(side)) for side in zip(*held))
+        body.append(
+            f'<tr><td><strong>{_t(goal)}</strong><span class="note">{_t(meaning)}</span></td>'
+            f"<td>{need}</td><td>{have}</td></tr>"
+        )
+    if not body:
+        return ""
+    return (
+        '<div class="table-wrap"><table class="care"><thead><tr><th>Your aim</th>'
+        f"<th>you need</th><th>you have</th></tr></thead><tbody>{''.join(body)}</tbody></table>"
+        "</div>"
+    )

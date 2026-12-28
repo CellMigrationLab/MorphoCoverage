@@ -55,7 +55,7 @@ def exploratory_names(results: dict[str, Any], setup: Setup) -> dict[str, list[s
     names = {"enough": enough}
     inspection = results.get("inspection")
     looked = getattr(inspection, "settings", {}).get("novelty") is not None
-    if looked:  # question 6's new states (audit 10, B3)
+    if looked:  # “Any issues with your measurements?” new states (audit 10, B3)
         names["inspect"] = ["novelty"]
     controls = results.get("controls")
     if setup.positive is not None and getattr(controls, "status", "not assessed") != "not assessed":
@@ -69,7 +69,7 @@ def exploratory_names(results: dict[str, Any], setup: Setup) -> dict[str, list[s
 
 def exploratory_html(result: Any, key: str) -> str:
     """The exploratory line of section ``key`` as a paragraph of the page, for the cards that
-    do not print the section's text (the per-feature "Did I sample enough?", beyond the mean);
+    do not print the section's text (the per-feature "Did I image enough?", beyond the mean);
     empty when nothing there is exploratory."""
     names = exploratory_names(getattr(result, "results", {}) or {}, result.setup).get(key)
     return f'<p class="note">{escape(exploratory_line(names))}</p>' if names else ""
@@ -81,7 +81,6 @@ def with_exploratory(
     """The report with one exploratory line at the end of each section answered by an analysis
     not yet validated (see the module), in the short and the full forms."""
     short, sections = dict(document.short), dict(document.sections)
-    headlines = dict(document.headlines)
     for key, names in exploratory_names(results, setup).items():
         if key not in sections or document.inputs.get(key) == "not assessed":
             continue
@@ -89,16 +88,4 @@ def with_exploratory(
         sections[key] = f"{sections[key]}\n\n{line}"
         if key in short:
             short[key] = f"{short[key]}\n\n{line}"
-        headlines[key] = _tagged(key, headlines.get(key, ""))
-    return replace(document, short=short, sections=sections, headlines=headlines)
-
-
-def _tagged(key: str, headline: str) -> str:
-    """The glance line with its exploratory part marked (audit 10, C27): the positive
-    control's whole answer, the "beyond the mean" part of question 9."""
-    if key == "controls" and headline and "exploratory" not in headline:
-        return f"{headline} (exploratory)"
-    part = "beyond the mean"
-    if key == "conditions" and part in headline and f"{part} (exploratory)" not in headline:
-        return headline.replace(part, f"{part} (exploratory)", 1)
-    return headline
+    return replace(document, short=short, sections=sections)

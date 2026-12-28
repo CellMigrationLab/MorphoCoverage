@@ -1,9 +1,9 @@
-"""The last section of the HTML page, "Plan the next experiment" (private; ``html_report``;
-owner, 2026-10-02): the reader picks what the next experiment should get right, or what the
-microscope should watch for, and gets the code, filled in with this dataset's values.
+"""The Details of "How should I plan the next experiment?" on the HTML page (private;
+``html_report``; owner, 2026-10-02): the reader picks what the next experiment should get right, or
+what the microscope should watch for, and gets the code, filled in with this dataset's values.
 
 - **Want to optimise your imaging?** The mean of a feature in every well, a group of cells
-  (from "Are there populations or groups of cells?") or the declared rare phenotype seen in
+  (from "Are there distinct groups of cells?") or the declared rare phenotype seen in
   enough fields of every well, the declared fingerprint: ``optimise`` on these data. A
   difference from the control is planned in repeats, not fields: the repeats a paired t-test
   on the repeat means needs (``repeat_plan``), with no code.
@@ -32,6 +32,7 @@ from .._wording import count, listing, percent_fine, plural, rate
 from ..retrospective.report_status import group_word
 from ..sampling_unit.reading_text import CONFIRMED, condition_readings
 from ..sampling_unit.repeat_plan import POWER
+from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
 from ..strategies._averaging_cv import BOUND_FIELDS
 from ._enough_targets import held_back_note
 from ._html_next import (
@@ -61,13 +62,12 @@ from ._rule_values import group_labels, labels_code, live_labels_code, live_labe
 from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
 
 # Seeing a phenotype: the chance asked (a rule's risk is its complement) and the fields.
-DETECTION = 0.95
-OCCURRENCES = 3
+DETECTION, OCCURRENCES = RARE_CHANCE, RARE_FIELDS
 # The folder the acquisition writes each field to, and the watcher reads.
 LIVE_FOLDER = "live"
 
 
-# The headings the stopping rules sit under in the text report's "Did I sample enough?".
+# The headings the stopping rules sit under in the text report's "Did I image enough?".
 _RULES_HEADS = (
     "The stopping rules, as optimise and live run them (on the readout):",
     "The precision of each group's own mean:",
@@ -76,7 +76,7 @@ _RULES_HEADS = (
 
 def _rules_note(result: Any) -> str:
     """How the stopping rules did on these fields, on the readout: the table the text report
-    gives in "Did I sample enough?", its assumptions left there."""
+    gives in "Did I image enough?", its assumptions left there."""
     text = result.document.short.get("enough", "")
     head = next((h for h in _RULES_HEADS if h in text), None)
     if head is None:
@@ -249,7 +249,7 @@ def _done(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
 
 
 def _group(result: Any) -> Any | None:
-    """The group of "Are there populations or groups of cells?" to plan for, with a rule
+    """The group of "Are there distinct groups of cells?" to plan for, with a rule
     and not the declared rare label's; ``None`` otherwise."""
     populations = (getattr(result, "results", {}) or {}).get("populations")
     row = _chosen_population(populations) if populations is not None else None
@@ -260,12 +260,14 @@ def _group(result: Any) -> Any | None:
     return row
 
 
-def _target_code(name: str, incidence: float, prevalence: float | None, phenotype: str) -> str:
+def _target_code(
+    incidence: float, prevalence: float | None, phenotype: str, fields: int = OCCURRENCES
+) -> str:
     share = f"object_prevalence={round(prevalence, 4)}, " if prevalence is not None else ""
     return (
         f"target = RareTarget(fov_incidence={round(incidence, 4)}, {share}"
         f"detection_probability={DETECTION},\n"
-        f"                    min_fov_occurrences={OCCURRENCES}, phenotype={phenotype!r})\n"
+        f"                    min_fov_occurrences={fields}, phenotype={phenotype!r})\n"
     )
 
 
@@ -310,7 +312,7 @@ def _group_goals(
         "from morphocoverage import RareTarget\n"
         "from morphocoverage.workflows import optimise\n\n"
         + labels
-        + _target_code(name, incidence, prevalence, phenotype)
+        + _target_code(incidence, prevalence, phenotype)
         + f"setup = replace(result.setup, rare=target, rare_label={name!r})\n"
         f"plan = optimise(objects, fovs, setup, fov_counts={counts}, "
         f"reservoir_fraction={RESERVOIR})\n"
@@ -322,7 +324,7 @@ def _group_goals(
         f"Once {name} is validated on the images, label its {result.setup.unit_words} with "
         f"its rule, {rule}, and declare it: optimise says "
         f"how many fields find it in at least {count(OCCURRENCES, 'field')} of every well, in "
-        f"“How many fields next time?”. {rarest}"
+        f"“How many fields should I image next time?”. {rarest}"
     )
     optimise = [(seen, _panel(plan_sentence, plan_code if counts else ""))]
     return optimise, live
@@ -345,9 +347,12 @@ def _live_rare(
     phenotype: str,
     terms: Sequence[Sequence[Any]] | None,
 ) -> tuple[str, str]:
-    """Stop each well once ``name`` has been seen in ``OCCURRENCES`` fields, or once enough
-    fields without it show it rarer than in ``rarest``'s condition."""
-    option = f"…{name} has been seen in {count(OCCURRENCES, 'field')}"
+    """Stop each well once ``name`` has been seen in ``OCCURRENCES`` fields (a declared one, without
+    ``terms``, in those it declares), or once enough fields without it show it rarer than in
+    ``rarest``'s condition."""
+    rare = result.setup.rare
+    fields = OCCURRENCES if terms or rare is None else rare.min_fov_occurrences
+    option = f"…{name} has been seen in {count(fields, 'field')}"
     if nothing := rarest.everywhere(name):
         return option, _panel(nothing)
     setup, incidence = result.setup, rarest.incidence
@@ -362,7 +367,7 @@ def _live_rare(
         "from morphocoverage import ObjectiveConfig, RareTarget\n"
         "from morphocoverage.strategies import RareIncidenceStrategy\n"
         "from morphocoverage.workflows import LiveFolder, live_session\n\n"
-        + _target_code(name, incidence, prevalence, phenotype)
+        + _target_code(incidence, prevalence, phenotype, fields)
         + f"setup = replace(result.setup, rare=target, rare_label={name!r}"
         + _cleared(setup, keep_rare=True)
         + ")\n"
@@ -384,7 +389,7 @@ def _live_rare(
     )
     among, unseen = rarest.words()
     sentence = (
-        f"Each well stops once {name} has been seen in {count(OCCURRENCES, 'field')}, or once "
+        f"Each well stops once {name} has been seen in {count(fields, 'field')}, or once "
         f"enough fields without it show it in fewer than {percent_fine(incidence)} of fields, "
         f"as in {rarest.condition}, where it is rarest{among} here{unseen}; "
         f"the posterior risk of stopping too early is {rate(risk)}. "
@@ -419,7 +424,8 @@ def _declared_goals(
         fields = setup.rare.min_fov_occurrences
         sentence = (
             f"{label} is declared: optimise says how many fields find it in at least "
-            f"{count(fields, 'field')} of every well, in “How many fields next time?”."
+            f"{count(fields, 'field')} of every well, in “How many fields should "
+            "I image next time?”."
         )
         optimise.append(
             (
@@ -446,11 +452,11 @@ def _declared_goals(
                 )
     precision = result.results.get("fingerprint_precision")
     unread = precision is not None and "not_assessable" in precision
-    # Not assessable in any table: nothing optimise could judge (question 2 says why).
+    # Not assessable in any table: nothing optimise could judge (“Did I image enough?” says why).
     if setup.fingerprint and not (unread and precision["not_assessable"].notna().all()):
         sentence = (
             "The fingerprint is declared: optimise judges each of its criteria on fields "
-            "held back from each well, in “How many fields next time?”."
+            "held back from each well, in “How many fields should I image next time?”."
         )
         markup = _panel(sentence, code, notes.get("fingerprint", ""))
         optimise.append(("The fingerprint in every well", markup))
@@ -556,8 +562,8 @@ def plan_card(
     live = [*group_live, *declared_live, *alone]
     body = (
         "<p>Pick what the next experiment should get right, or what the microscope should "
-        "watch for: the code below continues the session that made this report "
-        "(objects, fovs and result).</p>"
+        "watch for: the code below needs objects, fovs and result. "
+        '<a href="#open-data">First open the data in Python</a>.</p>'
         "<h3>Want to optimise your imaging?</h3>"
         + choose("plan-optimise", "What should the next experiment get right?", optimise)
         + "<h3>Want to focus on a specific phenotype on the microscope?</h3>"

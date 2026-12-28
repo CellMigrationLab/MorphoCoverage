@@ -82,13 +82,13 @@
   ],
   "not_applicable": {},
   "table_column": true,
-  "headlines": {
-   "enough": "the covariance fingerprint of the explainable features within its tolerance"
-  },
   "separation_spaces": [
    "Combined",
    "DINO1",
    "Explainable"
+  ],
+  "full": [
+   "The covariance fingerprint of the explainable features, read on"
   ],
   "contrast_kinds": [
    "across_normalised",

@@ -55,13 +55,15 @@ def test_the_field_questions_run_on_the_rows_as_fields(cdm):
         assert name not in result.results
     short = result.summary()
     glance = short.split("What is in the dataset")[0]
-    assert "✅ Foundation. Why count fields? — each field holds one of the cells" in glance
-    foundation = short.split("Foundation: why count fields")[1].split("1. Can these")[0]
+    assert "✅ Why count fields, and not only cells? — each field holds one of the cells" in glance
+    foundation = short.split("Why count fields, and not only cells?")[2].split(
+        "Would I see a known effect?"
+    )[0]
     assert "a mean from whole fields is a mean of as many random cells (design effect 1)" in (
         " ".join(foundation.split())
     )
     assert CAUTION not in foundation
-    profile = short.split("3. What is limiting my sampling?")[1].split("6. Which")[0]
+    profile = short.split("What limits my sampling?")[2].split("Any issues with your")[0]
     profile = " ".join(profile.split())
     assert "Unusual images (exploratory, farther from the siCTRL reference" in profile
     assert "cluster in a few fields is not applicable: each field holds one cell" in profile
@@ -75,7 +77,7 @@ def test_new_is_judged_across_fields(cdm):
     assert (field.min_novel_observations, field.min_other_fovs) == (1, 1)
     assert "enough" not in one_per_field_reasons(setup)
     assert "controls" not in one_per_field_reasons(setup)
-    enough = " ".join(result.summary().split("2. Did I sample enough?")[2].split())
+    enough = " ".join(result.summary().split("Did I image enough?")[2].split())
     assert "nothing new (≤5%)" in enough
     assert "'New': a cell that no other field shows" in enough
     declaration = " ".join(result.summary().split("What this acquisition was asked")[1].split())

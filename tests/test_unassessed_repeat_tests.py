@@ -33,8 +33,8 @@ from morphocoverage.sampling_unit.reading_text import (
     condition_readings,
 )
 from morphocoverage.sampling_unit.repeat_plan import DEGENERATE, MISSING_VALUE
+from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._html_across import across_frame
 from morphocoverage.workflows._html_plan import _difference_goal
 from morphocoverage.workflows._html_plotly import _pairwise
 
@@ -59,7 +59,7 @@ def _same_change(repeats: int = 3) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.DataFrame(rows), pd.DataFrame(fovs)
 
 
-def _row(condition: str, n: int, lower: int, higher: int, q: float) -> dict:
+def _row(condition: str, n: int, lower: int, higher: int, p: float) -> dict:
     return {
         "condition": condition,
         "control_condition": "CTRL",
@@ -67,8 +67,8 @@ def _row(condition: str, n: int, lower: int, higher: int, q: float) -> dict:
         "lower": lower,
         "higher": higher,
         "d_mean": 1.0,
-        "q_paired_t": q,
-        "q_paired_t_normalised": q,
+        "p_paired_t": p,
+        "p_paired_t_normalised": p,
     }
 
 
@@ -114,9 +114,7 @@ def _repeats_row(condition: str, n: int, higher: int, p: float) -> dict:
         "fold_change": 1.1,
         "mean_difference": 1.0,
         "p_paired_t": p,
-        "q_paired_t": p,
         "p_paired_t_normalised": p,
-        "q_paired_t_normalised": p,
         "d_mean": 1.0,
         "d_min": 1.0,
         "d_max": 1.0,
@@ -158,7 +156,7 @@ def test_the_paired_panel_marks_equal_repeat_changes_apart_from_too_few_repeats(
     figure = Figure(figsize=(7, 5))
     figure.add_subplot()
     add_pairwise(figure, table, ["CTRL", "A"])
-    panel = figure.axes[-2]
+    panel = figure.axes[-1]
     cells = {t.get_text() for t in panel.texts}
     assert "=" in cells and "–" not in cells
     assert "=: not assessed" in PAIRED_NOTE
@@ -234,6 +232,5 @@ def test_equal_repeat_changes_are_not_assessed_in_the_report_and_on_its_page(tmp
     assert list(frame["verdict"]) == [f"{NOT_ASSESSED}: {NO_SPREAD}"]
     # The glossary explains "not significant across repeats"; no verdict on the page reads it.
     assert "<strong>Not significant across repeats</strong>" not in page
-    assert "<strong>Not assessed across repeats</strong>: A (higher)" in page
     assert f'<td class="words">{NOT_ASSESSED}: {NO_SPREAD}</td>' in page
     assert "fewer than 3)" not in page

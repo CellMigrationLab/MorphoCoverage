@@ -38,7 +38,7 @@ from .._wording import count, listing, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.discovery import feature_discovery
-from ..statistics import ALPHA, benjamini_hochberg
+from ..statistics import ALPHA
 from ._document import with_text
 from ._feature_space import with_table
 from ._html_data import data_buttons, write_csv
@@ -57,7 +57,7 @@ SHOWN = 12  # the rows the report prints; the page's CSV holds every one
 
 @dataclass(frozen=True)
 class UnsharedScreen:
-    """One row per condition and feature (``tests``: d, p, q over these rows alone, the
+    """One row per condition and feature (``tests``: d, p over these rows alone, the
     repeats of each side; ``status``, why a row has no test), largest |d| first, and what the
     observations are called."""
 
@@ -117,7 +117,6 @@ def unshared_in_report(
     held = fovs.groupby(CONDITION_COLUMN, sort=False)[REPEAT_COLUMN].nunique()
     sides = list(pairs.values())
     of = dict(zip([*comparison_pairs(sides), *pairs], [*sides, *sides], strict=True))
-    q = benjamini_hochberg(tests["p_cells"].to_numpy(dtype=float))
     rows = pd.DataFrame(
         {
             "feature": tests["feature"],
@@ -130,8 +129,7 @@ def unshared_in_report(
             "repeats_shared": 0,  # by definition of the screen, said beside each p
             "d": tests["d"],
             "p_cells": tests["p_cells"],
-            "q_cells": q,
-            EVIDENCE_COLUMN: [_level(v) for v in q],
+            EVIDENCE_COLUMN: [_level(p) for p in tests["p_cells"]],
             "status": tests["status"],
         }
     )
@@ -140,11 +138,11 @@ def unshared_in_report(
     return UnsharedScreen(with_table(rows.reset_index(drop=True), setup), units)
 
 
-def _level(q: float) -> str:
+def _level(p: float) -> str:
     """The evidence label of one row; a row without a test has no result to label."""
-    if pd.isna(q):
+    if pd.isna(p):
         return DESCRIBED_ONLY
-    return EXPLORATORY_SCREEN if q <= ALPHA else NOT_A_CANDIDATE
+    return EXPLORATORY_SCREEN if p <= ALPHA else NOT_A_CANDIDATE
 
 
 def _head(result: UnsharedScreen) -> str:
@@ -164,12 +162,11 @@ def _head(result: UnsharedScreen) -> str:
         f"control, so the {result.units} are compared with the control's over every repeat. The "
         "difference between the repeats is part of these numbers and cannot be told from the "
         "effect of the condition: use them to find candidates, never as a reproducible "
-        f"difference. Cohen's d on the {result.units}, randomization test, q after "
-        f"Benjamini-Hochberg over {'this test' if tested == 1 else f'these {tested} tests'} alone"
+        f"difference. Cohen's d on the {result.units}, randomization test"
     )
 
 
-COLUMNS = ("condition", "feature", "d", "p", "q", "repeats (condition, control)", "repeats shared")
+COLUMNS = ("condition", "feature", "d", "p", "repeats (condition, control)", "repeats shared")
 
 
 def _cells(result: UnsharedScreen) -> list[list[str]]:
@@ -180,7 +177,6 @@ def _cells(result: UnsharedScreen) -> list[list[str]]:
             str(r.feature),
             "-" if pd.isna(r.d) else f"{r.d:+.2f}",
             "-" if pd.isna(r.p_cells) else p_value(r.p_cells),
-            "-" if pd.isna(r.q_cells) else p_value(r.q_cells),
             f"{r.repeats}, {r.control_repeats}",
             "none",
         ]
@@ -207,7 +203,8 @@ def _more(result: UnsharedScreen) -> str:
 def with_unshared(
     document: MicroscopistReport, result: UnsharedScreen | None
 ) -> MicroscopistReport:
-    """The document with the screen after question 9's answer, whose status and headline stay;
+    """The document with the screen after “Do the conditions differ?” answer, whose status and
+    headline stay;
     unchanged without one."""
     if result is None:
         return document

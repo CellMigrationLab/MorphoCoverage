@@ -29,15 +29,12 @@ condition and control, from the per-repeat contrasts:
 - **an exact sign-flip test** on the same differences, which assumes only that
   their sign is exchangeable without an effect: every one of the ``2 ** n``
   sign assignments is enumerated, so p is exact and never below ``2 / 2 ** n``.
-  It is run only when that floor, corrected over the tests of its
-  sub-experiment, can reach 0.05 (from 6 repeats for one condition); below, it
+  It is run only when that floor can reach 0.05 (from 6 repeats); below, it
   could not help and is left out (``p_sign_flip`` NaN, its floor kept).
 
-The p-values are corrected (Benjamini-Hochberg, the ``q_`` columns) within each
-sub-experiment (``_experiments``: the conditions linked by a biological repeat
-they were both compared in, numbered in ``experiment``), not over every
-condition of the report: a screen's separate sub-experiments do not dilute
-each other. A
+No p-value is corrected for the number of tests (owner, 28 December 2026);
+``experiment`` numbers the sub-experiments (``_experiments``: the conditions linked
+by a biological repeat they were both compared in). A
 condition needs at least ``MIN_REPEATS`` repeats holding both sides for either
 test. A repeat's value is the mean of all its observations of the condition
 (the SuperPlots replicate mean), since within a repeat the fields are not the
@@ -46,7 +43,6 @@ replicate. Like the per-repeat contrast, this compares means.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from itertools import product
 from typing import Any
 
@@ -63,7 +59,7 @@ from ..statistics import (
     repeat_values,
     scaled_by_power_of_two,
 )
-from ._experiments import corrected, declared, experiments, screen_wide
+from ._experiments import experiments
 from ._reach import reachable
 
 # The fewest biological repeats holding both sides for a test across repeats.
@@ -102,19 +98,15 @@ REPEAT_COLUMNS = [
     "d_min",
     "d_max",
     "p_sign_flip",
-    "q_sign_flip",
     "p_sign_flip_floor",
     "p_sign_flip_exact",
     "p_paired_t",
-    "q_paired_t",
     "p_paired_t_normalised",
-    "q_paired_t_normalised",
     "experiment",
     "status",
     "repeat_contrasts",
     "ci_low",
     "ci_high",
-    "q_screen",
 ]
 
 
@@ -192,19 +184,26 @@ def _log_ratios(block: pd.DataFrame, log: bool | None = None) -> np.ndarray:
     return ratios if values == "normalised" else np.full(len(block), np.nan)
 
 
+def with_both_means(table: pd.DataFrame) -> pd.DataFrame:
+    """The rows of a contrast's per-repeat ``table`` whose repeat holds both means."""
+    return table[table["mean"].notna() & table["control_mean"].notna()]
+
+
+def directions(effects: Any) -> dict[str, int]:
+    """In how many repeats the condition is ``lower`` and ``higher`` than its control."""
+    return {"lower": int((effects < 0).sum()), "higher": int((effects > 0).sum())}
+
+
 def across_repeats(
     table: pd.DataFrame,
     repeat_col: str | None,
     random_state: int,
     log: bool | None = None,
-    families: Mapping[Any, Any] | None = None,
 ) -> pd.DataFrame:
     """One row per condition and control across the repeats of the per-repeat ``table``
     (``condition_contrast``'s, with ``mean`` and ``control_mean``); see the module. ``log``:
     the feature's scale, from all its observations (``statistics.log_scale``), the same for
     every condition (owner, 2026-10-06); ``None`` reads it from each condition's means.
-    ``families``: each condition's declared experiment (``_experiments.declared``); the
-    screen-wide q when families share a control label (``q_screen``, audit 10).
 
     Empty when the repeats are not kept apart or no condition is compared in two repeats; a
     table without ``mean`` or ``control_mean`` raises ``ValueError``.
@@ -219,7 +218,7 @@ def across_repeats(
         )
     if table.empty:
         return pd.DataFrame(columns=REPEAT_COLUMNS)
-    paired = table[table["mean"].notna() & table["control_mean"].notna()]
+    paired = with_both_means(table)
     rows = [
         _condition_row(condition, control, block, repeat_col, random_state, log)
         for (condition, control), block in paired.groupby(
@@ -229,7 +228,7 @@ def across_repeats(
     result = pd.DataFrame(rows, columns=REPEAT_COLUMNS)
     if result.empty or result["repeats"].max() < 2:
         return pd.DataFrame(columns=REPEAT_COLUMNS)
-    return _corrected(result, paired, repeat_col, families)
+    return _informative(result, paired, repeat_col)
 
 
 def _condition_row(
@@ -287,21 +286,17 @@ def _described(
         "condition": condition,
         "control_condition": control,
         "repeats": len(differences),
-        "lower": int((differences < 0).sum()),
-        "higher": int((differences > 0).sum()),
+        **directions(differences),
         "mean_difference": float(differences.mean()),
         "fold_change": float(np.exp(np.mean(_log_ratios(block, log)))),
         "d_mean": float(d.mean()) if len(d) else np.nan,
         "d_min": float(d.min()) if len(d) else np.nan,
         "d_max": float(d.max()) if len(d) else np.nan,
         "p_sign_flip": np.nan,
-        "q_sign_flip": np.nan,
         "p_sign_flip_floor": np.nan,
         "p_sign_flip_exact": False,
         "p_paired_t": np.nan,
-        "q_paired_t": np.nan,
         "p_paired_t_normalised": np.nan,
-        "q_paired_t_normalised": np.nan,
         "experiment": 0,
         "status": "ok",
         "repeat_contrasts": contrasts_text(repeats, effect["contrasts"]),
@@ -310,31 +305,17 @@ def _described(
     }
 
 
-def _corrected(
-    result: pd.DataFrame,
-    paired: pd.DataFrame,
-    repeat_col: str,
-    families: Mapping[Any, Any] | None,
-) -> pd.DataFrame:
+def _informative(result: pd.DataFrame, paired: pd.DataFrame, repeat_col: str) -> pd.DataFrame:
     """``result`` with each condition's sub-experiment, the sign-flip tests that cannot reach
-    0.05 in it left out, and the q-values within it and screen-wide."""
+    0.05 left out."""
     # The repeats each condition is compared in; a table without them is one experiment.
     named = next((c for c in (REPEAT, repeat_col) if c in paired), None)
     held = {
         condition: list(block[named]) if named else [0]
         for condition, block in paired.groupby("condition", sort=False)
     }
-    family = declared(experiments(held), families)
-    result["experiment"] = result["condition"].map(family)
-    floors = result["p_sign_flip_floor"].where(result["p_sign_flip"].notna())
-    helpful = pd.Series(False, index=result.index)
-    for members in result.groupby("experiment").groups.values():
-        helpful.loc[members] = reachable(floors.loc[members])
-    result.loc[result["p_sign_flip"].notna() & ~helpful, "p_sign_flip"] = np.nan
-    for column in ("p_sign_flip", "p_paired_t", "p_paired_t_normalised"):
-        result[column.replace("p_", "q_", 1)] = corrected(result[column], result["experiment"])
-    verdict = result["p_paired_t_normalised"].fillna(result["p_paired_t"])
-    result["q_screen"] = screen_wide(verdict, result["control_condition"], result["experiment"])
+    result["experiment"] = result["condition"].map(experiments(held))
+    result.loc[~reachable(result["p_sign_flip_floor"]), "p_sign_flip"] = np.nan
     return result
 
 
@@ -352,7 +333,7 @@ def reagent_agreement(table: pd.DataFrame, targets: dict[Any, Any]) -> pd.DataFr
     """
     if not targets or table.empty or "mean" not in table:
         return pd.DataFrame(columns=TARGET_COLUMNS)
-    paired = table[table["mean"].notna() & table["control_mean"].notna()]
+    paired = with_both_means(table)
     paired = paired.assign(target=paired["condition"].map(targets))
     rows = []
     for target, block in paired.dropna(subset=["target"]).groupby("target", sort=False):

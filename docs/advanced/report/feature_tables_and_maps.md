@@ -32,8 +32,7 @@ implicit explainable table, as before.
   once. Metadata names stay refused.
 - **Tests.** An explainable table's columns are explainable features: declared in
   `Setup.features` (or as the readout) under their final names, each is tested one by one
-  exactly as an observation-table feature is, in one Benjamini-Hochberg family over every
-  explainable feature of every table, per sub-experiment. **With no features declared,
+  exactly as an observation-table feature is. **With no features declared,
   every column of the explainable tables is a feature**, the readout still declared (a
   Setup without a readout is refused when explainable tables are given, since it would not
   say which feature the stopping rules read); the overview says this in one sentence. The
@@ -87,7 +86,7 @@ Each table is checked against the observation table at loading
 every observation matched exactly once by the same identity, numeric columns, no column
 without a value, missing values counted, constant columns listed, a name found twice
 prefixed, a name of its own), and `result.setup.feature_tables` names their columns. They are never tested
-feature by feature: the discovery, the heatmap, the SuperPlots, "Did I sample enough?" and
+feature by feature: the discovery, the heatmap, the SuperPlots, "Did I image enough?" and
 the contrasts read the explainable features as before. Each table is **tested whole**
 instead, beside the per-feature tests (owner, 2026-10-06): for each condition against its
 own control, does its centre in the table move away from the control's, the same way in
@@ -116,7 +115,7 @@ and the report says which space.
   described and given a rule with them; one found only in other spaces is said as "found in
   DINOv2 only; no rule in the explainable features describes it", never named after
   explainable features that barely differ there. The enrichment tests run on the merged
-  list, one Benjamini-Hochberg family as before. Each space other than the explainable
+  list. Each space other than the explainable
   features is clustered on at most 5,000 cells (a seeded sample of the same share of every
   condition), to keep the runtime modest.
 - **The copy checks** run on the explainable features and on each table apart, and the
@@ -256,7 +255,7 @@ it happens.
 |---|---|
 | The tests of one feature, its figures, the fields per feature | is left out for that feature only; the others keep it |
 | The maps, the groups of cells, the separation, unusual cells, the whole-table test | is left out, and counted; a feature missing in more than 1% of the cells is left out instead, unless you named it (above) |
-| The fingerprint in "Did I sample enough?" | is left out |
+| The fingerprint in "Did I image enough?" | is left out |
 | The fingerprint in `optimise` and `benchmark` | is kept, and every draw of fields that holds it is not judged, so few missing values can leave few draws; the share not judged is printed |
 | The definition of new: new states, "would one more field show something new?", the stopping rule on it | makes the answer undefined for its condition and repeat, with the reason |
 | The mean-precision rule and the JCS rules | makes the rule undefined, when the value missing is the rule's own feature |
@@ -277,7 +276,7 @@ of the variance and the best-ranked features drawn as arrows of their
 loadings, so the axes read in features; and a UMAP (`umap-learn`, seeded by
 `random_state`; above 5000 observations on a seeded sample of the same share
 of every condition). Both describe, they do not test: a separation is a
-pattern to read with question 9's tests, and on raw values a separation can
+pattern to read with “Do the conditions differ?” tests, and on raw values a separation can
 be a batch between repeats, which `normalize="control_mean"` takes out.
 Under the page's PCA, one line per axis names its three strongest loadings
 with their signs on the axis as drawn, whatever the ranking, and the caption

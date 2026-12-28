@@ -62,11 +62,7 @@ The test is *unresolved* (``UNRESOLVED``) when the observed labelling's own kind
 the reported d (``resolves``: one finite, the other a perfect separation or undefined), or
 when a shuffled labelling's kind of result stays undecided even directly: its p is NaN, a
 status of its own, never a flat feature, never p = 1. The random keys are drawn whether the
-test is resolved or not. An unresolved test stays in its correction family as a test that
-rejects nothing (``in_family``, ``for_correction``: p = 1 for the correction only, its own p
-and q NaN; owner decision 47), so withholding its p never makes the others pass more easily,
-and the family's size, which sets the shuffles its tests are rerun with
-(``contrast_cells.refined``), counts it.
+test is resolved or not. It counts as a test (``counted_tests``).
 
 These bounds are worst-case bounds on float64 arithmetic for values scaled into [0.5, 1);
 they make the decisions of the fast sums those of the direct computation. The direct
@@ -97,7 +93,7 @@ TIE_RELATIVE = 1e-12
 UNRESOLVED = (
     "numerically unresolved: the spread is at the zero-spread threshold of the values' level, "
     "or a shuffled |d| at the observed one, where the arithmetic cannot tell which side it is "
-    "(no p; counted in the correction as a test that rejects nothing)"
+    "(no p)"
 )
 # The unit roundoff's step: a float64 sum of k terms, in any order, is within
 # (k - 1) * EPSILON / 2 of exact, relative to the sum of their absolute values (Higham).
@@ -285,29 +281,11 @@ def scored(
     return null, bool(undecided(again, scale).any())
 
 
-def in_family(p_values: np.ndarray, unresolved: np.ndarray) -> np.ndarray:
-    """The one family mask (ChatGPT review bs): the tests a correction family holds, those
-    with a p and the unresolved ones (owner decision 47). Tests not run (no spread, too few
-    units, out of reach, a control that pools other repeats) are not in it. Every family
-    size, correction and floor reads this mask, through ``for_correction``."""
-    return np.isfinite(np.asarray(p_values, dtype=float)) | np.asarray(unresolved, dtype=bool)
-
-
-def family_rows(table: pd.DataFrame, p_column: str) -> pd.Series:
-    """``in_family`` over a table's rows: those with a ``p_column`` and those whose
-    ``status`` is ``UNRESOLVED``. Every sentence that sizes a family (the contrast's
-    Bonferroni count, the ranking's and the discovery's tests and floors) counts these rows,
-    as the correction does (ChatGPT review bs)."""
+def counted_tests(table: pd.DataFrame, p_column: str) -> pd.Series:
+    """The rows of a table that count as tests: those with a ``p_column`` and those whose
+    ``status`` is ``UNRESOLVED``; tests not run are not in it. Every sentence that counts the
+    tests of a report counts these rows (ChatGPT review bs)."""
     if table.empty:
         return pd.Series(False, index=table.index, dtype=bool)
     status = table["status"] if "status" in table else pd.Series("", index=table.index)
-    mask = in_family(table[p_column].to_numpy(dtype=float), (status == UNRESOLVED).to_numpy())
-    return pd.Series(mask, index=table.index, dtype=bool)
-
-
-def for_correction(p_values: np.ndarray, unresolved: np.ndarray) -> np.ndarray:
-    """The p-values a correction family reads (see the module): an unresolved test's p as 1,
-    a test that rejects nothing, so it keeps its place in the family."""
-    p = np.asarray(p_values, dtype=float).copy()
-    p[np.asarray(unresolved, dtype=bool)] = 1.0
-    return p
+    return np.isfinite(table[p_column].astype(float)) | (status == UNRESOLVED)

@@ -7,12 +7,11 @@ per biological repeat on field-balanced subsamples, tested across the repeats (o
 2026-10-02; 2026-10-06, audits 8 and 10). A
 fingerprint that reads no explainable feature (one declared on a DINO table) compares none,
 and the report says so once (``NOT_RUN``). A
-condition whose distribution differs is a difference, so it answers question 9 like a
-feature reproducible across repeats; one that moves the same way in every repeat without
-reaching q <= 0.05 is a trend from ``TREND_REPEATS`` repeats, said as such; with 2 repeats
-it is "lower (higher) in both repeats", not tested; nothing significant is "not
-significant", never "no difference" (audit 10, owner, 2026-10-06).
-"""
+condition whose distribution differs is a difference, so it answers “Do the conditions differ?”
+like a feature reproducible across repeats; one that moves the same way in every repeat without
+reaching p <= 0.05 is a trend from ``TREND_REPEATS`` repeats, said as such; with 2 repeats it is
+"lower (higher) in both repeats", not tested; nothing significant is "not significant", never "no
+difference" (audit 10, owner, 2026-10-06)."""
 
 from __future__ import annotations
 
@@ -22,9 +21,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
-from .._style import Status, table, wrap
+from .._style import table, wrap
 from .._wording import count, listing, p_value
-from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import (
     DRAWS,
@@ -70,7 +68,6 @@ def distribution_by_feature(
         features=features,
         random_state=setup.random_state,
         scales=setup.scales,
-        families=setup.families(fovs),
         **setup.contrast_arguments,
         **setup.common,
     )
@@ -91,14 +88,14 @@ def _consistent(rows: pd.DataFrame, tested: bool = True) -> pd.DataFrame:
     or, with ``tested=False``, not tested: fewer than ``MIN_REPEATS`` usable repeats."""
     alpha = ALPHA
     same = (rows["lower"] == rows["repeats"]) | (rows["higher"] == rows["repeats"])
-    kept = rows["q"].notna() & (rows["repeats"] >= TREND_REPEATS) if tested else rows["q"].isna()
-    return rows[same & (rows["repeats"] > 1) & kept & ~(rows["q"] <= alpha)]
+    kept = rows["p"].notna() & (rows["repeats"] >= TREND_REPEATS) if tested else rows["p"].isna()
+    return rows[same & (rows["repeats"] > 1) & kept & ~(rows["p"] <= alpha)]
 
 
 def _named(rows: pd.DataFrame) -> list[str]:
-    """``nuclear_ratio (spread, q 0.030)``, the strongest statistic of each feature."""
+    """``nuclear_ratio (spread, p 0.030)``, the strongest statistic of each feature."""
     best = rows.sort_values("p").drop_duplicates("feature")
-    return [f"{r.feature} ({_NAMES[r.statistic]}, q {p_value(r.q)})" for r in best.itertuples()]
+    return [f"{r.feature} ({_NAMES[r.statistic]}, p {p_value(r.p)})" for r in best.itertuples()]
 
 
 def _of_assessed(row: Any) -> str:
@@ -140,7 +137,7 @@ def split_words(result: DistributionContrast | None, condition: Any) -> str:
 
 
 def _condition_line(condition: Any, rows: pd.DataFrame, result: DistributionContrast) -> str:
-    significant = rows[rows["q"] <= ALPHA]
+    significant = rows[rows["p"] <= ALPHA]
     trend = _consistent(rows)
     trend = trend[~trend["feature"].isin(significant["feature"])]
     untested = _consistent(rows, tested=False)
@@ -162,16 +159,16 @@ def _condition_line(condition: Any, rows: pd.DataFrame, result: DistributionCont
 
 
 def _cell(row: pd.Series, statistic: str) -> str:
-    q = p_value(row["q"]) if pd.notna(row["q"]) else "–"
+    p = p_value(row["p"]) if pd.notna(row["p"]) else "–"
     if statistic == "spread" and np.isnan(row["mean"]):
         return spread_words(row)  # the condition's values do not vary
     if statistic == "spread":
-        return f"{np.exp(row['mean']):.2f}x (q {q})"
-    return f"{row['mean']:+.2f} (q {q})"
+        return f"{np.exp(row['mean']):.2f}x (p {p})"
+    return f"{row['mean']:+.2f} (p {p})"
 
 
 def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
-    """The paragraph of question 9 (see the module)."""
+    """The paragraph of “Do the conditions differ?” (see the module)."""
     tests = result.tests
     tested = tests.loc[tests["p"].notna(), "repeats"]
     low, high = int(tested.min()), int(tested.max())
@@ -189,7 +186,7 @@ def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
         "(their shift beyond the mean's, in control SDs), each on the feature's scale "
         f"(the log of its values when its tests read log ratios), tested across the {repeats} "
         "repeats (t-test on "
-        f"the per-repeat values; Benjamini-Hochberg within each {family_noun(result.settings)}: "
+        f"the per-repeat values: "
         f"{tests_words(result)}):",
         2,
         hang=4,
@@ -197,10 +194,9 @@ def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
     lines = [intro]
     for condition, rows in tests.groupby("condition", sort=False):
         lines.append(wrap(_condition_line(condition, rows, result), 4, hang=6))
-    # The strongest corrected evidence first (q, then p; untested last), so a cut at
-    # MAX_ROWS never drops a smaller q of another sub-experiment for a smaller raw p.
-    grid = tests.groupby(["condition", "feature"], sort=False)[["q", "p"]].min()
-    order = grid.sort_values(["q", "p"], kind="stable").index[:MAX_ROWS]
+    # The smallest p first, untested last, so a cut at MAX_ROWS never drops a smaller one.
+    grid = tests.groupby(["condition", "feature"], sort=False)["p"].min()
+    order = grid.sort_values(kind="stable").index[:MAX_ROWS]
     keyed = tests.set_index(["condition", "feature", "statistic"])
     rows = [
         [condition, feature, *(_cell(keyed.loc[(condition, feature, s)], s) for s in _NAMES)]
@@ -212,34 +208,13 @@ def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
         lines.append(f"    and {count(len(grid) - MAX_ROWS, 'more feature')} (report_full.txt)")
     lines.append(
         wrap(
-            f"With {repeats} biological repeats only large, consistent changes reach q ≤ 0.05; "
+            f"With {repeats} biological repeats only large, consistent changes reach p ≤ 0.05; "
             "not significant is not evidence of no difference.",
             4,
             hang=6,
         )
     )
     return "\n".join(lines)
-
-
-def distribution_headline(result: DistributionContrast) -> str:
-    """``beyond the mean, the distribution differs for drugA (nuclear_ratio)``, or the
-    trend."""
-    differing = result.differing()
-    if len(differing):
-        named = [
-            f"{c} ({listing(list(rows['feature']), 3)})"
-            for c, rows in differing.groupby("condition", sort=False)
-        ]
-        return "beyond the mean, the distribution differs for " + listing(named, 4)
-    trend = _consistent(result.tests)
-    if len(trend):
-        conditions = listing(list(dict.fromkeys(trend["condition"].astype(str))), 4)
-        return f"beyond the mean, the same way in every repeat for {conditions}, not significant"
-    untested = _consistent(result.tests, tested=False)
-    if len(untested):
-        conditions = listing(list(dict.fromkeys(untested["condition"].astype(str))), 4)
-        return f"beyond the mean, not tested for {conditions} (fewer than {MIN_REPEATS} repeats)"
-    return "beyond the mean, not significant"
 
 
 def _insert(text: str, paragraph: str) -> str:
@@ -256,9 +231,9 @@ def with_distribution(
     unit: str = "cells",
     setup: Setup | None = None,
 ) -> MicroscopistReport:
-    """The report with the distributions compared in question 9: the paragraph in the short
-    and full forms, the headline extended, and a difference answering the question; without
-    a result, ``NOT_RUN`` when the fingerprint of ``setup`` reads no explainable feature."""
+    """The report with the distributions compared in “Do the conditions differ?”: the paragraph
+    in the short and full forms; without a result, ``NOT_RUN`` when the fingerprint of
+    ``setup`` reads no explainable feature."""
     short, sections = dict(document.short), dict(document.sections)
     if result is None:
         if setup is None or not (setup.fingerprint and setup.compares and setup.columns):
@@ -272,16 +247,4 @@ def with_distribution(
     paragraph = distribution_text(result, unit)
     short["conditions"] = _insert(short.get("conditions", ""), paragraph)
     sections["conditions"] = _insert(sections.get("conditions", ""), paragraph)
-    headline = document.headlines.get("conditions", "")
-    status = document.statuses.get("conditions")
-    beyond = distribution_headline(result)
-    if len(result.differing()) and status is not Status.PROBLEM:
-        if status is not Status.OK:
-            # Only the distribution differs: said first, so the ✅ reads with its reason.
-            headline = f"{beyond}; {headline}"
-            beyond = ""
-        status = Status.OK
-    joined = f"{headline}; {beyond}" if beyond else headline
-    headlines = {**document.headlines, "conditions": joined}
-    statuses = {**document.statuses, "conditions": status}
-    return replace(document, short=short, sections=sections, headlines=headlines, statuses=statuses)
+    return replace(document, short=short, sections=sections)

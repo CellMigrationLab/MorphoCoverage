@@ -40,7 +40,7 @@ def test_the_figure_draws_every_repeat_and_calls_the_test_exploratory(shares):
     assert sum(len(c.get_offsets()) for c in panel.collections) == 9
     legend = " ".join(figure.legend_artist.get_text().split())
     assert "one biological repeat" in legend and "(exploratory: paired t-test" in legend
-    assert "n = 3 biological repeats, Benjamini-Hochberg over 2 tests" in legend
+    assert "n = 3 biological repeats)" in legend
 
 
 def test_a_table_without_fields_or_repeats_gets_its_shares_and_no_test():

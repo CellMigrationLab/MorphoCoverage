@@ -13,15 +13,12 @@ generator, the labellings are those of the earlier loop (the random keys drawn i
 order, block by block), so the d and p are the same up to rounding (d within 1e-12,
 ``tests/test_cells_vectorised.py``).
 
-Precomputed once per test (``BalancedDesign``) and reused by its observed statistic, its
-first pass and the rerun with more labellings: the shifted values and their squares, and
-the draws' matrices (built again from the generator for the rerun, so a test kept for it
-holds a few numbers per observation).
+Precomputed once per test (``BalancedDesign``) and reused by its observed statistic and every
+labelling: the shifted values and their squares, and the draws' matrices.
 """
 
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass
 from typing import Any
 
@@ -66,11 +63,10 @@ Taken = tuple[list[np.ndarray], list[np.ndarray]]
 class BalancedDesign:
     """One balanced test's fixed parts: per repeat its shifted pooled values (treated first)
     and their squares, its treated count and its observed control mean; the observations a
-    draw keeps a repeat on each side, the draws and the generator they were drawn from (so a
-    test kept for its rerun holds its values only, not its draws), whether the values are
-    normalised, the block of labellings the earlier loop drew its keys in and, per repeat, the
-    absolute values (whose mean over a draw's observations is the scale
-    ``_null_counts.zero_spread`` judges that draw's spread on)."""
+    draw keeps a repeat on each side, the draws, whether the values are normalised, the block of
+    labellings the earlier loop drew its keys in and, per repeat, the absolute values (whose mean
+    over a draw's observations is the scale ``_null_counts.zero_spread`` judges that draw's spread
+    on)."""
 
     shifted: list[np.ndarray]
     squared: list[np.ndarray]
@@ -78,7 +74,6 @@ class BalancedDesign:
     control_means: list[float]
     keep: tuple[int, int]
     n_draws: int
-    draws_from: np.random.Generator
     normalise: bool
     former_block: int
     absolute: list[np.ndarray]
@@ -114,16 +109,14 @@ class BalancedDesign:
             control_means=means,
             keep=keep,
             n_draws=n_draws,
-            draws_from=copy.deepcopy(rng),
             normalise=normalise,
             former_block=max(1, _FORMER_BLOCK_VALUES // width),
             absolute=[np.abs(pool) for pool in pools],
         )
         return design, design.matrices(design.draws(rng))
 
-    def draws(self, rng: np.random.Generator | None = None) -> tuple[list[Any], list[Any]]:
-        """Each side's ``picks``, from ``rng`` or again from the generator they came from."""
-        rng = copy.deepcopy(self.draws_from) if rng is None else rng
+    def draws(self, rng: np.random.Generator) -> tuple[list[Any], list[Any]]:
+        """Each side's ``picks``, from ``rng``."""
         sizes = [len(v) for v in self.shifted]
         control_sizes = [n - n_t for n, n_t in zip(sizes, self.treated_sizes, strict=True)]
         return (
@@ -255,16 +248,14 @@ class BalancedDesign:
         observed: float,
         n_permutations: int,
         rng: np.random.Generator,
-        taken: Taken | None = None,
+        taken: Taken,
     ) -> float:
         """The permutation p, ``(extreme + 1) / (B + 1)`` over ``B`` labellings; ties within
         the shared allowance in d units count, and a labelling whose statistic is undefined
         counts as extreme (``_null_counts.count_extreme``). ``observed`` is ``observed(taken)``,
-        the same code on the observed labelling. ``taken``: the draws' matrices, drawn again
-        when not given."""
+        the same code on the observed labelling. ``taken``: the draws' matrices."""
         if not np.isfinite(observed):
             return np.nan
-        taken = self.matrices(self.draws()) if taken is None else taken
         # Whole blocks of the earlier loop at a time, so its keys come in its order.
         total = sum(len(v) for v in self.shifted)
         step = self.former_block * max(1, _VALUES_PER_BLOCK // (total * self.former_block))
@@ -274,17 +265,3 @@ class BalancedDesign:
             null = self.statistic(orders, taken)
             extreme += count_extreme(np.abs(null), abs(observed), True)
         return monte_carlo_p(extreme, n_permutations)
-
-
-@dataclass(frozen=True)
-class BalancedRerun:
-    """A balanced test's p over ``count`` new labellings, its observed statistic kept
-    (``contrast_cells.refined``); a plain object, so worker processes can return it."""
-
-    design: BalancedDesign | None
-    observed: float
-
-    def __call__(self, count: int, rng: np.random.Generator) -> float:
-        if self.design is None:
-            return np.nan
-        return self.design.p_value(self.observed, count, rng)

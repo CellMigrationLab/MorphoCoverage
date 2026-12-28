@@ -70,17 +70,13 @@ def declaration(
     lines += _described(setup)
     if setup.design != PAIRED:  # the default is not said (Spec ADR 0017, UD2)
         lines.append(design_line(setup.compares))
-    if setup.experiment is not None:  # declared correction families (audit 10, 2026-10-06)
-        name = setup.experiment
-        how = f"by the column {name!r}" if isinstance(name, str) else "condition by condition"
-        lines.append(f"Experiments: declared {how}, each corrected on its own.")
-    if novelty_runs(setup, per_field):  # the positive control is judged by it
+    if novelty_runs(setup):  # the positive control is judged by it
         lines.append(novelty_line(setup, in_fields))
         lines += [_positive(setup)] if setup.positive is not None else []
     if setup.stopping_rules() and in_fields:  # none without a readout (NO_READOUT says why)
         lines.append(_rules(setup))
     lines.append(_order(setup) if in_fields else NO_RULES)
-    values = _values(setup, per_field, controls)
+    values = _values(setup, controls)
     lines += [values] if values else []
     lines += [_live_decision(setup)] if in_fields else []
     return tuple(lines)
@@ -110,10 +106,10 @@ def _fingerprint(setup: Setup, unassessed: Sequence[str]) -> str:
     )
 
 
-def _values(setup: Setup, per_field: bool, controls: str) -> str | None:
+def _values(setup: Setup, controls: str) -> str | None:
     """The values the analyses read when ``normalize`` is set (``None`` without it)."""
     if setup.normalize is not None and setup.readout is None:
-        return _tables_centred(per_field)
+        return _tables_centred()
     if setup.normalize is not None and controls:
         return (
             f"Values: every declared feature divided by the mean of each condition's own "
@@ -163,7 +159,7 @@ TABLES_CENTRED = (
 )
 
 
-def _tables_centred(per_field: bool) -> str:
+def _tables_centred() -> str:
     """``TABLES_CENTRED`` (unusual observations run with one per field too, plan v2)."""
     return TABLES_CENTRED
 
@@ -187,13 +183,13 @@ NO_READOUT = (
 )
 
 
-def novelty_runs(setup: Setup, per_field: bool = True) -> bool:
+def novelty_runs(setup: Setup) -> bool:
     """Whether new phenotypes are judged: a definition of new (with one observation per field,
     its field version, ``support_novelty.per_field``, plan v2)."""
     return setup.novelty is not None
 
 
-def _unusual_missing(setup: Setup, per_field: bool) -> str:
+def _unusual_missing(setup: Setup) -> str:
     """Why unusual observations are not assessed (empty when they are): they need the
     control."""
     return "not assessed without a control" if setup.reference_control is None else ""
@@ -222,7 +218,7 @@ def _representation_line(setup: Setup, per_field: bool = True) -> str:
             else f"the {count(sum(len(c) for c in tables.values()), 'column')} of "
             f"{next(iter(tables), 'the table')}"
         )
-        missing = _unusual_missing(setup, per_field)
+        missing = _unusual_missing(setup)
         relative = (  # as the values read: centred tables, or each own control's mean (B7)
             "centred per biological repeat, against each condition's own control; exploratory"
             if setup.normalize is not None
@@ -245,7 +241,7 @@ def _representation(setup: Setup, per_field: bool = True) -> str:
     if not setup.features:
         # Unusual observations and novelty read the declared features only (see report);
         # beside other tables, unusual observations read the readout alone (audit 8, seed 2).
-        if setup.feature_tables and not _unusual_missing(setup, per_field):
+        if setup.feature_tables and not _unusual_missing(setup):
             return (
                 f"no feature columns declared, so new phenotypes are not assessed; unusual "
                 f"{units} on the readout alone, the other tables never entering them"
@@ -451,9 +447,9 @@ def declaration_short(
     controls = controls_sentence(setup)
     lines += [f"{controls}."] if controls else []
     lines += _described(setup)
-    if novelty_runs(setup, per_field):
+    if novelty_runs(setup):
         lines.append(novelty_short(setup, in_fields))
-    if setup.positive is not None and novelty_runs(setup, per_field):
+    if setup.positive is not None and novelty_runs(setup):
         positive, pooled = _positive_short(setup)
         lines.append(positive)
         cautions += pooled
@@ -461,7 +457,7 @@ def declaration_short(
     for line, assumed in in_field_lines if in_fields else ((NO_RULES, []),):
         lines += [line] if line else []
         cautions += assumed
-    values = _values_short(setup, per_field, controls)
+    values = _values_short(setup, controls)
     lines += [values] if values else []
     lines += [_live_decision_short(setup)] if in_fields else []
     text = [wrap(line, 2, hang=4) for line in lines]
@@ -529,10 +525,10 @@ def _rules_short(setup: Setup, tolerances: str) -> tuple[str | None, list[str]]:
     ]
 
 
-def _values_short(setup: Setup, per_field: bool, controls: str) -> str | None:
+def _values_short(setup: Setup, controls: str) -> str | None:
     """The values the analyses read when ``normalize`` is set, in one line."""
     if setup.normalize is not None and setup.readout is None:
-        return _tables_centred(per_field)
+        return _tables_centred()
     if setup.normalize is not None and controls:
         return (
             "Values: each condition divided by its own control's mean in the same repeat; "

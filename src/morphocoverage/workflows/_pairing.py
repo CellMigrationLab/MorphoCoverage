@@ -86,7 +86,8 @@ from ._sampling_unit import with_sampling_unit
 from .setup import Setup
 
 # The sections of the report that pair repeats: the Foundation's object rule and the unusual
-# observations (against the control of the same repeat), and the conditions (question 9).
+# observations (against the control of the same repeat), and the conditions (“Do the conditions
+# differ?”).
 PAIRED_SECTIONS = ("unit", "profile", "conditions")
 # What still reads the control of the same repeat, so is not run without the pairing: the
 # Foundation's object rule and the unusual observations. The conditions are screened.
@@ -251,24 +252,19 @@ def setup_conditions(setup: Setup) -> list[Any]:
         names += declared_conditions({CONDITION_COLUMN: dict(setup.control_parents)})
     if setup.positive is not None:
         names += declared_conditions(setup.positive.selector, CONDITION_COLUMN)
-    if isinstance(setup.experiment, Mapping):
-        names += declared_conditions({CONDITION_COLUMN: list(setup.experiment)})
     names += list(setup.targets or ())
     return names + contrast_conditions(setup)
 
 
 def selected_conditions(setup: Setup) -> list[Any]:
     """The conditions a Setup selects, each of which must be in the tables: its positive
-    control's, the keys of its experiment mapping and of its confirmed targets (MC-2). One that
-    matches no condition would
-    leave the positive control unassessed, or the condition in a correction family of its own,
-    without a word, so it is refused (#628). The control declaration is checked by the
-    analyses that read it (its several-control form also holds treatment keys)."""
+    control's, the keys of its confirmed targets (MC-2). One that matches
+    no condition would leave the positive control unassessed without a word, so it is refused
+    (#628). The control declaration is checked by the analyses that read it
+    (its several-control form also holds treatment keys)."""
     names = []
     if setup.positive is not None:
         names += declared_conditions(setup.positive.selector, CONDITION_COLUMN)
-    if isinstance(setup.experiment, Mapping):
-        names += declared_conditions({CONDITION_COLUMN: list(setup.experiment)})
     return names + list(setup.targets or ())
 
 
@@ -283,7 +279,6 @@ def unpaired_setup(setup: Setup) -> Setup:
         positive=None,
         master_control=None,
         control_parents=None,
-        experiment=None,
         scales=None,
     )
 
@@ -307,7 +302,8 @@ def refusal_reasons(
 
 
 def positive_reason(positive: Any) -> str:
-    """Why question 1 did not check a declared positive control: never "needs a positive
+    """Why “Would I see a known effect?” did not check a declared positive control: never "needs
+    a positive
     control" when one is declared and only the pairing is missing."""
     return (
         f"the positive control, {control_name(positive.selector)}, is declared but was not "
@@ -318,8 +314,8 @@ def positive_reason(positive: Any) -> str:
 
 def declared_reasons(given: Setup) -> dict[str, str]:
     """What each section that reads the control of the same repeat says under a declared
-    unpaired design (Spec ADR 0017, UD7); question 9 has its own test, and question 6 says the
-    influence is not assessed."""
+    unpaired design (Spec ADR 0017, UD7); “Do the conditions differ?” has its own test, and
+    “Any issues with your measurements?” says the influence is not assessed."""
     reads = "comparing unusual observations and fields with the control"
     reasons = {"unit": reads, "profile": reads, "populations": "enrichment against the control"}
     if given.normalize is not None:
@@ -370,7 +366,6 @@ def screen_inputs(
         contrasts=given.contrasts,
         master_control=given.master_control,
         control_parents=given.control_parents,
-        experiment=given.experiment,
         scales=given.scales,
         group_cols=screen_groups(setup.group_cols, fovs, column),
     )

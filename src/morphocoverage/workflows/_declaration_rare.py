@@ -63,7 +63,7 @@ def rare_line(setup: Setup, in_fields: bool = True) -> str:
     elif setup.rare_label is not None:
         line += (
             " The fields to see it are counted from the share of fields holding it in the "
-            "data (“Did I sample enough?”); object prevalence is never converted to "
+            "data (“Did I image enough?”); object prevalence is never converted to "
             "field incidence."
         )
     else:
@@ -74,7 +74,7 @@ def rare_line(setup: Setup, in_fields: bool = True) -> str:
     if setup.rare_label is not None:
         line += (
             f" Judged with the label column {setup.rare_label!r}: in the report from the "
-            "fields acquired (“Did I sample enough?”), on held-back fields by optimise "
+            "fields acquired (“Did I image enough?”), on held-back fields by optimise "
             "and benchmark; the report also shows its clustering in few fields. "
             f"The labels are {_labels_as_right(setup.unit_words)}."
         )
@@ -154,7 +154,7 @@ def novelty_line(setup: Setup, in_fields: bool = True) -> str:
             f"live, calibrated by optimise and benchmark, and {judged}. {few}"
         )
     return (
-        "Report-only rule: with this definition of new, 'Did I sample enough?' also "
+        "Report-only rule: with this definition of new, 'Did I image enough?' also "
         "judges whether the chance that one more field shows something new is at most "
         f"{target} (its upper bound; novelty_target). It is not one of "
         "the stopping rules (rules): the live decision does not run it, and optimise "

@@ -3,12 +3,11 @@
 Two conditions from different patients, each patient a biological repeat with 3 cores (the
 fields), a valid ``repeat_group``: MorphoCoverage tests a condition only against the control
 of the same repeat, so nothing is compared. The check says the design pairs nothing (not "leave
-them out"), question 9 names the design with the Spec's code and what may be reported (the
-values per repeat, descriptive only). The exploratory screen runs, as it does without
-``repeat_group`` (owner decision of 12 December 2026): each condition against the control over
-the whole table, labelled exploratory, the paired t-test across repeats not run, with the code.
-The same tables paired by patient, and without ``repeat_group``, keep their answers.
-"""
+them out"), “Do the conditions differ?” names the design with the Spec's code and what may be
+reported (the values per repeat, descriptive only). The exploratory screen runs, as it does
+without ``repeat_group`` (owner decision of 12 December 2026): each condition against the control
+over the whole table, labelled exploratory, the paired t-test across repeats not run, with the
+code. The same tables paired by patient, and without ``repeat_group``, keep their answers."""
 
 from __future__ import annotations
 
@@ -21,10 +20,8 @@ import pytest
 from morphocoverage import _repeat_groups as rg
 from morphocoverage import check_tables
 from morphocoverage._unpaired import (
-    INFLUENCE_ONE_REPEAT,
     INFLUENCE_UNPAIRED,
     UNPAIRED,
-    UNPAIRED_WHY,
 )
 from morphocoverage.plots_pairwise import DIFFERENT_REPEATS
 from morphocoverage.sampling_unit.contrast import condition_contrast
@@ -123,8 +120,8 @@ def test_question_9_screens_an_unpaired_design_and_names_it(reports):
     document = result.document
     headline = document.headlines["conditions"]
     assert not headline.startswith("nothing compared")
-    assert "candidates in the exploratory image-level screen" in headline
-    assert f"the paired test across repeats was not run: {UNPAIRED_WHY}" in headline
+    assert "no repeat holds both treated and its control" in headline
+    assert "Candidates: 1 of 2 features" in headline
     assert "repeat_group" not in headline  # nothing to declare in this design
     section = " ".join(document.sections["conditions"].split())
     assert f"Exploratory screen only ({UNPAIRED}): " in section
@@ -179,8 +176,8 @@ def test_the_page_plan_never_asks_to_declare_repeat_groups_for_an_unpaired_desig
 
 
 def test_the_paired_contrast_alone_says_no_cross_repeat_d_is_given():
-    # Where the screen does not run (the paired contrast read alone), question 9's paragraph
-    # names the design and says no d between conditions of different repeats is given.
+    # Where the screen does not run (the paired contrast read alone), “Do the conditions differ?”
+    # paragraph names the design and says no d between conditions of different repeats is given.
     objects, fovs = _tables("unpaired")
     contrast = condition_contrast(
         objects, fovs, feature="f1", control=CONTROL, observation_unit="image"
@@ -201,7 +198,7 @@ def test_question_9_is_unchanged_where_something_is_compared(reports, variant):
     assert UNPAIRED not in document.sections["conditions"]
     # The exploratory screen still runs without repeat_group (its behaviour is unchanged).
     if variant == "no_group":
-        assert "exploratory image-level screen" in document.headlines["conditions"]
+        assert "Candidates: 1 of 2 features" in document.headlines["conditions"]
 
 
 def test_question_6_reads_the_field_weighted_mean_when_the_screen_runs(reports):
@@ -214,7 +211,8 @@ def test_question_6_reads_the_field_weighted_mean_when_the_screen_runs(reports):
         assert "skipped_unpaired" not in inspection.settings
     assert INFLUENCE_UNPAIRED not in reports["unpaired"].document.headlines["inspect"]
     unpaired = reports["unpaired"].document.headlines["inspect"]
-    assert unpaired == reports["no_group"].document.headlines["inspect"]
+    same = reports["no_group"].document.headlines["inspect"]
+    assert unpaired == f"{same}. To check in the tables: 1 thing"  # that nothing is paired
 
 
 def test_question_6_still_checks_influence_when_the_repeats_are_paired():
@@ -238,8 +236,7 @@ def test_question_6_says_influence_was_not_checked_when_paired_groups_have_3_cor
     assert inspection.settings["skipped_unpaired"] == []
     assert len(inspection.settings["skipped_small"]) == 6
     headline = result.document.headlines["inspect"]
-    assert "influence not checked: no group could be tested by leaving one field out" in headline
-    assert INFLUENCE_UNPAIRED not in headline
+    assert "too few fields in each repeat" in headline and INFLUENCE_UNPAIRED not in headline
     assert "(influence" not in inspection.summary()
 
 
@@ -308,27 +305,23 @@ def test_question_6_says_influence_was_not_assessed_with_one_paired_repeat():
     assert "influence" not in settings["checked"]
     assert len(settings["skipped_one_repeat"]) == 2 and settings["skipped_unpaired"] == []
     headline = result.document.headlines["inspect"]
-    assert INFLUENCE_ONE_REPEAT in headline and INFLUENCE_UNPAIRED not in headline
+    assert "too few fields in each repeat" in headline and INFLUENCE_UNPAIRED not in headline
     section = " ".join(result.document.sections["inspect"].split())
     assert "influence, count checked" not in section
     assert "only one biological repeat holds both a condition and its control" in section
 
 
-@pytest.mark.parametrize("variant", ["unpaired", "no_group", "paired"])
-def test_question_2_says_the_exploratory_screen_only_on_the_screen_paths(reports, variant):
-    # Both screen paths (an unpaired design with a valid repeat_group, and no repeat_group)
-    # compare over the whole table and say it is the exploratory screen; the paired design
-    # compares within single repeats and never says it.
-    headline = reports[variant].document.headlines["enough"]
-    short = " ".join(reports[variant].summary().split())
-    screen = "over the whole table (the exploratory screen)"
-    if variant == "paired":
-        assert "(the exploratory screen)" not in headline
-        assert "within single repeats" in headline
-        assert "(the exploratory screen)" not in short
-    else:
-        assert screen in headline
-        assert f"Did I sample enough? — to compare with the control, {screen}" in short
+@pytest.mark.parametrize(
+    ("variant", "why"),
+    [
+        ("unpaired", "no repeat holds both treated and its control"),
+        ("no_group", "the repeats of treated and its control cannot be matched"),
+        ("paired", "at least 5 fields for each condition in each repeat are needed"),
+    ],
+)
+def test_question_2_says_why_it_has_no_answer(reports, variant, why):
+    assert reports[variant].document.headlines["enough"] == f"Not known: {why}"
+    assert f"Did I image enough? — Not known: {why}" in " ".join(reports[variant].summary().split())
 
 
 @pytest.mark.parametrize("held_in", ["observations", "fovs", "both"])

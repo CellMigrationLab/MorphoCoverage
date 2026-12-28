@@ -1,7 +1,7 @@
 """The declared unpaired design in the settings, the check, the report and its page
-(MorphoBricks-Spec ADR 0017): declared and never inferred, its test first in question 9, every
-answer that reads the control of the same repeat not assessed, and the paired run as before.
-"""
+(MorphoBricks-Spec ADR 0017): declared and never inferred, its test first in “Do the conditions
+differ?”, every answer that reads the control of the same repeat not assessed, and the paired run
+as before."""
 
 from __future__ import annotations
 
@@ -130,7 +130,7 @@ def test_the_design_refuses_a_control_or_tables_it_cannot_compare():
     assert _setup(design="unpaired", control=None).design == "unpaired"
 
 
-# --- UD5, UD8: question 9, its records and the evidence ---
+# --- UD5, UD8: “Do the conditions differ?”, its records and the evidence ---
 
 
 def test_question_9_opens_with_the_declared_test_and_its_n(tables, unpaired):
@@ -142,8 +142,8 @@ def test_question_9_opens_with_the_declared_test_and_its_n(tables, unpaired):
     said = "npaired design, declared: Welch's t on the means of n = 4 and 4 biological repeats"
     assert said in short and said in _text(unpaired.document.sections["conditions"])
     assert unpaired.document.statuses["conditions"] is Status.OK
-    assert "1 of 2 comparisons at q ≤ 0.05 (area for tumour)" in short
-    assert "2 biological repeats of rare and 4 of healthy" in short  # both counts named
+    assert "tumour: 1 of 2 features is reproducible: area. 4 and 4 donors." in short
+    assert "rare: Not known: 2 and 4 donors" in short  # both counts named
     assert (unpaired.settings.get("design"), unpaired.setup.design) == ("unpaired", "unpaired")
 
 
@@ -166,7 +166,7 @@ def test_a_candidate_the_unpaired_test_does_not_confirm_stays_exploratory():
     assert row["passes"] and row["evidence_level"] == "exploratory"
     assert row["evidence_note"] == "unpaired test not significant"
     assert result.document.statuses["conditions"] is Status.CAUTION
-    assert "which is not evidence of no difference" in _text(result.summary())
+    assert "not shown to be absent" in _text(result.summary())
 
 
 def test_the_page_gives_the_test_its_files_and_no_pair_of_different_repeats(
@@ -200,6 +200,8 @@ def test_a_repeat_in_both_arms_is_named_and_the_screen_still_runs():
     assert set(tests.loc["tumour", "code"]) == {"unpaired_repeat_in_both_arms"}
     assert "(healthy_0)" in _text(result.summary())
     assert result.document.statuses["conditions"] is Status.NOT_ASSESSED
+    said = "Not known: a donor is in both tumour and its control"
+    assert said in _text(result.document.headlines["conditions"])
     assert result.discovery.tests["p_cells"].notna().all()
     assert result.discovery.tests["p_paired"].isna().all()  # never the paired test instead
     assert result.settings["design_evidence"] == ""

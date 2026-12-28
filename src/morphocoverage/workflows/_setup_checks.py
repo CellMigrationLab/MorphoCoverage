@@ -36,7 +36,6 @@ own_setup_fields = owned(
     "feature_tables",
     "explainable_tables",
     "scales",
-    "experiment",
     "targets",
     "left_out_features",
     "units",

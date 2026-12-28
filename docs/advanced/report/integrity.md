@@ -136,8 +136,8 @@ integrity=True)`): what the tables hold includes the structure to inspect
 before reading any answer. Findings are grouped by check and pair of groups
 (28 copies from one well into another make one line, not 28) and the list is
 capped. They do not change any other analysis, but the report says so: the
-fields they name are listed under "6. Which fields should I look at?" and in
-"What this dataset cannot tell me", since every answer counts them as
+fields they name are listed under "Any issues with your measurements?" and in
+"What can this report not tell?", since every answer counts them as
 independent fields.
 
 ## 5. How they were validated

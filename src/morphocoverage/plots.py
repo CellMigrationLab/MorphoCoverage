@@ -41,10 +41,10 @@ not change with the other features or conditions of the call. Figures are
 ``matplotlib.figure.Figure`` objects built without pyplot, so they display in
 a notebook and save with ``savefig`` without touching global state. Each carries
 ``cluster_summaries``: per cluster drawn, its condition, ``biological_repeat`` (``None`` when
-pooled), x position and width, its ``median`` and quartiles (``quartile_low``, ``quartile_high``),
-and ``caption``, what it shows (one clause per line), so another rendering (the HTML
-report's) draws the same numbers. The caption is the figure's legend, at its bottom
-(``_figure_layout``); its title is the feature.
+pooled), x position and width, its number of values ``n``, its ``median`` and quartiles
+(``quartile_low``, ``quartile_high``), and ``caption``, what it shows (one clause per line),
+so another rendering (the HTML report's) draws the same numbers. The caption is the figure's
+legend, at its bottom (``_figure_layout``); its title is the feature.
 """
 
 from __future__ import annotations
@@ -492,6 +492,7 @@ def _draw_clusters(
             )
             summaries.append(
                 {"condition": condition, REPEAT_COLUMN: repeat, "x": x, "width": width}
+                | {"n": int((rows & np.isfinite(values)).sum())}
                 | dict(zip(("quartile_low", "median", "quartile_high"), quartiles, strict=True))
             )
             # CellPatcher's "single" names a folder level the data did not have.

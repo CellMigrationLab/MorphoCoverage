@@ -37,7 +37,7 @@ import pandas as pd
 
 from .._identity import one_label_each
 from .._wording import count, listing
-from ..embedding import MIN_FEATURES, robust_scale
+from ..embedding import MIN_FEATURES, robust_z
 from ..feature_tables import (
     COMBINED,
     EXPLAINABLE,
@@ -293,7 +293,7 @@ def table_lines(
         read = "the copy checks, unusual observations" if unusual else "the copy checks"
         lines.append(
             f"{features_words(setup)}. With no explainable features, each table is tested "
-            f"whole (the whole-table test of question 9) and read by the maps, the populations, "
+            f"whole (“Do the conditions differ?”) and read by the maps, the populations, "
             f"{read} and its own fingerprint; never feature by feature."
         )
         return [*lines, *([centring] if centring else [])]
@@ -353,9 +353,7 @@ def _mfa(
     data = validate_input_tables(objects, fovs=fovs, feature_cols=columns, **setup.common)
     matrix = data.feature_matrix()
     complete = matrix[~np.isnan(matrix).any(axis=1)]
-    centre, scale = robust_scale(complete)
-    z = (complete - centre) / np.where(scale > 0, scale, 1.0)
-    weights = mfa_weights(z, columns, blocks)
+    weights = mfa_weights(robust_z(complete), columns, blocks)
     return dict(zip(columns, map(float, weights), strict=True))
 
 

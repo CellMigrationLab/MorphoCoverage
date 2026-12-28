@@ -1,12 +1,12 @@
 """Each group of cells, its share per condition: a table, the report's test and a figure.
 
-``population_shares`` finds the groups as question 10 of the report does (``_populations``: on
-every observation pooled, on the declared features), counts them per condition and biological
-repeat, and gives the report's enrichment tests unchanged (``_population_tests``: each
-condition against its own control, on the log odds of its share in each repeat, the paired
-t-test from 3 repeats, Benjamini-Hochberg within each sub-experiment). The numbers are those of
-``report`` on the same tables and ``Setup``. It takes tables without fields of view too
-(``fovs=None``), as ``report`` does.
+``population_shares`` finds the groups as “Are there distinct groups of cells?” of the report
+does (``_populations``: on every observation pooled, on the declared features), counts them per
+condition and biological repeat, and gives the report's enrichment tests unchanged
+(``_population_tests``: each condition against its own control, on the log odds of its share in
+each repeat, the paired t-test from 3 repeats).
+The numbers are those of ``report`` on the same tables and ``Setup``. It takes tables without
+fields of view too (``fovs=None``), as ``report`` does.
 
 Like the groups, the comparison is exploratory: whether a group is a separate state is for you
 to check on the images.
@@ -29,7 +29,7 @@ from .._frozen import owned
 from .._palette import INK, MUTED, condition_palette, style_axes
 from .._single_levels import single_levels
 from .._style import span
-from .._wording import count, listing, p_value
+from .._wording import listing, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..schema import observation_words, validate_input_tables
@@ -74,7 +74,7 @@ class PopulationShares:
         return list(self.settings["groups"])
 
     def summary(self) -> str:
-        """What question 10 of the report says of these groups."""
+        """What “Are there distinct groups of cells?” of the report says of these groups."""
         return self.settings["said"]
 
     def figure(self) -> Figure:
@@ -103,7 +103,7 @@ class PopulationShares:
         return figure
 
     def _legend(self) -> str:
-        """The figure's legend: what is drawn, n, and the test with its adjusted p."""
+        """The figure's legend: what is drawn, n, and the test with its p."""
         units = self.settings["words"][1]
         repeats = self.table[REPEAT_COLUMN].nunique()
         sizes = span(
@@ -137,13 +137,12 @@ class PopulationShares:
         run = tests[tests["p_paired"].notna()]
         if not len(run):
             return self._untested()
-        ranked = run.sort_values("q_paired", kind="stable")
-        rows = [f"{r.feature}, {r.condition} {p_value(r.q_paired)}" for r in ranked.itertuples()]
-        within = " within each sub-experiment" if run["experiment"].nunique() > 1 else ""
+        ranked = run.sort_values("p_paired", kind="stable")
+        rows = [f"{r.feature}, {r.condition} {p_value(r.p_paired)}" for r in ranked.itertuples()]
         return (
-            f"Adjusted p: {listing(rows, 8)} (exploratory: paired t-test on the log odds of the "
-            f"share in each repeat, n = {span(list(run['repeats']))} biological repeats, "
-            f"Benjamini-Hochberg over {count(len(run), 'test')}{within}). {self._untested()}"
+            f"p: {listing(rows, 8)} (exploratory: paired t-test on the log odds of the "
+            f"share in each repeat, n = {span(list(run['repeats']))} biological repeats). "
+            f"{self._untested()}"
         ).rstrip()
 
     def _untested(self) -> str:
@@ -294,7 +293,7 @@ def population_shares(
         # groups of the declared label.
         "unpaired": [] if result.enrichment is None else result.enrichment.attrs["unpaired"],
         "labelled": [g for g in groups if g in labelled_populations(result.label)],
-        "said": populations_text(result, setup)[2],
+        "said": populations_text(result, setup),
     }
     tests = pd.DataFrame() if result.enrichment is None else result.enrichment
     found = PopulationShares(table, tests, populations.labels, settings)

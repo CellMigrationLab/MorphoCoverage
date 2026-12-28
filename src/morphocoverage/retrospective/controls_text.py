@@ -39,7 +39,8 @@ _KINDS = (
     ("planted", "planted_lofo"),
     ("reference", "reference_lofo"),
 )
-# The gate of questions 2, 4 and 5 when the declared planted check could not run (#270).
+# The gate of “Did I image enough?”, “How many fields should I image next time?” and “What did the
+# extra fields buy?” when the declared planted check could not run (#270).
 NOT_PLANTED = "Small-state representation not assessed: the planted check could not run"
 # A control declared, but no stratum of it judged: the same, whatever it would have shown.
 NOT_JUDGED = "Small-state representation not assessed: the declared control could not be judged"
@@ -200,7 +201,8 @@ def _cannot_tell_line(result: ControlResult) -> str | None:
 
 
 def representation_gate(result: ControlResult, minimum_detection: float) -> tuple[str, bool]:
-    """The sentence that gates the report's questions 2, 4 and 5, and whether it is a weak
+    """The sentence that gates the report's “Did I image enough?”, “How many fields should I image
+    next time?” and “What did the extra fields buy?”, and whether it is a weak
     representation; ``("", False)`` when the representation is strong enough.
 
     With ``planted_objects`` declared, the planted rate gates (P6-4); when no planting could be

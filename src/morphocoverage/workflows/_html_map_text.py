@@ -11,13 +11,18 @@ from typing import Any
 
 import pandas as pd
 
-from .._style import Status, headline, wrap
-from .._wording import count, percent
-from ..embedding import MIN_FEATURES
+from .._wording import count, listing, percent
+from ..embedding import MIN_FEATURES, Embedding
 from ..feature_tables import EXPLAINABLE
-from ..separation import K, Separation
+from ..separation import K, Separation, lift
 from ._contrasts import left_out_sentence
-from ._html_sections import TITLES
+from ._feature_space import space_names
+from ._html_render import legend_box, legend_line
+from .answers import overall
+from .answers.words import Words
+
+# The conditions drawn in "How different does each condition look?", the clearest first.
+ALIKE_ROWS = 12
 
 # The Normalisation menu: the normalised view first, then the raw values, the centred last.
 # The methods behind the Normalised button, named by what they do.
@@ -28,6 +33,12 @@ METHOD_WORDS = {
 }
 # The button when a method is alone.
 METHOD_NAMES = {"normalised": "Normalised", "centred": "Centred per repeat"}
+# In the legend of the map, after what it is of.
+VIEW_WORDS = {
+    "raw": "Values as measured (raw).",
+    "normalised": "Each value divided by the control mean of the same repeat (normalised).",
+    "centred": "Each value minus the median of its repeat (centred).",
+}
 VIEW_ORDER = {"normalised": 0, "raw": 1, "centred": 2}
 VALUE_HELP = {
     "raw": "The values as measured, no correction.",
@@ -44,7 +55,7 @@ VALUE_HELP = {
 
 # What the line under each map says (``separation``), once under the maps.
 NEIGHBOURS = (
-    f"Under each map: of each observation's {K} nearest neighbours among the other observations "
+    f"How it is counted: of each observation's {K} nearest neighbours among the other observations "
     "of its biological repeat, never from its own field (nor its own well, when its condition "
     "has another well in the repeat), the share that have its condition, against that "
     "condition's share of those it could have, which is what chance gives; the median over "
@@ -57,7 +68,7 @@ NEIGHBOURS = (
 
 # With one condition, instead of ``NEIGHBOURS``: no line under the maps (audit 10, C29).
 ONE_CONDITION = (
-    "No separation of the conditions under the maps: the data hold one condition, so there "
+    "The separation of the conditions is not calculated: the data hold one condition, so there "
     "is nothing to separate."
 )
 
@@ -152,11 +163,81 @@ def comparison_table(found: Separation | None) -> str:
     )
 
 
-def no_map_line() -> str:
-    """Why the page has no map, for "What this dataset cannot tell me", as every section
-    left out is explained there: too few of the features vary."""
-    why = f"no PCA or UMAP, as fewer than {MIN_FEATURES} of the features vary."
-    return wrap(headline(Status.NOT_ASSESSED, TITLES["dataset"], why), 2, hang=5)
+def _space_row(found: dict[str, Any], view: str, space: str) -> Any:
+    """The scores of ``space`` with the values ``view``; ``None`` when they are not counted."""
+    held = found.get(view)
+    rows = held.spaces[held.spaces["space"].eq(space)] if held is not None else pd.DataFrame()
+    return rows.iloc[0] if len(rows) and rows.iloc[0]["repeats"] else None
+
+
+def neighbours_part(
+    found: dict[str, Any], view: str, space: str, words: Words, colours: dict[str, str]
+) -> tuple[str, str]:
+    """How alike the observations of each condition are, against chance, on the map shown first
+    (``view``: its values, ``space``: its feature table): the answer (``answers.overall``) and
+    its figure, a bar for each condition with its legend; both empty when it is not counted. A
+    description, as ``separation``: it calls no condition different."""
+    row, held = _space_row(found, view, space), found.get(view)
+    rows = getattr(held, "conditions", None)
+    rows = pd.DataFrame() if rows is None else rows[rows["space"].eq(space)]
+    if row is None or not len(rows):
+        return "", ""
+    bars = []
+    for name, mine in rows.groupby(rows["condition"].astype(str), sort=False):
+        share, chance = float(mine["share"].median()), float(mine["chance"].median())
+        bars.append((lift(share, chance), name, share, chance, list(mine["share"])))
+    bars.sort(key=lambda bar: -bar[0])
+    lines = "".join(
+        f'<tr><td><span class="swatch" style="background:{colours.get(name, "#9e9e9e")}">'
+        "</span>"
+        f'{html.escape(name)}</td><td><span class="alike"><span class="bar" style="width:'
+        f'calc({share:.4f} * 100%);background:{colours.get(name, "#9e9e9e")}"></span>'
+        + "".join(f'<i style="left:calc({s:.4f} * 100%)"></i>' for s in repeats if len(repeats) > 1)
+        + f'<span class="mark" style="left:calc({chance:.4f} * 100%)"></span></span></td>'
+        f"<td><strong>{percent(share)}</strong></td><td>{percent(chance)}</td></tr>"
+        for _, name, share, chance, repeats in bars[:ALIKE_ROWS]
+    )
+    rest = len(bars) - ALIKE_ROWS
+    more = f'<p class="note">And {rest} more.</p>' if rest > 0 else ""
+    several = rows["group"].nunique() > 1
+    legend = legend_line("▬", f"The share{' (median of the repeats)' if several else ''}.")
+    legend += legend_line("●", "One repeat.") if several else ""
+    legend += legend_line("┃", "By chance.")
+    figure = (
+        f'<p class="general">{html.escape(words(overall.NEIGHBOURS))}</p>'
+        '<div class="table-wrap"><table class="alikes"><thead><tr><th>condition</th>'
+        "<th>neighbours from its own condition</th><th>share</th><th>by chance</th></tr></thead>"
+        f"<tbody>{lines}</tbody></table></div>{more}" + legend_box(("", legend))
+    )
+    return overall.neighbours(words, float(row["share"]), float(row["chance"])), figure
+
+
+def separation_table(found: dict[str, Any]) -> str:
+    """The same for each kind of values, when the page has one map: a row each, with the
+    repeats within a condition."""
+    rows = [
+        _row(row, view)
+        for view, held in found.items()
+        if held is not None
+        for row in held.spaces.itertuples()
+        if row.repeats
+    ]
+    if not rows:
+        return ""
+    heads = (
+        "values",
+        "features",
+        "neighbours from the same condition",
+        "by chance",
+        "repeats",
+        "neighbours from the same repeat, within a condition",
+        "by chance",
+    )
+    head = "".join(f"<th>{h}</th>" for h in heads)
+    return (
+        f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}'
+        "</tbody></table></div>"
+    )
 
 
 def divided_words(setup: Any, fovs: pd.DataFrame) -> str:
@@ -168,4 +249,47 @@ def divided_words(setup: Any, fovs: pd.DataFrame) -> str:
     return (
         "each condition divided by its own control's mean in its repeat, the raw values being "
         f"where levels across experiments are read{'; ' + left if left else ''}"
+    )
+
+
+def unmapped_note(setup: Any, mapped: dict[str, Embedding]) -> str:
+    """The feature spaces of ``MIN_FEATURES`` columns or more without a map, as fewer of them
+    vary, in one sentence; empty when each has its map."""
+    absent = [
+        name
+        for name, (columns, _) in space_names(setup).items()
+        if len(columns) >= MIN_FEATURES and name not in mapped
+    ]
+    if not absent:
+        return ""
+    why = f"No map of {listing(absent, 4)}: fewer than {MIN_FEATURES} features vary there."
+    return f'<p class="note">{html.escape(why)}</p>'
+
+
+def batch_words(
+    setup: Any, fovs: pd.DataFrame, unnormalisable: str | None, views: tuple[bool, bool]
+) -> str:
+    """The end of the maps' note: which view takes a batch between repeats out, among the
+    ``views`` the page shows (the normalised one, the centred one); normalised values the
+    page does not show are never said to take it out."""
+    normalised, centred = views
+    if not setup.columns:  # an embedding-only report: the tables are never divided
+        # The map's view; the separation by condition compares within each repeat already.
+        view = (
+            "the centred view takes out of the map"
+            if centred
+            else "a control would let the centred view take out of the map"
+        )
+        return f"repeats, which {view}."
+    if not normalised and unnormalisable is None:  # no control read: none declared or paired
+        return (
+            "repeats; values normalised to each repeat's control mean would take it out, "
+            "but the report reads no control, so none are shown."
+        )
+    if unnormalisable is None:
+        divided = html.escape(divided_words(setup, fovs), quote=False)
+        return f"repeats, which the normalised values ({divided}) take out."
+    return (
+        "repeats; values normalised to each repeat's control mean would take it out, "
+        f"but they are not shown: {html.escape(unnormalisable)}."
     )

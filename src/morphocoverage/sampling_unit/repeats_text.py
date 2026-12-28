@@ -1,4 +1,5 @@
-"""The words of the comparison across biological repeats (question 9, ``contrast_repeats``).
+"""The words of the comparison across biological repeats (“Do the conditions differ?”,
+``contrast_repeats``).
 
 One table with a row per condition: the direction against the control of the
 same repeat in every repeat, the mean and range of the per-repeat Cohen's d,
@@ -20,9 +21,8 @@ from .._control import versus
 from .._single_values import SINGLE_VALUES
 from .._style import span
 from .._too_few import none_run
-from .._wording import NO_FIELD_KEY, WITHIN_FAMILY, column_word, count, listing, p_value
+from .._wording import NO_FIELD_KEY, NOT_CORRECTED, column_word, count, listing, p_value
 from ..schema import observation_words
-from ._experiments import family_words
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, NO_SPREAD
 
 
@@ -48,10 +48,6 @@ def _direction(row: dict[str, Any]) -> str:
     return f"{lower} lower, {higher} higher" + (f", {same} equal" if same else "")
 
 
-def _p_cell(p: float, corrected: float) -> str:
-    return "–" if pd.isna(p) else f"{p_value(p)} ({p_value(corrected)})"
-
-
 def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], list[str]]:
     """One row per condition across the biological repeats, and the columns (the sign-flip
     test in the full form only)."""
@@ -68,30 +64,30 @@ def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], li
         )
         cells = [versus(row["condition"], row["control_condition"]), _direction(row), d]
         if tested:
-            cells.append(_p_cell(row["p_paired_t"], row["q_paired_t"]))
-            cells.append(_p_cell(row["p_paired_t_normalised"], row["q_paired_t_normalised"]))
+            cells.append(p_value(row["p_paired_t"]))
+            cells.append(p_value(row["p_paired_t_normalised"]))
         if flip:
-            cells.append(_p_cell(row["p_sign_flip"], row["q_sign_flip"]))
+            cells.append(p_value(row["p_sign_flip"]))
         rows.append(cells)
     columns = ["condition", "vs control, by repeat", f"d {words} per repeat: mean (range)"]
     columns += [
-        *(["paired t, raw: p (q)", "paired t, normalised: p (q)"] if tested else []),
-        *(["sign-flip: p (q)"] if flip else []),
+        *(["paired t, raw: p", "paired t, normalised: p"] if tested else []),
+        *(["sign-flip: p"] if flip else []),
     ]
     return rows, columns
 
 
 def where_the_numbers_are(contrast: Any) -> str:
     """What to read without a test within a repeat: the exploratory screen when it ran, and
-    question 2 for the per-repeat d, but not without a field: it is then not assessed."""
+    “Did I image enough?” for the per-repeat d, but not without a field: it is then not assessed."""
     unit, units = observation_words(contrast.settings)
     every = "Every number is in the full report (report_full.txt)."
     if none_run(contrast.cells):  # no screen above, no d
         return every
     if not contrast.settings.get(NO_FIELD_KEY):
         every = (
-            "The per-repeat d are in question 2, and every number in the full report "
-            "(report_full.txt)."
+            "The d of each repeat are in “Did I image enough?”, and every number in the "
+            "full report (report_full.txt)."
         )
     return (
         f"The {units} of one well share its conditions: the {unit}-level screen above is "
@@ -171,21 +167,21 @@ def _untested_notes(repeats: pd.DataFrame, word: str) -> list[str]:
 
 
 def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
-    """The paired test in a sentence: what it keeps, its correction and which q the verdict
+    """The paired test in a sentence: what it keeps and which p the verdict
     reads (the short report)."""
-    # As ``reading_text._paired``: the normalised q, the raw q where there is none.
-    raw = repeats["p_paired_t"].notna() & repeats["q_paired_t_normalised"].isna()
+    # As ``reading_text._paired``: the normalised p, the raw p where there is none.
+    raw = repeats["p_paired_t"].notna() & repeats["p_paired_t_normalised"].isna()
     why = (
         "the feature is declared on the difference scale (scales)"
         if contrast.settings.get("scale") == "difference"
         else "a value of the feature is not positive, so there is no ratio to the control"
     )
     used = (
-        f"the raw q: {why}"
+        f"the raw values: {why}"
         if raw[repeats["p_paired_t"].notna()].all()
-        else "the normalised q"
+        else "the normalised values"
         + (
-            f", the raw q for {listing([str(c) for c in repeats.loc[raw, 'condition']], 3)}"
+            f", the raw values for {listing([str(c) for c in repeats.loc[raw, 'condition']], 3)}"
             " where a repeat mean is not positive"
             if raw.any()
             else ""
@@ -193,15 +189,14 @@ def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
     )
     # "with 3 repeats only large effects" only where 3 is the most held (audit 10, C24).
     few = (
-        f", but with 3 {word}s only large, consistent effects reach q ≤ 0.05"
+        f", but with 3 {word}s only large, consistent effects reach p ≤ 0.05"
         if repeats["repeats"].max() <= MIN_REPEATS
         else ""
     )
     return assumption(
         f"The paired t-test on the repeat means treats each {word} as one replicate: "
         f"it keeps false positives at 5%{few}. "
-        f"q: Benjamini-Hochberg {family_words(contrast.settings)}; "
-        f"'reproducible across repeats' uses {used}. {WITHIN_FAMILY}"
+        f"'Reproducible across repeats' uses {used}. {NOT_CORRECTED}"
     )
 
 
@@ -230,13 +225,8 @@ def _full_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
             if flip
             else ""
         )
-        + ". p uncorrected, q corrected (Benjamini-Hochberg within each "
-        + (
-            "experiment, as declared). "
-            if contrast.settings.get("declared_experiments")
-            else "sub-experiment: the conditions sharing their repeats and control). "
-        )
-        + WITHIN_FAMILY
+        + ". "
+        + NOT_CORRECTED
     )
 
 

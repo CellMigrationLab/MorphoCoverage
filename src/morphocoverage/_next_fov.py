@@ -1,4 +1,4 @@
-"""Question 2 of the sufficiency report (private): would one more FOV show something new?
+"""“Did I image enough?” of the sufficiency report (private): would one more FOV show something new?
 
 Per analysis group, the chance that the next field holds a new state and the fields it
 would take to claim it below a target (``_next_fov_tables``), the observations counted as
@@ -42,7 +42,8 @@ _COUNT_COLUMNS = (
 
 
 class _NoveltyQuestion(NamedTuple):
-    """Question 2 as asked: the definition of new, the target, the user's "few" fields and
+    """“Did I image enough?” as asked: the definition of new, the target, the user's "few" fields
+    and
     the calibration settings (``sufficiency.CalibrationSettings``), each possibly ``None``
     but the definition."""
 
@@ -105,7 +106,7 @@ def _next_fov_tables(
     target: float | None,
     few_fovs: int | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Question 2 per group, and the observations counted as new."""
+    """“Did I image enough?” per group, and the observations counted as new."""
     rows, flagged = [], []
     features = set(data.feature_cols)
     for group, group_data in iter_analysis_groups(data):

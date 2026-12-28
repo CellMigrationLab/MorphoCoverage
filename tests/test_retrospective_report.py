@@ -103,18 +103,14 @@ def test_the_overview_opens_and_the_limits_close_the_report():
     assert text.startswith(f"{marker} {OVERVIEW_TITLE}\n")
     assert "feature column" in text and "condition" in text.split(DECLARATION_TITLE)[0]
     assert text.rstrip().split("\n\n")[-1].startswith(LIMITS_TITLE)
-    # The short form opens with its title and "At a glance", then the overview.
+    # The short form opens with its title and "In short", then the overview.
     short = report.summary()
-    assert short.startswith("Microscopist's report — ") and "\nAt a glance\n" in short
+    assert short.startswith("Microscopist's report — ") and "\nIn short\n" in short
     assert f"\n\n{marker} {OVERVIEW_TITLE}\n" in short
     assert short.rstrip().split("\n\n")[-1].startswith(LIMITS_TITLE)
     limits = report.limits()
     # A line pointing to the section, which states the need (owner, 2026-10-06).
-    assert "1. Can these features detect what I care about?: not assessed, see question 1." in (
-        limits
-    )
-    reasons = report.limits(pointers=False)
-    assert "1. Can these features detect what I care about?: not assessed; needs:" in reasons
+    assert "Would I see a known effect?: not assessed (the reason is in that section)." in (limits)
     assert "Every answer holds for the stated features" in limits  # the notes close it
     assert "Read with care" not in text
     # An overview with many features lists the first twelve and counts the rest.
@@ -132,7 +128,7 @@ def test_the_overview_opens_and_the_limits_close_the_report():
     assert "No condition or repeat column" in bare.summary(detail="full")
     assert "every field in one group (pooled)" in bare.summary()
     # A selection of questions limits the closing section to those questions.
-    assert "4. How many fields" not in report.summary(["enough"])
+    assert "How many fields" not in report.summary(["enough"])
 
 
 def test_the_declaration_is_printed_first_only_when_given():
@@ -140,12 +136,12 @@ def test_the_declaration_is_printed_first_only_when_given():
     report = microscopist_report(declaration=["Population summary: the mean of x within 5%."])
     text = report.summary(detail="full")
     assert text.startswith(f"{DECLARATION_TITLE}\n  - Population summary")
-    assert text.index(DECLARATION_TITLE) < text.index("Foundation: why count")
+    assert text.index(DECLARATION_TITLE) < text.index("Why count fields")
     assert report.summary(["enough"], detail="full").startswith(DECLARATION_TITLE)
-    # In the short form the declaration follows the title and "At a glance".
+    # In the short form the declaration follows the title and "In short".
     short = report.summary()
-    assert short.index("At a glance") < short.index(DECLARATION_TITLE)
-    assert short.index(DECLARATION_TITLE) < short.index("Foundation: why count fields, and")
+    assert short.index("In short") < short.index(DECLARATION_TITLE)
+    assert short.index(DECLARATION_TITLE) < short.rindex("Why count fields, and")
     with pytest.raises(TypeError, match="declaration"):
         microscopist_report(declaration="one string, not a sequence")
 
@@ -171,8 +167,8 @@ def test_given_answers_are_placed_under_their_question():
     assert report.inputs["next_time"] == "given"
     assert report.sections["effort"].strip().startswith("Not assessed")
     text = report.summary(detail="full")
-    assert text.index("4. How many fields") < text.index("how many fields do you need")
-    assert text.index("how many fields do you need") < text.index("5. What did")
+    assert text.index("How many fields") < text.index("how many fields do you need")
+    assert text.index("how many fields do you need") < text.index("What did the extra")
 
 
 def test_the_profile_states_measured_numbers_with_their_source():
@@ -202,7 +198,8 @@ def test_the_profile_states_measured_numbers_with_their_source():
     assert "design effect" in profile.loc["field-to-field heterogeneity", "statement"]
     assert "in 1 of 2 groups, fields closer than about 520 µm" in report.sections["profile"]
     assert set(profile["source"]) == {"effort_projection", "redundancy_distance"}
-    # Redundancy alone does not answer question 8 (G9); its caveat stays with the profile.
+    # Redundancy alone does not answer “Could I have sampled more efficiently?” (G9); its caveat
+    # stays with the profile.
     assert "sampling-frame bias is not assessed" in report.sections["profile"]
     assert report.inputs["order"] == "not assessed"
 
@@ -318,7 +315,7 @@ def test_g14_a_sampling_frame_caveat_alone_does_not_assess_question_3():
     report = microscopist_report(redundancy=_measured(redundancy))
     assert report.profile.empty
     assert report.inputs["profile"] == "not assessed"
-    assert "3. What is limiting my sampling?: not assessed" in report.limits()
+    assert "What limits my sampling?: not assessed" in report.limits()
     assert any("sampling-frame bias is not assessed" in note for note in report.notes)
 
 
@@ -382,7 +379,7 @@ def test_g15_the_closing_notes_do_not_point_below():
     built = microscopist_report(controls=controls)
     note = next(n for n in built.notes if "misses the positive control" in n.split(":")[0])
     assert "below" not in note.split(")", 1)[1]
-    assert "adequacy answers (questions 2, 4 and 5)" in note
+    assert "the answers on the number of fields" in note
     assert "only 10% of checks (below 90%)" in note
 
 
@@ -531,7 +528,7 @@ def test_g9_g10_g14_the_report_marks_questions_by_what_answers_them():
     )
     report = microscopist_report(redundancy=_measured(redundancy))
     assert report.inputs["order"] == "not assessed"
-    assert "8. Could I" in report.limits()
+    assert "Could I have sampled more efficiently?" in report.limits()
     empty = microscopist_report()
     assert "any of the analyses below" not in empty.summary()
     assert "adequacy_points" not in empty.sections["enough"]
@@ -613,7 +610,7 @@ def test_a_strong_plate_and_a_weak_one_are_said_to_be_pooled_wherever_the_rate_i
     assert "recognized in only 75% of checks, pooled over all plates (below 90%)" in note
     strong = _two_plates(positive=((10, 10), (9, 10)), reference=((0, 10), (1, 10)))
     headline = (
-        "positive-control fields recognized in 95% of checks; false alarms 5%, both pooled "
+        "fields of the positive control recognized in 95% of checks; false alarms 5%, both pooled "
         "over all plates"
     )
     assert controls_status(strong) == (Status.OK, headline)
@@ -661,7 +658,7 @@ def test_a_redundancy_group_with_no_estimate_is_not_counted_as_negative_evidence
 
 def test_a_spatial_check_that_found_nothing_is_said_not_left_out():
     """#450: with no distance beyond the shuffles in any group, the row disappeared, and
-    question 3 read "not assessed" although the check had run."""
+    “What limits my sampling?” read "not assessed" although the check had run."""
     tested = _redundancy(UNLIKE, UNLIKE).assign(beyond_chance=False, null_share=0.4)
     statement = _redundancy_rows(tested)[0]["statement"]
     assert statement == (
@@ -726,17 +723,16 @@ def test_the_report_prints_the_short_forms_and_its_caveats_once():
     assert "Feature x, each condition against the control" in full
     # The closing: what was not assessed, in a line each, and the notes as caveats.
     closing = short.split(LIMITS_TITLE)[1]
-    # With a contrast, question 2 is answered from it (the difference resolved or not).
-    assert f"{NOT_ASSESSED} 1. Can the features see the phenotype? — not assessed" in closing
-    assert "2. Did I sample enough? — not assessed" not in closing
+    assert f"{NOT_ASSESSED} Would I see a known effect? — not assessed" in closing
     # A standing assumption of every answer: listed under "Assumptions:", not marked.
     assert "Assumptions: Every answer holds for the stated features" in _flat_text(closing)
     assert f"{CAUTION} Every answer holds" not in closing
     limits = report.limits(detail="full")
     # One line per limit pointing to its section, where its need is (owner, 2026-10-06).
-    assert "4. How many fields should I image next time?: not assessed, see question 4." in limits
-    reasons = report.limits(detail="full", pointers=False)
-    assert "4. How many fields should I image next time?: not assessed; needs: run" in reasons
+    pointed = (
+        "How many fields should I image next time?: not assessed (the reason is in that section)"
+    )
+    assert pointed in " ".join(limits.split())
     assert report.limits() == limits
 
 
@@ -788,9 +784,7 @@ def test_question_3_is_a_caution_when_a_state_clusters(states):
     report = microscopist_report(clustering=clustering, unusual=unusual)
     assert report.statuses["profile"] is Status.CAUTION
     assert "state cells clustered in 1 of 2 groups" in report.headlines["profile"]
-    spread = dataclasses.replace(
-        clustering, table=clustering.table.assign(p_clustered=1.0, q_clustered=1.0)
-    )
+    spread = dataclasses.replace(clustering, table=clustering.table.assign(p_clustered=1.0))
     status, _ = profile_status(report.profile, [spread])
     assert status is Status.OK
 
@@ -808,7 +802,7 @@ def test_the_report_sections_are_short_with_each_caveat_once(foundation_checks, 
         assert all(width(line) <= 100 for line in report.sections[key].splitlines()), key
         assert "condition=" not in short
     text = report.summary()
-    assert f"{report.statuses['unit'].marker} Foundation: why count fields" in text
+    assert f"{report.statuses['unit'].marker} Why count fields" in text
     assert report.sections["profile"] in report.summary(detail="full")
     # The full profile keeps every statement with its source.
     for row in report.profile.itertuples():
@@ -828,13 +822,13 @@ def test_the_report_gives_questions_4_5_and_7_short_with_their_markers():
         assert key in report.short and report.short[key] != report.sections[key]
         assert all(line.startswith("  ") or not line for line in report.short[key].splitlines())
     short = report.summary()
-    assert f"{Status.OK.marker} 4. How many fields next time?" in short
-    assert f"{Status.OK.marker} 7. More fields or more samples?" in short
+    assert f"{Status.OK.marker} How many fields should I image next time?" in short
+    assert f"{Status.OK.marker} More fields or more samples?" in short
     assert report.statuses["bought"] in (Status.OK, Status.CAUTION)
     full = report.summary(detail="full")
     for text in (reliability.summary(detail="full"), protocol.summary(detail="full")):
         assert _flat(text.splitlines()[1]) in _flat(full)
-    # Each caveat of question 4 once in the short form.
+    # Each caveat of “How many fields should I image next time?” once in the short form.
     section = _flat(report.short["next_time"])
     assert section.count("conservative by construction") == 1
     assert section.count("the field count is a guide") == 1

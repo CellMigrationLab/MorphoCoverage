@@ -3,7 +3,7 @@
 ``SufficiencyReport.summary()`` (``detail="short"``) states, across the
 analysis groups at once:
 
-- **Did I sample enough?** One row per rule, by its readable name
+- **Did I image enough?** One row per rule, by its readable name
   (``_style.rule_label``): in how many groups its own threshold was met by
   the acquired fields, and after how many fields it was first met in the
   recorded order (the range over groups) and in the random orders (the
@@ -39,9 +39,7 @@ from ._rule_tallies import (
     _ever_met,
     _group,
     _warning_list,
-    answering_first,
     rule_tallies,
-    several_per_field,
 )
 from ._style import (
     among,
@@ -216,7 +214,7 @@ def _novelty_lines(report: Any, target: float | None) -> tuple[list[str], list[s
     )
     technical = _technical_lines(estimable, groups, confidence)
     lines += technical
-    lines += _few_lines(estimable, keys, confidence)
+    lines += _few_lines(estimable, keys)
     if target is not None:
         # The fields still needed are projections: the full form gives them, the short form
         # points there (they read as a plan, not as what these fields showed).
@@ -322,7 +320,7 @@ def _novelty_cautions(
     return cautions
 
 
-def _few_lines(frame: pd.DataFrame, keys: Sequence[str], confidence: str) -> list[str]:
+def _few_lines(frame: pd.DataFrame, keys: Sequence[str]) -> list[str]:
     """States seen in few fields: which groups hold one, and what seeing one again takes."""
     if "few_fovs" not in frame or not frame["few_fovs"].map(_present).any():
         return []
@@ -530,11 +528,9 @@ def short_summary(report: Any, target: float | None = None) -> str:
 
 
 __all__ = [
-    "answering_first",
     "field_bound_assumption",
     "met_count",
     "rule_tallies",
-    "several_per_field",
     "short_parts",
     "short_summary",
     "uniformity_assumption",

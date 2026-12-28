@@ -30,7 +30,7 @@ from morphocoverage.described import (
     read_coverage,
     read_experiment,
 )
-from morphocoverage.workflows import described_setup, scan_design
+from morphocoverage.workflows import scan_design
 from morphocoverage.workflows._guided_controls import ask_several, proposed_controls
 from morphocoverage.workflows.guided import guide, load_answers
 
@@ -272,8 +272,9 @@ def _target_lines(scan) -> list[str]:
 
 
 def test_a_described_table_is_pointed_to_the_descriptions_targets() -> None:
-    # Owner, 2026-11-12 (#632, question 3): a table that carries condition_id is pointed to the
-    # description's target suggestions, or to a grouping by condition ID, not a 'target' column.
+    # Owner, 2026-11-12 (#632, “What limits my sampling?”): a table that carries condition_id is
+    # pointed to the description's target suggestions, or to a grouping by condition ID, not a
+    # 'target' column.
     objects, fovs = with_feature("v27")
     (line,) = _target_lines(scan_design(objects, fovs, feature_cols=["x"]))
     assert "add a 'target' column" not in line
@@ -293,18 +294,6 @@ def test_a_described_table_is_pointed_to_the_descriptions_targets() -> None:
     plain = fovs.drop(columns=["repeat_group", "condition_id", "technical_repeat_id"])
     (line,) = _target_lines(scan_design(objects, plain, feature_cols=["x"]))
     assert "add a 'target' column naming what each acts on" in line
-
-
-def test_a_described_scan_takes_the_setups_own_experiment_field() -> None:
-    # Setup(experiment=...) names the correction families; it reached described_setup's own
-    # parameter and failed (TypeError) when the scan had a description.
-    objects, fovs = with_feature("v27")
-    experiment = read_experiment(EXPORTS / "v27", fovs)
-    scan = scan_design(objects, fovs, feature_cols=["x"], description=experiment)
-    families = {"DrugA": "one", "DrugB": "one", "DrugC": "two"}
-    setup = scan.setup("x", features=("x",), experiment=families)
-    assert setup.experiment == families and setup.control == {"condition": "CTRL"}
-    assert described_setup(experiment, **FAST, experiment=None).control == {"condition": "CTRL"}
 
 
 # --- 4. guide() reads the description ---------------------------------------------------------

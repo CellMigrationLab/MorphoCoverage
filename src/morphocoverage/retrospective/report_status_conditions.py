@@ -1,9 +1,9 @@
-"""Question 9's status in "At a glance" (``conditions_status``; the rule is in
+"""“Do the conditions differ?” status in "In short" (``conditions_status``; the rule is in
 ``report_status``'s module docstring, which lists every question's rule)."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import pandas as pd
@@ -65,11 +65,11 @@ def across_headline(across: pd.DataFrame, repeat_col: str | None) -> str:
         text += f" ({lower} lower, {higher} higher than the control)"
     tested = across[across["p_paired_t"].notna()]
     if len(tested):
-        differ = int((tested["q_paired_t"] <= ALPHA).sum())
-        normalised = int((tested["q_paired_t_normalised"] <= ALPHA).sum())
+        differ = int((tested["p_paired_t"] <= ALPHA).sum())
+        normalised = int((tested["p_paired_t_normalised"] <= ALPHA).sum())
         text += (
             f"; paired t on the repeat means, raw / normalised: {differ} / {normalised} of "
-            f"{len(tested)} at q ≤ 0.05"
+            f"{len(tested)} at p ≤ 0.05"
         )
     return text
 
@@ -94,12 +94,12 @@ def _untested_words(statuses: Sequence[str]) -> str:
 
 def _trends(tests: pd.DataFrame) -> str:
     """``trend: b higher in every repeat, not significant (area and length)``: the conditions
-    on one side of the control in every one of 6 repeats or more without q ≤ 0.05, which the
+    on one side of the control in every one of 6 repeats or more without p ≤ 0.05, which the
     glance names (audit 10, C15); empty without."""
-    needed = {"repeats", "lower", "higher", "q_paired", "condition", "feature"}
+    needed = {"repeats", "lower", "higher", "p_paired", "condition", "feature"}
     if not len(tests) or not needed <= set(tests.columns):
         return ""
-    held = tests[(tests["repeats"] >= TREND_REPEATS) & ~(tests["q_paired"] <= ALPHA)]
+    held = tests[(tests["repeats"] >= TREND_REPEATS) & ~(tests["p_paired"] <= ALPHA)]
     parts = []
     for side in ("higher", "lower"):
         rows = held[held[side] == held["repeats"]]
@@ -146,7 +146,8 @@ def _untested_part(
 
 
 def _contrast_parts(contrast: Any, discovery: Any) -> tuple[Status, list[str], bool, bool]:
-    """Question 9 from the contrast table: its status and words, whether every untested
+    """“Do the conditions differ?” from the contrast table: its status and words, whether every
+    untested
     contrast is limited by the design, and whether the readout is a trend at most."""
     table = contrast.table
     across = getattr(contrast, "repeats", None)
@@ -164,8 +165,8 @@ def _contrast_parts(contrast: Any, discovery: Any) -> tuple[Status, list[str], b
     untested = table[table["status"] != "ok"]
     within = "within repeats: " if across is not None and len(across) else ""
     if len(tested):
-        differ = int((tested["p_bonferroni"] <= ALPHA).sum())
-        parts.append(f"{within}{differ} of {len(tested)} tested differ (Bonferroni p ≤ 0.05)")
+        differ = int((tested["p_value"] <= ALPHA).sum())
+        parts.append(f"{within}{differ} of {len(tested)} tested differ (p ≤ 0.05)")
     limited = bool(len(untested)) and bool(untested["status"].map(design_limited).all())
     if len(untested) and not answered:
         unit = contrast.settings.get("unit")
@@ -196,12 +197,13 @@ def _no_test(discovery: Any, held: int) -> str:
 
 
 def _one_repeat_headline(discovery: Any, what: str, passing: int, words: tuple[str, str]) -> str:
-    """Question 9 with one biological repeat (owner decision 91): reproducibility needs
+    """“Do the conditions differ?” with one biological repeat (owner decision 91): reproducibility
+    needs
     biological repeats and is not assessed; the screen's p checks the data's distribution."""
     return (
         f"one biological repeat: reproducibility across independent experiments needs "
         f"biological repeats ({_no_test(discovery, 1)}); the {words[0]}-level screen of {what} "
-        f"({passing} at q ≤ 0.05) describes the {words[1]} imaged, its p {ONE_REPEAT_SCREEN}"
+        f"({passing} at p ≤ 0.05) describes the {words[1]} imaged, its p {ONE_REPEAT_SCREEN}"
     )
 
 
@@ -209,12 +211,10 @@ def _one_repeat_headline(discovery: Any, what: str, passing: int, words: tuple[s
 _CONDITIONS_NAMED = 3
 
 
-def shown_for(tests: pd.DataFrame, shifted: Collection[str] = ()) -> str:
+def shown_for(tests: pd.DataFrame) -> str:
     """``, for a; b not shown yet``: the conditions the reproducible features hold for, and
     those no feature is shown for; ``at least one`` when they hold for different features.
-    Empty with one condition, or none reproducible. ``shifted``: the conditions whose whole
-    feature table did shift, of which only "no single feature yet" is true (owner, 26 December
-    2026)."""
+    Empty with one condition, or none reproducible."""
     if tests["condition"].nunique() < 2:
         return ""
     held = tests.assign(_shown=tests["confirmed"].fillna(False).astype(bool))
@@ -230,14 +230,11 @@ def shown_for(tests: pd.DataFrame, shifted: Collection[str] = ()) -> str:
     ran = held.loc[held["p_paired"].notna(), "condition"].unique()
     unshown = [str(c) for c in ran if not features[c]]
     for rest, words in (
-        ([c for c in unshown if c not in shifted], "not shown yet"),
+        (unshown, "not shown yet"),
         ([str(c) for c in features if c not in set(ran)], "not tested across repeats"),
     ):
         said += f"; {listing(rest, _CONDITIONS_NAMED)} {words}" if rest else ""
-    whole = [c for c in unshown if c in shifted]
-    return said + (
-        f"; no single feature yet for {listing(whole, _CONDITIONS_NAMED)}" if whole else ""
-    )
+    return said
 
 
 def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[str]]:
@@ -287,7 +284,8 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
 
 
 def _discovery_answer(contrast: Any, discovery: Any, status: Status, parts: list[str]) -> Answer:
-    """Question 9 when several features were ranked: every feature alike, the contrast's
+    """“Do the conditions differ?” when several features were ranked: every feature alike, the
+    contrast's
     words (``parts``, with its ``status``) after them."""
     headline, across, significant = _discovery_headline(contrast, discovery)
     parts.insert(0, headline)
@@ -317,7 +315,8 @@ def _discovery_answer(contrast: Any, discovery: Any, status: Status, parts: list
 def _ranking_answer(
     contrast: Any, ranking: Any, status: Status, parts: list[str], limited: bool, trend: bool
 ) -> Answer:
-    """Question 9 without several features ranked: the contrast's words (``parts``, with its
+    """“Do the conditions differ?” without several features ranked: the contrast's words
+    (``parts``, with its
     ``status``) and the ranking's gate."""
     if trend:
         status = Status.CAUTION
@@ -342,7 +341,7 @@ def _ranking_answer(
 
 
 def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Answer:
-    """9. Do the conditions differ, and how confidently? (see the module)."""
+    """Do the conditions differ? (see the module)."""
     if contrast is None and ranking is None and discovery is None:
         return Status.NOT_ASSESSED, "not assessed"
     status, parts, limited, trend = Status.OK, [], False, False
@@ -351,7 +350,7 @@ def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Ans
         # sought (audit 10, F12): ➖, never "not shown across repeats".
         return Status.NOT_ASSESSED, NOTHING_COMPARED
     if contrast is not None and declared_unpaired(unpaired_code(contrast.settings)):
-        # One test across repeats is declared, Welch's (Spec ADR 0017, question 2): the
+        # One test across repeats is declared, Welch's (Spec ADR 0017, “Did I image enough?”): the
         # randomization of the screen is no second answer at a glance.
         limited = True
     elif contrast is not None and len(contrast.table):

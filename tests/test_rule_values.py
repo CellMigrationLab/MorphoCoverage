@@ -13,7 +13,7 @@ import pytest
 
 from morphocoverage import workflows
 from morphocoverage.workflows import LiveFolder, Setup, report, write_fov
-from morphocoverage.workflows._html_next import populations_next
+from morphocoverage.workflows._html_next import declare_group
 from morphocoverage.workflows._html_plan import _group_goals
 from morphocoverage.workflows._shared import check_workflow_inputs
 
@@ -106,7 +106,7 @@ def _run(markup: str, given: tuple, name: str, monkeypatch) -> tuple[pd.DataFram
 def test_the_share_and_the_code_shown_are_the_groups_own(made, name, monkeypatch) -> None:
     result, objects, fovs, group, known, _ = made
     markup = (
-        populations_next(result, fovs, objects)
+        declare_group(result, fovs, objects)
         if name == "report"
         else _group_goals(result, objects, fovs, [2, 4])[0][0][1]
     )
@@ -121,7 +121,7 @@ def test_the_share_and_the_code_shown_are_the_groups_own(made, name, monkeypatch
 
 def test_the_code_reads_the_values_as_given_unless_they_were_divided(made) -> None:
     result, objects, fovs, *_, divided = made
-    pages = [populations_next(result, fovs, objects)]
+    pages = [declare_group(result, fovs, objects)]
     pages += [panel for part in _group_goals(result, objects, fovs, [2, 4]) for _, panel in part]
     assert len(pages) == 3
     for page in map(html.unescape, pages):

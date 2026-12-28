@@ -147,8 +147,9 @@ def _check_own_controls(c: Collector, fovs: pd.DataFrame, own: Mapping[Any, Any]
         c.warning(issue, f"{detail}.", f"{fix} {DECLARE_UNPAIRED}", code=UNPAIRED)
         return
     c.warning(
-        f"{count(len(lacking), 'condition')} {'has' if len(lacking) == 1 else 'have'} repeats "
-        "without the control declared for it.",
+        f"{', '.join(map(str, lacking))} {'has' if len(lacking) == 1 else 'have'} repeats "
+        f"without {'its' if len(lacking) == 1 else 'their'} control. These repeats are not "
+        "compared.",
         f"{detail}.",
         "Each condition is compared with its own control within a repeat; add that control to "
         "those repeats, or leave them out.",

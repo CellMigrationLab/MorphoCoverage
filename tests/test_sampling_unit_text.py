@@ -80,6 +80,7 @@ def test_sparse_repeats_that_print_alike_are_not_merged():
             "repeats": [3, 3],
             "balanced_repeats": [2, 2],
             "other_control_repeats": [0, 0],
+            "withheld": [False, False],
         }
     )
     contrast = SimpleNamespace(
@@ -108,6 +109,7 @@ def _balance(held_out):
                 "unbalanced": held > 0,
                 "spread": 1.1,
                 "other_control_repeats": held,
+                "withheld": held > 0,
                 "control_shift": 2.5,
                 "p_balanced": np.nan,
                 "sparse_repeats": [],

@@ -62,8 +62,11 @@ def test_what_needs_explainable_features_is_said_once_each_with_the_marker(run):
     assert (
         short.count("➖ Per feature (the discovery, the heatmap, SuperPlots): not applicable") == 1
     )
-    assert "➖ Foundation. Why count fields? — not applicable: no explainable features" in short
-    assert "➖ 6. Which fields should I look at? — not applicable: no explainable features" in short
+    assert (
+        "➖ Why count fields, and not only cells? — not applicable: no explainable features"
+        in short
+    )
+    assert "Any issues with your measurements? — Not known: there are no named features" in short
     assert result.discovery is None and "contrast" not in result.results
 
 
@@ -71,7 +74,8 @@ def test_the_whole_table_test_is_the_answer_to_do_the_conditions_differ(run):
     *_, result = run
     section = result.document.sections["conditions"]
     first = section.strip().splitlines()[0]
-    assert first.startswith("The whole tables, each condition against its own control")
+    assert first.startswith("a: As a whole: reproducible")
+    assert "The whole tables, each condition against its own control" in " ".join(section.split())
     assert "- a vs ctrl: shifted the same way in 3 of 3 repeats" in " ".join(section.split())
     assert result.results["whole_table"].tests["condition"].tolist() == ["a", "b"]
 

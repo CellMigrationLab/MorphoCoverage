@@ -220,7 +220,7 @@ def _next_fov_answer(
     calibrated: Mapping[str, Any] | None,
     min_other_fovs: int = 1,
 ) -> str:
-    """Question 2 for one group, as lines of text.
+    """“Did I image enough?” for one group, as lines of text.
 
     ``min_other_fovs`` is the novelty definition's: a FOV counts as new when a
     state in it is shown by fewer than that many other FOVs (none, for 1).

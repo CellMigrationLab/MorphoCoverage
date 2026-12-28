@@ -1,4 +1,5 @@
-"""Question 10's groups, found in each feature space (private; ``_populations``).
+"""“Are there distinct groups of cells?” groups, found in each feature space (private;
+``_populations``).
 
 With other feature tables (owner, 2026-10-06), the groups are searched in each space apart:
 the explainable features, each other table, and the weighted combined space
@@ -13,8 +14,8 @@ explainable, each table, combined.
 A group the explainable features found is described, and given a rule, with them. A group
 found only in other spaces is not: "found in DINOv2 only; no rule in the explainable
 features describes it", as the explainable features that differ most there are noise (d
-about 0.25). The enrichment tests run on the merged list of groups, one Benjamini-Hochberg
-family as before (``_populations``). The explainable features are clustered as before; each
+about 0.25). The enrichment tests run on the merged list of groups
+(``_populations``). The explainable features are clustered as before; each
 other space on at most ``SPACE_MAX_POINTS`` observations (a seeded sample of the same share of
 every condition, the others taking the cluster of their nearest sampled neighbour), so that
 the runtime stays modest. Without other tables, the explainable features alone, as before.

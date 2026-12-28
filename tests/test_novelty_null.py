@@ -3,7 +3,8 @@ A23, C1, A20, B3): a list of new states is "not informative" when the definition
 than 20% of a homogeneous population's fields new at the group's size and feature count; the
 count chance alone gives is said beside the new states, with or without a positive control;
 a positive control recognized no more often than the reference's false alarms is "cannot
-tell", not a weak representation; question 6's new states are exploratory."""
+tell", not a weak representation; “Any issues with your measurements?” new states are
+exploratory."""
 
 from __future__ import annotations
 
@@ -111,12 +112,8 @@ def a02():
 
 def test_a_positive_control_no_better_than_false_alarms_is_not_judged(a02):
     """Audit 10C (C1): the positive control recognized in 20% of checks, as the false alarms,
-    read "weak representation" (❌); it is "cannot tell", not judged (➖)."""
-    marker = a02.document.statuses["controls"].marker
-    assert marker == "➖"
-    assert a02.document.headlines["controls"].startswith(
-        "cannot tell the positive control from the reference with this definition of new"
-    )
+    read "weak representation" (❌); its section says "cannot tell". The answer at a glance is
+    the features' own (approved list, 28 December 2026)."""
     full = _flat(a02.summary(detail="full"))
     assert "weak representation" not in full.lower()
     assert "Cannot tell the positive control from the reference" in full
@@ -125,8 +122,9 @@ def test_a_positive_control_no_better_than_false_alarms_is_not_judged(a02):
 
 
 def test_question_6_new_states_are_exploratory(a02):
-    """Audit 10B (B3): question 6's new states are labelled exploratory once."""
+    """Audit 10B (B3): “Any issues with your measurements?” new states are labelled
+    exploratory once."""
     full = a02.summary(detail="full")
-    section = full[full.index("6. Which fields should I look at?") :]
-    section = section[: section.index("9. Do the conditions differ")]
+    section = full[full.index("Any issues with your measurements?") :]
+    section = section[: section.index("Do the conditions differ")]
     assert _flat(section).count("Novelty is exploratory") == 1

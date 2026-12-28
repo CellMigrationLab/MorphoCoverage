@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import warnings
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from _helpers_answers import unwritten
 from _helpers_reports import shared_report
 
 from morphocoverage.workflows import Setup, html_report
@@ -34,7 +36,10 @@ def _page(result: Any, loaded: Any, truth: dict[str, Any], folder: Path) -> None
         page = html_report(
             result, loaded.objects, loaded.fovs, folder, feature_tables=loaded.feature_tables
         )
-    assert page.exists()
+    markup = page.read_text(encoding="utf-8")
+    assert unwritten(markup) == []
+    text = re.sub(r"<script>.*?</script>", "", markup, flags=re.DOTALL)  # not the code
+    assert not re.findall(r"\{(?:one|many|a|image|imaged|place)\}", text, re.IGNORECASE)
     named = []
     for path in sorted((folder / "figures").glob("*.csv")):
         if not any(part in path.name for part in FEATURE_CSVS):

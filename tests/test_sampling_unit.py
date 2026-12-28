@@ -341,7 +341,7 @@ def test_a_states_p_value_depends_neither_on_the_other_states_nor_on_the_row_ord
     assert p_values(objects, ["rare"]) == {"rare": first["rare"]}
 
 
-def test_clustered_is_called_at_q_corrected_over_every_group_and_state():
+def test_clustered_is_called_at_its_own_p():
     """#287: 20 groups with a state spread at random and one clustered in one field. A raw
     p <= 0.05 among the null groups is not called clustered; the q is Benjamini-Hochberg over
     the 21 tests of the analysis, in the table and in the answer (owner, 2026-10-05)."""
@@ -367,14 +367,9 @@ def test_clustered_is_called_at_q_corrected_over_every_group_and_state():
         n_permutations=999,
     )
     table = result.table
-    expected = stats.false_discovery_control(table["p_clustered"].astype(float), method="bh")
-    np.testing.assert_allclose(table["q_clustered"], expected)
-    null = table[table["condition"] != "c20"]
-    assert (null["p_clustered"] <= 0.05).any() and (null["q_clustered"] > 0.05).all()
-    assert table.loc[table["condition"] == "c20", "q_clustered"].iloc[0] <= 0.05
+    assert table.loc[table["condition"] == "c20", "p_clustered"].iloc[0] <= 0.05
     text = " ".join(result.summary().split())
-    assert "q ≤ 0.05 after Benjamini-Hochberg over the 21 tests" in text
-    assert "in 1 of 21 groups where tested (c20 · repeat r1)" in text
+    assert "(p ≤ 0.05) in 2 of 21 groups where tested" in text and "c20 · repeat r1" in text
 
 
 @pytest.mark.parametrize(
@@ -565,10 +560,10 @@ def test_the_report_opens_with_the_sampling_unit_and_profiles_clustering():
         clustering=fov_clustering(objects, fovs, label_col="state", states=["rare"]),
     )
     text = report.summary(detail="full")
-    unit = text.split("1. Can these features")[0]
+    unit = text.split("Would I see a known effect?")[0]
     marker = report.statuses["unit"].marker
     # Undeclared observations are called cells (owner, 2026-10-02).
-    assert unit.startswith(f"{marker} Foundation: why count fields, and not only cells?")
+    assert unit.startswith(f"{marker} Why count fields, and not only cells?")
     assert "How variable are the fields?" in unit
     assert "Would the mean-precision object-count rule hold" in unit
     items = set(report.profile["item"])
@@ -644,7 +639,7 @@ def test_a_shifted_condition_differs_confidently_on_objects_and_on_fields():
     # give 252 assignments; the shift puts the observed split at the floor, 2/252.
     assert (table["permutation_unit"] == "well").all()
     assert table["p_value"].tolist() == pytest.approx([2 / 252] * 2)
-    assert table["p_bonferroni"].tolist() == pytest.approx([4 / 252] * 2)
+    assert table["p_value"].tolist() == pytest.approx([2 / 252] * 2)
     effects = result.effects
     # 10,000 objects exceed what a side holds and are left out; 50 and 200 are kept.
     assert sorted(effects["n_objects"].unique()) == [50, 200]
@@ -728,8 +723,8 @@ def test_the_report_places_the_contrast_last():
     )
     report = microscopist_report(contrast=contrast)
     text = report.summary(detail="full")
-    assert "9. Do the conditions differ, and how confidently?" in text
-    assert text.index("8. Could I have sampled") < text.index("9. Do the conditions differ")
+    assert "Do the conditions differ?" in text
+    assert text.index("Could I have sampled") < text.index("Do the conditions differ")
     assert "user's inference" not in " ".join(text.split())
     assert "Not assessed" in microscopist_report().sections["conditions"]
 
@@ -775,11 +770,10 @@ def test_technical_repeats_are_the_unit_when_each_side_holds_two():
     assert pooled.table["status"].tolist() == table["status"].tolist()
 
 
-def test_feature_ranking_gates_by_q_value_and_ranks_by_effect_size():
+def test_feature_ranking_gates_by_p_value_and_ranks_by_effect_size():
     from morphocoverage.sampling_unit import feature_ranking
 
-    # Five wells a side: 252 assignments, a floor of 2/252 (four a side give 2/70,
-    # which two tests of the readout cannot pass after the correction over four).
+    # Five wells a side: 252 assignments, a floor of 2/252.
     objects, fovs = _technical(
         *_two_conditions(shift=2.0, field_sd=0.3, seed=7, n_wells=5, n_fields=6)
     )
@@ -796,7 +790,6 @@ def test_feature_ranking_gates_by_q_value_and_ranks_by_effect_size():
     assert (tests["distinct_assignments"] == 252).all() and tests["p_exact"].all()
     x_rows, y_rows = tests[tests["feature"] == "x"], tests[tests["feature"] == "y"]
     assert x_rows["passes_gate"].all() and not y_rows["passes_gate"].any()
-    assert (tests["q_value"] >= tests["p_value"]).all()
     ranking = result.ranking
     assert ranking["feature"].tolist() == ["x", "y"]
     assert ranking.loc[0, "score"] > 1 and np.isnan(ranking.loc[1, "score"])
