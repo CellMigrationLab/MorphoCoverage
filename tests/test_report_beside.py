@@ -80,7 +80,7 @@ def test_no_number_of_the_report_or_the_pairs_changed(public, tmp_path):
     for values, rows in pairs.groupby("values"):
         np.testing.assert_allclose(rows["d"], d[values], rtol=1e-5)
         np.testing.assert_allclose(rows["q"], q[values], rtol=1e-5)
-        # The report's own adjusted p against the control, none for the two treatments (owner, 25
+        # The report's own p against the control, none for the two treatments (owner, 25
         # December 2026; before, one over the pairs of the figure).
         reported = [*main.loc["Round", "q_paired"], np.nan]
         np.testing.assert_allclose(rows["q_paired"], reported, rtol=1e-6)
@@ -109,7 +109,7 @@ def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(publ
     assert "tatistics on raw values, the values drawn above" in words
     assert "ompares the log ratios of the repeat means, the same for raw" in words
     assert found.title in words
-    family = "Both adjusted p are corrected for every feature and condition of the sub-experiment"
+    family = "Both p are corrected for every feature and condition of the sub-experiment"
     assert any(note.startswith(family) for note in found.notes)
     assert "Exploratory: it describes the observations imaged" in words
 
@@ -152,7 +152,7 @@ def test_one_or_two_repeats_say_why_there_is_no_test_across_repeats(held):
     [figure] = _figure(*case)
     found = figure.report_result
     fold = "fold change of the"
-    named = ["condition", "Cohen's d", "adjusted p, randomization test"]
+    named = ["condition", "Cohen's d", "p, randomization test"]
     assert found.columns == [*named, f"{fold} mean", f"{fold} median"]
     assert "fewer than 3 biological repeats hold a condition and the control" in found.notes[-1]
 
@@ -179,7 +179,7 @@ def test_an_unpaired_design_has_its_result_without_the_panels():
     [figure] = _figure(*_case(layout, {"siA": 0.4}, design="unpaired"))
     assert len(figure.axes) == 1 and "(B):" not in _words(figure)
     found = figure.report_result
-    assert len(found.rows) == 1 and found.columns[-1] == "adjusted p, Welch t-test"
+    assert len(found.rows) == 1 and found.columns[-1] == "p, Welch t-test"
     assert "exploratory" in found.notes[0]
 
 
@@ -242,7 +242,7 @@ def test_a_condition_without_an_exploratory_test_says_nothing_on_its_values(miss
     assert f"No nucleus-level test for {' and '.join(missing)}: too few values." in found.notes
     assert ("normalised values" in found.title) == (len(missing) == 1)
     assert ("Cohen's d" in found.columns) == (len(missing) == 1)
-    assert "adjusted p, paired t-test" in found.columns
+    assert "p, paired t-test" in found.columns
 
 
 def test_a_constant_feature_gives_no_values_in_the_title():
@@ -308,4 +308,4 @@ def test_a_table_with_one_value_per_repeat_never_says_that_raw_values_were_neede
     found = figure.report_result
     said = " ".join([found.title, *found.notes])
     assert "raw values" not in said and "positive control mean" not in said
-    assert found.rows[0][0] == "siA" and "adjusted p, paired t-test" in found.columns
+    assert found.rows[0][0] == "siA" and "p, paired t-test" in found.columns

@@ -31,7 +31,7 @@ from morphocoverage.sampling_unit._discovery_gate import _gated
 from morphocoverage.sampling_unit._null_counts import UNRESOLVED, for_correction
 from morphocoverage.sampling_unit._units import permutation_p, randomization_test
 from morphocoverage.sampling_unit.contrast_cells import cell_table, cell_test, trusted_test
-from morphocoverage.statistics import benjamini_hochberg, cohen_d
+from morphocoverage.statistics import cohen_d
 
 E28, E29 = 2.0**-28, 2.0**-29
 # Six and six values at a level of 1e6 whose pooled SD is at the zero-spread threshold
@@ -172,7 +172,7 @@ def test_the_cell_table_marks_the_unresolved_test_and_leaves_it_in_the_family():
     assert a["unresolved"] == ["p_cells"] and b["unresolved"] == []
     assert np.isfinite(a["d_cells"]) and np.isnan(a["p_cells"]) and np.isnan(a["q_cells"])
     # b's q is corrected over two tests, a's counted as a p of 1.
-    assert b["q_cells"] == pytest.approx(benjamini_hochberg(np.array([1.0, b["p_cells"]]))[1])
+    assert b["q_cells"] == pytest.approx((np.array([1.0, b["p_cells"]]))[1])
     trusted = trusted_test(
         {"r1": treated}, {"r1": control}, {"r1": control}, 99, np.random.default_rng(0)
     )
@@ -571,7 +571,7 @@ def test_every_table_and_text_of_the_contrast_marks_the_unresolved_test():
     assert np.isnan(cells.loc["drug", "p_cells"]) and np.isnan(cells.loc["drug", "q_cells"])
     assert np.isnan(cells.loc["drug", "permutations"])  # as a lost rerun's (review of #681)
     assert cells.loc["drug2", "q_cells"] == pytest.approx(
-        benjamini_hochberg(np.array([1.0, cells.loc["drug2", "p_cells"]]))[1]
+        (np.array([1.0, cells.loc["drug2", "p_cells"]]))[1]
     )
     table = contrast.table.set_index("condition")
     assert table.loc["drug", "status"] == UNRESOLVED and np.isnan(table.loc["drug", "p_value"])
@@ -640,9 +640,7 @@ def test_the_pairwise_plot_marks_the_unresolved_pair_apart_from_an_untested_one(
     assert "not tested" not in cell[3] and "unresolved (numerically" not in cell[3]
     # The other pairs are adjusted over three, the unresolved one counted as a p of 1.
     other = table[table["second"] == "drug2"]
-    assert other["q"].tolist() == pytest.approx(
-        benjamini_hochberg(np.array([1.0, *other["p"]]))[1:].tolist()
-    )
+    assert other["q"].tolist() == pytest.approx((np.array([1.0, *other["p"]]))[1:].tolist())
     figure = pyplot.figure()
     figure.add_subplot()  # the plot the panels go under
     plots_pairwise.add_pairwise(figure, table, ["ctrl", "drug", "drug2"])
@@ -816,7 +814,7 @@ def test_a_test_unresolved_only_on_the_rerun_stays_unresolved_in_its_family(monk
     assert np.isnan(table.loc[0, "permutations"])
     rest = table.iloc[1:]
     assert (rest["permutations"] == 200).all() and (rest["unresolved"].map(len) == 0).all()
-    expected = benjamini_hochberg(np.r_[1.0, rest["p_cells"].to_numpy()])[1:]
+    expected = (np.r_[1.0, rest["p_cells"].to_numpy()])[1:]
     assert rest["q_cells"].to_numpy() == pytest.approx(expected)
     assert rest["q_cells"].to_numpy() == pytest.approx(rest["p_cells"].to_numpy() * 10 / 9)
 
@@ -862,7 +860,7 @@ def test_the_discovery_gate_marks_a_test_the_rerun_leaves_unresolved(monkeypatch
     assert not gated.loc[0, "passes"]
     assert np.isnan(gated.loc[0, "permutations"])  # no shuffles behind the lost p
     rest = gated.iloc[1:]
-    expected = benjamini_hochberg(np.r_[1.0, rest["p_cells"].to_numpy()])[1:]
+    expected = (np.r_[1.0, rest["p_cells"].to_numpy()])[1:]
     assert rest["q_cells"].to_numpy() == pytest.approx(expected)
 
 

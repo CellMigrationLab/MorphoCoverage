@@ -244,8 +244,10 @@ def unpaired_legend(result: UnpairedContrast, feature: str) -> str:
     empty = empty[empty["feature"] == feature]
     named = [f"{r.biological_repeat} ({r.condition})" for r in empty.itertuples()]
     missing = f" Imaged without a value, not in n: {listing(named, 6)}." if named else ""
-    return f" Unpaired design: Welch's t-test on the biological-repeat means: "
+    return (
+        " Unpaired design: Welch's t-test on the biological-repeat means: "
         f"{'; '.join(parts)}.{missing}"
+    )
 
 
 __all__ = [

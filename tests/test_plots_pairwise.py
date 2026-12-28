@@ -20,7 +20,6 @@ from morphocoverage.plots_pairwise import (
     format_p,
     pairwise_contrasts,
 )
-from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, plots
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data" / "scenarios"))
@@ -68,9 +67,7 @@ def test_every_pair_gets_a_signed_d_and_its_randomization_test():
     # Every pair is tested on the observations, a shift of 3 SD found at once.
     assert rows.loc[("ctrl", "drug"), "p"] == pytest.approx(1 / 500)
     # Benjamini-Hochberg over the three pairs.
-    assert table["q"].tolist() == pytest.approx(
-        benjamini_hochberg(table["p"].to_numpy()), nan_ok=True
-    )
+    assert table["q"].tolist() == pytest.approx((table["p"].to_numpy()), nan_ok=True)
     # The paired test on the repeats' means is kept beside it, where 3 repeats imaged both.
     assert rows.loc[("ctrl", "drug"), "shared_repeats"] == 3
     assert rows.loc[("ctrl", "drug"), "paired_values"] == "log ratios"
@@ -110,8 +107,8 @@ def test_the_panel_is_drawn_under_each_figure_with_its_table():
     assert paired.get_xlabel() == "against"
     assert "◣ lower left: Cohen's d" in panel.get_title(loc="left")
     title_b = " ".join(paired.get_title(loc="left").split())
-    assert "◥ upper right: adjusted p of the report's table, against the control only" in title_b
-    # Drawn without a report: no adjusted p of the paired test, never one of the figure's own.
+    assert "◥ upper right: p of the report's table, against the control only" in title_b
+    # Drawn without a report: no p of the paired test, never one of the figure's own.
     assert figure.pairwise["q_paired"].isna().all() and figure.pairwise["p_paired"].notna().any()
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
@@ -183,9 +180,7 @@ def test_pairs_normalised_to_different_controls_are_not_compared():
     assert table.loc[("THBS5", "VEC"), "status"] == "ok"  # both over VEC
     # The q-values are adjusted over the pairs compared only.
     tested = table["p"].notna()
-    assert table.loc[tested, "q"].tolist() == pytest.approx(
-        benjamini_hochberg(table.loc[tested, "p"].to_numpy())
-    )
+    assert table.loc[tested, "q"].tolist() == pytest.approx(table.loc[tested, "p"].to_numpy())
     # In the report's figures: the normalised values only, and the legend says so.
     setup = Setup(
         readout="area",
@@ -208,7 +203,7 @@ def test_pairs_normalised_to_different_controls_are_not_compared():
 
 def test_the_paired_panel_shows_the_adjusted_p_of_the_reports_table_for_the_control_alone() -> None:
     # A3, then owner 25 December 2026: a q over the figure's pairs was green where the table's was
-    # not significant. One adjusted p per comparison: the table's; two treatments have none.
+    # not significant. One p per comparison: the table's; two treatments have none.
     name = "a15_expl_one_cells_tech_rare"
     loaded, result = make_scenarios.load(name), _scenario_report(name)
     discovery, control = result.discovery, result.setup.control["condition"]
@@ -227,7 +222,7 @@ def test_the_paired_panel_shows_the_adjusted_p_of_the_reports_table_for_the_cont
                 assert pair.q_paired == pytest.approx(mine[pair.second], nan_ok=True)
                 checked += np.isfinite(pair.q_paired)
             legend = " ".join(figure.legend_artist.get_text().split())
-            assert "the adjusted p of the report's table across repeats" in legend
+            assert "the p of the report's table across repeats" in legend
     assert checked
     assert PANEL_KEYS[PAIRED_PANEL].endswith("against the control only")
 

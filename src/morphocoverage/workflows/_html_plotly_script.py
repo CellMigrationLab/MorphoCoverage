@@ -178,8 +178,8 @@ _FIGURES = r"""
     enlarger(block, [plot], [height]);
   });
 
-  // A matrix of every pair (panel B or C): its lower-left and upper-right triangles drawn as
-  // two heatmaps with their own colours, the text and the hover of every cell.
+  // One heatmap (panel B, C or D): each pair once, its row against its column, without the
+  // first row and the last column, which hold no pair.
   // A matrix writes a name of up to 24 characters in full; a longer one ends in an ellipsis,
   // the full name in the hover (as in the static figure). Functions, not variables: the
   // figures above are drawn before a variable here would be set.
@@ -195,44 +195,40 @@ _FIGURES = r"""
     var n = pw.names.length, longest = Math.max.apply(null, pw.names.map(function (s) {
       return shortName(s).length;
     }));
-    function half(below) {
-      return panel.text.map(function (row, i) {
-        return row.map(function (v, j) { return (below ? i > j : i < j) ? v : ''; });
-      });
-    }
     // Plotly reads names and hovers as HTML: the conditions' names are escaped. The cells sit
     // at 0..n-1 so two names cut alike stay two rows.
     var names = pw.names.map(function (s) { return escape(shortName(s)); });
     var at = pw.names.map(function (_, i) { return i; });
-    var hovers = panel.hover.map(function (row) { return row.map(escape); });
-    var common = { type: 'heatmap', x: at, y: at, showscale: false, xgap: 4,
+    var down = at.slice(1), across = at.slice(0, -1);
+    function part(rows) { return rows.slice(1).map(function (r) { return r.slice(0, -1); }); }
+    var hovers = part(panel.hover).map(function (row) { return row.map(escape); });
+    var common = { type: 'heatmap', x: across, y: down, showscale: false, xgap: 4,
       ygap: 4, hoverongaps: false, customdata: hovers, texttemplate: '%{text}',
       textfont: { size: n > 8 ? 12 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
     function scale(stops) { return stops.map(function (stop) { return stop.slice(); }); }
-    var lowerScale = panel.lower_scale === 'd' ?
+    var colours = panel.scale === 'd' ?
       { zmin: -pw.cap, zmax: pw.cap, colorscale: scale(DIVERGING) } :
       { zmin: 0, zmax: 1, colorscale: scale(GREENS) };
-    var traces = [
-      merge(merge(merge({}, common), lowerScale), { z: panel.lower, text: half(true) }),
-      merge(merge({}, common), { z: panel.upper, text: half(false), zmin: 0, zmax: 1,
-        colorscale: scale(GREENS) })
-    ];
+    var traces = [merge(merge(merge({}, common), colours),
+      { z: part(panel.z), text: part(panel.text) })];
     // Each cell reads its row's condition against its column's: the axes say so.
     var cell = n > 8 ? 58 : 80, left = labels ? Math.min(48 + 8.5 * longest, 250) : 20;
-    var side = cell * n, below = 54 + 8.5 * longest * 0.7;
+    var side = cell * (n - 1), below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {
-      width: left + side + 20, height: side + 20 + below,
+      width: Math.max(left + side + 20, labels ? 0 : 240), height: side + 20 + below,
       margin: { l: left, r: 20, t: 20, b: below },
       xaxis: { tickangle: -35, showgrid: false, zeroline: false, tickfont: { size: 14 },
-        constrain: 'domain', ticks: '', showline: false, tickvals: at, ticktext: names,
+        constrain: 'domain', ticks: '', showline: false,
+        tickvals: across, ticktext: names.slice(0, -1),
         title: merge({ text: 'against' }, title) },
       yaxis: { autorange: 'reversed', showgrid: false, zeroline: false, tickfont: { size: 14 },
-        scaleanchor: 'x', constrain: 'domain', ticks: '', showline: false, tickvals: at,
-        ticktext: names,
+        scaleanchor: 'x', constrain: 'domain', ticks: '', showline: false, tickvals: down,
+        ticktext: names.slice(1),
         showticklabels: labels, title: merge({ text: labels ? 'condition' : '' }, title) }
     });
-    Plotly.react(node, traces, layout, merge(merge({}, config), { responsive: false }));
+    Plotly.react(node, traces, layout, merge(merge({}, config),
+      { responsive: false, displayModeBar: false }));
   }
 """
 

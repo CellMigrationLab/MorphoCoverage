@@ -380,7 +380,7 @@ def test_write_baselines_is_refused():
 def test_the_search_knows_abbreviations_and_spellings():
     rows = [
         {"module": "statistics", "name": "benjamini_hochberg", "kind": "function",
-         "summary": "Adjusted p-values.", "public": True},
+         "summary": "p-values.", "public": True},
         {"module": "transforms", "name": "RobustStandardize", "kind": "class",
          "summary": "Centre on the median.", "public": True},
         {"module": "plots", "name": "draw", "kind": "function", "summary": "A figure.",

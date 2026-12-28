@@ -115,7 +115,6 @@ def _contrast_row(
             if units > FEW_UNITS_D
             else np.nan
         ),
-        "p_bonferroni": np.nan,
         "effect_full": jcs_effect_size(t_objects, c_objects),
     }
     reference = reference_of(run.described, condition, run.control, run.condition_col)
@@ -269,7 +268,6 @@ _NO_TEST = {
     "permutation_unit": FIELD,
     "distinct_assignments": np.nan,
     "p_value": np.nan,
-    "p_bonferroni": np.nan,
     "p_exact": False,
     "p_floor": np.nan,
     "effect_full": np.nan,

@@ -282,9 +282,9 @@ def test_the_page_names_the_screen_once():
     names only what is still written of cells (the tab, the glossary)."""
     markup = "<p>Track-level screen; Cell-level screen; q track level</p>"
     assert adjusted_p(markup, "tracks", "track") == (
-        "<p>Track-level screen; Track-level screen; adjusted p, tracks</p>"
+        "<p>Track-level screen; Track-level screen; p, tracks</p>"
     )
-    assert adjusted_p("<th>q cell level</th>") == "<th>adjusted p, cells</th>"
+    assert adjusted_p("<th>q cell level</th>") == "<th>p, cells</th>"
 
 
 @pytest.mark.parametrize(

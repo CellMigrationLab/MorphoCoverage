@@ -17,7 +17,6 @@ from _helpers_workflows import SCREEN, _sets
 from morphocoverage.embedding import embed
 from morphocoverage.plots_embedding import embedding_figures
 from morphocoverage.sampling_unit import EFFECT_CAP, feature_discovery
-from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, report
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -48,7 +47,7 @@ def test_a_consistent_difference_passes_both_gates_and_noise_neither():
     text = " ".join(result.summary().split())
     assert "1 of 4 features is a candidate in the exploratory cell-level screen" in text
     assert (
-        "Reproducible across repeats (paired t-test on the repeat means, q ≤ 0.05): 1 feature "
+        "Reproducible across repeats (paired t-test on the repeat means, p ≤ 0.05): 1 feature "
         "(area, for drug ×1.10)." in text
     )
     assert "Not tested (1 feature, one value everywhere): flat." in text
@@ -254,7 +253,7 @@ def test_a_screen_against_one_control_gives_the_screen_wide_q_beside_each_verdic
     apart = feature_discovery(objects, fovs, control={"condition": "ctrl"}, **common)
     tests = apart.tests
     assert tests["experiment"].nunique() == 2
-    expected = benjamini_hochberg(tests["p_paired"].to_numpy(float))
+    expected = tests["p_paired"].to_numpy(float)
     assert tests["q_screen"].to_numpy() == pytest.approx(expected)
     assert "(screen-wide q " in " ".join(apart.summary().split())
     # Declared one experiment (a screen): one family, its q the screen's, none beside it.
@@ -303,7 +302,7 @@ def test_declared_experiments_are_the_correction_families() -> None:
     split = apart.groupby("experiment")["condition"].agg(lambda c: tuple(sorted(set(c))))
     assert sorted(split) == [("THBS5 vs VEC",), ("VEC_SiA vs VEC_SiNC", "VEC_SiB vs VEC_SiNC")]
     mine = apart[apart["condition"].astype(str).str.startswith("THBS5")]
-    expected = benjamini_hochberg(mine["p_paired"].to_numpy(float))
+    expected = mine["p_paired"].to_numpy(float)
     assert mine["q_paired"].to_numpy() == pytest.approx(expected)
     words = " ".join(setup.declaration())
     assert "Experiments: declared by the column 'set', each corrected on its own." in words

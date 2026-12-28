@@ -381,15 +381,17 @@ def _state_answer(result: Any, state: Any, block: pd.DataFrame, words: str) -> s
     if not seen:
         text += "Not seen in any group."
     elif run:
-        text += f"Clustered in a few fields (p ≤ {CLUSTER_ALPHA:g}) in "
+        text += (
+            f"Clustered in a few fields (p ≤ {CLUSTER_ALPHA:g}) in "
             f"{among(len(hits), len(run))} where tested"
+        )
         text += f" ({listing([row_label(r, keys) for r in hits], 3)})." if hits else "."
         text += "" if hits else " No clustering shown."
     if len(run) < len(seen):
         left = [row_label(r, keys) for r in seen if not present(r["p_clustered"])]
         text += (
             f" Not tested in {listing(left, 3)}: too few {name} for a p that can reach "
-            f"{CLUSTER_ALPHA:g}, the tests that can be corrected over."
+            f"{CLUSTER_ALPHA:g}."
         )
     unseen = [r for r in block.to_dict("records") if r["labelled"] and not r["state_objects"]]
     if unseen:

@@ -19,6 +19,7 @@ import pandas as pd
 from .._palette import condition_palette
 from .._parallel import at_once
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW
+from .._wording import listing
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..plots_pairwise import (
     APART,
@@ -29,6 +30,7 @@ from ..plots_pairwise import (
     PAIRED_PANEL,
     PANEL_TESTS,
     PANEL_TITLES,
+    SIZE_PANEL,
     UNRESOLVED,
     UNRESOLVED_MARK,
     panel_letters,
@@ -208,14 +210,12 @@ def _caption_lines(figure: Any) -> str:
     return "".join(out)
 
 
-_D_KEY = (
-    "<strong>Lower left: how large?</strong> Cohen's d, the size of the difference. Blue: the row "
-    f"is lower. Red: the row is higher. The colour is full from {D_CAP:g}."
-)
-_P_KEY = (
-    "<strong>Lower left:</strong> p of this comparison alone, not corrected. Do not use it to "
-    "claim a difference."
-)
+_PANEL_LINES = {
+    SIZE_PANEL: legend_line("🟥", "The row is higher than the column.")
+    + legend_line("🟦", f"The row is lower. The colour is full from {D_CAP:g}."),
+    CELL_PANEL: legend_line("🟩", "p of 0.05 or less, darker for a smaller p. Pale: above 0.05."),
+    PAIRED_PANEL: legend_line("🟩", "p of 0.05 or less, darker for a smaller p. Pale: above 0.05."),
+}
 
 
 def _legend(
@@ -227,7 +227,7 @@ def _legend(
 ) -> str:
     """A figure's legend: the plot's caption (``figures``: the figure of each view) and,
     with several conditions, what the squares of
-    the two panels under it show (``box``: the feature's text for a figure legend, folded;
+    the panels under it show (``box``: the feature's text for a figure legend, folded;
     ``one``: the word for an observation)."""
     figure = figures[views[0][0]]
     title = "What do the data look like?"
@@ -253,23 +253,19 @@ def _legend(
     if pairs is None or not len(pairs):
         return legend_box((title, plot), more=folded)
     letters = _letters([pairs])
-    lines = {
-        CELL_PANEL: legend_line("◣", _D_KEY)
-        + legend_line("◥", "<strong>Upper right: how sure?</strong> p."),
-        PAIRED_PANEL: legend_line("◣", _P_KEY),
-    }
-    lines = {panel: lines[panel] for panel in letters}
+    lines = {panel: _PANEL_LINES[panel] for panel in letters}
     for panel in lines:
         for mark, meaning in _panel_marks(pairs, panel):
             lines[panel] += legend_line(html.escape(mark), html.escape(f"{meaning}."))
-    squares = (
-        "<p>Each square compares its row with its column. The two halves show different numbers. "
-        "Every p: green is 0.05 or less (darker for a smaller p), pale is above 0.05.</p>"
-    )
-    whole = {CELL_PANEL: f"every {one} together", PAIRED_PANEL: "each repeat counts once"}
+    squares = "<p>Each square compares its row with its column. Each pair is shown once.</p>"
+    whole = {
+        SIZE_PANEL: "Cohen's d",
+        CELL_PANEL: f"p, every {one} together",
+        PAIRED_PANEL: "p, each repeat counts once",
+    }
     return legend_box(
         (f"A {title} {html.escape(feature)}", plot),
-        (" and ".join(letters.values()), squares),
+        (listing(list(letters.values()), 3), squares),
         *(
             (f"{letters[p]} {_panel_question(p, one)} ({html.escape(whole[p])})", lines[p])
             for p in letters
@@ -315,16 +311,16 @@ def _panel_title(letter: str, question: str, said: str) -> str:
 
 
 def _letters(pairs: Sequence[pd.DataFrame]) -> dict[str, str]:
-    """The pairwise panels drawn and their letters: without the one on every value when each of
-    its squares is a dash (one value for each repeat)."""
+    """The pairwise panels drawn and their letters: without those on every value when each of
+    their squares is a dash (one value for each repeat)."""
     letters = panel_letters()
     if all(table["status"].eq(TOO_FEW).all() for table in pairs):
-        letters = {PAIRED_PANEL: letters[CELL_PANEL]}
+        letters = {PAIRED_PANEL: letters[SIZE_PANEL]}
     return letters
 
 
 def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]]) -> str:
-    """The pairwise panels B and C under a figure, each saying what its statistics use in the
+    """The pairwise panels under a figure, each saying what its statistics use in the
     view shown (``figures``: the feature's static figure of each view, for its pairs)."""
     words = {key: panel_words(view, feature, figures[key].pairwise) for key, view in views}
 
@@ -451,15 +447,17 @@ def _panel_marks(table: pd.DataFrame, panel: str) -> list[tuple[str, str]]:
     held = set(table["status"])
     apart = (APART_MARK, "divided by different controls: compared only on the raw values")
     marks = [apart] if APART in held else []
-    if panel == CELL_PANEL:
+    if panel != PAIRED_PANEL:
+        size = panel == SIZE_PANEL
         if (table["shared_repeats"].eq(0) & table["d"].notna()).any():
-            marks.append(("†", "imaged in different repeats: d describes, no test"))
-        if UNRESOLVED in held:
+            said = "imaged in different repeats"
+            marks.append(("†", f"{said}: d describes") if size else ("–", f"no test: {said}"))
+        if UNRESOLVED in held and not size:
             marks.append((UNRESOLVED_MARK, "no p: the values are too alike to order the shuffles"))
         if TOO_FEW in held:
             least = f"{MIN_PER_REPEAT} in a typical repeat and {MIN_VALUES} in total"
             marks.append(("–", f"too few values for d and its test ({least}, on both sides)"))
-        elif NO_SPREAD in held:
+        elif NO_SPREAD in held and not size:
             marks.append(("–", "no test: one value everywhere"))
         return marks
     known = {mark for mark, _ in marks}

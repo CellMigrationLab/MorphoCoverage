@@ -147,7 +147,7 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
         f"Planning the next experiment on {feature} (for a new experiment, if the "
         "difference and the variation seen here recur; not what the current result "
         "needs): the biological repeats a paired t-test on the repeat means needs for "
-        f"{percent(POWER)} power, corrected over the conditions of its {_family(contrast)} "
+        f"{percent(POWER)} power "
         f"{_tested(plan, feature, contrast)}, with the "
         f"{fields} per repeat as now and with twice as many; then the {fields} a side "
         f"{each} needs to show the difference on its own:",

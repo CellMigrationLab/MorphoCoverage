@@ -76,7 +76,7 @@ def test_the_summary_names_the_significant_features_per_condition():
     words = _words(significant_summary(_Result(_tests(3, 3, 0, confirmed=True)), str))
     assert "Features with a reproducible difference from ctrl" in words
     assert "drug : 1 of 2" in words
-    assert "area: lower in 3 of 3 repeats (×0.41, adjusted p 0.010; cell-level d -1.20)" in words
+    assert "area: lower in 3 of 3 repeats (×0.41, p 0.010; cell-level d -1.20)" in words
 
 
 def test_without_a_significant_feature_the_trends_are_named_once():
@@ -91,20 +91,20 @@ def test_without_a_significant_feature_the_trends_are_named_once():
 
 def test_what_is_not_shown_names_its_largest_change_and_is_no_evidence_of_no_effect():
     """Owner, 25 December 2026. The largest change is the largest |Cohen's d| over all
-    observations among the features tested across repeats, whatever its adjusted p."""
+    observations among the features tested across repeats, whatever its p."""
     tests = _tests(3, 3, 0).assign(q_paired=[0.058, 0.051])
     words = _words(significant_summary(_Result(tests), str))
     assert (
         "The largest change is area, ×0.41: lower in 3 of 3 repeats, but not statistically "
-        "reproducible (adjusted p 0.058; the limit is 0.05). Nothing is proven: neither a "
+        "reproducible (p 0.058; the limit is 0.05). Nothing is proven: neither a "
         "difference nor its absence."
     ) in words
     assert "trend" not in words.lower()
-    # Without a d, the smallest adjusted p.
+    # Without a d, the smallest p.
     words = _words(significant_summary(_Result(tests.assign(d=float("nan"))), str))
     assert (
         "dna, ×1.30: higher in 3 of 3 repeats, but not statistically reproducible "
-        "(adjusted p 0.0510" in words
+        "(p 0.0510" in words
     )
 
 

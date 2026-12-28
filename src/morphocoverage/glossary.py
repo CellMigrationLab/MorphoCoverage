@@ -245,7 +245,7 @@ GLOSSARY: tuple[Term, ...] = (
         "Each biological repeat's condition mean paired with its own control mean, the repeat "
         "as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats "
         "only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the "
-        "control (normalised), corrected within each sub-experiment.",
+        "control (normalised).",
         "Do the conditions differ?: the test behind 'reproducible across repeats', the result "
         "to report",
         (SUPERPLOTS,),
@@ -269,13 +269,6 @@ GLOSSARY: tuple[Term, ...] = (
         "(20,000 random assignments). Given only where its smallest p can reach 0.05 after "
         "the correction (from 6 repeats for one condition).",
         "Do the conditions differ?, full detail",
-    ),
-    Term(
-        "Do the conditions differ?",
-        "Bonferroni correction",
-        "Each p-value multiplied by the number of tests, so that across all of them the chance "
-        "of even one false positive stays at 5%. Used for the tests within one repeat.",
-        "Do the conditions differ?, within repeats",
     ),
     Term(
         "Do the conditions differ?",
@@ -474,7 +467,6 @@ PHRASES: dict[str, tuple[str, ...]] = {
     "Paired t-test on the repeat means": ("paired t-test", "paired test", "paired t"),
     "Comparing cells": ("comparing cells",),
     "Sign-flip test": ("sign-flip test",),
-    "Bonferroni correction": ("Bonferroni",),
     "Candidate and reproducible across repeats": (
         "reproducible across repeats",
         "candidate",

@@ -28,10 +28,9 @@ from .._unpaired_declared import declared_unpaired
 from .._wording import change, count, listing, p_value, shortened, unpaired_code
 from ..metadata import CONDITION_COLUMN
 from ..normalize import control_mean_problem
-from ..plots_pairwise import CELL_PANEL, PAIRED_PANEL, PANEL_TITLES, panel_letters
+from ..plots_pairwise import CELL_PANEL, PAIRED_PANEL, PANEL_TITLES, SIZE_PANEL, panel_letters
 from ..sampling_unit import FeatureDiscovery
 from ..sampling_unit._discovery_tests import paired_test_note
-from ..sampling_unit._experiments import family_noun
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..schema import observation_words
 from ._rare_share import compared_columns, share_column
@@ -76,6 +75,7 @@ def panel_words(setup: Setup, feature: str, pairs: pd.DataFrame) -> dict[str, st
                 f"statistics on the {setup.unit_words}, each 1 (in the state) or 0, {label}; "
                 "each point above is the share of a field"
             )
+    words[SIZE_PANEL] = words[CELL_PANEL]
     compared = pairs.loc[pairs["p_paired"].notna(), "paired_values"]
     if compared.eq("log ratios").any():  # the feature's scale, so of every pair
         whose = "" if setup.own_references is None else ", between conditions with the same control"
@@ -99,7 +99,7 @@ def report_result(
     """What the report found for ``feature`` in the ``conditions`` of a raw figure, read from
     its ``discovery``; ``None`` without a discovery, or when it compared none of them.
     ``tables``: the raw observations and fields the figure draws, read only to say why the
-    report could not normalise the feature. ``panels``: the figure has panels B and C, C's
+    report could not normalise the feature. ``panels``: the figure has its panels, the last one's
     p over other tests."""
     if not isinstance(discovery, FeatureDiscovery) or not len(discovery.tests):
         return None
@@ -247,9 +247,8 @@ def _role_notes(
     panels: bool,
     settings: dict[str, Any],
 ) -> list[str]:
-    """What the fold change divides, the tests p are corrected for (the same family
-    for both) and, without the figure's ``panels``, which say it, what the randomization test is
-    worth."""
+    """What the fold change divides and, without the figure's ``panels``, which say it, what the
+    randomization test is worth."""
     notes = []
     if not panels and tests["d"].notna().any():
         notes.append(f"The randomization test on every value is {EXPLORATORY_SCREEN}.")
@@ -258,12 +257,6 @@ def _role_notes(
         notes.append(
             "Fold change: the condition divided by the control"
             + ("." if whole else " of the same repeat.")
-        )
-    explored = tests["q_cells"].notna().any()
-    if explored or across[1]:
-        both = "Both p are" if explored and across[1] else "p is"
-        notes.append(
-            f"{both} corrected for every feature and condition of the {family_noun(settings)}."
         )
     return [*notes, *([across[2]] if across[2] else [])]
 
@@ -276,7 +269,11 @@ def draw_beside(
     panels = figure.axes[1:]
     chars = int((figure.get_size_inches()[0] - 2 * MARGIN) * CHARS_PER_INCH)
     letters = panel_letters()
-    said = [f"({letters[panel]}): {text}" for panel, text in words.items() if text]
+    of: dict[str, list[str]] = {}  # the panels that share a sentence are named together
+    for panel, text in words.items():
+        if text:
+            of.setdefault(text, []).append(letters[panel])
+    said = [f"({', '.join(named)}): {text}" for text, named in of.items()]
     lines = [part for text in said for part in textwrap.wrap(text, int(0.9 * chars))]
     line = line_inches(figure)
     if panels and lines:

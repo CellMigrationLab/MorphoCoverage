@@ -359,7 +359,6 @@ def _other_versions(
                     condition,
                     label,
                     f"{row[f'd_{suffix}']:+.2f}",
-                    p_value(row[f"p_{suffix}"]),
                     p_value(row[f"q_{suffix}"]),
                     _chance(row, chance),
                 ]
@@ -412,12 +411,11 @@ def _beyond(result: Any, folder: Path) -> str:
                 names.get(r["statistic"], r["statistic"]),
                 value,
                 _direction(int(r["lower"]), int(r["higher"]), int(r["repeats"])),
-                p_value(r["p"]),
                 p_value(r["q"]),
             ]
         )
     frame = with_table(tests.drop(columns=["values"]), result.setup)
-    frame = frame.rename(columns={"q": "p"})
+    frame = frame.drop(columns="q")
     files = [(write_csv(frame, folder, "tests_beyond_the_mean.csv"), "Data (CSV)")]
     caption = (
         "<p>Per biological repeat against its own control: the spread (the condition's SD "

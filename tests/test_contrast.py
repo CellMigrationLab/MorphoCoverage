@@ -39,7 +39,7 @@ from _helpers_workflows import DOCS, READOUT, _acquisition
 from scipy import stats
 
 from morphocoverage._style import CAUTION, Status
-from morphocoverage._wording import WITHIN_FAMILY
+from morphocoverage._wording import NOT_CORRECTED
 from morphocoverage.plots import plots_of_data
 from morphocoverage.retrospective.report_status import conditions_status
 from morphocoverage.sampling_unit import (
@@ -669,7 +669,7 @@ def screen():
 
 def test_the_report_says_once_that_the_false_discovery_rate_is_within_each_family(screen):
     joined = " ".join(screen.summary().split())
-    assert joined.count(WITHIN_FAMILY) == 1
+    assert joined.count(NOT_CORRECTED) == 1
     docs = (DOCS / "advanced" / "common" / "what_happens.md").read_text()
     assert "controls the false discovery rate within each family" in " ".join(docs.split())
 

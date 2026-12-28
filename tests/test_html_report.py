@@ -366,7 +366,7 @@ def test_the_heatmap_marks_the_gates():
     discovery.ranking = pd.DataFrame({"feature": ["a", "b"]})
     svg = heatmap(discovery, ["x", "y"])
     assert "+2.50 ✓" in svg and "+0.90 ●" in svg and "-0.40<" in svg and "–<" in svg
-    assert "adjusted p, randomization test 0.001" in svg
+    assert "p, randomization test 0.001" in svg
     assert heatmap(None, []) == ""
 
 
@@ -704,7 +704,7 @@ def test_names_cannot_close_the_data_script():
 def test_the_adjusted_p_wording_leaves_the_figures_data_alone():
     markup = '<p>q 0.04</p><script type="application/json">{"name":"raw q 1"}</script>'
     assert adjusted_p(markup) == (
-        '<p>adjusted p 0.04</p><script type="application/json">{"name":"raw q 1"}</script>'
+        '<p>p 0.04</p><script type="application/json">{"name":"raw q 1"}</script>'
     )
 
 

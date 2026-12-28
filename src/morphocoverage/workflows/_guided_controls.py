@@ -307,8 +307,8 @@ def ask_experiment(ask: Ask, say: Say, scan: Any, control: Any) -> dict[Any, Any
         if sum(bool(m) for m in members.values()) < 2:
             return None
         prompt = (
-            "Are the conditions of each control a separate experiment, corrected on its own? "
-            "No: corrected together wherever they share biological repeats."
+            "Are the conditions of each control a separate experiment, read on its own? "
+            "No: read together wherever they share biological repeats."
         )
         if not yes_no(ask, say, prompt, default=False):
             return None
@@ -337,9 +337,4 @@ def contrast_lines(control: Any, parents: Any, master: Any) -> list[str]:
     if found is None:
         name = setup.control[CONDITION_COLUMN]
         return [f"Each condition against {name}, within each biological repeat."]
-    return [
-        f"  {row['label']}: {_KIND_WORDS[row['kind']]}"
-        + (", corrected within its sub-experiment" if row["kind"] == "own_control" else "")
-        + ("" if row["kind"] == "own_control" else f", corrected in the family {row['family']}")
-        for row in found.to_dict("records")
-    ]
+    return [f"  {row['label']}: {_KIND_WORDS[row['kind']]}" for row in found.to_dict("records")]

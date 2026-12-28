@@ -34,6 +34,7 @@ from ..plots_pairwise import (
     CELL_PANEL,
     D_CAP,
     PAIRED_PANEL,
+    SIZE_PANEL,
     UNRESOLVED_MARK,
     format_p,
     p_shade,
@@ -82,117 +83,89 @@ def _observations(
 
 
 def _pairwise(table: pd.DataFrame, names: list[Any]) -> dict[str, Any] | None:
-    """The matrix of every pair: d in the lower-left triangle, the corrected p above."""
+    """The three heatmaps of every pair, each pair once, its row's condition against its
+    column's: Cohen's d, the randomization test's p and the paired t-test's (owner, 28 December
+    2026)."""
     n = len(names)
     if n < 2 or table is None or table.empty:
         return None
     lookup = {(r.first, r.second): r for r in table.itertuples()}
-    d = [[None] * n for _ in range(n)]
-    p = [[None] * n for _ in range(n)]
-    text = [[""] * n for _ in range(n)]
-    hover = [[""] * n for _ in range(n)]
-    for i, row in enumerate(names):
-        for j, column in enumerate(names):
-            pair = lookup.get((row, column)) or lookup.get((column, row))
-            if i == j or pair is None:
-                continue
-            d[i][j], p[i][j], text[i][j], hover[i][j] = _pair_cell(pair, row, column, i > j)
-    cells = {"lower": d, "upper": p, "text": text, "hover": hover, "lower_scale": "d"}
-    return {
-        "names": [str(c) for c in names],
-        PAIRED_PANEL: _paired_panel(lookup, names),
-        CELL_PANEL: cells,
-        "alpha": ALPHA,
-        "cap": D_CAP,
+    cells = {SIZE_PANEL: _d_cell, CELL_PANEL: _p_cell, PAIRED_PANEL: _paired_cell}
+    panels = {
+        panel: {
+            "z": [[None] * n for _ in range(n)],
+            "text": [[""] * n for _ in range(n)],
+            "hover": [[""] * n for _ in range(n)],
+            "scale": "d" if panel == SIZE_PANEL else "p",
+        }
+        for panel in cells
     }
+    for i, row in enumerate(names):
+        for j, column in enumerate(names[:i]):
+            pair = lookup.get((row, column)) or lookup.get((column, row))
+            if pair is None:
+                continue
+            for panel, cell in cells.items():
+                drawn = panels[panel]
+                drawn["z"][i][j], drawn["text"][i][j], drawn["hover"][i][j] = cell(
+                    pair, row, column
+                )
+    return {"names": [str(c) for c in names], **panels, "alpha": ALPHA, "cap": D_CAP}
 
 
-# A cell of the randomization panel: its d (lower-left), its shade of p (upper-right), its
-# text and hover.
-_Cell = tuple[float | None, float | None, str, str]
+# A square: its shade (0: drawn at the pale end, to show its mark), its text and its hover.
+_Cell = tuple[float, str, str]
 
 
-def _pair_cell(pair: Any, row: Any, column: Any, lower: bool) -> _Cell:
-    """The cell of ``row`` and ``column`` in the randomization panel: d in the ``lower``
-    triangle, the corrected p above, or the mark of two conditions normalised to different
-    controls."""
-    if pair.status == APART:  # normalised to different controls
-        hover = f"{row} and {column}: normalised to different controls, {APART}"
-        return (0.0, None, APART_MARK, hover) if lower else (None, 0.0, "–", hover)
-    if lower:
-        return _d_cell(pair, row, column)
-    return _q_cell(pair, row, column)
+def _apart(row: Any, column: Any) -> _Cell:
+    return 0.0, APART_MARK, f"{row} and {column}: normalised to different controls, {APART}"
 
 
 def _d_cell(pair: Any, row: Any, column: Any) -> _Cell:
-    """A lower-left cell: Cohen's d of ``row`` minus ``column``."""
+    """Cohen's d of ``row`` minus ``column``."""
+    if pair.status == APART:
+        return _apart(row, column)
     value = pair.d if pair.first == row else -pair.d
     d = _number(value, 3)
-    apart = pair.shared_repeats == 0
-    text = "–" if d is None else f"{value:+.2f}" + ("†" if apart else "")
-    # A cell without a value is still drawn, at the middle colour, to show "–".
-    d = 0.0 if d is None else d
+    batch = pair.shared_repeats == 0
+    text = "–" if d is None else f"{value:+.2f}" + ("†" if batch else "")
     mine, theirs = (pair.observations, pair.second_observations)
     if pair.first != row:
         mine, theirs = theirs, mine
     hover = f"{row} minus {column}: Cohen's d {text} ({mine} vs {theirs} observations)" + (
-        "; imaged in different repeats, so d holds the batch too" if apart else ""
+        "; imaged in different repeats, so d holds the batch too" if batch else ""
     )
-    return d, None, text, hover
+    return 0.0 if d is None else d, text, hover
 
 
-def _q_cell(pair: Any, row: Any, column: Any) -> _Cell:
-    """An upper-right cell: the randomization test's corrected p, the paired t-test's p in
-    its hover."""
-    q = float(pair.q)
-    apart = pair.shared_repeats == 0
-    p = round(p_shade(q), 3) if np.isfinite(q) else 0.0
-    text = "–" if not np.isfinite(q) else (format_p(q) + ("†" if apart else ""))
-    if pair.status == UNRESOLVED:
-        text = UNRESOLVED_MARK
-    paired = (
-        f"; the paired t-test on {pair.shared_repeats} repeats' means gives p "
-        f"{format_p(float(pair.p_paired))}"
-        if np.isfinite(float(pair.p_paired))
-        else ""
-    )
-    hover = (
-        f"{row} and {column}: randomization test on d, p {format_p(float(pair.p))}"
-        f"{paired}" + ("; imaged in different repeats, so the batch is in it" if apart else "")
-        if np.isfinite(q)
-        else f"{row} and {column}: not tested ({pair.status})"
-    )
+def _p_cell(pair: Any, row: Any, column: Any) -> _Cell:
+    """The randomization test's p."""
+    if pair.status == APART:
+        return _apart(row, column)
+    p = float(pair.q)
     if pair.status == UNRESOLVED:
         # Tested, without a p: "unresolved", as its "?" says (review of #681).
         reason = UNRESOLVED.removeprefix("numerically unresolved: ")
-        hover = f"{row} and {column}: unresolved ({reason})"
-    return None, p, text, hover
+        return 0.0, UNRESOLVED_MARK, f"{row} and {column}: unresolved ({reason})"
+    if not np.isfinite(p):
+        return 0.0, "–", f"{row} and {column}: not tested ({pair.status})"
+    text = format_p(p)
+    return round(p_shade(p), 3), text, f"{row} and {column}: randomization test on d, p {text}"
 
 
-def _paired_panel(lookup: dict, names: list[Any]) -> dict[str, Any]:
-    """The paired t-test on the repeats' means: p in the lower-left triangle, each pair
-    once."""
-    n = len(names)
-    lower = [[None] * n for _ in range(n)]
-    upper = [[None] * n for _ in range(n)]
-    text = [[""] * n for _ in range(n)]
-    hover = [[""] * n for _ in range(n)]
-    for i, row in enumerate(names):
-        for j, column in enumerate(names):
-            pair = lookup.get((row, column)) or lookup.get((column, row))
-            if i <= j or pair is None:  # each pair once, below the diagonal
-                continue
-            value, text[i][j], words = paired_square(pair, True)
-            target = lower
-            target[i][j] = round(p_shade(value), 3) if np.isfinite(value) else 0.0
-            if not np.isfinite(value):  # why there is no p, never "not significant" (#90)
-                hover[i][j] = f"{row} and {column}: {words}"
-                continue
-            hover[i][j] = (
-                f"{row} and {column}: paired t-test on {pair.shared_repeats} repeats' means "
-                f"({pair.paired_values}), p {text[i][j]}"
-            )
-    return {"lower": lower, "upper": upper, "text": text, "hover": hover, "lower_scale": "p"}
+def _paired_cell(pair: Any, row: Any, column: Any) -> _Cell:
+    """The paired t-test's p, or why there is none, never "not significant" (#90)."""
+    value, text, words = paired_square(pair)
+    if not np.isfinite(value):
+        return 0.0, text, f"{row} and {column}: {words}"
+    return (
+        round(p_shade(value), 3),
+        text,
+        (
+            f"{row} and {column}: paired t-test on {pair.shared_repeats} repeats' means "
+            f"({pair.paired_values}), p {text}"
+        ),
+    )
 
 
 def _points(frame: pd.DataFrame, summaries: pd.DataFrame, seed: int) -> dict[str, Any]:

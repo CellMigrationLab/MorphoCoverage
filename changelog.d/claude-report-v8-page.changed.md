@@ -2,3 +2,5 @@
 - The report's questions have no numbers any more, on the page and in the text reports; a text that pointed to a number now gives the question's title.
 - `feature_discovery.csv` and `contrasts.csv` are saved in the report's `figures` folder; before, only the page carried them.
 - **Groups of cells are exploratory**: no group is rejected any more. Each says how far it stands apart, and they are looked for on the first 30 principal components, which finds small groups in embeddings.
+- **One p, not corrected for the number of tests**: the exploratory and the reproducible test stay; the report says that about 1 test in 20 passes by chance. The columns with an adjusted p leave the tables.
+- **Three heatmaps under each figure**: Cohen's d, the exploratory p and the reproducible p, each pair once.

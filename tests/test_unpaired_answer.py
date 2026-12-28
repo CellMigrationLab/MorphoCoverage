@@ -142,7 +142,7 @@ def test_question_9_opens_with_the_declared_test_and_its_n(tables, unpaired):
     said = "npaired design, declared: Welch's t on the means of n = 4 and 4 biological repeats"
     assert said in short and said in _text(unpaired.document.sections["conditions"])
     assert unpaired.document.statuses["conditions"] is Status.OK
-    assert "1 of 2 comparisons at q ≤ 0.05 (area for tumour)" in short
+    assert "1 of 2 comparisons at p ≤ 0.05 (area for tumour)" in short
     assert "2 biological repeats of rare and 4 of healthy" in short  # both counts named
     assert (unpaired.settings.get("design"), unpaired.setup.design) == ("unpaired", "unpaired")
 

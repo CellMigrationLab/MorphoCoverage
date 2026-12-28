@@ -146,7 +146,7 @@ def test_a_pilot_headline_counts_the_cell_level_test():
     # One repeat (owner decision 91): the screen's p is said to check the distribution.
     assert (
         "; cell-level screen, a check of the data's distribution, not of reproducibility: 0 of 2 "
-        "at q ≤ 0.05 (what its p is for: at typical variation between biological repeats, which "
+        "at p ≤ 0.05 (what its p is for: at typical variation between biological repeats, which "
         "one repeat cannot show," in headline
     )
 
@@ -154,7 +154,7 @@ def test_a_pilot_headline_counts_the_cell_level_test():
 def test_the_short_note_names_the_q_the_readings_use():
     """#313: the note said 'reproducible across repeats' uses the normalised q even where a
     repeat mean is not positive and the reading uses the raw one."""
-    from morphocoverage._wording import WITHIN_FAMILY
+    from morphocoverage._wording import NOT_CORRECTED
     from morphocoverage.sampling_unit.repeats_text import repeat_cautions
 
     def note(*rows):
@@ -162,8 +162,8 @@ def test_the_short_note_names_the_q_the_readings_use():
         [text] = repeat_cautions(_contrast(frame), full=False)
         # Plan v2 (owner, 2026-10-06): the note ends saying the q is within each family.
         joined = " ".join(text.split())
-        assert joined.endswith(f" {WITHIN_FAMILY}")
-        return joined.removesuffix(f" {WITHIN_FAMILY}")
+        assert joined.endswith(f" {NOT_CORRECTED}")
+        return joined.removesuffix(f" {NOT_CORRECTED}")
 
     assert note(_row("A", 3, 0, 0.1, 0.1)).endswith("uses the normalised q.")
     assert note(_row("A", 3, 0, 0.1, np.nan)).endswith(

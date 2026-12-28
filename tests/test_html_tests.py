@@ -1,5 +1,5 @@
 """The tests behind the reading (owner, 2026-10-02, after an audit): one correction family on
-the page, the tests explained before their tables, p and the adjusted p in their own columns,
+the page, the tests explained before their tables, p and the p in their own columns,
 and no version of the cell-level screen whose control comes from other repeats."""
 
 import html
@@ -26,7 +26,7 @@ from morphocoverage.workflows._html_render import adjusted_p
 from morphocoverage.workflows._html_tests import _cells, _other_versions
 
 # A q left on the page: before a number or comparison, in brackets, before a colon, or
-# corrected / uncorrected (docs/advanced/report/conditions.md: the adjusted p throughout).
+# corrected / uncorrected (docs/advanced/report/conditions.md: the p throughout).
 _Q = re.compile(r"(?<![\w-])q(?: ?[<≤=:]| \d| (?:un)?corrected\b|\))|\(q\)")
 
 
@@ -63,8 +63,8 @@ def test_the_tests_are_explained_before_their_tables(screen, tmp_path):
     assert tests.index("The tests, in short") < tests.index("<table")
     assert "Paired t-test on the biological repeat means: reproducibility" in tests
     assert "Cell-level screen: exploratory" in tests
-    assert "<th>p</th><th>adjusted p</th>" in tests
-    # The q-value is called the adjusted p in the page's text, its tables and sentences:
+    assert "<th>p</th><th>p</th>" in tests
+    # The q-value is called the p in the page's text, its tables and sentences:
     # "q 0.26", "q ≤", "(q)", "q:" and "q corrected" alike.
     text = html.unescape(re.sub(r"<[^>]+>", " ", section))
     assert not _Q.search(text), _Q.search(text)
@@ -131,17 +131,14 @@ def test_names_and_the_observed_unit_are_text_in_every_sentence():
 
 
 def test_the_page_calls_the_q_value_the_adjusted_p():
-    markup = "<p>paired t-test p 0.21, q 0.26; q ≤ 0.05; raw: d, p (q); the q-value</p>"
+    markup = "<p>paired t-test p 0.21, q 0.26; p ≤ 0.05; raw: d, p (q); the q-value</p>"
     assert adjusted_p(markup) == (
-        "<p>paired t-test p 0.21, adjusted p 0.26; adjusted p ≤ 0.05; raw: d, p (adjusted p); "
-        "the q-value</p>"
+        "<p>paired t-test p 0.21, p 0.26; p ≤ 0.05; raw: d, p (p); the q-value</p>"
     )
     assert adjusted_p('<a data-q="q 1">x</a>') == '<a data-q="q 1">x</a>'
     # The forms an audit found left over (2026-10-02).
     fixed = adjusted_p("<p>q: the version the reading uses; p uncorrected, q corrected</p>")
-    assert fixed == (
-        "<p>adjusted p: the version the reading uses; p uncorrected, the adjusted p corrected</p>"
-    )
+    assert fixed == ("<p>p: the version the reading uses; p uncorrected, the p corrected</p>")
     assert not _Q.search(fixed) and _Q.search("p uncorrected, q corrected")
 
 

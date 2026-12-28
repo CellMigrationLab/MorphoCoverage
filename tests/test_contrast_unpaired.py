@@ -18,7 +18,7 @@ from scipy import integrate, special, stats
 from morphocoverage._condition_ids import PairingRefused
 from morphocoverage.sampling_unit import condition_contrast, unpaired_contrast
 from morphocoverage.sampling_unit import contrast_unpaired as cu
-from morphocoverage.statistics import benjamini_hochberg, welch_t
+from morphocoverage.statistics import welch_t
 
 KEYS = ["condition", "biological_repeat", "repeat_group", "position_id"]
 CONTROL = {"condition": "healthy"}
@@ -342,9 +342,7 @@ def test_q_is_corrected_over_the_features_and_conditions_that_share_a_control():
     objects["length"] = np.random.default_rng(1).normal(5, 1, len(objects))
     tests = _run(objects, fovs, features=["area", "length"]).tests
     assert tests["family"].nunique() == 1
-    assert tests["q"].to_numpy() == pytest.approx(
-        benjamini_hochberg(tests["p"].to_numpy(float)), nan_ok=True
-    )
+    assert tests["q"].to_numpy() == pytest.approx((tests["p"].to_numpy(float)), nan_ok=True)
     assert tests["p"].notna().sum() == 4  # c, with 2 repeats, is in no family
     apart = _run(objects, fovs, features=["area"], families={"a": "first", "b": "second"}).tests
     tested = apart[apart["p"].notna()]

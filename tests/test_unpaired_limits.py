@@ -362,7 +362,7 @@ def test_two_groups_of_individuals_differ_between_these_repeats_never_reproducib
     assert "Candidate and differs between these biological repeats" in names
     assert not any("reproducible" in name.lower() for name in names)
     text = _full(found)
-    assert "A change with q ≤ 0.05 differs between these biological repeats" in text
+    assert "A change with p ≤ 0.05 differs between these biological repeats" in text
     for claim in ("is reproducible across", "reproducible across these", "is reproducible when"):
         assert claim not in text, claim
 
@@ -417,7 +417,7 @@ def test_the_page_calls_the_corrected_p_by_one_name(missing, tmp_path):
     page = _page(found, tables, tmp_path)
     block = page[page.index("Each biological repeat counts once, by the mean") :]
     block = block[: block.index("Biological repeat means (CSV)")]
-    assert " df p adjusted p " in block and "Adjusted p: p corrected" in block
+    assert " df p p " in block and "p: p corrected" in block
     assert not re.search(r"\bq\b", block)
 
 

@@ -136,7 +136,7 @@ def _test_cell(row: dict[str, Any]) -> str:
         return "no control fields"
     if row["status"] != "ok":
         return "no test"
-    return f"{row['p_value']:.3g} ({row['p_bonferroni']:.3g})"
+    return f"{row['p_value']:.3g}"
 
 
 def _one_per_field(contrast: Any) -> bool:
@@ -167,7 +167,7 @@ def _contrast_rows(contrast: Any, full: bool) -> tuple[list[list[str]], list[str
     columns += [f"d on {technical} means"] if with_technical else []
     unit = observation_words(settings)[0]
     # The JCS effect size: the difference over the control's SD (Glass's delta).
-    columns += [f"over control SD, every {unit}"] if full else ["p (Bonferroni)"]
+    columns += [f"over control SD, every {unit}"] if full else ["p"]
     rows = []
     for row in contrast.table.to_dict("records"):
         if lacks_control(row["status"]):
@@ -449,10 +449,8 @@ def _tests_short(contrast: Any) -> str | None:
         else (f"{contrast.settings['n_permutations']} shuffles where the assignments are more")
     )
     n = int(family_rows(contrast.table, "p_value").sum())
-    return (
-        f"Randomization tests over {over}{fewest} ({exact}); p Bonferroni-corrected over "
-        f"{count(n, 'comparison')}; {WITHIN_REPEAT_ROLE}."
-    )
+    return f"Randomization tests over {over}{fewest} ({exact}); "
+        f"{count(n, 'comparison')}, not corrected; {WITHIN_REPEAT_ROLE}."
 
 
 def _test_sentence(contrast: Any, row: dict[str, Any], n_contrasts: int) -> str:
@@ -472,8 +470,7 @@ def _test_sentence(contrast: Any, row: dict[str, Any], n_contrasts: int) -> str:
     )
     return (
         f"{_name(row, contrast.settings['repeat_col'])}: randomization test over {shuffled}, "
-        f"{how}: p = {row['p_value']:.3g} (Bonferroni over "
-        f"{count(n_contrasts, 'comparison')}: {row['p_bonferroni']:.3g})."
+        f"{how}: p = {row['p_value']:.3g}."
     )
 
 

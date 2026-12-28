@@ -165,8 +165,8 @@ def _contrast_parts(contrast: Any, discovery: Any) -> tuple[Status, list[str], b
     untested = table[table["status"] != "ok"]
     within = "within repeats: " if across is not None and len(across) else ""
     if len(tested):
-        differ = int((tested["p_bonferroni"] <= ALPHA).sum())
-        parts.append(f"{within}{differ} of {len(tested)} tested differ (Bonferroni p ≤ 0.05)")
+        differ = int((tested["p_value"] <= ALPHA).sum())
+        parts.append(f"{within}{differ} of {len(tested)} tested differ (p ≤ 0.05)")
     limited = bool(len(untested)) and bool(untested["status"].map(design_limited).all())
     if len(untested) and not answered:
         unit = contrast.settings.get("unit")

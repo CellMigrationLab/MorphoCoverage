@@ -102,7 +102,6 @@ TEST_COLUMNS = [
     "ci_high",
     "d",
     "p",
-    "q",
     "status",
     EVIDENCE_COLUMN,
     EVIDENCE_NOTE_COLUMN,
@@ -113,10 +112,9 @@ _CONTROL = {"control_condition": "control"}
 _CELL_NAMES = {
     "observations": "n",
     "control_observations": "control_n",
-    "p_cells": "p",
-    "q_cells": "q",
+    "q_cells": "p",
 }
-_REPEAT_NAMES = {"repeats": "n", "p_paired": "p", "q_paired": "q"}
+_REPEAT_NAMES = {"repeats": "n", "q_paired": "p"}
 _DISCOVERED = {**_CONTROL, "paired_values": "values", "change": "effect"}
 _WELCH = {**_CONTROL, "n_condition": "n", "n_control": "control_n"}
 # The table's own columns, which no feature may be named after.
@@ -326,8 +324,8 @@ class MeasurementComparison:
     - ``tests``: the result to report, one row per feature and condition
       (``TEST_COLUMNS``): the test on the replicates, how many there are on each side, the
       ``effect`` (a fold change when every value of the feature is positive, else a difference
-      of means) with its 95% interval, Cohen's ``d``, ``p``, and ``q`` adjusted as the report
-      adjusts it, ``status`` (why a comparison has no p), and the report's ``evidence_level``
+      of means) with its 95% interval, Cohen's ``d``, ``p`` (not corrected for the
+      number of tests), ``status`` (why a comparison has no p), and the report's ``evidence_level``
       and ``evidence_note`` (empty for rows declared independent).
     - ``discovery``: the report's comparison of the features that ``tests`` is read from, with
       the exploratory test on the rows and its sentences (``discovery.summary()``); ``None`` for

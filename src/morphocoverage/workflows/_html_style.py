@@ -188,9 +188,11 @@ dl.glossary dt.hit { background: var(--caution-bg); border-radius: 4px; }
 .feature-head h4 { margin: 0; font-size: 16px; }
 .feature-head .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .pl-plot { width: 100%; min-height: 460px; }
-.pair-row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: flex-start;
+.pair-row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: stretch;
   margin-top: 4px; }
-.pair-row .panel { min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.pair-row .panel { flex: 1 1 240px; display: flex; flex-direction: column;
+  justify-content: space-between; min-width: 0; max-width: 100%;
+  overflow-x: auto; overflow-y: hidden; }
 .panel-title { margin: 6px 0 0; color: var(--text-2); font-size: 14px; }
 .panel-title b { font-size: 18px; color: var(--text); margin-right: 6px; }
 .panel-title .panel-key { display: block; margin-top: 2px; font-size: 13px; }

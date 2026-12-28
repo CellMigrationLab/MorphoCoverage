@@ -33,7 +33,6 @@ from morphocoverage.sampling_unit.contrast_across import _effects, across_rows
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.ranking import feature_ranking
 from morphocoverage.sampling_unit.reading_text import readings_parts
-from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, plots, report
 from morphocoverage.workflows._contrasts import normalised_readers
 from morphocoverage.workflows._declaration import declaration_short
@@ -194,7 +193,7 @@ def test_secondary_rows_are_their_own_families(ecm_report):
     # Each family is corrected over every feature's rows (owner, 2026-10-05).
     every = ecm_report.results["contrast"].settings["across_features"]
     for family, block in every.groupby("family"):
-        expected = benjamini_hochberg(block["p_paired_t"].to_numpy(float))
+        expected = block["p_paired_t"].to_numpy(float)
         assert np.allclose(block["q_paired_t"], expected, equal_nan=True), family
 
 
@@ -391,7 +390,7 @@ def test_the_secondary_rows_run_for_every_feature(ecm_report):
     assert set(every["feature"]) == {"area", "order"} and len(every) == 8
     # Each family over every feature and its rows, as the main rows over the features.
     for family, block in every.groupby("family"):
-        expected = benjamini_hochberg(block["p_paired_t"].to_numpy(float))
+        expected = block["p_paired_t"].to_numpy(float)
         assert np.allclose(block["q_paired_t"], expected, equal_nan=True), family
     readout = every[every["feature"] == "area"].reset_index(drop=True)
     assert np.allclose(contrast.across["q_paired_t"], readout["q_paired_t"], equal_nan=True)

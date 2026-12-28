@@ -158,7 +158,7 @@ def _without_p(contrast: Any) -> Any:
     """``contrast`` without its randomization test, its status saying why (``ONE_TEST``)."""
     table = contrast.table.copy()
     tested = ~table["status"].map(lacks_control).astype(bool)
-    table.loc[tested, ["p_value", "p_bonferroni", "distinct_assignments", "p_floor"]] = np.nan
+    table.loc[tested, ["p_value", "distinct_assignments", "p_floor"]] = np.nan
     table["p_exact"] = False
     table["status"] = table["status"].where(~tested, ONE_TEST)
     settings = {**contrast.settings, UNPAIRED_KEY: NEEDS_PAIRED_DESIGN}
