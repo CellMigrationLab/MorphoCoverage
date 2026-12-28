@@ -359,6 +359,7 @@ def test_the_heatmap_marks_the_gates():
 
     discovery = Discovery()
     discovery.tests = tests
+    discovery.settings = {"repeat_col": "biological_repeat"}
     discovery.ranking = pd.DataFrame({"feature": ["a", "b"]})
     svg = heatmap(discovery, ["x", "y"])
     assert "+2.50 ✓" in svg and "+0.90 ●" in svg and "-0.40<" in svg and "–<" in svg

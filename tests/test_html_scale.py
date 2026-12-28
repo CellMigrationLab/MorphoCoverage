@@ -237,6 +237,7 @@ def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnu
 
     discovery = Discovery()
     discovery.tests = tests
+    discovery.settings = {"repeat_col": "biological_repeat"}
     discovery.ranking = pd.DataFrame({"feature": ["area", "speed"]})
     svg = heatmap(discovery, conditions)
     assert 'class="heatmap-scroll"' in svg and "table-wrap" not in svg
@@ -269,6 +270,7 @@ def test_the_heatmaps_axis_titles_are_whole_inside_the_picture(n_features):
         ranking = pd.DataFrame({"feature": names})
 
     Discovery.tests = tests
+    Discovery.settings = {"repeat_col": "biological_repeat"}
     svg = heatmap(Discovery, ["drug"])
     width, height = map(int, re.search(r'viewBox="0 0 (\d+) (\d+)"', svg).groups())
     axes = re.findall(r'class="hm-axis" x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)<', svg)
