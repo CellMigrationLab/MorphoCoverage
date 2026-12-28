@@ -612,7 +612,7 @@ def test_a_strong_plate_and_a_weak_one_are_said_to_be_pooled_wherever_the_rate_i
     assert "recognized in only 75% of checks, pooled over all plates (below 90%)" in note
     strong = _two_plates(positive=((10, 10), (9, 10)), reference=((0, 10), (1, 10)))
     headline = (
-        "positive-control fields recognized in 95% of checks; false alarms 5%, both pooled "
+        "fields of the positive control recognized in 95% of checks; false alarms 5%, both pooled "
         "over all plates"
     )
     assert controls_status(strong) == (Status.OK, headline)

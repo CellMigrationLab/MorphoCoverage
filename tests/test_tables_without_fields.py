@@ -479,6 +479,9 @@ def test_the_pages_code_runs_without_a_fov_table(column, tmp_path):
     again = scope["result"]
     assert again.results["overview"].counts["objects"] == len(table) - (1 if column is None else 2)
     said = [r.document.headlines["enough"].split(" of ")[-1] for r in (again, result)]
+    said = [
+        words.rstrip(")") for words in said
+    ]  # "no (0 of 2 results)" or "yes for 1 of 2 results"
     assert said[0] == said[1]
 
 
