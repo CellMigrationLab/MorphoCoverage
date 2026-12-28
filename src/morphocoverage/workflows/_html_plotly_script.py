@@ -29,7 +29,10 @@ _FIGURES = r"""
   }
   function base(t) {
     return { font: { family: FONT, size: 14, color: t.text }, paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(0,0,0,0)', hoverlabel: { font: { family: FONT, size: 13 } } };
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      // The buttons stand in the right margin, never over a name.
+      modebar: { orientation: 'v', bgcolor: 'rgba(0,0,0,0)', color: t.muted,
+        activecolor: t.text }, hoverlabel: { font: { family: FONT, size: 13 } } };
   }
   var config = { responsive: true, displaylogo: false,
     modeBarButtonsToRemove: ['autoScale2d', 'select2d'],
@@ -135,9 +138,11 @@ _FIGURES = r"""
       });
       var xs = spec.clusters.map(function (k) { return k.x; });
       var span = Math.max.apply(null, xs) - Math.min.apply(null, xs) + 1.4;
-      var longest = Math.max.apply(null, spec.clusters.map(function (k) {
-        return (k.biological_repeat || '').length;
-      }));
+      var repeats = distinct(spec.clusters.map(function (k) {
+        return k.biological_repeat || '';
+      }), 12);
+      spec.clusters.forEach(function (k, i) { k.name = repeats[i]; });
+      var longest = longestOf(repeats);
       var slant = (plot.clientWidth || 900) / span < 8 * longest + 6;
       // The slanted condition names, cut at 30 characters, take this much room below.
       var names = Math.max.apply(null, spec.conditions.map(function (c) {
@@ -146,7 +151,7 @@ _FIGURES = r"""
       var layout = merge(base(t), {
         // Taller by the room the long names take, so the plot keeps its height.
         height: height + (many ? Math.max(0, 7 * names - 80) : 0),
-        margin: { l: 70, r: slant ? 16 + 4 * longest : 16, t: slant ? 30 + 6 * longest : 34,
+        margin: { l: 70, r: slant ? 44 + 4 * longest : 44, t: slant ? 30 + 6 * longest : 34,
           b: many ? Math.max(110, 30 + 7 * names) : 70 },
         hovermode: 'closest', showlegend: false, dragmode: 'zoom',
         xaxis: { tickvals: spec.conditions.map(function (c) { return c.centre; }),
@@ -154,8 +159,9 @@ _FIGURES = r"""
           tickangle: many ? -30 : 0, tickfont: { size: 15 }, showgrid: false, zeroline: false,
           automargin: true,
           range: [Math.min.apply(null, xs) - 0.7, Math.max.apply(null, xs) + 0.7] },
-        yaxis: { title: { text: escape(spec.ylabel), font: { size: 15 } }, gridcolor: t.grid,
-          zeroline: false },
+        yaxis: { title: { text: wrapName(spec.ylabel, 40).map(escape).join('<br>'),
+          font: { size: 15 }, standoff: 12 }, gridcolor: t.grid, zeroline: false,
+          automargin: true },
         annotations: spec.clusters.filter(function (k) {
           // 'single' is CellPatcher's word for no such level.
           return k.biological_repeat && k.biological_repeat !== 'single';
@@ -163,15 +169,14 @@ _FIGURES = r"""
           // Slanted when the slots are narrow, so neighbouring repeats' names never overlap.
           return { x: k.x, y: 1, yref: 'paper', yanchor: 'bottom', xanchor: slant ? 'left' :
             'center', showarrow: false, textangle: slant ? -40 : 0,
-            text: escape(k.biological_repeat),
+            text: escape(k.name), hovertext: escape(k.biological_repeat),
             font: { size: 12, color: t.muted } };
         })
       });
       Plotly.react(plot, traces, layout, config);
       if (spec.pairwise) {
-        pairs.forEach(function (node, k) {
-          matrix(node, spec.pairwise, spec.pairwise[node.dataset.panel], t, k === 0 ||
-            node.parentNode.offsetTop !== pairs[0].parentNode.offsetTop);
+        pairs.forEach(function (node) {
+          matrix(node, spec.pairwise, spec.pairwise[node.dataset.panel], t);
         });
       }
     }
@@ -193,7 +198,29 @@ _FIGURES = r"""
       s.slice(s.length - tail).replace(/^\s+/, '');
   }
   function shortName(s) { return cutName(s, 24); }
-  function matrix(node, pw, panel, t, labels) {
+  // Names without the words that all of them start or end with, when one is longer than
+  // ``most``: what is left tells them apart. The hover and the legend have the whole names.
+  function distinct(names, most) {
+    if (new Set(names).size < 2 || longestOf(names) <= most) return names;
+    var parts = names.map(function (s) { return s.split(/(?<=[_\s])/); }), a = 0, b = 0;
+    var least = Math.min.apply(null, parts.map(function (p) { return p.length; }));
+    function same(at) {
+      return parts.every(function (p) { return at(p) === at(parts[0]); });
+    }
+    while (a < least - 1 && same(function (p) { return p[a]; })) a += 1;
+    while (b < least - a - 1 && same(function (p) { return p[p.length - 1 - b]; })) b += 1;
+    return parts.map(function (p) {
+      return (a ? '\u2026' : '') + p.slice(a, p.length - b).join('').replace(/_$/, '') +
+        (b ? '\u2026' : '');
+    });
+  }
+  // A long name on several lines, broken after a "_" or a space.
+  function wrapName(s, most) {
+    if (s.length <= most) return [s];
+    var at = Math.max(s.lastIndexOf('_', most - 1), s.lastIndexOf(' ', most - 1)) + 1 || most;
+    return [s.slice(0, at)].concat(wrapName(s.slice(at), most));
+  }
+  function matrix(node, pw, panel, t) {
     var n = pw.names.length, longest = Math.max.apply(null, pw.names.map(function (s) {
       return shortName(s).length;
     }));
@@ -218,11 +245,11 @@ _FIGURES = r"""
       { z: panel.z, text: panel.text })];
     // Each cell reads its row's condition against its column's: the axes say so.
     var cell = n > 8 ? 52 : n > 3 ? 44 : n > 2 ? 60 : 80;
-    var left = labels ? Math.min(48 + 8.5 * longest, 250) : 20;
+    var left = Math.min(48 + 8.5 * longest, 250);
     var side = cell * n, below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {
-      width: Math.max(left + side + 12, labels ? 0 : 214), height: side + 20 + below,
+      width: left + side + 12, height: side + 20 + below,
       margin: { l: left, r: 12, t: 20, b: below },
       xaxis: { tickangle: -35, showgrid: false, zeroline: false, tickfont: { size: 14 },
         constrain: 'domain', ticks: '', showline: false,
@@ -232,7 +259,7 @@ _FIGURES = r"""
       yaxis: { range: [n - 0.5, -0.5], showgrid: false, zeroline: false, tickfont: { size: 14 },
         scaleanchor: 'x', constrain: 'domain', ticks: '', showline: false, tickvals: at,
         ticktext: names,
-        showticklabels: labels, title: merge({ text: labels ? 'condition' : '' }, title) }
+        title: merge({ text: 'condition' }, title) }
     });
     // The panel is as wide as its matrix, so no column is cut; the row wraps when it must.
     node.parentNode.style.flexBasis = layout.width + 'px';

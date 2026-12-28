@@ -207,7 +207,7 @@ def test_without_the_reports_discovery_there_is_no_result():
     words = _words(figure)
     assert figure.report_result is None and "on raw values" in words
     # One feature: a sentence points to the report's result.
-    assert words.count("is in “Do the conditions differ?”.") == 1
+    assert words.count("is in the Details of “Do the conditions differ?”, under “The tests”.") == 1
 
 
 def test_the_paired_p_is_the_same_in_both_views_when_it_compares_log_ratios(public):

@@ -162,7 +162,7 @@ def _split_phrase(layout: Any) -> str:
             f"; each condition's {_pooled_name(layout)} pooled (more than the {layout.max_repeats} "
             "that can be shown side by side)"
         )
-    elif layout.repeat_col:
+    elif layout.repeat_col and len(layout.repeats) > 1:
         repeats = f"; each {repeats_word} side by side"
     unshown = [
         c for c in layout.pooled_cols if not (layout.pooled_repeats and c == layout.repeat_col)

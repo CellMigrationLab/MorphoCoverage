@@ -65,7 +65,7 @@ SIMILAR_SCRIPT = r"""
       var size = large ? 14 : 12, longest = longestOf(names);
       var room = Math.ceil(longest * size * 0.6) + 10;
       var tree = far ? (large ? 230 : 70) : 0;
-      var left = far ? tree + room : large ? room : 34;
+      var left = tree + room;
       var cell = large ? Math.max(34, Math.min(74, Math.floor(620 / n))) :
         Math.max(9, Math.floor((far ? 190 : 186) / n));
       var side = cell * n, width = left + side + 8, below = Math.ceil(longest * size * 0.42) + 20;
@@ -103,7 +103,7 @@ SIMILAR_SCRIPT = r"""
         xaxis2: bare({ domain: [left / inner, 1], range: [-0.5, n - 0.5], tickvals: at,
           ticktext: names.map(escape), tickangle: -38, tickfont: { size: size }, anchor: 'y' }),
         yaxis: bare({ range: [n - 0.5, -0.5], tickvals: at, ticktext: names.map(escape),
-          tickfont: { size: size }, showticklabels: far || large, anchor: 'x2' })
+          tickfont: { size: size }, anchor: 'x2' })
       }), largeConfig(large));
     });
   });
@@ -141,9 +141,6 @@ SIMILAR_SCRIPT = r"""
       var below = Math.ceil(longestOf(conditions) * size * 0.45) + 22;
       var width = left + wide * n + 8, height = above + tall * m + below;
       var inner = width - 8, high = height - below;
-      var text = drawnIn('text', '').map(function (row) {
-        return row.map(function (s) { return full ? s : s.replace(/^[^●✓]*/, ''); });
-      });
       var shapes = [];
       if (clustered) {
         all.cuts.forEach(function (r) {
@@ -157,25 +154,27 @@ SIMILAR_SCRIPT = r"""
         });
       }
       var traces = [{ type: 'heatmap', x: numbers(cols), y: numbers(rows),
-        z: drawnIn('d', null), text: text, customdata: drawnIn('hover', '').map(function (row) {
+        z: drawnIn('d', null), customdata: drawnIn('hover', '').map(function (row) {
           return row.map(escape);
-        }), texttemplate: '%{text}', textfont: { size: large ? 12 : full ? 11 : 10 },
+        }),
         xaxis: 'x2', yaxis: 'y', xgap: 2, ygap: large ? 2 : 1, showscale: false,
         hoverongaps: false, zmin: -all.cap, zmax: all.cap,
         colorscale: DIVERGING.map(function (stop) { return stop.slice(); }),
         hovertemplate: '%{customdata}<extra></extra>' }];
-      // A square without d has no colour, so the heatmap leaves it out: its mark and why.
-      var none = { x: [], y: [], text: [], hover: [] };
+      // Each square's number and mark: white on a strong colour, grey where there is no d.
+      var said = { x: [], y: [], text: [], hover: [], ink: [] };
       rows.forEach(function (r, y) {
         cols.forEach(function (c, x) {
-          if (c === null || all.d[r][c] !== null) return;
-          none.x.push(x); none.y.push(y);
-          none.text.push(full ? all.text[r][c] : all.text[r][c].replace(/^[^●✓–]*/, ''));
-          none.hover.push(escape(all.hover[r][c]));
+          if (c === null) return;
+          var d = all.d[r][c];
+          said.x.push(x); said.y.push(y);
+          said.text.push(full ? all.text[r][c] : all.text[r][c].replace(/^[^●✓–]*/, ''));
+          said.hover.push(escape(all.hover[r][c]));
+          said.ink.push(d === null ? t.muted : Math.abs(d) > 0.8 * all.cap ? '#fff' : '#0b0b0b');
         });
       });
-      traces.push({ type: 'scatter', mode: 'text', x: none.x, y: none.y, text: none.text,
-        customdata: none.hover, textfont: { size: full ? 11 : 10, color: t.muted },
+      traces.push({ type: 'scatter', mode: 'text', x: said.x, y: said.y, text: said.text,
+        customdata: said.hover, textfont: { size: large ? 12 : full ? 11 : 10, color: said.ink },
         xaxis: 'x2', yaxis: 'y', hovertemplate: '%{customdata}<extra></extra>' });
       if (clustered) {
         traces = traces.concat(branchTraces(all.tree, false, 'x', 'y'));

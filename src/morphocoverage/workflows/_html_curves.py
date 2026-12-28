@@ -24,12 +24,15 @@ FIGURES_AT_MOST = 8
 _LINES = 60
 # The colour of the line under which a result is stable.
 _LIMIT = "#c2410c"
-_W, _H, _LEFT, _RIGHT, _TOP, _BOTTOM = 320, 200, 44, 300, 14, 164
+_CLEAR = 'stroke="var(--surface)" stroke-width="4" paint-order="stroke"'
+_W, _H, _LEFT, _RIGHT, _TOP, _BOTTOM = 320, 200, 56, 308, 14, 164
 
 
-def _steps(have: float) -> np.ndarray:
-    """The numbers of fields drawn: from 1 to twice the fields imaged."""
-    return np.unique(np.concatenate([np.geomspace(1.0, max(2 * have, 2.0), 32), [have]]))
+def _steps(have: float, needed: pd.Series) -> np.ndarray:
+    """The numbers of fields drawn: from 1 to twice the fields imaged, or to the most that a
+    result needs, so that its curve reaches the line."""
+    most = max(2 * have, 2.0, needed[np.isfinite(needed)].max() if needed.notna().any() else 0)
+    return np.unique(np.concatenate([np.geomspace(1.0, most, 32), [have]]))
 
 
 def _label(value: float) -> str:
@@ -60,20 +63,26 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float, place: str)
             'fill="none"/>'
         ),
         (
-            f'<text x="{_RIGHT}" y="{beside:.1f}" text-anchor="end" fill="{_LIMIT}" '
-            'stroke="var(--surface)" stroke-width="3" paint-order="stroke">'
-            "stable below this line</text>"
-        ),
-        (
             f'<path d="M{x(have):.0f} {_TOP}V{_BOTTOM}" stroke="var(--text)" '
             'stroke-dasharray="4 3" fill="none"/>'
         ),
-        f'<text class="n" x="{x(have) + 5:.0f}" y="24">you have {_have(have)}</text>',
+        (
+            '<text transform="translate(11 89) rotate(-90)" text-anchor="middle">'
+            "movement (% of the limit)</text>"
+        ),
+    ]
+    # Drawn last, so that no curve crosses the words.
+    words = [
+        f'<text class="n" x="{x(have) + 5:.0f}" y="24" {_CLEAR}>you have {_have(have)}</text>',
+        (
+            f'<text x="{_RIGHT}" y="{beside:.1f}" text-anchor="end" fill="{_LIMIT}" {_CLEAR}>'
+            "stable below this line</text>"
+        ),
     ]
     step = next(s for s in (0.5, 1, 2, 5, 10, 20, 50, 1e9) if top / s <= 5)
     for value in np.arange(0, top + 1e-9, step):
         parts.append(
-            f'<text x="38" y="{y(value) + 4:.0f}" text-anchor="end">{percent(value)}</text>'
+            f'<text x="50" y="{y(value) + 4:.0f}" text-anchor="end">{percent(value)}</text>'
         )
     for value in dict.fromkeys(float(f"{v:.0f}") for v in (low, have, (have + high) / 2, high)):
         parts.append(
@@ -88,8 +97,8 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float, place: str)
     said = html.escape(f"{name}: how much the result moves, against the fields {place}")
     return (
         f'<figure class="rep"><figcaption><strong>{html.escape(name)}</strong></figcaption>'
-        f'<svg viewBox="0 0 {_W} {_H}" role="img" aria-label="{said}">{"".join(parts)}'
-        f'<text x="172" y="196" text-anchor="middle">fields {place}</text></svg></figure>'
+        f'<svg viewBox="0 0 {_W} {_H}" role="img" aria-label="{said}">{"".join([*parts, *words])}'
+        f'<text x="182" y="196" text-anchor="middle">fields {place}</text></svg></figure>'
     )
 
 
@@ -105,7 +114,7 @@ def moves_figures(answers: Any, judged: pd.DataFrame, words: Words) -> tuple[str
     if drawn.empty:
         return "", []
     have = float(drawn["fields_per_well"].median())
-    curve = answers.curve(_steps(have)).merge(
+    curve = answers.curve(_steps(have, drawn["fields_needed"])).merge(
         drawn[["feature", "kind", "condition", "stable_limit"]],
         on=["feature", "kind", "condition"],
     )
@@ -141,7 +150,7 @@ def moves_figures(answers: Any, judged: pd.DataFrame, words: Words) -> tuple[str
     )
     one = one if judged["kind"].eq("feature").any() else "embedding"
     legend = [legend_line(thin, f"One {one}.")]
-    if len(drawn) > drawn["condition"].nunique():
+    if len(drawn) > curve["condition"].nunique():
         legend.append(legend_line(thick, f"The middle {one} (median)."))
     legend += [
         legend_line(

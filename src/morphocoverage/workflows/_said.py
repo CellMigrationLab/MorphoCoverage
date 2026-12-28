@@ -87,6 +87,7 @@ def words_of(results: Mapping[str, Any], setup: Any, settings: Mapping[str, Any]
         fields=in_fields,
         wells=bool(counts.get("technical_repeats")),
         alone=in_fields and held > 0 and held == filled and setup.unit_word != "image",
+        plotted=bool(setup.columns),
     )
 
 
@@ -247,7 +248,7 @@ def said(result: Any) -> Answered:
     held = [] if table is None else conditions.groups(table)
     flags, tables, kinds = flagged_fields(results), in_tables(words, results), new_kinds(results)
     odd = len({flag.field for flag in flags[0]})
-    alike = results.get("similarity")
+    alike, lost = results.get("similarity"), lost_cells(results)
     found, anomalies = results.get("findings"), results.get("acquisition")
     checked = found is not None and found.unknown is None
     listed = len(finding_rows(found, words)) if checked else None
@@ -266,10 +267,12 @@ def said(result: Any) -> Answered:
         tables=len(tables),
     )
     first = {"images": listed or 0, "fields": odd, "tables": len(tables)}
-    first["counts"] = len(lost_cells(results))
     sections = {
         "overview": _imaged(words, results, setup),
-        "glance": Said(short.first_line(words, first)),
+        "glance": Said(
+            short.first_line(first),
+            lines=[(str(c), [conditions.per_field(words, *n)]) for c, n in lost.items()],
+        ),
         "before-compare": Said(*reversed(images.answer(words, listed, unchecked))),
         "inspect": Said(*reversed(in_fields)),
         "populations": in_groups(words, results),

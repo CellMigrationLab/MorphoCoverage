@@ -16,24 +16,28 @@ NAMED = 3
 class Words:
     """What the report calls its observations (``one``, ``many``: nucleus, nuclei), whether
     ``fields`` of view were recorded (else a blot, a table of values: nothing was imaged as far as
-    the report knows), whether ``wells`` were, and whether each field holds one observation
-    (``alone``)."""
+    the report knows), whether ``wells`` were, whether each field holds one observation
+    (``alone``), and whether each feature is ``plotted`` (not an image embedding alone)."""
 
     one: str = "cell"
     many: str = "cells"
     fields: bool = True
     wells: bool = True
     alone: bool = False
+    plotted: bool = True
 
     def __call__(self, text: str, **values: Any) -> str:
         """``text`` with its places filled: ``{one}``, ``{many}``, ``{image}`` (measure, without
-        fields), ``{place}`` (in each well, when wells were recorded) and the ``values``."""
+        fields), ``{place}`` (in each well, when wells were recorded), ``{compare}`` (where to
+        compare the repeats) and the ``values``."""
         one, many = (word.replace("_", " ") for word in (self.one, self.many))
         image = "image" if self.fields else "measure"
         place = "in each well" if self.wells else "for each condition in each repeat"
         named = {"one": one, "many": many, "Many": capital(many), "a": _article(one)}
         named |= {"image": image, "Image": capital(image), "imaged": f"{image}d"}
         named |= {"Imaged": f"{capital(image)}d", "place": place}
+        plots, on_map = "in the figures of “Do the conditions differ?”", "on the map (“Highlight”)"
+        named["compare"] = plots if self.plotted else on_map
         return text.format(**{**named, **values})
 
 

@@ -9,10 +9,10 @@ from . import conditions, enough, plan
 from .words import Words
 
 TITLE = "In short"
-GENERAL = (
-    "Each answer is explained in its own section. “No” in the first column does not show that "
-    "there is no effect. “{Imaged} enough” is about fields: you can have enough fields and still "
-    "need more repeats."
+GENERAL = "Each answer is explained in its own section."
+TABLE = (
+    "“No” in the first column does not show that there is no effect. “{Imaged} enough” is about "
+    "fields: you can have enough fields and still need more repeats."
 )
 HEADS = ("Reproducible difference from {control}?", "{Imaged} enough?", "What should I add?")
 ANSWERS = {"first": "To check first: {things}.", "next": "Next experiment: {next}"}
@@ -20,10 +20,6 @@ THINGS = {
     "images": ("thing in the images", "things in the images"),
     "fields": ("field", "fields"),
     "tables": ("thing in the tables", "things in the tables"),
-    "counts": (
-        "condition with far fewer or more {many} in each field",
-        "conditions with far fewer or more {many} in each field",
-    ),
 }
 
 
@@ -36,8 +32,8 @@ def row(words: Words, group: conditions.Group) -> tuple[str, str, str]:
     )
 
 
-def first_line(words: Words, found: Mapping[str, int]) -> str:
+def first_line(found: Mapping[str, int]) -> str:
     """What to check before the answers are trusted, from how many of each of ``THINGS`` were
     ``found``; empty when there is nothing to check."""
-    things = [words(count(n, *THINGS[kind])) for kind, n in found.items() if n]
+    things = [count(n, *THINGS[kind]) for kind, n in found.items() if n]
     return ANSWERS["first"].format(things=listing(things, len(things))) if things else ""

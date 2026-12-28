@@ -17,6 +17,7 @@ import pandas as pd
 
 from .._wording import listing
 from ..sampling_unit import result_rules as rules
+from ._html_card import general
 from ._html_curves import moves_figures
 from ._html_render import legend_box, legend_line
 from ._html_tabs import folded_rows, tabs_html
@@ -75,7 +76,9 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
     across = len(conditions) <= max(CONDITIONS_ACROSS, len(features))
     down, right = (features, conditions) if across else (conditions, features)
     held = {(r._f, r._c) if across else (r._c, r._f): cell(r) for r in _named(named)}
-    empty = ("–", "")
+    empty, kind = ("–", ""), _kind(named)
+    if len(held) > 1 and len(said := set(held.values())) == 1:
+        return f"<p>For every {kind} and condition: {said.pop()[0]}</p>"
     body = "".join(
         f"<tr><td>{_t(a)}</td>"
         + "".join(
@@ -86,7 +89,6 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
         for a in down
     )
     head = "".join(f"<th>{_t(b)}</th>" for b in right)
-    kind = _kind(named)
     name = kind if across else "condition"
     inside = f"<thead><tr><th>{name}</th>{head}</tr></thead><tbody>{body}</tbody>"
     return folded_rows(inside, len(down), f"{name}s", "answers")
@@ -116,7 +118,8 @@ def enough_view(words: Words, answers: Any) -> str:
 
     figures, drawn = moves_figures(answers, judged, words)
     legend = legend_box(("", "".join(drawn))) if drawn else ""
-    return figures + legend + _each(table) + _matrix(table, cell)
+    curves = f"{general(enough.CURVES)}{figures}{legend}" if figures else ""
+    return f"{curves}{_each(table)}{general(enough.TABLE)}{_matrix(table, cell)}"
 
 
 def _symbol(row: Any, control: str) -> str:
@@ -158,7 +161,8 @@ def plan_view(words: Words, answers: Any) -> tuple[str, str]:
         return f'{said.strip()}<br><span class="note">{add}</span>', _GREEN if good else ""
 
     legend = _plan_legend(drawn, table, control)
-    return f"{_each(table)}{_matrix(table, cell)}{legend}", _plan_details(drawn)
+    symbols = general(plan.EACH_REPEAT) if marks else ""
+    return f"{_each(table)}{symbols}{_matrix(table, cell)}{legend}", _plan_details(drawn)
 
 
 def _each(table: pd.DataFrame) -> str:

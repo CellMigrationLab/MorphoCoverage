@@ -20,7 +20,7 @@ from .._palette import condition_palette
 from .._parallel import at_once
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW
 from .._wording import listing
-from ..metadata import CONDITION_COLUMN, sorted_labels
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
 from ..plots_pairwise import (
     APART,
     APART_MARK,
@@ -162,15 +162,25 @@ def feature_figures(
             legend = _legend(drawn_in, views, str(feature), box, setup.unit_word)
             beside = _result_beside(discovery, drawn_in, views)
             panels = _pair_row(feature, drawn_in, views) if paired else ""
-            few = one_column(figure)
+            repeats = _repeats_shown(figure)
             under = (panels, beside)
-            blocks.append(_feature_block(name, label, switch, under, legend, uri, data, few))
+            blocks.append(_feature_block(name, label, switch, under, legend, uri, data, repeats))
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
     for wait in saved:  # each figure on disk, or what went wrong raised
         wait()
     return blocks, specs
+
+
+def _repeats_shown(figure: Any) -> str:
+    """How a figure draws the repeats: in one ``column`` for each condition, ``apart``, or
+    ``together`` (one repeat, or pooled)."""
+    if one_column(figure):
+        return "column"
+    summaries = getattr(figure, "cluster_summaries", None)
+    several = summaries is not None and summaries[REPEAT_COLUMN].nunique() > 1
+    return "apart" if several else "together"
 
 
 def _role(feature: str, top: list[str], readout: Any, index: int, parts: int) -> str:
@@ -243,6 +253,7 @@ def _legend(
         )
     else:
         plot += _caption_lines(figure)
+    plot += legend_line("", "Raw values without a unit are in the unit of your table.")
     plot += '<p class="note sampled"></p>'
     pairs = getattr(figure, "pairwise", None)
     folded = (
@@ -368,18 +379,16 @@ def _feature_block(
     legend: str,
     uri: str,
     data: Any,
-    few: bool,
+    repeats: str,
 ) -> str:
     """One figure's block: its interactive panels, what is ``under`` them (the pairwise panels
     and the report's result beside a raw plot, each empty without), its legend, its
     downloads and its static figure folded."""
-    shown = (
-        "One dot is one value. The repeats are side by side."
-        if under[0]
-        else "One dot is one value."
-    )
-    if few:
-        shown = "One dot is one value. In each column, the repeats are in the same order."
+    shown = {
+        "together": "One dot is one value.",
+        "apart": "One dot is one value. The repeats are side by side.",
+        "column": "One dot is one value. In each column, the repeats are in the same order.",
+    }[repeats]
     letter = "A" if under[0] else ""
     title_a = _panel_title(letter, "What do the data look like?", shown) + "</p>"
     return (
