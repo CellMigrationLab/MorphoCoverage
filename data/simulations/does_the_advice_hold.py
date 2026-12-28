@@ -215,16 +215,20 @@ def _discovery(tables: tuple[pd.DataFrame, pd.DataFrame], setup: Setup, names: l
     )
 
 
+def p_across(cells: pd.DataFrame, name: str) -> tuple[float, int, int, int]:
+    """The paired test of one feature on the repeat means, as the report runs it: p, then the
+    repeats that go down, that go up, and all."""
+    means = cells.groupby(["condition", "repeat_group"])[name].mean()
+    a, b = (means.loc[side].to_numpy() for side in ("treated", "control"))
+    p = paired_t(repeat_values(a, b, log_scale(cells[name].to_numpy()))[1])
+    return p, int((a < b).sum()), int((a > b).sum()), len(a)
+
+
 def reproducible(tables: tuple[pd.DataFrame, pd.DataFrame], setup: Setup) -> np.ndarray:
     """Which features the report calls reproducible: the paired test on the repeat means, the
     same direction in all; with several features also the randomization test."""
-    cells, names = tables[0], setup.columns
-    means = cells.groupby(["condition", "repeat_group"])[names].mean()
-    good = []
-    for name in names:
-        a, b = (means.loc[side, name].to_numpy() for side in ("treated", "control"))
-        p = paired_t(repeat_values(a, b, log_scale(cells[name].to_numpy()))[1])
-        good.append(repeats_verdict(p, int((a < b).sum()), int((a > b).sum()), len(a)))
+    names = setup.columns
+    good = [repeats_verdict(*p_across(tables[0], name)) for name in names]
     found = np.array(good) == CONFIRMED
     if len(names) > 1 and found.any():
         kept = [name for name, yes in zip(names, found, strict=True) if yes]
@@ -249,6 +253,10 @@ def one(setting: dict[str, Any], i: int) -> dict[str, Any]:
 
     def again(repeats: range, blocks: dict[int, int]) -> bool:
         return bool(reproducible(world.tables(repeats, blocks), setup)[0])
+
+    def test(repeats: range, blocks: dict[int, int]) -> tuple[bool, float]:
+        p, *ways = p_across(world.tables(repeats, blocks)[0], world.names[0])
+        return repeats_verdict(p, *ways) == CONFIRMED, p
 
     tables = world.tables(have, {FIRST: n})
     now = answers(tables, setup, False)[0].iloc[0]
@@ -287,8 +295,8 @@ def one(setting: dict[str, Any], i: int) -> dict[str, Any]:
         row["wide_limit"] = wide.stable_limit
     if more:
         row["repeats_advised"] = repeats
-        row["added"] = again(range(repeats), {FIRST: n})
-        row["fresh"] = again(range(100, 100 + repeats), {FIRST: n})
+        row["added"], row["added_p"] = test(range(repeats), {FIRST: n})
+        row["fresh"], row["fresh_p"] = test(range(100, 100 + repeats), {FIRST: n})
     if more or fields > n:  # all the advice followed, once
         blocks = {FIRST: n, ADDED: fields - n} if fields > n else {FIRST: n}
         row |= {"followed": again(range(repeats), blocks), "followed_fields": fields}

@@ -6,6 +6,7 @@ experiment, from the spread between experiments. A median has its 10% and 90% po
 
 from __future__ import annotations
 
+import itertools
 from pathlib import Path
 from typing import Any
 
@@ -20,10 +21,12 @@ from does_the_advice_hold import (
     KEYS,
     OFF,
     REPEAT_VARIATION,
+    SEED,
 )
+from scipy import stats
 
 from morphocoverage.sampling_unit import result_rules as rules
-from morphocoverage.sampling_unit.repeat_plan import repeats_needed
+from morphocoverage.sampling_unit.repeat_plan import ALPHA, paired_power, repeats_needed
 
 
 def _wilson(good: int, n: int) -> tuple[float, tuple[float, float]]:
@@ -88,15 +91,15 @@ def _raw(part: str, raw: Path) -> pd.DataFrame:
     return found.iloc[np.lexsort(order[::-1])].reset_index(drop=True)
 
 
-def _true_repeats(row: Any) -> float:
-    """The repeats that the paired test needs for its planned chance, from the truth."""
+def _planned(row: Any) -> dict[str, float]:
+    """What the paired test really needs, from the truth of one setting: the difference and the
+    SD between repeats that it reads, and the repeats for its planned chance."""
     s2, field = np.log1p(CV**2), FIELD_VARIATION[row.field_variation]
     shared, well = REPEAT_VARIATION[row.repeat_variation]
     cells = np.expm1(s2 * (1 - shared - well - field)) / row.cells
     inside = (np.expm1(s2 * field) * (1 + DISPERSION + 1 / row.cells) + cells) / row.fields
-    sd = float(np.sqrt(2 * (s2 * well + inside)))
-    delta = np.sqrt(s2) * EFFECTS[row.effect]
-    return repeats_needed(delta, sd, 0.05) if delta else np.nan
+    sd, delta = float(np.sqrt(2 * (s2 * well + inside))), float(np.sqrt(s2) * EFFECTS[row.effect])
+    return {"sd": sd, "delta": delta, "truly": repeats_needed(delta, sd, ALPHA)}
 
 
 def _enough(t: Table) -> None:
@@ -155,10 +158,21 @@ def _table_one(t: Table) -> None:
     size += ["repeats", "repeat_variation", "repeats_advised"]
     t.share("difference: reproducible once the repeats advised were added", d["added"][real], size)
     t.share("difference: reproducible in a new experiment as advised", d["fresh"][real], size)
+    for name, said in (("added", "with the repeats added"), ("fresh", "in a new experiment")):
+        passed = (d[f"{name}_p"] <= ALPHA)[more]
+        t.share(f"difference: p <= 0.05 {said}, any direction", passed[real], size)
+        t.share(f"no difference: p <= 0.05 {said}, any direction", passed[null], by[1:2])
+    t.share("no difference: p <= 0.05 now, any direction", (d["p"] <= ALPHA)[null], by)
     t.share("difference: reproducible now, or once the advice was followed", ever[real], size[:3])
-    truly = d[KEYS].drop_duplicates()
-    truly = truly.assign(truly=[_true_repeats(row) for row in truly.itertuples()])
-    truly = d[KEYS].merge(truly, on=KEYS, how="left")["truly"]
+    settings = d[KEYS].drop_duplicates().reset_index(drop=True)
+    plans = settings.join(pd.DataFrame([_planned(row) for row in settings.itertuples()]))
+    plan = d[KEYS].merge(plans, on=KEYS, how="left")
+    truly = plan["truly"]
+    for times in (1, 1.5, 2):  # the mean of the chances calculated from the truth
+        rows = plan[real & more].assign(n=np.ceil(times * d["repeats_advised"]))
+        chance = [paired_power(r.delta, r.sd, int(r.n), ALPHA) for r in rows.itertuples()]
+        asked = f"difference: chance of p <= 0.05, calculated, {times:g} times the repeats advised"
+        t.ratio(asked, pd.Series(chance, rows.index), rows["n"] * 0 + 1, size[:3])
     t.median("repeats advised", d["repeats_advised"][real], size[:3])
     t.median("repeats really needed, where some were advised", truly[real & more], size[:3])
     t.share("fewer repeats advised than needed", (d["repeats_advised"] < truly)[real & more], size)
@@ -189,6 +203,23 @@ def _table_thirty(t: Table) -> None:
         t.ratio(f"{said}: feature without a difference found", wrong, d["null"][more], by)
 
 
+def verdict_by_repeats() -> pd.DataFrame:
+    """The chance of p <= 0.05, and of the verdict "reproducible", which also asks for the same
+    direction in every repeat, for more and more repeats: no tables, only the difference of each
+    repeat, normal, its mean a multiple of its SD between repeats."""
+    rng, rows, n = np.random.default_rng(SEED), [], 20000
+    for size, repeats in itertools.product((0, 0.8, 1.2, 1.6), (3, 4, 5, 6, 8, 10, 12, 16, 24)):
+        x = rng.normal(size, 1, (n, repeats))
+        passed = stats.ttest_1samp(x, 0, axis=1).pvalue <= ALPHA
+        same = (x > 0).all(axis=1) | (x < 0).all(axis=1)
+        for asked, yes in (("p <= 0.05", passed), ("p <= 0.05 and one direction", passed & same)):
+            value, (low, high) = _wilson(int(yes.sum()), n)
+            where = f"difference / SD between repeats {size:g}, repeats {repeats}"
+            row = {"question": asked, "situation": where, "experiments": n, "value": value}
+            rows.append({**row, "low": low, "high": high, "unit": "%"})
+    return pd.DataFrame(rows)
+
+
 def _table_live(t: Table) -> None:
     d, off = t.d, t.d[[f"off_{k + 1}" for k in range(60)]].to_numpy()
     wells = ["field_variation x cells", "field_variation", "cells"]
@@ -211,7 +242,7 @@ def _table_live(t: Table) -> None:
 
 def write_table(raw: Path, results: Path) -> None:
     """``results/does_the_advice_hold.csv`` from the experiments in ``raw``."""
-    parts = []
+    parts = [verdict_by_repeats().assign(part="verdict")]
     for part, rows in (("one", _table_one), ("thirty", _table_thirty), ("live", _table_live)):
         table = Table(_raw(part, raw))
         rows(table)
