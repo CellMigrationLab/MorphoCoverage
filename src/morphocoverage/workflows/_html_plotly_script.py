@@ -144,7 +144,7 @@ _FIGURES = r"""
       var layout = merge(base(t), {
         // Taller by the room the long names take, so the plot keeps its height.
         height: height + (many ? Math.max(0, 7 * names - 80) : 0),
-        margin: { l: 70, r: 16, t: slant ? 30 + 6 * longest : 34,
+        margin: { l: 70, r: slant ? 16 + 4 * longest : 16, t: slant ? 30 + 6 * longest : 34,
           b: many ? Math.max(110, 30 + 7 * names) : 70 },
         hovermode: 'closest', showlegend: false, dragmode: 'zoom',
         xaxis: { tickvals: spec.conditions.map(function (c) { return c.centre; }),

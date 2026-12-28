@@ -258,6 +258,7 @@ def _legend(
         for mark, meaning in _panel_marks(pairs, panel):
             lines[panel] += legend_line(html.escape(mark), html.escape(f"{meaning}."))
     squares = "<p>Each square compares its row with its column. Each pair is shown once.</p>"
+    alone = squares if len(letters) == 1 else ""  # one heatmap: under its own title
     whole = {
         SIZE_PANEL: "Cohen's d",
         CELL_PANEL: f"p, every {one} together",
@@ -265,9 +266,9 @@ def _legend(
     }
     return legend_box(
         (f"A {title} {html.escape(feature)}", plot),
-        (listing(list(letters.values()), 3), squares),
+        *([(listing(list(letters.values()), 3), squares)] if len(letters) > 1 else []),
         *(
-            (f"{letters[p]} {_panel_question(p, one)} ({html.escape(whole[p])})", lines[p])
+            (f"{letters[p]} {_panel_question(p, one)} ({html.escape(whole[p])})", alone + lines[p])
             for p in letters
         ),
         more=folded,
