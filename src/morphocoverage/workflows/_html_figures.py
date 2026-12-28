@@ -9,7 +9,7 @@ and embedded (``save``); the maps are in ``_html_maps``.
 from __future__ import annotations
 
 import html
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -39,7 +39,7 @@ from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
 from ._html_data import data_buttons, download, feature_data
-from ._html_plotly import caption_lines, feature_specs
+from ._html_plotly import caption_lines, feature_specs, one_column
 from ._html_render import legend_box, legend_line
 from ._pairing import figure_inputs
 from ._rare_share import with_share
@@ -161,7 +161,9 @@ def feature_figures(
             legend = _legend(drawn_in, views, str(feature), box, setup.unit_word)
             beside = _result_beside(discovery, drawn_in, views)
             panels = _pair_row(feature, drawn_in, views) if paired else ""
-            blocks.append(_feature_block(name, label, switch, (panels, beside), legend, uri, data))
+            few = one_column(figure)
+            under = (panels, beside)
+            blocks.append(_feature_block(name, label, switch, under, legend, uri, data, few))
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
@@ -230,12 +232,19 @@ def _legend(
     ``one``: the word for an observation)."""
     figure = figures[views[0][0]]
     title = "What do the data look like?"
+    few = one_column(figure)
     plot = "".join(
         f"<div {_of_view(views, key)}>{legend_line('', html.escape(caption_lines(own)[0]))}</div>"
         for key, own in figures.items()
         if caption_lines(own)
     )
-    plot += _caption_lines(figure) + '<p class="note sampled"></p>'
+    if few:  # drawn otherwise than the static figure, whose caption the lines above are
+        plot = legend_line("●", f"One {html.escape(one)}. Hover for its repeat.") + legend_line(
+            "━", "The median of all the repeats. The thin line: the middle half of the values."
+        )
+    else:
+        plot += _caption_lines(figure)
+    plot += '<p class="note sampled"></p>'
     pairs = getattr(figure, "pairwise", None)
     folded = (
         f'<details><summary>For a figure legend</summary><p class="legend-box">{box}</p></details>'
@@ -244,7 +253,7 @@ def _legend(
     )
     if pairs is None or not len(pairs):
         return legend_box((title, plot), more=folded)
-    letters, tested = panel_letters(), int(pairs["q"].notna().sum())
+    letters, tested = _letters([pairs]), int(pairs["q"].notna().sum())
     corrected = f", corrected for the {count(tested, 'pair')} of this figure" if tested else ""
     lines = {
         CELL_PANEL: legend_line("◣", _D_KEY)
@@ -256,6 +265,7 @@ def _legend(
             "against its control. A pale square without a number: not one of these comparisons.",
         ),
     }
+    lines = {panel: lines[panel] for panel in letters}
     for panel in lines:
         for mark, meaning in _panel_marks(pairs, panel):
             lines[panel] += legend_line(html.escape(mark), html.escape(f"{meaning}."))
@@ -266,7 +276,7 @@ def _legend(
     whole = {CELL_PANEL: f"every {one} together", PAIRED_PANEL: "each repeat counts once"}
     return legend_box(
         (f"A {title} {html.escape(feature)}", plot),
-        ("B and C", squares),
+        (" and ".join(letters.values()), squares),
         *(
             (f"{letters[p]} {_panel_question(p, one)} ({html.escape(whole[p])})", lines[p])
             for p in letters
@@ -311,6 +321,15 @@ def _panel_title(letter: str, question: str, said: str) -> str:
     )
 
 
+def _letters(pairs: Sequence[pd.DataFrame]) -> dict[str, str]:
+    """The pairwise panels drawn and their letters: without the one on every value when each of
+    its squares is a dash (one value for each repeat)."""
+    letters = panel_letters()
+    if all(table["status"].eq(TOO_FEW).all() for table in pairs):
+        letters = {PAIRED_PANEL: letters[CELL_PANEL]}
+    return letters
+
+
 def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]]) -> str:
     """The pairwise panels B and C under a figure, each saying what its statistics use in the
     view shown (``figures``: the feature's static figure of each view, for its pairs)."""
@@ -324,12 +343,7 @@ def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]
             if own[panel]
         )
 
-    # Every square a dash, as with one value for each repeat: a line in place of the panel.
-    empty = all(own.pairwise["status"].eq(TOO_FEW).all() for own in figures.values())
-
     def drawn(panel: str) -> str:
-        if panel == CELL_PANEL and empty:
-            return '</p><p class="note">Not drawn: too few values in each repeat.</p>'
         return f'{said(panel)}</p><div class="pl-pair" data-panel="{panel}"></div>'
 
     return (
@@ -337,7 +351,7 @@ def _pair_row(feature: str, figures: dict[str, Any], views: list[tuple[str, Any]
         + "".join(
             f'<div class="panel">{_panel_title(letter, PANEL_TITLES[panel], PANEL_TESTS[panel])}'
             f"{drawn(panel)}</div>"
-            for panel, letter in panel_letters().items()
+            for panel, letter in _letters([own.pairwise for own in figures.values()]).items()
         )
         + "</div>"
     )
@@ -364,11 +378,14 @@ def _feature_block(
     legend: str,
     uri: str,
     data: Any,
+    few: bool,
 ) -> str:
     """One figure's block: its interactive panels, what is ``under`` them (the pairwise panels
     and the report's result beside a raw plot, each empty without), its legend, its
     downloads and its static figure folded."""
     shown = "Every value. The repeats are side by side." if under[0] else "Every value."
+    if few:
+        shown = "Every value. In each column, the repeats are in the same order."
     letter = "A" if under[0] else ""
     title_a = _panel_title(letter, "What do the data look like?", shown) + "</p>"
     return (

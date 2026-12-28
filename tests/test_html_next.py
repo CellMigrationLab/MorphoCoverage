@@ -95,13 +95,17 @@ def test_what_is_not_shown_names_its_largest_change_and_is_no_evidence_of_no_eff
     tests = _tests(3, 3, 0).assign(q_paired=[0.058, 0.051])
     words = _words(significant_summary(_Result(tests), str))
     assert (
-        "The largest change is area, ×0.41 (lower in 3 of 3 repeats; adjusted p 0.058). It is not "
-        "proven yet. This is not evidence of no effect."
+        "The largest change is area, ×0.41: lower in 3 of 3 repeats, but not statistically "
+        "reproducible (adjusted p 0.058; the limit is 0.05). Nothing is proven: neither a "
+        "difference nor its absence."
     ) in words
     assert "trend" not in words.lower()
     # Without a d, the smallest adjusted p.
     words = _words(significant_summary(_Result(tests.assign(d=float("nan"))), str))
-    assert "change is dna, ×1.30 (higher in 3 of 3 repeats; adjusted p 0.0510)" in words
+    assert (
+        "dna, ×1.30: higher in 3 of 3 repeats, but not statistically reproducible "
+        "(adjusted p 0.0510" in words
+    )
 
 
 def test_with_two_repeats_the_summary_gives_the_candidates_that_agree():
@@ -279,7 +283,7 @@ def test_conditions_with_nothing_to_say_share_one_line():
                 }
             )
     words = _words(significant_summary(_Result(pd.DataFrame(rows)), str))
-    assert "0 of 2" in words and "This is not evidence of no effect." in words
+    assert "0 of 2" in words and "Nothing is proven: neither a difference nor its absence." in words
     assert "4 conditions" not in words and "siGENE001" in words
     assert words.count("siGENE000") == 2 and "1 of 2" in words
 

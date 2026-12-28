@@ -326,7 +326,7 @@ def _none_found(unit: str) -> str:
     return f"no candidate in the {unit}-level screen"
 
 
-NOT_NO_EFFECT = "This is not evidence of no effect."
+NOT_NO_EFFECT = "Nothing is proven: neither a difference nor its absence."
 
 
 def _largest_change(rows: Any) -> str:
@@ -347,10 +347,11 @@ def _largest_change(rows: Any) -> str:
     order = ["_size", "_q", "_within"]
     row = next(keyed.sort_values(order, ascending=[False, True, False]).itertuples())
     way, held = _in_repeats(row)
-    q = f"; adjusted p {p_value(row.q_paired)}" if np.isfinite(row.q_paired) else ""
+    p = f" (adjusted p {p_value(row.q_paired)}; the limit is {ALPHA:g})"
+    p = p if np.isfinite(row.q_paired) else ""
     return (
-        f"The largest change is {row.feature}, {_change(row)} ({way} in {held}{q}). It is not "
-        f"proven yet. {NOT_NO_EFFECT}"
+        f"The largest change is {row.feature}, {_change(row)}: {way} in {held}, but not "
+        f"statistically reproducible{p}. {NOT_NO_EFFECT}"
     )
 
 

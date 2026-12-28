@@ -102,7 +102,7 @@ def _numbers(needs: pd.DataFrame) -> Any:
 def next_table(needs: pd.DataFrame, settings: dict[str, Any], words: Callable[[str], str]) -> str:
     """The table "If you care about ...", one row for each goal; ``words`` writes the goals in
     the page's words for its observations. Empty when no goal has a number."""
-    body = []
+    body, missing = [], []
     if settings.get("sampled") == "single values":  # no fields to plan
         needs = needs[needs["about"].eq(MORE_REPRODUCIBLE)]
     # Nothing to say it of; one image is one field, so a rare image has no field to be found in.
@@ -110,6 +110,9 @@ def next_table(needs: pd.DataFrame, settings: dict[str, Any], words: Callable[[s
     needs = needs[needs["of"].gt(0) | (needs["about"].eq(RARE) & rare)]
     for about, rows in needs.groupby("about", sort=False):
         goal, meaning = _GOALS[about]
+        if rows["reason"].ne("").all():  # said once under the table, never a row without a number
+            missing += [(goal, str(reason)) for reason in rows["reason"].unique()[:1]]
+            continue
         named = [str(f) for f in rows["feature"].unique() if f]
         meaning = f"{listing(named, 2)}. {meaning}" if about == MEANS and named else meaning
         cells = [_need(row) for row in rows.itertuples()]
@@ -121,10 +124,29 @@ def next_table(needs: pd.DataFrame, settings: dict[str, Any], words: Callable[[s
         )
     if not any(np.isfinite(value) for value in _numbers(needs)):
         return ""
+    if missing and set(needs.loc[needs["reason"].eq(""), "about"]) == {RARE}:
+        return _too_small(needs)
+    left = "".join(f"<li>{_t(words(goal))}: {_t(words(reason))}.</li>" for goal, reason in missing)
+    left = f'<p class="note">Not calculated:</p><ul class="note">{left}</ul>' if left else ""
     return (
         '<div class="table-wrap"><table class="care"><thead><tr><th>If you care about …</th>'
         f"<th>you need</th><th>you have</th></tr></thead><tbody>{''.join(body)}</tbody></table>"
-        "</div>"
+        f"</div>{left}"
+    )
+
+
+def _too_small(needs: pd.DataFrame) -> str:
+    """In place of a table with nothing but rare cells: what to image so that it can be
+    calculated."""
+    few = needs["reason"].str.contains("fewer than").any()
+    first = (
+        f"Image at least {rules.MIN_FIELDS} fields for each condition in each repeat"
+        if few
+        else "Image the control and the conditions in the same repeats"
+    )
+    return (
+        f"<p><strong>These data are too few to plan from.</strong> {first}, then run this report "
+        "again. It then says how many fields and repeats you need.</p>"
     )
 
 

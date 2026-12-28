@@ -12,12 +12,16 @@ from typing import Any
 import pandas as pd
 
 from .._style import Status, headline, wrap
-from .._wording import count, percent
+from .._wording import count, listing, percent
 from ..embedding import MIN_FEATURES
 from ..feature_tables import EXPLAINABLE
-from ..separation import K, Separation
+from ..separation import NOTABLE, K, Separation, lift
 from ._contrasts import left_out_sentence
+from ._html_render import legend_box, legend_line
 from ._html_sections import TITLES
+
+# The conditions drawn in "How different does each condition look?", the clearest first.
+ALIKE_ROWS = 12
 
 # The Normalisation menu: the normalised view first, then the raw values, the centred last.
 # The methods behind the Normalised button, named by what they do.
@@ -179,6 +183,54 @@ def separation_answer(
         f"({view} values). Chance would give {chance}. Counted {place}."
     )
     return f"<strong>{html.escape(head)}by chance:</strong> {html.escape(said)}"
+
+
+def alike_figure(
+    found: dict[str, Any], view: str, space: str, setup: Any, colours: dict[str, str]
+) -> tuple[str, str]:
+    """How alike the observations of each condition are, against chance: a bar for each, the
+    clearest first, with its legend; and the clearest in words for "In short" (each empty when
+    it is not counted). A description, as ``separation``: no condition is called different."""
+    held = found.get(view)
+    rows = getattr(held, "conditions", None)
+    rows = pd.DataFrame() if rows is None else rows[rows["space"].eq(space)]
+    if not len(rows):
+        return "", ""
+    one, bars = setup.unit_word, []
+    for name, mine in rows.groupby(rows["condition"].astype(str), sort=False):
+        share, chance = float(mine["share"].median()), float(mine["chance"].median())
+        bars.append((lift(share, chance), name, share, chance, list(mine["share"])))
+    bars.sort(key=lambda bar: -bar[0])
+    lines = "".join(
+        f'<tr><td><span class="swatch" style="background:{colours.get(name, "#9e9e9e")}"></span>'
+        f'{html.escape(name)}</td><td><span class="alike"><span class="bar" style="width:'
+        f'{100 * share:.1f}%;background:{colours.get(name, "#9e9e9e")}"></span>'
+        + "".join(f'<i style="left:{100 * s:.1f}%"></i>' for s in repeats if len(repeats) > 1)
+        + f'<span class="mark" style="left:{100 * chance:.1f}%"></span></span></td>'
+        f"<td><strong>{percent(share)}</strong></td><td>{percent(chance)}</td></tr>"
+        for _, name, share, chance, repeats in bars[:ALIKE_ROWS]
+    )
+    rest = len(bars) - ALIKE_ROWS
+    more = f'<p class="note">And {rest} more, less clear.</p>' if rest > 0 else ""
+    several = rows["group"].nunique() > 1
+    legend = legend_line(
+        "▬",
+        f"How many of a {html.escape(one)}'s {K} closest neighbours are from its own condition"
+        + (" (median of the repeats)." if several else "."),
+    )
+    legend += legend_line("●", "One repeat.") if several else ""
+    legend += legend_line(
+        "┃", "What chance would give. A bar far past it: this condition looks different."
+    )
+    figure = (
+        '<div class="table-wrap"><table class="alikes"><thead><tr><th>condition</th>'
+        "<th>neighbours from its own condition</th><th>share</th><th>by chance</th></tr></thead>"
+        f"<tbody>{lines}</tbody></table></div>{more}"
+        + legend_box(("How different does each condition look?", legend))
+    )
+    clear = [bar for bar in bars if bar[0] >= NOTABLE][:2]
+    said = listing([f"{b[1]} ({percent(b[2])}; chance {percent(b[3])})" for b in clear])
+    return figure, f"Clearest: {said}." if said else ""
 
 
 def separation_table(found: dict[str, Any]) -> str:

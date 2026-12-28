@@ -104,11 +104,13 @@ class Separation:
     condition; ``repeat_share``, ``repeat_chance`` and ``conditions`` by repeat; ``left_out``:
     the observations missing a value, ``single``: the repeats of one condition,
     ``one_field``: the repeats whose conditions hold one field each);
-    ``settings``."""
+    ``settings``; ``conditions``: the score by condition of each condition alone, one row per
+    space, biological repeat (``group``) and condition, the same means over its observations."""
 
     table: pd.DataFrame
     spaces: pd.DataFrame
     settings: dict[str, Any]
+    conditions: pd.DataFrame | None = None
 
     def repeats_first(self, space: str) -> bool:
         """Whether the repeats separate more than the conditions in ``space`` (see the
@@ -277,9 +279,17 @@ def _scores(
     k: int,
     share_ties: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, int] | None:
+    """``_scored`` without the observations scored."""
+    found = _scored(points, labels, blocks, k, share_ties)
+    return None if found is None else found[:3]
+
+
+def _scored(
+    points: np.ndarray, labels: np.ndarray, blocks: np.ndarray, k: int, share_ties: bool = True
+) -> tuple[np.ndarray, np.ndarray, int, np.ndarray] | None:
     """Per observation that has a possible neighbour of its own label outside its block: the
-    share of its ``k`` nearest such candidates with its label, and that share by chance; and
-    the ``k`` used (see the module). ``None`` when no observation has one. Without
+    share of its ``k`` nearest such candidates with its label, and that share by chance; the
+    ``k`` used and the rows scored (see the module). ``None`` when no observation has one. Without
     ``share_ties`` (the parameter-search score, whose values it keeps), the neighbours tied at
     the last place are taken as they come."""
     # Compared as whole numbers: comparing the names of every pair took most of the time (#489).
@@ -300,7 +310,7 @@ def _scores(
     else:
         nearest = np.argpartition(distance, k - 1, axis=1)[:, :k]
         shares = same[scored[:, None], nearest].mean(axis=1)
-    return shares, own[scored] / pool[scored], k
+    return shares, own[scored] / pool[scored], k, scored
 
 
 def _group_rows(
@@ -310,9 +320,11 @@ def _group_rows(
     meta: pd.DataFrame,
     blocks: np.ndarray,
     settings: tuple[int, int, int],
+    alone: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], int, int]:
     """The rows of one score of one space (``condition``: per repeat; ``repeat``: per
-    condition), and the groups left out: of one label, and of one field per label."""
+    condition), and the groups left out: of one label, and of one field per label.
+    ``alone`` takes the rows of each label by itself (``Separation.conditions``)."""
     k, max_points, random_state = settings
     within, label = (
         (REPEAT_COLUMN, CONDITION_COLUMN)
@@ -329,11 +341,19 @@ def _group_rows(
             continue
         rng = group_rng(random_state, {within: group})
         chosen = members[_sample(labels_all[members], max_points, rng)]
-        found = _scores(z[chosen], labels_all[chosen], blocks[chosen], k)
+        found = _scored(z[chosen], labels_all[chosen], blocks[chosen], k)
         if found is None:
             one_field += 1
             continue
-        shares, chance, k_here = found
+        shares, chance, k_here, scored = found
+        if alone is not None:
+            named = meta[label].to_numpy()[chosen][scored]
+            by = pd.DataFrame({"share": shares, "chance": chance}).groupby(named, sort=False)
+            alone += [
+                {"space": name, "group": group, "condition": who, "observations": len(rows_of)}
+                | rows_of.mean().to_dict()
+                for who, rows_of in by
+            ]
         rows.append(
             {
                 "space": name,
@@ -379,14 +399,15 @@ def _space(
 
 class _Inputs(NamedTuple):
     """What every space of one ``separation`` call reads: the tables, the raw values the
-    score by repeat reads, the validator's column arguments and ``(k, max_points,
-    random_state)``."""
+    score by repeat reads, the validator's column arguments, ``(k, max_points,
+    random_state)`` and the rows of each condition alone (filled as they are scored)."""
 
     objects: pd.DataFrame
     fovs: pd.DataFrame
     repeat_values: pd.DataFrame | None
     common: dict[str, Any]
     settings: tuple[int, int, int]
+    alone: list[dict[str, Any]]
 
 
 def _score_space(
@@ -406,7 +427,9 @@ def _score_space(
     if z.size:
         here = meta.loc[complete].reset_index(drop=True)
         own = _blocks(here, positions[complete])
-        found, single, one_field = _group_rows(name, "condition", z, here, own, inputs.settings)
+        found, single, one_field = _group_rows(
+            name, "condition", z, here, own, inputs.settings, inputs.alone
+        )
     left_out, dropped, where = int((~complete).sum()), 0, []
     # By repeat, always on the raw values (owner, 2026-10-06, audit 8).
     if inputs.repeat_values is not None and inputs.repeat_values is not objects:
@@ -481,7 +504,7 @@ def separation(
         "observation_unit": observation_unit,
     }
     rows, summaries, unit, wells = [], [], "observation", "unknown"
-    inputs = _Inputs(objects, fovs, repeat_values, common, (k, max_points, random_state))
+    inputs = _Inputs(objects, fovs, repeat_values, common, (k, max_points, random_state), [])
     for name, features in spaces.items():
         combine = ((weights or {}).get(name), (blocks or {}).get(name))
         found, summary, unit, wells = _score_space(name, features, combine, inputs)
@@ -496,7 +519,12 @@ def separation(
         "repeat_raw": repeat_values is not None and repeat_values is not objects,
         "dropped_reasons": dict(dropped_reasons or {}),
     }
-    return Separation(pd.DataFrame(rows, columns=_COLUMNS), pd.DataFrame(summaries), described)
+    alone = pd.DataFrame(
+        inputs.alone, columns=["space", "group", "condition", "observations", "share", "chance"]
+    )
+    return Separation(
+        pd.DataFrame(rows, columns=_COLUMNS), pd.DataFrame(summaries), described, alone
+    )
 
 
 __all__ = ["MAX_POINTS", "NOTABLE", "K", "Separation", "lift", "separation"]

@@ -184,7 +184,7 @@ def enough_parts(answers: Any, ranked: Sequence[str]) -> tuple[str, str]:
             legend_line(
                 "↑",
                 f"How much the difference from {_t(control)}{mean} moves when fields are drawn "
-                "again at random. Lower is better.",
+                "again at random, in % of the most allowed. Lower is better.",
             ),
             *drawn,
         ]

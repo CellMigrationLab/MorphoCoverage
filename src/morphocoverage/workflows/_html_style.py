@@ -337,19 +337,22 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .selection th { vertical-align: bottom; font-size: 11.5px; line-height: 1.25; }
 .selection th:first-child, .selection td:first-child { padding-left: 0; text-align: left;
   overflow-wrap: anywhere; }
-.selection th:nth-child(1) { width: 24%; }
-.selection th:nth-child(2) { width: 14%; }
-.selection th:nth-child(3) { width: 17%; }
-.selection th:nth-child(4) { width: 16%; }
-.selection td:nth-child(2) { white-space: nowrap; }
-.selection td:nth-child(3), .selection td:nth-child(4) { min-width: 0; }
+.selection th:nth-child(1) { width: 38%; }
+.selection td:nth-child(2) { min-width: 0; }
 .selection .swatch { margin-right: 6px; }
-.selection .track { position: relative; display: block; width: 100%; max-width: 60px; height:
+.alikes td:nth-child(2) { width: 55%; min-width: 180px; }
+.alike { position: relative; display: block; height: 16px; background: var(--surface-2);
+  border-radius: 3px; }
+.alike .bar { position: absolute; left: 0; top: 0; height: 16px; max-width: none; min-width: 0;
+  border-radius: 3px; opacity: .75; }
+.alike i { position: absolute; top: 5px; width: 6px; height: 6px; margin-left: -3px;
+  border-radius: 50%; background: var(--text); }
+.alike .mark { position: absolute; top: -3px; width: 3px; height: 22px; margin-left: -1px;
+  background: var(--text); }
+.selection .track { position: relative; display: block; width: 100%; max-width: 110px; height:
   8px; margin: 3px 0 0 auto; background: var(--surface-2); border-radius: 2px; }
 .selection .track .bar { position: absolute; left: 0; top: 0; height: 8px; max-width: none;
   min-width: 0; border-radius: 2px; }
-.selection .track .mark { position: absolute; top: -2px; width: 2px; height: 12px; margin-left:
-  -1px; background: var(--text); }
 .card .table-wrap table.care td { white-space: normal; vertical-align: top; }
 .care td:first-child { width: 42%; }
 .care .note { display: block; }

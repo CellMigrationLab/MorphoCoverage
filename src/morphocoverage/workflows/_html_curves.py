@@ -47,7 +47,7 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
         points = " ".join(f"{x(f):.0f},{y(v):.1f}" for f, v in zip(fields, values, strict=True))
         return f'<polyline points="{points}" fill="none" {style}/>'
 
-    stable = y(rules.STABLE_SD)
+    stable = y(1.0)
     parts = [
         (
             f'<rect x="{_LEFT}" y="{stable:.1f}" width="{_RIGHT - _LEFT}" '
@@ -59,10 +59,10 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
         ),
         f'<text class="n" x="{x(have) + 5:.0f}" y="24">you have {_have(have)}</text>',
     ]
-    step = next(s for s in (0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 1e9) if top / s <= 5)
+    step = next(s for s in (0.5, 1, 2, 5, 10, 20, 50, 1e9) if top / s <= 5)
     for value in np.arange(0, top + 1e-9, step):
         parts.append(
-            f'<text x="38" y="{y(value) + 4:.0f}" text-anchor="end">{_label(value)}</text>'
+            f'<text x="38" y="{y(value) + 4:.0f}" text-anchor="end">{100 * value:.0f}%</text>'
         )
     for value in dict.fromkeys(float(f"{v:.0f}") for v in (low, have, (have + high) / 2, high)):
         parts.append(
@@ -95,15 +95,18 @@ def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
         return "", []
     have = float(drawn["fields_per_well"].median())
     curve = answers.curve(_steps(have)).merge(
-        drawn[["feature", "kind", "condition"]], on=["feature", "kind", "condition"]
+        drawn[["feature", "kind", "condition", "stable_limit"]],
+        on=["feature", "kind", "condition"],
     )
+    # Against what is allowed for the result, so that a line in the green is always "stable".
+    curve["moves_by_expected"] /= curve["stable_limit"]
     if curve["condition"].nunique() > FIGURES_AT_MOST:
         curve = curve.assign(
             feature=curve["feature"].astype(str) + " " + curve["condition"].astype(str),
             condition="All conditions",
         )
     at_have = curve.loc[curve["fields"].eq(have), "moves_by_expected"]
-    top = float(np.clip(1.6 * at_have.max(), 0.4, 10))
+    top = float(np.clip(1.6 * at_have.max(), 2, 50))
     figures = [
         _figure(
             str(name),
@@ -132,13 +135,8 @@ def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
     legend += [
         legend_line(
             green,
-            f"Stable: the result moves by {rules.STABLE_SD:g} SD or less. SD: the spread of the "
-            "cells of both conditions.",
-        ),
-        legend_line(
-            green,
-            "A line above the green can also be stable: when the result moves by a fifth of the "
-            "difference or less.",
+            f"Stable. 100% is the most that a result may move: {rules.STABLE_SD:g} SD, or a fifth "
+            "of the difference when that is more. SD: the spread of the cells of both conditions.",
         ),
         legend_line(
             dashed, "The fields that you have now. Right of it: what more fields would bring."

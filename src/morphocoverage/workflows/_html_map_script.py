@@ -20,10 +20,8 @@ MAP_SCRIPT = r"""
   }
   function popName(k) {
     var p = data.populations[k];
-    // On two lines where it is long: the legend does not wrap.
-    return escape(p.name + (p.kind === 'group' ? ', a group to validate' : '') + ' (' +
-      Math.round(p.share * 1000) / 10 + '%' + (p.defined ? ': ' +
-      p.defined.split(' (d')[0] : '') + ')').replace('; no rule', ';<br>no rule');
+    // What defines a group is in the card on groups.
+    return escape(p.name + ' (' + Math.round(p.share * 1000) / 10 + '%)');
   }
   document.querySelectorAll('.viz[data-viz]').forEach(function (viz) {
     if (!data) return;
@@ -93,18 +91,16 @@ MAP_SCRIPT = r"""
       // One row for each condition or group. The bar's full length is always the whole
       // selection; the line in it is the part expected.
       function table(title, names, colours, mine, total) {
-        var heads = [title, 'selected', 'of this ' + title, 'of the selection', 'expected',
-          'times expected'];
+        var heads = [title, 'share of your selection', 'how much of it is inside'];
         var body = names.map(function (name, c) {
           if (!total[c] || (names.length > 12 && !mine[c])) return '';
-          var k = mine[c] || 0, share = n ? k / n : 0, chance = total[c] / shown;
+          var k = mine[c] || 0, share = n ? k / n : 0;
           return '<tr><td><span class="swatch" style="background:' + colours[c] + '"></span>' +
-            escape(name) + '</td><td>' + k + '<br>of ' + total[c] + '</td><td>' +
-            escape(pct(k, total[c])) + '</td><td>' + escape(whole(share)) +
+            escape(name) + '</td><td><b>' + escape(whole(share)) + '</b>' +
             '<span class="track"><span class="bar" style="width:' + (share * 100).toFixed(1) +
-            '%;background:' + colours[c] + '"></span><span class="mark" style="left:' +
-            (chance * 100).toFixed(1) + '%"></span></span></td><td>' + escape(whole(chance)) +
-            '</td><td>' + (k ? '×' + (share / chance).toFixed(1) : '–') + '</td></tr>';
+            '%;background:' + colours[c] + '"></span></span></td><td>' +
+            escape(pct(k, total[c])) + '<br><span class="note">' + k + ' of ' + total[c] +
+            '</span></td></tr>';
         }).join('');
         return '<table><thead><tr>' + heads.map(function (h) {
           return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + body +
@@ -132,11 +128,19 @@ MAP_SCRIPT = r"""
         var bright = picked.filter(function (i) { return lit[i]; }).length;
         head += ' ' + bright + ' of them ' + (bright === 1 ? 'is' : 'are') + ' highlighted.';
       }
+      // The condition most over-represented, in one sentence.
+      var most = null, times = 1.5;
+      data.conditions.forEach(function (name, c) {
+        var ratio = total[c] && n ? ((mine[c] || 0) / n) / (total[c] / shown) : 0;
+        if ((mine[c] || 0) / n >= 0.1 && ratio >= times) { most = c; times = ratio; }
+      });
+      if (most !== null) head += ' <strong>More ' + escape(data.conditions[most]) +
+        ' than elsewhere:</strong> ' + escape(whole(mine[most] / n)) + ' of your selection, but ' +
+        escape(whole(total[most] / shown)) + ' of the whole map.';
       panel.innerHTML = PANELTITLE + head + '</p>' + (!n ?
         '<p class="note">No point is inside. Draw again.</p>' :
         table('condition', data.conditions, data.colours, mine, total) + pops +
-        '<p class="note">Expected (the line in the bar): the selection has the same mix as all ' +
-        'points shown. This describes the map. It is not a test.</p>' +
+        '<p class="note">This describes the map. It is not a test.</p>' +
         '<p><button type="button" class="dl save-points">Save these points (CSV)</button></p>');
       if (!n) return;
       var button = panel.querySelector('.save-points');
@@ -381,9 +385,14 @@ MAP_SCRIPT = r"""
       });
       return 74 + need;
     }
+    // Taller by what a long legend takes: the plot itself keeps its height.
+    function tall() {
+      return (viz.classList.contains('full') ? Math.max(height, innerHeight - 200) : height) +
+        Math.max(0, foot() - 160);
+    }
     function refit() {
       if (!node._fullLayout) return;
-      Plotly.relayout(node, { width: node.clientWidth, 'margin.b': foot() });
+      Plotly.relayout(node, { width: node.clientWidth, 'margin.b': foot(), height: tall() });
     }
     function draw() {
       var t = theme(), set = current();
@@ -399,7 +408,7 @@ MAP_SCRIPT = r"""
           font: { size: 13, color: t.text }, bgcolor: t.surface, opacity: 0.9 });
       });
       var layout = merge(base(t), {
-        height: viz.classList.contains('full') ? Math.max(height, innerHeight - 200) : height,
+        height: tall(),
         width: node.clientWidth, dragmode: 'lasso', hovermode: 'closest',
         margin: { l: 70, r: 90, t: 16, b: foot(), autoexpand: false },
         // Under the x axis's title, never over it.

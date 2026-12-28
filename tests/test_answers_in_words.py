@@ -241,7 +241,7 @@ def test_a_panel_of_dashes_only_is_not_drawn(monkeypatch):
     monkeypatch.setattr(_html_figures, "panel_words", lambda *_: {CELL_PANEL: "", PAIRED_PANEL: ""})
     figure = SimpleNamespace(pairwise=pairs)
     drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
-    assert "Not drawn: too few values in each repeat." in drawn and drawn.count("pl-pair") == 1
+    assert "every value" not in drawn and drawn.count("pl-pair") == 1
     pairs.loc[0, "status"] = "tested"
     drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
     assert "Not drawn" not in drawn and drawn.count("pl-pair") == 2

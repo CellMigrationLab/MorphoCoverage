@@ -46,6 +46,8 @@ from ._rare_share import plotted_values
 ASSET = Path(__file__).with_name("assets") / "plotly-cartesian.min.js"
 MAX_POINTS = 4000
 JITTER = 0.36
+# With this many values or fewer in a typical repeat, a condition's repeats share one column.
+FEW_VALUES = 3
 
 
 @cache
@@ -234,6 +236,49 @@ def _points(frame: pd.DataFrame, summaries: pd.DataFrame, seed: int) -> dict[str
     return out
 
 
+def one_column(figure: Any) -> bool:
+    """Whether the page draws every condition's repeats in one column: several repeats, with
+    ``FEW_VALUES`` or fewer in a typical one (a blot, one value for each repeat)."""
+    summaries = getattr(figure, "cluster_summaries", None)
+    if summaries is None or summaries.empty or summaries[REPEAT_COLUMN].isna().any():
+        return False
+    held = summaries.loc[summaries["n"] > 0, "n"]
+    several = summaries[REPEAT_COLUMN].nunique() > 1
+    return several and len(held) > 0 and float(held.median()) <= FEW_VALUES
+
+
+def _one_column(spec: dict[str, Any], repeats: list[str]) -> dict[str, Any]:
+    """``spec`` with one column for each condition: its repeats from left to right, always in the
+    same order (``repeats``), with the median and quartiles of all its values."""
+    points, clusters = spec["points"], spec["clusters"]
+    owner = np.array([clusters[k]["condition"] for k in points["cluster"]])
+    place = {r: (i - (len(repeats) - 1) / 2) / len(repeats) for i, r in enumerate(repeats)}
+    values = np.array(points["y"], dtype=float)
+    points["x"] = [
+        round(int(c) + 0.6 * place[clusters[k][REPEAT_COLUMN]], 3)
+        for c, k in zip(owner, points["cluster"], strict=True)
+    ]
+    merged, alone = [], []
+    for index, condition in enumerate(spec["conditions"]):
+        mine = values[owner == index]
+        low, middle, high = np.quantile(mine, [0.25, 0.5, 0.75]) if len(mine) else [np.nan] * 3
+        condition["centre"] = index
+        merged.append(
+            {
+                "condition": index,
+                REPEAT_COLUMN: None,
+                "x": index,
+                "width": 1.0,
+                "median": _number(middle),
+                "low": _number(low),
+                "high": _number(high),
+            }
+        )
+        alone.append(len(mine) == 1)
+    points["cluster"], points["alone"] = [int(c) for c in owner], alone
+    return {**spec, "clusters": merged, "one_column": True}
+
+
 def caption_lines(figure: Any) -> list[str]:
     """The clauses of the static figure's title, with what hovering a point gives."""
     lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
@@ -294,5 +339,7 @@ def feature_specs(
                 "points": _points(frame, summaries, setup.random_state + index),
                 "pairwise": _pairwise(getattr(figure, "pairwise", None), conditions),
             }
+            if one_column(figure):
+                spec = _one_column(spec, sorted({str(r) for r in summaries[REPEAT_COLUMN]}))
             specs.append(spec)
     return specs

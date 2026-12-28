@@ -105,7 +105,8 @@ _FIGURES = r"""
         });
         traces.push({ type: 'scatter', mode: 'markers', x: x, y: y, text: text,
           name: c.name, legendgroup: c.name,
-          marker: { color: c.colour, size: 7, opacity: 0.55, symbol: symbol },
+          marker: { color: c.colour, size: spec.one_column ? 11 : 7,
+            opacity: spec.one_column ? 0.85 : 0.55, symbol: symbol },
           hovertemplate: '<b>' + escape(c.name) + '</b> · %{text}<br>' + escape(spec.feature) +
             ' %{y}<extra></extra>' });
       });
@@ -118,7 +119,8 @@ _FIGURES = r"""
           x: mine.map(function (k) { return k.x; }),
           y: mine.map(function (k) { return k.median; }),
           customdata: mine.map(function (k) {
-            return [k.biological_repeat || 'repeats pooled', k.low, k.high];
+            return [k.biological_repeat ||
+              (spec.one_column ? 'all repeats' : 'repeats pooled'), k.low, k.high];
           }),
           marker: { symbol: 'line-ew', size: 30, line: { width: 4, color: t.text } },
           error_y: { type: 'data', symmetric: false, thickness: 2.5, width: 0, color: t.text,

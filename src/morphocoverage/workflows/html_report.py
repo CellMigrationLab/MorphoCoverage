@@ -330,7 +330,12 @@ def html_report(
             place = max(i for i, key in enumerate(shown) if key in NEW_STATES_AFTER)
             sections[place] += new
         no_map = no_map_line() if mappable and not viz else ""
-        cards = [sections[0], *_notes_card(notes), _glance_card(result, shown, listed), first]
+        cards = [
+            sections[0],
+            *_notes_card(notes),
+            _glance_card(result, shown, listed, maps.answer if viz else ""),
+            first,
+        ]
         cards += [*sections[1:], _limits_card(result, no_map)]
         save_tables(result, figures)
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
@@ -389,10 +394,12 @@ def _first_card(result: Report, fields_named: bool) -> tuple[str, Status, int]:
     )
 
 
-def _glance_card(result: Report, shown: Sequence[str], listed: int) -> str:
+def _glance_card(result: Report, shown: Sequence[str], listed: int, alike: str) -> str:
     """ "In short": a row for each condition, or without a comparison one for each section
-    answered; then what to check first and the next experiment."""
+    answered; then how ``alike`` the conditions' observations are, what to check first and the
+    next experiment."""
     doc, answers = result.document, _answers(result)
+    alike = f'<p>{alike} <a href="#dataset">See the figure.</a></p>' if alike else ""
     fields = len({f.field for f in flagged_fields(result)[0]}) if "inspect" in shown else 0
     after = to_check(listed, fields, UNITS["in_fields"]) + new_states_line(result, own_units)
     if answers is None:
@@ -411,7 +418,7 @@ def _glance_card(result: Report, shown: Sequence[str], listed: int) -> str:
         return card("glance", table + not_compared_line(result, shown) + after)
     if planned := next_line(answers.needs):
         after += f'<p><a href="#next">Next experiment</a>: {html.escape(own_units(planned))}</p>'
-    return card("glance", own_units(glance_table(answers)) + after)
+    return card("glance", own_units(glance_table(answers)) + alike + after)
 
 
 def _answers(result: Report) -> Any:

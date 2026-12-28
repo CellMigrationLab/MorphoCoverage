@@ -55,6 +55,7 @@ from ._html_map_text import (
     VALUE_HELP,
     VIEW_ORDER,
     VIEW_WORDS,
+    alike_figure,
     centred_note,
     comparison_table,
     divided_words,
@@ -175,12 +176,14 @@ class _Ready(NamedTuple):
 
 class Maps(NamedTuple):
     """The maps' section: the interactive maps (empty without any), how far the conditions
-    separate in a sentence, what goes in Details, and the static figures."""
+    separate in a sentence, what goes in Details, the static figures, and how alike each
+    condition's observations are (``alike_figure``)."""
 
     markup: str
     answer: str
     details: str
     static: list[str]
+    alike: str = ""
 
 
 NO_MAPS = Maps("", "", "", [])
@@ -279,13 +282,16 @@ def _section(
     notes = (neighbours, centring, batch)
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note)
+    seen = separations, data["values"][0], spaces[0], setup
+    coloured = dict(zip(data["conditions"], data["colours"], strict=True))
+    alike, clearest = alike_figure(*seen, coloured)
+    answer = separation_answer(*seen, not rows_are_units(objects, fovs))
     return Maps(
         markup,
-        separation_answer(
-            separations, data["values"][0], spaces[0], setup, not rows_are_units(objects, fovs)
-        ),
+        f"{answer} {html.escape(clearest)}".strip(),
         _details(data["values"], comparison, data_files, notes),
         static,
+        alike,
     )
 
 
@@ -564,7 +570,7 @@ def maps_body(setup: Any, maps: Maps, assumes: str = "") -> str:
         )
     said = "".join(f'<p class="note">{html.escape(line)}</p>' for line in (intro, left) if line)
     figures = f'<h3>Static PCA and UMAP</h3><div class="figures">{"".join(maps.static)}</div>'
-    return frame(maps.answer, f"{said}{maps.markup}", assumes, maps.details + figures)
+    return frame(maps.answer, f"{maps.alike}{said}{maps.markup}", assumes, maps.details + figures)
 
 
 def _batch_words(
