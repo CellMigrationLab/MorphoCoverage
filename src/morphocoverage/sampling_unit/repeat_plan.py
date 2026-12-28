@@ -60,7 +60,7 @@ from scipy import stats
 
 from .._checks import is_integer, is_number
 from ..metadata import REPEAT_COLUMN as REPEAT
-from ..statistics import ALPHA, POWER, repeat_values
+from ..statistics import ALPHA, POWER, describe, repeat_values
 from ._cell_chance import equal_sides
 from ._experiments import experiments
 from .contrast_repeats import MIN_REPEATS, with_both_means
@@ -327,7 +327,8 @@ def _plan_single(row: dict[str, Any], whole: pd.DataFrame, power: float, log: bo
     values, compared, row["change"] = repeat_values(whole["mean"], whole["control_mean"], log)
     row["planned_on"] = "log ratio" if values == "normalised" else "difference"
     row["status"] = "ok"
-    _needed(row, "repeats_needed", float(np.mean(compared)), float(np.var(compared, ddof=1)), power)
+    seen = describe(compared, ("mean", "sd"))
+    _needed(row, "repeats_needed", seen["mean"], seen["sd"] ** 2, power)
 
 
 def _needed(row: dict[str, Any], column: str, mean: float, variance: float, power: float) -> None:
