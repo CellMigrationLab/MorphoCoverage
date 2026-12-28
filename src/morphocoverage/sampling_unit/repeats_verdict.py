@@ -25,6 +25,10 @@ NOT_ASSESSED = "not assessed across repeats"
 MIXED = "no consistent direction"
 # Significant on the repeats, but the randomization test makes the feature no candidate.
 NO_CANDIDATE = "p ≤ 0.05, but not a candidate"
+NO_CANDIDATE_WHY = (
+    "the change is consistent across the repeats, but the screen does not tell it from the "
+    "spread between the {units}"
+)
 
 
 def repeats_verdict(
@@ -146,7 +150,7 @@ def _repeats_frame(contrast: Any, readout: str) -> pd.DataFrame:
     # One mask for the values, the change and p: normalised on the feature's log scale.
     normalised = rep["fold_change"].notna()
     p = rep["p_paired_t_normalised"].where(normalised, rep["p_paired_t"])
-    both = zip(p, rep["condition"], strict=True)
+    both, cells = zip(p, rep["condition"], strict=True), getattr(contrast, "cells", None)
     return pd.DataFrame(
         {
             "feature": readout,
@@ -159,7 +163,7 @@ def _repeats_frame(contrast: Any, readout: str) -> pd.DataFrame:
             "change": rep["fold_change"].where(normalised, rep["mean_difference"]),
             "p": p,
             "p_raw": rep["p_paired_t"],
-            "confirmed": [reproducible(value, contrast.cells, name) for value, name in both],
+            "confirmed": [reproducible(value, cells, name) for value, name in both],
             "d_per_repeat_mean": rep["d_mean"],
             "d_per_repeat_min": rep["d_min"],
             "d_per_repeat_max": rep["d_max"],

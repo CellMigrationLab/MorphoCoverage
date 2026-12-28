@@ -94,6 +94,14 @@ def _donors(result: Any) -> dict[Any, Any]:
     return {(r.feature, identity_key(r.condition)): r for r in rows}
 
 
+def _candidate(row: Any, contrast: Any, condition: Any) -> bool | None:
+    """Whether the screen makes a feature a candidate for ``condition``: from its test ``row`` of
+    the discovery, else (one feature) from its ``contrast``; None when it was not run."""
+    if row is None:
+        return screened(getattr(contrast, "cells", None), condition)
+    return _true(row.passes) if pd.notna(row.p_cells) else None
+
+
 def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]:
     """Every feature and condition with the verdict of the table across repeats, or of the test
     for different donors."""
@@ -110,11 +118,8 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
             both = rows["mean"].notna() & rows["control_mean"].notna()
             rows = rows[~rows["status"].map(lacks_control) & both & paired]
             key = (feature, identity_key(condition))
-            row, candidate = tested.get(key), None
-            if row is None and paired:  # one feature: read from its contrast
-                candidate = screened(contrast.cells, condition)
-            if row is not None and pd.notna(row.p_cells):
-                candidate = _true(row.passes)
+            row = tested.get(key)
+            candidate = _candidate(row, contrast if paired else None, condition)
             named = feature, FEATURE, condition, control
             if (own := donors.get(key)) is not None:
                 yield _donor_pair(named, rows.iloc[:0], own, row, candidate)
