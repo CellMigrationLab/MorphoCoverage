@@ -120,7 +120,8 @@ def precise_line(needs: pd.DataFrame, words: Callable[[str], str]) -> str:
     row = next(needs[needs["about"].eq(MEANS)].itertuples(), None)
     if row is None or not row.of:
         return ""
-    said = f"<strong>{_t(row.feature)}: a precise mean in {row.now} of {row.of} wells.</strong>"
+    wells = count(int(row.of), "well")
+    said = f"<strong>{_t(row.feature)}: a precise mean in {row.now} of {wells}.</strong>"
     if row.reason:
         return words(f"{said} {_t(capital(row.reason))}.")
     if row.fields_per_well > row.have_fields:
