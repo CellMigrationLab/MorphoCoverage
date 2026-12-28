@@ -449,8 +449,10 @@ def _tests_short(contrast: Any) -> str | None:
         else (f"{contrast.settings['n_permutations']} shuffles where the assignments are more")
     )
     n = int(family_rows(contrast.table, "p_value").sum())
-    return f"Randomization tests over {over}{fewest} ({exact}); "
+    return (
+        f"Randomization tests over {over}{fewest} ({exact}); "
         f"{count(n, 'comparison')}, not corrected; {WITHIN_REPEAT_ROLE}."
+    )
 
 
 def _test_sentence(contrast: Any, row: dict[str, Any], n_contrasts: int) -> str:
