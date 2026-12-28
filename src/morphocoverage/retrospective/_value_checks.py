@@ -12,8 +12,8 @@
   its non-missing observations, or that takes at most ``FEW_LEVELS`` values with the most
   common holding at least ``COMMON_LEVEL`` (a fraction of pixels most patches do not have,
   counted in a few pixels). It stays in the analysis; a mean, d or test on so few levels
-  rests on the observations that differ from the most common value. Not looked at below
-  ``FEW_ROWS`` observations: 3 blots give 3 values.
+  rests on the observations that differ from the most common value. Values that
+  all differ are not few: 3 blots give 3 values.
 
 Each is a measured property of these data, so it is a caution (⚠️), never a standing
 assumption, and is said once, naming the features. A third check, of features that repeat
@@ -47,7 +47,6 @@ ONE_VALUE = 0.9
 # At most this many values, the most common holding COMMON_LEVEL, is also few values.
 FEW_LEVELS = 25
 COMMON_LEVEL = 1 / 3
-FEW_ROWS = 10
 # What the overview says of values that were not normalised.
 AS_GIVEN = "as given (not normalised)"
 # Features named at most in a sentence.
@@ -158,9 +157,9 @@ def few_values(data: ValidatedInput, normalised: Collection[str] = ()) -> tuple[
             continue
         values = data.feature_values(feature)
         values = values[~np.isnan(values)]
-        if len(values) < FEW_ROWS:
-            continue
         levels, counts = np.unique(values, return_counts=True)
+        if len(levels) == len(values):
+            continue
         share = float(counts.max()) / len(values)
         if has_few_values(values):
             common = f"{levels[counts.argmax()]:.3g} in {percent(share)} of {words}"

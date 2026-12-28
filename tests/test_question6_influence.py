@@ -299,6 +299,7 @@ def test_a_field_is_influential_when_it_moves_the_result():
     assert "removing it lowers drug's mean of x in this repeat" in detail
     assert "its change against the control goes from ×" in detail
     assert result.settings["influence_on"] == "result"
+    assert result.settings["influence_of"] == "x"
 
 
 def _influence(objects, fovs, control):

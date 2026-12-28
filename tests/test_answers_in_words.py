@@ -112,8 +112,8 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
         (
             {"repeats": 1, "advice": f"{rules.FIVE_FIELDS}; {rules.MORE_REPEATS}"},
             (
-                "At least 5 fields for each condition in each repeat. Repeats: at least 3 in all, each "
-                "with its control."
+                "At least 5 fields for each condition in each repeat. Repeats: at least 3 in all, "
+                "each with its control."
             ),
         ),
         (

@@ -385,6 +385,12 @@ def test_cells_held_at_one_in_the_control_keep_the_warning():
     assert name == "Few distinct values" and said.startswith("signal")
 
 
+def test_values_that_all_differ_are_not_few():
+    table = _blot().assign(signal=[1.0 + n / 10 for n in range(8)])
+    assert _overview(table).value_checks == ()
+    assert _overview(table.iloc[:3]).value_checks == ()
+
+
 def test_a_chosen_column_is_the_unit():
     table = pd.concat([_blot(well="a"), _blot(well="b")], ignore_index=True)
     sampled = with_sampling_unit(table, None, _setup(fov_col="well"))
