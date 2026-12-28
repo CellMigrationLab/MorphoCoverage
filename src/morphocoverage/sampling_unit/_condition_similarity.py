@@ -48,6 +48,14 @@ _RANKED = 20_000
 _CHUNK = 100
 
 
+class Observed(NamedTuple):
+    """The condition, biological repeat and field of each observation."""
+
+    condition: np.ndarray
+    repeat: np.ndarray
+    field: np.ndarray
+
+
 class Tree(NamedTuple):
     """An average-linkage tree: its ``links`` (scipy's), and the ``order`` of its leaves."""
 
@@ -149,6 +157,7 @@ class _Fields(NamedTuple):
     repeats: int
 
     def of(self, condition: int, repeat: int) -> np.ndarray:
+        """The rows of the fields of ``condition`` in ``repeat``."""
         return np.flatnonzero((self.condition == condition) & (self.repeat == repeat))
 
     def means(self, draws: np.ndarray, rows: np.ndarray) -> np.ndarray:
@@ -341,9 +350,7 @@ def _support(
 
 def condition_similarity(
     z: np.ndarray,
-    condition: np.ndarray,
-    repeat: np.ndarray,
-    field: np.ndarray,
+    observed: Observed,
     *,
     conditions: Sequence[Any],
     control: Any = None,
@@ -353,9 +360,9 @@ def condition_similarity(
     random_state: int = 0,
 ) -> Similarity | None:
     """The distances, tests and tree of ``conditions`` (see the module) from the ``scaled``
-    observations ``z``, their condition, repeat and field; ``None`` when fewer than
+    observations ``z`` and what was ``observed`` in them; ``None`` when fewer than
     ``MIN_CONDITIONS`` of them can be compared, or no feature has a spread."""
-    names = list(conditions)
+    names, (condition, repeat, field) = list(conditions), observed
     usable = np.isfinite(z).any(axis=0)
     for name in np.unique(repeat):
         usable &= np.isfinite(z[repeat == name]).any(axis=0)
@@ -397,6 +404,7 @@ __all__ = [
     "ALIKE",
     "MIN_CONDITIONS",
     "TRUSTED",
+    "Observed",
     "Similarity",
     "Tree",
     "condition_similarity",

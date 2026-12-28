@@ -25,13 +25,14 @@ import numpy as np
 import pandas as pd
 
 from .._unpaired_declared import UNPAIRED_DESIGN
-from .._wording import count, listing
+from .._wording import count, listing, percent
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
 from ..plots_pairwise import format_p, p_shade
 from ..sampling_unit._condition_similarity import (
     ALIKE,
     MIN_CONDITIONS,
     TRUSTED,
+    Observed,
     Similarity,
     Tree,
     condition_similarity,
@@ -166,7 +167,7 @@ def similar_section(
     condition, repeat = (frame[c].to_numpy(object) for c in (CONDITION_COLUMN, REPEAT_COLUMN))
     field = frame.groupby(list(data.fov_key), dropna=False).ngroup().to_numpy()
     control = (setup.single_control or {}).get(CONDITION_COLUMN)
-    with np.errstate(invalid="ignore", divide="ignore"):
+    with np.errstate(invalid="ignore", divide="ignore"):  # fallback: no spread: NaN, left out
         z = scaled(data.feature_matrix(), condition, repeat, control)
     every = sorted_labels(pd.Series(condition), control)
     others = [c for c in every if c != control]
@@ -182,7 +183,7 @@ def similar_section(
     found = None
     if matched:
         found = condition_similarity(
-            z, condition, repeat, field, conditions=shown, control=control, tables=tables,
+            z, Observed(condition, repeat, field), conditions=shown, control=control, tables=tables,
             random_state=setup.random_state,
         )  # fmt: skip
     clusters = _clusters(result, z, place, found, control)
@@ -269,8 +270,8 @@ def _legend(found: Similarity, control: Any, tables: int) -> str:
         legend_line(
             "Tree",
             "The closest conditions are joined first. It is not a test: a tree always draws "
-            f"groups. Blue: the branch comes back in {TRUSTED:.0%} or more when the fields are "
-            "drawn again. Trust only these.",
+            f"groups. Blue: the branch comes back in {percent(TRUSTED)} or more when the fields "
+            "are drawn again. Trust only these.",
         ),
         legend_line(
             "B",
@@ -373,7 +374,7 @@ def _figure_data(found: Similarity, control: Any) -> dict[str, Any]:
         **data,
         "hover": hover,
         "tree": branches(found.tree, _trusted(found)),
-        "support": [f"{share:.0%}" for share in found.support[:-1]],
+        "support": [percent(share) for share in found.support[:-1]],
     }
 
 

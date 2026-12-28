@@ -92,20 +92,25 @@ def heatmap(
             row = lookup.get((feature, condition))
             parts.append(_square(row, feature, condition, (left + j * _CELL_W, y), one))
     parts.append("</svg>")
+    svg = "".join(parts)
+    key = _key(discovery, svg, html.escape(against), html.escape(one), order)
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
-    unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
-    few = ", or alone where there are too few values for d and its test (–)"
-    few = few if (tests["status"] == TOO_FEW).any() else ""
-    held = tests["repeats"].max()
-    named = html.escape(against if len(controls) == 1 else "its control")
-    marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in "".join(parts))
-    said = (count(int(held), "repeat"), unpaired, few)
-    key = _legend(named, html.escape(one), said, marks, order)
-    drawn = f'<div class="heatmap-scroll">{"".join(parts)}</div>'
+    drawn = f'<div class="heatmap-scroll">{svg}</div>'
     if clusters is not None and not transposed:
         drawn = _switched(drawn, lookup, features, columns, clusters)
         key += clusters.legend
     return drawn + key
+
+
+def _key(discovery: Any, svg: str, against: str, one: str, order: str) -> str:
+    """The heatmap's legend, of the marks that ``svg`` holds."""
+    tests = discovery.tests
+    unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
+    few = ", or alone where there are too few values for d and its test (–)"
+    few = few if (tests["status"] == TOO_FEW).any() else ""
+    marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in svg)
+    said = (count(int(tests["repeats"].max()), "repeat"), unpaired, few)
+    return _legend(against, one, said, marks, order)
 
 
 # A heatmap square's width and height.

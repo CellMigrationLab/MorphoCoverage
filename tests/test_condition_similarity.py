@@ -13,6 +13,7 @@ from scipy import stats
 
 from morphocoverage._repeat_statistics import rank_correlations
 from morphocoverage.sampling_unit._condition_similarity import (
+    Observed,
     condition_similarity,
     feature_weights,
     furthest,
@@ -46,7 +47,7 @@ def _compare(table, control="ctrl", names=None, **given):
     given = {"permutations": 399, "redraws": 100, **given}
     names = names or list(dict.fromkeys(condition))
     return condition_similarity(
-        z, condition, repeat, field, conditions=names, control=control, **given
+        z, Observed(condition, repeat, field), conditions=names, control=control, **given
     )
 
 
