@@ -224,8 +224,8 @@ def _clustering_rows(clustering: FOVClustering | None, observations: str) -> lis
         run = int(pd.to_numeric(seen["p_clustered"], errors="coerce").notna().sum())
         statement = (
             f"{clustering.state_name(state)}: clustered in a few fields "
-            f"(q <= {CLUSTER_ALPHA:g}) in {len(clustered)} of the {run} groups where it could be "
-            f"tested, of {len(seen)} where it was seen"
+            f"(q <= {CLUSTER_ALPHA:g}) in {len(clustered)} of {'the ' if run > 1 else ''}"
+            f"{count(run, 'group')} where it could be tested, of {len(seen)} where it was seen"
         )
         # Fields holding the state (at least m of its objects, for unusual labels);
         # a group where no field holds it has no field count to compare.

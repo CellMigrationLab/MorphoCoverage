@@ -91,8 +91,8 @@ figcaption { font-size: 12.5px; color: #52514e; padding: 6px 4px 2px; }
 figcaption a { color: #1c5cab; }
 .viz { margin-top: 12px; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px;
-  overflow: hidden; }
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; background: var(--surface); color: var(--text-2); padding: 6px 12px;
   font: inherit; font-size: 13px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text);
@@ -274,8 +274,8 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .vignette .vt { margin: 0 0 6px; font-weight: 700; font-size: 13.5px; letter-spacing: .02em;
   color: var(--link); }
 .vignette .vl { display: flex; gap: 10px; align-items: baseline; margin: 3px 0; }
-.vignette .vs { flex: 0 0 62px; display: flex; gap: 3px; justify-content: center; align-items:
-  center; align-self: flex-start; min-height: 1.45em; font-weight: 700; }
+.vignette .vs { flex: 0 0 62px; display: flex; flex-wrap: wrap; gap: 3px;
+  justify-content: center; align-items: center; align-self: flex-start; min-height: 1.45em; font-weight: 700; }
 .vignette .vh { margin: 9px 0 3px; }
 .vignette .vh:first-of-type { margin-top: 0; }
 .vignette p.note, .vignette p.caption { margin: 3px 0; color: var(--text); font-size: 13.5px; }

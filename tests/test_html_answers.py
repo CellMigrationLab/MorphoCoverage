@@ -15,6 +15,7 @@ from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._answers_text import YES, advice_line
 from morphocoverage.workflows._html_heatmap import heatmap
+from morphocoverage.workflows._html_map_text import separation_answer, separation_table
 from morphocoverage.workflows._html_needs import MORE_REPRODUCIBLE, next_table
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows.open_entry import open_folder
@@ -152,3 +153,10 @@ def test_a_next_experiment_without_any_number_has_no_table():
     needs |= {"reason": "not known", "repeats": nan, "fields_per_well": nan}
     needs |= {"fields_per_condition": nan, "have_fields": nan, "results": 0}
     assert next_table(pd.DataFrame([needs]), {"sampled": "single values"}, str) == ""
+
+
+def test_a_view_whose_neighbours_were_not_counted_leaves_the_page_without_them():
+    """Tables with missing values, or without a condition, hold ``None`` for a view."""
+    setup = Setup(readout="area", features=("area",), observation_unit="cell")
+    assert separation_table({"raw": None}) == ""
+    assert separation_answer({"raw": None}, "raw", "all", setup, True) == ""
