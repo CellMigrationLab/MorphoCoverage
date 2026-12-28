@@ -197,15 +197,21 @@ def _confirmed_pairs(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
     return {(identity_key(f), identity_key(c)) for f, c in pairs}
 
 
+def _all_done(result: Any, already: list[str], few: bool) -> str:
+    """That every condition is reproducible, for the features of ``already`` only; ``few``: some
+    conditions have too few repeats to tell."""
+    of = " with 3 or more repeats" if few else ""
+    named = f" for {listing(already, 6)}" if already else ""  # never for every feature
+    done = f"Every condition{of} is reproducible across repeats{named}."
+    return done + not_everywhere(result, already)
+
+
 def _difference_goal(result: Any) -> tuple[str, str] | None:
     """The repeats each condition not yet reproducible across repeats would need, per
     feature; with too few repeats, how many to plan."""
     discovery = result.discovery
-    few = (
-        _repeats_line(discovery)
-        if discovery is not None and discovery.tests is not None and len(discovery.tests)
-        else ""
-    )
+    tested = discovery is not None and discovery.tests is not None and len(discovery.tests)
+    few = _repeats_line(discovery) if tested else ""
     option = "A difference from the control"
     pilots = pilot_conditions(discovery)
     plans = _plans(result)
@@ -221,10 +227,7 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     known = f" Reproducible across repeats already: {listing(named, 6)}." if named else ""
     pilot = f"<p>{html.escape(few)}</p>" if few else ""
     if not rows:
-        of = " with 3 or more repeats" if few else ""
-        named = f" for {listing(already, 6)}" if already else ""  # never for every feature
-        done_words = f"Every condition{of} is reproducible across repeats{named}."
-        return option, _panel(done_words + not_everywhere(result, already), extra=pilot)
+        return option, _panel(_all_done(result, already, bool(few)), extra=pilot)
     alone = "Optimise plans each well's own measurements, not a comparison. "
     sentence = ("" if no_field((result.settings or {}).get(UNIT_KEY)) else alone) + (
         "A difference from the control is planned in biological repeats. For each condition not "

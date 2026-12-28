@@ -59,6 +59,7 @@ from .._statistics_roles import (
 from .._style import table as text_table
 from .._style import wrap
 from .._too_few import TOO_FEW, too_few_values
+from .._unequal_words import ALIKE, few_named, unequal_words
 from .._wording import change, change_range, count, listing, p_value, percent
 from ..metadata import (
     CONDITION_COLUMN,
@@ -81,7 +82,6 @@ from ..statistics import (
     repeat_effect,
     repeat_values,
 )
-from ._few_observations import ALIKE, few_named, unequal_words
 from ._within_fields import Pairs, field_means, field_test
 from .contrast_cells import few_repeats
 from .contrast_repeats import MIN_REPEATS, directions, untested_reason

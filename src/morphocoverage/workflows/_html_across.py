@@ -111,6 +111,25 @@ def _caption(result: Any, medians: bool, three: bool) -> str:
     )
 
 
+def _on_raw_values(frame: pd.DataFrame, many: bool) -> str:
+    """The same test on the raw differences, folded; empty when no row was normalised."""
+    raw_rows = [
+        ([r.feature] if many else []) + [r.condition, p_value(r.p_raw)]
+        for r in frame.itertuples()
+        if r.values == "normalised" and pd.notna(r.p_raw)
+    ]
+    return (
+        "<details><summary>On raw values</summary><p>The same test on the raw differences "
+        "between the repeat means (not divided by each repeat's control mean): a shift shared "
+        "by a whole repeat, such as a staining batch, stays in it. Shown for comparison; the "
+        "verdict uses the normalised values.</p>"
+        + _table((["feature"] if many else []) + ["condition", "p"], raw_rows, "rows")
+        + "</details>"
+        if raw_rows
+        else ""
+    )
+
+
 def _across(result: Any, folder: Path) -> tuple[str, int]:
     """The paired t-test across repeats: the table, its raw values folded, and its row count."""
     contrast, setup = result.results.get("contrast"), result.setup
@@ -149,20 +168,6 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
     columns += ["change in each repeat", "95% t interval"] if three else []
     columns += ["d", "mean of the d of each repeat (range)", "p"]
     files = [(write_csv(frame, folder, "tests_across_repeats.csv"), "Data (CSV)")]
-    raw_rows = [
-        ([r.feature] if many else []) + [r.condition, p_value(r.p_raw)]
-        for r in frame.itertuples()
-        if r.values == "normalised" and pd.notna(r.p_raw)
-    ]
-    raw = (
-        "<details><summary>On raw values</summary><p>The same test on the raw differences "
-        "between the repeat means (not divided by each repeat's control mean): a shift shared "
-        "by a whole repeat, such as a staining batch, stays in it. Shown for comparison; the "
-        "verdict uses the normalised values.</p>"
-        + _table((["feature"] if many else []) + ["condition", "p"], raw_rows, "rows")
-        + "</details>"
-        if raw_rows
-        else ""
-    )
+    raw = _on_raw_values(frame, many)
     shown = _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>' + raw
     return _caption(result, medians, three) + shown, len(rows)

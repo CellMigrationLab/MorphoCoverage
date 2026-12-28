@@ -127,7 +127,7 @@ TEST_COLUMNS = [
     "repeat_sd",
     "fields_sd",
     "near_identical",
-    # The repeats with very few observations, in words (``_few_observations.few_named``).
+    # The repeats with very few observations, in words (``_unequal_words.few_named``).
     "few_repeats",
     # Each test's role label (decision 69): ``EVIDENCE_LEVELS``.
     EVIDENCE_COLUMN,

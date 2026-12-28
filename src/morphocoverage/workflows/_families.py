@@ -35,6 +35,7 @@ from ..sampling_unit._few_observations import few_by_condition
 from ..sampling_unit._null_counts import UNRESOLVED
 from ..sampling_unit._reading_cells import _cell_version
 from ..sampling_unit.contrast_across import across_features
+from ..sampling_unit.discovery import FeatureDiscovery
 
 # The cell-level columns of condition_contrast, by (normalised, balanced).
 _CELL_VERSIONS = {
@@ -108,9 +109,10 @@ def _shared_cells(cells: pd.DataFrame, mine: pd.DataFrame) -> None:
 def reported(ranking: Any, feature: str) -> dict[tuple[Any, Any], dict[str, Any]]:
     """The report's cell-level row of ``feature`` for each ``(condition, control)``, which the
     pairs under its figure show (``plots_pairwise``): the discovery's or, with one feature, the
-    readout's ``contrast``; empty without either."""
-    if (tests := getattr(ranking, "tests", None)) is not None:
-        rows = tests[tests["feature"] == feature]
+    readout's ``contrast``; empty without either (the ranking over technical repeats has no
+    cell-level test)."""
+    if isinstance(ranking, FeatureDiscovery):
+        rows = ranking.tests[ranking.tests["feature"] == feature]
     elif getattr(ranking, "cells", None) is not None and ranking.settings["feature"] == feature:
         rows = readout_cells(ranking)
     else:

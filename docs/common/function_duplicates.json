@@ -468,6 +468,7 @@
     "workflows._acquisition_gap = 'Controls apart in intensity'"
    ],
    "NAMED": [
+    "_unequal_words = 4",
     "workflows._said = 12",
     "workflows.answers.words = 3"
    ],
@@ -857,7 +858,6 @@
    ],
    "_NAMED": [
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
-    "sampling_unit._few_observations = 4",
     "sampling_unit.acquisition = 4",
     "workflows._missing_features = 12",
     "workflows._report_beside = 4"

@@ -246,6 +246,13 @@ def trends(tests: pd.DataFrame) -> pd.Series:
     return one_sided(tests) & (tests["repeats"] >= TREND_REPEATS)
 
 
+def _shares_words(t: Any, units: str) -> str:
+    """The shares, the p and the warning on few observations of one row of a group's tests."""
+    p = f"p {p_value(t['p_paired'])}" if pd.notna(t["p_paired"]) else ""
+    few = f"too few {units}" if _few(t) else ""
+    return ", ".join(x for x in (_versus(t), p, few) if x)
+
+
 def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     """What “Are there distinct groups of cells?” says of a group's conditions: mostly one
     condition (its shift); each
@@ -261,10 +268,7 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     trend = trends(tests)
     for index, t in tests.iterrows():
         side = "higher" if t["d"] > 0 else "lower"
-        versus = _versus(t)
-        p = f"p {p_value(t['p_paired'])}" if pd.notna(t["p_paired"]) else ""
-        few = f"too few {units}" if _few(t) else ""
-        inside = ", ".join(x for x in (versus, p, few) if x)
+        inside = _shares_words(t, units)
         if pd.notna(t["p_paired"]) and t["p_paired"] <= ALPHA:
             more = "more" if t["d"] > 0 else "less"
             parts.append(f"{more} common in {t['condition']} (exploratory; {inside})")

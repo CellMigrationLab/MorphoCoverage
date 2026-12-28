@@ -126,15 +126,19 @@ def plots(
         known = pairwise if isinstance(pairwise, Mapping) else {}
         _add_pairwise(figures, (raw, fovs), setup, ranking, known)
     if folder is not None:
-        target = Path(folder)
-        target.mkdir(parents=True, exist_ok=True)
-        taken: set[str] = set()
-        for feature, parts in figures.items():
-            for index, figure in enumerate(parts, start=1):
-                suffix = f"_{index}" if len(parts) > 1 else ""
-                name = _file_name(f"{feature}{suffix}", taken)
-                figure.savefig(target / f"{name}.png", dpi=150)
+        _save(figures, Path(folder))
     return figures
+
+
+def _save(figures: Mapping[str, list[Figure]], target: Path) -> None:
+    """Each figure as a PNG file in ``target``, named by ``_file_name``."""
+    target.mkdir(parents=True, exist_ok=True)
+    taken: set[str] = set()
+    for feature, parts in figures.items():
+        for index, figure in enumerate(parts, start=1):
+            suffix = f"_{index}" if len(parts) > 1 else ""
+            name = _file_name(f"{feature}{suffix}", taken)
+            figure.savefig(target / f"{name}.png", dpi=150)
 
 
 def _file_name(name: str, taken: set[str]) -> str:

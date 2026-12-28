@@ -13,10 +13,10 @@ import numpy as np
 
 from .._statistics_roles import DIFFERS, P_UNPAIRED
 from .._too_few import TOO_FEW
+from .._unequal_words import HOW_COUNTED, unequal_words
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
-from ..sampling_unit._few_observations import HOW_COUNTED, unequal_words
 from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters

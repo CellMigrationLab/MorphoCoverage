@@ -20,6 +20,7 @@ from .._progress import steps
 from .._seeds import group_rng
 from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
 from .._too_few import TOO_FEW
+from .._unequal_words import few_named
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change_range, contrasts_words, listing
 from ..statistics import (
@@ -31,7 +32,6 @@ from ..statistics import (
     repeat_values,
     sd_upper_bound_factor,
 )
-from ._few_observations import few_named
 from ._null_counts import UNRESOLVED
 from ._units import control_label, side_units, sides, values_per_repeat
 from .contrast_cells import trusted_test

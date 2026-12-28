@@ -26,6 +26,7 @@ from .._identity import identity_key
 from .._statistics_roles import compares_the
 from .._style import span, table, wrap
 from .._too_few import not_run
+from .._unequal_words import unequal_words
 from .._wording import (
     NOT_CORRECTED,
     column_word,
@@ -38,7 +39,7 @@ from .._wording import (
 )
 from ..schema import observation_words
 from ._experiments import control_only
-from ._few_observations import few_in_test, few_observations, unequal_words
+from ._few_observations import few_in_test, few_observations
 from ._reading_cells import (
     FIELDS_NOT_COUNTED,
     ONE_REPEAT_SCREEN,

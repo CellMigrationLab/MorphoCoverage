@@ -44,10 +44,10 @@ from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
 from ._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW, too_few_values
+from ._unequal_words import HOW_COUNTED, few_named, unequal_words
 from ._wording import p_value, shortened
 from .data_check import validate_input_tables
 from .metadata import CONDITION_COLUMN, sorted_labels
-from .sampling_unit._few_observations import HOW_COUNTED, few_named, unequal_words
 from .sampling_unit.contrast_cells import UNRESOLVED, cell_test, trusted_test
 from .sampling_unit.contrast_repeats import MIN_REPEATS
 from .schema import fov_positions

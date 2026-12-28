@@ -19,6 +19,7 @@ import pandas as pd
 from .._palette import condition_palette
 from .._parallel import at_once
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW
+from .._unequal_words import HOW_COUNTED, unequal_words
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
 from ..plots_pairwise import (
@@ -34,7 +35,6 @@ from ..plots_pairwise import (
     panel_letters,
     unpaired_words,
 )
-from ..sampling_unit._few_observations import HOW_COUNTED, unequal_words
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name

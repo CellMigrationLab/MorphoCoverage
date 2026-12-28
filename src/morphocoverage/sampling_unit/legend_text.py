@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from .._control import comparison_pairs
+from .._unequal_words import HOW_COUNTED, unequal_words
 from .._unpaired_declared import SPLIT_FOLDERS_SHORT, declared_unpaired
 from .._wording import (
     SPLIT_FOLDERS_KEY,
@@ -35,7 +36,6 @@ from .._wording import (
 from ..data_check import validate_input_tables
 from ..schema import observation_words
 from ..statistics import repeat_values
-from ._few_observations import HOW_COUNTED, unequal_words
 from ._reading_cells import trusted_d
 from .contrast_cells import ALPHA
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason, with_both_means
@@ -253,6 +253,15 @@ def described_rows(contrast: Any) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _size_words(rows: pd.DataFrame, observed: str) -> str:
+    """What d is, with the warning on very small repeats; empty when no row has a d."""
+    if rows["d"].isna().all():
+        return ""
+    words = [D_WORDS.format(many=observed, control="the control")]
+    words.append(unequal_words(rows["few_repeats"], observed))
+    return "".join(f" {said}" for said in words if said)
+
+
 def figure_legend(
     contrast: Any,
     rows: pd.DataFrame,
@@ -296,12 +305,7 @@ def figure_legend(
         n = n.replace(f"from {count(1, 'biological repeat')}", "compared over the whole table")
         n = n.replace(" per condition in each repeat", " per condition")
         return _whole_legend(rows, f"{n}{join}", (by_condition, drawn, one), contrast.settings)
-    said = f" {said}" if (said := unequal_words(rows["few_repeats"], observed)) else ""
-    size = (
-        f" {D_WORDS.format(many=observed, control='the control')}{said}"
-        if rows["d"].notna().any()
-        else ""
-    )
+    size = _size_words(rows, observed)
     if rows["p"].isna().all():
         return _untested_legend(rows, f"{n}{join}", by_condition, f"{drawn}{size}", one)
     conditions = "; ".join(_condition(r) for r in rows.itertuples())

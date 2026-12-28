@@ -3,7 +3,7 @@
 "count it and warn").
 
 A biological repeat holding far fewer observations than the others (``contrast_cells.sparse``)
-still counts: in the exploratory test every observation is used (``unequal_words``), and its
+still counts: in the exploratory test every observation is used (``_unequal_words``), and its
 average weighs as much as the other repeats' in the test across repeats. These sentences say
 so where the conditions are compared and in the plan. A condition whose every repeat is small
 is not named: a table with one value per repeat (one per mouse, one per blot) is a design, not a
@@ -12,21 +12,18 @@ gap. Words only: no number is computed from them.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection
 from typing import Any, NamedTuple
 
 import pandas as pd
 
 from .._control import comparison_pairs
 from .._identity import IdentityKey, identity_key
+from .._unequal_words import HAS_ONLY, NAMED
 from .._wording import column_word, count, listing
 from ..schema import observation_words
 from .contrast_cells import few_repeats
 from .contrast_repeats import MIN_REPEATS
-
-# The most repeats a sentence names before it counts the others.
-_NAMED = 4
-_HAS_ONLY = "repeat {repeat} of {who} has only {n}"
 
 
 class FewObservations(NamedTuple):
@@ -45,7 +42,7 @@ class FewObservations(NamedTuple):
     @property
     def named(self) -> str:
         """The repeat as ``unequal_words`` names it."""
-        return _HAS_ONLY.format(repeat=self.repeat, who=self.who, n=self.n)
+        return HAS_ONLY.format(repeat=self.repeat, who=self.who, n=self.n)
 
 
 def few_observations(contrast: Any) -> list[FewObservations]:
@@ -90,41 +87,6 @@ def few_by_condition(contrast: Any) -> dict[IdentityKey, str]:
     return {condition: "; ".join(said) for condition, said in named.items()}
 
 
-# How the exploratory test counts, whatever the result (``contrast_cells.trusted_test``).
-HOW_COUNTED = (
-    "The values are divided by the mean of {control} in the same repeat when possible. When the "
-    "repeats hold different numbers of {many}, the same number is taken from each. When a repeat "
-    "has very few, all {many} are used and a warning says so."
-)
-# How the repeats weigh in a test on every observation, and in the test inside the fields.
-LARGEST_COUNT, ALIKE = "the largest repeats count most", "every repeat counts the same"
-
-
-def few_named(who: tuple[Any, Any], few: tuple[Mapping[Any, int], Mapping[Any, int]]) -> str:
-    """The sparse repeats of a condition and its control (``who``; ``contrast_cells._balance``'s
-    ``few``), in words: ``repeat 3 of siRNA 2 has only 4``; empty without."""
-    return "; ".join(
-        _HAS_ONLY.format(repeat=repeat, who=name, n=n)
-        for name, sizes in zip(who, few, strict=True)
-        for repeat, n in sizes.items()
-    )
-
-
-def unequal_words(named: Iterable[Any], many: str, weigh: str = LARGEST_COUNT) -> str:
-    """The warning beside a result that uses repeats with very few observations (``named``:
-    ``few_named`` of each test; ``many``: the observations), and what can be done; empty
-    without."""
-    found = [part for text in named if isinstance(text, str) for part in text.split("; ") if part]
-    found = list(dict.fromkeys(found))
-    if not found:
-        return ""
-    these = "this repeat" if len(found) == 1 else "these repeats"
-    return (
-        f"Very unequal numbers of {many}: {listing(found, _NAMED)}. All {many} are used, so "
-        f"{weigh}. You can image more fields of {these}, or compare the repeats in the figure."
-    )
-
-
 def _who_has(contrast: Any, few: list[FewObservations]) -> str:
     """``siRNA 2 has 1 cell in biological repeat 3: its average there is uncertain``."""
     unit = observation_words(contrast.settings)[0]
@@ -132,7 +94,7 @@ def _who_has(contrast: Any, few: list[FewObservations]) -> str:
     said = [f"{f.who} has {count(f.n, unit)} in {word} {f.repeat}" for f in few]
     said = list(dict.fromkeys(said))
     averages = "its average there is" if len(said) == 1 else "their averages there are"
-    return f"{listing(said, _NAMED)}: {averages} uncertain"
+    return f"{listing(said, NAMED)}: {averages} uncertain"
 
 
 def few_in_test(contrast: Any, conditions: Collection[IdentityKey]) -> str:

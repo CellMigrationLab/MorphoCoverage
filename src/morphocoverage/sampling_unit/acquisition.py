@@ -40,7 +40,7 @@ median; a field with no value of a feature is not judged on it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -277,6 +277,21 @@ def _logged(data: Any, scales: Mapping[str, str | None] | None) -> np.ndarray:
     )
 
 
+def _scores(
+    medians: np.ndarray, groups: Iterable[np.ndarray]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Each field's distance from the other fields of its group, each feature's pooled spread of
+    these distances, and the distances in that spread."""
+    residuals = np.full(medians.shape, np.nan)
+    for members in groups:
+        for j in range(medians.shape[1]):
+            residuals[members, j] = _residuals(medians[members, j])
+    pooled = np.array([_scale(residuals[:, j]) for j in range(medians.shape[1])])
+    # fallback: a feature without spread (pooled scale 0): NaN, not scored
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return residuals, pooled, np.where(pooled > 0, residuals / pooled, np.nan)
+
+
 def acquisition_anomalies(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -305,14 +320,7 @@ def acquisition_anomalies(
         values: np.arange(len(data.fovs)) if members is None else np.asarray(members)
         for values, members in blocks.items()
     }
-    residuals = np.full(medians.shape, np.nan)
-    for members in members_of.values():
-        for j in range(medians.shape[1]):
-            residuals[members, j] = _residuals(medians[members, j])
-    pooled = np.array([_scale(residuals[:, j]) for j in range(medians.shape[1])])
-    # fallback: a feature without spread (pooled scale 0): NaN, not scored
-    with np.errstate(divide="ignore", invalid="ignore"):
-        z = np.where(pooled > 0, residuals / pooled, np.nan)
+    residuals, pooled, z = _scores(medians, members_of.values())
     identity = data.fovs[key].to_dict("records")
     steps = np.array([_step(data.feature_values(f)) for f in data.feature_cols])
     found, rows = [], []

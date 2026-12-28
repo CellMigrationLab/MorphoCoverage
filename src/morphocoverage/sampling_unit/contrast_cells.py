@@ -45,7 +45,7 @@ of the others in each draw. A repeat holding fewer than ``SPARSE`` (a quarter) o
 repeat on its side, or fewer than ``MIN_BALANCED`` observations, is *sparse*
 (``sparse_repeats``). No repeat is left out (owner, 28 December 2026: "provide and warn"):
 with a sparse repeat there is no balanced test, every observation is used as provided, and the
-report warns (``_few_observations.unequal_words``). A test that is not balanced compares the
+report warns (``_unequal_words.unequal_words``). A test that is not balanced compares the
 condition with the control of its own repeats (``_balance``).
 
 It is not run with too few values (``_too_few``; owner, 2026-12-22, #788).

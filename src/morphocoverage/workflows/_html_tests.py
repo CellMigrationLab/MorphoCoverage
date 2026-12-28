@@ -44,10 +44,10 @@ from .._statistics_roles import (
     comparing_observations,
 )
 from .._too_few import TOO_FEW
+from .._unequal_words import unequal_words
 from .._unpaired_declared import declared_unpaired
 from .._wording import NOT_CORRECTED, count, listing, p_value, unpaired_code
 from ..sampling_unit._discovery_ranking import none_screened
-from ..sampling_unit._few_observations import unequal_words
 from ..sampling_unit._reading_cells import (
     FIELDS_NOT_COUNTED,
     chance_words,
