@@ -35,6 +35,8 @@ from ..metadata import CONDITION_COLUMN, TECHNICAL_REPEAT_COLUMN
 from ..schema import ValidatedInput, fov_positions, observation_words
 from ._feature_relations import relation_checks
 
+# The checks by name, as ``_feature_relations.NAME``.
+ALIKE, FEW_VALUES = "Fields more alike than chance", "Few distinct values"
 # The fewest fields of two or more observations a group needs for the comparison.
 MIN_FIELDS = 3
 # The lower-tail p under which a group's field means are more alike than chance.
@@ -72,9 +74,9 @@ def _alike_p(values: np.ndarray, positions: np.ndarray) -> float:
     return float(stats.f.cdf(between / within, k - 1, n - k))
 
 
-def alike_fields(data: ValidatedInput) -> str | None:
-    """The sentence naming the features whose fields are more alike than chance (see the
-    module); ``None`` when none is."""
+def alike_fields(data: ValidatedInput) -> tuple[str, str] | None:
+    """``ALIKE`` and the sentence naming the features whose fields are more alike than chance
+    (see the module); ``None`` when none is."""
     found: dict[str, tuple[int, int]] = {}
     word = "group"
     for group, group_data in iter_analysis_groups(data):
@@ -95,8 +97,8 @@ def alike_fields(data: ValidatedInput) -> str | None:
         [f"{feature} (in {alike} of {count(tested, word)})" for feature, alike, tested in named],
         _LISTED,
     )
-    return (
-        f"Fields more alike than chance: {listed}: their field means agree more closely than "
+    return ALIKE, (
+        f"{listed}: their field means agree more closely than "
         f"{words} drawn at random would let them (p < {ALIKE_P:g}). Values normalised per "
         "image, rounded or copied do this; if they were normalised per image, the variation "
         "between fields that the report measures has been removed."
@@ -144,9 +146,9 @@ def given_text(normalised: Mapping[str, int], control: Any) -> str:
     )
 
 
-def few_values(data: ValidatedInput, normalised: Collection[str] = ()) -> str | None:
-    """The sentence naming the features that take few distinct values (see the module), but
-    the ``normalised`` ones (``normalised_features``); ``None`` when none does."""
+def few_values(data: ValidatedInput, normalised: Collection[str] = ()) -> tuple[str, str] | None:
+    """``FEW_VALUES`` and the sentence naming the features that take few distinct values (see the
+    module), but the ``normalised`` ones (``normalised_features``); ``None`` when none does."""
     words = observation_words(data)[1]
     named = []
     for feature in data.feature_cols:
@@ -163,8 +165,8 @@ def few_values(data: ValidatedInput, normalised: Collection[str] = ()) -> str | 
             named.append(f"{feature} ({count(len(levels), 'value')}, {common})")
     if not named:
         return None
-    return (
-        f"Few distinct values: {listing(named, _LISTED)}: kept in the analysis; a mean, d or "
+    return FEW_VALUES, (
+        f"{listing(named, _LISTED)}: kept in the analysis; a mean, d or "
         f"test on so few levels rests on the {words} that differ from the most common value."
     )
 
@@ -174,9 +176,9 @@ def value_checks(
     experiments: Mapping[Any, Sequence[Any]] | None = None,
     condition_col: str = CONDITION_COLUMN,
     normalised: Collection[str] = (),
-) -> tuple[str, ...]:
-    """The checks' sentences, those that found something: fields more alike than chance,
-    few distinct values (but of the ``normalised`` features), then one per group of related
-    features (``_feature_relations``, within each of several ``experiments`` too)."""
+) -> tuple[tuple[str, str], ...]:
+    """The checks that found something, each its name and its sentence: fields more alike than
+    chance, few distinct values (but of the ``normalised`` features), then one per group of
+    related features (``_feature_relations``, within each of several ``experiments`` too)."""
     found = tuple(text for text in (alike_fields(data), few_values(data, normalised)) if text)
     return (*found, *relation_checks(data, experiments, condition_col))

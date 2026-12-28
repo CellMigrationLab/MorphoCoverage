@@ -7,13 +7,13 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 
-from .._wording import percent
+from .._wording import count, percent
 from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..sampling_unit.acquisition import difference_words
+from ..schema import observation_words
 from .answers.fields import REASONS, unusual
 
 
@@ -67,11 +67,12 @@ def _anomaly(row: dict[str, Any], key: list[str]) -> Flag:
     return Flag(str(row["field"]), why, tuple(row[c] for c in key))
 
 
-def _inspected_words(row: dict[str, Any]) -> str:
+def _inspected_words(row: dict[str, Any], settings: Mapping[str, Any]) -> str:
     """Why the inspection lists a field: its number of observations, or its weight."""
     if row["reason"] == "count":
-        cells, others = str(row["detail"]).split("; ")
-        return REASONS["number"].format(cells=cells, others=re.findall(r"[\d.]+", others)[-1])
+        held, (unit, words) = row["observations"], observation_words(settings)
+        cells = count(held, unit, words) if held else f"no {words}"
+        return REASONS["number"].format(cells=cells, others=f"{row['median_observations']:g}")
     if row["reason"] == "influence":
         return REASONS["moves"].format(percent=percent(abs(row["value"])))
     return str(row["detail"])
@@ -85,11 +86,9 @@ def _inspected(inspection: Any) -> tuple[list[Flag], list[str]]:
     for group, name, own in _fields(inspection):
         label = " · ".join(p for p in (field_group(inspection, group) if groups else "", name) if p)
         own = own[own["reason"] != "new state"]
-        # Flagged only for cells of the declared rare label: biology, never an artefact.
-        labelled = own["detail"].astype(str).str.contains("(all labelled", regex=False).all()
         for row in own.to_dict("records"):
-            identity = None if labelled else tuple(row[c] for c in key)
-            flags.append(Flag(label, _inspected_words(row), identity))
+            words = _inspected_words(row, inspection.settings)
+            flags.append(Flag(label, words, tuple(row[c] for c in key)))
     return flags, key
 
 

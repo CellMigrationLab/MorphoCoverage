@@ -104,8 +104,8 @@ def figure_legends(
     """Each feature's figure legend (``legend_text.figure_legend``): its rows of the table
     across repeats, its points shown from the tables given (a labelled state's share: the
     fields, as its figure draws them, #556)."""
-    frame = across_frame(result)
-    contrast = result.results.get("contrast")
+    contrast, setup = result.results.get("contrast"), result.setup
+    frame = across_frame(result.discovery, contrast, setup.readout, setup.unit_word)
     if contrast is None:
         return {}
     if frame.empty:
@@ -113,7 +113,7 @@ def figure_legends(
         frame = described_rows(contrast).assign(feature=result.setup.readout)
     if frame.empty:
         return {}
-    shown, setup = {}, result.setup
+    shown = {}
     share = share_column(setup)
     if objects is not None and fovs is not None:
         # Counted on the tables the contrast read (paired, or the screen's): bx B5.

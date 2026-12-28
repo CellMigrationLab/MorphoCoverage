@@ -525,6 +525,8 @@ def _inspection_settings(
         "stage_cols": None if reasons.stage_cols is None else list(reasons.stage_cols),
         "n_neighbours": reasons.n_neighbours,
         "neighbour_threshold": float(reasons.neighbour_threshold),
+        "observation_unit": data.observation_unit,
+        "observation_unit_declared": data.observation_unit_declared,
         "fov_key": list(data.fov_key),
         "trace": trace,
         "skipped_summaries": gathered.skipped,

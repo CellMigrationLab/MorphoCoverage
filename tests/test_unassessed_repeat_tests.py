@@ -135,12 +135,8 @@ def test_the_page_table_says_not_assessed_with_the_reason() -> None:
             ]
         )
     )
-    result = SimpleNamespace(
-        discovery=None,
-        results={"contrast": contrast},
-        setup=SimpleNamespace(readout="x", unit_word="cell"),
-    )
-    verdicts = dict(zip(*across_frame(result)[["condition", "verdict"]].T.to_numpy(), strict=True))
+    frame = across_frame(None, contrast, "x")
+    verdicts = dict(zip(*frame[["condition", "verdict"]].T.to_numpy(), strict=True))
     for condition in ("A", "B"):
         assert verdicts[condition] == f"{NOT_ASSESSED}: {NO_SPREAD}"
         assert "not significant" not in verdicts[condition]

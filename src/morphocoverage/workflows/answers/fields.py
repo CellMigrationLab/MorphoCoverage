@@ -5,6 +5,8 @@ from __future__ import annotations
 from ..._style import Status
 from ..._unpaired import UNPAIRED
 from ..._wording import count
+from ...retrospective._feature_relations import NAME as DERIVED
+from ...retrospective._value_checks import FEW_VALUES
 from .words import Words
 
 TITLE = "Any issues with your measurements?"
@@ -54,7 +56,7 @@ CODES = {
     UNPAIRED: "unpaired",
     "feature_values_missing": "missing",
 }
-CHECKS = {"Few distinct values": "few values", "Duplicated or derived features": "computed"}
+CHECKS = {FEW_VALUES: "few values", DERIVED: "computed"}
 
 
 def answer(

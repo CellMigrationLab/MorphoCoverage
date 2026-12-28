@@ -68,19 +68,18 @@ def _order(tests: pd.DataFrame, discovery: Any) -> pd.DataFrame:
     return keyed.sort_values(["_f", "_c"], kind="stable").drop(columns=["_f", "_c"])
 
 
-def across_frame(result: Any) -> pd.DataFrame:
-    """The table across repeats, one row per feature and condition (the readout's
-    conditions with one feature): the direction in the repeats, the change, the mean and
-    range of the per-repeat d, p, normalised and raw, the verdict; empty
-    without a test across repeats. The figure legends read their numbers from it."""
-    discovery, contrast = result.discovery, result.results.get("contrast")
+def across_frame(discovery: Any, contrast: Any, readout: str, one: str = "cell") -> pd.DataFrame:
+    """The table across repeats, one row per feature and condition of the ``discovery`` (without
+    one, the ``readout``'s conditions, from its ``contrast``), ``one`` naming an observation:
+    the direction in the repeats, the change, the mean and range of the per-repeat d, p,
+    normalised and raw, the verdict; empty without a test across repeats. The figure legends
+    read their numbers from it."""
     if discovery is not None and len(discovery.tests):
         frame = _tests_frame(discovery)
     elif contrast is not None and len(contrast.repeats):
-        frame = _repeats_frame(contrast, result.setup.readout)
+        frame = _repeats_frame(contrast, readout)
     else:
         return pd.DataFrame()
-    one = getattr(result.setup, "unit_word", "cell")
     frame["verdict"] = [
         verdict_said(r.p, r.lower, r.higher, r.repeats, getattr(r, "confirmed", None), one)
         for r in frame.itertuples()

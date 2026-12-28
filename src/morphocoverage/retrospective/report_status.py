@@ -249,7 +249,7 @@ def overview_status(overview: Any, integrity: Any = None) -> Answer:
     checks = getattr(overview, "value_checks", ())
     if checks:
         # A check said once per group (related features) is named once.
-        names = listing(list(dict.fromkeys(c.partition(":")[0].lower() for c in checks)), 2)
+        names = listing(list(dict.fromkeys(name.lower() for name, _ in checks)), 2)
         parts.append((Status.CAUTION, f"values: {names}"))
     return worst(s for s, _ in parts), "; ".join(text for _, text in parts)
 

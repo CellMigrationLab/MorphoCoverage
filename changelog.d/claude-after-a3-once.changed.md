@@ -1,0 +1,1 @@
+- `DatasetOverview.value_checks` holds each check as its name and its sentence, `(name, sentence)`, in place of one text. The report says the same.
