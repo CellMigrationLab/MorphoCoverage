@@ -76,7 +76,8 @@ pipeline, MorphoFeature's run folder with its MorphoCoverage export, is read the
 
 Before you open a report, write down the few measurements your question is about, and name them in
 `features`. Every feature you list is one more test, and the p-values are not corrected for their
-number: with no real difference, about 1 test in 20 still gives p ≤ 0.05.
+number: among many features, some candidates arise by chance, more when the averages change between
+repeats. Reproducible is stricter: the difference must also hold across the repeats.
 
 Look at the rest afterwards, in another output folder. On a feature output, `features = "all"` takes every
 measurement except the positions and identifiers, and the report says how many columns it left out. What

@@ -371,7 +371,7 @@ def test_two_groups_of_individuals_differ_between_these_repeats_never_reproducib
 
 def test_the_page_says_that_no_p_is_corrected(several):
     said = family_line(several.results["unpaired"])
-    assert "not corrected for the number of tests" in said
+    assert "No p is corrected for the number of tests" in said
     assert said in _full(several).replace("  ", " ")
 
 
