@@ -49,7 +49,7 @@ def groups_table(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: 
     body = []
     for row in found.populations.table.to_dict("records"):
         inside = found.populations.membership(row["population"]).reindex(held.index)
-        cells = _described(found, row)
+        cells = _described(found, row, words("{many}"))
         if found.control is None and several:
             cells.append(_shares(inside, held[CONDITION_COLUMN]))
         if key:
@@ -57,25 +57,29 @@ def groups_table(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: 
         body.append(f"<tr>{''.join(f'<td>{breakable(cell)}</td>' for cell in cells)}</tr>")
     head = "".join(f"<th>{html.escape(h)}</th>" for h in heads)
     markup = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
-    return general(_about(found, words)) + folded_rows(
+    few = f", too few {words('{many}')}<" in markup
+    return general(_about(found, words, few)) + folded_rows(
         markup, len(body), "rows", first=FIRST_GROUPS
     )
 
 
-def _about(found: Any, words: Words) -> str:
-    """How to read the table, with only the sentences that are true of it."""
-    populations = found.populations
+def _about(found: Any, words: Words, few: bool) -> str:
+    """How to read the table, with only the sentences that are true of it (``few``: a result
+    rests on too few observations)."""
+    populations, tests = found.populations, found.enrichment
     said = {
         groups.TABLE: True,
         groups.SEVERAL: len(populations.settings.get("spaces") or ()) > 1,
         groups.ONE_REPEAT: populations.table["repeats"].max() > 1,
         groups.ONE_IMAGE: bool(one_image_groups(found)),
         groups.IMAGES: words.fields,
+        groups.MIDDLE: tests is not None and bool((tests["repeats"] > 1).any()),
+        groups.TOO_FEW: few,
     }
     return " ".join(text for text, true in said.items() if true)
 
 
-def _described(found: Any, row: dict[str, Any]) -> list[str]:
+def _described(found: Any, row: dict[str, Any], many: str) -> list[str]:
     """The cells of one group: its size, what defines it, where it is, and with a control the
     condition whose share differs most."""
     name, main = row["population"], row["kind"] == "main"
@@ -94,7 +98,7 @@ def _described(found: Any, row: dict[str, Any]) -> list[str]:
         "–" if pd.isna(row["largest_repeat"]) else percent(row["largest_repeat"]),
     ]
     if found.control is not None:
-        cells.append("–" if main or own else enriched(found, name))
+        cells.append("–" if main or own else enriched(found, name, many))
     return cells
 
 

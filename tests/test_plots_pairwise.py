@@ -154,49 +154,36 @@ def test_no_shuffle_count_or_seed_gives_a_p_without_a_test(setting, value):
     assert table["p"].notna().any()
 
 
-def test_pairs_normalised_to_different_controls_are_not_compared():
-    """Several controls (owner, 2026-10-05): the normalised values divide each condition by
-    its own control, so two conditions normalised to different controls are not compared."""
+def test_every_pair_of_several_controls_is_compared_in_its_shared_repeats():
+    """Each pair is divided by its own column in each shared repeat, whatever control each
+    condition has, so raw and normalised values show the same d and p."""
     from ecm_design import CONTROLS, MASTER, PARENTS, tables
 
-    from morphocoverage.plots_pairwise import (
-        APART,
-        APART_MARK,
-        PAIR_NOTE_SEVERAL,
-        SIZE_NOTE_SEVERAL,
-    )
-
     objects, fovs = tables()
-    own = Setup(
-        readout="area", control=CONTROLS, control_parents=PARENTS, master_control=MASTER
-    ).own_references
-    table = pairwise_contrasts(
-        objects, fovs, feature="area", n_permutations=99, references=own
-    ).set_index(["first", "second"])
-    apart = table.loc[("THBS5_SiFBN2", "THBS5_SiNC")]
-    assert apart["status"] == APART and np.isnan(apart["d"]) and np.isnan(apart["p"])
-    assert np.isnan(apart["p_paired"])
-    same = table.loc[("VEC_SiCol6a1", "VEC_SiFBN2")]  # both over VEC_SiNC
-    assert same["status"] == "ok" and np.isfinite(same["p"])
-    assert table.loc[("THBS5", "VEC"), "status"] == "ok"  # both over VEC
-    # In the report's figures: the normalised values only, and the legend says so.
-    setup = Setup(
-        readout="area",
-        control=CONTROLS,
-        control_parents=PARENTS,
-        master_control=MASTER,
-        normalize="control_mean",
-        observation_unit="cell",
-    )
-    figure = plots(objects, fovs, setup)["area"][0]
-    statuses = dict(
-        zip(zip(figure.pairwise["first"], figure.pairwise["second"]), figure.pairwise["status"])
-    )
-    assert APART in statuses.values()
-    assert "The pair of a condition and its own control answers the question" in SIZE_NOTE_SEVERAL
-    assert f"{APART_MARK}: in the normalised values" in PAIR_NOTE_SEVERAL
-    raw = plots(objects, fovs, Setup(readout="area", control=CONTROLS, observation_unit="cell"))
-    assert APART not in set(raw["area"][0].pairwise["status"])
+    given = {"readout": "area", "control": CONTROLS, "observation_unit": "cell"}
+    raw = plots(objects, fovs, Setup(**given))["area"][0]
+    setup = Setup(**given, control_parents=PARENTS, master_control=MASTER, normalize="control_mean")
+    divided = plots(objects, fovs, setup)["area"][0]
+    pd.testing.assert_frame_equal(raw.pairwise, divided.pairwise)
+    rows = divided.pairwise.set_index(["first", "second"])
+    assert np.isfinite(rows.loc[("THBS5_SiFBN2", "THBS5_SiNC"), ["d", "p"]].astype(float)).all()
+
+
+def test_the_pairs_with_the_control_show_the_numbers_of_the_reports_table() -> None:
+    """One comparison has one d and one p: the shuffles of the pair and the table differ."""
+    name = "a15_expl_one_cells_tech_rare"
+    loaded, result = make_scenarios.load(name), _scenario_report(name)
+    tests = result.discovery.tests
+    figures = plots(loaded.objects, loaded.fovs, result.setup, ranking=result.discovery)
+    for feature, parts in figures.items():
+        rows = tests[tests["feature"] == feature].set_index("condition")
+        for pair in parts[0].pairwise.itertuples():
+            for own, sign in ((pair.first, 1), (pair.second, -1)):
+                if own in rows.index and {pair.first, pair.second} - {own} == {
+                    rows.loc[own, "control_condition"]
+                }:
+                    assert pair.p == rows.loc[own, "p_cells"]
+                    assert pair.d == sign * rows.loc[own, "d"]
 
 
 def test_the_paired_panel_shows_the_p_of_the_reports_table_for_the_control() -> None:

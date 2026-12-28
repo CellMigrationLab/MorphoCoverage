@@ -7,9 +7,9 @@ imaged in), then a table with a row per condition: Cohen's d on the
 observations and its randomization p, on raw and on normalised values, and
 the chance the test gives p <= 0.05 without an effect at the variation
 between repeats seen here. When the data are unbalanced, a second table gives
-the same balanced over the repeats; a repeat too small to balance to is named
-instead. The full form adds the observations per repeat each balanced draw
-takes. The notes state the assumptions and limitations of the test, of the
+the same balanced over the repeats; with a repeat too small to balance to, every
+observation is used and a warning names the repeat. The full form adds the observations per
+repeat each balanced draw takes. The notes state the assumptions and limitations of the test, of the
 normalisation and of the balancing.
 """
 
@@ -22,7 +22,7 @@ import pandas as pd
 
 from .._caveats import assumption
 from .._control import versus
-from .._identity import IdentityKey, display, identity_key
+from .._identity import identity_key
 from .._statistics_roles import compares_the
 from .._style import span, table, wrap
 from .._too_few import not_run
@@ -38,7 +38,7 @@ from .._wording import (
 )
 from ..schema import observation_words
 from ._experiments import control_only
-from ._few_observations import few_in_test
+from ._few_observations import few_in_test, few_observations, unequal_words
 from ._reading_cells import (
     FIELDS_NOT_COUNTED,
     ONE_REPEAT_SCREEN,
@@ -46,7 +46,7 @@ from ._reading_cells import (
     too_few_words,
     unresolved_columns,
 )
-from .contrast_cells import ALPHA, BALANCED_DRAWS, IMBALANCE, MIN_BALANCED, SPARSE, TYPICAL_BETWEEN
+from .contrast_cells import ALPHA, BALANCED_DRAWS, IMBALANCE, MIN_BALANCED, TYPICAL_BETWEEN
 from .contrast_repeats import MIN_REPEATS
 from .reading_text import chance_words, one_repeat
 
@@ -168,7 +168,8 @@ def _also(cells: pd.DataFrame, word: str, words: str) -> str:
         else f"no balanced test could be drawn, every {word} holding fewer than {MIN_BALANCED} "
         f"{words}, so the test is given as provided only "
         if (cells["sparse_repeats"].map(len) >= cells["repeats"]).all()
-        else "no balanced test could be drawn, so the test is given as provided only "
+        else f"a repeat with very few {words} leaves no balanced test, so all are used as "
+        "provided, "
     )
 
 
@@ -215,52 +216,12 @@ def _control_only(contrast: Any, cells: pd.DataFrame) -> str:
 
 
 def _sparse(contrast: Any, cells: pd.DataFrame) -> list[str]:
-    """One sentence per repeat too small to balance to, naming the conditions it concerns."""
-    word = column_word(contrast.settings["repeat_col"])
-    words = observation_words(contrast.settings)[1]
-    flagged = cells[cells["sparse_repeats"].map(len) > 0]
-    groups: dict[tuple, list[IdentityKey]] = {}
-    for row in flagged.to_dict("records"):
-        left = int(row["repeats"]) - len(row["sparse_repeats"])
-        provided = not row["withheld"]
-        key = (
-            tuple(identity_key(r) for r in row["sparse_repeats"]),
-            int(row["balanced_repeats"]),
-            left,
-            provided,
-        )
-        groups.setdefault(key, []).append(identity_key(row["condition"]))
-    lines = []
-    repeats = display(list(dict.fromkeys(k for key in groups for k in key[0])))
-    conditions_shown = display(list(dict.fromkeys(k for own in groups.values() for k in own)))
-    for (keys, kept, left, provided), identities in groups.items():
-        names = tuple(repeats[k] for k in keys)
-        conditions = [conditions_shown[k] for k in identities]
-        # One repeat alone is not balanced over the repeats: no balanced test, the test as
-        # provided is read (audit 10, owner, 2026-10-06).
-        if not kept and not left:  # every repeat few: said once, in the balance sentence (C6)
-            continue
-        rest = (
-            f"the balanced test balances the other {count(kept, word)}"
-            if kept
-            else f"one {word} alone would be left, so there is no balanced test"
-            + (" and the test as provided is read" if provided else "")
-            if left == 1
-            else f"no other {word} is left to balance"
-        )
-        one = len(names) == 1
-        lines.append(
-            f"{listing(conditions, 3)}: {word if one else f'{word}s'} {listing(list(names), 3)} "
-            f"{'holds' if one else 'hold'} very few {words} "
-            f"(under {percent(SPARSE)} of the median {word}, or fewer than {MIN_BALANCED}), "
-            f"worth checking first. Balancing down to {'it' if one else 'them'} would leave "
-            f"little of the others, so {'it is' if one else 'they are'} kept in the test as "
-            f"provided and left out of the balanced one: {rest}. "
-            # Its average still counts in full across repeats (owner, 2026-12-22, #787).
-            + few_in_test(contrast, set(identities))
-        )
-        lines[-1] = lines[-1].rstrip()
-    return lines
+    """The warning of the repeats with very few observations among the conditions of ``cells``,
+    and what their averages count in across repeats; empty without."""
+    conditions = {identity_key(c) for c in cells["condition"]}
+    few = [f.named for f in few_observations(contrast) if f.condition in conditions]
+    said = unequal_words(few, observation_words(contrast.settings)[1])
+    return [f"{said} {few_in_test(contrast, conditions)}"] if said else []
 
 
 def balance_lines(contrast: Any) -> list[str]:

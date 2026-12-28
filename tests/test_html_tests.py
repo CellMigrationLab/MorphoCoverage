@@ -125,7 +125,7 @@ def test_names_and_the_observed_unit_are_text_in_every_sentence():
     setup = Setup(readout="x", control=controls)
     words = batch_words(setup, fovs, None, (True, False))
     assert "&lt;b&gt;a in &lt;b&gt;r2" in words
-    assert "<b>" not in words + _legend("&lt;b&gt;a", "cell", ("3 repeats", False, ""), "●✓", "")
+    assert "<b>" not in words + _legend("&lt;b&gt;a", ("", ""), ("3 repeats", False, ""), "●✓", "")
 
 
 def test_the_page_table_and_its_csv_carry_each_repeats_change_and_the_interval(tmp_path):
@@ -141,7 +141,7 @@ def test_the_page_table_and_its_csv_carry_each_repeats_change_and_the_interval(t
     result = SimpleNamespace(
         discovery=discovery,
         results={"contrast": None},
-        setup=SimpleNamespace(readout="area", unit_word="cell"),
+        setup=SimpleNamespace(readout="area", unit_word="cell", unit_words="cells"),
     )
     frame = across_frame(discovery, None, "area")
     assert {"repeat_contrasts", "ci_low", "ci_high"} <= set(frame.columns)

@@ -641,7 +641,7 @@ def test_a_trend_in_six_repeats_and_an_unpaired_condition_in_question_10(screene
     enrichment.attrs["unpaired"] = ["late"]
     text = populations_text(replace(found, enrichment=enrichment), setup)
     flat = " ".join(text.split())
-    assert "arrest higher in every repeat, not significant (11% vs 1.5%, p 0.20)" in flat
+    assert "arrest higher in every repeat, not significant (10% vs 1.0%, p 0.20)" in flat
     assert "Not compared: late (no biological repeat shared with the control)." in flat
 
 

@@ -24,14 +24,14 @@ from .._wording import change, contrasts_words, p_value, unpaired_code
 from ..sampling_unit._discovery_tests import declared_scales
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.reading_text import LIMITED_REPLICATION
-from ..sampling_unit.repeats_verdict import across_frame
+from ..sampling_unit.repeats_verdict import across_frame, medians_differ
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import folded_rows
 
 # Under the table: what the change of the median adds (owner, 26 December 2026).
 MEDIAN_NOTE = (
-    "Change of the median: the typical value. When it is far from the change, a few very high or "
-    "very low values move the mean. The tests compare the means."
+    "Change of the median: calculated in each repeat, then averaged. When it is far from "
+    "the change, a few very high or very low values move the mean. The tests compare the means."
 )
 
 # The verdict's cells: never broken within a word (``_html_style``).
@@ -103,7 +103,9 @@ def _caption(result: Any, medians: bool, three: bool) -> str:
         "control's, a fold change (the geometric mean over the repeats; the difference of the "
         "means for a feature with a value that is not positive, the same scale for every "
         f"condition{html.escape(_declared(result))}), so a significant change can be read for "
-        "its size. Significant: p ≤ 0.05.</p>"
+        "its size. Significant: p ≤ 0.05. d: Cohen's d of the "
+        f"{html.escape(result.setup.unit_words)}, as in the figures and the "
+        "heatmap; the d of each repeat is calculated within that repeat.</p>"
         + (f"<p>{html.escape(MEDIAN_NOTE)}</p>" if medians else "")
         + (f"<p>{html.escape(LIMITED_REPLICATION)}</p>" if three else "")
     )
@@ -132,7 +134,7 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
     many = frame["feature"].nunique() > 1
     # Exactly 3 repeats: each repeat's change and the 95% t interval (plan v2).
     three = bool((frame["repeats"] == MIN_REPEATS).any())
-    medians = "median_change" in frame
+    medians = "median_change" in frame and medians_differ(frame["change"], frame["median_change"])
     rows = []
     for r in frame.itertuples():
         row = [r.feature] if many else []
@@ -140,12 +142,12 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
         row += [change(r.change, r.values)]
         row += [change(r.median_change, r.values)] if medians else []
         row += _limited(r) if three else []
-        row += [d_per_repeat(r), p_value(r.p)]
+        row += [f"{r.d:+.2f}" if pd.notna(r.d) else "–", d_per_repeat(r), p_value(r.p)]
         rows.append(row)
     columns = (["feature"] if many else []) + ["condition", "verdict", "in the repeats", "change"]
     columns += ["change of the median"] if medians else []
     columns += ["change in each repeat", "95% t interval"] if three else []
-    columns += ["d per repeat: mean (range)", "p"]
+    columns += ["d", "mean of the d of each repeat (range)", "p"]
     files = [(write_csv(frame, folder, "tests_across_repeats.csv"), "Data (CSV)")]
     raw_rows = [
         ([r.feature] if many else []) + [r.condition, p_value(r.p_raw)]

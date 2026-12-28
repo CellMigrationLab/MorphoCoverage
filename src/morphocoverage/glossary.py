@@ -234,7 +234,7 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Do the conditions differ?",
         "Cell-level randomization test",
-        "Shuffles the condition labels over every cell of a condition and its control, as the "
+        "Shuffles the condition labels over the cells of a condition and its control, as the "
         "Plot&Stats notebook does. It asks whether these wells differ, not whether the effect "
         "repeats: when the difference varies between repeats it gives p ≤ 0.05 more often "
         "than 5% with no real effect, and the report prints how often beside it. It is named "
@@ -253,8 +253,9 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Do the conditions differ?",
         "Sparse repeat",
-        "A repeat with under a quarter of the median repeat's cells, or fewer than 5: left out "
-        "of the balanced test only, and named so it can be checked.",
+        "A repeat with under a quarter of the median repeat's cells, or fewer than 5. The "
+        "exploratory test then uses all cells, so the largest repeats count most, and a warning "
+        "names the repeat.",
         "Do the conditions differ?, the design scan",
     ),
     Term(

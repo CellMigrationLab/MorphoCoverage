@@ -126,6 +126,7 @@ def _repeats_row(condition: str, n: int, higher: int, p: float) -> dict:
 
 def test_the_page_table_says_not_assessed_with_the_reason() -> None:
     contrast = SimpleNamespace(
+        settings={"repeat_col": None},
         repeats=pd.DataFrame(
             [
                 _repeats_row("A", 3, 3, np.nan),
@@ -133,7 +134,7 @@ def test_the_page_table_says_not_assessed_with_the_reason() -> None:
                 _repeats_row("C", 3, 3, 0.4),
                 _repeats_row("D", 2, 2, np.nan),
             ]
-        )
+        ),
     )
     frame = across_frame(None, contrast, "x")
     verdicts = dict(zip(*frame[["condition", "verdict"]].T.to_numpy(), strict=True))

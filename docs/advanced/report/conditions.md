@@ -32,9 +32,8 @@ unchanged; pooled over repeats it does not. The paired t on normalised values
 is run on the log of each repeat's ratio of the condition's mean to the
 control's.
 
-The findings of the report use normalised values whichever values a figure shows. Under a plot
-of raw values the exploratory statistics use raw values, and the report's result is written beside them
-([Raw values, and the report's result beside them](figures.md#raw-values-and-the-reports-result-beside-them)).
+The findings of the report, and the statistics under each plot, use normalised values whichever
+values a figure shows ([The report's result beside the plot](figures.md#the-reports-result-beside-the-plot)).
 
 ## Several controls
 
@@ -285,31 +284,26 @@ same draws, for each shuffle: `p = (extreme + 1) / (B + 1)`. Without an
 effect it gives p ≤ 0.05 in 5% of experiments, within Monte Carlo error, raw
 and normalised (`tests/test_contrast_cells.py`). Normalised, each shuffle divides a repeat by
 the mean of its control as shuffled.
-When the control is pooled from other repeats, the test as provided is not
-reported for that condition, and when no balanced test can be formed either
-(every repeat of the condition too small), the condition gets no cell-level number.
+When the control is pooled from other repeats, the test as provided on that pool is not
+reported for that condition: the condition is compared with the control of its own repeats, balanced
+or, when no balanced test can be formed, as provided.
 The column `withheld` of `contrast.cells` marks a test not reported: its p stays in that
 table, for inspection, and in no text, figure or page (owner, 2026-10-05).
 
 **Permutations.** The randomization p is `(extreme + 1) / (B + 1)` over `B`
 shuffles: 2000 for the readout's test as provided, 9999 in the feature screen,
-999 for the balanced test, 1999 in the pairwise heatmaps. The numbers are the same in every
+999 for the balanced test, 1999 in the pairwise heatmaps for the pairs without the control (the
+pairs with the control show the report's own d and p). The numbers are the same in every
 report (owner, 28 December 2026: no rerun with more shuffles when there are many features).
 It cannot fall below `1 / (B + 1)`.
 
-**Very small repeats.** Balancing down to a repeat that holds very few
-observations would keep only that many of every other repeat in each draw. A
-repeat holding under a quarter of the median repeat on its side, or fewer than
-5 observations, is therefore named in the report, as worth checking first. It is
-kept in the test as provided and left out of the balanced one, which balances
-the other repeats. A small control repeat is left out of both sides, so each
-condition stays paired with its own repeats' control. When every repeat is that
-small, or all but one, nothing is balanced and only the test as provided is given: one
-repeat alone is not balanced over the repeats, and the reading reads the test as provided,
-never a "balanced" test of one repeat. The balance sentence then says that no balanced test
-could be drawn instead of "also given balanced", names no repeat as very small when every
-repeat is, and a condition with neither test is said to have no cell-level test, with why
-(audit 10, owner, 2026-10-06).
+**Very small repeats.** A repeat holding under a quarter of the median repeat on its side, or fewer
+than 5 observations, is never left out. Balancing down to it would keep only that many of every other
+repeat, so nothing is balanced: every observation of every repeat is used, as provided, and a
+warning beside the result names the repeat and its number, says that the largest repeats count most,
+and what can be done: image more fields of that repeat, or compare the repeats in the figure (owner,
+28 December 2026: provide and warn, never drop). When every repeat is that small, none is named. One
+repeat alone is not balanced.
 
 ## Assumptions
 

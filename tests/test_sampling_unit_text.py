@@ -10,7 +10,6 @@ import pytest
 
 from morphocoverage.sampling_unit._group_text import count_groups, distinct_labels, namer
 from morphocoverage.sampling_unit._unit_text import _by_reason, _spread_cautions
-from morphocoverage.sampling_unit.cells_text import _sparse
 
 KEYS = ["condition", "biological_repeat"]
 
@@ -72,24 +71,6 @@ def test_skipped_groups_of_the_spread_check_stay_distinct():
     assert "(str, int)" in cautions[0] and "(str, str)" in cautions[1]
 
 
-def test_sparse_repeats_that_print_alike_are_not_merged():
-    cells = pd.DataFrame(
-        {
-            "condition": ["x", "x"],
-            "sparse_repeats": [[1], ["1"]],
-            "repeats": [3, 3],
-            "balanced_repeats": [2, 2],
-            "other_control_repeats": [0, 0],
-            "withheld": [False, False],
-        }
-    )
-    contrast = SimpleNamespace(
-        settings={"repeat_col": "biological_repeat", "observation_unit": "cell"}
-    )
-    lines = _sparse(contrast, cells)
-    assert len(lines) == 2
-
-
 def _balance_held_out():
 
     return _balance([("A", 1), ("B", 2), ("C", 0)]) + _balance(
@@ -128,8 +109,8 @@ EXPECTED_BALANCE_HELD_OUT = [
     (
         "Balance: for A and B, the control as provided is pooled from "
         "biological repeats the condition was not imaged in (1 and 2 of them); "
-        "no balanced test could be drawn, so the test is given as provided "
-        "only where the control comes from the condition's own biological "
+        "a repeat with very few cells leaves no balanced test, so all are used "
+        "as provided, where the control comes from the condition's own biological "
         "repeats. The control means differ up to 2.5x between biological "
         "repeats, so a raw test pooling them would compare each condition with "
         "other repeats' level: read the normalised columns. The ctrl of "
@@ -138,8 +119,8 @@ EXPECTED_BALANCE_HELD_OUT = [
     ),
     (
         "Balance: for every condition, the control as provided is pooled from "
-        "biological repeats the condition was not imaged in (1 to 4 of them); no "
-        "balanced test could be drawn, so the test is given as provided only "
+        "biological repeats the condition was not imaged in (1 to 4 of them); "
+        "a repeat with very few cells leaves no balanced test, so all are used as provided, "
         "where the control comes from the condition's own biological repeats. "
         "The control means differ up to 2.5x between biological repeats, so a "
         "raw test pooling them would compare each condition with other "

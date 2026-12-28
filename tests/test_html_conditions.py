@@ -104,7 +104,7 @@ def test_the_across_repeats_tab_gives_the_d_per_repeat_of_every_row(card):
     panel = section[section.index('id="tests-panel-0"') :]
     table = panel[: panel.index("</table>")]
     heads = [_text(h) for h in re.findall(r"<th>(.*?)</th>", table)]
-    column = heads.index("d per repeat: mean (range)")
+    column = heads.index("mean of the d of each repeat (range)")
     cells = [
         [_text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row)]
         for row in re.findall(r"<tr>(.*?)</tr>", table)[1:]

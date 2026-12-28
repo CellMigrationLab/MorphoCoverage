@@ -345,7 +345,7 @@ def _condition_extras(built: _Built) -> str:
         conditions = list(dict.fromkeys(contrast.table["condition"]))
     order, extra = ranking_note(result.discovery), ""
     grid = heatmap(
-        result.discovery, conditions, result.setup.unit_word, order, built.drawn.clusters
+        result.discovery, conditions, result.setup.unit_words, order, built.drawn.clusters
     )
     if grid:
         files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))

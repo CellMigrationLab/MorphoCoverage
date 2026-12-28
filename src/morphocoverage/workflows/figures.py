@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -20,11 +21,12 @@ from ..plots_embedding import embedding_figures
 from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
 from ..sampling_unit import ConditionContrast, FeatureDiscovery, FeatureRanking
 from ..sampling_unit.ranking import TOP_FEATURES
+from ._families import reported
 from ._file_names import unique_name
 from ._missing_features import read_together, with_left_out
 from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
-from ._report_beside import draw_beside, panel_words, report_pointer, report_result
+from ._report_beside import draw_beside, panel_words, report_result
 from ._shared import check_workflow_inputs
 from .setup import Setup
 
@@ -41,7 +43,7 @@ def plots(
     folder: str | Path | None = None,
     ranking: FeatureDiscovery | FeatureRanking | ConditionContrast | None = None,
     top: int = TOP_FEATURES,
-    pairwise: bool = True,
+    pairwise: bool | Mapping[str, list[Figure]] = True,
     **settings: Any,
 ) -> dict[str, list[Figure]]:
     """PlotsOfData-style figures of the readout (or ``features``), on the prepared table.
@@ -58,11 +60,12 @@ def plots(
     also takes ``settings`` such as ``max_conditions``). Normalised values
     (``Setup.normalize``) say so on the value axis. With ``pairwise`` (the default) and two or
     more conditions, every pair of the figure's conditions is drawn under it, as Plot&Stats
-    does (``plots_pairwise``): the paired test on the repeat means, its p from the
-    report (``reported_q``: ``ranking``, or with one feature the ``contrast``), then Cohen's d
-    and its randomization test; ``pairwise`` holds the table. The panels say if they use raw or
-    normalised values, those drawn; under raw values, with the report's discovery, the report's
-    own result for the feature is written beside them (``figure.report_result``).
+    does (``plots_pairwise``): Cohen's d, its randomization test and the paired test on the repeat
+    means, whatever values are drawn; against the control, d and p are the report's
+    (``_families.reported``: ``ranking``, or with one feature the ``contrast``).
+    ``figure.pairwise`` holds the table; figures already drawn of other values, given as
+    ``pairwise``, lend theirs. With the report's discovery, its result for the feature is written
+    beside them (``figure.report_result``).
     With ``folder`` each figure is also saved there as
     ``<feature>[_<part>].png``, a path separator in the name written ``_`` and a name
     taken twice given a counter (``_file_name``). Returns the figures by feature.
@@ -115,8 +118,13 @@ def plots(
             **{**setup.common, "observation_unit": "field"},
         )[share]
         figures = {f: figures[f] for f in chosen}
-    if pairwise:
-        _add_pairwise(figures, prepared, fovs, setup, ranking)
+    if pairwise is not False:
+        raw = prepared
+        if setup.normalize is not None:
+            plain = replace(setup, normalize=None)
+            raw = with_share(with_left_out(objects, plain).prepared(objects, fovs), plain)
+        known = pairwise if isinstance(pairwise, Mapping) else {}
+        _add_pairwise(figures, (raw, fovs), setup, ranking, known)
     if folder is not None:
         target = Path(folder)
         target.mkdir(parents=True, exist_ok=True)
@@ -139,61 +147,57 @@ def _file_name(name: str, taken: set[str]) -> str:
 
 def _add_pairwise(
     figures: dict[str, list[Figure]],
-    prepared: pd.DataFrame,
-    fovs: pd.DataFrame,
+    tables: tuple[pd.DataFrame, pd.DataFrame],
     setup: Setup,
-    ranking: Any = None,
+    ranking: Any,
+    known: Mapping[str, list[Figure]],
 ) -> None:
     """Every pair of each figure's conditions under it (see ``plots``), tested on that
-    figure's conditions alone, shows, and a split figure costs its own pairs only.
-    With several controls, the normalised values compare only the conditions normalised to
-    the same control (owner, 2026-10-05). Each panel says what it uses, and a figure
-    of raw values has the report's own result beside them (``_report_beside``; owner,
-    2026-12-22)."""
+    figure's conditions alone, so a split figure costs its own pairs only; ``tables``: the raw
+    observations and the fields; ``known``: figures that hold the pairs already. Each panel says
+    what it uses, and the report's own result is beside them (``_report_beside``)."""
+    prepared, fovs = tables
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     own = setup.own_references
-    references = own if setup.normalize is not None else None
     # Whether the declared design pairs nothing, read once from every condition: a part of
     # a split figure may show no condition beside its own control (dp B1).
     unpaired = pairs_nothing_declared(fovs, control, own)
     for feature, parts in figures.items():
-        for figure in parts:
+        for index, figure in enumerate(parts):
             summaries = getattr(figure, "cluster_summaries", None)
             if summaries is None or summaries.empty:
                 continue
             conditions = list(dict.fromkeys(summaries["condition"]))
-            table = pairwise_contrasts(
-                prepared,
-                fovs,
-                feature=feature,
-                conditions=conditions,
-                control=control,
-                random_state=setup.random_state,
-                references=references,
-                scale=setup.scale_of(feature),
-                **setup.common,
-            )
-            table = paired_only(table, control, own, unpaired)
-            if setup.design == UNPAIRED_DESIGN:
-                table = table.iloc[:0]  # no pair of conditions is compared within a repeat
-            figure.pairwise = table.reset_index(drop=True)
+            if feature in known:
+                figure.pairwise = known[feature][index].pairwise
+            else:
+                table = pairwise_contrasts(
+                    prepared,
+                    fovs,
+                    feature=feature,
+                    conditions=conditions,
+                    control=control,
+                    random_state=setup.random_state,
+                    scale=setup.scale_of(feature),
+                    reported=reported(ranking, feature),
+                    **setup.common,
+                )
+                table = paired_only(table, control, own, unpaired)
+                if setup.design == UNPAIRED_DESIGN:
+                    table = table.iloc[:0]  # no pair of conditions is compared within a repeat
+                figure.pairwise = table.reset_index(drop=True)
             add_pairwise(
                 figure,
                 figure.pairwise,
                 conditions,
                 several=own is not None,
                 imaged=not rows_are_units(prepared),
+                many=setup.unit_words,
             )
-            raw = setup.normalize is None
-            tables = (prepared, fovs)
-            figure.report_result = (
-                report_result(ranking, feature, conditions, tables, setup, len(figure.axes) > 1)
-                if raw
-                else None
+            figure.report_result = report_result(
+                ranking, feature, conditions, tables, setup, len(figure.axes) > 1
             )
-            words = panel_words(setup, feature, figure.pairwise)
-            pointer = report_pointer(setup, ranking) if raw else ""
-            draw_beside(figure, words, figure.report_result, pointer)
+            draw_beside(figure, panel_words(setup, feature, figure.pairwise), figure.report_result)
 
 
 def paired_only(

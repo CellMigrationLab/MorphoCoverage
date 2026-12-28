@@ -787,14 +787,6 @@
    "size": 51,
    "what": "clone ~ src/morphocoverage/retrospective/replay.py::_runs"
   },
-  "G5 src/morphocoverage/sampling_unit/contrast_cells.py::_balance clone ~ src/morphocoverage/sampling_unit/contrast_cells.py::trusted_test": {
-   "file": "src/morphocoverage/sampling_unit/contrast_cells.py",
-   "function": "_balance",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 75,
-   "what": "clone ~ src/morphocoverage/sampling_unit/contrast_cells.py::trusted_test"
-  },
   "G5 src/morphocoverage/sampling_unit/discovery.py::FeatureDiscovery.short_parts clone ~ src/morphocoverage/sampling_unit/ranking.py::FeatureRanking.short_parts": {
    "file": "src/morphocoverage/sampling_unit/discovery.py",
    "function": "FeatureDiscovery.short_parts",
@@ -826,15 +818,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 60,
    "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::feature_ranking"
-  },
-  "G5 src/morphocoverage/sampling_unit/repeats_verdict.py::_tests_frame clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame": {
-   "file": "src/morphocoverage/sampling_unit/repeats_verdict.py",
-   "function": "_tests_frame",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "renamed_from": "G5 src/morphocoverage/workflows/_html_across.py::_tests_frame clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame",
-   "size": 59,
-   "what": "clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame"
   },
   "G5 src/morphocoverage/statistics.py::bootstrap_fields clone ~ src/morphocoverage/statistics.py::bootstrap_nested": {
    "file": "src/morphocoverage/statistics.py",

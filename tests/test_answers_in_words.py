@@ -15,7 +15,7 @@ from morphocoverage._condition_ids import PairingRefused
 from morphocoverage._plots_clusters import _draw_cluster
 from morphocoverage.plots_pairwise import PANEL_TITLES
 from morphocoverage.sampling_unit import result_rules as rules
-from morphocoverage.sampling_unit._discovery_tests import POOLED_CONTROL
+from morphocoverage.sampling_unit._discovery_tests import NO_SPREAD
 from morphocoverage.workflows import _html_figures, _html_next, _html_plan
 from morphocoverage.workflows._html_answers import next_table
 from morphocoverage.workflows._html_figures import TOO_FEW
@@ -201,7 +201,7 @@ def test_why_a_condition_has_no_result(can, said):
 
 def _tests(**given):
     row = {"feature": ["area"], "condition": "drug", "control_condition": "ctrl", "d": np.nan}
-    row |= {"status": POOLED_CONTROL, "p_paired": np.nan, "p_cells": np.nan}
+    row |= {"status": NO_SPREAD, "p_paired": np.nan, "p_cells": np.nan}
     row |= {"confirmed": False, "passes": False, "repeats": 1, "lower": 0, "higher": 1}
     return pd.DataFrame(row | given)
 
@@ -228,9 +228,13 @@ def test_the_most_different_condition_has_the_largest_difference_of_shares(repea
             "higher": repeats,
             "lower": 0,
             "repeats": repeats,
+            "found": 10.0,
+            "expected": 0.0,
         }
     )
     said = enriched(SimpleNamespace(enrichment=shares), "G1")
+    rare = enriched(SimpleNamespace(enrichment=shares.assign(found=4)), "G1", "nuclei")
+    assert rare == f"{said}, too few nuclei"  # shown with a warning, never left out
     assert said.startswith(f"strong: higher in {repeats} of {repeats}, 99% vs 0%")
     assert said.endswith(", not tested") == untested
 
@@ -275,13 +279,13 @@ def test_a_repeat_with_one_value_has_its_point_and_no_median(each, lines):
 
 
 def test_a_panel_of_dashes_only_is_not_drawn(monkeypatch):
-    pairs = pd.DataFrame({"status": [TOO_FEW, TOO_FEW]})
+    pairs = pd.DataFrame({"status": [TOO_FEW, TOO_FEW], "few_repeats": ["", ""]})
     monkeypatch.setattr(_html_figures, "panel_words", lambda *_: dict.fromkeys(PANEL_TITLES, ""))
     figure = SimpleNamespace(pairwise=pairs)
-    drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
+    drawn = _html_figures._pair_row("area", figure, SimpleNamespace(unit_words="cells"))
     assert "every value" not in drawn and drawn.count("pl-pair") == 1
     pairs.loc[0, "status"] = "tested"
-    drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
+    drawn = _html_figures._pair_row("area", figure, SimpleNamespace(unit_words="cells"))
     assert "Not drawn" not in drawn and drawn.count("pl-pair") == 3
 
 

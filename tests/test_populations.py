@@ -504,6 +504,15 @@ def test_an_enrichment_reads_the_way_its_test_goes():
     assert row["higher"] == 3 and row["d"] > 0
 
 
+def test_the_shares_shown_go_the_way_of_most_repeats():
+    # Pooled, 20% against 3.5% said higher, beside "lower in 2 of 3".
+    counts = {("ctrl", r): (k, 100) for r, k in (("r1", 8), ("r2", 6), ("r3", 1))}
+    counts |= {("drug", "r1"): (5, 100), ("drug", "r2"): (1, 100), ("drug", "r3"): (300, 400)}
+    [row] = enrichment_tests(_shares(counts), ["P2"], "ctrl").to_dict("records")
+    assert row["lower"] == 2 and (row["share"], row["control_share"]) == (0.05, 0.08)
+    assert row["found"] == 306 and row["expected"] == pytest.approx(18)
+
+
 def test_a_tie_between_repeats_is_mixed_and_one_repeat_is_no_trend():
     assert _side({"higher": 1, "lower": 1, "repeats": 3}) == "mixed (1 higher, 1 lower, of 3)"
     assert _side({"higher": 0, "lower": 0, "repeats": 3}) == "no change in 3 of 3"

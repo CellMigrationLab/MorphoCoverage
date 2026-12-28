@@ -47,6 +47,7 @@ from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import NOT_CORRECTED, count, listing, p_value, unpaired_code
 from ..sampling_unit._discovery_ranking import none_screened
+from ..sampling_unit._few_observations import unequal_words
 from ..sampling_unit._reading_cells import (
     FIELDS_NOT_COUNTED,
     chance_words,
@@ -69,7 +70,7 @@ from ..sampling_unit.repeats_verdict import _order, across_frame
 from ..sampling_unit.unpaired_text import unpaired_legend
 from ..statistics import ALPHA
 from ._exploratory import exploratory_html
-from ._families import _CELL_VERSIONS
+from ._families import _CELL_VERSIONS, readout_cells
 from ._feature_space import with_table
 from ._html_across import _across, _direction, _table
 from ._html_data import data_buttons, write_csv
@@ -91,11 +92,8 @@ _VERSIONS = tuple(
     for balanced in (True, False)
     for normalised in (True, False)
 )
-# The reading's names of the screen's versions (reading_text._cell_version), as here.
-_LABELS = {"balanced, normalised": "balanced, normalised", "balanced": "balanced, raw"}
 # The version of a test that was not run (``contrast_cells.too_few_values``).
 NOT_RUN = "not run: too few values"
-_LABELS |= {"normalised": "as provided, normalised", "raw": "as provided, raw"}
 
 
 def figure_legends(
@@ -156,9 +154,11 @@ def _cells(result: Any, folder: Path) -> str:
     )
     readout = result.setup.readout
     if discovery is not None and len(discovery.tests):
-        frame = _discovery_frame(discovery)
+        frame = _screen_frame(_order(discovery.tests, discovery))
     elif by_condition:
-        frame = _readout_frame(by_condition, readout)
+        alone = readout_cells(contrast)
+        passes = alone["p_cells"] <= ALPHA
+        frame = _screen_frame(alone.assign(feature=readout, passes=passes))
     else:
         return ""
     chance = _chances(frame, by_condition, readout)
@@ -212,9 +212,9 @@ def _cells_rows(frame: pd.DataFrame, chance: list[str], many: bool) -> list[list
     ]
 
 
-def _discovery_frame(discovery: Any) -> pd.DataFrame:
-    """The screen's rows from the feature discovery: every feature and condition."""
-    tests = _order(discovery.tests, discovery)
+def _screen_frame(tests: pd.DataFrame) -> pd.DataFrame:
+    """The screen's rows from ``tests``: the discovery's (every feature and condition) or the
+    readout's (``_families.readout_cells``)."""
     return pd.DataFrame(
         {
             "feature": tests["feature"],
@@ -231,38 +231,9 @@ def _discovery_frame(discovery: Any) -> pd.DataFrame:
             "d": tests["d"],
             "p": tests["p_cells"],
             "candidate": tests["passes"],
+            "few_repeats": tests["few_repeats"],
         }
     )
-
-
-def _readout_frame(by_condition: dict, readout: str) -> pd.DataFrame:
-    """The screen's rows of the readout alone (one feature), in the version the reading
-    trusts."""
-    from ..sampling_unit.reading_text import _cell_version
-
-    rows = []
-    for condition, row in by_condition.items():
-        label, d, p, _low, _high = _cell_version(row)
-        balanced = label.startswith("balanced")
-        # The balanced test draws as many from each repeat: its own counts.
-        repeats = row.get("balanced_repeats", np.nan)
-        cells = row["balanced_cells"] * repeats if balanced else row["observations"]
-        controls = (
-            row["balanced_control_cells"] * repeats if balanced else row["control_observations"]
-        )
-        rows.append(
-            {
-                "feature": readout,
-                "condition": condition,
-                "cells": cells,
-                "control_cells": controls,
-                "version": NOT_RUN if row.get("too_few_values") else _LABELS.get(label, label),
-                "d": d,
-                "p": p,
-                "candidate": bool(pd.notna(p) and p <= ALPHA),
-            }
-        )
-    return pd.DataFrame(rows)
 
 
 def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bool) -> str:
@@ -273,7 +244,7 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     caption = (
         ""
         if not versions
-        else f"<p>Every {html.escape(result.setup.unit_word)} against the control's, "
+        else f"<p>The {html.escape(result.setup.unit_words)} against the control's, "
         f"{listing(versions, 3)}. A candidate: "
         "p ≤ 0.05.</p>"
     )
@@ -281,6 +252,8 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     caption += "".join(
         f"<p>{html.escape(line)}</p>" for line in balance_lines(result.results.get("contrast"))
     )
+    if said := unequal_words(frame["few_repeats"], result.setup.unit_words):
+        caption += f"<p>⚠️ {html.escape(said)}</p>"
     caption += _not_run_caption(result, frame, many)
     known = [(r.condition, c) for r, c in zip(frame.itertuples(), chance, strict=True) if c != "–"]
     if known and many:
@@ -474,8 +447,8 @@ def _explainer(result: Any, kinds: Sequence[str]) -> str:
     evidence = UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE
     in_fields = not no_field((getattr(result, "settings", None) or {}).get(UNIT_KEY))
     screen = (
-        f"Cohen's d of every {one} against the control's, and a randomization test that "
-        f"shuffles the condition labels over them (as Plot&Stats). It {compares_the(unit)}. "
+        f"Cohen's d of the {unit} against the control's, and a randomization test that "
+        f"shuffles the condition labels over them. It {compares_the(unit)}. "
         "It finds candidates, and runs with one or two repeats. "
         f"{comparing_observations(unit, in_fields)} {_versions(result)} {evidence}"
     )
@@ -496,9 +469,9 @@ def _explainer(result: Any, kinds: Sequence[str]) -> str:
         )
         parts.append(("Reagents of one target", reagents))
     effect = (
-        "The difference in means in units of the spread. \u2018d per repeat\u2019 is "
-        f"computed in each repeat and averaged; the {one}-level d, \u2018d ({unit})\u2019, on "
-        f"every {one} at once, in the version of the screen. They differ when the repeats differ."
+        "The difference in means in units of the spread. \u2018d\u2019 is the one of the figures "
+        "and the heatmap, over all the repeats; \u2018mean of the d of each repeat\u2019 is "
+        "computed in each repeat and averaged. They differ when the repeats differ."
     )
     adjusted = (
         "Each test's own probability of a difference this large with no effect: read it against "

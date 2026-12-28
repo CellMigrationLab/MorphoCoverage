@@ -13,7 +13,7 @@ possible, and returns a ``DesignScan``:
   (``integrity_checks``: a field read twice, rows pasted into another field), features that
   hold one value everywhere, and how the observations fall across the biological repeats
   (unbalanced repeats, which the report then tests both as provided and balanced, and sparse
-  repeats, which the balanced test leaves out);
+  repeats, of which every observation is used);
 - **columns that would say more**: an image identifier (without one, each row is assumed
   to be its own image), a ``target`` when several conditions are compared (reagents of one
   gene that should agree), a ``technical_repeat`` when a condition was imaged in more than
@@ -332,7 +332,7 @@ def _layout(table: pd.DataFrame, like: pd.DataFrame) -> pd.DataFrame:
 
 def _balance(layout: pd.DataFrame, repeats: list[Any]) -> list[dict[str, Any]]:
     """Per condition held in two or more repeats: the observations per repeat, the spread
-    (largest over smallest) and the sparse repeats the balanced test leaves out."""
+    (largest over smallest) and the sparse repeats."""
     rows = []
     if len(repeats) < 2:
         return rows

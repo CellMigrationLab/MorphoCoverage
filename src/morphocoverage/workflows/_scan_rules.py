@@ -194,9 +194,9 @@ def _balance_findings(scan: DesignScan) -> list[Finding]:
                 Status.CAUTION,
                 "balance",
                 f"Few {words} in biological repeat {repeat}: {listing(entries)}, under "
-                f"{percent(SPARSE)} of the median repeat or under {MIN_BALANCED}. The balanced "
-                "test leaves it out rather than draw every repeat down to it; check it was not "
-                "cut short or filtered by mistake.",
+                f"{percent(SPARSE)} of the median repeat or under {MIN_BALANCED}. The "
+                f"exploratory test uses all {words}, so the largest repeats count most; check it "
+                "was not cut short or filtered by mistake, or image more fields of it.",
             )
         )
     return found

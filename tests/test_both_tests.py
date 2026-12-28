@@ -18,6 +18,7 @@ from morphocoverage.sampling_unit.repeats_verdict import (
     candidate,
 )
 from morphocoverage.workflows import Setup, report
+from morphocoverage.workflows._families import reported
 from morphocoverage.workflows._html_plan import _done
 
 REPEATS, FIELDS, CELLS = 4, 5, 8
@@ -64,6 +65,26 @@ def test_every_part_of_the_report_gives_the_same_verdict(result):
     assert [name for _, (name, *_) in _done(result)] == ["large"]
     assert "small — reproducible" not in result.document.sections["conditions"]
     assert f"{NO_CANDIDATE}: small" in readings_headline(result.results["contrast"])
+
+
+@pytest.mark.parametrize("features", [["area", "length"], ["area"]], ids=["several", "one"])
+def test_with_a_very_small_repeat_the_candidate_reads_the_p_that_is_shown(features):
+    # Nothing is balanced then: every part reads the test on every cell, and names the repeat.
+    objects, fovs = _tables()
+    small = objects["condition"].eq("large") & objects["biological_repeat"].eq("r0")
+    objects = pd.concat([objects[~small], objects[small].groupby("position_id").head(1)[:3]])
+    setup = Setup(readout="area", features=features, control={"condition": "ctl"})
+    found = report(objects.reset_index(drop=True), fovs, setup).results
+    ranking = found.get("discovery") or found["contrast"]
+    shown = reported(ranking, "area")[("large", "ctl")]
+    assert not shown["balanced"] and "repeat r0 of large has only 3" in shown["few_repeats"]
+    assert candidate(found["contrast"].cells, "large") == (shown["p"] <= 0.05)
+    answers = found["answers"].table.query("feature == 'area'").set_index("condition")
+    assert answers.at["large", "candidate"] == (shown["p"] <= 0.05)
+    frame = across_frame(found.get("discovery"), found["contrast"], "area").query(
+        "feature == 'area'"
+    )
+    assert frame.set_index("condition").at["large", "d"] == shown["d"]
 
 
 def test_a_screen_that_was_not_run_holds_nothing_back():

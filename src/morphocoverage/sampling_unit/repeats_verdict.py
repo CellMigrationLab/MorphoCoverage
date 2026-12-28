@@ -10,9 +10,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._identity import identity_key
 from .._too_few import not_run
 from ..statistics import ALPHA
-from ._reading_cells import _cell_version
+from ._few_observations import few_by_condition
+from ._reading_cells import _cell_version, trusted_d
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS, untested_reason
 
 CONFIRMED = "reproducible across repeats"
@@ -84,6 +86,13 @@ def verdict_said(
     return f"{NO_CANDIDATE} of the {one}-level screen" if verdict == NO_CANDIDATE else verdict
 
 
+def medians_differ(change: pd.Series, median_change: pd.Series) -> bool:
+    """Whether the change of the median says more than the change: not with one value in each
+    repeat (a blot), whose median is its mean."""
+    same = np.isclose(change.astype(float), median_change.astype(float), equal_nan=True)
+    return not same.all()
+
+
 def _order(tests: pd.DataFrame, discovery: Any) -> pd.DataFrame:
     """Best-ranked features first, then the conditions in their order."""
     rank = {f: i for i, f in enumerate(discovery.ranking["feature"])} if discovery else {}
@@ -131,6 +140,8 @@ def _tests_frame(discovery: Any) -> pd.DataFrame:
             "p": tests["p_paired"],
             "p_raw": tests["p_paired_raw"],
             "confirmed": tests["confirmed"].fillna(False).astype(bool),
+            "d": tests["d"],
+            "few_repeats": tests["few_repeats"],
             "d_per_repeat_mean": tests["d_repeat_mean"],
             "d_per_repeat_min": tests["d_repeat_min"],
             "d_per_repeat_max": tests["d_repeat_max"],
@@ -146,6 +157,8 @@ def _tests_frame(discovery: Any) -> pd.DataFrame:
 def _repeats_frame(contrast: Any, readout: str) -> pd.DataFrame:
     """The table's rows of the readout alone (one feature), from its contrast."""
     rep = contrast.repeats
+    size = trusted_d(contrast)
+    few = few_by_condition(contrast)
     # One mask for the values, the change and p: normalised on the feature's log scale.
     normalised = rep["fold_change"].notna()
     p = rep["p_paired_t_normalised"].where(normalised, rep["p_paired_t"])
@@ -162,6 +175,8 @@ def _repeats_frame(contrast: Any, readout: str) -> pd.DataFrame:
             "change": rep["fold_change"].where(normalised, rep["mean_difference"]),
             "p": p,
             "p_raw": rep["p_paired_t"],
+            "d": rep["condition"].map(size),
+            "few_repeats": [few.get(identity_key(c), "") for c in rep["condition"]],
             "confirmed": [reproducible(value, cells, name) for value, name in both],
             "d_per_repeat_mean": rep["d_mean"],
             "d_per_repeat_min": rep["d_min"],
