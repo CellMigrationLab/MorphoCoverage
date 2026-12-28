@@ -3,7 +3,7 @@ answer:
 
 - ``help_icon``: what a section is for, beside its title, shown on hover or a tap.
 - ``overview_line``: what was imaged, in one line of counts.
-- ``table_checks``: what the checks of the tables found, for the card "Check first".
+- ``table_checks``: what the checks of the tables found, for the card on the measurements.
 - ``significant_summary``: "Do the conditions differ?" in bullets, condition by condition:
   the features reproducible across repeats; with fewer than 3 biological repeats, the
   candidates of the exploratory cell-level screen, said as such; ``readout_summary`` with
@@ -109,8 +109,7 @@ _NOT_CHECKED = {"integrity": "Copied data", HEADING.lower(): "Unusual values"}
 
 def table_checks(text: str, fields_named: bool) -> Checks:
     """What the checks of the tables found, from the text report's lines on the data (``text``):
-    for the card "Check first"; ``fields_named``: the copied fields are listed in the card of
-    the fields."""
+    for the card on the measurements; ``fields_named``: the copied fields are listed there."""
     problems, fine, unchecked = [], [], []
     for status, words in _marker_lines(text):
         name, _, rest = words.partition(": ")
@@ -127,7 +126,7 @@ def table_checks(text: str, fields_named: bool) -> Checks:
         ):
             said = re.split(r"; ", rest, maxsplit=1)[0].rstrip(".") if rest else ""
             if name.lower() == "integrity" and fields_named:
-                name, said = "Copied data", "The fields are in the next card"
+                name, said = "Copied data", "The fields are listed below"
             elif name.lower() == "data checks" and (found := _WARNINGS.match(rest)):
                 name, said = "The tables", _CODE.sub("", found.group(1)).rstrip(". ")
             problems.append((name, said))
@@ -146,19 +145,22 @@ def tables_first(markup: str) -> tuple[str, str]:
     return "".join(tables), markup
 
 
-def to_check(listed: int, fields: int, in_fields: bool) -> str:
-    """What to check before the answers are trusted: the ``listed`` things of "Check first" and
-    the unusual ``fields``; empty when nothing is."""
-    where = "images and outlines" if in_fields else "data"
+def to_check(listed: int, tables: int, fields: int, in_fields: bool) -> str:
+    """What to check before the answers are trusted: the ``listed`` things in the
+    images, those in the ``tables`` and the unusual ``fields``; empty when nothing is."""
     named = []
     if listed:
-        named.append(f'<a href="#before-compare">{count(listed, "thing")} in the {where}</a>')
+        named.append(
+            f'<a href="#before-compare">{count(listed, "thing")} in the images and outlines</a>'
+        )
+    if tables:
+        named.append(f'<a href="#inspect">{count(tables, "thing")} in the tables</a>')
     if fields:
         what = count(fields, "field" if in_fields else "row")
         named.append(f'<a href="#inspect">{what} with unusual measurements</a>')
     if not named:
         return ""
-    said = " and ".join(named)
+    said = listing(named, 3)
     return f'<p class="status-line">⚠️ Before you trust these answers, check {said}.</p>'
 
 
@@ -170,6 +172,14 @@ def not_compared_line(result: Any, shown: Sequence[str]) -> str:
     if held < 2 or "conditions" in shown or result.setup.control:
         return ""
     return "<p>The conditions were not compared: name your control and run the report again.</p>"
+
+
+def notes_card(notes: Sequence[str]) -> list[str]:
+    """The "About the input" card of ``notes``, each as given, or none without them."""
+    if not notes:
+        return []
+    said = "".join(f"<p>{html.escape(note)}</p>" for note in notes)
+    return [f'<section class="card" id="input-notes"><h2>About the input</h2>{said}</section>']
 
 
 def overview_line(result: Any) -> str:

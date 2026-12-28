@@ -354,8 +354,8 @@ def test_both_notes_are_on_the_page_in_the_text_reports_order(tmp_path) -> None:
     with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
         prepared = entry.prepare(source, entry.resolve_settings(source, settings))
     assert prepared.notes == (REBUILT_NOTE, DROPPED_NOTE)
-    assert page._notes_card(prepared.notes) == [_notes_card(list(prepared.notes))]
-    assert page._notes_card(()) == []
+    assert page.notes_card(prepared.notes) == [_notes_card(list(prepared.notes))]
+    assert page.notes_card(()) == []
 
 
 def test_an_unmapped_near_miss_is_refused_with_the_mapping_line(tmp_path) -> None:

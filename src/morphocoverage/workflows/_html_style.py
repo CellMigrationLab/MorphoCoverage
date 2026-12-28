@@ -188,6 +188,7 @@ dl.glossary dt.hit { background: var(--caution-bg); border-radius: 4px; }
 .feature-head h4 { margin: 0; font-size: 16px; }
 .feature-head .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .pl-plot { width: 100%; min-height: 460px; }
+table.imaged th, table.imaged td { vertical-align: top; }
 .pair-row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: stretch;
   margin-top: 4px; }
 .pair-row .panel { flex: 1 1 220px; display: flex; flex-direction: column;

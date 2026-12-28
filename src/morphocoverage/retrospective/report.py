@@ -47,7 +47,7 @@ glance" block with each answer's status marker and one-line headline
 short form where it has one (the opening, ``opening``; the Foundation and
 “Would I see a known effect?” and “What limits my sampling?”, ``report_sampling``; “Did I image
 enough?”, ``report_enough``; “How many fields should I image next time?”, “What did the extra fields
-buy?” and “More fields or more samples?”, ``report_plan``; “Which fields have unusual
+buy?” and “More fields or more samples?”, ``report_plan``; “Any issues with your
 measurements?”, “Could I have sampled more efficiently?” and “Do the conditions differ?” and the
 closing, ``report_answers``; the declaration, ``workflows``), each caveat once;
 ``summary(detail="full")`` gives every sentence, each section's header with its marker."""
@@ -128,7 +128,7 @@ def questions_for(units: str = "cells") -> tuple[tuple[str, str], ...]:
         ("profile", "What limits my sampling?"),
         ("next_time", "How many fields should I image next time?"),
         ("bought", "What did the extra fields buy?"),
-        ("inspect", "Which fields have unusual measurements?"),
+        ("inspect", "Any issues with your measurements?"),
         ("effort", "More fields or more samples?"),
         ("order", "Could I have sampled more efficiently?"),
         ("conditions", "Do the conditions differ?"),

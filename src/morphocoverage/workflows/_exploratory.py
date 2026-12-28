@@ -55,7 +55,7 @@ def exploratory_names(results: dict[str, Any], setup: Setup) -> dict[str, list[s
     names = {"enough": enough}
     inspection = results.get("inspection")
     looked = getattr(inspection, "settings", {}).get("novelty") is not None
-    if looked:  # “Which fields have unusual measurements?” new states (audit 10, B3)
+    if looked:  # “Any issues with your measurements?” new states (audit 10, B3)
         names["inspect"] = ["novelty"]
     controls = results.get("controls")
     if setup.positive is not None and getattr(controls, "status", "not assessed") != "not assessed":

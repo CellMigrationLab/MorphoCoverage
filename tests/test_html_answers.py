@@ -94,7 +94,7 @@ def test_one_repeat_is_never_called_reproducible_and_says_what_to_add(one):
 def test_the_text_report_says_the_same_and_the_numbers_are_a_file(three):
     result, page = three
     imaged = result.results["answers"].table["imaged"]
-    said = f"yes for {int(imaged.isin(YES).sum())} of 3 results"
+    said = f"yes, for {int(imaged.isin(YES).sum())} of 3 results"
     assert result.document.headlines["enough"] == said
     assert "drug: imaged enough:" in " ".join(result.summary().split())
     assert "results_and_advice.csv" in page
@@ -129,13 +129,19 @@ def test_open_folder_gives_the_tables_and_the_setup_of_the_report(tmp_path):
 
 
 def test_nothing_to_add_gives_its_reason_unless_all_is_reproducible():
-    row = {"feature": "area", "repeats": 5, "more_repeats": float("nan"), "follow_first": False}
+    row = {
+        "feature": "area",
+        "kind": "feature",
+        "repeats": 5,
+        "more_repeats": float("nan"),
+        "follow_first": False,
+    }
     row |= {"result": rules.NOT_SEEN, "imaged": rules.ENOUGH, "imaged_reason": ""}
     direction, none = {"advice": rules.REPEATS_VARY}, {"advice": rules.NOTHING}
     assert advice_line(pd.DataFrame([row | none])) == "Nothing to add."
     mixed = advice_line(pd.DataFrame([row | none, row | direction]))
     more = "the repeats vary too much. More repeats may help; first check why they vary."
-    assert mixed == f"Not known for 1: {more}"
+    assert mixed == f"Not known for 1 feature: {more}"
     alone = advice_line(pd.DataFrame([row | direction]))
     assert alone == f"Not known: {more}"
 

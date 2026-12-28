@@ -55,14 +55,14 @@ def counted(rows: pd.DataFrame, yes: pd.Series) -> str:
 
 
 def _span(values: pd.Series) -> str:
-    """The numbers of repeats to add: ``+3``, ``+3 or +4``, ``+3 to +8``."""
+    """The numbers of repeats to add: ``about 3 more``, ``about 3 to 8 more``."""
     known = sorted({int(v) for v in values if np.isfinite(v)})
     if not known:
         return ""
     if len(known) == 1:
-        return f" (+{known[0]})"
+        return f" (about {known[0]} more)"
     joined = "or" if known[-1] - known[0] == 1 else "to"
-    return f" (+{known[0]} {joined} +{known[-1]})"
+    return f" (about {known[0]} {joined} {known[-1]} more)"
 
 
 # "Nothing", with its reason, and what is not known, in the words of the page.
@@ -74,13 +74,23 @@ NOTHING_FOR = {
 TWO_WELLS = "Use at least 2 wells for each condition."
 
 
+def _these(rows: pd.DataFrame, own: pd.Series) -> str:
+    """Which of ``rows`` an advice is for: ``1 feature``, ``2 features, 1 whole table``."""
+    whole = rows["kind"].eq(WHOLE_TABLE)
+    return ", ".join(
+        count(int((own & kind).sum()), word)
+        for kind, word in ((~whole, "feature"), (whole, "whole table"))
+        if (own & kind).any()
+    )
+
+
 def _few_repeats(rows: pd.DataFrame, given: Callable[[str], pd.Series]) -> list[str]:
     """What to add with 1 or 2 repeats, a sentence each."""
     fields = f", each with {rules.FIVE_FIELDS.split(' in each')[0]}"
     fields = fields if given(rules.FIVE_FIELDS).any() else ""
     said = [f"Repeats: at least {MIN_REPEATS} in all{fields}."]
-    if more := int(given(rules.MORE_FIELDS).sum()):
-        said.append(f"More fields for {more}.")
+    if given(rules.MORE_FIELDS).any():
+        said.append(f"More fields for {_these(rows, given(rules.MORE_FIELDS))}.")
     if len(follow := rows[rows["follow_first"]]):
         said.append(f"Follow first: {listing([str(f) for f in follow['feature']], 3)}.")
     return said
@@ -93,23 +103,25 @@ def _enough_repeats(rows: pd.DataFrame, given: Callable[[str], pd.Series]) -> li
         (rules.MORE_FIELDS, "More fields for {n}."),
         (rules.MORE_REPEATS, "More repeats for {n}{span}."),
         (rules.MORE_WELLS, "More wells for {n}."),
-        (rules.CHECK_REPEATS, "Check why the repeats differ for {n}."),
+        (rules.CHECK_REPEATS, "Check why the repeats disagree for {n}."),
     ):
         own = rows[given(what)]
         if len(own):
             span = _span(own["more_repeats"]) if what == rules.MORE_REPEATS else ""
-            said.append(words.format(n=len(own), span=span))
+            said.append(words.format(n=_these(rows, given(what)), span=span))
     if given(rules.FIVE_FIELDS).any():
         said.append(f"{capital(rules.FIVE_FIELDS)}.")
-    if vary := int(given(rules.REPEATS_VARY).sum()):
-        some = f"Not known for {vary}" if vary < len(rows) else "Not known"
+    vary = given(rules.REPEATS_VARY)
+    if vary.any():
+        some = "Not known" if vary.all() else f"Not known for {_these(rows, vary)}"
         said.append(NOTHING_FOR[rules.REPEATS_VARY].replace("not known", some, 1) + ".")
     if said:
         return said
     # A result that is not reproducible and gets no advice: say why.
     for why in (rules.TOO_MANY, rules.RULED_OUT):
-        if own := int(given(why).sum()):
-            some = f"Nothing for {own}" if own < len(rows) else "Nothing"
+        own = given(why)
+        if own.any():
+            some = "Nothing" if own.all() else f"Nothing for {_these(rows, own)}"
             said.append(NOTHING_FOR.get(why, why).replace("nothing", some, 1) + ".")
     if not said and rows["imaged_reason"].eq(rules.FEW_FIELDS).any():
         return [f"Nothing to add for these differences. For their exact size: {rules.FIVE_FIELDS}."]
@@ -143,21 +155,28 @@ def planned_like(rows: pd.DataFrame) -> str:
     return f"{rules.PLANNED_REPEATS} repeats like {'this one' if held == 1 else 'these'}"
 
 
+def _every(rows: pd.DataFrame, held: str) -> str:
+    """``all 14 features`` for rows of one kind that all say yes; else ``held``."""
+    if rows["kind"].eq(WHOLE_TABLE).nunique() > 1 or len(rows) == 1:
+        return held.removeprefix("1 of ")
+    return f"all {held.split(' of ', 1)[1]}"
+
+
 def enough_words(rows: pd.DataFrame, noun: str = "") -> str:
     """How many results of ``rows`` were imaged enough: ``Yes for 12 of 14``, ``No (0 of 13)``;
     with 1 or 2 repeats, for how many repeats that holds and what holds now. ``noun``: what the
     rows are called when all are features or all are whole tables."""
     yes = rows["imaged"].isin(YES)
     mixed = rows["kind"].eq(WHOLE_TABLE).nunique() > 1
-    of = counted(rows, yes) if mixed else f"{int(yes.sum())} of {len(rows)}{noun}"
+    of = f"{int(yes.sum())} of {len(rows)}{noun}" if noun and not mixed else counted(rows, yes)
     planned = planned_like(rows)
     if not yes.any():
         return f"No ({of}){f', even with {planned}' if planned else ''}."
     if not planned:
-        return f"Yes for {of}."
+        return f"Yes, for {_every(rows, of) if yes.all() else of}."
     now = rows["stable_now"] & rows["imaged"].ne(rules.NOT_JUDGED)
-    held = counted(rows, now) if mixed else f"{int(now.sum())} of {len(rows)}"
-    return f"Yes{'' if yes.all() else f' for {of}'}, with {planned}. Now: {held}."
+    held = f"{int(now.sum())} of {len(rows)}" if noun and not mixed else counted(rows, now)
+    return f"Yes{'' if yes.all() else f', for {of}'}, with {planned}. Now: {held}."
 
 
 def imaged_line(rows: pd.DataFrame) -> str:
@@ -180,6 +199,15 @@ def result_line(rows: pd.DataFrame) -> str:
     if repeats < MIN_REPEATS:
         return f"Not known with {count(repeats, 'repeat')}."
     return counted(rows, rows["result"].eq(rules.REPRODUCIBLE))
+
+
+def result_answer(rows: pd.DataFrame) -> str:
+    """``result_line`` as the answer to "Reproducible difference?", for "In short"."""
+    yes, said = rows["result"].eq(rules.REPRODUCIBLE), result_line(rows)
+    if said.endswith("."):  # not known, or cannot be tested
+        return said
+    said = _every(rows, said) if yes.all() else said
+    return f"Yes, for {said}." if yes.any() else f"No ({said})."
 
 
 # The chip of "Did I image enough?" by its status.

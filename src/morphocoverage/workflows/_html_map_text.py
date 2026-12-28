@@ -185,15 +185,18 @@ def alike_words(
 
 
 def separation_line(found: dict[str, Any], view: str, space: str, setup: Any, clearest: str) -> str:
-    """``separation_answer`` in a line of markup, for "In short"."""
+    """The conditions that look different, else ``separation_answer``, in a line of markup, for
+    "In short"."""
     row = _space_row(found, view, space)
     if row is None:
         return ""
+    if clearest:
+        return f"<strong>Which condition looks different?</strong> {html.escape(clearest)}"
     share, chance = percent(row["share"]), percent(row["chance"])
     said = f"{share} of the closest neighbours are from the same condition (chance: {chance})."
     return (
         f"<strong>Do the {html.escape(setup.unit_words)} of one condition look alike?</strong> "
-        f"{html.escape(f'{said} {clearest}'.strip())}"
+        f"{html.escape(said)}"
     )
 
 

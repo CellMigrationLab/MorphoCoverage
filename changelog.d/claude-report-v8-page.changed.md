@@ -3,4 +3,7 @@
 - `feature_discovery.csv` and `contrasts.csv` are saved in the report's `figures` folder; before, only the page carried them.
 - **Groups of cells are exploratory**: no group is rejected any more. Each says how far it stands apart, and they are looked for on the first 30 principal components, which finds small groups in embeddings.
 - **One p, not corrected for the number of tests**: the exploratory and the reproducible test stay; the report says that about 1 test in 20 passes by chance. The columns with an adjusted p leave the tables.
-- **Three heatmaps under each figure**: Cohen's d, the exploratory p and the reproducible p, each pair once.
+- **Three heatmaps under each figure**: Cohen's d, the exploratory p and the reproducible p, each pair once, every condition as a row and a column.
+- **Images and measurements apart**: "Any issues with your images?" holds only what preprocessing found, or how to run it; "Any issues with your measurements?" holds the checks of the tables and the unusual fields.
+- **What was imaged, as a table**: the Details of "What did I image?" count the fields, wells and cells of each condition (rows) and repeat (columns).
+- "Did I image enough?" draws a line under which a result is stable, from 1 field on.

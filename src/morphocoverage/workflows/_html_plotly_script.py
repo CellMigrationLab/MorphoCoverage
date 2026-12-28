@@ -178,8 +178,8 @@ _FIGURES = r"""
     enlarger(block, [plot], [height]);
   });
 
-  // One heatmap (panel B, C or D): each pair once, its row against its column, without the
-  // first row and the last column, which hold no pair.
+  // One heatmap (panel B, C or D): each pair once, its row against its column; every
+  // condition is a row and a column.
   // A matrix writes a name of up to 24 characters in full; a longer one ends in an ellipsis,
   // the full name in the hover (as in the static figure). Functions, not variables: the
   // figures above are drawn before a variable here would be set.
@@ -207,7 +207,7 @@ _FIGURES = r"""
     var hovers = panel.hover.map(function (row) { return row.map(escape); });
     var common = { type: 'heatmap', x: at, y: at, showscale: false, xgap: 4,
       ygap: 4, hoverongaps: false, customdata: hovers, texttemplate: '%{text}',
-      textfont: { size: n > 3 ? 12 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
+      textfont: { size: n > 3 ? 11 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
     function scale(stops) { return stops.map(function (stop) { return stop.slice(); }); }
     var colours = panel.scale === 'd' ?
       { zmin: -pw.cap, zmax: pw.cap, colorscale: scale(DIVERGING) } :
@@ -215,13 +215,13 @@ _FIGURES = r"""
     var traces = [merge(merge(merge({}, common), colours),
       { z: panel.z, text: panel.text })];
     // Each cell reads its row's condition against its column's: the axes say so.
-    var cell = n > 8 ? 52 : n > 3 ? 46 : n > 2 ? 60 : 80;
+    var cell = n > 8 ? 52 : n > 3 ? 44 : n > 2 ? 60 : 80;
     var left = labels ? Math.min(48 + 8.5 * longest, 250) : 20;
     var side = cell * n, below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {
-      width: Math.max(left + side + 20, labels ? 0 : 220), height: side + 20 + below,
-      margin: { l: left, r: 20, t: 20, b: below },
+      width: Math.max(left + side + 12, labels ? 0 : 214), height: side + 20 + below,
+      margin: { l: left, r: 12, t: 20, b: below },
       xaxis: { tickangle: -35, showgrid: false, zeroline: false, tickfont: { size: 14 },
         constrain: 'domain', ticks: '', showline: false,
         tickvals: at, ticktext: names, range: [-0.5, n - 0.5],

@@ -1,4 +1,4 @@
-"""How many fields hold the new states of “Which fields have unusual measurements?”, beside what
+"""How many fields hold the new states of “Any issues with your measurements?”, beside what
 chance alone would give (private; the sampling profile's row, ``report_profile``).
 
 The count chance gives comes from the declared reference's false-alarm rate when a positive

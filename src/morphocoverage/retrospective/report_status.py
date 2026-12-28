@@ -92,7 +92,7 @@ The rules, question by question:
   that could be judged, ⚠️ when some never had everything wanted reliably confirmed by
   held-back fields or some acquisition could not be judged (counted), ✅ otherwise; the
   headline gives the median field from which it was, and the field by which 90% of runs had it.
-- **6. Which fields have unusual measurements?** (``inspect_status``): ⚠️ when fields are listed (the
+- **6. Any issues with your measurements?** (``inspect_status``): ⚠️ when fields are listed (the
   headline counts them, their groups and each reason), or when none is but some reason could
   not be judged in some group; ➖ when no reason could be judged anywhere; ✅ when none is listed
   and every reason turned on was judged.
@@ -187,7 +187,7 @@ from .report_status_plan import (
     next_time_status,
 )
 
-# The reasons of “Which fields have unusual measurements?” in a word or two, for its headline.
+# The reasons of “Any issues with your measurements?” in a word or two, for its headline.
 _REASONS = {"count": "unusual count", "neighbours": "unlike neighbours"}
 
 Answer = tuple[Status, str]
@@ -490,7 +490,7 @@ def profile_status(
 
 
 def inspect_status(inspection: Any) -> Answer:
-    """Which fields have unusual measurements? (see the module)."""
+    """Any issues with your measurements? (see the module)."""
     if inspection is None:
         return Status.NOT_ASSESSED, "not assessed"
     settings = inspection.settings

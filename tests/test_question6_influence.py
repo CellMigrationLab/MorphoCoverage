@@ -1,4 +1,4 @@
-"""“Which fields have unusual measurements?”: a field's influence scales with its group (owner,
+"""“Any issues with your measurements?”: a field's influence scales with its group (owner,
 2026-10-05).
 
 On the owner's ECM data, 3-5 images a group, leaving almost any image out moved its group's

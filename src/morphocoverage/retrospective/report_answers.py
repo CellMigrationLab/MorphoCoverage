@@ -1,4 +1,4 @@
-"""“Which fields have unusual measurements?”, “Could I have sampled more efficiently?” and “Do the
+"""“Any issues with your measurements?”, “Could I have sampled more efficiently?” and “Do the
 conditions differ?” of the microscopist's report in their short form, and its closing.
 
 - ``short_section``: a question's short parts (``(lines, cautions)`` of each

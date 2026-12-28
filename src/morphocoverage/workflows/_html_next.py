@@ -380,7 +380,7 @@ _NAME_ROWS = (
 def fields_next(
     fields: Sequence[Sequence[Any]], key: Sequence[str], unnamed: bool | None = None
 ) -> str:
-    """What to do after "Which fields have unusual measurements?": once the images confirm
+    """What to do after "Any issues with your measurements?": once the images confirm
     a field is an artefact,
     the report again without it (``fields``: the flagged fields' values of ``key``, the
     field's identity, one copy of each pair the integrity checks name). The code lists them

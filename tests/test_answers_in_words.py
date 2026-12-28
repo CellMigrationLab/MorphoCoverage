@@ -19,7 +19,7 @@ from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._discovery_tests import POOLED_CONTROL
 from morphocoverage.workflows import PositiveControl, Setup, _html_figures, default_novelty
 from morphocoverage.workflows._answers_text import advice_line, enough_words, result_line
-from morphocoverage.workflows._before_compare import Checks, first_card
+from morphocoverage.workflows._before_compare import Checks, checked_tables
 from morphocoverage.workflows._html_cards import _condition_words, table_checks, tables_first
 from morphocoverage.workflows._html_fields import new_states_line
 from morphocoverage.workflows._html_figures import TOO_FEW
@@ -59,7 +59,7 @@ def test_whole_tables_and_features_are_counted_apart():
         result=[rules.REPRODUCIBLE, rules.REPRODUCIBLE, rules.NOT_SEEN, rules.REPRODUCIBLE],
     )
     assert result_line(rows) == "2 of 3 features, 1 of 1 whole table"
-    assert enough_words(rows) == "Yes for 3 of 3 features, 1 of 1 whole table."
+    assert enough_words(rows) == "Yes, for 3 of 3 features, 1 of 1 whole table."
 
 
 def test_a_control_in_other_repeats_asks_for_the_control_not_for_more_repeats():
@@ -78,7 +78,7 @@ def test_one_value_for_each_repeat_never_says_nothing_to_add():
         "Not known: the repeats vary too much. More repeats may help; first check why they vary."
     )
     some = _rows(advice=[rules.NOTHING, rules.REPEATS_VARY, rules.NOTHING])
-    assert advice_line(some).startswith("Not known for 1: ")
+    assert advice_line(some).startswith("Not known for 1 feature: ")
 
 
 def test_a_ruled_out_large_difference_leaves_smaller_ones_open():
@@ -89,11 +89,11 @@ def test_a_ruled_out_large_difference_leaves_smaller_ones_open():
 @pytest.mark.parametrize(
     ("repeats", "yes", "now", "said"),
     [
-        (1, 3, 1, "Yes, with 3 repeats like this one. Now: 1 of 3."),
-        (2, 2, 1, "Yes for 2 of 3, with 3 repeats like these. Now: 1 of 3."),
-        (1, 0, 0, "No (0 of 3), even with 3 repeats like this one."),
-        (3, 2, 2, "Yes for 2 of 3."),
-        (3, 0, 0, "No (0 of 3)."),
+        (1, 3, 1, "Yes, with 3 repeats like this one. Now: 1 of 3 features."),
+        (2, 2, 1, "Yes, for 2 of 3 features, with 3 repeats like these. Now: 1 of 3 features."),
+        (1, 0, 0, "No (0 of 3 features), even with 3 repeats like this one."),
+        (3, 2, 2, "Yes, for 2 of 3 features."),
+        (3, 0, 0, "No (0 of 3 features)."),
     ],
 )
 def test_with_few_repeats_enough_says_what_holds_now(repeats, yes, now, said):
@@ -195,10 +195,13 @@ def test_a_warning_of_the_tables_is_said_without_its_code_and_wraps():
     text = "⚠️ Data checks: 1 warning (The design pairs nothing (W_REFERENCE_UNPAIRED): no repeat)."
     checks = table_checks(text, True)
     assert checks.problems == (("The tables", "The design pairs nothing: no repeat"),)
-    _, body, listed = first_card(None, checks, "cells", "cell", "")
-    assert listed == 1 and "Image the control in every repeat." in body
+    said, body, _ = checked_tables(checks)
+    assert (
+        "Please check 1 thing in the tables" in said
+        and "Image the control in every repeat." in body
+    )
     empty = Checks((("The tables", "4 fields of the FOV table hold no observation"),))
-    assert "Normal if nothing was there" in first_card(None, empty, "cells", "cell", "")[1]
+    assert "Normal if nothing was there" in checked_tables(empty)[1]
     assert ".findings td { white-space: normal" in CSS
 
 

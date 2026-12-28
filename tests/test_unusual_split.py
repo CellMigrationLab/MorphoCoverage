@@ -286,8 +286,8 @@ def test_acquisition_qc_reads_the_test_scale_and_one_scale_pooled_over_groups():
 
 def test_one_image_per_field_lists_a_qc_field_once_not_again_as_a_new_state():
     """Audit 10 (A1c): with one observation per field the acquisition anomalies read single
-    observations, so a field they name is not listed again as a new state in “Which fields have
-    unusual measurements?”."""
+    observations, so a field they name is not listed again as a new state in “Any issues with
+    your measurements?”."""
     from morphocoverage.workflows import default_novelty
 
     # 30 fields a group: novelty on 3 features is informative there (null rate 5%).

@@ -304,7 +304,7 @@ def test_a_single_condition_is_not_said_to_be_compared():
     text = "\n".join(findings_text(own))
     assert "compare" not in text and "conditions" not in text
     several = with_findings(_report(["a", "b"]), Findings((LIGHT,), ())).results["findings"]
-    assert "Check first" in "\n".join(findings_text(several))
+    assert "Any issues with your images?" in "\n".join(findings_text(several))
 
 
 def test_a_warning_on_the_outlines_is_not_denied_under_it():

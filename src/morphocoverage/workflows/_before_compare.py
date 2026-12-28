@@ -1,5 +1,5 @@
-"""The card "Check first": what preprocessing asks to solve before conditions are compared, and
-what the checks of the tables found (private; owner, 25 and 27 December 2026).
+"""The card "Any issues with your images?": what preprocessing asks to solve before conditions
+are compared (private; owner, 25 to 28 December 2026), and what the checks of the tables found.
 
 preprocessing writes the list "solve these first" of its report page as ``report_findings.json``
 (its contract §9.5), and MorphoFeature passes the file on unchanged in the feature output. It is
@@ -254,11 +254,9 @@ def _said_first(findings: Findings, found: int) -> str:
 
 
 _RUN_IT = (
-    "Run morphobricks-preprocessing on the images before you measure them. It checks focus, light, "
-    "empty images and outlines:",
+    "Run morphobricks-preprocessing on the images before you measure them:",
     "morphobricks-preprocessing run EXPERIMENT --output OUTPUT",
-    "EXPERIMENT is the folder of your images, OUTPUT a new folder. Then measure the images of "
-    "OUTPUT and run this report again: it finds the results of preprocessing by itself.",
+    "EXPERIMENT is your image folder, OUTPUT a new one. Measure OUTPUT, then make a new report.",
     "https://github.com/CellMigrationLab/morphobricks-preprocessing",
 )
 
@@ -278,11 +276,12 @@ def first_card(
     """The card on the images: its status, its body and how many things to check it lists,
     from what preprocessing found and nothing else (owner, 28 December 2026)."""
     if findings is None or findings.unknown is not None:
+        why = "" if findings is None else f"<p>Not found: {html.escape(findings.unknown)}.</p>"
         said = (
             "<strong>Not known.</strong> Preprocessing checks the images and their outlines. Its "
-            "results were not found. Run it first: see Details."
+            "results were not found. Details say how to run it."
         )
-        return Status.NOT_ASSESSED, frame(said, "", "", _run_it()), 0
+        return Status.NOT_ASSESSED, frame(said, "", "", why + _run_it()), 0
     rows = _rows(findings, units, one)
     view = _table(rows) if rows else ""
     if rows and findings.page is not None:

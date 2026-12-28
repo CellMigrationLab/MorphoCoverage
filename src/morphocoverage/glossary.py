@@ -126,7 +126,7 @@ GLOSSARY: tuple[Term, ...] = (
         'setting design = "unpaired" declares such a design. The '
         "values per repeat may be reported, descriptive only. The cells and fields are never "
         "counted as replicates to confirm a difference.",
-        "Do the conditions differ?, Which fields have unusual measurements?, the data check",
+        "Do the conditions differ?, Any issues with your measurements?, the data check",
     ),
     Term(
         "The design",
@@ -359,7 +359,7 @@ GLOSSARY: tuple[Term, ...] = (
         "Exact checks for accidents of image analysis: a field exported twice, rows pasted into "
         "another field, a change of units, a summary written twice. A finding is structure to "
         "inspect, not a judgement.",
-        "Check first, Which fields have unusual measurements?, the design scan",
+        "Any issues with your images?, Any issues with your measurements?, the design scan",
     ),
     Term(
         "The data",

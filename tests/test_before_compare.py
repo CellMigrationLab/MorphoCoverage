@@ -1,4 +1,4 @@
-"""The box "Check first" and the line on the cells per field (owner, 25 December 2026).
+"""The box on the images and the line on the cells per field (owner, 25 December 2026).
 
 preprocessing's findings reach the report through the feature output: listed in a box, and no
 green answer on the conditions they name. They wait for a preprocessing that writes them, so the
@@ -26,7 +26,6 @@ from morphocoverage.workflows._before_compare import (
     NOT_KNOWN,
     NOT_PASSED_ON,
     OUTLINES,
-    Checks,
     Findings,
     Listed,
     findings_text,
@@ -42,7 +41,7 @@ from morphocoverage.workflows.table_input import load_table
 
 MISSING = Listed("Many cells may have no outline in drug", frozenset({"drug"}))
 LIGHT = Listed("The light is uneven in DAPI", frozenset())
-UNKNOWN = "Not known: the results of preprocessing were not given."
+UNKNOWN = "Its results were not found. Details say how to run it."
 NOT_CHECKED = "Not checked: whether the outlines fit the images."
 
 
@@ -132,8 +131,9 @@ def test_a_finding_on_a_compared_condition_leaves_no_green_answer() -> None:
     assert document.statuses["overview"] is Status.CAUTION
     said = document.headlines["conditions"]
     assert said == (
-        "Many cells may have no outline in drug, and 1 more thing to solve first (see Check first)"
-        ": the difference may come from them. 4 of 23 reproducible"
+        "Many cells may have no outline in drug, and 1 more thing to solve first "
+        "(see Any issues with your images?): the difference may come from them. "
+        "4 of 23 reproducible"
     )
     assert "Differs, but check first" in chip(Status.CAUTION, "conditions", said)
 
@@ -158,7 +158,7 @@ def test_an_answer_that_is_not_green_is_left() -> None:
 
 
 def _card(found: Findings) -> tuple[Status, str]:
-    status, body, _ = first_card(found, Checks((), (), ()), "nuclei", "nucleus", "")
+    status, body, _ = first_card(found, "nuclei", "nucleus", "")
     return status, html.unescape(re.sub("<[^>]+>", " ", body))
 
 
@@ -177,7 +177,11 @@ def test_the_card_lists_every_finding_and_what_was_not_checked() -> None:
 
 def test_nothing_found_is_never_said_as_nothing_wrong() -> None:
     _, card = _card(Findings((), (NOT_CHECKED,)))
-    assert "Nothing to check first in what was looked at" in card and "Please check" not in card
+    assert (
+        "Preprocessing found nothing to check" in card
+        and "What was not checked" in card
+        and "Please check" not in card
+    )
     assert findings_text(None) == []
 
 

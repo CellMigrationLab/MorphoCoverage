@@ -375,13 +375,13 @@ repeat is, and a condition with neither test is said to have no cell-level test,
     difference between the repeats is in it, so it describes these data and confirms nothing.
   - The cells and the fields are never counted as replicates to confirm a difference.
     `morphocoverage check` warns that the design pairs nothing and that only the exploratory
-    screen can run. “Which fields have unusual measurements?” judges a field's influence on its group's field-weighted mean, as
+    screen can run. “Any issues with your measurements?” judges a field's influence on its group's field-weighted mean, as
     without biological repeats, since the screen has no result across repeats to sway.
   - When the screen does not run (a library call on the paired analyses alone), “Do the conditions differ?”
     reads "➖ nothing compared: no biological repeat holds both a condition and its control,
     an unpaired design (W_REFERENCE_UNPAIRED); ...", its chip "Nothing compared", never "Not
     shown across repeats" (audit 10, owner, 2026-10-06); its section says that no Cohen's d
-    between conditions imaged in different repeats is given, and “Which fields have unusual measurements?” that the
+    between conditions imaged in different repeats is given, and “Any issues with your measurements?” that the
     influence on the result was not assessed.
 - **Benjamini-Hochberg** correction is applied within each sub-experiment
   (the conditions that share their biological repeats and their control, as
@@ -575,7 +575,7 @@ wherever the report counts or resamples the folders it says that they are not in
 These answers read the control of the same biological repeat, which this design does not have.
 The report gives each as "not assessed under the unpaired design (needs_paired_design)":
 normalisation to the control, unusual observations, the positive control, the enrichment of
-“Are there distinct groups of cells?”, the influence of “Which fields have unusual measurements?”, and the spread and quantiles beyond the mean. The share of
+“Are there distinct groups of cells?”, the influence of “Any issues with your measurements?”, and the spread and quantiles beyond the mean. The share of
 a labelled phenotype is compared by the cell-level screen only. `optimise` refuses a design that needs them.
 
 Not in this first version, to be added later: panel A of the figures does not draw the interval

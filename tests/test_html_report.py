@@ -294,7 +294,9 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     assert not re.search(r"<h2>[^<]*\d\. ", body) and "Foundation" not in body
     # One row per check of the data first; what was checked is with the files.
     first = body[body.index('id="before-compare"') : body.index('id="inspect"')]
-    assert "Please check" in first
+    assert "Details say how to run it" in first and "morphobricks-preprocessing run" in first
+    checked = body[body.index('id="inspect"') : body.index('id="dataset"')]
+    assert "Please check" in checked
     assert "Negative control: ctrl" in body[body.index('id="files"') :]
     assert '<p class="intro">' not in body
     # Did I image enough? the answer, the curve, then every feature.

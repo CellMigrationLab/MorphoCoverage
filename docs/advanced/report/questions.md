@@ -133,11 +133,16 @@ for every kind of data by the same rule.
 and what should you add. The numbers are those of `report.results["answers"]`, also saved in
 `results_and_advice.csv`.
 
-### Check first: are the images and outlines good?
+### Any issues with your images?
 
-This card lists what preprocessing found and what the checks of the tables found: the data checks;
-the integrity
-checks, whose fields are listed under "Which fields have unusual measurements?"; and three checks of the values:
+This card lists what preprocessing found in the images and their outlines, and nothing else. Without
+the results of preprocessing the answer is "Not known", and Details say how to run it. A table
+without fields of view (a blot) has no such card.
+
+### Any issues with your measurements?
+
+This card opens with what the checks of the tables found: the data checks; the integrity checks,
+whose fields are listed in this card; and three checks of the values:
 **fields more alike than chance**, a feature whose field means agree more closely than
 cells drawn at random would let them in at least half of the groups, a lower-tail
 analysis of variance at p < 0.001, as values normalised per image, rounded or copied
@@ -159,7 +164,7 @@ median of its group's other fields, their SD only where that is 0 (most of them 
 flag gives its relative difference (a fold from twice or half), and the line says how many
 flags chance alone would give, were the differences Gaussian; with one observation per
 field, that it reads single observations, a field it names then not listed again as a new
-state in “Which fields have unusual measurements?” (owner, 2026-10-06, audit 10; before, raw values and the larger of the
+state in “Any issues with your measurements?” (owner, 2026-10-06, audit 10; before, raw values and the larger of the
 robust SD and SD of the 7 other fields, which flagged about 5 of 174 null log-normal fields
 and fields 1% apart). With several controls the controls apart
 in intensity (owner, 2026-10-06, plan v2)
@@ -167,9 +172,7 @@ and a line naming what
 was not declared and so not checked; the tables, what was checked (the
 declaration in short lines) is under "Where are my results?".
 
-### Which fields have unusual measurements?
-
-This card lists each field to open and why: the fields the
+Then the card lists each field to open and why: the fields the
 integrity checks name, those far from the other fields of their condition and repeat (the
 acquisition anomalies), then those that sway the result or have an unusual count. Its code
 runs the report again without the fields the images show to be artefacts, every field
@@ -406,7 +409,7 @@ as if no label were declared (owner, 2026-10-05).
 
 An answer that calls for a look at the images ends with **What to do next**: a
 sentence, and the code to run it on `result`, `objects` and `fovs`, folded under
-"Show the code". After "Which fields have unusual measurements?", once the images confirm that a field should
+"Show the code". After "Any issues with your measurements?", once the images confirm that a field should
 be excluded, the report again without it (the code lists every flagged field, the
 integrity checks' included: delete the line of each one to keep); after a group, open
 the images of its fields, then label it with its rule and declare it as the rare

@@ -321,7 +321,7 @@ def positive_reason(positive: Any) -> str:
 def declared_reasons(given: Setup) -> dict[str, str]:
     """What each section that reads the control of the same repeat says under a declared
     unpaired design (Spec ADR 0017, UD7); “Do the conditions differ?” has its own test, and
-    “Which fields have unusual measurements?” says the influence is not assessed."""
+    “Any issues with your measurements?” says the influence is not assessed."""
     reads = "comparing unusual observations and fields with the control"
     reasons = {"unit": reads, "profile": reads, "populations": "enrichment against the control"}
     if given.normalize is not None:

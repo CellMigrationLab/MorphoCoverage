@@ -370,6 +370,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._html_card" = "orchestration"
 "morphocoverage.workflows._html_cards" = "orchestration"
 "morphocoverage.workflows._html_curves" = "orchestration"
+"morphocoverage.workflows._html_imaged" = "orchestration"
 "morphocoverage.workflows._html_data" = "orchestration"
 "morphocoverage.workflows._html_drawings" = "orchestration"
 "morphocoverage.workflows._html_enough" = "orchestration"

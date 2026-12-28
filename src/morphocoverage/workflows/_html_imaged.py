@@ -5,20 +5,19 @@ wells and the observations (owner, 28 December 2026)."""
 from __future__ import annotations
 
 import html
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import pandas as pd
 
 from .._wording import count
-from ..columns import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_COLUMN
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 
 
-def imaged_table(
-    objects: pd.DataFrame, fovs: pd.DataFrame, words: tuple[str, str], in_fields: bool
-) -> str:
-    """The table, with totals; empty when a table names no condition or repeat. ``words``: one
-    observation and several; without ``in_fields`` (no field of view) only the observations."""
+def imaged_table(objects: pd.DataFrame, fovs: pd.DataFrame, units: Mapping[str, Any]) -> str:
+    """The table, with totals; empty when a table names no condition or repeat. ``units``: the
+    page's words for the observations; without fields of view only the observations."""
+    words, in_fields = (units["one"], units["words"]), units["in_fields"]
     keys = [CONDITION_COLUMN, REPEAT_COLUMN]
     if any(key not in table for table in (objects, fovs) for key in keys):
         return ""
@@ -28,11 +27,12 @@ def imaged_table(
         fields, held = (_of(table, inside) for table in (fovs, objects))
         if fields.empty and held.empty:
             return f"<{tag}>not imaged</{tag}>"
-        lines = [f"<strong>{count(len(held), *words)}</strong>"]
+        many = words[0] if len(held) == 1 else words[1]
+        lines = [f"<strong>{len(held):,} {many}</strong>"]
         if in_fields:
             lines.insert(0, count(len(fields), "FOV", "FOV"))
-            if TECHNICAL_COLUMN in fields:
-                wells = fields.drop_duplicates([*keys, TECHNICAL_COLUMN])
+            if TECHNICAL_REPEAT_COLUMN in fields:
+                wells = fields.drop_duplicates([*keys, TECHNICAL_REPEAT_COLUMN])
                 lines.insert(1, count(len(wells), "well"))
         return f"<{tag}>{'<br>'.join(lines)}</{tag}>"
 

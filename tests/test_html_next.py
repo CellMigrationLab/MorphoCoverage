@@ -329,9 +329,7 @@ def test_quality_control_fields_and_new_states_are_two_cards():
     def card(key, body):
         return f"<section id={key}>{body}</section>"
 
-    qc = fields_card(
-        result, "", "", card, lambda text: text, "Which fields have unusual measurements?"
-    )
+    qc = fields_card(result, "", "", card, lambda text: text, "Any issues with your measurements?")
     new = new_states_card(result, card, lambda text: text)
     assert new.startswith(f"<section id={NEW_STATES}>") and "In 2 fields." in new
     assert "SDs above the other fields" in qc and "ctrl · repeat R1 · 3" in qc

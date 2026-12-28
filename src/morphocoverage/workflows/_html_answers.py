@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._wording import change, listing
+from .._wording import change, count, listing
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._answers_text import (
@@ -28,6 +28,7 @@ from ._answers_text import (
     imaged_line,
     in_words,
     planned_like,
+    result_answer,
     result_line,
 )
 from ._html_curves import moves_figures
@@ -77,7 +78,7 @@ def glance_table(answers: Any) -> str:
     )
     head = "".join(f'<th><a href="#{key}">{said}</a></th>' for key, said in heads)
     body = [
-        f"<tr><td>{_t(name)}</td><td>{_t(result_line(rows))}</td>"
+        f"<tr><td>{_t(name)}</td><td>{_t(result_answer(rows))}</td>"
         f"<td><strong>{_t(imaged_line(rows))}</strong></td><td>{_t(advice_line(rows))}</td></tr>"
         for name, rows in answers.table.groupby("condition", sort=False)
     ]
@@ -176,12 +177,26 @@ def enough_parts(answers: Any, ranked: Sequence[str]) -> tuple[str, str]:
     if len(groups) <= CONDITIONS_ACROSS and len(groups) > 1:
         lines += [f"{_t(name)}: {_t(imaged_line(rows))}" for name, rows in groups]
     figures, drawn = moves_figures(answers, judged)
-    legend = list(drawn)
+    control = controls_of(table)
+    held = int(table["repeats"].max())
+    mean = f" (mean of the {count(held, 'repeat')})" if held > 1 else ""
+    legend = (
+        [
+            legend_line(
+                "↑",
+                f"How much the difference from {_t(control)}{mean} moves when fields are drawn "
+                "again at random, in % of the most allowed. Lower is better.",
+            ),
+            *drawn,
+        ]
+        if figures
+        else []
+    )
     now = "how much the result moves with the fields that you have"
     if planned_like(table):
         now = f"how much the result would move with {MIN_REPEATS} repeats like yours"
     legend.append(legend_line("±", f"In the table: {now}."))
-    question = "How many fields do I need for a stable result?"
+    question = "How much would my result change with other fields?"
     view = figures + legend_box((question, "".join(legend)))
     return "<br>".join(lines), view + _each(table) + _matrix(table, _imaged_cell)
 

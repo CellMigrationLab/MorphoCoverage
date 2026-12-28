@@ -67,8 +67,7 @@ def test_what_needs_explainable_features_is_said_once_each_with_the_marker(run):
         in short
     )
     assert (
-        "➖ Which fields have unusual measurements? — not applicable: no explainable features"
-        in short
+        "➖ Any issues with your measurements? — not applicable: no explainable features" in short
     )
     assert result.discovery is None and "contrast" not in result.results
 

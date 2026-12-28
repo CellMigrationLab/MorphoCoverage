@@ -677,11 +677,11 @@
     "_integrity_text = 'Data integrity'",
     "retrospective.sampling_frame_text = 'Were the imaged positions a fair choice?'",
     "sampling_unit.acquisition = 'Acquisition anomalies'",
-    "workflows._before_compare = 'Check first'"
+    "workflows._before_compare = 'Any issues with your images?'"
    ],
    "TITLES": [
     "workflows._html_card = {}",
-    "workflows._html_sections = {'overview': 'What did I image?', 'glance': 'In short', 'before-compare': 'Check"
+    "workflows._html_sections = {'overview': 'What did I image?', 'glance': 'In short', 'before-compare': 'Any i"
    ],
    "TOLERANCE": [
     "_integrity_match = 1e-05",
@@ -758,7 +758,7 @@
    ],
    "_MEASURED": [
     "strategies.jcb_planning = 'measured_objects'",
-    "workflows._html_sections = (('Check first: are the images and outlines good?', 'Check first: are the data g"
+    "workflows._html_sections = (('Did I image', 'Did I measure'), ('did I image', 'did I measure'))"
    ],
    "_METADATA": [
     "feature_tables = {*MORPHOBRICKS_SHARED_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *WITHIN_FOV_METADAT",

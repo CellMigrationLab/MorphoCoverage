@@ -31,7 +31,7 @@ NOTHING_COMPARED = (
     "repeat, so the values per repeat are descriptive only"
 )
 
-# “Which fields have unusual measurements?”: a group no comparison of its repeat holds has no result
+# “Any issues with your measurements?”: a group no comparison of its repeat holds has no result
 # for its fields to sway, so its influence is not judged; with no group compared, influence is not
 # assessed at all.
 UNPAIRED_GROUP = "no condition and its control together in this biological repeat"
@@ -105,7 +105,7 @@ def influence_unweighed(settings: Mapping[str, Any]) -> str:
 
 
 def influence_note(settings: Mapping[str, Any]) -> str:
-    """Why “Which fields have unusual measurements?” did not assess influence on the result, from
+    """Why “Any issues with your measurements?” did not assess influence on the result, from
     the inspection's
     ``settings``. With some group compared but every one set aside, too small or with a mean
     of 0: ``influence not checked`` with every reason (#725). Otherwise, for the comparisons

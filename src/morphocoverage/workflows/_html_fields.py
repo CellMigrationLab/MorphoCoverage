@@ -1,4 +1,4 @@
-"""The card "Which fields have unusual measurements?" of the HTML report (private;
+"""The card "Any issues with your measurements?" of the HTML report (private;
 ``html_report``): the measured values of single fields, as quality control, and apart from it
 the fields holding a new state.
 
@@ -203,7 +203,7 @@ def _answer(flags: list[Flag], fields: int | None, units: str, one: str) -> str:
 
 
 def _also_first(flags: list[Flag], findings: Findings | None) -> str:
-    """Which of these fields "Check first" names too, by their image; empty without images."""
+    """Which of these fields the card on the images names too; empty without images."""
     named = {} if findings is None else findings.images()
     if not named:
         return ""

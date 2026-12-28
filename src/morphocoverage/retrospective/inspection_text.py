@@ -1,4 +1,4 @@
-"""The words of "Which fields have unusual measurements?" (“Which fields have unusual
+"""The words of "Any issues with your measurements?" (“Any issues with your
 measurements?”), short and full.
 
 ``inspection_summary(result, detail)`` writes an ``InspectionResult``:
@@ -14,7 +14,7 @@ measurements?”), short and full.
   reason.
 
 ``inspection_parts(result, indent)`` gives the short form as ``(lines,
-cautions)`` so the report can print the caveats of “Which fields have unusual measurements?” once,
+cautions)`` so the report can print the caveats of “Any issues with your measurements?” once,
 at the end of its section."""
 
 from __future__ import annotations
@@ -184,7 +184,7 @@ def _elsewhere(result: Any, indent: int) -> list[str]:
 
 
 def inspection_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
-    """The short form of “Which fields have unusual measurements?” under ``indent``, and its caveats
+    """The short form of “Any issues with your measurements?” under ``indent``, and its caveats
     (see the module)."""
     cautions = _skipped(result, full=False)
     if result.fovs.empty:

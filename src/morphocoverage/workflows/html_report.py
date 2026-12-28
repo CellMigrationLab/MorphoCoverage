@@ -72,6 +72,7 @@ from ._html_card import (
 )
 from ._html_cards import (
     not_compared_line,
+    notes_card,
     overview_line,
     readout_summary,
     significant_summary,
@@ -138,7 +139,7 @@ REPORT_FILE = "report.html"
 
 
 def _titles() -> dict[str, str]:
-    """The titles of the page; without fields of view there is no card on the images."""
+    """The titles of the page; without fields of view no card is on the images."""
     return {k: t for k, t in TITLES.items() if UNITS["in_fields"] or k != "before-compare"}
 
 
@@ -298,7 +299,6 @@ def html_report(
     """
     if not isinstance(result, Report):
         raise TypeError("result must be the Report that report() returned")
-    # The figures are drawn from these tables, completed as the report completed them.
     given, unnamed = objects, None if fovs is not None else False
     objects, fovs = with_sampling_unit(objects, fovs, result.setup)[:2]
     unnamed = unnamed if objects is given else True
@@ -322,13 +322,14 @@ def html_report(
         if "inspect" not in shown and any(checks):  # the checks of the tables have their card
             shown = [shown[0], "inspect", *shown[1:]]
         built = _Built(objects, fovs, figures, feature_blocks, maps, unnamed, checks)
-        first, status, listed = _first_card(result)
-        listed += len(checks.problems)
+        first, status, images = _first_card(result)
+        listed = images, len(checks.problems)
+        tables = {"inspect": Status.CAUTION} if checks.problems else {}
         new = new_states_card(result, card, TERMS.annotate) if "inspect" in shown else ""
         nav = navigation(
             shown,
             _titles() | {NEW_STATES: own_units("New kinds of cells?")},
-            _statuses(result) | {"overview": None, "before-compare": status},
+            _statuses(result) | {"overview": None, "before-compare": status} | tables,
             bool(new),
         )
         sections = [_key_card(result, built, key) for key in shown]
@@ -338,7 +339,7 @@ def html_report(
         no_map = no_map_line() if mappable and not viz else ""
         cards = [
             sections[0],
-            *_notes_card(notes),
+            *notes_card(notes),
             _glance_card(result, shown, listed, maps.clearest if viz else ""),
             *([first] if UNITS["in_fields"] else []),
         ]
@@ -346,7 +347,6 @@ def html_report(
         save_tables(result, figures)
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     cards.append(card("files", files_body(files, attach, _checked(result))))
-    # Each PNG carries its data, once (past the budget it stays a link, _html_data).
     named = UNITS["words"], UNITS["one"]
     cards = [inline_images(screen_named(card, *named), images) for card in cards]
     how = TERMS.annotate(how_to_read(*named, repeats_of(result), UNITS["in_fields"]))
@@ -358,14 +358,6 @@ def html_report(
     )
     # Last, and whole or not at all: a stopped run leaves the earlier page (#782).
     return write_atomic(folder / REPORT_FILE, page)
-
-
-def _notes_card(notes: Sequence[str]) -> list[str]:
-    """The "About the input" card of ``notes``, each as given, or none without them."""
-    if not notes:
-        return []
-    said = "".join(f"<p>{html.escape(note)}</p>" for note in notes)
-    return [f'<section class="card" id="input-notes"><h2>About the input</h2>{said}</section>']
 
 
 @dataclass(frozen=True)
@@ -397,14 +389,14 @@ def _first_card(result: Report) -> tuple[str, Status, int]:
     )
 
 
-def _glance_card(result: Report, shown: Sequence[str], listed: int, alike: str) -> str:
+def _glance_card(result: Report, shown: Sequence[str], listed: tuple[int, int], alike: str) -> str:
     """ "In short": a row for each condition, or without a comparison one for each section
     answered; then how ``alike`` the conditions' observations are, what to check first and the
     next experiment."""
     doc, answers = result.document, _answers(result)
     alike = f'<p>{alike} <a href="#dataset">See the figure.</a></p>' if alike else ""
     fields = len({f.field for f in flagged_fields(result)[0]}) if "inspect" in shown else 0
-    after = to_check(listed, fields, UNITS["in_fields"]) + new_states_line(result, own_units)
+    after = to_check(*listed, fields, UNITS["in_fields"]) + new_states_line(result, own_units)
     if answers is None:
         answered_ones = {
             key: said_answer(doc.headlines.get(key))
@@ -445,10 +437,7 @@ def _key_card(result: Report, built: _Built, key: str) -> str:
     plan, or an answer (``_answer_card``)."""
     doc = result.document
     if key == "overview":
-        words = UNITS["one"], UNITS["words"]
-        return _data_card(
-            result, imaged_table(built.objects, built.fovs, words, UNITS["in_fields"])
-        )
+        return _data_card(result, imaged_table(built.objects, built.fovs, UNITS))
     if key == "dataset":
         return card(key, maps_body(result.setup, built.maps, ASSUMES[key]))
     if key == "enough":

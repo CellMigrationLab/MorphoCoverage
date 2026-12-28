@@ -64,7 +64,7 @@ def with_acquisition(
 ) -> MicroscopistReport:
     """The report with the acquisition block at the end of "What is in the dataset", short and
     full; ⚠️ when it finds a field or a gap (unchanged when neither ran). A field it names is
-    one to check, so "Which fields have unusual measurements?" is ⚠️ too (owner,
+    one to check, so "Any issues with your measurements?" is ⚠️ too (owner,
     26 December 2026)."""
     caution = gap_caution(gaps)
     if anomalies is None and caution is None:
@@ -87,7 +87,7 @@ def with_acquisition(
         named = []
         if anomalies is not None and anomalies.found:
             named.append(f"{count(anomalies.found, 'field')} far from their condition and repeat")
-            # The page lists them under "Which fields have unusual measurements?", so its
+            # The page lists them under "Any issues with your measurements?", so its
             # answer counts them too.
             before = statuses.get("inspect", Status.OK)
             statuses["inspect"] = worst([before, Status.CAUTION])
