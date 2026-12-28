@@ -371,7 +371,8 @@ def result_markup(result: ReportResult | None) -> str:
     )
     notes = html.escape(" ".join(result.notes))
     return (
-        f'<div class="beside"><p class="panel-title"><strong>{html.escape(result.title)}</strong></p>'
+        '<div class="beside">'
+        f'<p class="panel-title"><strong>{html.escape(result.title)}</strong></p>'
         f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody>'
-        "</table></div>" + (f'<p class="note">{notes}</p>' if notes else "") + "</div>"
+        "</table></div>" + (f'<p class="note">{notes}</p></div>' if notes else "</div>")
     )

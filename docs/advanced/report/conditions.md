@@ -193,6 +193,13 @@ candidates, with one or two biological repeats too. They give more false positiv
 averages change between repeats. The paired t-test on the repeat averages **assesses whether the difference is
 reproducible across biological repeats**: it counts each repeat once and needs 3 repeats.
 
+**Both tests must pass (owner, 28 December 2026).** A difference is called reproducible when the
+paired t-test and the cell-level screen both give p ≤ 0.05, on the page, in the text report and
+in the plan, with one feature or several. Where too few values left the screen not run, the paired
+t-test decides alone. When only the paired t-test passes, the text report says "p ≤ 0.05, but not
+a candidate": the change is consistent across the repeats, but the screen does not tell it from
+the spread between the cells.
+
 **Comparing cells.** Each cell is a unique individual, and a cell-level
 comparison describes the cells imaged. The cells of one field, and the fields of one well or
 repeat, share that repeat's culture, staining and imaging, so they are not biological

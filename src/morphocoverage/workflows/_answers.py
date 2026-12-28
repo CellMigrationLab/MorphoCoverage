@@ -29,6 +29,7 @@ from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, directions, with_both_means
 from ..sampling_unit.experiment_needs import experiment_needs
 from ..sampling_unit.repeats_verdict import CONFIRMED, across_frame
+from ..sampling_unit.repeats_verdict import candidate as screened
 from ._enough_features import feature_contrasts, in_order
 from ._result_answers import REPEAT_COLUMNS, TABLE_COLUMNS, ResultAnswers
 
@@ -92,6 +93,14 @@ def _donors(results: Mapping[str, Any]) -> dict[Any, Any]:
     return {(r.feature, identity_key(r.condition)): r for r in rows}
 
 
+def _candidate(row: Any, contrast: Any, condition: Any) -> bool | None:
+    """Whether the screen makes a feature a candidate for ``condition``: from its test ``row`` of
+    the discovery, else (one feature) from its ``contrast``; None when it was not run."""
+    if row is None:
+        return screened(getattr(contrast, "cells", None), condition)
+    return _true(row.passes) if pd.notna(row.p_cells) else None
+
+
 def _feature_pairs(
     results: Mapping[str, Any], contrasts: Mapping[str, Any], readout: str
 ) -> Iterator[_Pair]:
@@ -110,9 +119,8 @@ def _feature_pairs(
         ):
             rows = with_both_means(rows[~rows["status"].map(lacks_control) & paired])
             key = (feature, identity_key(condition))
-            row, candidate = tested.get(key), None
-            if row is not None and pd.notna(row.p_cells):
-                candidate = _true(row.passes)
+            row = tested.get(key)
+            candidate = _candidate(row, contrast if paired else None, condition)
             named = feature, FEATURE, condition, control
             if (own := donors.get(key)) is not None:
                 yield _donor_pair(named, rows.iloc[:0], own, row, candidate)
