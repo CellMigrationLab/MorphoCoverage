@@ -64,11 +64,13 @@ def table_of(results: Mapping[str, Any]) -> pd.DataFrame | None:
 
 
 def conditions_of(results: Mapping[str, Any]) -> int:
+    """How many conditions the data hold."""
     seen = results.get("overview")
     return 0 if seen is None else int(seen.counts.get("conditions") or 0)
 
 
 def controls_of(results: Mapping[str, Any], setup: Any) -> list[Any]:
+    """The controls compared with, else the one declared."""
     contrast = results.get("contrast")
     held = [] if contrast is None else contrast.table.get("control_condition", ())
     return list(dict.fromkeys(held)) or list((setup.single_control or {}).values())
@@ -93,7 +95,7 @@ def in_images(words: Words, results: Mapping[str, Any]) -> Said:
     return Said(*reversed(images.answer(words, len(finding_rows(found, words)), unchecked)))
 
 
-def in_tables(results: Mapping[str, Any]) -> list[tuple[str, str]]:
+def in_tables(words: Words, results: Mapping[str, Any]) -> list[tuple[str, str]]:
     """What the checks of the tables found and what to do about it. Copied fields are in the
     list of the fields."""
     seen = results.get("overview")
@@ -109,7 +111,7 @@ def in_tables(results: Mapping[str, Any]) -> list[tuple[str, str]]:
         pair = listing([str(c) for c in gap["controls"]])
         said = f"{GAP}: {pair}, {gap['fold']:.3g} times in {gap['feature']}"
         found.append((said, fields.TABLES["controls"]))
-    return found
+    return [(said, words(todo)) for said, todo in found]
 
 
 def _judged(results: Mapping[str, Any]) -> str:
@@ -129,7 +131,7 @@ def in_measurements(words: Words, result: Any) -> Said:
         0 if seen is None else int(seen.counts.get("fields") or 0),
         features=bool(result.setup.columns),
         checked=_judged(results),
-        tables=len(in_tables(results)),
+        tables=len(in_tables(words, results)),
     )
     return Said(said, status)
 
@@ -202,7 +204,7 @@ def _whole_p(results: Mapping[str, Any], group: conditions.Group) -> float:
         return np.nan
     row: Any = next(group.rows.itertuples())
     mine = whole.tests[_named(whole.tests, row.condition) & whole.tests["table"].eq(row.feature)]
-    return float(mine["q_repeats"].iloc[0]) if len(mine) else np.nan
+    return float(mine["p_repeats"].iloc[0]) if len(mine) else np.nan
 
 
 def _share(words: Words, results: Mapping[str, Any], setup: Any, group: Any) -> str:

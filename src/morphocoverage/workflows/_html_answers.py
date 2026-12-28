@@ -51,7 +51,7 @@ def glance_table(words: Words, held: Sequence[conditions.Group], control: str) -
         for group in held
     ]
     inside = f"<thead><tr><th>condition</th>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
-    return folded_rows(inside, len(body), "conditions")
+    return folded_rows(inside, len(body), "conditions", "even")
 
 
 def lines(said: Sequence[tuple[str, Any]]) -> str:
@@ -192,7 +192,10 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: 
     repeats = list(dict.fromkeys(str(r) for r in drawn["repeat"]))
     shown = []
     if len(repeats) > 1:
-        shown.append(legend_line("", _t(f"The repeats, in this order: {listing(repeats, 8)}.")))
+        order = f"The repeats, in this order: {listing(repeats, 8)}."
+        if drawn.groupby("condition")["repeat"].nunique().min() < len(repeats):
+            order += " Each condition shows only its own."
+        shown.append(legend_line("", _t(order)))
     for key, (mark, words) in plan.SYMBOLS.items():
         if drawn["shows"].eq(key).any():
             words = plan.WHOLE_SYMBOLS.get(key, words) if _kind(table) != "feature" else words

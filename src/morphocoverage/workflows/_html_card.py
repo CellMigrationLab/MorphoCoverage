@@ -44,6 +44,7 @@ def say(text: str, **values: Any) -> str:
 
 
 def title_of(key: str) -> str:
+    """The question of section ``key``, in the words of this page."""
     return _Page.words(SECTIONS[key].title)
 
 

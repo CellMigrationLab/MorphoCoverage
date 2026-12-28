@@ -50,6 +50,7 @@ def left_out(words: Words, n: int) -> str:
 
 
 def neighbours(words: Words, share: float, chance: float) -> str:
+    """The share of the closest neighbours of its own condition, and what chance gives."""
     return words(ANSWERS["neighbours"], share=percent(share), chance=percent(chance))
 
 

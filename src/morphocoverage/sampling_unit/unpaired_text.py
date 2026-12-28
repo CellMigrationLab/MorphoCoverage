@@ -80,8 +80,6 @@ def design_words(result: UnpairedContrast) -> str:
     )
 
 
-
-
 def _row(row: Any) -> list[str]:
     """One comparison's cells, as the text and the page print them."""
     interval = change_range(row.ci_low, row.ci_high, row.values)

@@ -288,7 +288,8 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .rep { margin: 0; background: none; border: 0; padding: 0; flex: 1 1 250px; max-width: 320px; }
 .card .table-wrap table.even { width: 100%; }
 .card .table-wrap .even th:nth-child(n+2) { width: 27%; }
-.card .table-wrap .even td:nth-child(2) { white-space: normal; }
+.card .table-wrap .even td:nth-child(2), .card .table-wrap .fields td:nth-child(2) {
+  white-space: normal; }
 .su { color: #d6453d; }
 .sd { color: #3b7dd8; }
 .s0 { color: var(--text-2); }

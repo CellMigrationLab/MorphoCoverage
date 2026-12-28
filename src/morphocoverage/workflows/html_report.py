@@ -116,6 +116,7 @@ class _Built:
 
     @property
     def results(self) -> dict[str, Any]:
+        """The results of the report."""
         return self.result.results
 
 
@@ -249,10 +250,11 @@ def _glance_card(built: _Built) -> Card:
     found = results.get("findings")
     listed = 0 if found is None or found.unknown else len(_said.finding_rows(found, words))
     odd = len({flag.field for flag in flagged_fields(built.result)[0]})
-    checks = [short.first_line(listed, odd, len(_said.in_tables(results)))]
+    checks = [short.first_line(listed, odd, len(_said.in_tables(built.words, results)))]
     if built.answers is None:
-        table = lines([("", _said.differ(words, results, built.result.setup).text)])
+        checks.insert(0, _said.differ(words, results, built.result.setup).text)
         checks.append(_said.imaged_enough(words, results).text)
+        table = ""
     else:
         held = conditions.groups(built.answers.table, built.ranked)
         table = glance_table(words, held, controls_of(built.answers.table))
@@ -278,7 +280,7 @@ def _images_card(built: _Built) -> Card:
 
 def _fields_card(built: _Built) -> Card:
     said, status = _said.in_measurements(built.words, built.result)
-    tables = _said.in_tables(built.results)
+    tables = _said.in_tables(built.words, built.results)
     view, details = fields_body(built.result, tables, TERMS.annotate, built.unnamed)
     assumes = None if built.words.fields else fields.VALUES_ASSUME
     return card("inspect", said, view, details, status=status, assumes=assumes), status

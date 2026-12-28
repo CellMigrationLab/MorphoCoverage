@@ -19,7 +19,7 @@ ANSWERS = {
     rules.FEW_DONORS: "Not known: {donors} and {control} donors, at least 3 each are needed.",
     rules.UNSHARED: "Not known: no repeat holds both the condition and its control.",
     rules.FEW_REPEATS: (
-        "Not known: {repeats} hold both the condition and its control, at least 3 are needed."
+        "Not known: {repeats} both the condition and its control, at least 3 are needed."
     ),
 }
 
@@ -35,8 +35,8 @@ def why_not(words: Words, rows: pd.DataFrame) -> str:
     row: Any = next(rows.sort_values("repeats", ascending=False).itertuples())
     if row.compared in (rules.COMPARED, rules.DONORS):
         return ""
-    repeats = "1 repeat" if row.repeats == 1 else f"{row.repeats} repeats"
+    repeats = "1 repeat holds" if row.repeats == 1 else f"{row.repeats} repeats hold"
     said = words(
         ANSWERS[row.compared], repeats=repeats, donors=row.donors, control=row.control_donors
     )
-    return about(said.replace("1 repeat hold ", "1 repeat holds "), row.condition)
+    return about(said, row.condition)

@@ -36,15 +36,16 @@ def answer(
     held = int(counts["objects"])
     n = f"{held:,} {words('{one}') if held == 1 else words('{many}')}"
     empty = counts.get("empty_fields")
+    counted = known and not pd.isna(empty)
     kind = "rows" if not words.fields else "images" if words.one == "image" else "fields"
-    if kind == "fields" and known and not pd.isna(empty):
+    if kind == "fields" and counted:
         kind = "empty"
     said = [
         words(
             ANSWERS[kind],
             n=n,
             fields=count(int(counts.get("fields") or 0), field),
-            empty="none" if not empty else f"{int(empty):,}",
+            empty=f"{int(empty):,}" if counted and empty else "none",
         )
     ]
     parts = (("conditions", "condition"), ("repeats", "repeat"), ("technical_repeats", "well"))

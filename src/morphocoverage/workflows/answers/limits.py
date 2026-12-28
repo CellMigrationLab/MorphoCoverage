@@ -35,6 +35,16 @@ FILES = {
 
 INPUT_TITLE = "About the input"
 INPUT_GENERAL = "What the program left out, renamed or could not read before the analysis."
+INPUT = {
+    "left out": "{n} of {total} {many} were left out: {reasons}.",
+    "border": "Large {many} touch the border more often.",
+    "small": (
+        "{n} of {total} {many} are very small and have no nucleus. Look at the outlines first."
+    ),
+    "rows": "Each row is one measurement: no fields are recorded.",
+}
+# The reasons of the feature extraction in plain words; any other is given as it is.
+REASONS = {"border": "cut by the image border"}
 
 
 def lines(

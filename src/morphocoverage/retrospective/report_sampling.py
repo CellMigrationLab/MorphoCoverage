@@ -364,7 +364,7 @@ def states_lines(clustering: Any, unusual: Any, words: str) -> list[str]:
         run = int(tested(seen).sum())
         text = (
             f"clustered in a few fields (p ≤ {CLUSTER_ALPHA:g}) in {len(hits)} of the "
-            f"{run} groups where tested{where}"
+            f"{count(run, 'group')} where tested{where}"
             if run
             else "not tested: too few in any group for a p that can reach 0.05"
         )

@@ -39,6 +39,7 @@ from ._entry_export import (
 )
 from ._sampling_unit import rows_are_units
 from ._snapshot import snapshot
+from .answers import limits
 from .table_input import OBSERVATIONS, TABLE_ABSENT, LoadedTable
 
 FEATURE_TABLE = "feature_table"
@@ -56,10 +57,6 @@ REBUILT_NOTE = (
     "The FOV table was rebuilt from the observations (no entry.fovs was given): fields without "
     "observations cannot be counted, so the effort is undercounted and every sampling answer "
     "is optimistic. Name the acquisition's FOV table with entry.fovs."
-)
-ROWS_NOTE = (
-    "No column names a field of view, so each row is read as its own sampling unit. To use a "
-    'field, a well or an animal instead, name its column in [entry.columns]: position_id = "...".'
 )
 
 
@@ -138,7 +135,7 @@ def table_notes(loaded: LoadedTable) -> tuple[str, ...]:
     """What the report says the table could not give (T5, T7), first."""
     notes = []
     if loaded.fovs_from_observations:
-        notes.append(ROWS_NOTE if rows_are_units(loaded.objects) else REBUILT_NOTE)
+        notes.append(limits.INPUT["rows"] if rows_are_units(loaded.objects) else REBUILT_NOTE)
     if loaded.dropped:
         notes.append(
             "Feature columns that hold no value in any row were dropped: "

@@ -163,5 +163,6 @@ def status(table: pd.DataFrame) -> Status:
 
 
 def assumes(table: pd.DataFrame | None) -> str:
+    """What the answers assume, by what is compared."""
     donors = table is not None and len(table) and table["compared"].eq(rules.DONORS).any()
     return f"{ASSUMES} {DONORS_ASSUME}" if donors else ASSUMES

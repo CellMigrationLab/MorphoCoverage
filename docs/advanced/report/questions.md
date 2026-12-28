@@ -125,8 +125,11 @@ none (rebuilt by hand or edited), alone or beside others; it is never assembled 
 (owner, 2026-11-14, Q-MC-a). The HTML page orders the same answers by what a reader acts
 on first.
 
-Every section has one question as its title, then the answer in plain words, a figure or a table,
-its legend and "This assumes". The rest is under **Details**. A section without content is left out,
+Every section has one question as its title, then the answer, a general text (what is shown and how
+to read it), a figure or a table, its legend and "This assumes". The rest is under **Details**.
+Every answer is one of a fixed list: `workflows/answers` holds one module per section, with its
+rules and all its possible answers. No answer interprets one case. The words follow what you
+measured: cells, nuclei, tracks, patches or lanes. A section without content is left out,
 for every kind of data by the same rule.
 
 **In short** has one row for each condition: is there a reproducible difference, was enough imaged,
@@ -295,7 +298,7 @@ it with the rule and declares it as the rare phenotype (see below for when). A c
 cells is the main population (`P1`), the rest of the cells. On constructed data
 this finds no group in a Gaussian, a separate blob as a group its rule finds,
 and the end of a straight line at most as a group; groups overlapping strongly
-on every feature are not told apart. Without a group the answer is ➖ "No group":
+on every feature are not told apart. Without a group the answer is "No group found.":
 no candidate group passed the check on these features, which says nothing of a
 continuum or of rare states (owner, 2026-10-05). With [other feature
 tables](feature_tables_and_maps.md#other-feature-tables-embeddings), the groups are searched
@@ -329,11 +332,8 @@ come from (no effect size: every Cohen's d of the report is computed in Python,
 by `statistics.cohen_d`, as in the condition matrices; #656).
 
 Read against the conditions (owner, 2026-10-06, audit 10): a condition more or less common
-in a group across repeats is "more common in a1 (exploratory; 90% vs 4.2%, q 0.024)", ⚠️,
-never "reproducible across repeats" nor ✅, the page's chip "More common (exploratory)",
-"Less common" or, with both directions, "Share differs"; a
-group of which one condition holds 90% or more of the cells is "mostly a1, 99% of its
-cells: its shift, not a subpopulation"; a group whose cells all lie in one image is "not a
+in a group across repeats is exploratory, never "reproducible"; the table names the condition
+whose share differs most from the control; a group whose cells all lie in one image is "not a
 result", is not counted among the groups to validate and is never the one suggested (owner, 26
 December 2026); a group's defining features are its cells' d
 against the cells of the control they are compared with (a group mostly of a control,
@@ -387,8 +387,7 @@ repeats cannot be paired at all: each condition against the control over the who
 labelled exploratory, the design named with its code (`W_REFERENCE_UNPAIRED`), and the values
 per repeat descriptive only. The readout's figure gives no d between conditions imaged in
 different repeats (panel C and the pairs table leave them out); the screen's whole-table d is
-in the answer, labelled exploratory. Read alone, without the screen, the paired contrast
-answers ➖ "nothing compared", naming the design. Declare `design = "unpaired"` and “Do the conditions differ?”
+in the answer, labelled exploratory. The answer is then "Not known: no repeat holds both the condition and its control." Declare `design = "unpaired"` and “Do the conditions differ?”
 opens with Welch's t-test on the biological-repeat means instead ([when each condition comes from
 different biological repeats](conditions.md#when-each-condition-comes-from-different-biological-repeats)).
 
@@ -414,14 +413,11 @@ nothing apart says nothing about the features (owner, 2026-10-06, audit 10).
 
 **The features answer first** (owner, 26 December 2026). The check looks only for cells unlike
 any cell of the reference, so a drug that shifts every cell a little can be plain in the
-features and missed by it. The answer therefore opens with the features compared for the
-positive control: ✅ "yes, the features see BI-2536: 16 of 36 features reproducible across
-repeats"; ⚠️ when they show it only within single repeats, or not at all. The check comes
-after, as "the separate check for new kinds (exploratory)". It turns nothing ❌: when it misses
-the positive control ("the check for new kinds of cells misses the positive control"), when it
-could not be judged, or when planted objects could not be tested, a ✅ on “Did I image enough?”, “How many fields should I image next time?” and “What did the extra fields buy?”
-becomes ⚠️. When the features were not compared for the positive control (its fields are not
-one condition, or no control was declared), the check alone answers.
+features and missed by it. The answer therefore reads the features compared for the
+positive control: "Yes: 16 of 36 features are reproducible.", "Seen: ..." with fewer than 3 repeats,
+"No: 0 of 36 features.", or "Not known" with the reason. The check for new kinds of cells is in
+Details, exploratory; when it misses the positive control, the text report lowers its answers on
+the number of fields.
 
 With a label and no positive control, “Would I see a known effect?” is answered by the label: for each labelled cell, whether
 the nearest cell of another field (on the declared features, robustly

@@ -153,8 +153,8 @@ candidates only, never a reproducible difference, and never enter the answer at 
 The page saves every row as `tests_without_shared_repeats.csv`. The readings name every control, never one hidden behind
 "and 1 more" (owner, 2026-10-05). In the table within each repeat such a row reads "no own
 control in this repeat", never "0 vs 0" fields; when no repeat holds any condition with its
-control, the answer is ➖ "nothing compared" with that reason, on the page "Nothing
-compared", never "Not shown across repeats", and the discovery adds no sentence of its own
+control, the answer is "Not known" with that reason, never "not
+reproducible", and the discovery adds no sentence of its own
 (audit 10, owner, 2026-10-06). A control is named by its label, never as a Python
 dictionary.
 
@@ -836,10 +836,9 @@ statistics below.
   column it is a Cohen's d.
 
 The text reads, per table and comparison: "DINO (384 columns): - THBS5_SiCol6a1 vs
-THBS5_SiNC: shifted the same way in 4 of 5 repeats, p 0.03 (q 0.06) across repeats; the
-centres 0.41 within-group SDs apart." A shift
-reproducible across repeats is named in the answer's line, so "In short" mentions it,
-and turns the marker to ✅. When none is, a comparison shifted the same way in every repeat
+THBS5_SiNC: shifted the same way in 4 of 5 repeats, p 0.03 across repeats; the
+centres 0.41 within-group SDs apart." The answer of each condition
+says it ("As a whole: reproducible"), and so does "In short". When none is, a comparison shifted the same way in every repeat
 is named as a trend from 6 repeats only (owner, 2026-10-06): with fewer, the projections are
 all positive without an effect too often (25% of null datasets with 3 repeats, 13-15% with
 4, 7-9% with 5, 3-5% with 6; audit 8). The page shows the block under "Do the conditions differ?" and
@@ -886,7 +885,7 @@ draw, its false-positive chance beside it) and, where it can reach 0.05, the ran
 over whole units: the technical repeats (wells) when the table has them, else each repeat
 folder as a unit of its own, called a "repeat folder" in every text (never a technical
 repeat or a well: it is a whole repeat's folder). The verdict of each condition reads
-"no repeats paired", and “Do the conditions differ?” is marked ➖ "No conclusion", whatever the screen finds:
+"no repeats paired", and “Do the conditions differ?” is "Not known", whatever the screen finds:
 no test across biological repeats ran. The paired t across repeats, the test of whether the effect is
 reproducible, is skipped, and “Do the conditions differ?” says why, with the code (for example
 `repeat_group_absent`) and the correction; `feature_discovery.csv` gives it in
@@ -977,12 +976,9 @@ target (two siRNAs of one gene) are on the same side of the control in every rep
 
 ## On the page
 
-"Do the conditions differ?" opens with the features reproducible across repeats,
-condition by condition, each with its direction, how many repeats agree, its q and
-its d. With fewer than 3 biological repeats nothing can be called reproducible
-(the paired test needs 3), and it says so: with 2 it gives the candidates of the
-exploratory cell-level screen that go the same way in both repeats, with 1 every
-candidate, said as exploratory. Then a heatmap of Cohen's d of every feature and
+"Do the conditions differ?" opens with one line per condition: how many features are
+reproducible, and which. With fewer than 3 biological repeats nothing can be called reproducible
+(the paired test needs 3), and the line says so. Then a heatmap of Cohen's d of every feature and
 condition against the control (● passes the exploratory cell-level screen, ✓ also
 reproducible across repeats, or reproducible alone where too few values left the screen not
 run; hover a cell for its adjusted p-values), with the features

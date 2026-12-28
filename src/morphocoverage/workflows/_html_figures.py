@@ -452,7 +452,11 @@ def _panel_marks(table: pd.DataFrame, panel: str) -> list[tuple[str, str]]:
         size = panel == SIZE_PANEL
         if (table["shared_repeats"].eq(0) & table["d"].notna()).any():
             said = "imaged in different repeats"
-            marks.append(("†", f"{said}: d describes") if size else ("–", f"no test: {said}"))
+            marks.append(
+                ("†", f"{said}: d also holds the difference between the repeats")
+                if size
+                else ("–", f"no test: {said}")
+            )
         if UNRESOLVED in held and not size:
             marks.append((UNRESOLVED_MARK, "no p: the values are too alike to order the shuffles"))
         if TOO_FEW in held:

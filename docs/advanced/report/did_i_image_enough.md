@@ -71,8 +71,7 @@ of each other, which the table cannot show; with fewer than 5 fields with
 observations on either side a comparison is "not assessable", never shown: a percentile
 bootstrap of 3 fields a side called 22% of null differences shown (audit 10, owner,
 2026-10-06). Its interval is still kept for the plan of the next experiment. A feature that
-no comparison could assess keeps its row in the table, with the reason, and the answer
-counts it ("enough for 2; not assessable for 1"), never ✅. The fields are
+no comparison could assess keeps its row in the table, with the reason, and is not counted in the answer. The fields are
 projected only for a feature that differs, a candidate of the screen or reproducible across
 repeats, and the answer's line says "needs the most if its difference is real": a feature no
 test flags gets no projection (audit 10, owner, 2026-10-06). The plan's repeats needed with

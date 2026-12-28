@@ -207,16 +207,22 @@ class DatasetOverview:
             if group_cols
             else "every field in one group (pooled)"
         )
-        per = self.layout["fields"] if len(self.layout) and "fields" in self.layout else []
-        spread = ""
-        if len(per):
-            fields = " to ".join(dict.fromkeys(f"{int(end(per))}" for end in (min, max)))
-            # One observation per field: the fields are the cells a biologist counts.
-            word = observation_words(settings)[1] if c["objects"] == c["fields"] else "fields"
-            each = "one value" if settings.get(SINGLE_VALUES) else f"{fields} {word}"
-            spread = f"; {each} per condition and repeat"
+        spread = self._spread()
         joined = "; ".join(parts) if arrangement else ", ".join(parts)
         return f"{joined + '; ' if parts else ''}{groups}{spread}."
+
+    def _spread(self) -> str:
+        """The fields (or observations, one per field) of each condition and repeat."""
+        per = self.layout.get("fields", ())
+        if not len(per):
+            return ""
+        if self.settings.get(SINGLE_VALUES):
+            return "; one value per condition and repeat"
+        fields = " to ".join(dict.fromkeys(f"{int(end(per))}" for end in (min, max)))
+        # One observation per field: the fields are the cells a biologist counts.
+        alone = self.counts["objects"] == self.counts["fields"]
+        one, many = observation_words(self.settings) if alone else ("field", "fields")
+        return f"; {fields} {one if fields == '1' else many} per condition and repeat"
 
     def arrangement(self) -> str:
         """How the conditions fall across the repeats when not every condition is in every

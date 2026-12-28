@@ -86,6 +86,7 @@ def answer(
 
 
 def unusual(feature: str, spread: float, difference: str) -> str:
+    """Why a field is listed: how far it is from the others (``spread``, in SD of the fields)."""
     side = "above" if spread > 0 else "below"
     values = {"feature": feature, "side": side, "difference": difference}
     return REASONS["unusual"].format(n=f"{abs(spread):.1f}", **values)

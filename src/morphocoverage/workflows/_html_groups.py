@@ -30,47 +30,55 @@ def groups_table(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: 
     found = (result.results or {}).get("populations")
     if found is None or not found.populations.names:
         return ""
-    table = found.populations.table
     features = result.setup.columns[:1] or found.populations.settings.get("features", [])[:1]
     data = validate_input_tables(objects, fovs=fovs, feature_cols=features, **result.setup.common)
     held = data.objects
-    key = [c for c in data.fov_key if c in held]
-    control = found.control
+    key = [c for c in data.fov_key if c in held] if words.fields else []
+    several = CONDITION_COLUMN in held and held[CONDITION_COLUMN].nunique() > 1
     heads = ["group", words("{many}"), "defined by", "fields", "repeats", "in the largest repeat"]
-    if control is not None:
-        named = "its control" if isinstance(control, tuple) else control
+    if found.control is not None:
+        named = "its control" if isinstance(found.control, tuple) else found.control
         heads.append(f"most different share (vs {named})")
-    elif CONDITION_COLUMN in held and held[CONDITION_COLUMN].nunique() > 1:
+    elif several:
         heads.append("share in each condition")
-    if words.fields and key:
-        heads.append("fields to open")
-    own = labelled_populations(found.label)
+    heads += ["fields to open"] if key else []
     body = []
-    for row in table.to_dict("records"):
-        name = row["population"]
-        inside = found.populations.membership(name).reindex(held.index)
-        cells = [
-            f"{name} (the declared label)" if name in own else name,
-            f"{row['observations']:,} ({percent_fine(row['share'])})",
-            defined_by(row["defining"][:2]) if described(row) else found_words(row, rule=False),
-            f"{row['fields']}",
-            f"{row['repeats']}",
-            "–" if pd.isna(row["largest_repeat"]) else percent(row["largest_repeat"]),
-        ]
-        if row["kind"] == "main":
-            cells[0], cells[2] = f"{name} (the rest)", "–"
-        if control is not None:
-            cells.append("–" if row["kind"] == "main" or name in own else enriched(found, name))
-        elif "share in each condition" in heads:
-            shares = inside.groupby(held[CONDITION_COLUMN], sort=False, observed=True).mean()
-            said = [f"{c} {percent_fine(s)}" for c, s in shares.dropna().items()]
-            cells.append(listing(said, CONDITIONS_SHOWN))
-        if "fields to open" in heads:
+    for row in found.populations.table.to_dict("records"):
+        inside = found.populations.membership(row["population"]).reindex(held.index)
+        cells = _described(found, row)
+        if found.control is None and several:
+            cells.append(_shares(inside, held[CONDITION_COLUMN]))
+        if key:
             cells.append(_fields(held.loc[inside.eq(1).to_numpy(), key], key))
         body.append(f"<tr>{''.join(f'<td>{html.escape(cell)}</td>' for cell in cells)}</tr>")
     head = "".join(f"<th>{html.escape(h)}</th>" for h in heads)
-    inside_ = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
-    return folded_rows(inside_, len(body), "groups", first=FIRST_GROUPS)
+    markup = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
+    return folded_rows(markup, len(body), "groups", first=FIRST_GROUPS)
+
+
+def _described(found: Any, row: dict[str, Any]) -> list[str]:
+    """The cells of one group: its size, what defines it, where it is, and with a control the
+    condition whose share differs most."""
+    name, main = row["population"], row["kind"] == "main"
+    own = name in labelled_populations(found.label)
+    defined = defined_by(row["defining"][:2]) if described(row) else found_words(row, rule=False)
+    cells = [
+        f"{name} (the rest)" if main else f"{name} (the declared label)" if own else name,
+        f"{row['observations']:,} ({percent_fine(row['share'])})",
+        "–" if main else defined,
+        f"{row['fields']}",
+        f"{row['repeats']}",
+        "–" if pd.isna(row["largest_repeat"]) else percent(row["largest_repeat"]),
+    ]
+    if found.control is not None:
+        cells.append("–" if main or own else enriched(found, name))
+    return cells
+
+
+def _shares(inside: pd.Series, conditions: pd.Series) -> str:
+    """The share of each condition's observations that are in the group."""
+    shares = inside.groupby(conditions, sort=False, observed=True).mean().dropna()
+    return listing([f"{c} {percent_fine(s)}" for c, s in shares.items()], CONDITIONS_SHOWN)
 
 
 def _fields(mine: pd.DataFrame, key: list[str]) -> str:

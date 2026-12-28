@@ -7,3 +7,5 @@
 - **Images and measurements apart**: "Any issues with your images?" holds only what preprocessing found, or how to run it; "Any issues with your measurements?" holds the checks of the tables and the unusual fields.
 - **What was imaged, as a table**: the Details of "What did I image?" count the fields, wells and cells of each condition (rows) and repeat (columns).
 - "Did I image enough?" draws a line under which a result is stable, from 1 field on.
+- **Every sentence of the report page comes from one list**: one module per section (`workflows/answers`) holds its question, a general text (what is shown, how to read it, what it assumes), its rules and all its possible answers. The text report gives the same answers.
+- The words of the page follow what was measured: cells, nuclei, tracks, patches or lanes, also in the titles and the glossary.

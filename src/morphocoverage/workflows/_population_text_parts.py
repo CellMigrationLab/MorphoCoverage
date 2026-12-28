@@ -121,9 +121,10 @@ def population_assumptions(
         )
         + "; the main population, holding most of them, is the rest, listed and "
         "not tested. Every other cluster on the UMAP is a group: exploratory, none is rejected. "
-        f"It stands clearly apart when {percent(settings['purity'])} or more of its {units}' "
-        f"{settings['neighbours']} nearest neighbours are in it too (neighbours inside); below, "
-        "it can be a part of a continuum. Whether a group is a separate state or the end of a "
+        f"It stands clearly apart when {percent(settings['purity'])} or more of the "
+        f"{settings['neighbours']} nearest neighbours of its {units} are in it too (neighbours "
+        "inside); below, it can be a part of a continuum. Whether a group is a separate state or "
+        "the end of a "
         f"continuum (the most extreme {units} of a gradient) is not decided from the "
         "numbers: no test of a gap told the two apart reliably at these sizes, so open "
         "the images of its fields to validate it. Its rule is the simplest one on the "

@@ -112,7 +112,7 @@ def fields_table(rows: Sequence[tuple[str, str]], annotate: Callable[[str], str]
         for field, why in rows
     )
     inside = f"<thead><tr><th>field</th><th>why</th></tr></thead><tbody>{body}</tbody>"
-    return folded_rows(inside, len(rows), "fields", "fields", FIRST_FIELDS)
+    return folded_rows(inside, len(rows), "rows", "fields", FIRST_FIELDS)
 
 
 def given_identities(

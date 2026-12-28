@@ -99,27 +99,28 @@ def line(words: Words, rows: pd.DataFrame, word: str = "feature") -> str:
     the rules, and for how many of them."""
     given = rows["advice"].str.split("; ")
     said = []
-    few = rows["repeats"].max() < rules.PLANNED_REPEATS
     for what in rules.ADVICE:
         own = rows[given.map(lambda all_, w=what: w in all_).astype(bool)]
-        if what == rules.NOTHING or own.empty:
-            continue
-        if what == rules.MORE_REPEATS and few:
-            said.append(LINES["three"])
-            continue
-        total = (own["repeats"] + own["more_repeats"]).dropna()
-        values = {
-            "advice": capital(about(what, own["condition"].iloc[0])),
-            "of": count(len(own), word),
-        }
-        kind = "every" if len(own) == len(rows) or what == rules.TWO_WELLS else "some"
-        if what == rules.MORE_REPEATS and len(total) and np.isfinite(total).all():
-            least, most = int(total.min()), int(total.max())
-            values |= {"least": least, "most": most}
-            kind = "same repeats" if least == most else "repeats"
-        said.append(words(LINES[kind], **values))
+        if what != rules.NOTHING and len(own):
+            said.append(_advice(words, what, own, rows, word))
     if len(follow := rows[rows["follow_first"].astype(bool)]) and word == "feature":
         said.append(words(LINES["follow"], names=names(follow["feature"])))
     if not said or said == [f"{capital(rules.TWO_WELLS)}."]:
         said.insert(0, LINES["nothing"])
     return " ".join(said)
+
+
+def _advice(words: Words, what: str, own: pd.DataFrame, rows: pd.DataFrame, word: str) -> str:
+    """The advice ``what`` for the results ``own``, of the condition's ``rows``."""
+    advice = capital(about(what, own["condition"].iloc[0]))
+    values: dict[str, Any] = {"advice": advice, "of": count(len(own), word)}
+    kind = "every" if len(own) == len(rows) or what == rules.TWO_WELLS else "some"
+    if what == rules.MORE_REPEATS:
+        if rows["repeats"].max() < rules.PLANNED_REPEATS:
+            return LINES["three"]
+        total = (own["repeats"] + own["more_repeats"]).dropna()
+        if len(total) and np.isfinite(total).all():
+            least, most = int(total.min()), int(total.max())
+            values |= {"least": least, "most": most}
+            kind = "same repeats" if least == most else "repeats"
+    return words(LINES[kind], **values)

@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -61,9 +60,3 @@ def names(found: Sequence[Any]) -> str:
 def of(n: int, total: int, word: str) -> dict[str, Any]:
     """The values of an answer that counts: ``{n} of {of}`` and ``{are}``."""
     return {"n": f"{n:,}", "of": count(total, word), "are": "is" if n == 1 else "are"}
-
-
-def pattern(answers: Mapping[str, str]) -> re.Pattern[str]:
-    """What the ``answers`` can look like once filled (for the tests)."""
-    parts = [re.sub(r"\\\{\w+\\\}", ".+?", re.escape(text)) for text in answers.values()]
-    return re.compile("|".join(f"(?:{part})" for part in parts), re.DOTALL)

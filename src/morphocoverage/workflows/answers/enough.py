@@ -49,6 +49,8 @@ LINES = {
     "all, planned": "Yes, for all {of}, if you {image} 3 repeats like {these}.",
     "some, planned": "Yes, for {n} of {of}, if you {image} 3 repeats like {these}.",
     "none, planned": "No (0 of {of}), also with 3 repeats like {these}.",
+    "one yes, planned": "Yes, if you {image} 3 repeats like {these}.",
+    "one no, planned": "No, also with 3 repeats like {these}.",
     "uncertain": "{n} reproducible, size uncertain.",
 }
 PRECISE = {
@@ -96,10 +98,10 @@ def line(words: Words, rows: pd.DataFrame, word: str = "feature") -> str:
         return _unknown(words, rows["imaged_reason"].mode().iloc[0], rows["condition"].iloc[0])
     yes, held = judged["imaged"].isin(YES), int(judged["repeats_judged"].max())
     kind = "all" if yes.all() else "some" if yes.any() else "none"
+    if len(judged) == 1:
+        kind = "one yes" if yes.all() else "one no"
     if held < rules.PLANNED_REPEATS:
         kind += ", planned"
-    elif len(judged) == 1:
-        kind = "one yes" if yes.all() else "one no"
     said = [words(LINES[kind], **of(int(yes.sum()), len(judged), word), these=_these(held))]
     if unsure := int(judged["imaged"].eq(rules.SIZE_UNCERTAIN).sum()):
         said.append(words(LINES["uncertain"], n=unsure))
@@ -113,12 +115,9 @@ def precise(words: Words, needs: pd.DataFrame) -> str:
     row: Any = next(needs[needs["about"].eq("mean of each well")].itertuples(), None)
     if row is None or not row.of:
         return ANSWERS["no control"]
-    of_wells = {"n": row.now, "of": count(int(row.of), "well" if words.wells else "sample")}
-    said = [
-        words(
-            PRECISE["now"], feature=row.feature, **of_wells, have_="has" if row.now == 1 else "have"
-        )
-    ]
+    total = count(int(row.of), "well" if words.wells else "sample")
+    have = "has" if 1 in (row.now, row.of) else "have"
+    said = [words(PRECISE["now"], n=row.now, of=total, have_=have, feature=row.feature)]
     if row.reason:
         said.append(words(PRECISE["not known"], reason=row.reason))
     elif row.fields_per_well > row.have_fields:

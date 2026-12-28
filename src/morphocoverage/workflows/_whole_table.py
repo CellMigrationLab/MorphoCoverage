@@ -131,7 +131,7 @@ def _line(row: Any) -> str:
         floor = getattr(row, "sign_floor", float("nan"))
         verdict = (
             f"shifted the same way in {row.same_way} of {count(row.repeats, 'repeat')}, "
-            f"p {p_value(row.p_repeats)} (p {p_value(row.q_repeats)}) across repeats"
+            f"p {p_value(row.p_repeats)} across repeats"
             + (
                 f" (an exact sign-flip test could give no p below {floor:g} with "
                 f"{_floor_repeats(floor, row.repeats)})"

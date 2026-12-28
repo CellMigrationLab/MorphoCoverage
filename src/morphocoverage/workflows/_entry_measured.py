@@ -25,10 +25,12 @@ from morphobricks_preprocessing import position_id
 
 from .._described_shape import EXPORT_MALFORMED, DescriptionRefused
 from .._observation_units import unit_words
-from .._wording import count, listing, rate
+from .._wording import count, listing
 from ..applicability import DETAIL, PROVIDER, STATE, Measured
 from ..described import ExperimentBlock
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
+from .answers import limits
+from .answers.words import Words
 
 ROWS = "applicability_rows"
 REMOVED = "removed_all_missing"
@@ -218,13 +220,8 @@ def specks_note(
     specks = int((small & without).sum())
     if small.mean() < SPECK_SHARE or 2 * specks <= int(small.sum()):
         return None
-    _, plural = unit_words(unit)
-    return (
-        f"Look at the masks first: {specks:,} of {len(area):,} {plural} are far smaller than the "
-        f"others (area below {rate(SPECK_AREA)} of the typical one with a nucleus) and have no "
-        "nucleus. They are probably pieces left by the segmentation, and they can change every "
-        "answer below. Clean the masks, measure again, and make the report again."
-    )
+    said = Words(*unit_words(unit))
+    return said(limits.INPUT["small"], n=f"{specks:,}", total=f"{len(area):,}")
 
 
 def observations_note(record: Mapping[str, Any]) -> str | None:
@@ -233,19 +230,19 @@ def observations_note(record: Mapping[str, Any]) -> str | None:
     fields = record.get(PER_FOV, [])
     kept, dropped = (sum(f[key] for f in fields) for key in ("kept", "dropped"))
     lost = record.get(LEFT_OUT, [])
-    _, plural = unit_words(record.get("observation_unit"))
+    said = Words(*unit_words(record.get("observation_unit")))
     parts = []
     if dropped:
         grouped = _by_kind(record.get(DROPPED_BY, {}))
-        reasons = [f"{n:,} {reason} ({provider})" for (reason, provider), n in grouped]
-        why = f": {listing(reasons, _REASONS)}" if reasons else ""
-        parts.append(
-            f"The feature extraction left out {dropped:,} of the {kept + dropped:,} {plural} of "
-            f"these fields before this analysis{why}. Every number here is about the others."
-        )
+        reasons = [f"{n:,} {limits.REASONS.get(reason, reason)}" for (reason, _), n in grouped]
+        numbers = {"n": f"{dropped:,}", "total": f"{kept + dropped:,}"}
+        why = listing(reasons, _REASONS) or "no reason was recorded"
+        parts.append(said(limits.INPUT["left out"], reasons=why, **numbers))
+        if any(reason == "border" for (reason, _), _n in grouped):
+            parts.append(said(limits.INPUT["border"]))
     if lost:
         parts.append(
-            f"{count(len(lost), 'more field')} held {plural}, all of them left out by the "
+            f"{count(len(lost), 'more field')} held {said.many}, all of them left out by the "
             "feature extraction: not analysed, and not counted as empty."
         )
     return " ".join(parts) or None

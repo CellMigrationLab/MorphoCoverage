@@ -7,7 +7,7 @@ control (the planted objects when declared) was recognized in fewer than
 this definition of new", not judged, when it was recognized no more often than the
 reference's false alarms (owner, 2026-10-06, audit 10). The check turns nothing ❌, and what
 the measured features say of the positive control comes before it
-(``workflows._positive_measures``; owner, 26 December 2026); ⚠️ when a stratum could not be
+(``workflows.answers.known``; owner, 26 December 2026); ⚠️ when a stratum could not be
 judged, planted objects were declared but could not be tested (whole fields only, #270), the
 false-alarm rate was not assessed or is above ``FALSE_ALARM_CAUTION``; ➖ without a control; ✅
 otherwise. Split from ``report_status`` to keep it under 600 lines.
