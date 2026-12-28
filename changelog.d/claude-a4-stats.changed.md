@@ -7,8 +7,9 @@
   and a warning beside the result names the repeat and says what can be done. A condition whose
   repeats hold only part of the control's is compared with the control of its own repeats, where it
   had no test before.
-- **Groups of cells**: a result based on fewer than 5 expected cells keeps its p, with the warning
-  "too few cells". The shares shown are the median of the repeats' shares.
+- **Groups of cells**: a result with fewer than 5 cells found and fewer than 5 expected keeps its p,
+  with the warning "too few cells". The shares shown are those of the repeat in the middle, so they
+  go the way of most repeats.
 - The heatmap sorts the features that are not candidates by the size of their d. A field is not
   flagged as unusual for a difference of one step of the data. The change of the median is left out
   where each repeat holds one value.

@@ -158,9 +158,9 @@ def test_a_split_figures_pairs_are_adjusted_over_its_own_pairs():
     every = pairwise_contrasts(
         objects, fovs, feature="area", control="ctrl", random_state=setup.random_state
     )
-    second = figures[1].pairwise.merge(every, on=["first", "second"], suffixes=("", "_all"))
+    second = figures[1].pairwise.merge(every, on=["first", "second"], suffixes=("", "_every"))
     assert len(second) == len(figures[1].pairwise)
-    assert np.allclose(second["p"], second["p_all"], equal_nan=True)
+    assert np.allclose(second["p"], second["p_every"], equal_nan=True)
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")

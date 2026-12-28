@@ -47,6 +47,7 @@ from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import NOT_CORRECTED, count, listing, p_value, unpaired_code
 from ..sampling_unit._discovery_ranking import none_screened
+from ..sampling_unit._few_observations import unequal_words
 from ..sampling_unit._reading_cells import (
     FIELDS_NOT_COUNTED,
     chance_words,
@@ -251,6 +252,8 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     caption += "".join(
         f"<p>{html.escape(line)}</p>" for line in balance_lines(result.results.get("contrast"))
     )
+    if said := unequal_words(frame["few_repeats"], result.setup.unit_words):
+        caption += f"<p>⚠️ {html.escape(said)}</p>"
     caption += _not_run_caption(result, frame, many)
     known = [(r.condition, c) for r, c in zip(frame.itertuples(), chance, strict=True) if c != "–"]
     if known and many:

@@ -191,6 +191,7 @@ def test_discovery_says_unresolved_not_no_spread(monkeypatch):
             "observations": 6,
             "control_observations": 6,
             "permutations": 99,
+            "few": ({}, {}),
         }
 
     monkeypatch.setattr(_discovery_tests, "trusted_test", unresolved)
@@ -199,6 +200,7 @@ def test_discovery_says_unresolved_not_no_spread(monkeypatch):
         "by_t": {"r1": treated},
         "by_c": {"r1": control},
         "every": {"r1": control},
+        "who": "drug",
         "control_condition": "ctrl",
         "log": False,
         "error": {},

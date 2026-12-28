@@ -68,12 +68,12 @@ if TYPE_CHECKING:
 LABELLED = 0.9
 # Where the label's share is compared, as the page titles it.
 COMPARED_IN = "“Do the conditions differ?”"
-# A condition expected to hold fewer of a group's observations than this, at its control's shares:
-# its result is shown with a warning, never left out.
+# A condition that holds fewer of a group's observations than this, where fewer were expected too
+# (at its control's shares): its result is shown with a warning, never left out.
 MIN_EXPECTED = 5
 FEW_EXPECTED = (
-    "Too few {many}: fewer than 5 {many} of the condition were expected in the group. Chance alone "
-    "can give this result. {Image} more {many} of this condition to be sure."
+    "Too few {many}: the condition has fewer than 5 {many} in the group, and fewer than 5 were "
+    "expected. Chance alone can give this result. {Image} more {many} of this condition to be sure."
 )
 
 
@@ -214,8 +214,13 @@ def _side(row: Any) -> str:
     return f"{side} in {max(row['higher'], row['lower'])} of {int(row['repeats'])}"
 
 
+def _few(test: Any) -> bool:
+    """Whether a result rests on too few of the condition's observations (``FEW_EXPECTED``)."""
+    return max(test["found"], test["expected"]) < MIN_EXPECTED
+
+
 def _versus(row: Any) -> str:
-    """``6.6% vs 1.6%``: the median of the repeats' shares, the condition's and its control's."""
+    """``6.6% vs 1.6%``: the shares of the condition and of its control, in the middle repeat."""
     if pd.isna(row["share"]) or pd.isna(row["control_share"]):
         return ""
     return f"{percent_fine(row['share'])} vs {percent_fine(row['control_share'])}"
@@ -233,7 +238,7 @@ def enriched(result: PopulationsResult, name: str, units: str = "cells") -> str:
     versus = _versus(best)
     p = f", p {p_value(best['p_paired'])}" if pd.notna(best["p_paired"]) else ""
     untested = ", not tested" if int(best["repeats"]) < MIN_REPEATS else ""
-    few = f", too few {units}" if best["expected"] < MIN_EXPECTED else ""
+    few = f", too few {units}" if _few(best) else ""
     versus = f", {versus}" if versus else ""
     return f"{best['condition']}: {_side(best)}{versus}{p}{untested}{few}"
 
@@ -262,7 +267,7 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
         side = "higher" if t["d"] > 0 else "lower"
         versus = _versus(t)
         p = f"p {p_value(t['p_paired'])}" if pd.notna(t["p_paired"]) else ""
-        few = f"too few {units}" if t["expected"] < MIN_EXPECTED else ""
+        few = f"too few {units}" if _few(t) else ""
         inside = ", ".join(x for x in (versus, p, few) if x)
         if pd.notna(t["p_paired"]) and t["p_paired"] <= ALPHA:
             more = "more" if t["d"] > 0 else "less"

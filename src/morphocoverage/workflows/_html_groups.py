@@ -55,6 +55,8 @@ def groups_table(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: 
     markup = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
     table = folded_rows(markup, len(body), "groups", first=FIRST_GROUPS)
     note = f'<p class="note">⚠️ {html.escape(words(FEW_EXPECTED))}</p>'
+    if found.control is not None and found.enrichment is not None and len(found.enrichment):
+        table += '<p class="note">The shares are those of the repeat in the middle.</p>'
     return table + (note if f", too few {words('{many}')}<" in markup else "")
 
 

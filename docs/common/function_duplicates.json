@@ -131,10 +131,6 @@
     "workflows.answers.plan = {rules.REPRODUCIBLE: 'Reproducible', rules.DISAGREE: 'The repeats disagree', rul",
     "workflows.answers.short = {'first': 'To check first: {things}.', 'next': 'Next experiment: {next}'}"
    ],
-   "APART": [
-    "data.simulations.group_repeatability = 6.0",
-    "plots_pairwise = 'different references: not compared'"
-   ],
    "ARCHIVE_MD5": [
     "data.lab.cct8_cdm_morphology.convert = 'b27b7c7ce0118f79e6b74b62955e0fe6'",
     "data.lab.cct8_filopodia_screen.convert = '354a7ffd888bcb55e193bd7c6f9ae697'"

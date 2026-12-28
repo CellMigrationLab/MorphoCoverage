@@ -59,6 +59,8 @@ from ._common import validated
 
 # SDs from the other fields of the group: the quality-control threshold (see module).
 ANOMALY_Z = 5.0
+# A value this share of the observations hold is one of the steps of the data (``_step``).
+COMMON_VALUE = 0.05
 # The other fields with a value a field is compared with, at least (groups of 8 fields).
 MIN_OTHER_FIELDS = 7
 # The share of fields and features at ANOMALY_Z or more by chance, were the differences
@@ -225,11 +227,13 @@ def _scale(residuals: np.ndarray) -> float:
 
 
 def _step(values: Any) -> float:
-    """The smallest step between the values of a feature (one grey level, say); 0 with fewer than
-    three different values, which show no step."""
-    held = np.unique(np.asarray(values, float))
-    held = held[np.isfinite(held)]
-    return float(np.diff(held).min()) if len(held) > 2 else 0.0
+    """The step between the values of a feature (one grey level, say): the smallest gap between
+    values that each hold ``COMMON_VALUE`` of the observations. 0 with fewer than three of them:
+    values that vary continuously are not repeated, so they have no step."""
+    held = np.asarray(values, float)
+    distinct, count = np.unique(held[np.isfinite(held)], return_counts=True)
+    common = distinct[count >= COMMON_VALUE * count.sum()]
+    return float(np.diff(common).min()) if len(common) > 2 else 0.0
 
 
 def _within_step(raw: np.ndarray, steps: np.ndarray) -> np.ndarray:
