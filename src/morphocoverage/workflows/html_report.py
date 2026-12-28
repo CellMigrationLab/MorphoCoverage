@@ -124,6 +124,7 @@ from ._html_sections import (
     own_questions,
     what_checked,
 )
+from ._html_similar import Clusters
 from ._html_tests import page_assumptions, ranking_note, tests_section
 from ._positive_measures import control_answer
 from ._result_answers import ANSWERS_CSV
@@ -184,15 +185,15 @@ def _checked(result: Report) -> str:
     )
 
 
-def _condition_extras(result: Report, feature_blocks: list[str], folder: Path) -> str:
+def _condition_extras(result: Report, built: _Built) -> str:
     """“Do the conditions differ?” figures: the heatmap (its numbers as CSV), the best-ranked
     features."""
-    conditions = []
+    conditions, folder, feature_blocks = [], built.figures, built.feature_blocks
     contrast = result.results.get("contrast")
     if contrast is not None and len(contrast.table):
         conditions = list(dict.fromkeys(contrast.table["condition"]))
     order, extra = ranking_note(result.discovery), ""
-    grid = heatmap(result.discovery, conditions, result.setup.unit_word, order)
+    grid = heatmap(result.discovery, conditions, result.setup.unit_word, order, built.clusters)
     if grid:
         files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))
         # The features no condition makes a candidate, under the heatmap (owner, 2026-10-02).
@@ -314,12 +315,12 @@ def html_report(
         figures = staged / "figures"
         doc = result.document
         drawn = drawings(result, objects, fovs, figures, TERMS.annotate)
-        feature_blocks, specs, maps, mappable = drawn
+        feature_blocks, specs, maps, mappable, clusters = drawn
         viz = bool(maps.markup)
         compared = ("plan", "enough") if _answers(result) is not None else ()
         shown = shown_sections(doc, viz, ("next", *compared))
         checks, shown, marks = with_table_checks(doc, shown)
-        built = _Built(objects, fovs, figures, feature_blocks, maps, unnamed, checks)
+        built = _Built(objects, fovs, figures, feature_blocks, maps, unnamed, checks, clusters)
         first, status, images = _first_card(result)
         listed = images, len(checks.problems)
         new = new_states_card(result, card, TERMS.annotate) if "inspect" in shown else ""
@@ -369,6 +370,7 @@ class _Built:
     maps: Maps
     unnamed: bool | None  # _html_next.fields_next
     checks: Checks
+    clusters: Clusters | None  # the heatmap's other order
 
 
 def _first_card(result: Report) -> tuple[str, Status, int]:
@@ -456,7 +458,7 @@ def _key_card(result: Report, built: _Built, key: str) -> str:
         given = result, status, text_markup(short), shown_card
         return fields_card(*given, *words, built.unnamed, built.checks)
     if key == "conditions":
-        extras = _condition_extras(result, built.feature_blocks, built.figures)
+        extras = _condition_extras(result, built)
         return _conditions_card(result, short, extras, built.figures)
     return _answer_card(result, built, key, short)
 

@@ -457,6 +457,7 @@ src/morphocoverage/
         trial_score.py     # one score per parameter-search trial: neighbour (default), energy or whole-table, within repeats; all pairs without a control; stated statuses, batch flagged
         trial_reference.py # the best trial of a search against chance: the best score over all trials under each within-repeat shuffle (whole wells), its p, NaN below MIN_ASSIGNMENTS
         _label_shuffles.py # private: the within-repeat label shuffles, their count, enumeration and tie rule, shared by whole_table and trial_reference
+        _condition_similarity.py  # private: how far apart the conditions are over all the features: distance beyond chance, exploratory and reproducible p, the tree and its support
         _trial_methods.py  # private: its three scores per pair and repeat (ported from fiberfeatures draft PR #363)
         populations.py     # “Are there distinct groups of cells?”: groups of every cell pooled (HDBSCAN on a UMAP, kept when their neighbours on all features are inside)
         _population_rule.py  # private: the simplest feature rule that picks out a group (a depth-2 balanced tree, fitted on all cells), its procedure checked on held-out fields
@@ -525,7 +526,9 @@ src/morphocoverage/
         _html_needs.py     # private: "Is the difference seen, and what should I add?": the advice per condition and feature
         _html_curves.py    # private: the curve of the smallest difference seen against the fields
         _html_imaged.py    # private: the table of what was imaged, conditions by repeats
-        _html_heatmap.py   # private: the heatmap of the differences, with the legend of the marks drawn
+        _html_heatmap.py   # private: the heatmap of the differences, with the legend of the marks drawn, best first or clustered
+        _html_similar.py   # private: "Which conditions are more similar to each other?" under the maps, and the heatmap's clustered order
+        _html_similar_script.py  # private: the script of these figures and of the heatmap
         _html_script.py    # private: the page's script (sort, tabs, downloads, lightbox, drawer)
         _html_tabs.py      # private: tabs (a list to search above 12), the tests by kind
         _normalised.py     # private: the values normalised to the control mean; a feature without a control mean is said not assessed, never stops the report

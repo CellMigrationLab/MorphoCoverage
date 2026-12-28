@@ -12,6 +12,8 @@
   t-based 95% interval of their mean (plan v2, owner, 2026-10-06);
 - ``bimodality_coefficient``: Sarle's coefficient, above ``BIMODAL`` (5/9) when the values
   may form two groups; ``excess_kurtosis`` tells a heavy tail apart from two groups;
+- ``column_spreads`` and ``rank_correlations``: each feature's mean and SD, and Spearman's
+  correlation of every two features, missing values left out;
 - ``clustered_median_se``: the standard error of a median whose values come in clusters;
 - ``resampled``: a statistic of each resample of whole units (``statistics.bootstrap_fields``).
 """
@@ -41,6 +43,27 @@ def paired_t(differences: np.ndarray) -> float:
     if np.isfinite(differences).all():
         (differences,) = scaled_by_power_of_two(differences)
     return float(stats.ttest_1samp(differences, 0.0).pvalue)
+
+
+def column_spreads(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The mean and the sample SD of each column of ``values``, its missing values left out."""
+    return np.nanmean(values, axis=0), np.nanstd(values, axis=0, ddof=1)
+
+
+def rank_correlations(values: np.ndarray) -> np.ndarray:
+    """Spearman's rho of every two columns of ``values``, each pair on the rows that have both
+    (ranked within its column); 0 for a constant column, 1 on the diagonal."""
+    ranks = stats.rankdata(values, axis=0, nan_policy="omit")
+    ranks = ranks - np.nanmean(ranks, axis=0)
+    seen = np.isfinite(ranks).astype(float)
+    ranks = np.where(seen > 0, ranks, 0.0)
+    length = np.square(ranks).T @ seen
+    scale = np.sqrt(length * length.T)
+    product = ranks.T @ ranks
+    rho = np.divide(product, scale, out=np.zeros_like(product), where=scale > 0)
+    rho = np.clip((rho + rho.T) / 2, -1.0, 1.0)
+    np.fill_diagonal(rho, 1.0)
+    return rho
 
 
 def _constant(means: np.ndarray) -> bool:

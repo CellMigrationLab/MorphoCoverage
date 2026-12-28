@@ -1,12 +1,14 @@
 """The HTML report's Plotly figures (private; ``html_report``): the script that draws, from
 the page's data, every feature figure (its observations, each repeat's median and quartiles,
-and the matrix of every pair of conditions under it), then the maps (``_html_map_script``, in
-the same function: it reads the theme and the helpers here). It follows the page's light or dark
+and the matrix of every pair of conditions under it), then how similar the conditions are and the
+heatmap (``_html_similar_script``) and the maps (``_html_map_script``), in the same function: they
+read the theme and the helpers here. It follows the page's light or dark
 theme; without plotly.js (``_html_plotly.plotly_js``) the static figures stay."""
 
 from __future__ import annotations
 
 from ._html_map_script import MAP_SCRIPT
+from ._html_similar_script import SIMILAR_SCRIPT
 
 _FIGURES = r"""
 (function () {
@@ -239,4 +241,4 @@ _FIGURES = r"""
   }
 """
 
-PLOTLY_SCRIPT = _FIGURES + MAP_SCRIPT
+PLOTLY_SCRIPT = _FIGURES + SIMILAR_SCRIPT + MAP_SCRIPT

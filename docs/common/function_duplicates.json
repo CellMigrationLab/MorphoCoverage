@@ -104,6 +104,10 @@
     "sampling_unit.trial_score = ('worst', 'mean')",
     "strategies.fov_bootstrap = ('max', 'rms')"
    ],
+   "ALIKE": [
+    "data.simulations.shapes = 0.9",
+    "sampling_unit._condition_similarity = 0.7"
+   ],
    "ALPHA": [
     "data.simulations.test_choice = 0.05",
     "data.simulations.unpaired_welch = 0.05",
@@ -170,6 +174,10 @@
     "data.crick_idr.heldout_idr0139 = [OutcomeCriterion(RelativeMeanError(FASCIN_RATIO), 0.05, 'lower_is_better', 'the",
     "data.crick_idr.reliability_idr0028 = (OutcomeCriterion(RelativeMeanError(RATIO), 0.05, 'lower_is_better', 'the well m",
     "data.crick_idr.stopping_idr0028 = (OutcomeCriterion(RelativeMeanError(RATIO), 0.05, 'lower_is_better', 'the well m"
+   ],
+   "CSV": [
+    "workflows._html_similar = 'condition_similarity.csv'",
+    "workflows._unshared_repeats = 'tests_without_shared_repeats.csv'"
    ],
    "DEPARTURES": [
     "data.simulations.decisions.p1_repeat_inference = {'centre': {}, 'wells2': {'wells': 2}, 'fields5': {'fields': 5}, 'fields30': {'f",
@@ -369,6 +377,7 @@
    "MIN_FIELDS": [
     "order_check = 5",
     "retrospective._value_checks = 3",
+    "sampling_unit._condition_similarity = 2",
     "sampling_unit._trial_methods = 2",
     "sampling_unit.contrast_sampling = 5",
     "workflows._fingerprint_space = 4"
@@ -413,6 +422,7 @@
    ],
    "NOTHING": [
     "sampling_unit.result_rules = 'nothing to add'",
+    "workflows._html_similar = Similar('', None)",
     "workflows._html_tabs = 'Nothing to plan here: without explainable features the targets are the fingerpr"
    ],
    "NOT_ASSESSABLE": [
@@ -423,6 +433,10 @@
     "_statistics_roles = 't test not assessed'",
     "_style = '➖'",
     "sampling_unit.reading_text = 'not assessed across repeats'"
+   ],
+   "NOT_COMPARED": [
+    "sampling_unit.contrast_across = f'fewer than {MIN_REPEATS} biological repeats hold'",
+    "workflows._html_similar = f'Not compared: this needs {MIN_CONDITIONS} conditions or more with at least 2 f"
    ],
    "NOT_JUDGED": [
     "retrospective.controls_text = 'Small-state representation not assessed: the declared control could not be judg",
@@ -489,6 +503,7 @@
    "PERMUTATIONS": [
     "data.simulations.whole_table = 199",
     "order_check = 999",
+    "sampling_unit._condition_similarity = 1999",
     "sampling_unit.whole_table = 999"
    ],
    "PLATES": [
@@ -511,6 +526,10 @@
    "QUANTITY": [
     "strategies.rare_incidence = 'rare_incidence_risk'",
     "strategies.support_novelty = 'lofo_novel_fraction'"
+   ],
+   "QUESTION": [
+    "workflows._guided_tables = 'Do you have other feature tables for the same observations, e.g. deep-learning ",
+    "workflows._html_similar = 'Which conditions are more similar to each other?'"
    ],
    "READERS": [
     "data.simulations.decisions.manifest = frozenset({'summary.py', 'colab.py', 'manifest.py', 'real_parameters.py'})",
@@ -723,6 +742,7 @@
     "workflows._answers_text = 'whole table'"
    ],
    "_CHUNK": [
+    "sampling_unit._condition_similarity = 100",
     "sampling_unit._units = 4096",
     "sampling_unit._within_fields = 2000000"
    ],
@@ -883,7 +903,8 @@
    ],
    "1999": [
     "data.simulations.decisions.p1_few_values: 1999",
-    "plots_pairwise: 1999"
+    "plots_pairwise: 1999",
+    "sampling_unit._condition_similarity: 1999"
    ],
    "20261006": [
     "data.scenarios.make_scenarios: 20261006",

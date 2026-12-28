@@ -126,6 +126,18 @@ what = "Spearman's rho with its two-sided p-value: every pairing enumerated up t
 edge_rules = "ties keep their mid-ranks; a constant side or a missing value: NaN; smallest_spearman_p is the smallest p the values allow"
 
 [[math]]
+name = "column_spreads"
+home = "morphocoverage._repeat_statistics"
+what = "the mean and the sample SD of each feature"
+edge_rules = "missing values left out"
+
+[[math]]
+name = "rank_correlations"
+home = "morphocoverage._repeat_statistics"
+what = "Spearman's rho of every two features"
+edge_rules = "each pair on the rows that have both; a constant feature: 0"
+
+[[math]]
 name = "monte_carlo_p"
 home = "morphocoverage.statistics"
 what = "the p of a test on random draws: (extreme + 1) / (draws + 1), the observed labelling counted among them"

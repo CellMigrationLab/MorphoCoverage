@@ -16,7 +16,9 @@ from .._too_few import TOO_FEW
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
+from ._html_data import json_island
 from ._html_render import legend_box, legend_line
+from ._html_similar import Clusters
 
 
 def _colour(d: float) -> tuple[str, str]:
@@ -49,12 +51,20 @@ def _label(x: float, y: float, name: Any, css: str, extra: str, most: int = HEAT
     )
 
 
-def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str = "") -> str:
+def heatmap(
+    discovery: Any,
+    conditions: list[Any],
+    one: str = "cell",
+    order: str = "",
+    clusters: Clusters | None = None,
+) -> str:
     """Cohen's d of every feature (best-ranked first) and condition against the control, as
     an SVG at a readable size that scrolls sideways rather than shrinks: the features are the
     rows, or the conditions when there are more of them than features (owner, 2026-10-05);
     ● a candidate of the screen on every observation (``one``: the observation unit's word),
-    ✓ also confirmed across repeats; ``order``: the key's line on it. Empty without tests."""
+    ✓ also confirmed across repeats; ``order``: the key's line on it. With ``clusters`` the
+    page's script draws it instead, small, with a switch between this order and the clustered
+    one (``_html_similar_script``). Empty without tests."""
     if discovery is None or discovery.tests is None or not len(discovery.tests):
         return ""
     tests = discovery.tests
@@ -91,7 +101,11 @@ def heatmap(discovery: Any, conditions: list[Any], one: str = "cell", order: str
     marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in "".join(parts))
     said = (count(int(held), "repeat"), unpaired, few)
     key = _legend(named, html.escape(one), said, marks, order)
-    return f'<div class="heatmap-scroll">{"".join(parts)}</div>{key}'
+    drawn = f'<div class="heatmap-scroll">{"".join(parts)}</div>'
+    if clusters is not None and not transposed:
+        drawn = _switched(drawn, lookup, features, columns, clusters)
+        key += clusters.legend
+    return drawn + key
 
 
 # A heatmap square's width and height.
@@ -138,8 +152,19 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     """One heatmap square at ``corner`` (x, y): d coloured, its mark (● a candidate, ✓ also
     confirmed) and its q-values on hover; "–" without a test."""
     x, y = corner
-    d = float(row.d) if row is not None and row.d == row.d else float("nan")
+    d, shown, tip = _said(row, feature, condition)
     fill, ink = _colour(d)
+    return (
+        f'<g><title>{html.escape(tip)}</title><rect x="{x + 1}" y="{y + 1}" '
+        f'width="{_CELL_W - 2}" height="{_CELL_H - 2}" rx="3" fill="{fill}"/>'
+        f'<text x="{x + _CELL_W / 2}" y="{y + _CELL_H / 2 + 4}" text-anchor="middle" '
+        f'fill="{ink}" class="hm-cell">{shown}</text></g>'
+    )
+
+
+def _said(row: Any, feature: Any, condition: Any) -> tuple[float, str, str]:
+    """A square's d, its text (d and its mark) and what it says on hover."""
+    d = float(row.d) if row is not None and row.d == row.d else float("nan")
     mark = ""
     if row is not None and bool(row.confirmed):  # with a candidate, or alone (#788)
         mark = " ✓"
@@ -152,11 +177,37 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int], one
     q_repeats = getattr(row, Q_UNPAIRED, getattr(row, "q_paired", np.nan))
     if np.isfinite(q_repeats):
         tip += f"; p, repeats {p_value(q_repeats)}"
+    return d, shown + mark, tip
+
+
+def _switched(
+    static: str, lookup: Any, features: list[Any], columns: list[Any], clusters: Clusters
+) -> str:
+    """The heatmap that the page's script draws from its data, with the switch of its order;
+    ``static`` stays without the script."""
+    said = [[_said(lookup.get((f, c)), f, c) for c in columns] for f in features]
+    data = {
+        "features": [str(f) for f in features],
+        "conditions": [str(c) for c in columns],
+        "d": [[round(d, 3) if np.isfinite(d) else None for d, _, _ in row] for row in said],
+        "text": [[text for _, text, _ in row] for row in said],
+        "hover": [[tip for _, _, tip in row] for row in said],
+        "cap": D_CAP,
+        **clusters.data(features, columns),
+    }
+    buttons = "".join(
+        f'<button type="button" data-value="{key}" aria-pressed="{pressed}">{name}</button>'
+        for key, name, pressed in (
+            ("best", "Best first", "true"),
+            ("clustered", "Clustered", "false"),
+        )
+    )
     return (
-        f'<g><title>{html.escape(tip)}</title><rect x="{x + 1}" y="{y + 1}" '
-        f'width="{_CELL_W - 2}" height="{_CELL_H - 2}" rx="3" fill="{fill}"/>'
-        f'<text x="{x + _CELL_W / 2}" y="{y + _CELL_H / 2 + 4}" text-anchor="middle" '
-        f'fill="{ink}" class="hm-cell">{shown}{mark}</text></g>'
+        '<div class="viz hm-viz"><div class="controls" hidden><span class="seg" role="group" '
+        f'aria-label="Order of the features">{buttons}</span>'
+        '<button type="button" class="dl full">Enlarge</button></div>'
+        f'<div class="static">{static}</div><div class="hm-plot"></div>'
+        f'<script type="application/json" class="hm-data">{json_island(data)}</script></div>'
     )
 
 

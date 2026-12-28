@@ -26,6 +26,7 @@ from ..embedding import MIN_FEATURES
 from ._feature_space import space
 from ._html_figures import feature_figures
 from ._html_maps import NO_MAPS, Maps, embeddings
+from ._html_similar import NOTHING, Clusters, similar_section
 from ._html_tests import figure_legends
 from ._missing_features import read_together
 from ._setup_parts import own_workers
@@ -64,12 +65,14 @@ def _drawn(settings: _Settings, function: Callable[..., Any], *args: Any) -> Any
 
 class Drawings(NamedTuple):
     """The features' blocks and the specs their script draws, the maps
-    (``NO_MAPS`` without any), and whether there are features enough for a map."""
+    (``NO_MAPS`` without any; how similar the conditions are under them), whether there are
+    features enough for a map, and the clustered order of the heatmap."""
 
     blocks: list[str]
     specs: list[dict[str, Any]]
     maps: Maps
     mappable: bool
+    clusters: Clusters | None = None
 
 
 def drawings(
@@ -94,8 +97,12 @@ def drawings(
         # This process is one of the report's.
         given = (result, objects, fovs, folder, start, max(1, workers.n_jobs - 1))
         maps = embeddings(*given) if mappable else None
+        alike = start(similar_section, *given[:4]) if mappable else None
         legends = figure_legends(result, objects, fovs)
         legends = {f: annotate(html.escape(t)) for f, t in legends.items()}
         blocks, specs = feature_figures(result, objects, fovs, folder, legends, start)
         shown = maps() if maps is not None else NO_MAPS
-    return Drawings(blocks, specs, shown, mappable)
+        similar = alike() if alike is not None else NOTHING
+    if shown.markup:
+        shown = shown._replace(markup=shown.markup + similar.markup)
+    return Drawings(blocks, specs, shown, mappable, similar.clusters)

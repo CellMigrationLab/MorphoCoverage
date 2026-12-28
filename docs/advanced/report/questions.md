@@ -232,6 +232,39 @@ these are compatible with chance" (owner, 2026-10-06, audit 10).
 The PCA and UMAP of every observation on all the features, one map per feature table:
 [Feature tables and maps](feature_tables_and_maps.md).
 
+### Which conditions are more similar to each other?
+
+Under the maps, with 3 conditions or more (owner, 28 December 2026). Three small figures compare
+every two conditions over all the features at once; "Enlarge" shows every name and number, and
+`condition_similarity.csv` holds them.
+
+- **A, how far apart?** In each repeat, the features are put on the control's scale (its mean
+  and SD; without a control, the SD within the conditions). The distance is that between the
+  mean cells of the two conditions, less what chance gives (the same distance when their fields
+  are mixed), then the mean of the repeats. 0 means no further apart than chance.
+  Mixing the fields of two very different conditions gives a larger chance distance, so with few
+  fields a large difference reads smaller than it is (a shift of 2 SD reads about 1.5 with 8
+  fields).
+- **Features that say nearly the same count once.** Features whose rank correlation is about 0.7
+  or more form a group, and each group has the same weight. No feature is dropped. Each feature
+  table counts the same.
+- **The tree** joins the closest conditions first. It is not a test: a tree always draws groups.
+  A blue branch comes back in 80% or more of 1,000 trees made from fields drawn again.
+- **B, exploratory p:** the fields of the two conditions are mixed at random within each repeat
+  (1,999 times).
+- **C, reproducible p:** a one-sided t-test over the biological repeats that the distance is
+  larger than chance (on the log of their ratio), from 3 repeats.
+- **†** marks two conditions that were never in the same repeat. Their distance goes through the
+  control, can hold a difference between the repeats, and has no p.
+
+When the repeats of the conditions cannot be paired, or the design is declared unpaired, nothing
+is compared here and the page says why. A condition with fewer than 2 fields, or that shares no repeat with the others, is named and left
+out. With more than 20 conditions, the control and the 19 furthest from it are drawn. Neither p is
+corrected for the number of pairs. A large p does not show that two conditions are the same.
+
+The same tree gives the heatmap of every feature a second order: "Clustered" puts similar
+features, and similar conditions, next to each other.
+
 ### Are there distinct groups of cells?
 
 Population enrichment is exploratory (plan v2, owner, 2026-10-06): not yet validated by the

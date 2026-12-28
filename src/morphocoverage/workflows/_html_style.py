@@ -143,6 +143,11 @@ figure img, svg.heatmap { cursor: zoom-in; }
 .lightbox .close { position: fixed; top: 12px; right: 18px; font-size: 28px; line-height: 1;
   border: 0; background: none; color: #ffffff; cursor: pointer; }
 .viz[data-viz] { container-type: inline-size; }
+.sims { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 10px 0; }
+.sim h4 { margin: 0; font-size: 14.5px; }
+.sim .note { margin: 1px 0 4px; }
+.hm-viz .controls button.full { margin-left: auto; }
+[hidden] { display: none !important; }
 .viz-body { display: flex; gap: 20px; align-items: flex-start; }
 .map-side { flex: 1 1 0; min-width: 0; max-width: 820px; }
 .viz-body .pl-embed { width: 100%; }

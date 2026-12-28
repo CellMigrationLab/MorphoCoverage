@@ -1,2 +1,4 @@
 - `workflows.open_entry.open_folder` opens the tables and the setup of a report's folder in Python; the page's code examples start with it.
 - The report shows how alike the cells of each condition are, against chance, in a figure of its own and in "In short". `Separation.conditions` holds the numbers.
+- The report answers "Which conditions are more similar to each other?" under the maps: the distance between every two conditions over all the features with a tree, an exploratory p and a reproducible p (`condition_similarity.csv`).
+- The heatmap of every feature can be ordered by similarity ("Clustered").
