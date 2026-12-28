@@ -114,7 +114,7 @@ RESULT_WORDS = {
     ("before-compare", Status.OK): "Nothing found",
     ("before-compare", Status.CAUTION): "Please check",
     ("before-compare", Status.PROBLEM): "Please check",
-    ("before-compare", Status.NOT_ASSESSED): "Partly checked",
+    ("before-compare", Status.NOT_ASSESSED): "Not known",
     ("inspect", Status.OK): "Nothing found",
     ("inspect", Status.CAUTION): "Fields to inspect",
     ("conditions", Status.OK): "Differs",
@@ -128,7 +128,7 @@ RESULT_WORDS = {
 
 
 # In an answer that a finding of preprocessing puts in doubt (``_before_compare``).
-CHECK_FIRST = "(see Check first)"
+CHECK_FIRST = "(see Any issues with your images?)"
 
 
 _TEXT_NODE = re.compile(r">([^<]+)<")

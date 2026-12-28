@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._wording import change, count, listing
+from .._wording import change, listing
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._answers_text import (
@@ -170,32 +170,18 @@ def enough_parts(answers: Any, ranked: Sequence[str]) -> tuple[str, str]:
     judged = table[table["imaged"] != rules.NOT_JUDGED]
     if judged.empty:
         return _t(imaged_line(table)), ""
-    control = controls_of(table)
     noun = " result" if len(table) == 1 else " results"
     lines = [f"<strong>{_t(enough_words(table, noun))}</strong> Stable: {STABLE}."]
     groups = list(table.groupby("condition", sort=False))
     if len(groups) <= CONDITIONS_ACROSS and len(groups) > 1:
         lines += [f"{_t(name)}: {_t(imaged_line(rows))}" for name, rows in groups]
     figures, drawn = moves_figures(answers, judged)
-    held = int(table["repeats"].max())
-    mean = f" (mean of the {count(held, 'repeat')})" if held > 1 else ""
-    legend = (
-        [
-            legend_line(
-                "↑",
-                f"How much the difference from {_t(control)}{mean} moves when fields are drawn "
-                "again at random, in % of the most allowed. Lower is better.",
-            ),
-            *drawn,
-        ]
-        if figures
-        else []
-    )
+    legend = list(drawn)
     now = "how much the result moves with the fields that you have"
     if planned_like(table):
         now = f"how much the result would move with {MIN_REPEATS} repeats like yours"
     legend.append(legend_line("±", f"In the table: {now}."))
-    question = "How much would my result change with other fields?"
+    question = "How many fields do I need for a stable result?"
     view = figures + legend_box((question, "".join(legend)))
     return "<br>".join(lines), view + _each(table) + _matrix(table, _imaged_cell)
 

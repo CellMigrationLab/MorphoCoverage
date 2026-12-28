@@ -46,7 +46,7 @@ from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ._answers_text import ENOUGH_WORDS, enough_status
-from ._before_compare import first_card
+from ._before_compare import Checks, first_card
 from ._exploratory import exploratory_html
 from ._feature_space import attached, with_table
 from ._html_answers import (
@@ -100,6 +100,7 @@ from ._html_fields import (
     new_states_line,
 )
 from ._html_heatmap import heatmap
+from ._html_imaged import imaged_table
 from ._html_map_text import no_map_line
 from ._html_maps import Maps, maps_body
 from ._html_needs import FEWER, NO_REPEATS_NUMBER, next_line, next_table, precise_line
@@ -136,12 +137,14 @@ from .retrospective import REPORT_QUESTIONS, Report
 REPORT_FILE = "report.html"
 
 
-def _data_card(result: Report) -> str:
-    """The data: one line of counts, what was read in place of something missing, and the
-    design in Details. The checks of the tables are in "Check first", the settings in the card
-    of the files (each said once)."""
-    doc = result.document
-    short = doc.short.get("overview") or doc.overview or ""
+def _titles() -> dict[str, str]:
+    """The titles of the page; without fields of view there is no card on the images."""
+    return {k: t for k, t in TITLES.items() if UNITS["in_fields"] or k != "before-compare"}
+
+
+def _data_card(result: Report, imaged: str) -> str:
+    """The data: one line of counts, what was read in place of something missing, and in Details
+    the table of what was ``imaged``. The design in words is in the card of the files."""
     # The folders paired, and the conditions named, under their IDs, each folder beside its ID.
     # A missing condition or repeat column read as one level, single (decision 82).
     # Unpaired: the folder names read as the repeat identity, said (owner decision 77.1).
@@ -156,11 +159,8 @@ def _data_card(result: Report) -> str:
             else ""
         )
     line = overview_line(result)
-    design = without_markers(short, line)
-    return card(
-        "overview",
-        answered(TERMS.annotate(html.escape(line)), notes, "overview", unit + text_markup(design)),
-    )
+    line = TERMS.annotate(html.escape(line))
+    return card("overview", answered(line, notes, "overview", unit + imaged))
 
 
 def _checked(result: Report) -> str:
@@ -173,9 +173,11 @@ def _checked(result: Report) -> str:
         for line in what_checked(result.setup, undefined, *design)
     )
     doc = result.document
+    read = without_markers(doc.short.get("overview") or doc.overview or "", overview_line(result))
     declaration = doc.short.get("declaration") or "\n".join(f"- {d}" for d in doc.declaration)
     full = text_html("\n".join(filter(None, [declaration, settings_line(result)])))
     return (
+        f"<h3>What was read</h3>{text_markup(read)}"
         f'<h3>What was checked, and the settings</h3><ul class="checked">{lines}</ul>'
         f"<details><summary>Other settings</summary>{full}</details>"
     )
@@ -316,12 +318,16 @@ def html_report(
         viz = bool(maps.markup)
         compared = ("plan", "enough") if _answers(result) is not None else ()
         shown = shown_sections(doc, viz, ("next", *compared))
-        built = _Built(objects, fovs, figures, feature_blocks, maps, unnamed)
-        first, status, listed = _first_card(result, "inspect" in shown)
+        checks = table_checks(doc.short.get("overview") or doc.overview or "", "inspect" in shown)
+        if "inspect" not in shown and any(checks):  # the checks of the tables have their card
+            shown = [shown[0], "inspect", *shown[1:]]
+        built = _Built(objects, fovs, figures, feature_blocks, maps, unnamed, checks)
+        first, status, listed = _first_card(result)
+        listed += len(checks.problems)
         new = new_states_card(result, card, TERMS.annotate) if "inspect" in shown else ""
         nav = navigation(
             shown,
-            TITLES | {NEW_STATES: own_units("New kinds of cells?")},
+            _titles() | {NEW_STATES: own_units("New kinds of cells?")},
             _statuses(result) | {"overview": None, "before-compare": status},
             bool(new),
         )
@@ -334,7 +340,7 @@ def html_report(
             sections[0],
             *_notes_card(notes),
             _glance_card(result, shown, listed, maps.clearest if viz else ""),
-            first,
+            *([first] if UNITS["in_fields"] else []),
         ]
         cards += [*sections[1:], _limits_card(result, no_map)]
         save_tables(result, figures)
@@ -373,15 +379,13 @@ class _Built:
     feature_blocks: list[str]
     maps: Maps
     unnamed: bool | None  # _html_next.fields_next
+    checks: Checks
 
 
-def _first_card(result: Report, fields_named: bool) -> tuple[str, Status, int]:
-    """The card "Check first", its status and how many things it lists (``_before_compare``)."""
-    doc = result.document
-    checks = table_checks(doc.short.get("overview") or doc.overview or "", fields_named)
+def _first_card(result: Report) -> tuple[str, Status, int]:
+    """The card on the images, its status and how many things it lists (``_before_compare``)."""
     status, body, listed = first_card(
         result.results.get("findings"),
-        checks,
         UNITS["words"],
         UNITS["one"],
         ASSUMES["before-compare"],
@@ -441,7 +445,10 @@ def _key_card(result: Report, built: _Built, key: str) -> str:
     plan, or an answer (``_answer_card``)."""
     doc = result.document
     if key == "overview":
-        return _data_card(result)
+        words = UNITS["one"], UNITS["words"]
+        return _data_card(
+            result, imaged_table(built.objects, built.fovs, words, UNITS["in_fields"])
+        )
     if key == "dataset":
         return card(key, maps_body(result.setup, built.maps, ASSUMES[key]))
     if key == "enough":
@@ -450,15 +457,18 @@ def _key_card(result: Report, built: _Built, key: str) -> str:
         return _plan_card(result, built.figures)
     if key == "next":
         return _next_card(result, built)
-    short = doc.short.get(key, doc.sections[key])
+    short = doc.short.get(key, doc.sections.get(key, ""))
     if key == "inspect":
 
         def shown_card(name: str, body: str) -> str:
+            if name == key and built.checks.problems:
+                return card(name, body, chip(Status.CAUTION, "before-compare"))
             return card(name, body, chip_of(result, key) if name == key else "")
 
         status = doc.statuses.get(key)
         words = TERMS.annotate, ASSUMES[key]
-        return fields_card(result, status, text_markup(short), shown_card, *words, built.unnamed)
+        given = result, status, text_markup(short), shown_card
+        return fields_card(*given, *words, built.unnamed, built.checks)
     if key == "conditions":
         extras = _condition_extras(result, built.feature_blocks, built.figures)
         return _conditions_card(result, short, extras, built.figures)

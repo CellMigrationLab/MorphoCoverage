@@ -48,8 +48,8 @@ ORDER = (
 TITLES = {
     "overview": "What did I image?",
     "glance": "In short",
-    "before-compare": "Check first: are the images and outlines good?",
-    "inspect": "Which fields have unusual measurements?",
+    "before-compare": "Any issues with your images?",
+    "inspect": "Any issues with your measurements?",
     "dataset": "Do the conditions look different overall?",
     "populations": "Are there distinct groups of cells?",
     "conditions": "Do the conditions differ?",
@@ -140,8 +140,6 @@ def intros_for(units: str, one: str) -> dict[str, str]:
 
 # Where no field of view is recorded nothing was imaged as far as the report knows.
 _MEASURED = (
-    ("Check first: are the images and outlines good?", "Check first: are the data good?"),
-    ("Which fields have unusual measurements?", "Which measurements are unusual?"),
     ("Did I image", "Did I measure"),
     ("did I image", "did I measure"),
 )
@@ -353,7 +351,9 @@ def _own_titles(units: str, one: str, in_fields: bool) -> dict[str, str]:
     pairs = (
         (title, titles.get(_INSIDE.get(key, key), title)) for key, title in questions_for(units)
     )
-    return {title: here for title, here in pairs if here != title} | {"“The data”": "“Check first”"}
+    return {title: here for title, here in pairs if here != title} | {
+        "“The data”": f"“{TITLES['inspect']}”"
+    }
 
 
 @lru_cache(maxsize=8)

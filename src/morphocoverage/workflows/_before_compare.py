@@ -9,10 +9,10 @@ program that measured it brings the file of that output (``_entry_input.table_fi
 the file, the card says that what preprocessing found is not known, unless the table has no
 fields (a blot, any table of single values); nothing else changes.
 
-- **The card** (``first_card``) is always on the page: a row for every kind of finding, with
-  where and what to do, then a row for each check of the tables that found something (a copy, a
-  missing value), what these checks found no problem in, and, in Details, what was not checked.
-  An empty list is never shown as "nothing is wrong".
+- **The card** (``first_card``) holds what preprocessing found and nothing else: a row for every
+  kind of finding, with where and what to do; without its results, how to run it (owner, 28
+  December 2026). A table without fields of view has no such card. What the checks of the tables
+  found opens the card on the measurements (``checked_tables``).
 - **The text report** opens with the findings (``findings_text``), when there are any.
 - **The answers.** A finding *concerns* the comparison when it names a condition that is compared,
   controls included. Then "Do the conditions differ?" is never a green tick (⚠️ "Differs, but
@@ -41,7 +41,7 @@ from ._sampling_unit import UNIT_KEY, no_field
 if TYPE_CHECKING:
     from ._results import Report
 
-TITLE = "Check first"
+TITLE = "Any issues with your images?"
 OUTLINES = (
     "Only these signs of wrong outlines were looked for: open some images with their outlines to "
     "see whether they fit."
@@ -240,59 +240,73 @@ def _place(found: Listed) -> str:
     return found.title if found.code in RUN_WIDE or not found.where else found.where
 
 
-def _said_first(findings: Findings | None, found: int, known: bool) -> str:
+def _said_first(findings: Findings, found: int) -> str:
     """The card's answer: how many things to check are ``found`` and what they can do."""
-    lines = []
-    if found:
-        each = "It" if found == 1 else "Each problem"
-        effect = (
-            "can create a false difference between conditions, or hide a real one."
-            if findings is None or findings.compared
-            else "can change the numbers below."
-        )
-        lines.append(f"<strong>Please check {count(found, 'thing')}.</strong>")
-    if known:
-        lines.append(
-            "This card looks at the <strong>images and their outlines</strong>, before any "
-            "measurement."
-        )
-    if found:
-        lines.append(f"{each} {effect}")
-    elif known or findings is None:
-        lines.append("Nothing to check first in what was looked at.")
-    if findings is not None and not known:
-        lines.append("Not known: the results of preprocessing were not given.")
-    return " ".join(lines)
+    if not found:
+        return "Preprocessing found nothing to check in the images and their outlines."
+    each = "It" if found == 1 else "Each problem"
+    effect = (
+        "can create a false difference between conditions, or hide a real one."
+        if findings.compared
+        else "can change the numbers below."
+    )
+    return f"<strong>Please check {count(found, 'thing')}.</strong> {each} {effect}"
+
+
+_RUN_IT = (
+    "Run morphobricks-preprocessing on the images before you measure them. It checks focus, light, "
+    "empty images and outlines:",
+    "morphobricks-preprocessing run EXPERIMENT --output OUTPUT",
+    "EXPERIMENT is the folder of your images, OUTPUT a new folder. Then measure the images of "
+    "OUTPUT and run this report again: it finds the results of preprocessing by itself.",
+    "https://github.com/CellMigrationLab/morphobricks-preprocessing",
+)
+
+
+def _run_it() -> str:
+    """How to run preprocessing, for the Details of a card without its results."""
+    why, command, then, link = (html.escape(part) for part in _RUN_IT)
+    return (
+        f"<h3>How to check the images</h3><p>{why}</p><pre>{command}</pre><p>{then}</p>"
+        f'<p><a href="{link}">Guide of morphobricks-preprocessing</a></p>'
+    )
 
 
 def first_card(
-    findings: Findings | None, checks: Checks, units: str, one: str, assumes: str
+    findings: Findings | None, units: str, one: str, assumes: str
 ) -> tuple[Status, str, int]:
-    """The card's status, its body and how many things to check it lists: the
-    findings of preprocessing, then those of the ``checks`` of
-    the tables."""
-    known = findings is not None and findings.unknown is None
-    rows = _rows(findings, units, one) if findings is not None else []
-    rows += [(html.escape(what), html.escape(said), _todo(said)) for what, said in checks.problems]
+    """The card on the images: its status, its body and how many things to check it lists,
+    from what preprocessing found and nothing else (owner, 28 December 2026)."""
+    if findings is None or findings.unknown is not None:
+        said = (
+            "<strong>Not known.</strong> Preprocessing checks the images and their outlines. Its "
+            "results were not found. Run it first: see Details."
+        )
+        return Status.NOT_ASSESSED, frame(said, "", "", _run_it()), 0
+    rows = _rows(findings, units, one)
     view = _table(rows) if rows else ""
-    if rows and known and findings.listed and findings.page is not None:
+    if rows and findings.page is not None:
         view += (
             "<p>The images and their outlines are in the preprocessing report: "
             f"{html.escape(findings.page)}</p>"
         )
-    if checks.fine:
-        view += f"<p>Also checked: {html.escape(listing(checks.fine, 6))}. No problem found.</p>"
-    details = _not_checked(findings, checks, known)
-    missing = Status.NOT_ASSESSED if findings is not None and not known else Status.OK
-    body = frame(_said_first(findings, len(rows), known), view, assumes if known else "", details)
-    return Status.CAUTION if rows else missing, body, len(rows)
+    details = _not_checked(_unchecked(findings))
+    body = frame(_said_first(findings, len(rows)), view, assumes, details)
+    return Status.CAUTION if rows else Status.OK, body, len(rows)
 
 
-def _not_checked(findings: Findings | None, checks: Checks, known: bool) -> str:
-    """The Details of the card: what was not checked, and why."""
-    unchecked = [*(_unchecked(findings) if known else ()), *checks.unchecked]
-    if findings is not None and not known:
-        unchecked.append(f"The results of preprocessing are not known: {findings.unknown}.")
+def checked_tables(checks: Checks) -> tuple[str, str, str]:
+    """What the checks of the tables found, for the card on the measurements: the answer, the
+    table of what to check, and what was not checked (Details)."""
+    rows = [(html.escape(what), html.escape(said), _todo(said)) for what, said in checks.problems]
+    said = f"<strong>Please check {count(len(rows), 'thing')} in the tables.</strong>"
+    fine = f"Also checked: {html.escape(listing(checks.fine, 6))}. No problem found."
+    view = (_table(rows) if rows else "") + (f"<p>{fine}</p>" if checks.fine else "")
+    return said if rows else "", view, _not_checked(checks.unchecked)
+
+
+def _not_checked(unchecked: Sequence[str]) -> str:
+    """What was not checked, and why, for the Details of a card."""
     details = "".join(f"<p>{html.escape(line)}</p>" for line in unchecked)
     return f"<h3>What was not checked</h3>{details}" if details else ""
 
@@ -378,6 +392,7 @@ __all__ = [
     "Checks",
     "Findings",
     "Listed",
+    "checked_tables",
     "findings_of",
     "findings_text",
     "first_card",

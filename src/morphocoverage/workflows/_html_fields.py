@@ -21,7 +21,7 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..retrospective.inspection_text import _elsewhere, _fields, _keys, _skipped, field_group
 from ..sampling_unit.acquisition import ANOMALY_Z, difference_words
 from ..strategies.novelty_null import uninformative_line
-from ._before_compare import Findings
+from ._before_compare import Checks, Findings, checked_tables
 from ._exploratory import exploratory_line
 from ._html_next import fields_next
 from ._html_render import frame, in_units
@@ -208,7 +208,7 @@ def _also_first(flags: list[Flag], findings: Findings | None) -> str:
     if not named:
         return ""
     both = [f for f in dict.fromkeys(flag.field for flag in flags) if any(i in f for i in named)]
-    first = "“Check first: are the images and outlines good?”"
+    first = "“Any issues with your images?”"
     said = (
         f"Also named in {first}: {listing(both, 6)}."
         if both
@@ -247,6 +247,9 @@ LEAVE_OUT = (
 )
 
 
+_NO_CHECKS = Checks()
+
+
 def fields_card(
     result: Any,
     status: Status | None,
@@ -255,10 +258,11 @@ def fields_card(
     annotate: Callable[[str], str],
     assumes: str,
     unnamed: bool | None = None,
+    checks: Checks = _NO_CHECKS,
 ) -> str:
     """The two cards (see the module): ``card(key, body, chip)`` draws one, ``short_html``
     is the text report's short answer, ``annotate`` links the glossary and
-    ``unnamed`` is ``fields_next``'s."""
+    ``unnamed`` is ``fields_next``'s; ``checks``: the checks of the tables come first."""
     flags, key = flagged_fields(result)
     results = result.results or {}
     overview = results.get("overview")
@@ -275,9 +279,11 @@ def fields_card(
         checked = "" if status is Status.OK else " in what could be checked"
         answer = f"No field looks unusual{checked}." if clean else ""
         view = "" if clean else short_html
+    said, tables, unchecked = checked_tables(checks)
+    answer, view = " ".join(filter(None, [said, answer])), tables + view
     details = _also_first(flags, results.get("findings"))
     details += _unusual_words(results.get("acquisition")) + _not_judged(results.get("inspection"))
-    details += fields_next(identities, key, unnamed)
+    details += fields_next(identities, key, unnamed) + unchecked
     cards = card("inspect", frame(annotate(answer), view, assumes, details))
     return cards
 

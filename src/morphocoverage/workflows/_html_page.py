@@ -50,7 +50,8 @@ def navigation(
 ) -> str:
     """The menu: every section shown in the page's order, each with its marker, and the
     glossary; ``new_states``: whether the page has their card."""
-    keys = [k for key in shown for k in ((key, *FIRST) if key == "overview" else (key,))]
+    first = [key for key in FIRST if key in titles]
+    keys = [k for key in shown for k in ((key, *first) if key == "overview" else (key,))]
     if new_states:
         keys.insert(1 + max(i for i, k in enumerate(keys) if k in NEW_STATES_AFTER), NEW_STATES)
     # In the page's word for its observations, as its titles are.

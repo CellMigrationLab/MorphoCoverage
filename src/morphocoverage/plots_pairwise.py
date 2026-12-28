@@ -462,13 +462,15 @@ def _matrix(
                 weight=weight,
             )
     labels = [shortened(c, LABEL_CHARACTERS) for c in conditions]
-    # Without the first row and the last column, which hold no pair.
-    ax.set_xlim(0, n - 1)
-    ax.set_ylim(n, 1)
-    ax.set_xticks(np.arange(n - 1) + 0.5)
-    ax.set_xticklabels(labels[:-1], rotation=35, ha="right", fontsize=font + 0.5)
-    ax.set_yticks(np.arange(1, n) + 0.5)
-    ax.set_yticklabels(labels[1:] if ylabels else [], fontsize=font + 0.5)
+    # Every condition is a row and a column (owner, 28 December 2026); itself: a grey square.
+    for i in range(n):
+        ax.add_patch(_square(i, i, SELF))
+    ax.set_xlim(0, n)
+    ax.set_ylim(n, 0)
+    ax.set_xticks(np.arange(n) + 0.5)
+    ax.set_xticklabels(labels, rotation=35, ha="right", fontsize=font + 0.5)
+    ax.set_yticks(np.arange(n) + 0.5)
+    ax.set_yticklabels(labels if ylabels else [], fontsize=font + 0.5)
     ax.tick_params(length=0)
     # Each cell reads its row's condition against its column's.
     ax.set_xlabel("against", fontsize=font, color=MUTED, labelpad=4)
@@ -504,7 +506,7 @@ def add_pairwise(
     cell = 0.72 if n <= 8 else max(0.4, 5.6 / n)
     # The labels and, beside them, the axis title ("condition", "against").
     label_w = 0.55 + min(2.5, 0.11 * max(len(shortened(c, LABEL_CHARACTERS)) for c in conditions))
-    side = cell * (n - 1)
+    side = cell * n
     slot = max(side, 2.6)  # room for a panel's title
     width = figure.get_size_inches()[0]
     # The cells, the slanted labels and the panel title (two lines, more when it wraps).
@@ -534,6 +536,10 @@ def add_pairwise(
     notes[SIZE_PANEL] = SIZE_NOTE_SEVERAL if several else SIZE_NOTE
     legend = [sentences(caption), *(plain(notes[panel], units) for panel in letters)]
     set_legend(figure, legend if imaged else [held(text) for text in legend])
+
+
+# The square of a condition against itself.
+SELF = (0.84, 0.84, 0.83)
 
 
 def _square(x: float, y: float, colour: tuple[float, float, float]) -> FancyBboxPatch:

@@ -199,32 +199,37 @@ _FIGURES = r"""
     // at 0..n-1 so two names cut alike stay two rows.
     var names = pw.names.map(function (s) { return escape(shortName(s)); });
     var at = pw.names.map(function (_, i) { return i; });
-    var down = at.slice(1), across = at.slice(0, -1);
-    function part(rows) { return rows.slice(1).map(function (r) { return r.slice(0, -1); }); }
-    var hovers = part(panel.hover).map(function (row) { return row.map(escape); });
-    var common = { type: 'heatmap', x: across, y: down, showscale: false, xgap: 4,
+    // Every condition is a row and a column; the square of one against itself is grey.
+    var itself = at.map(function (i) {
+      return { type: 'rect', x0: i - 0.46, x1: i + 0.46, y0: i - 0.46, y1: i + 0.46,
+        fillcolor: 'rgba(128,128,128,.28)', line: { width: 0 } };
+    });
+    var hovers = panel.hover.map(function (row) { return row.map(escape); });
+    var common = { type: 'heatmap', x: at, y: at, showscale: false, xgap: 4,
       ygap: 4, hoverongaps: false, customdata: hovers, texttemplate: '%{text}',
-      textfont: { size: n > 8 ? 12 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
+      textfont: { size: n > 3 ? 12 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
     function scale(stops) { return stops.map(function (stop) { return stop.slice(); }); }
     var colours = panel.scale === 'd' ?
       { zmin: -pw.cap, zmax: pw.cap, colorscale: scale(DIVERGING) } :
       { zmin: 0, zmax: 1, colorscale: scale(GREENS) };
     var traces = [merge(merge(merge({}, common), colours),
-      { z: part(panel.z), text: part(panel.text) })];
+      { z: panel.z, text: panel.text })];
     // Each cell reads its row's condition against its column's: the axes say so.
-    var cell = n > 8 ? 58 : n > 3 ? 60 : 80, left = labels ? Math.min(48 + 8.5 * longest, 250) : 20;
-    var side = cell * (n - 1), below = 54 + 8.5 * longest * 0.7;
+    var cell = n > 8 ? 52 : n > 3 ? 46 : n > 2 ? 60 : 80;
+    var left = labels ? Math.min(48 + 8.5 * longest, 250) : 20;
+    var side = cell * n, below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {
       width: Math.max(left + side + 20, labels ? 0 : 220), height: side + 20 + below,
       margin: { l: left, r: 20, t: 20, b: below },
       xaxis: { tickangle: -35, showgrid: false, zeroline: false, tickfont: { size: 14 },
         constrain: 'domain', ticks: '', showline: false,
-        tickvals: across, ticktext: names.slice(0, -1),
+        tickvals: at, ticktext: names, range: [-0.5, n - 0.5],
         title: merge({ text: 'against' }, title) },
-      yaxis: { autorange: 'reversed', showgrid: false, zeroline: false, tickfont: { size: 14 },
-        scaleanchor: 'x', constrain: 'domain', ticks: '', showline: false, tickvals: down,
-        ticktext: names.slice(1),
+      shapes: itself,
+      yaxis: { range: [n - 0.5, -0.5], showgrid: false, zeroline: false, tickfont: { size: 14 },
+        scaleanchor: 'x', constrain: 'domain', ticks: '', showline: false, tickvals: at,
+        ticktext: names,
         showticklabels: labels, title: merge({ text: labels ? 'condition' : '' }, title) }
     });
     // The panel is as wide as its matrix, so no column is cut; the row wraps when it must.

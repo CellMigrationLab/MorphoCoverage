@@ -1,4 +1,4 @@
-"""The small figures of "Did I image enough?": how much each result moves with the number of
+"""The small figures of "Did I image enough?": how many results are stable against the number of
 fields, one for each condition, drawn as SVG (private; ``_html_answers``).
 
 The curves are ``ResultAnswers.curve``: calculated from the fields imaged (the variance falls with
@@ -13,72 +13,55 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._wording import percent
 from ..sampling_unit import result_rules as rules
 from ._html_render import legend_line
 
-# With more conditions than this, one figure for all: the thin lines are then all the results.
+# With more conditions than this, one figure for all their results.
 FIGURES_AT_MOST = 8
-# Thin lines of one figure; beyond, evenly spaced among them by size.
-_LINES = 60
+# The numbers of fields calculated for a figure, at most.
+_STEPS = 40
 _W, _H, _LEFT, _RIGHT, _TOP, _BOTTOM = 310, 200, 44, 300, 14, 164
 
 
 def _steps(have: float) -> np.ndarray:
-    """The numbers of fields drawn: from 1 or 2 to twice the fields imaged."""
-    return np.unique(np.concatenate([np.geomspace(min(2.0, have), 2 * have, 24), [have]]))
+    """The numbers of fields drawn: each whole number from 1 to twice the fields imaged, at
+    most ``_STEPS`` of them, and the fields imaged."""
+    last = max(2.0 * have, 4.0)
+    return np.unique(np.round(np.append(np.linspace(1, last, min(_STEPS, int(last))), have), 6))
 
 
-def _label(value: float) -> str:
-    return f"{value:.0f}" if value >= 1 or value == 0 else f"{value:.1f}"
-
-
-def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
-    """One figure: a line for each result (columns), the fields in each well as index."""
-    fields = lines.index.to_numpy(dtype=float)
-    low, high = fields[0], fields[-1]
+def _figure(name: str, stable: pd.Series, results: int, have: float) -> str:
+    """One figure: how many of the ``results`` are stable (``stable``), the fields in each well
+    as index."""
+    fields = stable.index.to_numpy(dtype=float)
+    low, high = 1.0, fields[-1]
 
     def x(value: float) -> float:
         return _LEFT + (value - low) / max(high - low, 1e-9) * (_RIGHT - _LEFT)
 
     def y(value: float) -> float:
-        return _BOTTOM - min(value, top) / top * (_BOTTOM - _TOP)
+        return _BOTTOM - value / results * (_BOTTOM - _TOP)
 
-    def path(values: pd.Series, style: str) -> str:
-        points = " ".join(f"{x(f):.0f},{y(v):.1f}" for f, v in zip(fields, values, strict=True))
-        return f'<polyline points="{points}" fill="none" {style}/>'
-
-    stable = y(1.0)
+    points = " ".join(f"{x(f):.0f},{y(v):.1f}" for f, v in stable.items())
+    now = float(stable.loc[have])
     parts = [
-        (
-            f'<rect x="{_LEFT}" y="{stable:.1f}" width="{_RIGHT - _LEFT}" '
-            f'height="{_BOTTOM - stable:.1f}" fill="#2e7d32" fill-opacity=".16"/>'
-        ),
+        f'<path d="M{_LEFT} {_BOTTOM}H{_RIGHT}M{_LEFT} {_TOP}V{_BOTTOM}" stroke="var(--border)"/>',
         (
             f'<path d="M{x(have):.0f} {_TOP}V{_BOTTOM}" stroke="var(--text)" '
             'stroke-dasharray="4 3" fill="none"/>'
         ),
-        f'<text class="n" x="{x(have) + 5:.0f}" y="24">you have {_have(have)}</text>',
+        f'<polyline points="{points}" fill="none" stroke="var(--link)" stroke-width="2.5"/>',
+        f'<circle cx="{x(have):.0f}" cy="{y(now):.1f}" r="4.5" fill="var(--link)"/>',
     ]
-    step = next(s for s in (0.5, 1, 2, 5, 10, 20, 50, 1e9) if top / s <= 5)
-    for value in np.arange(0, top + 1e-9, step):
-        parts.append(
-            f'<text x="38" y="{y(value) + 4:.0f}" text-anchor="end">{percent(value)}</text>'
-        )
-    for value in dict.fromkeys(float(f"{v:.0f}") for v in (low, have, (have + high) / 2, high)):
-        parts.append(
-            f'<text x="{x(value):.0f}" y="180" text-anchor="middle">{_label(value)}</text>'
-        )
-    order = lines.iloc[-1].sort_values().index
-    shown = order[np.unique(np.linspace(0, len(order) - 1, min(_LINES, len(order))).astype(int))]
-    thin = 'stroke="var(--text-2)" stroke-opacity=".5" stroke-width="1"'
-    parts += [path(lines[column], thin) for column in shown]
-    if lines.shape[1] > 1:
-        parts.append(path(lines.median(axis=1), 'stroke="var(--link)" stroke-width="2.5"'))
-    said = html.escape(f"{name}: how much the result moves, against the fields in each well")
+    for value in dict.fromkeys((0, round(results / 2), results)):
+        parts.append(f'<text x="38" y="{y(value) + 4:.0f}" text-anchor="end">{value}</text>')
+    for value in dict.fromkeys(float(f"{v:.0f}") for v in (low, have, high)):
+        parts.append(f'<text x="{x(value):.0f}" y="180" text-anchor="middle">{value:.0f}</text>')
+    said = f"With your {_have(have)} fields: {now:.0f} of {results} stable"
     return (
-        f'<figure class="rep"><figcaption><strong>{html.escape(name)}</strong></figcaption>'
-        f'<svg viewBox="0 0 {_W} {_H}" role="img" aria-label="{said}">{"".join(parts)}'
+        f'<figure class="rep"><figcaption><strong>{html.escape(name)}</strong><br>{said}'
+        f'</figcaption><svg viewBox="0 0 {_W} {_H}" role="img" '
+        f'aria-label="{html.escape(f"{name}: {said}")}">{"".join(parts)}'
         '<text x="172" y="196" text-anchor="middle">fields in each well</text></svg></figure>'
     )
 
@@ -99,49 +82,33 @@ def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
         drawn[["feature", "kind", "condition", "stable_limit"]],
         on=["feature", "kind", "condition"],
     )
-    # Against what is allowed for the result, so that a line in the green is always "stable".
-    curve["moves_by_expected"] /= curve["stable_limit"]
+    curve["stable"] = curve["moves_by_expected"] <= curve["stable_limit"]
     if curve["condition"].nunique() > FIGURES_AT_MOST:
-        curve = curve.assign(
-            feature=curve["feature"].astype(str) + " " + curve["condition"].astype(str),
-            condition="All conditions",
-        )
-    at_have = curve.loc[curve["fields"].eq(have), "moves_by_expected"]
-    top = float(np.clip(1.6 * at_have.max(), 2, 50))
+        curve = curve.assign(condition="All conditions")
     figures = [
         _figure(
             str(name),
-            rows.pivot_table(
-                index="fields", columns=["kind", "feature"], values="moves_by_expected"
-            ),
+            rows.groupby("fields")["stable"].sum(),
+            int(rows.groupby("fields").size().max()),
             have,
-            top,
         )
         for name, rows in curve.groupby("condition", sort=False)
     ]
-    line = '<svg viewBox="0 0 22 10" aria-hidden="true">{}</svg>'
-    thin = line.format('<path d="M1 5H21" stroke="var(--text-2)" stroke-width="1"/>')
-    thick = line.format('<path d="M1 5H21" stroke="var(--link)" stroke-width="2.5"/>')
-    green = line.format('<rect width="22" height="10" fill="#2e7d32" fill-opacity=".25"/>')
-    dashed = line.format('<path d="M11 0V10" stroke="var(--text)" stroke-dasharray="3 2"/>')
-    one = (
-        "feature"
-        if curve["condition"].nunique() > 1 or judged["condition"].nunique() == 1
-        else "result"
-    )
-    one = one if judged["kind"].ne("whole table").any() else "whole table"
-    legend = [legend_line(thin, f"One {one}.")]
-    if len(drawn) > drawn["condition"].nunique():
-        legend.append(legend_line(thick, f"The middle {one} (median)."))
-    legend += [
-        legend_line(
-            green,
-            f"Stable. 100% is the most that a result may move: {rules.STABLE_SD:g} SD, or a fifth "
-            "of the difference when that is more. SD: the spread of the cells of both conditions.",
-        ),
+    mark = '<svg viewBox="0 0 22 10" aria-hidden="true">{}</svg>'
+    line = mark.format('<path d="M1 5H21" stroke="var(--link)" stroke-width="2.5"/>')
+    dashed = mark.format('<path d="M11 0V10" stroke="var(--text)" stroke-dasharray="3 2"/>')
+    many = "features" if judged["kind"].ne("whole table").any() else "whole tables"
+    legend = [
+        legend_line(line, f"How many of your {many} give a stable result with that many fields."),
         legend_line(
             dashed, "The fields that you have now. Right of it: what more fields would bring."
         ),
+        legend_line(
+            "",
+            f"Stable: other fields would move the result by {rules.STABLE_SD:g} SD or less, or by "
+            "a fifth of the difference or less. SD: the spread of the cells of both conditions.",
+        ),
+        legend_line("", "The fields are counted in every well of every repeat."),
     ]
     return f'<div class="reps">{"".join(figures)}</div>', legend
 
