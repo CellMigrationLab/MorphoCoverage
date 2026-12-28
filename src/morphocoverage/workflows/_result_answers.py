@@ -93,7 +93,8 @@ class ResultAnswers:
 
     ``needs``, the rows of "If you care about ...": ``about`` (str: ``"differences seen now"``,
     ``"smaller differences"``, ``"mean of each well"``, ``"reproducible differences"``, ``"rare
-    cells"``), ``feature`` (str, empty for all), ``fields_per_well``, ``fields_per_condition``,
+    cells"``), ``feature`` (str, empty for all), ``limit`` (float: the error allowed for the mean of
+    each well, else NaN), ``fields_per_well`` (``inf``: more than 1000), ``fields_per_condition``,
     ``repeats`` (float, what is needed; NaN when the row is not about it), ``have_fields``,
     ``have_repeats``, ``now`` (int: the results, or wells, it holds for already), ``results`` (int:
     with what is needed) of ``of``, ``reason`` (str: why there is no number, else empty). A row

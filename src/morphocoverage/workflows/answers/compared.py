@@ -10,13 +10,16 @@ from typing import Any
 import pandas as pd
 
 from ...sampling_unit import result_rules as rules
+from ...sampling_unit.contrast_repeats import MIN_REPEATS
 from .words import Words, about
 
 ONE_CONDITION, NO_CONTROL = "one condition", "no control"
 ANSWERS = {
     ONE_CONDITION: "Only one condition: nothing to compare.",
     NO_CONTROL: "Not known: name your control and run the report again.",
-    rules.FEW_DONORS: "Not known: {donors} and {control} donors, at least 3 each are needed.",
+    rules.FEW_DONORS: (
+        f"Not known: {{donors}} and {{control}} donors, at least {MIN_REPEATS} each are needed."
+    ),
     rules.SHARED_DONOR: (
         "Not known: a donor is in both the condition and its control. Check the column "
         "repeat_group, or do not declare different donors."
@@ -24,7 +27,8 @@ ANSWERS = {
     rules.UNSHARED: f"Not known: {rules.NO_SHARED}.",
     rules.UNMATCHED: f"Not known: {rules.NOT_MATCHED}. Check the column repeat_group.",
     rules.FEW_REPEATS: (
-        "Not known: {repeats} both the condition and its control, at least 3 are needed."
+        f"Not known: {{repeats}} both the condition and its control, at least {MIN_REPEATS} are "
+        "needed."
     ),
 }
 

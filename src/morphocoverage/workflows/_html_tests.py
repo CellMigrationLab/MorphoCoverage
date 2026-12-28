@@ -66,12 +66,13 @@ from ..sampling_unit.distribution import shift_words, spread_words
 from ..sampling_unit.legend_text import described_rows, feature_counts, figure_legend
 from ..sampling_unit.reading_text import one_repeat
 from ..sampling_unit.repeat_plan_text import plan_parts
+from ..sampling_unit.repeats_verdict import _order, across_frame
 from ..sampling_unit.unpaired_text import unpaired_legend
 from ..statistics import ALPHA
 from ._exploratory import exploratory_html
 from ._families import _CELL_VERSIONS
 from ._feature_space import with_table
-from ._html_across import _across, _direction, _order, _table, across_frame
+from ._html_across import _across, _direction, _table
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import OFF_PAGE, tabs_html, test_blocks
 from ._rare_share import share_column, with_share

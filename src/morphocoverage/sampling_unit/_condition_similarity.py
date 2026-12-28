@@ -27,12 +27,13 @@ from itertools import combinations
 from typing import Any, NamedTuple
 
 import numpy as np
+import pandas as pd
 from scipy.cluster.hierarchy import dendrogram, fcluster, linkage
 from scipy.spatial.distance import squareform
 
 from .._repeat_statistics import column_spreads, paired_t, rank_correlations
 from .._seeds import group_rng
-from ..statistics import monte_carlo_p, resample_indices
+from ..statistics import ALPHA, monte_carlo_p, resample_indices, spread_is_zero_at
 from ._label_shuffles import MIN_ASSIGNMENTS, assignments, count_at_least, permuted_within
 from .contrast_repeats import MIN_REPEATS
 
@@ -87,6 +88,33 @@ class Similarity:
         held = [p for p in combinations(range(len(self.conditions)), 2) if not self.through[p]]
         return sorted(held, key=lambda pair: self.distance[pair])
 
+    def reproducible(self) -> tuple[int, int]:
+        """How many pairs are reproducibly different, and how many were tested."""
+        tested = [p for pair in self.pairs() if np.isfinite(p := self.p_repeats[pair])]
+        return sum(p <= ALPHA for p in tested), len(tested)
+
+    @property
+    def trusted(self) -> list[bool]:
+        """The branches to trust; the last one holds every condition and says nothing."""
+        last = len(self.support) - 1
+        return [bool(share >= TRUSTED and k < last) for k, share in enumerate(self.support)]
+
+    def table(self) -> pd.DataFrame:
+        """Every pair, the most similar first."""
+        rows = [
+            {
+                "condition": self.conditions[i],
+                "other_condition": self.conditions[j],
+                "distance_sd": self.distance[i, j],
+                "shared_repeats": self.repeats[i, j],
+                "through_control": bool(self.through[i, j]),
+                "p_exploratory": self.p[i, j],
+                "p_repeats": self.p_repeats[i, j],
+            }
+            for i, j in combinations(range(len(self.conditions)), 2)
+        ]
+        return pd.DataFrame(rows).sort_values("distance_sd", kind="stable")
+
 
 def _tree(distances: np.ndarray) -> Tree:
     links = linkage(squareform(distances, checks=False), "average")
@@ -110,9 +138,8 @@ def scaled(
                 mine = condition[here] == one
                 residual[mine] -= np.nanmean(block[mine], axis=0)
             spread = np.nanstd(residual, axis=0)
-        # A spread that is only rounding beside the values is none.
-        real = spread > 1e-9 * np.maximum(np.abs(centre), 1e-300)
-        out[here] = (block - centre) / np.where(real, spread, np.nan)
+        none = spread_is_zero_at(spread, np.nanmean(np.abs(block), axis=0))
+        out[here] = (block - centre) / np.where(none, np.nan, spread)
     return out
 
 
@@ -234,16 +261,12 @@ def furthest(
 ) -> list[Any]:
     """The ``most`` of ``names`` whose mean field lies furthest from the control (0 in ``z``),
     less what the spread of its fields gives; in the order of ``names``."""
-    far = {}
-    for name in names:
-        mine = condition == name
-        codes = np.unique(field[mine], return_inverse=True)[1].reshape(-1)
-        seen, sizes = np.where(np.isfinite(z[mine]), z[mine], 0.0), np.bincount(codes)
-        means = np.zeros((len(sizes), z.shape[1]))
-        np.add.at(means, codes, seen)
-        means /= sizes[:, None]
+    far, fields = {}, _fields(z, condition, condition, field, list(names))
+    for i, name in enumerate(names):
+        rows = np.flatnonzero(fields.condition == i)
+        means = fields.means(np.eye(len(rows)), rows)
         centre, sd = column_spreads(means) if len(means) > 1 else (means[0], np.inf)
-        far[name] = np.square(centre).sum() - np.square(sd).sum() / len(means)
+        far[name] = np.nansum(np.square(centre)) - np.nansum(np.square(sd)) / len(means)
     kept = sorted(names, key=lambda name: -far[name])[:most]
     return [name for name in names if name in kept]
 

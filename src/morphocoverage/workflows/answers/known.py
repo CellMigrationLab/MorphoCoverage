@@ -21,7 +21,10 @@ ASSUMES = "Your positive control works, and other effects are like it."
 ANSWERS = {
     "unnamed": "Not known: no positive control was named.",
     "yes": "Yes: {n} of {of} {are} reproducible.",
-    "seen": "Seen: {n} of {of}. Reproducible: not known, at least 3 repeats are needed.",
+    "seen": (
+        f"Seen: {{n}} of {{of}}. Reproducible: not known, at least {rules.PLANNED_REPEATS} repeats "
+        "are needed."
+    ),
     "not reproducible": "Seen in at least one repeat, not reproducible: {n} of {of}.",
     "not judged": "Not known: {reason}.",
     "no": "No: 0 of {of}.",

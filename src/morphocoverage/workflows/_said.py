@@ -19,6 +19,7 @@ from .._style import Status, wrap
 from .._style import table as text_table
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN
+from ..sampling_unit.repeats_verdict import CONFIRMED, repeats_verdict
 from ._acquisition_gap import NAME as GAP
 from ._before_compare import finding_rows, unchecked_images
 from ._cells_per_field import lost_cells
@@ -33,6 +34,7 @@ from .answers import (
     images,
     known,
     next_time,
+    overall,
     overview,
     plan,
     short,
@@ -172,7 +174,9 @@ def _share(words: Words, results: Mapping[str, Any], setup: Any, condition: Any)
     row: Any = next(mine.itertuples())
     pair = row.condition, row.control_condition
     held = tuple(shares.get(name, np.nan) for name in pair)
-    return conditions.share(words, setup.rare_label, pair, held, bool(row.confirmed))
+    counted = row.lower, row.higher, row.repeats
+    verdict = repeats_verdict(row.p_paired, *counted, row.confirmed)  # as every feature
+    return conditions.share(words, setup.rare_label, pair, held, verdict == CONFIRMED)
 
 
 def _by_condition(
@@ -242,6 +246,7 @@ def said(result: Any) -> Answered:
     held = [] if table is None else conditions.groups(table)
     flags, tables, kinds = flagged_fields(results), in_tables(words, results), new_kinds(results)
     odd = len({flag.field for flag in flags[0]})
+    alike = results.get("similarity")
     found, anomalies = results.get("findings"), results.get("acquisition")
     checked = found is not None and found.unknown is None
     listed = len(finding_rows(found, words)) if checked else None
@@ -266,6 +271,7 @@ def said(result: Any) -> Answered:
         "plan": Said("", lines=[(g.name, [plan.line(words, g.rows, g.word)]) for g in held]),
         "next": Said(following),
         "controls": _known_effect(words, results, setup),
+        "similar": Said("" if alike is None else overall.similar(words, alike)),
     }
     if kinds is not None:
         sections["new-states"] = _in_new_kinds(words, results, len(kinds))
@@ -279,7 +285,11 @@ def _block(lines: list[str]) -> str:
 def _first(result: Any, key: str) -> str:
     """What ``with_said`` puts first in section ``key`` of the text report."""
     said = _block([result.said.sections[key].text])
-    more = _enough_text(result.said, table_of(result.results)) if key == "enough" else ""
+    more, similar = "", result.said.sections["similar"].text
+    if key == "enough":
+        more = _enough_text(result.said, table_of(result.results))
+    elif key == "conditions" and similar:
+        more = _block([f"{overall.SIMILAR_TITLE} {similar}"])
     return "\n".join(filter(None, (said, more)))
 
 
@@ -324,7 +334,7 @@ def with_said(result: Any) -> Any:
         for text in texts.values():
             if key in text:
                 text[key] = f"{first}\n\n{text[key]}"
-    titles = {k: made.words(SECTIONS[k].title) for k in made.sections if k in document.sections}
+    titles = {k: made.words(SECTIONS[k].title) for k in SECTIONS if k in document.sections}
     document = replace(document, statuses=statuses, headlines=headlines, titles=titles, **texts)
     said_too = replace(result, document=document)
     vars(said_too)["said"] = made  # of the same results: the page reads this one

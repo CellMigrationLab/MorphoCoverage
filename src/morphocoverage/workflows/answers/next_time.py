@@ -3,13 +3,24 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from fractions import Fraction
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from ..._wording import count
+from ..._wording import count, rate
 from ...sampling_unit import result_rules as rules
+from ...sampling_unit.experiment_needs import (
+    MEANS,
+    MOST_FIELDS,
+    NOW,
+    RARE,
+    REPEATS_VARY,
+    REPRODUCIBLE,
+    SMALLER,
+)
+from ...statistics import POWER
 from .words import Words, names
 
 TITLE = "How should I plan the next experiment?"
@@ -19,12 +30,11 @@ GENERAL = (
     "number of reproducible differences."
 )
 ASSUMES = "The next experiment varies like this one."
-NOW, SMALLER, MEANS = "differences seen now", "smaller differences", "mean of each well"
-REPRODUCIBLE, RARE = "reproducible differences", "rare cells"
+_POWER = Fraction(POWER).limit_denominator(100)
+CHANCE = f"{_POWER.numerator} in {_POWER.denominator}"
 FIELDS = {
     "precise": (
-        "Fields: about {n} in the well that needs most, for a precise mean of {feature}. You have "
-        "{have}."
+        "Fields: {n} in the well that needs most, for a precise mean of {feature}. You have {have}."
     ),
     rules.DIFFERENT_DONORS: "Fields: not known for different donors.",
     rules.NO_SHARED: (
@@ -54,16 +64,22 @@ REPEATS = {
     "more": "Repeats: {n} in all, for about {results} of {of}.",
     "none": "Repeats: no more results are expected with {n}.",
 }
-PLANNED = " when you have 3 repeats like these"
+PLANNED = f" when you have {rules.PLANNED_REPEATS} repeats like these"
 AIMS = {
     NOW: (
         "The differences that you see now",
         f"By {rules.STABLE_SD:g} SD or {rules.SHARE_WORDS} of the difference.",
     ),
     SMALLER: ("Smaller differences", f"By {rules.FINE_SD:g} SD."),
-    MEANS: ("A precise mean in every well", "Error of 5% or less."),
-    REPRODUCIBLE: ("More reproducible differences", "Each with at least a 4 in 5 chance."),
-    RARE: ("Rare {many}, found in 1 of 10 fields", "Seen in 2 fields, with a 95% chance."),
+    MEANS: ("A precise mean in every well", "Error of {limit} or less."),
+    REPRODUCIBLE: (
+        "More reproducible differences",
+        f"Each with at least a {CHANCE} chance.",
+    ),
+    RARE: (
+        f"Rare {{many}}, found in 1 of {1 / rules.RARE_SHARE:g} fields",
+        f"Seen in {rules.RARE_FIELDS} fields, with a {rate(rules.RARE_CHANCE)} chance.",
+    ),
 }
 
 
@@ -100,10 +116,14 @@ def _precise(words: Words, needs: pd.DataFrame) -> str:
     for row in _rows(needs, MEANS):
         if row.reason:
             return words(FIELDS["not known"], reason=row.reason)
-        have = f"{row.have_fields:.0f}"
-        numbers = {"n": f"{row.fields_per_well:.0f}", "have": have}
+        numbers = {"n": most(row.fields_per_well), "have": f"{row.have_fields:.0f}"}
         return words(FIELDS["precise"], feature=row.feature, **numbers)
     return ""
+
+
+def most(fields: float) -> str:
+    """The fields of the well that needs most for a precise mean: ``about 20``."""
+    return f"about {fields:.0f}" if np.isfinite(fields) else f"more than {MOST_FIELDS}"
 
 
 def span(values: pd.Series) -> str:
@@ -141,7 +161,7 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
     planned = [row.repeats for row in rows if np.isfinite(row.repeats)]
     unsure = table["advice"].str.contains(rules.REPEATS_VARY, regex=False).any()
     if unsure or not planned:
-        return words(REPEATS["not known"], reason="the repeats vary too much")
+        return words(REPEATS["not known"], reason=REPEATS_VARY)
     return words(REPEATS["none"], n=f"{max(planned):.0f} repeats")
 
 
@@ -173,7 +193,8 @@ def need(words: Words, row: Any) -> tuple[str, str]:
     if row.about == MEANS and not words.wells:
         place = "where most are needed"
     what = "" if row.results == row.of else f": {row.results} of {row.of}"
-    return f"{row.fields_per_well:.0f} fields {place}{what}", f"{held}: {row.now} of {row.of}"
+    needed = most(row.fields_per_well).removeprefix("about ")
+    return f"{needed} fields {place}{what}", f"{held}: {row.now} of {row.of}"
 
 
 def aims(words: Words, needs: pd.DataFrame) -> Iterator[tuple[str, str, list[tuple[str, str]]]]:
@@ -185,5 +206,6 @@ def aims(words: Words, needs: pd.DataFrame) -> Iterator[tuple[str, str, list[tup
             continue  # one image is one field: a rare one has no field to be found in
         rows = [row for row in _rows(needs, about) if row.of or about == RARE]
         if rows:
-            goal, meaning = (words(part) for part in AIMS[about])
+            limit = "" if np.isnan(rows[0].limit) else rate(rows[0].limit)
+            goal, meaning = (words(part, limit=limit) for part in AIMS[about])
             yield goal, meaning, [need(words, row) for row in rows]

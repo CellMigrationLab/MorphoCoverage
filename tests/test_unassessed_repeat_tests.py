@@ -33,8 +33,8 @@ from morphocoverage.sampling_unit.reading_text import (
     condition_readings,
 )
 from morphocoverage.sampling_unit.repeat_plan import DEGENERATE, MISSING_VALUE
+from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._html_across import across_frame
 from morphocoverage.workflows._html_plan import _difference_goal
 from morphocoverage.workflows._html_plotly import _pairwise
 

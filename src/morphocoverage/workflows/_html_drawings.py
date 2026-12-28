@@ -26,7 +26,7 @@ from ..embedding import MIN_FEATURES
 from ._feature_space import space
 from ._html_figures import feature_figures
 from ._html_maps import NO_MAPS, Maps, embeddings
-from ._html_similar import NOTHING, Clusters, similar_section
+from ._html_similar import Clusters, similar_section
 from ._html_tests import figure_legends
 from ._missing_features import read_together
 from ._setup_parts import own_workers
@@ -97,13 +97,12 @@ def drawings(
         # This process is one of the report's.
         given = (result, objects, fovs, folder, start, max(1, workers.n_jobs - 1))
         maps = embeddings(*given) if mappable else None
-        alike = start(similar_section, *given[:4]) if mappable else None
         legends = figure_legends(result, objects, fovs)
         legends = {f: annotate(html.escape(t)) for f, t in legends.items()}
         blocks, specs = feature_figures(result, objects, fovs, folder, legends, start)
         shown = maps() if maps is not None else NO_MAPS
-        similar = alike() if alike is not None else NOTHING
+    similar, clusters = similar_section(result, folder)
     if shown.markup:
-        said = " ".join(part for part in (shown.answer, similar.answer) if part)
-        shown = shown._replace(answer=said, similar=similar.markup)
-    return Drawings(blocks, specs, shown, mappable, similar.clusters)
+        said = " ".join(filter(None, (shown.answer, result.said.sections["similar"].text)))
+        shown = shown._replace(answer=said, similar=similar)
+    return Drawings(blocks, specs, shown, mappable, clusters)

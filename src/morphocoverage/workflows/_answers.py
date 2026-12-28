@@ -4,10 +4,10 @@ owner decisions 53 to 56 and 59, 27 December 2026).
 One path for every table. A feature gives the per-repeat rows of its contrast
 (``enough_features``), a table tested whole the rows of its shift (``WholeTable.shifts``), which
 hold the same columns. Both are read by the same rules (``sampling_unit.result_rules``). Whether a
-result is reproducible is the verdict of the tables across repeats (``_html_across.across_frame``,
-``WholeTable.significant``), or of the test for different donors, never decided here. What is
-missing (a repeat, a well, a field, the control) gives "not known" with its reason, in the words
-of the page.
+result is reproducible is the verdict of the tables across repeats
+(``repeats_verdict.across_frame``, ``WholeTable.significant``), or of the test for different
+donors, never decided here. What is missing (a repeat, a well, a field, the control) gives "not
+known" with its reason, in the words of the page.
 """
 
 from __future__ import annotations
@@ -27,21 +27,13 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
-from ..sampling_unit.reading_text import CONFIRMED
-from ..statistics import fovs_to_detect
+from ..sampling_unit.experiment_needs import experiment_needs
+from ..sampling_unit.repeats_verdict import CONFIRMED, across_frame
 from ._enough_features import feature_contrasts, in_order
-from ._html_across import across_frame
 from ._result_answers import REPEAT_COLUMNS, TABLE_COLUMNS, ResultAnswers
 from ._results import Report
 
-REPRODUCIBLE = "reproducible differences"
 FEATURE, WHOLE = "feature", "image embedding"
-# Rare cells in the plan of the next experiment: in 1 of 10 fields, seen in at least 2 of the
-# fields imaged with a 95% chance.
-RARE_SHARE, RARE_CHANCE, RARE_FIELDS = 0.1, 0.95, 2
-# The numbers of repeats the plan of the next experiment says the reproducible differences for:
-# this many times the repeats of now, at most so many in all.
-TIMES, MOST_PLANNED = (2, 4), 12
 
 
 class _Pair(NamedTuple):
@@ -280,122 +272,6 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
     }
 
 
-def _need(about: str, feature: str = "", **numbers: Any) -> dict[str, Any]:
-    """One row of ``ResultAnswers.needs``; what it is not about stays NaN (counts: 0)."""
-    empty = dict.fromkeys(
-        ("fields_per_well", "fields_per_condition", "repeats", "have_fields", "have_repeats"),
-        np.nan,
-    )
-    return {"about": about, "feature": feature, **empty, "now": 0, "results": 0, "of": 0,
-            "reason": "",
-            **numbers}  # fmt: skip
-
-
-def _fields_need(about: str, table: pd.DataFrame, limits: pd.Series) -> dict[str, Any]:
-    """The fields in each well with which every result moves by its limit or less, among those
-    that at most ``PRACTICAL`` times the fields of now can settle."""
-    judged = table[table["imaged"] != rules.NOT_JUDGED]
-    if not len(judged):
-        return _need(about, of=len(table), reason=_first_reason(table))
-    columns = judged[["fields_per_well", "moves_by_expected"]].assign(limit=limits[judged.index])
-    fields = pd.Series([rules.fields_for(*row) for row in columns.to_numpy(float)], judged.index)
-    within = fields[fields <= rules.PRACTICAL * judged["fields_per_well"]]
-    have = float(judged["fields_per_well"].mean())
-    if not len(within):
-        why = f"more than {rules.PRACTICAL} times the fields of now"
-        return _need(about, have_fields=have, of=len(judged), reason=why)
-    # Never fewer than the report can judge: MIN_FIELDS for a condition in each repeat.
-    least = np.ceil(rules.MIN_FIELDS / max(int(judged["wells"].min()), 1))
-    needed = max(float(within.max()), float(least))
-    now = int((judged["moves_by_expected"] <= columns["limit"]).sum())
-    counts = {"now": now, "results": len(within), "of": len(judged)}
-    return _need(about, fields_per_well=needed, have_fields=have, **counts)
-
-
-def _first_reason(table: pd.DataFrame) -> str:
-    """Why no result of ``table`` can be judged: the reason most of them have."""
-    return str(table["imaged_reason"].mode().iloc[0])
-
-
-def _precise_need(now: pd.DataFrame | None, readout: str) -> dict[str, Any]:
-    """The fields in the well that needs most for a precise mean of the readout
-    (``_precision_now``)."""
-    about = "mean of each well"
-    mine = None if now is None else now[now["feature"] == readout]
-    if mine is None or not len(mine):
-        return _need(about, reason="no precision rule for the mean")
-    have = float(mine["fields"].mean())
-    judged = mine[mine["error"].notna() & (mine["filled"] >= rules.MIN_FIELDS)]
-    known = judged[~np.isinf(judged["needs"])]
-    if not len(known):
-        why = f"fewer than {rules.MIN_FIELDS} fields" if not len(judged) else "too many fields"
-        return _need(about, readout, have_fields=have, of=len(mine), reason=f"{why} in every well")
-    needed = float(known["needs"].fillna(known["fields"]).max())
-    counts = {"now": int(judged["needs"].isna().sum()), "results": len(known), "of": len(mine)}
-    return _need(about, readout, fields_per_well=needed, have_fields=have, **counts)
-
-
-def _repeats_need(table: pd.DataFrame) -> list[dict[str, Any]]:
-    """How many differences are reproducible with more repeats: those of now and those whose
-    plan asks for no more (4 in 5 chance, ``repeat_plan``)."""
-    about = REPRODUCIBLE
-    have = int(table["repeats"].max())
-    if not have:
-        return [_need(about, of=len(table), reason=_first_reason(table))]
-    now = int((table["result"] == rules.REPRODUCIBLE).sum())
-    if have < MIN_REPEATS:
-        why = f"at least {MIN_REPEATS} repeats are needed"
-        return [_need(about, repeats=MIN_REPEATS, have_repeats=have, of=len(table), reason=why)]
-    wanted = table[table["advice"].str.contains(rules.MORE_REPEATS, regex=False)]
-    needed = wanted["repeats_needed"].dropna()
-    left = table[table["result"].ne(rules.REPRODUCIBLE) & table["advice"].ne(rules.ONE_VALUE)]
-    if len(left) and left["repeats_needed"].isna().all():
-        whole = left["kind"].eq(WHOLE).all()
-        why = rules.NO_PLAN if whole else _first_reason(left) or "the repeats vary too much"
-        counts = {"now": now, "results": now, "of": len(table)}
-        return [_need(about, have_repeats=have, reason=why, **counts)]
-    rows = []
-    for repeats in sorted({min(have * times, MOST_PLANNED) for times in TIMES}):
-        if repeats > have:
-            counts = {
-                "now": now,
-                "results": now + int((needed <= repeats).sum()),
-                "of": len(table),
-            }
-            rows.append(_need(about, repeats=repeats, have_repeats=have, **counts))
-    return rows or [_need(about, have_repeats=have, now=now, results=now, of=len(table))]
-
-
-def _needs(
-    table: pd.DataFrame,
-    results: Mapping[str, Any],
-    fovs: pd.DataFrame,
-    setup: Any,
-    in_fields: bool,
-) -> pd.DataFrame:
-    """The rows of "If you care about ..." (``ResultAnswers.needs``)."""
-    rows = []
-    if len(table):
-        fine = pd.Series(rules.FINE_SD, table.index)
-        rows.append(_fields_need("differences seen now", table, table["stable_limit"]))
-        rows.append(_fields_need("smaller differences", table, fine))
-    if setup.readout is not None:
-        rows.append(_precise_need(results.get("precision_now"), setup.readout))
-    if len(table):
-        rows += _repeats_need(table)
-    imaged = fovs.groupby(CONDITION_COLUMN).size().min() if CONDITION_COLUMN in fovs else len(fovs)
-    detect = fovs_to_detect(RARE_SHARE, RARE_CHANCE, RARE_FIELDS)
-    rows.append(_need("rare cells", fields_per_condition=detect, have_fields=float(imaged)))
-    if not in_fields:  # without fields, only the row of the repeats can have an answer
-        rows = [
-            r
-            if r["about"] == REPRODUCIBLE
-            else _need(r["about"], r["feature"], reason=rules.SINGLE_VALUES)
-            for r in rows
-        ]
-    return pd.DataFrame(rows)
-
-
 def answers_in_report(
     results: Mapping[str, Any], objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any
 ) -> ResultAnswers:
@@ -428,7 +304,10 @@ def answers_in_report(
         "planned_repeats": rules.PLANNED_REPEATS,
     }
     held = pd.DataFrame(repeats, columns=REPEAT_COLUMNS)
-    return ResultAnswers(table, held, _needs(table, results, fovs, setup, in_fields), settings)
+    imaged = fovs.groupby(CONDITION_COLUMN).size().min() if CONDITION_COLUMN in fovs else len(fovs)
+    precision = results.get("precision_now")
+    needs = experiment_needs(table, precision, setup.readout, float(imaged), in_fields)
+    return ResultAnswers(table, held, needs, settings)
 
 
 __all__ = ["answers_in_report"]

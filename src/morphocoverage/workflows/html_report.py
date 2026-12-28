@@ -36,7 +36,6 @@ from .._wording import unpaired_code
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
-from ._before_compare import images_body
 from ._feature_space import attached, with_table
 from ._html_answers import (
     controls_of,
@@ -60,7 +59,7 @@ from ._html_data import (
 )
 from ._html_drawings import Drawings, drawings
 from ._html_enough import declared_targets, enough_details, precise_view
-from ._html_fields import fields_body, fields_table
+from ._html_fields import fields_body, fields_table, images_body
 from ._html_groups import groups_table
 from ._html_heatmap import heatmap
 from ._html_imaged import imaged_table

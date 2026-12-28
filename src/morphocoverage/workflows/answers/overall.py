@@ -5,11 +5,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import numpy as np
-
 from ..._wording import count, percent
+from ...sampling_unit._condition_similarity import MIN_CONDITIONS, MIN_FIELDS
+from ...sampling_unit.contrast_repeats import MIN_REPEATS
 from ...separation import K
-from ...statistics import ALPHA
 from .words import Words
 
 TITLE = "Do the conditions look different overall?"
@@ -36,10 +35,12 @@ ANSWERS = {
         "{share} of {a} {one}'s closest neighbours are from its own condition. By chance: {chance}."
     ),
     "unshared": "Not known: the conditions share no repeats.",
-    "few fields": ("Not known: at least 2 fields for each condition in each repeat are needed."),
+    "few fields": (
+        f"Not known: at least {MIN_FIELDS} fields for each condition in each repeat are needed."
+    ),
     "distances": "Closest: {close} ({near}). Furthest: {far} ({most}).",
-    "pairs": "{n} of {of} with at least 3 repeats {are} reproducibly different.",
-    "no pairs": "Reproducible: not known, at least 3 repeats are needed.",
+    "pairs": f"{{n}} of {{of}} with at least {MIN_REPEATS} repeats {{are}} reproducibly different.",
+    "no pairs": f"Reproducible: not known, at least {MIN_REPEATS} repeats are needed.",
     "left out": "{n} {what} {are} not on the map: {reason}.",
 }
 
@@ -55,10 +56,13 @@ def neighbours(words: Words, share: float, chance: float) -> str:
     return words(ANSWERS["neighbours"], share=percent(share), chance=percent(chance))
 
 
-def similar(words: Words, found: Any, shared: bool = True) -> str:
-    """The closest and the furthest pair in one repeat, and how many pairs differ
-    (``_condition_similarity.Similarity``; None: not compared)."""
-    if not shared:
+def similar(words: Words, alike: Any) -> str:
+    """The closest and the furthest pair in one repeat, and how many pairs differ (``alike``:
+    ``_similarity.ConditionsAlike``)."""
+    found = alike.found
+    if found is None and alike.conditions < MIN_CONDITIONS:
+        return ""
+    if not alike.matched:
         return ANSWERS["unshared"]
     pairs = [] if found is None else found.pairs()
     if not pairs:
@@ -66,9 +70,8 @@ def similar(words: Words, found: Any, shared: bool = True) -> str:
     named = [" and ".join(str(found.conditions[i]) for i in pair) for pair in (pairs[0], pairs[-1])]
     far = [f"{found.distance[pair]:.2f}" for pair in (pairs[0], pairs[-1])]
     said = words(ANSWERS["distances"], close=named[0], near=far[0], far=named[1], most=far[1])
-    tested = [found.p_repeats[p] for p in pairs if np.isfinite(found.p_repeats[p])]
+    n, tested = found.reproducible()
     if not tested:
         return f"{said} {ANSWERS['no pairs']}"
-    n = sum(p <= ALPHA for p in tested)
-    of = f"the {count(len(tested), 'pair')}"
+    of = f"the {count(tested, 'pair')}"
     return f"{said} {words(ANSWERS['pairs'], n=n, of=of, are='is' if n == 1 else 'are')}"

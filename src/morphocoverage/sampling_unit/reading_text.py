@@ -69,16 +69,17 @@ from ._reading_cells import (
 )
 from .across_text import own_gap_lines
 from .contrast_cells import ALPHA
-from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
+from .contrast_repeats import MIN_REPEATS
+from .repeats_verdict import (
+    CONFIRMED,
+    CONSISTENT,
+    MIXED,
+    NOT_ASSESSED,
+    NOT_SIGNIFICANT,
+    NOT_TESTED,
+    repeats_verdict,
+)
 
-CONFIRMED = "reproducible across repeats"
-CONSISTENT = "same direction in every repeat, not significant"
-NOT_SIGNIFICANT = "not significant across repeats"
-NOT_TESTED = "not tested across repeats"
-# Enough repeats, but the paired test gives no p: every repeat's change is the same, so it has
-# no variance to test with (#90). Not assessed, never "not significant".
-NOT_ASSESSED = "not assessed across repeats"
-MIXED = "no consistent direction"
 ONE_REPEAT = "one repeat"
 # Compared over the whole table (``repeat_col=None``): no repeat is paired with the control's,
 # as in the exploratory screen of tables whose repeats cannot be paired (owner decision 68).
@@ -163,22 +164,22 @@ def _direction_rows(contrast: Any) -> pd.DataFrame:
     return _by_condition(pd.DataFrame(rows))
 
 
-def _paired(row: pd.Series, n: int, word: str) -> tuple[bool, str]:
-    """``(confirmed, words)`` of the paired test across repeats: its p."""
+def _paired(row: pd.Series, n: int, word: str) -> tuple[float, str]:
+    """``(p, words)`` of the paired test across repeats."""
     q, which = row["q_paired_t_normalised"], "normalised"
     if pd.isna(q):
         q, which = row["q_paired_t"], "raw"
     if pd.isna(q) and n >= MIN_REPEATS:  # enough repeats, all equal (``paired_t``): no spread
-        return False, f"no paired test: the change is the same in every {word}"
+        return q, f"no paired test: the change is the same in every {word}"
     if pd.isna(q):
-        return False, f"the paired test needs {count(MIN_REPEATS, word)}"
+        return q, f"the paired test needs {count(MIN_REPEATS, word)}"
     confirmed = bool(q <= ALPHA)
     words = f"paired t-test on the {n} repeat means p {p_value(q)}"
     words += "" if which == "normalised" else " (raw values)"
     raw = row["q_paired_t"]
     if which == "normalised" and pd.notna(raw) and (raw <= ALPHA) != confirmed:
         words += f"; on raw values p {p_value(raw)}"
-    return confirmed, words
+    return q, words
 
 
 def change_words(contrast: Any, condition: Any) -> str:
@@ -317,15 +318,11 @@ def _verdict(
     if n == 1:
         one = f"{direction} than the control in its one {word}"
         return ONE_REPEAT, [one + (f" ({effect})" if effect else "")]
-    confirmed, paired = _paired(row, n, word)
+    p, paired = _paired(row, n, word)
+    verdict = repeats_verdict(p, lower, higher, n)
     if direction == "mixed":
-        verdict = MIXED
         parts = [f"lower in {lower} and higher in {higher} of {n} {word}s"]
     else:
-        trend = CONSISTENT if n >= TREND_REPEATS else NOT_SIGNIFICANT
-        unassessed = pd.isna(row["q_paired_t_normalised"]) and pd.isna(row["q_paired_t"])
-        trend = NOT_ASSESSED if unassessed else trend  # no p: not a negative result (#90)
-        verdict = CONFIRMED if confirmed else trend if n >= MIN_REPEATS else NOT_TESTED
         parts = [f"{direction} in {n} of {n} {word}s" + (f" ({effect})" if effect else "")]
     parts.append(paired)
     values = "normalised" if pd.notna(row.get("fold_change")) else "raw"

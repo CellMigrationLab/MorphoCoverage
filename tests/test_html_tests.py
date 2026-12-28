@@ -17,9 +17,10 @@ from _helpers_sampling_unit import _tables as _discovery_tables
 
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.reading_text import LIMITED_REPLICATION
+from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._families import _CELL_VERSIONS, shared_family
-from morphocoverage.workflows._html_across import _across, across_frame
+from morphocoverage.workflows._html_across import _across
 from morphocoverage.workflows._html_heatmap import _legend
 from morphocoverage.workflows._html_maps import _batch_words
 from morphocoverage.workflows._html_tests import _cells, _other_versions

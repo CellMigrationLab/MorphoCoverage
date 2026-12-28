@@ -420,6 +420,8 @@ src/morphocoverage/
         _contrast_rows.py  # private: its per-repeat rows: each contrast's test, effect sizes and JCS draws, the sides the cell-level test pools
         contrast_text.py   # its words: the readings first, then a table per contrast and per draw size, each caveat once
         contrast_repeats.py  # across biological repeats: direction, per-repeat d, paired t raw and normalised, sign-flip
+        repeats_verdict.py  # whether a difference is reproducible across repeats: the one rule, and the table of every feature and condition
+        experiment_needs.py  # what the next experiment needs for each aim: fields, repeats, a precise mean, rare observations
         contrast_unpaired.py  # each condition against its own control when they come from different biological repeats (a declared unpaired design, Spec ADR 0017): Welch's t on the repeat means, its interval, its refusal codes
         unpaired_text.py     # the words of the unpaired test: “Do the conditions differ?”, its table, what was not tested and why, and the figure legend's sentences
         class_contrast.py  # classes of cells (a cell type, a marker state) compared inside each field that holds both, then averaged per repeat: the exploratory cell-level test and the paired t across repeats, each condition alone, the classes' shares
@@ -527,6 +529,7 @@ src/morphocoverage/
         _html_curves.py    # private: the curve of the smallest difference seen against the fields
         _html_imaged.py    # private: the table of what was imaged, conditions by repeats
         _html_heatmap.py   # private: the heatmap of the differences, with the legend of the marks drawn, best first or clustered
+        _similarity.py     # private: how similar the conditions are over all the features (results["similarity"]), for the page and the text report
         _html_similar.py   # private: "Which conditions are more similar to each other?" under the maps, and the heatmap's clustered order
         _html_similar_script.py  # private: the script of these figures and of the heatmap
         _html_script.py    # private: the page's script (sort, tabs, downloads, lightbox, drawer)

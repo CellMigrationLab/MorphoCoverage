@@ -53,6 +53,7 @@ from ._results import PLAN_TITLE, Plan, Report
 from ._said import with_said
 from ._sampling_unit import rows_are_units
 from ._shared import control_checks, rare_clustering
+from ._similarity import similarity_in_report
 from ._whole_table import whole_table_in_report
 
 if TYPE_CHECKING:
@@ -205,6 +206,7 @@ def embedding_report(
     results["populations"] = populations_in_report(analysed, fovs, setup, objects)
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
     results["answers"] = answers_in_report(results, objects, fovs, setup)
+    results["similarity"] = similarity_in_report(objects, fovs, setup, paired, None)
     reasons = embedding_reasons(results, setup, fovs, per_field)
     if "profile" in side:  # the groups pool the control: the reason, not "no features" (#561)
         reasons["profile"] = side["profile"]

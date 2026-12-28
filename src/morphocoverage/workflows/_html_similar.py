@@ -4,9 +4,8 @@
 Three small figures side by side, which the page's script draws and enlarges
 (``_html_similar_script``): A, the distance between every two conditions over all the features,
 with their tree; B, its exploratory p; C, its reproducible p
-(``sampling_unit._condition_similarity``). The answer names the closest and the furthest
-pair (``answers.overall``), the legend says how each is made, and the numbers are a CSV. Past
-``MOST_CONDITIONS`` conditions, the control and those furthest from it.
+(``report.results["similarity"]``, ``_similarity``). The answer names the closest and the furthest
+pair (``answers.overall``), the legend says how each is made, and the numbers are a CSV.
 
 ``Clusters`` is what the heatmap of every feature draws in its clustered order: the tree of the
 features, the groups that say nearly the same, and the order of the conditions here.
@@ -17,43 +16,25 @@ from __future__ import annotations
 import html
 from collections.abc import Sequence
 from dataclasses import dataclass
-from itertools import combinations
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any
 
 import numpy as np
-import pandas as pd
 
-from .._unpaired_declared import UNPAIRED_DESIGN
 from .._wording import count, listing, percent
-from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
 from ..plots_pairwise import format_p, p_shade
 from ..sampling_unit._condition_similarity import (
     ALIKE,
-    MIN_CONDITIONS,
     TRUSTED,
-    Observed,
     Similarity,
     Tree,
-    condition_similarity,
     feature_groups,
-    feature_tree,
-    furthest,
-    scaled,
 )
-from ..schema import validate_input_tables
-from ._feature_space import space
 from ._html_data import data_buttons, json_island, write_csv
 from ._html_render import legend_box, legend_line
-from ._missing_features import read_together
-from ._pairing import paired_inputs
 from .answers import overall
 
 CSV = "condition_similarity.csv"
-# As many conditions as the figures stay readable with.
-MOST_CONDITIONS = 20
-# As few features as a clustered order says something of.
-MIN_CLUSTERED = 3
 
 
 def branches(tree: Tree, trusted: Sequence[bool]) -> list[dict[str, Any]]:
@@ -98,7 +79,7 @@ class Clusters:
         if found is not None and set(conditions) == set(found.conditions) - {self.control}:
             at = {c: i for i, c in enumerate(conditions)}
             cols = [at.get(found.conditions[leaf]) for leaf in found.tree.order]
-            above = branches(found.tree, _trusted(found))
+            above = branches(found.tree, found.trusted)
         return {
             "rows": rows,
             "cols": cols,
@@ -123,79 +104,20 @@ class Clusters:
         return f'<div class="hm-clustered" hidden>{legend_box(("", lines))}</div>'
 
 
-class Similar(NamedTuple):
-    """The section under the maps (empty without one), its answer and the heatmap's clustered
-    order."""
-
-    markup: str
-    clusters: Clusters | None
-    answer: str = ""
-
-
-NOTHING = Similar("", None)
-
-
-def _trusted(found: Similarity) -> list[bool]:
-    """The branches to trust; the last one holds every condition and says nothing."""
-    last = len(found.support) - 1
-    return [bool(share >= TRUSTED and k < last) for k, share in enumerate(found.support)]
-
-
-def similar_section(
-    result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, folder: Path
-) -> Similar:
-    """The section and the clustered order (see the module), its CSV in ``folder``."""
-    paired = paired_inputs(objects, fovs, result.setup)
-    setup = read_together(paired.setup)
-    columns, blocks = space(setup)
-    data = validate_input_tables(
-        paired.objects, fovs=paired.fovs, feature_cols=columns, **setup.common
-    )
-    frame = data.objects
-    if CONDITION_COLUMN not in frame or REPEAT_COLUMN not in frame:
-        return NOTHING
-    condition, repeat = (frame[c].to_numpy(object) for c in (CONDITION_COLUMN, REPEAT_COLUMN))
-    field = frame.groupby(list(data.fov_key), dropna=False).ngroup().to_numpy()
-    control = (setup.single_control or {}).get(CONDITION_COLUMN)
-    with np.errstate(invalid="ignore", divide="ignore"):  # fallback: no spread: NaN, left out
-        z = scaled(data.feature_matrix(), condition, repeat, control)
-    every = sorted_labels(pd.Series(condition), control)
-    others = [c for c in every if c != control]
-    shown = every
-    if len(every) > MOST_CONDITIONS:
-        most = MOST_CONDITIONS - (len(every) - len(others))
-        near = set(furthest(z, condition, field, others, most))
-        shown = [c for c in every if c == control or c in near]
-    place = {c: i for i, c in enumerate(columns)}
-    tables = [[place[c] for c in block] for block in (blocks or {"": columns}).values()]
-    # As the tests of the report (``_pairing``): nothing is compared within unmatched repeats.
-    matched = paired.refused is None and setup.design != UNPAIRED_DESIGN
-    found = None
-    if matched:
-        found = condition_similarity(
-            z, Observed(condition, repeat, field), conditions=shown, control=control, tables=tables,
-            random_state=setup.random_state,
-        )  # fmt: skip
-    clusters = _clusters(result, z, place, found, control)
-    said = overall.similar(result.said.words, found, matched)
+def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
+    """The section under the maps (empty without one), its CSV in ``folder``, and the clustered
+    order of the heatmap."""
+    held = result.results.get("similarity")
+    if held is None:
+        return "", None
+    found, clusters = held.found, None
+    if held.tree is not None:
+        clusters = Clusters(held.features, held.tree, found, held.control)
     if found is None:
-        return Similar("", clusters, said if len(every) >= MIN_CONDITIONS else "")
-    left = "" if shown == every else _only(len(shown), len(every), control)
-    return Similar(_markup(found, control, left, folder, len(tables)), clusters, said)
-
-
-def _clusters(
-    result: Any, z: np.ndarray, place: dict[str, int], found: Similarity | None, control: Any
-) -> Clusters | None:
-    """The clustered order of the features tested one by one."""
-    ranking = getattr(result.discovery, "ranking", None)
-    if ranking is None or "feature" not in ranking:
-        return None
-    features = [str(f) for f in ranking["feature"] if f in place]
-    if len(features) < MIN_CLUSTERED:
-        return None
-    tree = feature_tree(z[:, [place[f] for f in features]], result.setup.random_state)
-    return Clusters(features, tree, found, control)
+        return "", clusters
+    shown = len(found.conditions) + len(found.apart)
+    left = "" if shown == held.conditions else _only(shown, held.conditions, held.control)
+    return _markup(found, held.control, left, folder, held.tables), clusters
 
 
 def _only(shown: int, every: int, control: Any) -> str:
@@ -262,7 +184,7 @@ def _markup(found: Similarity, control: Any, left: str, folder: Path, tables: in
             ("p_repeats", "C", "Reproducible?", "p on the repeats."),
         )
     )
-    files = [(write_csv(_table(found), folder, CSV), "Data (CSV)")]
+    files = [(write_csv(found.table(), folder, CSV), "Data (CSV)")]
     return (
         f"<h3>{overall.SIMILAR_TITLE}</h3>"
         f'<p class="general">{html.escape(overall.DISTANCES)}</p>'
@@ -273,23 +195,6 @@ def _markup(found: Similarity, control: Any, left: str, folder: Path, tables: in
         + json_island(_figure_data(found, control))
         + "</script>"
     )
-
-
-def _table(found: Similarity) -> pd.DataFrame:
-    """Every pair, the most similar first."""
-    rows = [
-        {
-            "condition": found.conditions[i],
-            "other_condition": found.conditions[j],
-            "distance_sd": found.distance[i, j],
-            "shared_repeats": found.repeats[i, j],
-            "through_control": bool(found.through[i, j]),
-            "p_exploratory": found.p[i, j],
-            "p_repeats": found.p_repeats[i, j],
-        }
-        for i, j in combinations(range(len(found.conditions)), 2)
-    ]
-    return pd.DataFrame(rows).sort_values("distance_sd", kind="stable")
 
 
 def _figure_data(found: Similarity, control: Any) -> dict[str, Any]:
@@ -323,9 +228,9 @@ def _figure_data(found: Similarity, control: Any) -> dict[str, Any]:
         "names": [str(found.conditions[i]) for i in order],
         **data,
         "hover": hover,
-        "tree": branches(found.tree, _trusted(found)),
+        "tree": branches(found.tree, found.trusted),
         "support": [percent(share) for share in found.support[:-1]],
     }
 
 
-__all__ = ["Clusters", "Similar", "similar_section"]
+__all__ = ["Clusters", "similar_section"]

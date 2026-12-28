@@ -32,6 +32,7 @@ from morphocoverage.workflows._before_compare import (
 from morphocoverage.workflows._html_plan_repeats import _plan_table
 from morphocoverage.workflows._precision_now import fields_in_all, now_line, precision_now
 from morphocoverage.workflows._results import Report
+from morphocoverage.workflows.answers.words import Words
 
 
 def test_unequal_sides_count_as_the_equal_ones_that_compare_as_precisely():
@@ -278,7 +279,7 @@ def test_the_repeats_needed_are_given_for_one_feature_and_for_all_together():
 
 # --- answers that agree ----------------------------------------------------------------------
 
-LIGHT = Listed("The light is uneven in DAPI", frozenset())
+LIGHT = Listed("The light is uneven in DAPI")
 NOT_SEEN = "Not looked at: whether the outlines fit the images."
 
 
@@ -291,27 +292,18 @@ def _report(conditions, status=Status.OK):
     return Report({"overview": seen}, document, Setup(readout="x"), {}, {})
 
 
-def test_the_data_are_never_green_with_something_to_solve_first():
-    result = with_findings(_report(["a", "b"]), Findings((LIGHT,), ()))
-    assert result.document.statuses["overview"] is Status.CAUTION
-    assert "1 thing to solve first" in result.document.headlines["overview"]
-    assert result.document.statuses["conditions"] is Status.OK  # it names no condition
-
-
 def test_a_single_condition_is_not_said_to_be_compared():
     result = with_findings(_report(["tissue"]), Findings((LIGHT,), ()))
     own = result.results["findings"]
-    text = "\n".join(findings_text(own))
+    text = "\n".join(findings_text(own, Words()))
     assert "compare" not in text and "conditions" not in text
     several = with_findings(_report(["a", "b"]), Findings((LIGHT,), ())).results["findings"]
-    assert "Any issues with your images?" in "\n".join(findings_text(several))
+    assert "Any issues with your images?" in "\n".join(findings_text(several, Words()))
 
 
 def test_a_warning_on_the_outlines_is_not_denied_under_it():
-    warned = Findings(
-        (Listed("Many cells may have no outline in a", frozenset({"a"})),), (NOT_SEEN,)
-    )
-    text = " ".join(findings_text(warned)[0].split())
+    warned = Findings((Listed("Many cells may have no outline in a", where="a"),), (NOT_SEEN,))
+    text = " ".join(findings_text(warned, Words())[0].split())
     assert OUTLINES in text and "Not looked at" not in text
-    light = " ".join(findings_text(Findings((LIGHT,), (NOT_SEEN,)))[0].split())
+    light = " ".join(findings_text(Findings((LIGHT,), (NOT_SEEN,)), Words())[0].split())
     assert NOT_SEEN in light

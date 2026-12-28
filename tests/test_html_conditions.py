@@ -14,9 +14,10 @@ from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report
 
 from morphocoverage._wording import change, p_value
 from morphocoverage.sampling_unit.legend_text import _wells, n_sentence
+from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import html_report
 from morphocoverage.workflows._html_across import d_per_repeat
-from morphocoverage.workflows._html_tests import _family, across_frame
+from morphocoverage.workflows._html_tests import _family
 
 
 @pytest.fixture(scope="module")

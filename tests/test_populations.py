@@ -154,7 +154,7 @@ def test_no_group_found_is_said_neutrally():
     said = in_groups(Words(), {"populations": result})
     if not result.populations.names:
         # #94 (owner, 2026-10-05): no group found is no evidence of one continuum.
-        assert said == ("No group found.", Status.NOT_ASSESSED)
+        assert said[:2] == ("No group found.", Status.NOT_ASSESSED)
         assert "continuum" not in text
     else:  # one blob found as one population: nothing enriched
         assert said.status is not Status.OK
@@ -247,7 +247,7 @@ def test_no_group_reads_neutrally_in_the_text_the_chip_and_the_report():
     setup = _setup(fingerprint=(), rare=None, rare_label=None)
     result = PopulationsResult(empty, None, None, None)
     said = in_groups(Words(), {"populations": result})
-    assert said == ("No group found.", Status.NOT_ASSESSED)
+    assert said[:2] == ("No group found.", Status.NOT_ASSESSED)
     flat = " ".join(populations_text(result, setup).split())
     assert "no smaller cluster was found in it" in flat
     assert "continuum" not in flat

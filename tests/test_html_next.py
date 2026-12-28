@@ -74,8 +74,9 @@ def _words(markup):
 def test_the_answer_of_a_condition_names_what_is_reproducible(compared, repeats, results, said):
     rows = pd.DataFrame({"feature": ["area", "dna"], "condition": "drug", "result": results})
     rows = rows.assign(compared=compared, repeats=repeats, donors=0, control_donors=0)
+    rows["candidate"] = [True, False]
     group = conditions.Group("drug", "drug", rows, False)
-    assert conditions.answer(Words(), group, (1, 2)) == said
+    assert conditions.answer(Words(), group) == said
 
 
 def test_with_two_repeats_the_plan_says_reproducibility_cannot_be_assessed_never_significance():

@@ -65,6 +65,7 @@ from ._rare_share import unlabelled_note
 from ._sampling_unit import UNIT_KEY, SampledTables, no_field, with_unit_note, without_field_results
 from ._setup_parts import planning_jobs, report_jobs
 from ._shared import conditions, pooled_columns
+from ._similarity import similarity_in_report
 from ._unpaired_answer import (
     unpaired_in_report,
     with_one_test,
@@ -211,8 +212,8 @@ def comparisons(
     paired: Paired | None = None,
 ) -> list[dict]:
     """The conditions compared, the acquisition, every feature's and table's answers, the
-    fingerprint's precision, the populations, how precise each mean is now and what the report
-    answers of each result (``_answers``), added to
+    fingerprint's precision, the populations, how precise each mean is now, what the report
+    answers of each result (``_answers``) and how similar the conditions are, added to
     ``results`` (in place); returns the controls apart in intensity. The populations, often the
     longest step, are found beside the others, in a worker process when the report has several."""
     # “Are there distinct groups of cells?”: populations on every condition pooled, then their
@@ -230,6 +231,9 @@ def comparisons(
     judged = [setup.readout] if each is None else ranked
     results["precision_now"] = precision_now(objects, fovs, setup, judged)
     results["answers"] = answers_in_report(results, objects, fovs, setup)
+    results["similarity"] = similarity_in_report(
+        objects, fovs, setup, paired, results.get("discovery")
+    )
     return gaps
 
 

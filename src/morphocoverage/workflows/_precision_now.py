@@ -30,6 +30,7 @@ from .._style import low_to_high, wrap
 from .._wording import count, percent_fine, rate
 from ..sampling_unit._fields_text import rounded_fields
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
+from ..sampling_unit.experiment_needs import MOST_FIELDS
 from ..statistics import sd_upper_bound_factor
 from ..strategies._averaging_cv import BOUND_FIELDS
 from ..strategies.scalar_precision import ScalarPrecisionStrategy
@@ -39,17 +40,14 @@ if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
 
-# Beyond this many fields no number is given.
-_MOST = 1000
-
 
 def fields_in_all(error: float, fields: int, target: float, filled: int | None = None) -> float:
     """The fewest fields to image at which the upper limit of the standard error reaches
     ``target``, from the ``error`` with ``fields`` now, ``filled`` of them holding a value (all
-    without it) and as large a share of the further ones; ``inf`` beyond ``_MOST``."""
+    without it) and as large a share of the further ones; ``inf`` beyond ``MOST_FIELDS``."""
     filled = fields if filled is None else filled
     spread = error * np.sqrt(filled)
-    for n in range(BOUND_FIELDS, _MOST * filled // fields + 1):
+    for n in range(BOUND_FIELDS, MOST_FIELDS * filled // fields + 1):
         if spread * sd_upper_bound_factor(n - 1) / np.sqrt(n) <= target:
             return float(-(-n * fields // filled))  # whole fields, rounded up
     return np.inf
@@ -170,7 +168,7 @@ def _still_needed(mine: pd.DataFrame, every: pd.DataFrame, word: str, fields: st
     if not len(open_):
         return missing
     if not len(known):
-        return f" The rule would need more than {_MOST} {fields}.{missing}"
+        return f" The rule would need more than {MOST_FIELDS} {fields}.{missing}"
     ends = [rounded_fields(n) for n in (known.min(), known.max())]
     more = " or more" if len(known) < len(open_) else ""
     where = "" if one else f" per {word}"

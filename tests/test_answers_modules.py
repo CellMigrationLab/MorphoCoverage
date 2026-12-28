@@ -65,12 +65,11 @@ def test_an_answer_that_no_table_holds_is_found() -> None:
 
 
 def test_the_features_and_the_embedding_of_a_condition_have_their_own_names() -> None:
-    """With several controls the features' conditions are "X vs Y" and the embedding's "X": both
-    rows of "In short" had the same name."""
+    """Both rows of "In short" had the same name."""
     rows = [
         ("area", "feature", "drug vs DMSO", "DMSO"),
         ("area", "feature", "si vs siC", "siC"),
-        ("dino", "image embedding", "drug", "DMSO"),
+        ("dino", "image embedding", "drug vs DMSO", "DMSO"),
     ]
     table = pd.DataFrame(rows, columns=["feature", "kind", "condition", "control"])
     table["result"], table["difference"] = rules.NOT_REPRODUCIBLE, 0.1

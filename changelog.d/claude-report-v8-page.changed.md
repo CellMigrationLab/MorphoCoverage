@@ -12,3 +12,6 @@
 - Text report: "Did I image enough?" has the answers of the page, one row for each feature and condition, in the order of the page. The older table and its sentences are gone.
 - Text report: "Did I image enough?" also says what the next experiment needs, as the page does; its title is "Did I measure enough?" for a table without images, and the features have the order of the page.
 - `results_and_advice.csv` has the p across repeats (`p`) and whether the randomization test makes the result a candidate (`candidate`). With several controls, a condition has one name in every table ("a1 vs cA"), also for an embedding.
+- The share of rare cells is "reproducible" only when it goes the same way in every repeat, as a feature.
+- When a well needs more than 1000 fields for a precise mean, the plan of the next experiment says "more than 1000" everywhere; before, it named the largest number of the other wells.
+- How similar the conditions are is part of the report (`report.results["similarity"]`), and the text report says it too.

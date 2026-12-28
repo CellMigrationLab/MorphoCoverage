@@ -13,7 +13,6 @@ to run preprocessing. The answer is ``answers.images``'. No test, number or mark
 
 from __future__ import annotations
 
-import html
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import PurePath
@@ -103,8 +102,8 @@ def findings_text(findings: Findings | None, words: Words) -> list[str]:
     status, said = answer(words, len(rows), bool(unchecked))
     lines = [f"{status.marker} {TITLE}", wrap(said, "  ")]
     for what, where, todo in rows:
-        place = "" if where == "–" else f" ({html.unescape(where.replace('<br>', '; '))})"
-        lines.append(wrap(f"- {html.unescape(what)}{place}. {html.unescape(todo)}", "  ", hang=4))
+        place = f" ({'; '.join(where)})" if where else ""
+        lines.append(wrap(f"- {what}{place}. {todo}", "  ", hang=4))
     return ["\n".join([*lines, *(wrap(line, "  ") for line in unchecked)])]
 
 
@@ -160,7 +159,7 @@ _SEE = "The preprocessing report says what to do."
 IMAGES_SHOWN = 6
 
 
-def finding_rows(findings: Findings, words: Words) -> list[tuple[str, str, str]]:
+def finding_rows(findings: Findings, words: Words) -> list[tuple[str, list[str], str]]:
     """The findings as the card's rows (what may be wrong, where, what to do), those of one code
     in one row."""
     by_code: dict[str, list[Listed]] = {}
@@ -173,9 +172,8 @@ def finding_rows(findings: Findings, words: Words) -> list[tuple[str, str, str]]
         said = [_place(found) for found in held]
         if code not in _WRONG:
             said = [_place(found) if found.images else found.where for found in held]
-        where = "<br>".join(html.escape(s) for s in dict.fromkeys(s for s in said if s))
         what = words(what) if code in _WRONG else what
-        rows.append((html.escape(what), where or "–", html.escape(todo)))
+        rows.append((what, list(dict.fromkeys(s for s in said if s)), todo))
     return rows
 
 
@@ -189,54 +187,6 @@ def _place(found: Listed) -> str:
         )
         return f"{first}{', '.join(names[:IMAGES_SHOWN])}"
     return found.title if found.code in RUN_WIDE or not found.where else found.where
-
-
-_RUN_IT = (
-    "Run morphobricks-preprocessing on the images before you measure them:",
-    "morphobricks-preprocessing run EXPERIMENT --output OUTPUT",
-    "EXPERIMENT is your image folder, OUTPUT a new one. Measure OUTPUT, then make a new report.",
-    "https://github.com/CellMigrationLab/morphobricks-preprocessing",
-)
-
-
-def _run_it() -> str:
-    """How to run preprocessing, for the Details of a card without its results."""
-    why, command, then, link = (html.escape(part) for part in _RUN_IT)
-    return (
-        f"<h3>How to check the images</h3><p>{why}</p><pre>{command}</pre><p>{then}</p>"
-        f'<p><a href="{link}">Guide of morphobricks-preprocessing</a></p>'
-    )
-
-
-def images_body(findings: Findings | None, words: Words) -> tuple[str, str]:
-    """The card's table and its Details."""
-    if findings is None or findings.unknown is not None:
-        why = "" if findings is None else f"<p>Not found: {html.escape(findings.unknown)}.</p>"
-        return "", why + _run_it()
-    rows = finding_rows(findings, words)
-    view = todo_table(rows, "What may be wrong", "Where", "What to do") if rows else ""
-    if rows and findings.page is not None:
-        view += (
-            "<p>The images and their outlines are in the preprocessing report: "
-            f"{html.escape(findings.page)}</p>"
-        )
-    return view, not_checked(unchecked_images(findings))
-
-
-def not_checked(unchecked: Sequence[str]) -> str:
-    """What was not checked, and why, for the Details of a card."""
-    details = "".join(f"<p>{html.escape(line)}</p>" for line in unchecked)
-    return f"<h3>What was not checked</h3>{details}" if details else ""
-
-
-def todo_table(rows: Sequence[Sequence[str]], *heads: str) -> str:
-    """A table of what to check (markup)."""
-    head = "".join(f"<th>{text}</th>" for text in heads)
-    body = "".join(f"<tr>{''.join(f'<td>{cell}</td>' for cell in row)}</tr>" for row in rows)
-    return (
-        f'<div class="table-wrap"><table class="findings"><thead><tr>{head}</tr></thead>'
-        f"<tbody>{body}</tbody></table></div>"
-    )
 
 
 def with_findings(result: Report, findings: Findings | None) -> Report:
@@ -255,9 +205,6 @@ __all__ = [
     "finding_rows",
     "findings_of",
     "findings_text",
-    "images_body",
-    "not_checked",
-    "todo_table",
     "unchecked_images",
     "with_findings",
 ]

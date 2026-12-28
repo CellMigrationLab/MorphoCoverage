@@ -165,6 +165,9 @@ def test_the_furthest_conditions_are_kept_in_their_order():
     condition, repeat, field = (table[c].to_numpy(object) for c in ("condition", "repeat", "field"))
     z = scaled(table[["area", "size", "speed"]].to_numpy(float), condition, repeat, "ctrl")
     assert furthest(z, condition, field, ["near", "far", "far2"], 2) == ["far", "far2"]
+    # A field without one feature counts with the others, and its missing value is no zero.
+    z[(condition == "far") & (field == field[condition == "far"][0]), 0] = np.nan
+    assert furthest(z, condition, field, ["near", "far", "far2"], 2) == ["far", "far2"]
 
 
 def _page(folder, shifts, paired=True):

@@ -9,29 +9,25 @@ import html
 from typing import Any
 
 import numpy as np
-import pandas as pd
 
 from .._style import low_to_high
 from .._wording import percent_fine, plural, rate
 from ..retrospective.report_status import group_word
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
+from ..sampling_unit.experiment_needs import PreciseWells, precise_wells
 from ..sampling_unit.repeat_plan_text import field_words
 from ._html_enough_targets import _targets
 from ._html_tabs import folded_rows, tabs_html
+from .answers.next_time import most
 from .answers.words import Words
 
 
-def _needed(rows: pd.DataFrame, fields: str) -> str:
-    """The fields of the well that needs most for a precise mean (``_precision_now``)."""
-    judged = rows[rows["error"].notna() & (rows["filled"] >= MIN_FIELDS)]
-    wanted = judged["needs"].dropna()
-    if not len(judged):
+def _needed(wells: PreciseWells, fields: str) -> str:
+    """The fields of the well that needs most for a precise mean."""
+    if not wells.judged:
         return f"not calculated: fewer than {MIN_FIELDS} {fields}"
-    if not len(wanted):
-        return "enough now"
-    known = wanted[np.isfinite(wanted)]
-    return "too many" if len(known) < len(wanted) else f"{known.max():.0f}"
+    return "enough now" if np.isnan(wells.most) else most(wells.most).removeprefix("about ")
 
 
 def precise_table(now: Any, word: str, fields: str) -> str:
@@ -42,13 +38,13 @@ def precise_table(now: Any, word: str, fields: str) -> str:
     body = []
     for feature, rows in now.groupby("feature", sort=False):
         known = rows["error"].dropna()
-        judged = rows[rows["error"].notna() & (rows["filled"] >= MIN_FIELDS)]
+        wells = precise_wells(rows)
         low_high = [percent_fine(e) for e in (known.min(), known.max())] if len(known) else []
         cells = (
             str(feature),
-            f"{int(judged['needs'].isna().sum())} of {len(rows)}",
+            f"{wells.met} of {len(rows)}",
             low_to_high(*low_high) if low_high else "–",
-            _needed(rows, fields),
+            _needed(wells, fields),
         )
         body.append(f"<tr>{''.join(f'<td>{html.escape(c)}</td>' for c in cells)}</tr>")
     heads = (

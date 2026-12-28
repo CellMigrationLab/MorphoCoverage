@@ -10,6 +10,8 @@ import pandas as pd
 from ..._style import Status
 from ..._wording import count
 from ...sampling_unit import result_rules as rules
+from ...sampling_unit.experiment_needs import MEANS
+from .next_time import most
 from .words import Words, about, capital, of
 
 TITLE = "Did I {image} enough?"
@@ -23,12 +25,13 @@ GENERAL = (
 )
 ALONE = "Here one field holds one {one}: more fields means more {many}."
 ASSUMES = "Your wells are typical. More fields cannot show whether other wells would differ."
+LIKE = f"{rules.PLANNED_REPEATS} repeats like {{these}}."
 ANSWERS = {
     "not known": "Not known: {reason}.",
     "donors": "Not known for different donors.",
     "no control": "Not known: name your control.",
     "yes": "Yes.",
-    "yes, planned": "Yes, if you {image} 3 repeats like {these}.",
+    "yes, planned": "Yes, if you {image} " + LIKE,
     "uncertain": "Reproducible, but its size is uncertain. For its size: {more}.",
     "no": "No. {More}.",
     "one well": "Only one well.",
@@ -46,17 +49,17 @@ LINES = {
     "all": "Yes, for all {of}.",
     "some": "Yes, for {n} of {of}.",
     "none": "No (0 of {of}).",
-    "all, planned": "Yes, for all {of}, if you {image} 3 repeats like {these}.",
-    "some, planned": "Yes, for {n} of {of}, if you {image} 3 repeats like {these}.",
-    "none, planned": "No (0 of {of}), also with 3 repeats like {these}.",
-    "one yes, planned": "Yes, if you {image} 3 repeats like {these}.",
-    "one no, planned": "No, also with 3 repeats like {these}.",
+    "all, planned": "Yes, for all {of}, if you {image} " + LIKE,
+    "some, planned": "Yes, for {n} of {of}, if you {image} " + LIKE,
+    "none, planned": "No (0 of {of}), also with " + LIKE,
+    "one yes, planned": "Yes, if you {image} " + LIKE,
+    "one no, planned": "No, also with " + LIKE,
     "uncertain": "{n} reproducible, size uncertain.",
 }
 MORE_ROWS = "{n} more in {file}."
 PRECISE = {
     "now": "{n} of {of} {have_} a precise mean of {feature}.",
-    "needs": "About {fields} fields in the well that needs most (you have {have}).",
+    "needs": "{Fields} fields in the well that needs most (you have {have}).",
     "not known": "Not known: {reason}.",
 }
 WORDS = {Status.OK: "Enough", Status.CAUTION: "Not for all", Status.NOT_ASSESSED: "Not known"}
@@ -113,7 +116,7 @@ def line(words: Words, rows: pd.DataFrame, word: str = "feature") -> str:
 
 def precise(words: Words, needs: pd.DataFrame) -> str:
     """Without a comparison: how many wells have a precise mean, and what the others need."""
-    row: Any = next(needs[needs["about"].eq("mean of each well")].itertuples(), None)
+    row: Any = next(needs[needs["about"].eq(MEANS)].itertuples(), None)
     if row is None or not row.of:
         return ANSWERS["no control"]
     total = count(int(row.of), "well" if words.wells else "sample")
@@ -122,7 +125,7 @@ def precise(words: Words, needs: pd.DataFrame) -> str:
     if row.reason:
         said.append(words(PRECISE["not known"], reason=row.reason))
     elif row.fields_per_well > row.have_fields:
-        numbers = {"fields": f"{row.fields_per_well:.0f}", "have": f"{row.have_fields:.0f}"}
+        numbers = {"Fields": capital(most(row.fields_per_well)), "have": f"{row.have_fields:.0f}"}
         said.append(words(PRECISE["needs"], **numbers))
     return " ".join(said)
 

@@ -69,6 +69,7 @@ _EXTRA_RESULTS = (
     "populations",
     "precision_now",
     "separation",
+    "similarity",
     "unpaired",
     "unshared",
     "whole_table",

@@ -37,10 +37,10 @@ from morphocoverage.sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REP
 from morphocoverage.sampling_unit.contrast_text import ONE_UNIT
 from morphocoverage.sampling_unit.reading_text import CONFIRMED, CONSISTENT
 from morphocoverage.sampling_unit.repeat_plan import repeats_needed
+from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import Setup, optimise
 from morphocoverage.workflows._enough_targets import NO_TARGET
 from morphocoverage.workflows._html_map_text import NEIGHBOURS, ONE_CONDITION
-from morphocoverage.workflows._html_tests import across_frame
 
 SCENARIOS = Path(__file__).resolve().parents[1] / "data" / "scenarios"
 sys.path.insert(0, str(SCENARIOS))

@@ -78,6 +78,9 @@ NOT_JUDGED = "not judged"
 ENOUGH, WELLS_UNKNOWN = "enough", "enough fields, wells unknown"
 SIZE_UNCERTAIN, NOT_ENOUGH = "exact size uncertain", "not enough"
 
+# Rare observations, in the plan of the next experiment and in the code offered: in 1 of 10
+# fields, seen in at least 2 of the fields imaged with a 95% chance (owner, 28 December 2026).
+RARE_SHARE, RARE_CHANCE, RARE_FIELDS = 0.1, 0.95, 2
 REPRODUCIBLE, DISAGREE = "reproducible", "the repeats disagree"
 SEEN, NOT_SEEN = "seen", "not seen"
 NOT_REPRODUCIBLE = "not reproducible"  # tested, no repeat judged alone

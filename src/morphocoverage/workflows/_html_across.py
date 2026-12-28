@@ -15,7 +15,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from .._statistics_roles import REPRODUCIBILITY_ROLE
@@ -23,16 +22,9 @@ from .._style import low_to_high
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, contrasts_words, p_value, unpaired_code
 from ..sampling_unit._discovery_tests import declared_scales
-from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS, untested_reason
-from ..sampling_unit.reading_text import (
-    CONFIRMED,
-    CONSISTENT,
-    LIMITED_REPLICATION,
-    MIXED,
-    NOT_ASSESSED,
-    NOT_SIGNIFICANT,
-)
-from ..statistics import ALPHA
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit.reading_text import LIMITED_REPLICATION
+from ..sampling_unit.repeats_verdict import across_frame
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import folded_rows
 
@@ -70,121 +62,6 @@ def _direction(lower: int, higher: int, n: int) -> str:
     if higher == n:
         return f"higher in {n} of {n}"
     return f"lower in {lower}, higher in {higher} of {n}"
-
-
-def _verdict(
-    q: float,
-    lower: int,
-    higher: int,
-    n: int,
-    confirmed: bool | None = None,
-    one: str = "cell",
-) -> str:
-    """The verdict in the reading's words (``reading_text.VERDICTS``): a direction that
-    changes between repeats first, then reproducible across repeats (the discovery's
-    ``confirmed``, which also needs the cell-level screen, when given; else p <= 0.05); the
-    screen named for the observations, ``one`` (``patch-level``). Enough repeats and no q:
-    not assessed, with the reason (``contrast_repeats.untested_reason``), never "not
-    significant" (#90)."""
-    if n < MIN_REPEATS:
-        return f"not tested (needs {MIN_REPEATS} repeats)"
-    if not (lower == n or higher == n):
-        return MIXED
-    if pd.isna(q):
-        return f"{NOT_ASSESSED}: {untested_reason(n, np.nan)}"
-    significant = pd.notna(q) and q <= ALPHA
-    if confirmed if confirmed is not None else significant:
-        return CONFIRMED
-    if significant:
-        return f"p ≤ 0.05, but not a candidate of the {one}-level screen"
-    return CONSISTENT if n >= TREND_REPEATS else NOT_SIGNIFICANT
-
-
-def _order(tests: pd.DataFrame, discovery: Any) -> pd.DataFrame:
-    """Best-ranked features first, then the conditions in their order."""
-    rank = {f: i for i, f in enumerate(discovery.ranking["feature"])} if discovery else {}
-    conditions = {c: i for i, c in enumerate(dict.fromkeys(tests["condition"]))}
-    keyed = tests.assign(
-        _f=tests["feature"].map(rank).fillna(len(rank)), _c=tests["condition"].map(conditions)
-    )
-    return keyed.sort_values(["_f", "_c"], kind="stable").drop(columns=["_f", "_c"])
-
-
-def across_frame(result: Any) -> pd.DataFrame:
-    """The table across repeats, one row per feature and condition (the readout's
-    conditions with one feature): the direction in the repeats, the change, the mean and
-    range of the per-repeat d, p, normalised and raw, the verdict; empty
-    without a test across repeats. The figure legends read their numbers from it."""
-    discovery, contrast = result.discovery, result.results.get("contrast")
-    if discovery is not None and len(discovery.tests):
-        frame = _tests_frame(discovery)
-    elif contrast is not None and len(contrast.repeats):
-        frame = _repeats_frame(contrast, result.setup.readout)
-    else:
-        return pd.DataFrame()
-    one = getattr(result.setup, "unit_word", "cell")
-    frame["verdict"] = [
-        _verdict(r.p, r.lower, r.higher, r.repeats, getattr(r, "confirmed", None), one)
-        for r in frame.itertuples()
-    ]
-    return frame
-
-
-def _tests_frame(discovery: Any) -> pd.DataFrame:
-    """The table's rows from the feature discovery: every feature and condition."""
-    tests = _order(discovery.tests, discovery)
-    return pd.DataFrame(
-        {
-            "feature": tests["feature"],
-            **({"table": tests["table"]} if "table" in tests else {}),  # owner, 2026-10-06
-            "condition": tests["condition"],
-            "control": tests["control_condition"],
-            "repeats": tests["repeats"],
-            "lower": tests["lower"],
-            "higher": tests["higher"],
-            "values": tests["paired_values"],
-            "change": tests["change"],
-            "median_change": tests["median_change"],
-            "p": tests["q_paired"],
-            "p_raw": tests["p_paired_raw"],
-            "confirmed": tests["confirmed"].fillna(False).astype(bool),
-            "d_per_repeat_mean": tests["d_repeat_mean"],
-            "d_per_repeat_min": tests["d_repeat_min"],
-            "d_per_repeat_max": tests["d_repeat_max"],
-            "repeat_observations_min": tests["repeat_observations_min"],
-            "repeat_observations_max": tests["repeat_observations_max"],
-            "repeat_contrasts": tests["repeat_contrasts"],
-            "ci_low": tests["ci_low"],
-            "ci_high": tests["ci_high"],
-        }
-    )
-
-
-def _repeats_frame(contrast: Any, readout: str) -> pd.DataFrame:
-    """The table's rows of the readout alone (one feature), from its contrast."""
-    rep = contrast.repeats
-    # One mask for the values, the change and p: normalised on the feature's log scale.
-    normalised = rep["fold_change"].notna()
-    return pd.DataFrame(
-        {
-            "feature": readout,
-            "condition": rep["condition"],
-            "control": rep["control_condition"],
-            "repeats": rep["repeats"],
-            "lower": rep["lower"],
-            "higher": rep["higher"],
-            "values": np.where(normalised, "normalised", "raw"),
-            "change": rep["fold_change"].where(normalised, rep["mean_difference"]),
-            "p": rep["p_paired_t_normalised"].where(normalised, rep["p_paired_t"]),
-            "p_raw": rep["p_paired_t"],
-            "d_per_repeat_mean": rep["d_mean"],
-            "d_per_repeat_min": rep["d_min"],
-            "d_per_repeat_max": rep["d_max"],
-            "repeat_contrasts": rep["repeat_contrasts"],
-            "ci_low": rep["ci_low"],
-            "ci_high": rep["ci_high"],
-        }
-    )
 
 
 def d_per_repeat(row: Any) -> str:

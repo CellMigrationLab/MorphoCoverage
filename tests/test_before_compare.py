@@ -27,12 +27,12 @@ from morphocoverage.workflows._before_compare import (
     Listed,
     finding_rows,
     findings_text,
-    images_body,
     with_findings,
 )
 from morphocoverage.workflows._cells_per_field import lost_cells
 from morphocoverage.workflows._entry_export import FINDINGS_FILE
 from morphocoverage.workflows._entry_input import FeatureTable, table_findings
+from morphocoverage.workflows._html_fields import images_body
 from morphocoverage.workflows._results import Report
 from morphocoverage.workflows.answers import conditions, images
 from morphocoverage.workflows.answers.words import Words
@@ -138,7 +138,7 @@ def test_the_card_lists_every_finding_and_what_was_not_checked() -> None:
 def test_a_known_code_is_named_by_what_was_measured() -> None:
     found = Findings((Listed("x", "outlines_missing", "drug"),), ())
     ((what, where, _),) = finding_rows(found, Words("nucleus", "nuclei"))
-    assert (what, where) == ("Nuclei without an outline", "drug")
+    assert (what, where) == ("Nuclei without an outline", ["drug"])
 
 
 def test_nothing_found_is_never_said_as_nothing_wrong() -> None:

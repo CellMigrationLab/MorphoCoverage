@@ -1,6 +1,7 @@
-"""The card "Any issues with your measurements?" of the HTML report (private;
-``html_report``): the measured values of single fields, as quality control, then what the checks
-of the tables found; and apart from it the fields holding a new kind of observation.
+"""The cards on the images and on the measurements of the HTML report (private;
+``html_report``): "Any issues with your images?" (what ``_before_compare`` read), and "Any issues
+with your measurements?": the measured values of single fields, as quality control, then what the
+checks of the tables found; and apart from it the fields holding a new kind of observation.
 
 The fields and why are ``_flagged_fields``'s, the answers ``_said``'s, in the words of
 ``answers.fields``.
@@ -15,13 +16,65 @@ from typing import Any
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..retrospective.inspection_text import _elsewhere, _skipped
 from ..sampling_unit.acquisition import ANOMALY_Z
-from ._before_compare import todo_table
+from ._before_compare import Findings, finding_rows, unchecked_images
 from ._flagged_fields import Flag
 from ._html_next import fields_next
 from ._html_tabs import folded_rows
+from .answers.words import Words
 
 # The fields shown first; the others behind a button.
 FIRST_FIELDS = 10
+
+
+_RUN_IT = (
+    "Run morphobricks-preprocessing on the images before you measure them:",
+    "morphobricks-preprocessing run EXPERIMENT --output OUTPUT",
+    "EXPERIMENT is your image folder, OUTPUT a new one. Measure OUTPUT, then make a new report.",
+    "https://github.com/CellMigrationLab/morphobricks-preprocessing",
+)
+
+
+def _run_it() -> str:
+    """How to run preprocessing, for the Details of a card without its results."""
+    why, command, then, link = (html.escape(part) for part in _RUN_IT)
+    return (
+        f"<h3>How to check the images</h3><p>{why}</p><pre>{command}</pre><p>{then}</p>"
+        f'<p><a href="{link}">Guide of morphobricks-preprocessing</a></p>'
+    )
+
+
+def images_body(findings: Findings | None, words: Words) -> tuple[str, str]:
+    """The card's table and its Details."""
+    if findings is None or findings.unknown is not None:
+        why = "" if findings is None else f"<p>Not found: {html.escape(findings.unknown)}.</p>"
+        return "", why + _run_it()
+    rows = [
+        (html.escape(what), "<br>".join(html.escape(s) for s in where) or "–", html.escape(todo))
+        for what, where, todo in finding_rows(findings, words)
+    ]
+    view = todo_table(rows, "What may be wrong", "Where", "What to do") if rows else ""
+    if rows and findings.page is not None:
+        view += (
+            "<p>The images and their outlines are in the preprocessing report: "
+            f"{html.escape(findings.page)}</p>"
+        )
+    return view, not_checked(unchecked_images(findings))
+
+
+def not_checked(unchecked: Sequence[str]) -> str:
+    """What was not checked, and why, for the Details of a card."""
+    details = "".join(f"<p>{html.escape(line)}</p>" for line in unchecked)
+    return f"<h3>What was not checked</h3>{details}" if details else ""
+
+
+def todo_table(rows: Sequence[Sequence[str]], *heads: str) -> str:
+    """A table of what to check (markup)."""
+    head = "".join(f"<th>{text}</th>" for text in heads)
+    body = "".join(f"<tr>{''.join(f'<td>{cell}</td>' for cell in row)}</tr>" for row in rows)
+    return (
+        f'<div class="table-wrap"><table class="findings"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{body}</tbody></table></div>"
+    )
 
 
 def fields_table(rows: Sequence[tuple[str, str]], annotate: Callable[[str], str]) -> str:
