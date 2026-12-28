@@ -203,7 +203,7 @@ target = RareTarget(
     object_prevalence=0.01,
     fov_incidence=0.05,
     detection_probability=0.95,
-    min_fov_occurrences=3,
+    min_fov_occurrences=2,
     phenotype="label column 'is_mitotic'",
 )
 rare = ObjectiveConfig(SamplingObjective.RARE_DISCOVERY, rare=target)

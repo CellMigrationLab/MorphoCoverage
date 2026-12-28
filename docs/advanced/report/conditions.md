@@ -1,6 +1,6 @@
 # Do the conditions differ? The tests of “Do the conditions differ?”, their assumptions and limitations
 
-> **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. With no real difference, about 1 test in 20 still gives p ≤ 0.05, and the report says so. Where a text below still names a Benjamini-Hochberg or Bonferroni family, a q or an adjusted p of a comparison of conditions, read p.
+> **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. With no real difference, about 1 test in 20 still gives p ≤ 0.05, and the report says so.
 
 “Do the conditions differ?” of the report compares each condition with the declared control. It
 gives three things, each on raw and on normalised values:
@@ -71,31 +71,27 @@ row per test, shown in the report and saved as `contrasts.csv`:
 - `own_control`, **the main verdicts**: each condition against its own control, and each
   control against its parent, raw and normalised, paired per biological repeat, exactly as
   with one control (the paired test across repeats, the cell-level screen, the per-repeat d,
-  "Did I image enough?", the feature discovery and the heatmap use these rows only),
-  Benjamini-Hochberg within each sub-experiment as before. A row reads
+  "Did I image enough?", the feature discovery and the heatmap use these rows only). A row reads
   `THBS5_SiCol6a1 vs THBS5_SiNC`.
 - `across_normalised`: two links with the same treatment key under different controls (or
   parents): the two conditions each normalised to its own control, in every repeat holding all
   four the difference of their log ratios, paired across those repeats
   (`SiCol6a1 effect: THBS5_SiCol6a1/THBS5_SiNC vs VEC_SiCol6a1/VEC_SiNC`); a list of
-  conditions gives no such row. One Benjamini-Hochberg family over every feature's rows.
+  conditions gives no such row.
 - `vs_master_raw`, only with a master: each other control against it on the raw values, in
   the repeats holding both, unless a parent link joins them already
   (`THBS5_SiNC vs VEC_SiNC (raw)`). The report gives the master's repeats once and says that
   raw comparisons across experiments assume the experiments were imaged and processed alike.
-  One Benjamini-Hochberg family over every feature's rows.
 
 For the ECM design above that is 7 + 3 + 1 = 11 rows per feature. The secondary rows are
 tested on the repeat means, with no cell-level test, for every explainable feature (owner,
-2026-10-05): each family is corrected over every feature and its rows, as the main verdicts
-are corrected over the features and conditions of their sub-experiment, and the discovery
-and the heatmap still read the main verdicts only. "Compared across experiments" gives the
+2026-10-05), and the discovery and the heatmap still read the main verdicts only. "Compared across experiments" gives the
 readout's rows first, each with the biological repeats it used and, for an
 `across_normalised` row, which of the two ratios (differences, for a feature tested as
 differences) is the larger in how many repeats; then the
-other features' rows at q ≤ 0.05 and a count of them all, and "In short" adds
+other features' rows at p ≤ 0.05 and a count of them all, and "In short" adds
 "across experiments: 1 of 8 significant" when any is. Every row is saved, with its kind,
-label, feature, repeats, change, p and q, as `tests_across_experiments.csv`, with a CSV
+label, feature, repeats, change and p, as `tests_across_experiments.csv`, with a CSV
 button under the block on the page. A row held in fewer than 3 repeats is named once as not
 compared, and for a feature with a value that is not positive (a signed feature) the raw
 differences are compared instead of log ratios, the scale of its main test, and the table
@@ -146,8 +142,7 @@ named once, its comparison's own reference in the label: "Not tested across repe
 THBS5_SiFBN2 vs THBS5_SiNC (no biological repeat holds both)." When other conditions do share
 a repeat with their control, it is still compared on the cells, under **Compared without a
 shared repeat (exploratory)** (owner, 2026-12-23): Cohen's d and the randomization test
-against its own control over every repeat of either, corrected with Benjamini-Hochberg over
-these tests alone, so the q of the other conditions do not move. The repeats differ too, and
+against its own control over every repeat of either. The repeats differ too, and
 these numbers cannot tell that difference from the effect of the condition, so they give
 candidates only, never a reproducible difference, and never enter the answer at a glance.
 The page saves every row as `tests_without_shared_repeats.csv`. The readings name every control, never one hidden behind
@@ -161,7 +156,7 @@ dictionary.
 ### The tests of the secondary rows
 
 The main verdicts (`own_control`) are the three answers below, per row, labelled
-`condition vs control` and corrected within each sub-experiment as with one control. The
+`condition vs control`, as with one control. The
 secondary rows:
 
 - **`across_normalised`**: the same treatment in two experiments, each condition normalised to
@@ -180,7 +175,7 @@ secondary rows:
   ratios has no meaning in an embedding; the whole-table test compares each condition with
   its own control, not the controls with the master.
 
-The sign-flip test is given where it can reach 0.05 once corrected (`_reach`). The code is
+The sign-flip test is given where it can reach 0.05 (`_reach`). The code is
 `sampling_unit.contrast_across`, its words `across_text`, and the table `_control`.
 
 ## The three answers
@@ -203,7 +198,7 @@ comparison describes the cells imaged. The cells of one field, and the fields of
 repeat, share that repeat's culture, staining and imaging, so they are not biological
 repeats. A cell-level test is good for finding candidates. It gives more false positives when
 the averages change between repeats. Whether a difference is reproducible is tested on the
-biological repeats: the p and q values of a cell-level test check the data distribution, not reproducibility. This is why the screen is exploratory, whatever a benchmark
+biological repeats: the p-values of a cell-level test check the data distribution, not reproducibility. This is why the screen is exploratory, whatever a benchmark
 later finds (the label is the test's role, not a pending validation; see
 [validation.md](../../common/validation.md#minimum-si-and-exploratory-labels)). MorphoCoverage
 also guides acquisition field by field (sufficiency, the next field, optimise and acquire),
@@ -212,7 +207,7 @@ whole fields, never single cells, and the cell-level screen is read beside the f
 effect sizes and the repeat-level test.
 
 `feature_discovery.csv` labels each feature and condition in its column `evidence_level`:
-`reproducible` (the screen and the paired t-test both give q ≤ 0.05, or the paired t-test alone
+`reproducible` (the screen and the paired t-test both give p ≤ 0.05, or the paired t-test alone
 where [too few values](#too-few-values-for-the-exploratory-test) left the screen not run),
 `exploratory` (the
 screen only) or `not a candidate`. Where the screen was not run and the feature is not
@@ -241,21 +236,20 @@ least
   exactly 1, so Cohen's d means nothing (one example gave -21);
 - **5 values in total**: with 3 values a side, p cannot reach 0.05.
 
-Below either limit there is no exploratory d, p or q. The test leaves its correction family, as
-every test that is not run does, and the report, the page and the tables say "not run: too few
+Below either limit there is no exploratory d or p, and the report, the page and the tables say "not run: too few
 values" (`too_few_values` in `contrast.cells`, the `status` of `feature_discovery.csv` and of a
 figure's pairs table). The same rule leaves out the d of a pair in panel C and the d per repeat.
 
 - **From 3 biological repeats** the reproducibility test alone gives the label: `reproducible`
-  at q ≤ 0.05, else `not reproducible (exploratory test not run)`. A feature is never held back for lacking the
+  at p ≤ 0.05, else `not reproducible (exploratory test not run)`. A feature is never held back for lacking the
   exploratory test.
 - **With 1 or 2 repeats** the values are described (`described only`), and the report says that 3 biological
   repeats allow a test on the repeat means.
 - **One small repeat among larger ones** still counts: that is why the first limit is on the
   median.
 - **Ranking.** The features reproducible across repeats come first (owner, 23 December 2026), so
-  none falls off the page: by |d|, then those without a d, by the q of the test across repeats,
-  then its p. The other candidates follow, by |d|. The report says so.
+  none falls off the page: by |d|, then those without a d, by the p of the test across repeats.
+  The other candidates follow, by |d|. The report says so.
   A feature's place follows its largest |d|; its row names its strongest comparison, among the
   reproducible ones when there are any.
 - **Unpaired designs.** The comparison is over the whole table, and the values are counted per
@@ -283,29 +277,18 @@ labels within each repeat, 999 times, and computes the same median d, on the
 same draws, for each shuffle: `p = (extreme + 1) / (B + 1)`. Without an
 effect it gives p ≤ 0.05 in 5% of experiments, within Monte Carlo error, raw
 and normalised (`tests/test_contrast_cells.py`). Normalised, each shuffle divides a repeat by
-the mean of its control as shuffled. This p is corrected like the others.
+the mean of its control as shuffled.
 When the control is pooled from other repeats, the test as provided is not
 reported for that condition, and when no balanced test can be formed either
 (every repeat of the condition too small), the condition gets no cell-level number.
-A test not reported leaves the Benjamini-Hochberg family of its sub-experiment:
-the q-values are corrected over the tests reported only (owner, 2026-10-05).
+The column `withheld` of `contrast.cells` marks a test not reported: its p stays in that
+table, for inspection, and in no text, figure or page (owner, 2026-10-05).
 
 **Permutations.** The randomization p is `(extreme + 1) / (B + 1)` over `B`
 shuffles: 2000 for the readout's test as provided, 9999 in the feature screen,
-999 for the balanced test. It cannot fall below `1 / (B + 1)`, so with `K`
-tests in a correction family Benjamini-Hochberg cannot give a q below
-`K / (B + 1)`: 210 tests at the balanced test's 999 shuffles gave q 0.07 for
-three clear differences, never 0.05. Every test at p ≤ 0.05 after the first
-pass is therefore rerun with `B = max(default, ceil(20 K))` shuffles, `K` the
-tests of its sub-experiment, so the smallest q, `K / (B + 1)`, is below 0.05
-(owner, 2026-10-02: "More permutations"). Only those: a test above 0.05 cannot
-pass at any rank, and a smaller p moving never changes the q of a larger one.
-The rerun is seeded from the test's own identity, so the result does not
-depend on the order of the tests. The balanced test is rerun with `B` new
-shuffles, its observed median d kept. The report states the shuffles rerun beside the screen's
-family. The pairwise heatmaps (1999 shuffles) correct over the pairs of one
-figure and are not rerun: their smallest q, pairs / 2000, is below 0.05 up to
-100 pairs (14 conditions); a figure of more conditions is floored.
+999 for the balanced test, 1999 in the pairwise heatmaps. The numbers are the same in every
+report (owner, 28 December 2026: no rerun with more shuffles when there are many features).
+It cannot fall below `1 / (B + 1)`.
 
 **Very small repeats.** Balancing down to a repeat that holds very few
 observations would keep only that many of every other repeat in each draw. A
@@ -383,26 +366,6 @@ repeat is, and a condition with neither test is said to have no cell-level test,
     shown across repeats" (audit 10, owner, 2026-10-06); its section says that no Cohen's d
     between conditions imaged in different repeats is given, and “Any issues with your measurements?” that the
     influence on the result was not assessed.
-- **Benjamini-Hochberg** correction is applied within each sub-experiment
-  (the conditions that share their biological repeats and their control, as
-  when a screen runs target by target), each test separately: one part of a
-  screen does not dilute another (owner, 2026-10-01). The tests within one
-  repeat keep their Bonferroni correction. `Setup(experiment=...)`, a column of the FOV
-  table or a mapping condition -> experiment, names the families instead: each declared
-  experiment is one family, so an untransfected pair imaged in the same repeats as an siRNA
-  set is not corrected with it, and a screen declared as one experiment is corrected as one
-  (audit 10, owner, 2026-10-06); the design sentence then names the declared experiments,
-  one of which may hold several controls, and the q-values are said corrected "within the
-  condition's experiment" or "within each experiment", never "sub-experiment" (owner,
-  2026-10-06; the populations' enrichment and the unusual observations' reference keep the
-  sub-experiments, and say so; the plan's 0.05/m follows the declared experiments, as the
-  test does, owner, 2026-12-22). When the tests against one control label fall into two or
-  more families (a screen run target by target against one siCTRL), the screen-wide q, over
-  every test against that label, is given beside each verdict ("screen-wide q 0.054"; the
-  CSV's `q_screen`, `screen_wide_adjusted_p`). The guided session asks, with several
-  controls, whether each control's conditions are a separate experiment, and with one
-  control whose conditions fall into sets imaged in separate repeats, whether they are one
-  screen; No, the default, keeps the design's families.
 
 ## Limitations
 
@@ -510,9 +473,7 @@ result.results["unpaired"].means  # the mean of each biological repeat, descript
   feature is positive, else the values). `n_condition` and `n_control` count the biological
   repeats on each side. More cells or more fields of one patient never add to n.
 - **What it gives.** The fold change (or the difference of the means) with its 95% interval,
-  Welch's t, its degrees of freedom, p, and q. q is p corrected for testing several comparisons
-  at once (Benjamini-Hochberg), over every feature and all the conditions that share a control or
-  a biological repeat; the report names the comparisons corrected together. No Cohen's d.
+  Welch's t, its degrees of freedom and p. No Cohen's d.
 - **One test.** It is the only test across biological repeats. The randomization over whole
   repeats, wells or fields is left out under this design, also when Welch's test is refused: no
   other p takes its place.
@@ -556,17 +517,16 @@ should come up in 5% of experiments:
   different from the others, were not simulated for the test on the logs.
 - **What it can find.** For a change twice the spread between repeats, it gives p ≤ 0.05 in 35% of
   experiments with 3 repeats a side, 58% with 4, 75% with 5, 85% with 6 and 95% with 8. With 3 or
-  4 a side, missing a real change is common. Testing several features or conditions lowers this
-  further, as q is at least p.
+  4 a side, missing a real change is common.
 
 **In the report.** “Do the conditions differ?” opens with this test: the biological repeats on each side, the
-change with its 95% interval, t, its degrees of freedom, p and q. The page saves it as
+change with its 95% interval, t, its degrees of freedom and p. The page saves it as
 `figures/tests_unpaired.csv`, the mean of each biological repeat as `figures/repeat_means.csv`,
 and each figure's legend gives its result. The cell-level screen still runs, labelled exploratory.
-A feature that the screen and this test both give q ≤ 0.05 *differs between these biological
+A feature that the screen and this test both give p ≤ 0.05 *differs between these biological
 repeats*. The report does not call it reproducible: the two sides are different individuals, each
 measured once. In `feature_discovery.csv` its `evidence_level` keeps the value `reproducible`, so
-that files read the same under both designs (`confirmed`, `q_unpaired` and the heatmap's ✓ say the
+that files read the same under both designs (`confirmed`, `p_unpaired` and the heatmap's ✓ say the
 same); else `evidence_note` says `unpaired test not significant`, or `unpaired test not
 assessed:` with the code. When both pass in opposite directions, the note and the report say so.
 When one individual's images are in several folders (`repeat_group_merged`) the test is refused, and
@@ -617,12 +577,10 @@ print(found.summary())
   of the class is compared with the mean of the reference class. The paired t-test needs at least 3
   repeats that hold both, and n is the number of repeats, never the number of cells.
 - **Each condition is read alone**, so it also works when every condition comes from different patients.
-- **The p-values of each test are corrected together** over every feature, class and condition you ask
-  for.
+- **No p-value is corrected** for the number of features, classes and conditions you ask for.
 - **The shares of the classes are shown, not tested.** A field without the class counts as zero.
 - **A class defined by a marker differs in that marker by construction**, and in any channel its stain leaks
-  into. Name these features in `defined_by`: they are shown, but not tested, and do not enter the
-  correction of the others.
+  into. Name these features in `defined_by`: they are shown, but not tested.
 - **The size of the difference need not equal the one the report gives.** The report pools the cells of all
   fields of a repeat, so its difference also holds what differs between fields. In a made-up case where
   positive cells sit mostly in dense, brighter fields and the classes are alike inside every field,
@@ -649,8 +607,7 @@ that shuffles condition labels over whole units. The unit is the FOV table's `te
 than one of its values. Over wells the p-value is coarser: with 2 wells a
 side it cannot go below 1/3. A test that the design cannot make informative is
 not run and not flagged: the randomization test runs only when its smallest p can
-reach 0.05 after the Bonferroni correction over the contrasts, 4 units a side for
-one contrast (`sampling_unit._reach`), so one well per condition and repeat, the
+reach 0.05, 4 units a side (`sampling_unit._reach`), so one well per condition and repeat, the
 usual design, gets none. A side with a single unit gets no test, since
 its fields cannot stand in for wells, and its effect sizes are still
 reported. **Without a unit there is no p-value**, unless
@@ -678,8 +635,7 @@ the paired test kept as the second gate):
 
 - **The discovery gate**: the cell-level test of every feature and condition, in
   the version the readings trust most (normalised, balanced when unbalanced),
-  Benjamini-Hochberg over all of them within each sub-experiment, a feature passing at q ≤ 0.05; passing
-  features are ranked by |d|, those reproducible across repeats first, and the plots draw the
+  a feature passing at p ≤ 0.05; passing features are ranked by |d|, those reproducible across repeats first, and the plots draw the
   best-ranked.
 - **The second gate**: the paired t on the repeat means (the scale declared in
   `Setup(scales=...)`, plan v2, owner, 2026-10-06; undeclared, log ratios when every
@@ -687,8 +643,7 @@ the paired test kept as the second gate):
   feature from all its observations, the same for every condition, and the test's
   description says so; owner, 2026-10-06, after audit 8 found that choosing it per
   condition from its means let an offset of the feature change the power, from 36% to
-  50% for the same effect), Benjamini-Hochberg over every feature and condition of a
-  sub-experiment with 3 or more repeats. A passing feature it also passes is *reproducible across
+  50% for the same effect), with 3 or more repeats. A passing feature it also passes is *reproducible across
   repeats*.
 
 The discovery gate inherits the cell-level test's assumption: with variation
@@ -698,20 +653,16 @@ large, consistent effects. The PCA and UMAP (`embedding_plots`) describe how the
 conditions sit over all features at once and test nothing; on raw values a
 separation can be a batch between repeats.
 
-The table gives each feature's best contrast, both q-values and its direction in each
+The table gives each feature's best contrast, both p-values and its direction in each
 repeat; a passing feature that goes up in some repeats and down in others is flagged.
 
 When there are wells to shuffle, the section also ranks the features within
 each repeat (`sampling_unit.feature_ranking`), as fiberfeatures scores a
-feature set: the same test for every feature and contrast, Benjamini-Hochberg
-corrected together, a gate at q <= 0.05, and the passing features ordered by
+feature set: the same test for every feature and contrast, a gate at p <= 0.05, and the passing features ordered by
 the largest |d| on field means. It is headed "Ranking within repeats (wells as the
 unit)", apart from the discovery's "Which features separate the conditions?", and the
 discovery alone says what is plotted by default; both count a labelled share apart, "1 of 4
-(3 features and the rare share)" (audit 10, owner, 2026-10-06). With few technical repeats a side the p-values have a floor, and
-after the correction a lone contrast at the floor cannot pass: the section
-gives the smallest q the tests can reach and how many must reach the floor
-for one to pass.
+(3 features and the rare share)" (audit 10, owner, 2026-10-06). With few technical repeats a side the p-values have a floor, and the section gives it.
 
 ## Beyond the mean, and a labelled share
 
@@ -722,16 +673,15 @@ so once where it answers.
 The report compares a rare label's share between the
 conditions like a feature (`"<label> share"`: the ranking, the heatmap, the
 figures, which plot one point per field, its share of labelled cells, while the
-tests keep the cells). The share stays in every family the features are corrected in (the
+tests keep the cells). The share is tested with the features (the
 main rows and the rows across experiments), and every count names it apart from them: "0
-of 4 features and the mitotic share are candidates", "over its 4 features, the mitotic share
-and their conditions" (owner, 2026-10-06). With a fingerprint, the report also compares
+of 4 features and the mitotic share are candidates" (owner, 2026-10-06). With a fingerprint, the report also compares
 beyond the mean the distribution of each explainable feature the fingerprint reads (none
 for a fingerprint declared on a DINO table alone, which the section says once): per
 biological repeat against its own control, the spread (the SD ratio) and the 10%, 50% and
 90% quantiles (their shift beyond the shift of the mean, in control SDs), each on the
 feature's scale, the log of its values when its tests read log ratios, and each tested
-across the repeats (Benjamini-Hochberg within each sub-experiment, a family of its own). A
+across the repeats. A
 condition whose values do not vary in a repeat has no spread to compare: "no spread in 3 of
 3 repeats, not tested". A condition that only moves its mean, or changes every value by one factor, shifts no
 quantile beyond it (audit 10, owner, 2026-10-06; before, the quantile shifts held the mean's
@@ -817,9 +767,7 @@ statistics below.
   `2^(1-n)` (0.25 with 3 repeats, 0.0625 with 5), so a smaller t-test p is read as resting
   on the projections' normality; and the repeats whose control holds fewer than 3 fields
   ("the control holds fewer than 3 fields in R6 (1)"), where one field can carry the
-  repeat's shift (both in `tests_whole_table.csv`, `sign_floor` and `few_control`). Benjamini-Hochberg: the tests
-  of one table form one family per sub-experiment, as the per-feature main rows do, never
-  joining the per-feature families.
+  repeat's shift (both in `tests_whole_table.csv`, `sign_floor` and `few_control`).
 - **Shuffle test, exploratory** (owner, 2026-10-06): the distance between the condition's
   and the control's centres over the repeats holding both, against the labels of the units
   permuted within each repeat (999 permutations, all at once), `p = (extreme + 1) / (B +
@@ -909,9 +857,7 @@ the mean d.
 The plan is made at the design the user ran (a dataset is one experiment, pooled as
 provided; a pilot of 1 or 2 repeats included): per condition, the fields a side each repeat
 needs to resolve the difference (projected from its interval: fewer than acquired where it
-is resolved), led by the repeats a paired test needs for 80% power at 0.05/m, m the
-conditions of the sub-experiment, or of the declared experiment with
-`Setup(experiment=...)` (what Benjamini-Hochberg asks at most), with the fields per
+is resolved), led by the repeats a paired test needs for 80% power at p 0.05, with the fields per
 repeat as now and twice as many (`sampling_unit.repeat_plan`). The count starts at 3, the
 paired test's minimum, never 2 (audit 10, owner, 2026-10-06). No verdict on what limits it
 is printed (owner, 2026-10-02): from 3 repeats it contradicted the readings, and telling the
@@ -965,11 +911,6 @@ control's, over the repeats as the change is). The tests compare the means. When
 much, a few very high or very low values move the mean: a mean 1.14 times higher with a median
 0.96 times lower is a few very bright cells, not a brighter population.
 
-**The repeats needed, for one feature and for all** (owner, 26 December 2026). The plan gives
-the repeats when this feature alone is tested next time, and when every feature of the report is
-tested together, which is how the verdicts here are corrected. So "3 alone, 5 together" with 3
-repeats done and no verdict is no contradiction.
-
 With a `target` column, the report also says whether the independent reagents of one
 target (two siRNAs of one gene) are on the same side of the control in every repeat
 (`contrast_repeats.reagent_agreement`; described, not tested).
@@ -981,21 +922,19 @@ reproducible, and which. With fewer than 3 biological repeats nothing can be cal
 (the paired test needs 3), and the line says so. Then a heatmap of Cohen's d of every feature and
 condition against the control (● passes the exploratory cell-level screen, ✓ also
 reproducible across repeats, or reproducible alone where too few values left the screen not
-run; hover a cell for its adjusted p-values), with the features
+run; hover a cell for its p-values), with the features
 no condition makes a candidate named under it, then the best-ranked features (the
 readout only when it ranks, or alone when none does), each with its text **for a
 figure legend** folded under it: n biological repeats, wells per condition, cells a well
 (with several controls, each condition counted in the repeats holding its own reference,
-owner 2026-10-05; for a labelled state's share, the fields, one point each), what the points and bars show, the test and its correction family, and per condition
-the change, the mean per-repeat d, the adjusted p and p, every number the one the
+owner 2026-10-05; for a labelled state's share, the fields, one point each), what the points and bars show, the test, and per condition
+the change, the mean per-repeat d, p, every number the one the
 Across repeats tab gives for that feature and condition. Then the tests behind the
 reading. These open with **the tests, in short**: the paired t-test on the biological
 repeat means (it assesses whether the difference is reproducible across biological
 repeats), the cell-level screen (exploratory: it compares the cells themselves; it does not show that the difference is reproducible), and, when they are on the page, beyond the mean and the reagents; what
-Cohen's d is in each table (per repeat or on the cells); and what p and the adjusted p
-are, with the family they allow for (the features and conditions, in each
-sub-experiment). Then one table per test as tabs, each with p and the adjusted p
-(Benjamini-Hochberg, the q-value) in their own columns and its data as CSV: across
+Cohen's d is in each table (per repeat or on the cells); and what p
+is. Then one table per test as tabs, each with p and its data as CSV: across
 repeats, every feature and condition with its direction in the repeats, its change
 against the control (the condition's mean over the control's, a fold change; the
 difference of the means where a mean is not positive, so a significant change can be
@@ -1007,9 +946,8 @@ never one whose control comes from repeats the condition was not imaged in); bey
 mean; reagents. The card's "Details" holds the section's assumptions only. The
 readings condition by condition, the feature ranking, the tables within single repeats
 and the plan for the next experiment are in the text report (`report_full.txt`), not on
-this card (owner, 2026-10-02). The page calls the q-value the adjusted p throughout.
+this card (owner, 2026-10-02).
 
-With several features, every test of "Do the conditions differ?" is corrected over
-every feature and condition of a sub-experiment: the readout's paired t-test and its
-cell-level screen take the feature discovery's p and q (`workflows._families`), so the
+With several features, the readout's paired t-test and its cell-level screen take the
+feature discovery's p (`workflows._families`), so the
 readout reads the same in its own table, the summary and the heatmap.

@@ -23,8 +23,6 @@
   `normalize="control_mean"` or several controls. A readout without any variation is still refused.
 - In the populations, a repeat in which every cell of both sides is in the group counts as no change. A group found in one
   image only is "not a result".
-- The plan of the next experiment corrects over the declared experiment, as the test does, and gives the repeats needed for
-  one feature and for all together.
 - Empty fields after a pilot no longer count as gained precision. The fingerprint is ✅ only when every well was judged.
 - Two-group splits of a feature are read on its own scale, the log for positive features. Every fingerprint criterion is
   judged on the same random halves, so errors and verdicts of the second and later criteria change. Tied neighbours no longer

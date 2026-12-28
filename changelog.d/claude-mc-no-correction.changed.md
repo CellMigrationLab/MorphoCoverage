@@ -1,0 +1,7 @@
+- **The repeats needed are planned for one feature**, at p 0.05, as the test itself: the column for all features tested together is gone, so the advice asks for fewer repeats than before with several features.
+- **The share of declared rare cells is "reproducible"** only when it goes the same way in every repeat, as for a feature.
+- **Rare cells count as found in 2 fields everywhere**: the answer, the plan and the example code gave 2 or 3.
+- The check of the acquisition order holds each of its two tests (trend, neighbouring fields) to 0.05, not corrected for the other; before, 0.025 each when both ran.
+- **The same number of shuffles in every report**: small p-values are no longer computed again with more shuffles when there are many features. A table of 1000 features is faster, and small p-values can differ slightly.
+- `contrast.cells` has a column `withheld`: a test whose control comes from repeats the condition was not imaged in. Its p stays in the table and is never reported.
+- For unpaired designs, the column `q_unpaired` is now `p_unpaired`.

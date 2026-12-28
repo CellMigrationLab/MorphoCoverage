@@ -32,8 +32,7 @@ implicit explainable table, as before.
   once. Metadata names stay refused.
 - **Tests.** An explainable table's columns are explainable features: declared in
   `Setup.features` (or as the readout) under their final names, each is tested one by one
-  exactly as an observation-table feature is, in one Benjamini-Hochberg family over every
-  explainable feature of every table, per sub-experiment. **With no features declared,
+  exactly as an observation-table feature is. **With no features declared,
   every column of the explainable tables is a feature**, the readout still declared (a
   Setup without a readout is refused when explainable tables are given, since it would not
   say which feature the stopping rules read); the overview says this in one sentence. The
@@ -116,7 +115,7 @@ and the report says which space.
   described and given a rule with them; one found only in other spaces is said as "found in
   DINOv2 only; no rule in the explainable features describes it", never named after
   explainable features that barely differ there. The enrichment tests run on the merged
-  list, one Benjamini-Hochberg family as before. Each space other than the explainable
+  list. Each space other than the explainable
   features is clustered on at most 5,000 cells (a seeded sample of the same share of every
   condition), to keep the runtime modest.
 - **The copy checks** run on the explainable features and on each table apart, and the

@@ -34,9 +34,9 @@ the difference alone.
 A small difference seen with a wide interval is not a small difference: from −0.85 to +1.06, a large
 effect is still possible. "SD" is the spread of the cells of the condition and its control.
 
-**Looked at alone.** A feature can be shown here and still be no candidate once all features are
-corrected for. It is then not called enough: "just shown when looked at alone, not after correction for
-5 features".
+**Looked at alone.** A feature can be shown here and still be no candidate of the exploratory
+screen. It is then not called enough: "just shown when looked at alone; not a candidate of the
+exploratory screen".
 
 **Each well's own mean.** When a field holds several cells, the rule per field answers and the rule per
 cell stands beside it, since cells of one field are more alike than cells of different fields. The rule

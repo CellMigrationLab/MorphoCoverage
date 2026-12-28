@@ -105,7 +105,7 @@ control, the control imaged in the most biological repeats proposed (ties to the
 declared). After the conditions of each control, a condition still compared with nothing is
 asked "Which control should THBS5 be compared with?", none by default, so a condition not
 named like a control, such as `VEC`, can become one (owner, 2026-10-05). The tests these
-answers give are then listed, one per line with where it is corrected. Then
+answers give are then listed, one per line. Then
 a positive control, a
 condition known to change the phenotype, which checks that the features can see
 a change ("none", the default, leaves that check out; it can be named later,
@@ -118,7 +118,7 @@ whether to test their changes as ratios to the control, yes by default, no testi
 differences (`Setup.scales`, saved with the answers; plan v2, owner, 2026-10-06); an
 optional column that marks a phenotype you care about (true/false or 0/1 per cell,
 such as mitotic: `Setup.rare_label`, its share taken as the rare target's prevalence, to be
-seen in 3 fields with 95% chance); and, for the whole distribution, its tolerance (the
+seen in 2 fields with 95% chance); and, for the whole distribution, its tolerance (the
 covariance of the standardised features within a share you state; 10% is offered, with no
 published meaning). The whole distribution alone declares no mean target, so no
 mean-precision rule; both keeps the mean (owner, 2026-10-06). When the observation table holds no numeric feature (a 0/1 column
