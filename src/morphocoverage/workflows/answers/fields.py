@@ -1,0 +1,91 @@
+"""“Any issues with your measurements?” (private; ``answers``)."""
+
+from __future__ import annotations
+
+from ..._style import Status
+from ..._unpaired import UNPAIRED
+from ..._wording import count
+from .words import Words
+
+TITLE = "Any issues with your measurements?"
+GENERAL = (
+    "The first table lists fields that differ from the other fields of the same condition and "
+    "repeat. Such a field can be an artefact or real biology: look at its image. If it is an "
+    "artefact, leave it out and run the report again. The second table lists things to check in "
+    "your files; some can be normal for your data. The more features you measure, the more fields "
+    "are listed: start at the top. A feature that is 0 in most {many} lists a field easily."
+)
+ASSUMES = (
+    "The other fields are good. Focus and outlines are not checked here. A whole repeat that "
+    "differs is not listed here: compare the repeats in the figures of “Do the conditions differ?”."
+)
+VALUES_ASSUME = "The other values are good measurements."
+ANSWERS = {
+    "no features": "Not known: there are no named features.",
+    "to check": "To check: {n} of {fields}.",
+    "too few": "Not known: too few fields in each repeat to compare them.",
+    "nothing": "Nothing to check.",
+    "some": "Not all repeats could be checked.",
+    "tables": "To check in the tables: {things}.",
+}
+# Why a field is listed.
+REASONS = {
+    "unusual": "{feature}: {n} times the usual spread between fields, {side} ({difference})",
+    "number": "{cells}. The other fields: about {others}",
+    "copied": "Same data as {field}",
+    "moves": "Without this field, the mean changes by {percent}",
+}
+# What the checks of the tables found: what it may be, and what to do.
+TABLES = {
+    "empty": "Look at their images. Normal if nothing was there.",
+    "unpaired": "This repeat is not compared. {Image} both together.",
+    "missing": "Check that this is expected.",
+    "few values": "Normal for a count. Else check the measurement.",
+    "computed": "Keep one of them.",
+    "controls": "Check the staining and the exposure. Use the normalised values.",
+    "other": "Look at the table. If it is an error, correct it and run the report again.",
+}
+# What each code of the data check (``Problem.code``) and each check of the values found.
+CODES = {
+    "fields_without_observations": "empty",
+    "technical_repeats_without_observations": "empty",
+    "repeats_without_control": "unpaired",
+    UNPAIRED: "unpaired",
+    "feature_values_missing": "missing",
+}
+CHECKS = {"Few distinct values": "few values", "Duplicated or derived features": "computed"}
+
+
+def answer(
+    words: Words,
+    listed: int,
+    fields: int,
+    *,
+    features: bool = True,
+    checked: str = "all",
+    tables: int = 0,
+) -> tuple[Status, str]:
+    """The answer: how many fields are ``listed``, of ``fields``; ``checked``: ``"all"``,
+    ``"some"`` or ``"none"`` of the repeats have enough fields to compare; ``tables``: how many
+    things there are to check in the tables."""
+    if not features:
+        kind = "no features"
+    elif listed:
+        kind = "to check"
+    else:
+        kind = "too few" if checked == "none" and words.fields else "nothing"
+    said = [words(ANSWERS[kind], n=listed, fields=count(fields, "field"))]
+    if features and checked == "some":
+        said.append(ANSWERS["some"])
+    if tables:
+        said.append(words(ANSWERS["tables"], things=count(tables, "thing")))
+        said = said[1:] if kind == "nothing" else said
+    known = kind in ("nothing", "to check")
+    status = Status.OK if known else Status.NOT_ASSESSED
+    return Status.CAUTION if listed or tables else status, " ".join(said)
+
+
+def unusual(feature: str, spread: float, difference: str) -> str:
+    side = "above" if spread > 0 else "below"
+    values = {"feature": feature, "side": side, "difference": difference}
+    return REASONS["unusual"].format(n=f"{abs(spread):.1f}", **values)

@@ -293,7 +293,7 @@ def population_shares(
         # groups of the declared label.
         "unpaired": [] if result.enrichment is None else result.enrichment.attrs["unpaired"],
         "labelled": [g for g in groups if g in labelled_populations(result.label)],
-        "said": populations_text(result, setup)[2],
+        "said": populations_text(result, setup),
     }
     tests = pd.DataFrame() if result.enrichment is None else result.enrichment
     found = PopulationShares(table, tests, populations.labels, settings)

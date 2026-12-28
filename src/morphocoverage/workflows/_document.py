@@ -43,14 +43,13 @@ from ..schema import observation_words
 from ._declaration import declaration, declaration_short
 from ._distribution import with_distribution
 from ._effect_plan import effect_text
-from ._enough_features import default_precision, with_features
+from ._enough_features import with_features
 from ._enough_targets import with_targets
 from ._exploratory import with_exploratory
 from ._fingerprint_space import unassessed_criteria
 from ._label_control import with_label_check
 from ._missing_features import read_together
 from ._populations import with_populations
-from ._positive_measures import with_measures
 from ._precision_now import with_precision_now
 from ._sampling_unit import UNIT_KEY, no_field
 from ._whole_table import with_whole_table
@@ -167,14 +166,13 @@ def assemble(
         document = with_text(document, "controls", paired, status=Status.CAUTION, short_text=brief)
     if results.get("effect") is not None:
         document = with_text(document, "next_time", effect_text(results["effect"]))
-    document = with_measures(document, results, setup)
     document = _technical_repeats(document, results)
     document = replace(document, notes=(*document.notes, *coverage_notes(results, setup)))
     # “Did I image enough?” over every feature alike (the report is neutral).
     features, contrast = results.get("enough_features"), results.get("contrast")
     word = group_word(results.get("sufficiency"))
     gate = adequacy_gate(results.get("controls"), setup.minimum_detection)
-    document = with_features(document, features, contrast, word, default_precision(setup), gate)
+    document = with_features(document, features, contrast, word, gate)
     words = field_words(contrast)[1] if contrast is not None else "fields"
     document = with_precision_now(document, results.get("precision_now"), setup, word, words)
     # The rare and fingerprint targets, answered from the fields acquired.
@@ -185,7 +183,7 @@ def assemble(
     # Beyond the mean, with a fingerprint declared (“Do the conditions differ?”).
     document = with_distribution(document, results.get("distribution"), setup.unit_words, setup)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
-    document = with_whole_table(document, results, bool(setup.columns))
+    document = with_whole_table(document, results)
     return with_exploratory(document, dict(results), setup)  # plan v2 (owner, 2026-10-06)
 
 
@@ -228,16 +226,7 @@ def _with_integrity(document: MicroscopistReport, integrity: Any) -> Microscopis
     sections["inspect"] = f"{sections['inspect']}\n\n{wrap(sentence, 2, hang=4)}"
     if "inspect" in short:
         short["inspect"] = f"{short['inspect']}\n\n{wrap(pointer, 2, hang=4)}"
-    statuses = {**document.statuses, "inspect": Status.CAUTION}
-    headlines = dict(document.headlines)
-    headlines["inspect"] = "; ".join(
-        part
-        for part in (headlines.get("inspect"), f"integrity names {count(len(involved), 'field')}")
-        if part
-    )
-    document = replace(
-        document, sections=sections, short=short, statuses=statuses, headlines=headlines
-    )
+    document = replace(document, sections=sections, short=short)
     note = (
         f"Data integrity: the checks in the overview name {named}, and every answer counts "
         "them as independent fields."

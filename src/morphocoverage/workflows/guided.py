@@ -292,7 +292,7 @@ class Answers:
             lines.append(f"Fingerprint tolerance: {percent(self.fingerprint_tolerance)}.")
         if self.experiment:
             named = listing(sorted({str(e) for e in self.experiment.values()}), 4)
-            lines.append(f"Experiments, each corrected on its own: {named}.")
+            lines.append(f"Experiments: {named}.")
         lines += [targets_line(self.targets)] if self.targets else []
         lines += [design_line(self.control is not None)] if self.design != PAIRED else []
         return lines + q.scale_lines(self.scales or {})

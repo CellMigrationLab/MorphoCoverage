@@ -82,6 +82,11 @@ class Similarity:
     features: int
     groups: int
 
+    def pairs(self) -> list[tuple[int, int]]:
+        """The pairs that one repeat holds, the closest first."""
+        held = [p for p in combinations(range(len(self.conditions)), 2) if not self.through[p]]
+        return sorted(held, key=lambda pair: self.distance[pair])
+
 
 def _tree(distances: np.ndarray) -> Tree:
     links = linkage(squareform(distances, checks=False), "average")

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .._style import Status, wrap
+from .._style import wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, percent
 from ._population_context import EXPERIMENTS_DIFFER
@@ -43,9 +43,8 @@ def population_method(result: Any, setup: Setup) -> str:
     return method
 
 
-def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, str] | None:
-    """“Are there distinct groups of cells?” status, headline and text when no group could be
-    searched (a missing
+def no_group_answer(method: str, pops: Any, setup: Setup) -> str | None:
+    """The text of “Are there distinct groups of cells?” when no group could be searched (a missing
     value in every observation, too few of them) or none passed the check; ``None`` when
     groups were found."""
     settings = pops.settings
@@ -58,7 +57,7 @@ def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, 
             2,
             hang=4,
         )
-        return Status.NOT_ASSESSED, f"not assessed: every {setup.unit_word} misses a value", text
+        return text
     if not settings.get("clustered", True):
         text = wrap(
             f"{method}: not clustered: too few {units} (or no feature that varies) for two "
@@ -66,17 +65,14 @@ def no_group_answer(method: str, pops: Any, setup: Setup) -> tuple[Status, str, 
             2,
             hang=4,
         )
-        return Status.NOT_ASSESSED, f"not clustered: too few {units}", text
+        return text
     if not pops.names:
-        # Not finding a group says nothing of a continuum, nor of rare states (#94; owner,
-        # 2026-10-05): ➖, a neutral answer.
         text = wrap(
             f"{method}. The {units} make one cloud: no smaller cluster was found in it.",
             2,
             hang=4,
         )
-        headline = "no distinct group found"
-        return Status.NOT_ASSESSED, headline, text
+        return text
     return None
 
 

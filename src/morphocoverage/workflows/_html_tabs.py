@@ -39,6 +39,24 @@ _SCREEN_START = re.compile(r"\w+-level screen\b")
 TABS_AT_MOST = 12
 
 
+# The rows of a table shown before "Show all" (the style hides the others: 10 or 20).
+FIRST_ROWS = 20
+
+
+def folded_rows(
+    inside: str, rows: int, name: str, kind: str = "wrapped", first: int = FIRST_ROWS
+) -> str:
+    """A table (``inside``: its head and body); a long one shows its ``first`` rows and a
+    button."""
+    table = f'<div class="table-wrap"><table class="sortable {kind}">{inside}</table></div>'
+    if rows <= first:
+        return table
+    return (
+        f'<div class="long-table first-{first}">{table}<button type="button" class="show-all" '
+        f'data-rows="{first}" aria-expanded="false">Show all {rows} {name}</button></div>'
+    )
+
+
 def _grouped(parts: Sequence[str], groups: Sequence[str] | None, start: str, end: str) -> str:
     """``parts`` joined, each run of one non-empty group opened with ``start`` (its name in
     ``{}``) and closed with ``end``."""

@@ -33,7 +33,6 @@ from ..data_check import check_designed_tables
 from ..metadata import REPEAT_COLUMN
 from ..retrospective import dataset_overview
 from ._answers import answers_in_report
-from ._answers_text import with_answers
 from ._contrasts import own_references
 from ._document import assemble, with_reasons
 from ._enough_targets import fingerprint_precision
@@ -51,6 +50,7 @@ from ._pairing import Paired, said_alone, unused_control
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._results import PLAN_TITLE, Plan, Report
+from ._said import with_said
 from ._sampling_unit import rows_are_units
 from ._shared import control_checks, rare_clustering
 from ._whole_table import whole_table_in_report
@@ -214,8 +214,7 @@ def embedding_report(
     document = with_reasons(assemble(results, setup, per_field, in_fields, unused), reasons)
     notes = [*missing_notes(objects, fovs, setup), unlabelled_note(objects, setup)]
     document = replace(document, notes=(*document.notes, *(note for note in notes if note)))
-    document = with_answers(document, results, setup)
-    return Report(results, document, declared, reasons, settings)
+    return with_said(Report(results, document, declared, reasons, settings))
 
 
 def embedding_plan(

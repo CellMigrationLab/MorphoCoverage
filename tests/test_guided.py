@@ -530,7 +530,7 @@ def test_answers_name_every_optional_answer():
         "Positive control: YAP.",
         "Phenotype column: m (its share as the rare target, seen in 3 fields with 95% chance).",
         "Fingerprint tolerance: 10%.",
-        "Experiments, each corrected on its own: e1 and e2.",
+        "Experiments: e1 and e2.",
     ]
 
 

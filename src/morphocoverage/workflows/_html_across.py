@@ -33,8 +33,8 @@ from ..sampling_unit.reading_text import (
     NOT_SIGNIFICANT,
 )
 from ..statistics import ALPHA
-from ._html_answers import folded_rows
 from ._html_data import data_buttons, write_csv
+from ._html_tabs import folded_rows
 
 # Under the table: what the change of the median adds (owner, 26 December 2026).
 MEDIAN_NOTE = (

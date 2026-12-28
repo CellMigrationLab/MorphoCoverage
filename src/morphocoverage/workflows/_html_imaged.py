@@ -5,19 +5,19 @@ wells and the observations (owner, 28 December 2026)."""
 from __future__ import annotations
 
 import html
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import pandas as pd
 
 from .._wording import count
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
+from .answers.words import Words
 
 
-def imaged_table(objects: pd.DataFrame, fovs: pd.DataFrame, units: Mapping[str, Any]) -> str:
-    """The table, with totals; empty when a table names no condition or repeat. ``units``: the
-    page's words for the observations; without fields of view only the observations."""
-    words, in_fields = (units["one"], units["words"]), units["in_fields"]
+def imaged_table(objects: pd.DataFrame, fovs: pd.DataFrame, words: Words) -> str:
+    """The table, with totals; empty when a table names no condition or repeat. Without
+    fields of view only the observations."""
     keys = [CONDITION_COLUMN, REPEAT_COLUMN]
     if any(key not in table for table in (objects, fovs) for key in keys):
         return ""
@@ -26,10 +26,10 @@ def imaged_table(objects: pd.DataFrame, fovs: pd.DataFrame, units: Mapping[str, 
     def square(inside: dict[str, Any], tag: str = "td") -> str:
         fields, held = (_of(table, inside) for table in (fovs, objects))
         if fields.empty and held.empty:
-            return f"<{tag}>not imaged</{tag}>"
-        many = words[0] if len(held) == 1 else words[1]
+            return f"<{tag}>none</{tag}>"
+        many = words("{one}" if len(held) == 1 else "{many}")
         lines = [f"<strong>{len(held):,} {many}</strong>"]
-        if in_fields:
+        if words.fields:
             lines.insert(0, count(len(fields), "FOV", "FOV"))
             if TECHNICAL_REPEAT_COLUMN in fields:
                 wells = fields.drop_duplicates([*keys, TECHNICAL_REPEAT_COLUMN])
@@ -44,7 +44,7 @@ def imaged_table(objects: pd.DataFrame, fovs: pd.DataFrame, units: Mapping[str, 
     if len(conditions) > 1:
         body.append(row("All conditions", {}))
     return (
-        "<h3>What was imaged, for each condition and repeat</h3>"
+        f"<h3>{html.escape(words('{Imaged}, for each condition and repeat'))}</h3>"
         '<div class="table-wrap"><table class="imaged"><thead><tr><th>condition</th>'
         f"{_heads([*map(str, repeats), 'All repeats'])}</tr></thead>"
         f"<tbody>{''.join(body)}</tbody></table></div>"

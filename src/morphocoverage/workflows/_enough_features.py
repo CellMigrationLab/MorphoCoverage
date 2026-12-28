@@ -20,17 +20,14 @@ enough: "just shown when looked at alone" (owner, 26 December 2026).
 ``enough_by_feature`` returns a ``FeatureEnough``: one row per feature (``table``, the order
 of the feature discovery: reproducible across repeats first), the contrast of each feature
 (for its detail, one feature at a time) and the precision tally of each. ``with_features``
-puts it at the head of “Did I image enough?” of the text report: its answer and status, a table
+puts it at the head of “Did I image enough?” of the text report: a table
 across the features, and in the full report every feature's resolution. The stopping rules on the
 readout stay below it, as optimise and live run them. The HTML page reads the same results its
 own way (``_html_enough``: one sentence and a table, then a tab per feature, the stopping rules
-left to the plan of the next experiment); ``features_status`` is the headline of both, and of "In
-short"."""
+left to the plan of the next experiment)."""
 
 from __future__ import annotations
 
-import re
-from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
@@ -41,34 +38,30 @@ from .._caveats import pool_assumptions
 from .._parallel import UNITS_PER_WORKER, map_units
 from .._progress import stage, steps
 from .._rule_tallies import answering_first, rule_tallies, several_per_field
-from .._style import Status, indented, table, wrap
+from .._style import indented, table, wrap
 from .._unpaired_declared import declared_unpaired
-from .._wording import count, listing, unpaired_code
+from .._wording import count, unpaired_code
 from ..retrospective.report_resolved import (
     NOT_PROJECTED,
-    SMALL,
     _needing,
     _table,
     _unassessed,
     between_wells,
     has_resolution,
-    not_settled,
     other_wells,
     resolved_full,
     resolved_notes,
     small_and_beyond,
     unassessed_reason,
 )
-from ..sampling_unit._fields_text import fields_needed, fields_short, rounded_fields
+from ..sampling_unit._fields_text import fields_needed, fields_short
 from ..sampling_unit.contrast import contrasts_by_feature
 from ..sampling_unit.contrast_sampling import (
     MORE_WELLS,
     PRACTICAL,
-    WELLS_DIFFER,
     units_said,
 )
 from ..sampling_unit.repeat_plan_text import field_words
-from ..strategies._averaging_cv import BOUND_FIELDS
 from ..sufficiency import rules_on_acquired
 from ..sufficiency_short import met_count
 from ._setup_parts import report_jobs
@@ -373,150 +366,10 @@ def features_table(features: FeatureEnough, word: str = "well", indent: int = 2)
     return units_said(body, next(iter(features.contrasts.values()), None))
 
 
-def default_precision(setup: Setup) -> bool:
-    """Whether the mean-precision rules are the workflows' default: no ``rules`` and the
-    default first tolerance (``Setup.stopping_rules``)."""
-    from dataclasses import fields
-
-    from .setup import Setup
-
-    tolerance = next(f.default for f in fields(Setup) if f.name == "tolerances")[0]
-    return setup.rules is None and setup.tolerances[:1] == (tolerance,)
-
-
-def _for(names: list[str], total: int) -> str:
-    """``for all 13``, ``for both``, or ``for 2 (a and b)``: the features of one verdict."""
-    if len(names) == total and total > 2:
-        return f"for all {total}"
-    if len(names) == total == 2:
-        return "for both"
-    return f"for {len(names)} ({listing(names, 3)})"
-
-
 def _short_rule(label: str, rules: int) -> str:
     """The rule in a column's header: its unit alone (``rule per field, 5%``) when two are
     shown, else ``rule``."""
     return "rule" if rules == 1 else label.replace("mean-precision rule, per", "rule per")
-
-
-def _small_part(small: pd.DataFrame, features: int) -> str:
-    """The comparisons that leave room for a small difference only."""
-    many = count(int(small["small"].sum()), "comparison")
-    # The comparisons are counted over the features named, not per feature.
-    names = list(small["feature"].astype(str))
-    where = (
-        f"over all {features} features"
-        if len(small) == features and features > 2
-        else f"of {names[0]}"
-        if len(names) == 1
-        else f"over {listing(names, 3)}"
-    )
-    return f"; in {many} {where} {SMALL}"
-
-
-def _precision_part(precise: pd.DataFrame, word: str, default: bool) -> str:
-    """For how many features each well's own mean meets the precision rule in every well."""
-    every = int((precise["precision_met"] == precise["precision_groups"]).sum())
-    named = f"{'the default' if default else 'the'} {precise['precision_rule'].iloc[0]}"
-    waiting, undefined = precise["precision_waiting"], precise["precision_not_defined"]
-    if (waiting + undefined == precise["precision_groups"]).all() and waiting.any():
-        else_ = " or, for some features, no value to judge" if undefined.any() else ""
-        return (
-            f"; every {word} holds too few fields for {named} (it needs {BOUND_FIELDS}){else_}, so "
-            f"no {word}'s own mean is judged"
-        )
-    if len(precise) == 1:
-        met, groups = (int(precise[c].iloc[0]) for c in ("precision_met", "precision_groups"))
-        return (
-            f"; for {precise['feature'].iloc[0]}, {met} of {count(groups, word)} "
-            f"{'meets' if groups == 1 else 'meet'} {named}, a different goal from the comparison"
-        )
-    share = (
-        f"all {len(precise)}"
-        if every == len(precise)
-        else f"none of the {len(precise)}"
-        if not every
-        else f"{every} of {len(precise)}"
-    )
-    return (
-        f"; each {word}'s own mean meets {named} in "
-        f"every {word} for {share} features, a different goal from the comparison"
-    )
-
-
-def _undefined_part(rows: pd.DataFrame, word: str) -> str:
-    """The features for which no well's own mean could be judged, and why."""
-    if "precision_undefined" not in rows:
-        return ""
-    return "".join(
-        f"; how precise each {word}'s own mean is could not be worked out for "
-        f"{listing(list(those['feature'].astype(str)), 3)}: {why}"
-        for why, those in rows.groupby("precision_undefined", sort=False)
-    )
-
-
-def _need(needed: Mapping[str, Any]) -> tuple[float, ...]:
-    """What orders features, or comparisons, by the fields they need (``fields_needed``), as the
-    table prints them: the largest number known, then a range without an upper end, then the
-    fields for 4 of 5 (no number given: the most)."""
-    no_number = needed["never_4_of_5"] or needed["beyond_4_of_5"]
-    power = np.inf if no_number else rounded_fields(needed["power_fields_most"])
-    return (
-        rounded_fields(needed["fields_most"]),
-        np.isinf(needed["fields_high"]),
-        power,
-        np.isinf(needed["power_fields_high"]),
-    )
-
-
-def features_status(
-    features: FeatureEnough, word: str = "well", default: bool = False
-) -> tuple[Status, str]:
-    """“Did I image enough?” status and headline over the features: for which it is enough, partly
-    or not yet, the feature needing the most, and the precision of each well's mean (by the
-    rule named; ``default``: the workflows' default rule, said so)."""
-    rows = features.table
-    fields = _fields(features)
-    parts = []
-    for verdict in (ENOUGH, ALONE, PARTLY, NOT_YET, NOT_ASSESSABLE):
-        names = list(rows.loc[rows["verdict"] == verdict, "feature"].astype(str))
-        if names:
-            why = f", {not_after_correction(len(rows))}," if verdict == ALONE else ""
-            parts.append(f"{verdict}{why} {_for(names, len(rows))}")
-    # Compared over the whole table (no repeat column, or repeats that could not be paired).
-    whole = any(c.settings.get("repeat_col") is None for c in features.contrasts.values())
-    within = "over the whole table" if whole else "within single repeats"
-    if features.screened is not None:  # repeats not paired: decision 68, an unpaired design
-        within += " (the exploratory screen)"
-    head = f"to compare with the control, {within}, of " + count(len(rows), "feature")
-    text = f"{head}: {'; '.join(parts)}"
-    small = rows[rows["small"] > 0]
-    flagged = rows.get("flagged", True)
-    open_ = rows[(rows["needing"] > 0) & flagged]
-    if len(small):
-        text += _small_part(small, len(rows))
-    beyond = int(rows["beyond"].sum())
-    if beyond:
-        text += f"; {count(beyond, 'comparison')} not settled: {not_settled(fields)}"
-    wells = int(rows["between_wells"].sum()) if "between_wells" in rows else 0
-    if wells:
-        # More fields will not resolve these (owner, 2026-10-05; words of 25 December 2026).
-        text += f"; in {count(wells, 'comparison')} {WELLS_DIFFER}: {MORE_WELLS} would help"
-    if len(open_):
-        worst = max(open_.to_dict("records"), key=_need)
-        needing = _needing(_table(features.contrasts[worst["feature"]]))
-        hardest = max((fields_needed(needing.iloc[[i]]) for i in range(len(needing))), key=_need)
-        which = "of the rest, " if len(small) or beyond else ""
-        text += (
-            f"; {which}{worst['feature']} needs the most if its difference is real "
-            f"({fields_short(hardest, fields)})"
-        )
-    precise = rows[rows["precision_met"].notna()]
-    if len(precise):
-        text += _precision_part(precise, word, default)
-    text += _undefined_part(rows, word)
-    status = Status.OK if (rows["verdict"] == ENOUGH).all() else Status.CAUTION
-    return status, units_said(text, next(iter(features.contrasts.values()), None))
 
 
 def _first(contrast: Any) -> str:
@@ -533,20 +386,14 @@ def with_features(
     features: FeatureEnough | None,
     contrast: Any,
     word: str,
-    default: bool = False,
     gate: AdequacyGate | None = None,
 ) -> MicroscopistReport:
-    """The report with “Did I image enough?” answered over the features (see the module): its
-    status and
-    headline, the table across the features first in the short form (the readout's own
-    resolution, now one row of it, left out), and every feature's resolution in the full
-    form. ``default``: the mean-precision rules are the default ones, and the headline says
-    so (with one feature, in its precision words). ``gate``: what the representation control
-    says before this answer, kept in front of the new one, never replaced by it (#510)."""
+    """The report with “Did I image enough?” over the features (see the module):
+    the table across the features first in the short form (the readout's own resolution, now one
+    row of it, left out), and every feature's resolution in the full form. ``gate``: what the
+    representation control says before this answer, kept in front of it (#510)."""
     if features is None:
-        return _default_named(document, default)
-    answer = features_status(features, word, default)
-    status, headline = answer if gate is None else gate.answer(answer)
+        return document
     rules = precision_labels(features)
     own = f"; the rule of the last column: the {rules[0]}" if len(rules) == 1 else ""
     intro = wrap(
@@ -582,16 +429,4 @@ def with_features(
     sections["enough"] = pool_assumptions(
         "\n\n".join(p for p in (said, summary, every, full) if p.strip())
     )
-    statuses = {**document.statuses, "enough": status}
-    headlines = {**document.headlines, "enough": headline}
-    return replace(document, short=short, sections=sections, statuses=statuses, headlines=headlines)
-
-
-def _default_named(document: MicroscopistReport, default: bool) -> MicroscopistReport:
-    """The one-feature headline with its precision rule named the default one."""
-    headline = document.headlines.get("enough", "")
-    match = re.search(r"own mean by the (?=\S)", headline)
-    if not default or match is None:
-        return document
-    named = headline[: match.end()] + "default " + headline[match.end() :]
-    return replace(document, headlines={**document.headlines, "enough": named})
+    return replace(document, short=short, sections=sections)

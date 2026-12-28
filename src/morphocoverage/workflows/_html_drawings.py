@@ -104,5 +104,6 @@ def drawings(
         shown = maps() if maps is not None else NO_MAPS
         similar = alike() if alike is not None else NOTHING
     if shown.markup:
-        shown = shown._replace(markup=shown.markup + similar.markup)
+        said = " ".join(part for part in (shown.answer, similar.answer) if part)
+        shown = shown._replace(answer=said, similar=similar.markup)
     return Drawings(blocks, specs, shown, mappable, similar.clusters)

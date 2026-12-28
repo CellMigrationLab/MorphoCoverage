@@ -24,7 +24,6 @@ import pandas as pd
 
 from .._palette import GREY, condition_palette
 from .._parallel import at_once
-from .._single_values import rows_are_units
 from .._wording import listing, unpaired_code
 from ..embedding import MIN_FEATURES, Embedding, UmapPoints
 from ..metadata import CONDITION_COLUMN, sorted_labels
@@ -55,17 +54,19 @@ from ._html_map_text import (
     VALUE_HELP,
     VIEW_ORDER,
     VIEW_WORDS,
-    alike_words,
     centred_note,
     comparison_table,
     divided_words,
+    neighbours_part,
     separation_table,
 )
-from ._html_render import frame, legend_box
+from ._html_render import legend_box
 from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
 from ._populations import population_of
+from ._said import words_of
+from .answers import overall
 from .figures import colour_note, highlighted
 from .retrospective import Report
 
@@ -176,14 +177,14 @@ class _Ready(NamedTuple):
 class Maps(NamedTuple):
     """The maps' section: the interactive maps (empty without any), how far the conditions
     separate in a sentence, what goes in Details, the static figures, how alike each
-    condition's observations are (``alike_words``), and the same in a line for "In short"."""
+    condition's observations are (``neighbours_part``)."""
 
     markup: str
     answer: str
     details: str
     static: list[str]
     alike: str = ""
-    clearest: str = ""
+    similar: str = ""
 
 
 NO_MAPS = Maps("", "", "", [])
@@ -282,11 +283,13 @@ def _section(
     notes = (neighbours, centring, batch)
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note)
-    answer, *alike = alike_words(
-        separations, data, spaces[0], setup, not rows_are_units(objects, fovs)
-    )
+    words = words_of(result.results, setup, result.settings or {})
+    coloured = dict(zip(data["conditions"], data["colours"], strict=True))
+    answer, alike = neighbours_part(separations, data["values"][0], spaces[0], words, coloured)
+    if left := len(objects) - len(first.points):
+        answer = f"{answer} {overall.left_out(words, left)}".strip()
     details = _details(data["values"], comparison, data_files, notes)
-    return Maps(markup, answer, details, static, *alike)
+    return Maps(markup, answer, details, static, alike)
 
 
 def _centring_note(
@@ -554,9 +557,9 @@ def _details(
     )
 
 
-def maps_body(setup: Any, maps: Maps, assumes: str = "") -> str:
-    """The maps' section: how far the conditions separate, the interactive maps (with other
-    feature tables, a map per table, the combined one first), the rest in Details."""
+def maps_body(setup: Any, maps: Maps) -> tuple[str, str]:
+    """The maps' section: the interactive maps (with other feature tables, a map per table, the
+    combined one first), how far the conditions separate, and the rest for Details."""
     left = left_out_line(setup)
     setup = read_together(setup)
     intro = ""
@@ -567,7 +570,7 @@ def maps_body(setup: Any, maps: Maps, assumes: str = "") -> str:
         )
     said = "".join(f'<p class="note">{html.escape(line)}</p>' for line in (intro, left) if line)
     figures = f'<h3>Static PCA and UMAP</h3><div class="figures">{"".join(maps.static)}</div>'
-    return frame(maps.answer, f"{maps.alike}{said}{maps.markup}", assumes, maps.details + figures)
+    return f"{said}{maps.markup}{maps.alike}{maps.similar}", maps.details + figures
 
 
 def _batch_words(

@@ -63,7 +63,6 @@ from ..sampling_unit import (
 )
 from ..schema import resolve_observation_unit
 from ..sufficiency import sufficiency_report
-from ._answers_text import with_answers
 from ._document import (
     assemble,
     no_hierarchy_reasons,
@@ -106,6 +105,7 @@ from ._results import (
     Plan,
     Report,
 )
+from ._said import with_said
 from ._sampling_unit import refuse_rows, with_sampling_unit
 from ._setup_parts import planning_jobs, report_jobs, with_own_workers
 from ._shared import (
@@ -248,8 +248,7 @@ def report(
     with_folder_labels(results, paired.pairing)
     now_read, unused = sampled.now(objects, fovs), unused_control(paired)
     said = report_document(results, setup, per_field, reasons, gaps, now_read, unused)
-    said = with_answers(said, results, setup)
-    return Report(results, said, declared, reasons, settings, source, rows)
+    return with_said(Report(results, said, declared, reasons, settings, source, rows))
 
 
 def _sufficiency(

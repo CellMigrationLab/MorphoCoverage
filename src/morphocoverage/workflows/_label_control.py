@@ -43,7 +43,7 @@ import pandas as pd
 from scipy.spatial import cKDTree
 
 from .._identity import typed_labels
-from .._style import Status, wrap
+from .._style import wrap
 from .._wording import count, listing, percent, plural
 from ..embedding import robust_scale
 from ..feature_tables import mfa_weights
@@ -226,34 +226,25 @@ def _unlabelled_centres(
     return centres
 
 
-def label_answer(check: LabelControl) -> tuple[Status, str, str]:
-    """“Would I see a known effect?” status, headline and text (unindented) from the label check;
-    ➖ with its
-    reason when the declared label was not assessable."""
+def label_text(check: LabelControl) -> str:
+    """The text of “Would I see a known effect?” (unindented) from the label check."""
     unit, units = check.unit, plural(check.unit)
     if check.reason:
-        text = (
+        return (
             f"Can the features see the labelled state? {check.label.capitalize()} {units}, "
             f"{check.phenotype}: declared, but not assessable: {check.reason}. Assessed: "
             f"{check.assessed} of {count(check.labelled, 'labelled ' + unit)}, among "
             f"{check.observations} with a label. No other positive control was declared, so "
             f"the representation is not checked.{_not_read(check)}"
         )
-        headline = f"{check.label} declared, not assessable: {check.reason}"
-        return Status.NOT_ASSESSED, headline, text
     seen = check.recognized >= check.minimum
-    status = Status.OK if seen else Status.CAUTION
     named = [f"{f} (d {d:+.1f})" for f, d in check.separation.head(3).items()]
-    headline = (
-        f"{check.label} {units} recognized by their nearest neighbour in "
-        f"{percent(check.recognized)} of cases ({percent(check.chance)} by chance)"
-    )
     verdict = (
         "the features see this state"
         if seen
         else "the features see this state only in part: a phenotype like it may be missed"
     )
-    text = (
+    return (
         f"Can the features see the labelled state? {check.label.capitalize()} {units}, "
         f"{check.phenotype}: {count(check.labelled, 'labelled ' + unit)} of "
         f"{check.observations}. For {percent(check.recognized)} of {_assessed(check)}, the "
@@ -264,7 +255,6 @@ def label_answer(check: LabelControl) -> tuple[Status, str, str]:
         f"separate it most within its conditions: {listing(named, 3)}. No other positive "
         f"control was declared, so this is the check of the representation.{_not_read(check)}"
     )
-    return status, headline, text
 
 
 def _not_read(check: LabelControl) -> str:
@@ -290,12 +280,5 @@ def with_label_check(
         return document
     from ._document import with_text  # the assembly imports this module
 
-    status, headline, text = label_answer(check)
-    return with_text(
-        document,
-        "controls",
-        text,
-        status=status,
-        headline=headline,
-        short_text=wrap(text, 2, hang=4),
-    )
+    text = label_text(check)
+    return with_text(document, "controls", text, short_text=wrap(text, 2, hang=4))

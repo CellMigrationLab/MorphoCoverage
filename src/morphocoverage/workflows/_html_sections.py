@@ -1,16 +1,6 @@
-"""The HTML report's reading order and its plain-language pieces (private; ``html_report``).
-
-- ``ORDER`` and ``TITLES``: the page's sections, in the order a user acts on them, each under
-  one question (owner, 27 December 2026); where no field of view is recorded (a blot, a table
-  of single values) the same sections speak of measuring, not of imaging (``titles_for``).
-- ``INTROS``: what a section is for, shown by the "?" beside its title.
-- ``ASSUMES``: what each section's answer takes for granted, its line "This assumes".
-- ``hidden``: a section whose answer is "not applicable" for this design is left out of the
-  page (its reason stays in "What can this report not tell?").
-- ``what_checked``: what the run checked, in short lines, instead of the declaration's
-  sentences; ``not_declared``: what it could not check.
-- ``page_titles``: the text report's titles replaced by these.
-"""
+"""The page's plain-language pieces on the run (private; ``html_report``): what was checked in
+short lines instead of the declaration's sentences (``what_checked``), what it cannot tell
+(``limits_lines``), and the text report's titles replaced by the page's (``page_titles``)."""
 
 from __future__ import annotations
 
@@ -20,46 +10,21 @@ from collections.abc import Sequence
 from functools import lru_cache
 from typing import Any
 
-from .._rule_tallies import answering_first, rule_tallies, several_per_field
-from .._style import Status, rule_label
+import pandas as pd
+
+from .._style import rule_label
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import count, listing, rate
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from ..retrospective.report import questions_for
-from ..retrospective.report_status import group_word
 from ..schema import resolve_observation_unit
 from ..strategies.base import SamplingStrategy
-from ..sufficiency_short import met_where
 from ._contrasts import controls_sentence
 from ._fingerprint_space import plain
-from ._html_render import in_units
-from ._precision_now import now_line
+from .answers import limits
+from .answers.sections import SECTIONS
+from .answers.words import Words
 
-ORDER = (
-    "overview",
-    "inspect",
-    "dataset",
-    "populations",
-    "conditions",
-    "enough",
-    "plan",
-    "next",
-    "controls",
-)
-TITLES = {
-    "overview": "What did I image?",
-    "glance": "In short",
-    "before-compare": "Any issues with your images?",
-    "inspect": "Any issues with your measurements?",
-    "dataset": "Do the conditions look different overall?",
-    "populations": "Are there distinct groups of cells?",
-    "conditions": "Do the conditions differ?",
-    "enough": "Did I image enough?",
-    "plan": "Is the difference from the control seen, and what should I add?",
-    "next": "How should I plan the next experiment?",
-    "controls": "Would I see a known effect?",
-    "limits": "What can this report not tell?",
-    "files": "Where are my results?",
-}
 # The questions of the text report that the page answers inside another section.
 _INSIDE = {
     "unit": "enough",
@@ -69,133 +34,43 @@ _INSIDE = {
     "effort": "next",
     "order": "next",
 }
-INTROS = {
-    "overview": "What the tables hold: observations, fields, conditions, repeats and wells.",
-    "inspect": (
-        "A field far from the other fields of its condition and repeat, or with few cells, can "
-        "be an artefact (out of focus, debris, a field exported twice) or real biology."
-    ),
-    "dataset": (
-        "All the features at once, as a PCA and a UMAP. They describe the data. They do not test."
-    ),
-    "populations": (
-        "Groups of cells that are alike on all the features, from any condition, and whether a "
-        "condition holds more or fewer of its cells in one of them than the control."
-    ),
-    "conditions": (
-        "Each condition against the control: first the reproducible features, then every feature, "
-        "then the tests."
-    ),
-    "enough": "Whether other fields from the same wells would give the same result.",
-    "plan": "What each repeat shows, what the repeats show together, and what to add.",
-    "controls": (
-        "A positive control is a condition known to change the phenotype. It shows whether the "
-        "features can see a change at all."
-    ),
-}
-_FEW = (
-    " With only {n} repeats, a small or variable difference can be missed, so 0 does not mean "
-    "“no difference”."
-)
-ASSUMES = {
-    "overview": "The names of conditions, repeats and wells in your files are right.",
-    "before-compare": (
-        "All other outlines are right. Only these signs of wrong outlines were checked."
-    ),
-    "inspect": (
-        "The fields that are not listed have good measurements. This card does not check focus or "
-        "outlines. An unusual field can also be real biology."
-    ),
-    "dataset": "The measured features describe the cells well. A map is not a test.",
-    "populations": "The measured features can tell such groups apart.",
-    "conditions": "The repeats are independent experiments.",
-    "enough": "The wells are typical. More fields cannot show whether other wells would differ.",
-    "plan": (
-        "The repeats are independent experiments. “Not seen” does not prove that there is no "
-        "effect."
-    ),
-    "next": "The next experiment varies like this one.",
-    "controls": "These features can show the effect that you look for.",
-}
-
-
-def assumes_for(
-    units: str, one: str, repeats: int = 0, in_fields: bool = True, compared: bool = True
-) -> dict[str, str]:
-    """``ASSUMES`` in the words of the report's observations; with ``repeats`` (the most that a
-    condition shares with its control), what so few can miss; without ``in_fields``, nothing is
-    said of images; without ``compared``, no feature is counted."""
-    said = {key: in_units(text, units, one) for key, text in ASSUMES.items()}
-    if not in_fields:
-        said["inspect"] = "The other values are good measurements."
-    if compared and 3 <= repeats <= 5:
-        said["conditions"] += _FEW.format(n=repeats)
-    return said
-
-
-def intros_for(units: str, one: str) -> dict[str, str]:
-    """``INTROS`` in the words of the report's observations (tracks, patches)."""
-    return {key: in_units(text, units, one) for key, text in INTROS.items()}
-
-
-# Where no field of view is recorded nothing was imaged as far as the report knows.
-_MEASURED = (
-    ("Did I image", "Did I measure"),
-    ("did I image", "did I measure"),
-)
-
-
-def titles_for(units: str, one: str, in_fields: bool = True) -> dict[str, str]:
-    """``TITLES`` in the words of the report's observations; without ``in_fields`` (no field of
-    view recorded) they speak of measuring."""
-    titles = {key: in_units(title, units, one) for key, title in TITLES.items()}
-    if not in_fields:
-        for imaged, measured in _MEASURED:
-            titles = {key: title.replace(imaged, measured) for key, title in titles.items()}
-    return titles
-
-
-def hidden(status: Status | None, headline: str) -> bool:
-    """A section that only says this design cannot answer it."""
-    return status is Status.NOT_ASSESSED and headline.lower().startswith("not applicable")
-
-
-def own_questions(document: Any, keys: Sequence[str]) -> list[str]:
-    """The ``keys`` without those that this design cannot answer and whose answer stands inside
-    another card: that card's title would name them."""
-    headline, status = document.headlines, document.statuses
-    return [k for k in keys if k not in _INSIDE or not hidden(status.get(k), headline.get(k) or "")]
-
-
-_NEW_KINDS = """<h3>Check for new kinds of cells</h3><pre><code>\
+_NEW_KINDS = """<h3>Check for new kinds of {many}</h3><pre><code>\
 from dataclasses import replace
 from morphocoverage.workflows import default_novelty, html_report, report
 
 setup = replace(result.setup, novelty=default_novelty(result.setup.features))
 result = report(objects, fovs, setup, integrity=True)
 html_report(result, objects, fovs, "report_with_new_kinds")</code></pre>
-<p>“New” means: at least 3 similar cells that no other field shows. Small groups that vary normally
+<p>“New” means: at least 3 similar {many} that no other field shows. Small groups that vary normally
 are often missed. The program warns about this.</p>"""
 
 
-def limits_lines(setup: Any, in_fields: bool) -> tuple[list[str], str]:
-    """What the report cannot tell, a line each, from what the ``setup`` did not give; and the
-    code that asks for what was not checked but can be."""
-    new_kinds = in_fields and setup.novelty is None and bool(setup.features)
-    asked = "Whether there are new kinds of cells: not checked. You can ask for it: see Details."
-    slowly = (
-        "Whether something changed slowly during imaging: the order of the images was not given."
+def same_wells(fovs: pd.DataFrame) -> bool:
+    """Whether each condition is in the same wells in every repeat (of two or more)."""
+    keys = [CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN]
+    if any(key not in fovs for key in keys) or fovs[REPEAT_COLUMN].nunique() < 2:
+        return False
+    held = fovs.groupby(keys[:2], sort=False)[keys[2]].agg(frozenset)
+    return bool(held.groupby(level=0).nunique().eq(1).all())
+
+
+def limits_lines(
+    setup: Any, words: Words, fovs: pd.DataFrame, mapped: bool
+) -> tuple[list[str], str]:
+    """What the report cannot tell (``answers.limits``), and the code that asks for new kinds
+    when they were not looked for; ``mapped``: the page has the maps."""
+    asked, named = setup.novelty is not None, bool(setup.features)
+    lines = limits.lines(
+        words,
+        same_wells=words.wells and same_wells(fovs),
+        order=setup.acquisition_order_col is not None,
+        positions=setup.stage_cols is not None,
+        new_kinds=asked,
+        features=named,
+        mapped=mapped,
     )
-    alike = "Whether neighbouring fields are alike: the stage positions were not given."
-    prepared = "staining or the microscope" if in_fields else "preparation or the measurement"
-    lines = [
-        (new_kinds, asked),
-        (True, "Whether something changed that you did not measure."),
-        (True, f"Whether the {prepared} changed slowly between repeats, batches or plates."),
-        (in_fields and setup.acquisition_order_col is None, slowly),
-        (in_fields and setup.stage_cols is None, alike),
-    ]
-    return [line for told, line in lines if told], _NEW_KINDS if new_kinds else ""
+    code = _NEW_KINDS.replace("{many}", html.escape(words.many))
+    return lines, code if words.fields and named and not asked else ""
 
 
 def _rules(setup: Any, undefined: Sequence[str] = ()) -> str:
@@ -313,59 +188,18 @@ def not_declared(setup: Any) -> list[str]:
     return missing
 
 
-def _precision(sufficiency: Any, readout: str, fields: str, now: Any = None) -> list[str]:
-    tallies = rule_tallies(sufficiency) if sufficiency else []
-    data = [t for t in tallies if t["data_rule"]]
-    if not data:
-        return []
-    word = group_word(sufficiency)
-    defined = answering_first(tallies, several_per_field(sufficiency))
-    lines = []
-    novel = [t for t in tallies if t["label"].startswith("nothing new")]
-    if defined:
-        first = defined[0]
-        met, groups = first["met"], first["groups"]
-        line = (
-            f"Enough to pin down each {word}'s own mean of {readout}? The {first['label']}, "
-            f"{met_where(first, word)}."
-        )
-        if met < groups:
-            line += (
-                " A different goal from the comparison: it matters when the value of a mean is "
-                f"reported, not for comparing conditions; more {fields} per {word} is the lever."
-            )
-        lines.append(f"{line} {now_line(now, readout, word, fields)}".rstrip())
-    if novel:
-        t = novel[0]
-        lines.append(
-            f"Enough to have seen every phenotype? '{t['label']}' "
-            f"{met_where(t, word)} (the numbers below)."
-        )
-    return lines
-
-
 @lru_cache(maxsize=8)
-def _own_titles(units: str, one: str, in_fields: bool) -> dict[str, str]:
+def _own_titles(words: Words) -> dict[str, str]:
     """Each title of the text report that this page names otherwise, to its title here."""
-    titles = titles_for(units, one, in_fields)
-    pairs = (
-        (title, titles.get(_INSIDE.get(key, key), title)) for key, title in questions_for(units)
-    )
-    return {title: here for title, here in pairs if here != title} | {
-        "“The data”": f"“{TITLES['inspect']}”"
-    }
+    titles = {key: words(section.title) for key, section in SECTIONS.items()}
+    asked = questions_for(words.many)
+    held = {title: titles.get(_INSIDE.get(key, key), title) for key, title in asked}
+    held["“The data”"] = f"“{titles['inspect']}”"
+    return {title: here for title, here in held.items() if here != title}
 
 
-@lru_cache(maxsize=8)
-def _title_pattern(units: str, one: str, in_fields: bool) -> re.Pattern:
-    names = _own_titles(units, one, in_fields)
-    return re.compile("|".join(re.escape(t) for t in sorted(names, key=len, reverse=True)))
-
-
-def page_titles(
-    markup: str, units: str = "cells", one: str = "cell", in_fields: bool = True
-) -> str:
-    """``markup`` with the text report's titles given as this page's (``titles_for``)."""
-    named = (units, one, in_fields)
-    names = _own_titles(*named)
-    return _title_pattern(*named).sub(lambda m: html.escape(names[m.group(0)]), markup)
+def page_titles(markup: str, words: Words) -> str:
+    """``markup`` with the text report's titles given as this page's."""
+    names = _own_titles(words)
+    pattern = "|".join(re.escape(t) for t in sorted(names, key=len, reverse=True))
+    return re.sub(pattern, lambda m: html.escape(names[m.group(0)]), markup)

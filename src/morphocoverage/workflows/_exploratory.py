@@ -81,7 +81,6 @@ def with_exploratory(
     """The report with one exploratory line at the end of each section answered by an analysis
     not yet validated (see the module), in the short and the full forms."""
     short, sections = dict(document.short), dict(document.sections)
-    headlines = dict(document.headlines)
     for key, names in exploratory_names(results, setup).items():
         if key not in sections or document.inputs.get(key) == "not assessed":
             continue
@@ -89,16 +88,4 @@ def with_exploratory(
         sections[key] = f"{sections[key]}\n\n{line}"
         if key in short:
             short[key] = f"{short[key]}\n\n{line}"
-        headlines[key] = _tagged(key, headlines.get(key, ""))
-    return replace(document, short=short, sections=sections, headlines=headlines)
-
-
-def _tagged(key: str, headline: str) -> str:
-    """The glance line with its exploratory part marked (audit 10, C27): the positive
-    control's whole answer, the "beyond the mean" part of “Do the conditions differ?”."""
-    if key == "controls" and headline and "exploratory" not in headline:
-        return f"{headline} (exploratory)"
-    part = "beyond the mean"
-    if key == "conditions" and part in headline and f"{part} (exploratory)" not in headline:
-        return headline.replace(part, f"{part} (exploratory)", 1)
-    return headline
+    return replace(document, short=short, sections=sections)

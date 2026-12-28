@@ -13,17 +13,14 @@ test of "Do the conditions differ?". Here:
   condition against its own control;
 - ``whole_table_in_report``: the tests, ``None`` without other tables or a comparison;
 - ``whole_table_lines``: the words, a block per table, a line per comparison;
-- ``with_whole_table``: the block in "Do the conditions differ?", the headline naming the
-  significant shifts (so "In short" mentions them), the answer itself when there are no
-  explainable features;
-- ``whole_table_html``: the page's block, with its data as ``WHOLE_CSV``.
+- ``with_whole_table``: the block in "Do the conditions differ?", of the text report;
+- ``save_whole_table``: the tests as ``WHOLE_CSV``, for the page.
 """
 
 from __future__ import annotations
 
-import html
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -31,12 +28,10 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._control import ACROSS, MASTER_RAW, VS
-from .._style import Status, wrap
-from .._wording import count, listing, p_value
+from .._style import wrap
+from .._wording import count, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
-from ..retrospective.report_status_conditions import shown_for
 from ..sampling_unit._experiments import family_noun
-from ..sampling_unit.contrast_repeats import TREND_REPEATS
 from ..sampling_unit.whole_table import (
     FEW_CONTROL,
     MIN_REPEATS,
@@ -45,7 +40,6 @@ from ..sampling_unit.whole_table import (
     WholeTable,
     whole_table_tests,
 )
-from ..statistics import ALPHA
 from ._missing_features import read_together
 
 if TYPE_CHECKING:
@@ -203,109 +197,24 @@ def whole_table_lines(result: WholeTable, indent: int = 2) -> list[str]:
     return lines
 
 
-def whole_headline(result: WholeTable) -> tuple[Status, str]:
-    """The status and one-line answer of the whole-table tests: ✅ when a shift is
-    reproducible across repeats, ⚠️ otherwise, ➖ when none could be tested."""
-    tests = result.tests
-    significant = result.significant()
-    if len(significant):
-        parts = []
-        for name, rows in significant.groupby("table", sort=False):
-            named = ", ".join(
-                f"{r.condition} (p {p_value(r.q_repeats)})" for r in rows.itertuples()
-            )
-            parts.append(f"the whole {name} table shifted across repeats in {named}")
-        return Status.OK, "; ".join(parts)
-    tested = tests[tests["status"] == "tested"]
-    if len(tests) and tests["status"].eq(ONE_EACH).all():
-        return Status.NOT_ASSESSED, "no whole-table test: one observation a side and repeat"
-    if not len(tested) and tests["status"].eq(NO_VARIATION).any():  # enough repeats (#490)
-        return Status.NOT_ASSESSED, "no whole-table test: the shifts do not vary between repeats"
-    if not len(tested):
-        fewest = int(tests["repeats"].max()) if len(tests) else 0
-        return Status.NOT_ASSESSED, (
-            f"no whole-table test: at most {count(fewest, 'repeat')} hold a condition and its "
-            f"control, and the test needs {MIN_REPEATS}"
-        )
-    # The trend from TREND_REPEATS repeats only (owner, 2026-10-06, audit 8): with fewer,
-    # every repeat goes the same way without an effect too often (25% with 3).
-    every = tested[(tested["same_way"] == tested["repeats"]) & (tested["repeats"] >= TREND_REPEATS)]
-    if len(every):
-        names = listing([str(c) for c in dict.fromkeys(every["condition"])], 4)
-        return Status.CAUTION, (
-            f"no whole-table shift reproducible across repeats; {names} shifted the same way in "
-            "every repeat"
-        )
-    return Status.CAUTION, "no whole-table shift reproducible across repeats"
-
-
-def shifted_conditions(result: WholeTable | None) -> set[str]:
-    """The conditions a whole feature table shifted for across repeats: with no single feature
-    shown, they are never said "not shown yet" (owner, 26 December 2026)."""
-    return set() if result is None else {str(c) for c in result.significant()["condition"]}
-
-
 def with_whole_table(
-    document: MicroscopistReport, results: Mapping[str, Any], explainable: bool
+    document: MicroscopistReport, results: Mapping[str, Any]
 ) -> MicroscopistReport:
-    """The report with the whole-table tests of ``results`` in "Do the conditions differ?" (see
-    the module); ``explainable`` says whether per-feature tests answer it beside them."""
-    result, discovery = results.get("whole_table"), results.get("discovery")
+    """The report with the whole-table tests of ``results`` in "Do the conditions differ?"."""
+    result = results.get("whole_table")
     if result is None or not len(result.tests):
         return document
     from ._document import with_text
 
-    shifted = shifted_conditions(result)
-    if discovery is not None and shifted and (said := shown_for(discovery.tests)):
-        answer = document.headlines.get("conditions", "")
-        answer = answer.replace(said, shown_for(discovery.tests, shifted), 1)
-        document = replace(document, headlines={**document.headlines, "conditions": answer})
     lines = whole_table_lines(result)
     text = "\n".join(line.removeprefix("  ") for line in lines)
-    status, answer = whole_headline(result)
-    shown = answer if not explainable or status is Status.OK else None
-    document = with_text(
-        document, "conditions", text, status=status, headline=shown, short_text="\n".join(lines)
-    )
-    if status is Status.OK and document.statuses.get("conditions") is not Status.PROBLEM:
-        document = replace(document, statuses={**document.statuses, "conditions": Status.OK})
-    return document
+    return with_text(document, "conditions", text, short_text="\n".join(lines))
 
 
-def _page_line(row: Any) -> str:
-    """One comparison for the page: ``strong vs ctrl: Reproducible: yes (p 0.009). The
-    same shift in 3 of 3 repeats.``; one that was not tested, as in the text report."""
-    if row.status != "tested":
-        return _line(row).removeprefix("- ")
-    yes = "yes" if row.q_repeats <= ALPHA else "no"
-    return (
-        f"{row.condition}{VS}{row.control}: Reproducible: {yes} (p "
-        f"{p_value(row.q_repeats)}). The same shift in {row.same_way} of "
-        f"{count(row.repeats, 'repeat')}."
-    )
-
-
-def whole_table_html(
-    result: WholeTable | None, folder: Path, render: Callable[[str], str], buttons: Callable
-) -> str:
-    """The page's block: a line for each comparison (``render`` makes it HTML) and the CSV's
-    button; how the tests read is in Details."""
+def save_whole_table(result: WholeTable | None, folder: Path) -> str:
+    """The CSV of the tests written in ``folder``: its name, empty without tests."""
     if result is None or not len(result.tests):
         return ""
     path = folder / WHOLE_CSV
     result.tests.to_csv(path, index=False, float_format="%.6g", lineterminator="\n")
-    files = buttons([(f"figures/{WHOLE_CSV}", "Data (CSV)")])
-    lines = []
-    for name, rows in result.tests.groupby("table", sort=False):
-        lines += [f"<p>{html.escape(str(name))}</p>"]
-        lines += [render(_page_line(row)) for row in rows.itertuples()]
-    return "<h3>The whole tables</h3>" + "".join(lines) + f'<p class="tools">{files}</p>'
-
-
-def whole_summary_html(result: WholeTable) -> str:
-    """One line for the top of "Do the conditions differ?", so the chip and the lead agree:
-    the whole-table result in words (``whole_headline``), empty without a tested table."""
-    status, words = whole_headline(result)
-    if status is Status.NOT_ASSESSED:
-        return ""
-    return f"<p><strong>Whole feature tables:</strong> {html.escape(words)}.</p>"
+    return WHOLE_CSV

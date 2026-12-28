@@ -333,7 +333,7 @@ MAP_SCRIPT = r"""
       out += colourLines(set, feature);
       if (state.method === 'PCA') {
         out += line('', 'Close together: similar in these two directions, which show ' +
-          [set.xlabel, set.ylabel].map(function (t) { return (/\d+%/.exec(t) || [''])[0]; })
+          [set.xlabel, set.ylabel].map(function (t) { return (/[\d.]+%/.exec(t) || [''])[0]; })
             .join(' and ') + ' of the differences between ' + units + '.');
       } else {
         out += line('', 'Close together: ' + units + ' with similar features.') +

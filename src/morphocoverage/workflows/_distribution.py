@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
-from .._style import Status, table, wrap
+from .._style import table, wrap
 from .._wording import count, listing, p_value
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import (
@@ -219,27 +219,6 @@ def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
     return "\n".join(lines)
 
 
-def distribution_headline(result: DistributionContrast) -> str:
-    """``beyond the mean, the distribution differs for drugA (nuclear_ratio)``, or the
-    trend."""
-    differing = result.differing()
-    if len(differing):
-        named = [
-            f"{c} ({listing(list(rows['feature']), 3)})"
-            for c, rows in differing.groupby("condition", sort=False)
-        ]
-        return "beyond the mean, the distribution differs for " + listing(named, 4)
-    trend = _consistent(result.tests)
-    if len(trend):
-        conditions = listing(list(dict.fromkeys(trend["condition"].astype(str))), 4)
-        return f"beyond the mean, the same way in every repeat for {conditions}, not significant"
-    untested = _consistent(result.tests, tested=False)
-    if len(untested):
-        conditions = listing(list(dict.fromkeys(untested["condition"].astype(str))), 4)
-        return f"beyond the mean, not tested for {conditions} (fewer than {MIN_REPEATS} repeats)"
-    return "beyond the mean, not significant"
-
-
 def _insert(text: str, paragraph: str) -> str:
     """``paragraph`` before the section's assumptions (at the end without them)."""
     at = text.rfind("\n  Assumptions")
@@ -255,9 +234,8 @@ def with_distribution(
     setup: Setup | None = None,
 ) -> MicroscopistReport:
     """The report with the distributions compared in “Do the conditions differ?”: the paragraph
-    in the short
-    and full forms, the headline extended, and a difference answering the question; without
-    a result, ``NOT_RUN`` when the fingerprint of ``setup`` reads no explainable feature."""
+    in the short and full forms; without a result, ``NOT_RUN`` when the fingerprint of
+    ``setup`` reads no explainable feature."""
     short, sections = dict(document.short), dict(document.sections)
     if result is None:
         if setup is None or not (setup.fingerprint and setup.compares and setup.columns):
@@ -271,16 +249,4 @@ def with_distribution(
     paragraph = distribution_text(result, unit)
     short["conditions"] = _insert(short.get("conditions", ""), paragraph)
     sections["conditions"] = _insert(sections.get("conditions", ""), paragraph)
-    headline = document.headlines.get("conditions", "")
-    status = document.statuses.get("conditions")
-    beyond = distribution_headline(result)
-    if len(result.differing()) and status is not Status.PROBLEM:
-        if status is not Status.OK:
-            # Only the distribution differs: said first, so the ✅ reads with its reason.
-            headline = f"{beyond}; {headline}"
-            beyond = ""
-        status = Status.OK
-    joined = f"{headline}; {beyond}" if beyond else headline
-    headlines = {**document.headlines, "conditions": joined}
-    statuses = {**document.statuses, "conditions": status}
-    return replace(document, short=short, sections=sections, headlines=headlines, statuses=statuses)
+    return replace(document, short=short, sections=sections)

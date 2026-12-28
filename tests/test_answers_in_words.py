@@ -60,7 +60,7 @@ def _rows(n=3, **given):
 def test_whole_tables_and_features_are_counted_apart():
     rows = _rows(
         4,
-        kind=["feature"] * 3 + ["whole table"],
+        kind=["feature"] * 3 + ["image embedding"],
         result=[rules.REPRODUCIBLE, rules.REPRODUCIBLE, rules.NOT_SEEN, rules.REPRODUCIBLE],
     )
     assert result_line(rows) == "2 of 3 features, 1 of 1 whole table"
@@ -69,7 +69,7 @@ def test_whole_tables_and_features_are_counted_apart():
 
 def test_in_short_never_says_yes_for_0_features():
     found = [rules.NOT_SEEN] * 3 + [rules.REPRODUCIBLE]
-    rows = _rows(4, kind=["feature"] * 3 + ["whole table"], result=found)
+    rows = _rows(4, kind=["feature"] * 3 + ["image embedding"], result=found)
     assert result_answer(rows) == "0 of 3 features. Whole table: yes."
     assert result_answer(rows[3:]) == "Yes." and enough_words(rows[3:]) == "Yes."
     assert result_answer(rows[:3]) == "No (0 of 3 features)."

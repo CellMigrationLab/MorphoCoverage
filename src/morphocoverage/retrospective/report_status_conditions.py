@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import pandas as pd
@@ -211,12 +211,10 @@ def _one_repeat_headline(discovery: Any, what: str, passing: int, words: tuple[s
 _CONDITIONS_NAMED = 3
 
 
-def shown_for(tests: pd.DataFrame, shifted: Collection[str] = ()) -> str:
+def shown_for(tests: pd.DataFrame) -> str:
     """``, for a; b not shown yet``: the conditions the reproducible features hold for, and
     those no feature is shown for; ``at least one`` when they hold for different features.
-    Empty with one condition, or none reproducible. ``shifted``: the conditions whose whole
-    feature table did shift, of which only "no single feature yet" is true (owner, 26 December
-    2026)."""
+    Empty with one condition, or none reproducible."""
     if tests["condition"].nunique() < 2:
         return ""
     held = tests.assign(_shown=tests["confirmed"].fillna(False).astype(bool))
@@ -232,14 +230,11 @@ def shown_for(tests: pd.DataFrame, shifted: Collection[str] = ()) -> str:
     ran = held.loc[held["p_paired"].notna(), "condition"].unique()
     unshown = [str(c) for c in ran if not features[c]]
     for rest, words in (
-        ([c for c in unshown if c not in shifted], "not shown yet"),
+        (unshown, "not shown yet"),
         ([str(c) for c in features if c not in set(ran)], "not tested across repeats"),
     ):
         said += f"; {listing(rest, _CONDITIONS_NAMED)} {words}" if rest else ""
-    whole = [c for c in unshown if c in shifted]
-    return said + (
-        f"; no single feature yet for {listing(whole, _CONDITIONS_NAMED)}" if whole else ""
-    )
+    return said
 
 
 def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[str]]:

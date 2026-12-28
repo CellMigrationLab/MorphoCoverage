@@ -6,20 +6,18 @@ share of the combined map's axes, and why a page has no map.
 from __future__ import annotations
 
 import html
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import pandas as pd
 
-from .._style import Status, headline, wrap
-from .._wording import count, listing, percent
-from ..embedding import MIN_FEATURES
+from .._wording import count, percent
 from ..feature_tables import EXPLAINABLE
-from ..metadata import CONDITION_COLUMN
-from ..separation import NOTABLE, K, Separation, lift
+from ..separation import K, Separation, lift
 from ._contrasts import left_out_sentence
 from ._html_render import legend_box, legend_line
-from ._html_sections import TITLES
+from .answers import overall
+from .answers.words import Words
 
 # The conditions drawn in "How different does each condition look?", the clearest first.
 ALIKE_ROWS = 12
@@ -170,76 +168,19 @@ def _space_row(found: dict[str, Any], view: str, space: str) -> Any:
     return rows.iloc[0] if len(rows) and rows.iloc[0]["repeats"] else None
 
 
-def alike_words(
-    separations: Any, data: Mapping[str, Any], space: str, setup: Any, in_fields: bool
-) -> tuple[str, str, str]:
-    """How alike the conditions' observations are on the map shown first: the section's
-    answer, its figure and the line of "In short"."""
-    seen = separations, data["values"][0], space, setup
-    coloured = dict(zip(data["conditions"], data["colours"], strict=True))
-    control = (setup.figure_control or {}).get(CONDITION_COLUMN)
-    figure, clearest = alike_figure(*seen, coloured, control)
-    answer = separation_answer(*seen, in_fields)
-    said = f"{answer} {html.escape(clearest)}".strip()
-    return said, figure, separation_line(*seen, clearest)
-
-
-def separation_line(found: dict[str, Any], view: str, space: str, setup: Any, clearest: str) -> str:
-    """The conditions that look different, else ``separation_answer``, in a line of markup, for
-    "In short"."""
-    row = _space_row(found, view, space)
-    if row is None:
-        return ""
-    if clearest:
-        return f"<strong>Which condition looks different?</strong> {html.escape(clearest)}"
-    share, chance = percent(row["share"]), percent(row["chance"])
-    said = f"{share} of the closest neighbours are from the same condition (chance: {chance})."
-    return (
-        f"<strong>Do the {html.escape(setup.unit_words)} of one condition look alike?</strong> "
-        f"{html.escape(said)}"
-    )
-
-
-def separation_answer(
-    found: dict[str, Any], view: str, space: str, setup: Any, in_fields: bool
-) -> str:
-    """How far the conditions separate on the map shown first (``view``: its values, ``space``:
-    its feature table), in a sentence of markup; empty when it is not counted."""
-    row = _space_row(found, view, space)
-    if row is None:
-        return ""
-    units, one = setup.unit_words, setup.unit_word
-    place = "in the same repeat"
-    if in_fields:  # neighbours of its own field and well are left out (``separation``)
-        place = f"among the {units} of other fields and wells of the same repeat"
-    share, chance = percent(row["share"]), percent(row["chance"])
-    more = "more" if row["share"] > row["chance"] and share != chance else "not more"
-    head = f"{units[:1].upper()}{units[1:]} of the same condition are {more} alike than expected "
-    said = (
-        f"{share} of a {one}'s {K} closest neighbours are from its own condition "
-        f"({view} values). Chance would give {chance}. Counted {place}."
-    )
-    return f"<strong>{html.escape(head)}by chance:</strong> {html.escape(said)}"
-
-
-def alike_figure(
-    found: dict[str, Any],
-    view: str,
-    space: str,
-    setup: Any,
-    colours: dict[str, str],
-    control: Any,
+def neighbours_part(
+    found: dict[str, Any], view: str, space: str, words: Words, colours: dict[str, str]
 ) -> tuple[str, str]:
-    """How alike the observations of each condition are, against chance: a bar for each, the
-    clearest first, with its legend; and the clearest in words, the ``control`` apart (each
-    empty when it is not counted). A description, as ``separation``: it calls no condition
-    different."""
-    held = found.get(view)
+    """How alike the observations of each condition are, against chance, on the map shown first
+    (``view``: its values, ``space``: its feature table): the answer (``answers.overall``) and
+    its figure, a bar for each condition with its legend; both empty when it is not counted. A
+    description, as ``separation``: it calls no condition different."""
+    row, held = _space_row(found, view, space), found.get(view)
     rows = getattr(held, "conditions", None)
     rows = pd.DataFrame() if rows is None else rows[rows["space"].eq(space)]
-    if not len(rows):
+    if row is None or not len(rows):
         return "", ""
-    one, bars = setup.unit_word, []
+    bars = []
     for name, mine in rows.groupby(rows["condition"].astype(str), sort=False):
         share, chance = float(mine["share"].median()), float(mine["chance"].median())
         bars.append((lift(share, chance), name, share, chance, list(mine["share"])))
@@ -255,26 +196,18 @@ def alike_figure(
         for _, name, share, chance, repeats in bars[:ALIKE_ROWS]
     )
     rest = len(bars) - ALIKE_ROWS
-    more = f'<p class="note">And {rest} more, less clear.</p>' if rest > 0 else ""
+    more = f'<p class="note">And {rest} more.</p>' if rest > 0 else ""
     several = rows["group"].nunique() > 1
-    legend = legend_line(
-        "▬",
-        f"How many of a {html.escape(one)}'s {K} closest neighbours are from its own condition"
-        + (" (median of the repeats)." if several else "."),
-    )
+    legend = legend_line("▬", f"The share{' (median of the repeats)' if several else ''}.")
     legend += legend_line("●", "One repeat.") if several else ""
-    legend += legend_line(
-        "┃", "What chance would give. A bar far past it: this condition looks different."
-    )
+    legend += legend_line("┃", "By chance.")
     figure = (
+        f'<p class="general">{html.escape(words(overall.NEIGHBOURS))}</p>'
         '<div class="table-wrap"><table class="alikes"><thead><tr><th>condition</th>'
         "<th>neighbours from its own condition</th><th>share</th><th>by chance</th></tr></thead>"
-        f"<tbody>{lines}</tbody></table></div>{more}"
-        + legend_box(("How different does each condition look?", legend))
+        f"<tbody>{lines}</tbody></table></div>{more}" + legend_box(("", legend))
     )
-    clear = [bar for bar in bars if bar[0] >= NOTABLE and bar[1] != str(control)][:2]
-    said = listing([f"{b[1]} ({percent(b[2])}; chance {percent(b[3])})" for b in clear])
-    return figure, f"Clearest: {said}." if said else ""
+    return overall.neighbours(words, float(row["share"]), float(row["chance"])), figure
 
 
 def separation_table(found: dict[str, Any]) -> str:
@@ -303,13 +236,6 @@ def separation_table(found: dict[str, Any]) -> str:
         f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}'
         "</tbody></table></div>"
     )
-
-
-def no_map_line() -> str:
-    """Why the page has no map, for "What can this report not tell?", as every section
-    left out is explained there: too few of the features vary."""
-    why = f"no PCA or UMAP, as fewer than {MIN_FEATURES} of the features vary."
-    return wrap(headline(Status.NOT_ASSESSED, TITLES["dataset"], why), 2, hang=5)
 
 
 def divided_words(setup: Any, fovs: pd.DataFrame) -> str:

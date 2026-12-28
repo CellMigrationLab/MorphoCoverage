@@ -5,8 +5,9 @@ One path for every table. A feature gives the per-repeat rows of its contrast
 (``enough_features``), a table tested whole the rows of its shift (``WholeTable.shifts``), which
 hold the same columns. Both are read by the same rules (``sampling_unit.result_rules``). Whether a
 result is reproducible is the verdict of the tables across repeats (``_html_across.across_frame``,
-``WholeTable.significant``), never decided here. What is missing (a repeat, a well, a field, the
-control) gives "not judged" or "cannot be tested" with its reason.
+``WholeTable.significant``), or of the test for different donors, never decided here. What is
+missing (a repeat, a well, a field, the control) gives "not known" with its reason, in the words
+of the page.
 """
 
 from __future__ import annotations
@@ -31,19 +32,13 @@ from ._result_answers import REPEAT_COLUMNS, TABLE_COLUMNS, ResultAnswers
 from ._results import Report
 
 REPRODUCIBLE = "reproducible differences"
-FEATURE, WHOLE = "feature", "whole table"
+FEATURE, WHOLE = "feature", "image embedding"
 # Rare cells in the plan of the next experiment: in 1 of 10 fields, seen in at least 2 of the
 # fields imaged with a 95% chance.
 RARE_SHARE, RARE_CHANCE, RARE_FIELDS = 0.1, 0.95, 2
 # The numbers of repeats the plan of the next experiment says the reproducible differences for:
 # this many times the repeats of now, at most so many in all.
 TIMES, MOST_PLANNED = (2, 4), 12
-
-UNSHARED = "no biological repeat is known to hold both the condition and its control"
-SINGLE_VALUES = "one value for each row: there are no fields to compare"
-ONE_FIELD = "one field in each well: how much fields differ is not known"
-ONE_REPEAT = "a whole table cannot be judged from 1 repeat"
-NO_SPREAD = "too few values, or values that are all the same"
 
 
 class _Pair(NamedTuple):
@@ -61,6 +56,7 @@ class _Pair(NamedTuple):
     tested: bool
     same: bool
     needed: float
+    donors: tuple[int, int] | None = None  # on each side, when they are declared to be different
 
 
 def _contrasts_of(
@@ -87,9 +83,20 @@ def _in_repeats(contrast: Any) -> bool:
     return contrast.settings.get("repeat_col") is not None
 
 
+def _donors(result: Any) -> dict[Any, Any]:
+    """The test for different donors of each feature and condition (``unpaired_contrast``)."""
+    unpaired = result.results.get("unpaired")
+    rows = () if unpaired is None else unpaired.tests.itertuples()
+    return {(r.feature, identity_key(r.condition)): r for r in rows}
+
+
 def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]:
-    """Every feature and condition with the verdict of the table across repeats."""
-    frame = across_frame(result)
+    """Every feature and condition with the verdict of the table across repeats, or of the test
+    for different donors."""
+    frame, donors = across_frame(result), _donors(result)
+    good = getattr(result.discovery, "tests", pd.DataFrame())
+    good = good[good["confirmed"].fillna(False).astype(bool)] if len(good) else good
+    found = {(r.feature, identity_key(r.condition)) for r in good.itertuples()}
     verdicts = {(r.feature, identity_key(r.condition)): r for r in frame.itertuples()}
     for feature, contrast in contrasts.items():
         paired = _in_repeats(contrast)
@@ -99,7 +106,14 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
         ):
             both = rows["mean"].notna() & rows["control_mean"].notna()
             rows = rows[~rows["status"].map(lacks_control) & both & paired]
-            test = verdicts.get((feature, identity_key(condition)))
+            key = (feature, identity_key(condition))
+            if (own := donors.get(key)) is not None:
+                sides = int(own.n_condition), int(own.n_control)
+                shown = key in found, bool(pd.notna(own.p))
+                empty = feature, FEATURE, condition, control, rows.iloc[:0], 0
+                yield _Pair(*empty, *shown, False, np.nan, sides)
+                continue
+            test = verdicts.get(key)
             needed = np.nan
             if condition in plan.index:
                 alone, together = plan.loc[condition, ["repeats_needed", "repeats_needed_all"]]
@@ -156,6 +170,7 @@ def _repeat_rows(pair: _Pair, in_fields: bool) -> list[dict[str, Any]]:
             "difference": row["d_objects"],
             "low": row["d_low"],
             "high": row["d_high"],
+            "same_mean": row.get("mean", np.nan) == row.get("control_mean", np.nan),
             "shows": rules.repeat_shows(row),
             "wells_differ": rules.wells_differ(row),
             "few_fields": in_fields and not row["assessable"],
@@ -173,17 +188,19 @@ def _repeat_rows(pair: _Pair, in_fields: bool) -> list[dict[str, Any]]:
 
 def _why_not_judged(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> str:
     """Why "Did I image enough?" has no answer for ``pair``."""
+    if pair.donors is not None:
+        return rules.DIFFERENT_DONORS
     if not pair.held:
-        return UNSHARED
+        return rules.NO_SHARED
     if not in_fields:
-        return SINGLE_VALUES
+        return rules.SINGLE_VALUES
     if pair.kind == WHOLE and pair.held == 1:
-        return ONE_REPEAT
+        return rules.ONE_REPEAT
     if not len(repeats) or repeats["difference"].isna().all():
-        return NO_SPREAD
+        return rules.NO_SPREAD
     if repeats["shows"].eq(rules.NOT_JUDGED).all():
         return rules.FEW_FIELDS
-    return ONE_FIELD
+    return rules.ONE_FIELD
 
 
 def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, Any]:
@@ -200,12 +217,9 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
     judged = imaged != rules.NOT_JUDGED
     fields = float(known["fields_per_well"].mean()) if n else np.nan
     needs = rules.fields_for(fields, expected, limit) if judged else np.nan
-    if pair.held and not len(repeats):  # a whole table with 1 repeat: no direction to judge on
-        result = rules.NOT_JUDGED
-    else:
-        result = rules.result_of(repeats, pair.reproducible, pair.tested)
-    shows = known["shows"]
-    advice = rules.advice_of(result, repeats, imaged, pair.same, pair.needed, wells)
+    result = rules.result_of(repeats, pair.reproducible, pair.tested)
+    shows, can = known["shows"], rules.compared(pair.held, pair.donors)
+    advice = rules.advice_of(result, repeats, imaged, pair.same, pair.needed, wells, can)
     enough = pair.held >= MIN_REPEATS
     follow = rules.follow_of(result, repeats, difference, rules.FOLLOW_SD)
     return {
@@ -213,6 +227,9 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
         "kind": pair.kind,
         "condition": pair.condition,
         "control": pair.control,
+        "compared": can,
+        "donors": pair.donors[0] if pair.donors else 0,
+        "control_donors": pair.donors[1] if pair.donors else 0,
         "repeats": pair.held,
         "repeats_judged": n,
         "difference": difference,
@@ -258,7 +275,7 @@ def _fields_need(about: str, table: pd.DataFrame, limits: pd.Series) -> dict[str
     that at most ``PRACTICAL`` times the fields of now can settle."""
     judged = table[table["imaged"] != rules.NOT_JUDGED]
     if not len(judged):
-        return _need(about, of=len(table), reason="no result can be judged")
+        return _need(about, of=len(table), reason=_first_reason(table))
     columns = judged[["fields_per_well", "moves_by_expected"]].assign(limit=limits[judged.index])
     fields = pd.Series([rules.fields_for(*row) for row in columns.to_numpy(float)], judged.index)
     within = fields[fields <= rules.PRACTICAL * judged["fields_per_well"]]
@@ -274,6 +291,11 @@ def _fields_need(about: str, table: pd.DataFrame, limits: pd.Series) -> dict[str
     return _need(about, fields_per_well=needed, have_fields=have, **counts)
 
 
+def _first_reason(table: pd.DataFrame) -> str:
+    """Why no result of ``table`` can be judged: the reason most of them have."""
+    return str(table["imaged_reason"].mode().iloc[0])
+
+
 def _precise_need(now: pd.DataFrame | None, readout: str) -> dict[str, Any]:
     """The fields in the well that needs most for a precise mean of the readout
     (``_precision_now``)."""
@@ -285,7 +307,7 @@ def _precise_need(now: pd.DataFrame | None, readout: str) -> dict[str, Any]:
     judged = mine[mine["error"].notna() & (mine["filled"] >= rules.MIN_FIELDS)]
     known = judged[~np.isinf(judged["needs"])]
     if not len(known):
-        why = rules.FEW_FIELDS.split(" for ")[0] if not len(judged) else "too many fields"
+        why = f"fewer than {rules.MIN_FIELDS} fields" if not len(judged) else "too many fields"
         return _need(about, readout, have_fields=have, of=len(mine), reason=f"{why} in every well")
     needed = float(known["needs"].fillna(known["fields"]).max())
     counts = {"now": int(judged["needs"].isna().sum()), "results": len(known), "of": len(mine)}
@@ -298,15 +320,16 @@ def _repeats_need(table: pd.DataFrame) -> list[dict[str, Any]]:
     about = REPRODUCIBLE
     have = int(table["repeats"].max())
     if not have:
-        return [_need(about, of=len(table), reason=UNSHARED)]
+        return [_need(about, of=len(table), reason=_first_reason(table))]
     now = int((table["result"] == rules.REPRODUCIBLE).sum())
     if have < MIN_REPEATS:
-        why = f"with {have} of at least {MIN_REPEATS} repeats this cannot be calculated"
+        why = f"at least {MIN_REPEATS} repeats are needed"
         return [_need(about, repeats=MIN_REPEATS, have_repeats=have, of=len(table), reason=why)]
     wanted = table[table["advice"].str.contains(rules.MORE_REPEATS, regex=False)]
     needed = wanted["repeats_needed"].dropna()
-    if len(wanted) and not len(needed):
-        why = "how much the repeats differ beyond their fields is not known"
+    left = table[table["result"].ne(rules.REPRODUCIBLE) & table["advice"].ne(rules.ONE_VALUE)]
+    if len(left) and left["repeats_needed"].isna().all():
+        why = _first_reason(left) or "the repeats vary too much"
         counts = {"now": now, "results": now, "of": len(table)}
         return [_need(about, have_repeats=have, reason=why, **counts)]
     rows = []
@@ -345,7 +368,7 @@ def _needs(
         rows = [
             r
             if r["about"] == REPRODUCIBLE
-            else _need(r["about"], r["feature"], reason=SINGLE_VALUES)
+            else _need(r["about"], r["feature"], reason=rules.SINGLE_VALUES)
             for r in rows
         ]
     return pd.DataFrame(rows)

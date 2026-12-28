@@ -95,7 +95,6 @@ from .overview import DatasetOverview
 from .protocol import ProtocolResult
 from .reliability import ReliabilityResult
 from .report_answers import limits_text
-from .report_needs import _NEEDS
 from .report_status import (
     integrity_status,
     overview_status,
@@ -223,20 +222,10 @@ class MicroscopistReport:
             lines.append(wrap(note, "  ", hang=4))
         return "\n".join(lines)
 
-    def limits(
-        self, questions: Sequence[str] | None = None, detail: str = "full", pointers: bool = True
-    ) -> str:
-        """The limits (among ``questions``, or all): one line each pointing to its section,
-        then the notes (``report_answers.limits_text``); ``pointers=False`` gives the reasons
-        instead, for a page that leaves the sections out."""
-        return limits_text(
-            self,
-            questions,
-            detail,
-            titles=questions_for(self.units),
-            needs=_NEEDS,
-            pointers=pointers,
-        )
+    def limits(self, questions: Sequence[str] | None = None, detail: str = "full") -> str:
+        """The limits (among ``questions``, or all; none: the notes alone): one line each
+        pointing to its section, then the notes (``report_answers.limits_text``)."""
+        return limits_text(self, questions, detail, titles=questions_for(self.units))
 
 
 # The type of each result ``microscopist_report`` takes, in the order they are checked.

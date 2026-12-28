@@ -58,7 +58,6 @@ from ..sampling_unit.unpaired_text import (
     table_columns,
     table_rows,
     tested_rows,
-    unpaired_answer,
     unpaired_parts,
 )
 from ._distribution import fingerprint_features
@@ -169,8 +168,7 @@ def with_unpaired(
     document: MicroscopistReport, result: UnpairedContrast | None
 ) -> MicroscopistReport:
     """The document with the unpaired test first in “Do the conditions differ?”, then what it
-    said; its answer
-    at a glance and its status are the test's (unchanged without a declared unpaired design)."""
+    said (unchanged without a declared unpaired design)."""
     if result is None:
         return document
     short, sections = dict(document.short), dict(document.sections)
@@ -178,21 +176,8 @@ def with_unpaired(
         before = texts.get("conditions", "")
         said = unpaired_parts(result, detail)
         texts["conditions"] = f"{said}\n\n{before}" if before else said
-    status, text = unpaired_answer(result)
-    screen = document.headlines.get("conditions", "")
-    statuses, headlines = dict(document.statuses), dict(document.headlines)
-    # The test's status alone: the exploratory screen's candidates are hypotheses, no answer.
-    statuses["conditions"] = status
-    said = bool(screen) and not screen.startswith("not assessed")
-    headlines["conditions"] = f"{text}; {screen}" if said else text
-    return replace(
-        document,
-        short=short,
-        sections=sections,
-        statuses=statuses,
-        headlines=headlines,
-        inputs={**document.inputs, "conditions": "given"},
-    )
+    inputs = {**document.inputs, "conditions": "given"}
+    return replace(document, short=short, sections=sections, inputs=inputs)
 
 
 def with_split_folders_recorded(results: MutableMapping[str, Any], paired: Any) -> None:

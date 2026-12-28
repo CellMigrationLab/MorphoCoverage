@@ -16,6 +16,7 @@ import pandas as pd
 from .._wording import percent
 from ..sampling_unit import result_rules as rules
 from ._html_render import legend_line
+from .answers.words import Words
 
 # With more conditions than this, one figure for all: the thin lines are then all the results.
 FIGURES_AT_MOST = 8
@@ -35,7 +36,7 @@ def _label(value: float) -> str:
     return f"{value:.0f}" if value >= 1 or value == 0 else f"{value:.1f}"
 
 
-def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
+def _figure(name: str, lines: pd.DataFrame, have: float, top: float, place: str) -> str:
     """One figure: a line for each result (columns), the fields in each well as index."""
     fields = lines.index.to_numpy(dtype=float)
     low, high = fields[0], fields[-1]
@@ -84,11 +85,11 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
     parts += [path(lines[column], thin) for column in shown]
     if lines.shape[1] > 1:
         parts.append(path(lines.median(axis=1), 'stroke="var(--link)" stroke-width="2.5"'))
-    said = html.escape(f"{name}: how much the result moves, against the fields in each well")
+    said = html.escape(f"{name}: how much the result moves, against the fields {place}")
     return (
         f'<figure class="rep"><figcaption><strong>{html.escape(name)}</strong></figcaption>'
         f'<svg viewBox="0 0 {_W} {_H}" role="img" aria-label="{said}">{"".join(parts)}'
-        '<text x="172" y="196" text-anchor="middle">fields in each well</text></svg></figure>'
+        f'<text x="172" y="196" text-anchor="middle">fields {place}</text></svg></figure>'
     )
 
 
@@ -97,7 +98,7 @@ def _have(fields: float) -> str:
     return f"{fields:.0f}" if float(fields).is_integer() else f"about {fields:.0f}"
 
 
-def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
+def moves_figures(answers: Any, judged: pd.DataFrame, words: Words) -> tuple[str, list[str]]:
     """The figures of the results ``judged`` and the lines of their legend; empty when no
     result has a number to draw."""
     drawn = judged[np.isfinite(judged["moves_by_expected"]) & (judged["fields_per_well"] > 0)]
@@ -124,6 +125,7 @@ def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
             ),
             have,
             top,
+            words("{place}"),
         )
         for name, rows in curve.groupby("condition", sort=False)
     ]
@@ -137,7 +139,7 @@ def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
         if curve["condition"].nunique() > 1 or judged["condition"].nunique() == 1
         else "result"
     )
-    one = one if judged["kind"].ne("whole table").any() else "whole table"
+    one = one if judged["kind"].eq("feature").any() else "embedding"
     legend = [legend_line(thin, f"One {one}.")]
     if len(drawn) > drawn["condition"].nunique():
         legend.append(legend_line(thick, f"The middle {one} (median)."))
@@ -145,7 +147,7 @@ def moves_figures(answers: Any, judged: pd.DataFrame) -> tuple[str, list[str]]:
         legend_line(
             limit,
             f"100%, the most that a stable result may move: {rules.STABLE_SD:g} SD, or a fifth "
-            "of the difference when that is more. SD: the spread of the cells of both conditions.",
+            "of the difference when that is more.",
         ),
         legend_line(
             dashed, "The fields that you have now. Right of it: what more fields would bring."

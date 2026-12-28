@@ -15,6 +15,7 @@ import re
 from .._statistics_roles import said_of_individuals
 from .._style import MARKER_LINE, MARKERS, Status, indent_width, without_provenance
 from ..glossary import PHRASES, Term, glossary_terms, slug
+from .answers.words import Words
 
 STATUS_WORDS = {
     Status.OK: ("ok", "Answered"),
@@ -46,16 +47,16 @@ class Terms:
     as a tooltip: only the first mention of a term in each section (``annotate``), never inside
     a link or a table, so the text stays readable."""
 
-    def __init__(self, units: str = "cells", one: str = "cell") -> None:
-        self.use(units, one)
+    def __init__(self) -> None:
+        self.use(Words())
 
-    def use(self, units: str, one: str, unpaired: bool = False, in_fields: bool = True) -> None:
+    def use(self, words: Words, unpaired: bool = False) -> None:
         """Link the phrases as the page writes them for its observations (``in_units``:
         "patch-level test" as well as "cell-level test"); ``unpaired``: the page's design is
-        declared unpaired, so "reproducible" is defined by Welch's t-test; ``in_fields=False``:
-        no field of view was recorded."""
+        declared unpaired, so "reproducible" is defined by Welch's t-test."""
+        units, one = words.many, words.one
         self.units, self.one = units, one
-        self.glossary = glossary_terms(unpaired, in_fields)
+        self.glossary = glossary_terms(unpaired, words.fields)
         by_name = {term.name: term for term in self.glossary}
         self.lookup: dict[str, Term] = {}
         for name, phrases in ((n, p) for n, p in PHRASES.items() if n in by_name):
@@ -107,30 +108,6 @@ class Terms:
         return "".join(out)
 
 
-# What each answer found, per question and status (owner, 2026-10-01: the marker says the
-# result, not how far to trust it); a question not listed keeps the status's own word.
-RESULT_WORDS = {
-    ("overview", Status.OK): "Clean",
-    ("before-compare", Status.OK): "Nothing found",
-    ("before-compare", Status.CAUTION): "Please check",
-    ("before-compare", Status.PROBLEM): "Please check",
-    ("before-compare", Status.NOT_ASSESSED): "Not known",
-    ("inspect", Status.OK): "Nothing found",
-    ("inspect", Status.CAUTION): "Fields to inspect",
-    ("conditions", Status.OK): "Differs",
-    ("conditions", Status.CAUTION): "Trend only",
-    # Population enrichment is exploratory: ⚠️, never "Enriched" (owner, 2026-10-06, audit 10).
-    ("populations", Status.OK): "Groups found",
-    ("populations", Status.CAUTION): "Trend only",
-    ("enough", Status.OK): "Enough",
-    ("enough", Status.CAUTION): "Partly",
-}
-
-
-# In an answer that a finding of preprocessing puts in doubt (``_before_compare``).
-CHECK_FIRST = "(see Any issues with your images?)"
-
-
 _TEXT_NODE = re.compile(r">([^<]+)<")
 
 
@@ -163,72 +140,10 @@ def screen_named(markup: str, units: str = "cells", one: str = "cell") -> str:
     )
 
 
-def chip(status: Status | None, key: str = "", answer: str = "", word: str | None = None) -> str:
-    """The status as a coloured chip with its icon and the word for what the answer found
-    (never colour alone): ``word`` when the results give it (``_html_cards.chip_words``),
-    else per question (``key``) and, where the ``answer`` decides it, the answer."""
-    if status is None:
-        return ""
-    kind, default = STATUS_WORDS[status]
-    if word is None:
-        word = _found_word(status, key, answer, default)
+def chip(status: Status, word: str) -> str:
+    """The badge of an answer: its colour, its icon and its ``word`` (never colour alone)."""
     icon = f'<span aria-hidden="true">{status.marker}</span>'
-    return f'<span class="chip {kind}">{icon} {word}</span>'
-
-
-# No stopping rule met, without a control: "Did I image enough?" is "Not yet".
-_NO_RULE_MET = "no rule met in"
-
-
-def _found_word(status: Status, key: str, answer: str, default: str) -> str:
-    """The chip's word for what the answer to question ``key`` found: the question's word for
-    the status, or the answer's own (``_answer_word``)."""
-    word = RESULT_WORDS.get((key, status), default)
-    if key == "enough" and status is Status.CAUTION and _NO_RULE_MET in answer:
-        word = "Not yet"
-    few = re.search(r"\bn = ([12])\b", answer) if key in ("conditions", "populations") else None
-    if few:
-        return f"No conclusion (n = {few.group(1)})"
-    return _answer_word(status, key, answer) or word
-
-
-def _answer_word(status: Status, key: str, answer: str) -> str | None:
-    """The word the answer itself decides for the conditions, the populations and
-    the fields to inspect, or None
-    when the question's word stands."""
-    if key == "conditions" and answer.startswith("nothing compared"):
-        return "Nothing compared"  # audit 10 (F12): never "Not shown across repeats"
-    if key == "inspect" and answer.startswith("no field stands out;"):
-        # A caution on what was not judged, never "Fields to inspect" without a field; one the
-        # integrity checks or the acquisition name is a field to inspect (``_document``).
-        return None if " names " in answer else "Partly checked"
-    if key == "populations" and answer.startswith("no distinct group"):
-        return "No group"
-    if key == "conditions" and status is Status.OK and answer.startswith("beyond the mean"):
-        return "Differs beyond the mean"
-    if key == "populations" and status is Status.CAUTION:
-        return _population_caution(answer)
-    if key == "conditions" and status is Status.CAUTION:
-        return _trend(answer)
-    return None
-
-
-def _population_caution(answer: str) -> str:
-    """The word for a population answer with a caution."""
-    if "(exploratory;" in answer:  # never "Enriched" (owner, 2026-10-06, audit 10)
-        return "Share differs (exploratory)"  # its direction: the tests' (``share_word``)
-    if "not a subpopulation" in answer:
-        return "A condition's shift"
-    return _trend(answer)
-
-
-def _trend(answer: str) -> str:
-    """A difference with a caution: one to check first, a trend when it keeps one direction,
-    else none."""
-    if CHECK_FIRST in answer:
-        return "Differs, but check first"  # preprocessing's findings (owner, 2026-12-25)
-    consistent = "same direction" in answer or "in every repeat" in answer
-    return "Trend only" if consistent else "Not shown across repeats"
+    return f'<span class="chip {STATUS_WORDS[status][0]}">{icon} {word}</span>'
 
 
 def _table(rows: list[str]) -> str:
@@ -338,21 +253,6 @@ def _continues(lines: list[str], index: int, first: int, hang: int | None) -> bo
         and not _COLUMNS.search(stripped)
         and not _starts_own(lines, index, hang)
     )
-
-
-def frame(
-    answer: str, view: str = "", assumes: str = "", details: str = "", warnings: int = 0
-) -> str:
-    """A card's body, the same for every card: its ``answer`` first, what shows it (``view``),
-    what the answer takes for granted (``assumes``) and the rest folded (``details``), with how
-    many ``warnings`` stand in there. All are markup; an empty part is left out."""
-    parts = [f'<p class="answer">{answer}</p>' if answer else "", view]
-    if assumes:
-        parts.append(f'<p class="assumes"><strong>This assumes:</strong> {assumes}</p>')
-    if details.strip():
-        warned = f" ({warnings} warning{'s' if warnings > 1 else ''})" if warnings else ""
-        parts.append(f"<details><summary>Details{warned}</summary>{details}</details>")
-    return "".join(parts)
 
 
 def legend_line(symbol: str, text: str) -> str:

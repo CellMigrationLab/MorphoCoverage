@@ -304,7 +304,7 @@ def test_declared_experiments_are_the_correction_families() -> None:
     expected = mine["p_paired"].to_numpy(float)
     assert mine["q_paired"].to_numpy() == pytest.approx(expected)
     words = " ".join(setup.declaration())
-    assert "Experiments: declared by the column 'set', each corrected on its own." in words
+    assert "Experiments: declared by the column 'set'." in words
     with pytest.raises(TypeError, match="experiment must be"):
         Setup(readout="area", control={"condition": "VEC"}, experiment=3)
     with pytest.raises(ValueError, match="not a column of the FOV table"):

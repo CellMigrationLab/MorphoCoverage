@@ -75,9 +75,11 @@ _UNREAD = re.compile(r"(<(script|style|code|pre)\b.*?</\2>)", re.DOTALL)
 _TEXT = re.compile(r">([^<]+)<")
 
 
-def row_names_for(objects: pd.DataFrame) -> tuple[str, str] | None:
-    """The words of tables whose rows are the units, or ``None`` as in ``unit_names``."""
-    return None if _has_replaced_words(objects) else ("row", "rows")
+def row_names_for(objects: pd.DataFrame, setup: Any) -> tuple[str, str] | None:
+    """The words of tables whose rows are the units, those of the observations (lane, lanes), or
+    ``None`` as in ``unit_names``."""
+    names = (setup.unit_word.replace("_", " "), setup.unit_words.replace("_", " "))
+    return None if _has_replaced_words(objects) else names
 
 
 def unit_names(column: str, objects: pd.DataFrame) -> tuple[str, str] | None:

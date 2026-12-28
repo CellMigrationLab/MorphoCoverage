@@ -73,7 +73,7 @@ def declaration(
     if setup.experiment is not None:  # declared correction families (audit 10, 2026-10-06)
         name = setup.experiment
         how = f"by the column {name!r}" if isinstance(name, str) else "condition by condition"
-        lines.append(f"Experiments: declared {how}, each corrected on its own.")
+        lines.append(f"Experiments: declared {how}.")
     if novelty_runs(setup, per_field):  # the positive control is judged by it
         lines.append(novelty_line(setup, in_fields))
         lines += [_positive(setup)] if setup.positive is not None else []

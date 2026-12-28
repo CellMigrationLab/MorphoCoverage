@@ -41,11 +41,11 @@ that fits them does refitted with whole fields held out), to label it and study 
 phenotype.
 
 Each is reported with its share of the observations, the fields and biological repeats it
-is seen in, the share of its observations in its largest field (``largest_field``: a group
-living mostly in one field may be that image's artefact) and, with a ``technical_repeat``
-column, the technical repeats it is seen in (owner, 2026-10-05), the features that set it
-apart from the other observations (Cohen's d), its ``purity`` and its rule. Observations
-with a missing value are left out, counted.
+is seen in, the share of its observations in its largest field and repeat (``largest_field``,
+``largest_repeat``: a group living mostly in one may be its artefact) and, with a
+``technical_repeat`` column, the technical repeats it is seen in (owner, 2026-10-05), the features
+that set it apart from the other observations (Cohen's d), its ``purity`` and its rule.
+Observations with a missing value are left out, counted.
 
 A description, not a test: the clusters depend on the features declared and on the
 standardisation, and a group seen in one field only may be one image's artefact (its
@@ -96,6 +96,7 @@ _COLUMNS = [
     "fields",
     "repeats",
     "largest_field",
+    "largest_repeat",
     "technical_repeats",
     "defined_by",
     "defining",
@@ -274,14 +275,19 @@ def _names(raw: np.ndarray, judged: dict) -> dict[int, str]:
 
 
 def _support(member: np.ndarray, field_keys: pd.Series, meta: pd.DataFrame) -> dict[str, Any]:
-    """The share of ``member``'s observations in its largest field, and the technical
-    repeats holding it (``None`` without a ``technical_repeat`` column)."""
-    largest = float(field_keys[member].value_counts().iloc[0] / member.sum())
+    """The shares of ``member``'s observations in its largest field and in its largest
+    biological repeat, and the technical repeats holding it (``None`` without the column)."""
+
+    def largest(keys: pd.Series) -> float:
+        return float(keys[member].value_counts().iloc[0] / member.sum())
+
+    repeat = largest(meta[REPEAT_COLUMN]) if REPEAT_COLUMN in meta else None
+    held = {"largest_field": largest(field_keys), "largest_repeat": repeat}
     if TECHNICAL_REPEAT_COLUMN not in meta:
-        return {"largest_field": largest, "technical_repeats": None}
+        return {**held, "technical_repeats": None}
     columns = [c for c in (CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN) if c in meta]
     wells = set(row_keys(meta.loc[member], columns))
-    return {"largest_field": largest, "technical_repeats": len(wells)}
+    return {**held, "technical_repeats": len(wells)}
 
 
 def find_populations(

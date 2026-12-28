@@ -17,52 +17,28 @@ from .._wording import NOT_CORRECTED
 from ..glossary import PHRASES, slug
 from ._document import report_settings
 from ._html_data import LINKED, json_island
-from ._html_fields import NEW_STATES, NEW_STATES_AFTER
 from ._html_map_highlight import HIGHLIGHT_SCRIPT
 from ._html_plotly import plotly_js
 from ._html_plotly_script import PLOTLY_SCRIPT
 from ._html_render import Terms
 from ._html_script import SCRIPT
-from ._html_sections import ORDER, hidden
 from ._html_style import CSS
+from .answers.sections import SECTIONS
+from .answers.words import Words
 from .retrospective import Report
 
 
-def shown_sections(doc: Any, maps: bool, extra: Sequence[str] = ()) -> list[str]:
-    """The sections on the page, in its order: the data, those the report answers, less those
-    this design cannot answer (``hidden``), the maps when drawn (``maps``) and the ``extra``
-    ones, whose content the caller holds."""
-    held = {"overview", *extra, *(("dataset",) if maps else ())}
-    statuses, headlines = doc.statuses, doc.headlines
-    held |= {k for k in doc.sections if not hidden(statuses.get(k), headlines.get(k, ""))}
-    return [key for key in ORDER if key in held]
-
-
-# The cards every page has: two after the first section, two after the last.
-FIRST, LAST = ("glance", "before-compare"), ("limits", "files")
-
-
-def navigation(
-    shown: Sequence[str],
-    titles: Mapping[str, str],
-    statuses: Mapping[str, Status | None],
-    new_states: bool,
-) -> str:
-    """The menu: every section shown in the page's order, each with its marker, and the
-    glossary; ``new_states``: whether the page has their card."""
-    first = [key for key in FIRST if key in titles]
-    keys = [k for key in shown for k in ((key, *first) if key == "overview" else (key,))]
-    if new_states:
-        keys.insert(1 + max(i for i, k in enumerate(keys) if k in NEW_STATES_AFTER), NEW_STATES)
-    # In the page's word for its observations, as its titles are.
-    links = {NEW_STATES: "New kinds of cells?", **titles, "glossary": "Glossary"}
+def navigation(keys: Sequence[str], icons: Mapping[str, Status], words: Words) -> str:
+    """The menu: every card in the page's order, those with a badge with its icon, and the
+    glossary before the files."""
     nav = ['<nav class="toc" aria-label="Sections"><h2>Report</h2>']
-    for key in [*keys, LAST[0], "glossary", LAST[1]]:
-        status = statuses.get(key)
-        icon = "" if status is None else status.marker
+    titles = {key: words(SECTIONS[key].title) for key in keys}
+    files = {key: titles.pop(key) for key in ("files",) if key in titles}
+    for key, title in {**titles, "glossary": "Glossary", **files}.items():
+        icon = icons[key].marker if key in icons else ""
         nav.append(
             f'<a href="#{key}"><span class="icon" aria-hidden="true">{icon}</span>'
-            f"<span>{html.escape(links[key])}</span></a>"
+            f"<span>{html.escape(title)}</span></a>"
         )
     return "".join([*nav, "</nav>"])
 
@@ -137,24 +113,25 @@ def save_tables(result: Report, folder: Path) -> None:
             table.to_csv(folder / name, index=False, lineterminator="\n")
 
 
-def how_to_read(units: str, one: str, repeats: bool, in_fields: bool) -> str:
+HOW_TO_READ = (
+    "Each card has a question, the answer, how to read what is shown, and what it assumes. "
+    "“Details” has the tests and the full tables. Underlined words open the glossary."
+)
+FIELD = "A field (field of view, FOV) is one position that you imaged."
+REPEAT = "A repeat is one independent experiment."
+COUNTED = (
+    "Each {one} is counted once, as its own measurement. A test on all {many} describes the {many} "
+    "measured and finds candidates. To claim that a difference is reproducible, you need at least "
+    "3 biological repeats."
+)
+
+
+def how_to_read(words: Words, repeats: bool) -> str:
     """The fold-out under the page's title: what a card holds and how each thing is counted;
     ``repeats``: the tables name biological repeats."""
-    said = [
-        (
-            "Each card has a question, the result, and what the result assumes. “Details” has the "
-            "tests and the full tables. Underlined words open the glossary."
-        ),
-        ("A field (field of view, FOV) is one position that you imaged. " if in_fields else "")
-        + ("A repeat is one independent experiment." if repeats else ""),
-        (
-            f"Each {one} is counted once, as its own measurement. A test on all {units} describes "
-            f"the {units} measured and finds candidates. To claim that a difference is "
-            "reproducible, you need at least 3 biological repeats."
-        ),
-        (f"{NOT_CORRECTED} A large p does not prove that there is no difference."),
-    ]
-    lines = "".join(f"<p>{html.escape(line)}</p>" for line in said if line.strip())
+    said = [HOW_TO_READ, FIELD if words.fields else "", REPEAT if repeats else "", COUNTED]
+    held = [*(words(line) for line in said if line), NOT_CORRECTED]
+    lines = "".join(f"<p>{html.escape(line)}</p>" for line in held)
     return f"<details><summary>How to read this report</summary>{lines}</details>"
 
 

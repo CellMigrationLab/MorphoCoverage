@@ -5,7 +5,7 @@ After the main verdicts (each condition against its own control), “Do the cond
 the secondary rows of ``contrast_across``: each condition normalised to its own control against a
 condition of another experiment with the same treatment, and the controls against the master control
 on the raw values, with the master's repeats and the one sentence that raw comparisons across
-experiments assume they were imaged and processed alike. Each family is corrected on its own; the
+experiments assume they were imaged and processed alike. The
 rows held in too few repeats are named once as not compared, and the rows tested as differences (a
 value that is not positive, or the scale declared) are named. With controls apart in intensity
 (``settings["acquisition_gaps"]``, ``workflows._acquisition_gap``) the rows that join two of them
@@ -209,13 +209,10 @@ def _across_head(contrast: Any, word: str, indent: int) -> str:
     every = contrast.settings.get("across_features")
     features = every["feature"].nunique() if every is not None and len(every) else 1
     readout = contrast.settings["feature"]
-    family = "each family corrected on its own" + (
-        f", over its rows of the {features} features" if features > 1 else ""
-    )
     lead = f"; first {readout}, the readout:" if features > 1 else ":"
     return wrap(
         "Compared across experiments, secondary to the verdicts above: the paired t-test on "
-        f"the {word} means, one value per {word}, {family}{lead}",
+        f"the {word} means, one value per {word}{lead}",
         indent,
         hang=indent + 2,
     )

@@ -30,12 +30,12 @@ import pandas as pd
 
 from .._repeat_groups import with_folders
 from .._statistics_roles import Q_UNPAIRED, across_column
-from .._wording import unpaired_code
+from .._wording import count, unpaired_code
 from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
 from ._file_names import names_in, unique_name
 from ._html_plotly import _observations
-from ._html_render import frame
+from .answers.limits import FILES
 
 # The columns of a feature's observations, named as the MorphoBricks tables name them.
 _NAMES = {"technical": "technical_repeat"}
@@ -140,32 +140,29 @@ result = report(objects, fovs, setup, integrity=True)</code></pre>
 <p>You made this report in Python? Then you have objects, fovs and result already.</p>"""
 
 
-def files_body(files: dict[str, list[Any]], attach: Sequence[str | Path], checked: str) -> str:
-    """The body of "Where are my results?": how many files the page carries or links to, then in
-    Details each with its size and save button, what was ``checked`` and the settings (markup);
-    a line names the ``attach`` files that were not found."""
+def files_answer(files: dict[str, list[Any]], attach: Sequence[str | Path]) -> str:
+    """How many files the page carries or links to, and the ``attach`` files not found."""
+    said = [FILES["files"].format(files=count(len(files), "file"))]
+    if linked := [entry[2] for entry in files.values() if entry[1] == LINKED]:
+        said.append(FILES["linked"].format(n=len(linked), size=f"{sum(linked) / 1024**2:.0f} MB"))
+    if missing := dict.fromkeys(str(p) for p in attach if not Path(p).is_file()):
+        said.append(FILES["missing"].format(files=", ".join(missing)))
+    return " ".join(said)
+
+
+def files_body(files: dict[str, list[Any]], checked: str) -> str:
+    """The Details of "Where are my results?": each file with its size and save button, what was
+    ``checked`` and the settings (markup)."""
     rows = "".join(
         f'<tr><td>{html.escape(name)}</td><td class="num">'
         f"{entry[2] / 1024:.0f} kB</td><td>{download(name, 'Save')}</td></tr>"
         for name, entry in files.items()
     )
-    linked = [entry[2] for entry in files.values() if entry[1] == LINKED]
-    said = (
-        f"In {len(files)} file{'' if len(files) == 1 else 's'}. Open Details to save any of them."
-    )
-    if linked:
-        said += (
-            f" The {len(linked)} largest, {sum(linked) / 1024**2:.0f} MB, open from the figures "
-            "folder beside this page: keep the page with its folder."
-        )
-    missing = list(dict.fromkeys(str(p) for p in attach if not Path(p).is_file()))
-    if missing:
-        said += f" Not found, so not attached: {', '.join(missing)}."
     table = (
         '<h3>All files</h3><div class="table-wrap"><table class="sortable"><thead><tr>'
         f"<th>file</th><th>size</th><th></th></tr></thead><tbody>{rows}</tbody></table></div>"
     )
-    return frame(html.escape(said), details=OPEN_DATA + table + checked)
+    return OPEN_DATA + table + checked
 
 
 def json_island(data: Any) -> str:

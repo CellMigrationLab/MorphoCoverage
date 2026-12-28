@@ -77,7 +77,7 @@ th[aria-sort="descending"]::after { content: " ▼"; font-size: 10px; }
 td.num { font-variant-numeric: tabular-nums; text-align: right; }
 td:not(.num) { white-space: normal; overflow-wrap: anywhere; min-width: 8ch; }
 td.words { overflow-wrap: normal; min-width: 14ch; }
-ul.significant li, .feature-head h4 { overflow-wrap: anywhere; }
+.feature-head h4 { overflow-wrap: anywhere; }
 pre { background: var(--surface-2); padding: 10px 12px; border-radius: 8px; overflow-x: auto;
   font-size: 12.5px; }
 details { margin-top: 12px; border-top: 1px solid var(--grid); padding-top: 10px; }
@@ -240,7 +240,8 @@ dl.glossary { margin: 6px 0 14px; }
   border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
 .choose .choice-panel { margin-top: 10px; }
 .picker .tab-panel { border-top: 1px solid var(--border); border-radius: 8px; margin-top: 10px; }
-.long-table:not(.open) tbody tr:nth-child(n+21) { display: none; }
+.long-table.first-20:not(.open) tbody tr:nth-child(n+21),
+.long-table.first-10:not(.open) tbody tr:nth-child(n+11) { display: none; }
 .long-table button.show-all { border: 1px solid var(--border); background: var(--surface);
   color: var(--link); border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 13px;
   cursor: pointer; margin: 6px 0; }
@@ -248,18 +249,6 @@ dl.glossary { margin: 6px 0 14px; }
 .colour-by-label select, .values-label select { margin-left: 4px; padding: 3px 8px;
   border-radius: 6px; font: inherit;
   border: 1px solid var(--border); background: var(--bg); color: var(--text); }
-.help { position: relative; display: inline-flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border);
-  font-size: 12px; font-weight: 600; color: var(--text-2); cursor: help; flex: none; }
-.help:hover::after, .help:focus::after { content: attr(data-help); position: absolute;
-  left: 0; top: 24px; z-index: 20; width: min(56ch, 80vw); padding: 8px 10px;
-  background: var(--surface); color: var(--text); border: 1px solid var(--border);
-  border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .15); font-size: 13px;
-  font-weight: 400; line-height: 1.45; }
-.summary { background: var(--surface-2); border-radius: 8px; padding: 8px 14px;
-  margin: 4px 0 10px; }
-ul.significant { margin: 6px 0 4px; padding-left: 1.2em; }
-ul.significant li { margin: 4px 0; max-width: 130ch; }
 .next { border-left: 3px solid var(--ok); background: var(--surface-2); padding: 8px 14px;
   border-radius: 0 8px 8px 0; margin: 14px 0 4px; }
 table.fields td, .tab-panel td:last-child, .compact td:last-child { white-space: normal; }
@@ -367,6 +356,9 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 pre.code { overflow-x: auto; padding: 10px 12px; border: 1px solid var(--border); border-radius:
   8px; background: color-mix(in srgb, var(--text) 4%, var(--surface)); font-size: 12.5px;
   line-height: 1.5; }
+.general { color: var(--text-2); font-size: 14px; margin: 8px 0; max-width: 90ch; }
+.each td:first-child { white-space: normal; }
+.card .table-wrap .each td { white-space: normal; vertical-align: top; }
 .assumes { color: var(--text-2); font-size: 14px; margin: 8px 0; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 12px; }

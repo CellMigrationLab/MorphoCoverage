@@ -22,7 +22,8 @@ from .._frozen import owned
 ANSWERS_CSV = "results_and_advice.csv"
 # The columns of ``ResultAnswers.table`` and of ``ResultAnswers.repeats``, held also when empty.
 TABLE_COLUMNS = [
-    "feature", "kind", "condition", "control", "repeats", "repeats_judged", "difference",
+    "feature", "kind", "condition", "control", "compared", "donors", "control_donors", "repeats",
+    "repeats_judged", "difference",
     "moves_by", "moves_by_expected", "stable_limit", "stable_now", "stable", "close_to_limit",
     "imaged", "imaged_reason", "fields_per_well", "fields_needed", "wells", "result", "seen",
     "higher", "lower", "same_direction", "large_ruled_out", "advice", "repeats_needed",
@@ -30,7 +31,7 @@ TABLE_COLUMNS = [
 ]  # fmt: skip
 REPEAT_COLUMNS = [
     "feature", "kind", "condition", "control", "repeat", "difference", "low", "high", "shows",
-    "wells_differ", "few_fields", "fields", "control_fields", "wells", "control_wells",
+    "wells_differ", "same_mean", "few_fields", "fields", "control_fields", "wells", "control_wells",
     "fields_per_well", "fields_se", "moves_by",
 ]  # fmt: skip
 
@@ -43,8 +44,11 @@ class ResultAnswers:
 
     ``table``, one row per feature (or whole feature table) and condition:
 
-    - ``feature`` (str), ``kind`` (str: ``"feature"``, ``"whole table"``), ``condition``,
+    - ``feature`` (str), ``kind`` (str: ``"feature"``, ``"image embedding"``), ``condition``,
       ``control``;
+    - ``compared`` (str): whether it can be compared with its control (``result_rules.compared``),
+      the one rule of every section; ``donors``, ``control_donors`` (int): with different donors
+      on each side, how many; else 0;
     - ``repeats`` (int): the repeats that hold both; ``repeats_judged`` (int): those with at
       least 5 fields on both sides, which ``moves_by`` and ``difference`` read;
     - ``difference`` (float, SD): the mean over the repeats, with its sign; for a whole table the
@@ -64,9 +68,8 @@ class ResultAnswers:
       times the fields of now;
     - ``wells`` (int): the fewest wells on a side of a repeat; 0 when no well is named;
     - ``result`` (str): ``"reproducible"``, ``"the repeats disagree"``, ``"seen"`` (in
-      ``seen`` of ``repeats_judged`` repeats), ``"not seen"``, ``"not reproducible"`` (tested
-      across repeats, no repeat can be judged alone), ``"not judged"``, ``"cannot be
-      tested"`` (the control is in other repeats only);
+      ``seen`` of ``repeats_judged`` repeats), ``"not seen"``, ``"not reproducible"`` (tested,
+      no repeat can be judged alone), ``"not known"``;
     - ``seen``, ``higher``, ``lower`` (int): the repeats that show it, and in which direction;
       ``same_direction`` (bool): the repeat means all go the same way, seen or not;
     - ``large_ruled_out`` (bool): every repeat's 95% range stays within -0.8 to +0.8 SD;
@@ -74,9 +77,9 @@ class ResultAnswers:
     - ``repeats_needed`` (float): in all, every feature tested together (the plan of the
       repeats); NaN when it cannot be calculated, ``inf`` beyond 30; ``more_repeats`` (float):
       to add; both only from 3 repeats on; ``repeats_guide`` (str): after 2 repeats
-      ``"3 to 6"``, ``"7 to 12"`` or ``"more than 12"``, after 1 ``"at least 3"``, else empty;
-    - ``follow`` (str): with 1 or 2 repeats ``"follow first"``, ``"follow"``, ``"look again after
-      the next repeat"`` or ``"low priority"``, else empty; ``follow_first`` (bool): the first.
+      ``"3 to 6"`` or ``"more than 6"``, after 1 ``"at least 3"``, else empty;
+    - ``follow`` (str): with 1 or 2 repeats ``"follow first"``, ``"follow"``, ``"look again"`` or
+      ``"low priority"``, else empty; ``follow_first`` (bool): the first.
 
     ``repeats``, one row per feature, condition and repeat: ``feature``, ``kind``, ``condition``,
     ``control``, ``repeat``, ``difference``, ``low``, ``high`` (SD, the 95% range, not rounded),

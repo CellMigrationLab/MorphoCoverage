@@ -87,12 +87,6 @@ def with_acquisition(
         named = []
         if anomalies is not None and anomalies.found:
             named.append(f"{count(anomalies.found, 'field')} far from their condition and repeat")
-            # The page lists them under "Any issues with your measurements?", so its
-            # answer counts them too.
-            before = statuses.get("inspect", Status.OK)
-            statuses["inspect"] = worst([before, Status.CAUTION])
-            own = f"acquisition names {count(anomalies.found, 'field')}"
-            headlines["inspect"] = "; ".join(p for p in (headlines.get("inspect"), own) if p)
         if caution is not None:
             named.append("controls apart in intensity")
         parts = (headlines.get("overview", ""), f"acquisition: {', '.join(named)}")

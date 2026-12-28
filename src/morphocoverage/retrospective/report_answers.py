@@ -15,14 +15,12 @@ the
   other notes, each once, marked by what they are: ❌ a weak representation or fields the
   integrity checks name (every answer counts them as independent), ⚠️ a caution about
   these data (a missing control, no stage coordinates), the standing assumptions under
-  "Assumptions:", and the run's settings as plain lines. ``pointers=False`` gives the
-  reasons instead, for the page, which leaves out the sections it cannot answer.
+  "Assumptions:", and the run's settings as plain lines.
 """
 
 from __future__ import annotations
 
-import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 from .._caveats import caveat_lines, once
@@ -105,21 +103,15 @@ def _pointed(notes: Sequence[str], titles: Sequence[tuple[str, str]]) -> list[st
     return out
 
 
-def _own_reason(answer: str) -> bool:
-    """Whether a headline gives its own reason, not only that the question was not assessed."""
-    return bool(answer) and not re.match("not assessed(?!: )", answer)
-
-
 def limits_text(
     report: Any,
     questions: Sequence[str] | None,
     detail: str,
     *,
     titles: Sequence[tuple[str, str]],
-    needs: Mapping[str, str],
-    pointers: bool = True,
 ) -> str:
-    """The closing section of ``report`` (see the module), among ``questions`` or all."""
+    """The closing section of ``report`` (see the module), among ``questions`` or all;
+    with an empty list, the notes alone."""
     full = check_detail(detail) == "full"
     chosen = [(key, title) for key, title in titles if questions is None or key in questions]
     missing = [
@@ -128,32 +120,16 @@ def limits_text(
         if report.inputs.get(k) == "not assessed" or report.statuses.get(k) is Status.NOT_ASSESSED
     ]
     lines = []
-    for key, title in missing:
-        answer = report.headlines.get(key, "")
-        if pointers:  # one line per limit, its reason in its section (owner, 2026-10-06)
-            pointer = _pointer(answer, report.inputs.get(key) != "not assessed")
-            line = (
-                f"{NOT_ASSESSED} {title}: {pointer}."
-                if full
-                else headline(Status.NOT_ASSESSED, title, pointer)
-            )
-        elif full and _own_reason(answer):
-            # Its own reason, never what to run (audit, 2026-10-02; audit 10, C13).
-            line = f"{NOT_ASSESSED} {title}: {answer}."
-        elif full and report.inputs.get(key) == "not assessed":
-            line = f"{NOT_ASSESSED} {title}: not assessed; needs: {needs[key]}."
-        elif full:
-            # Run, but no conclusion possible (one repeat): its own answer says why.
-            line = f"{NOT_ASSESSED} {title}: {report.headlines.get(key, '')}."
-        else:
-            answer = report.headlines.get(key) or f"not assessed; needs: {needs[key]}"
-            line = headline(Status.NOT_ASSESSED, title, answer)
+    for key, title in missing:  # one line per limit, its reason in its section (owner, 2026-10-06)
+        pointer = _pointer(report.headlines.get(key, ""), report.inputs.get(key) != "not assessed")
+        line = f"{NOT_ASSESSED} {title}: {pointer}."
+        line = line if full else headline(Status.NOT_ASSESSED, title, pointer)
         lines.append(wrap(line, 2, hang=5))
-    if not missing:
+    if chosen and not missing:
         lines.append(wrap(ASSESSED, 2, hang=4))
     # A reason added to an answer given in part is printed in its section; here a pointer to
     # it, in the short and the full forms alike (owner, 2026-10-06).
-    notes = _pointed(report.notes, titles) if pointers else list(report.notes)
+    notes = _pointed(report.notes, titles)
     return "\n".join([*lines, *_notes(notes, detail)])
 
 

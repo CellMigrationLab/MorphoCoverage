@@ -4,8 +4,8 @@
 Three small figures side by side, which the page's script draws and enlarges
 (``_html_similar_script``): A, the distance between every two conditions over all the features,
 with their tree; B, its exploratory p; C, its reproducible p
-(``sampling_unit._condition_similarity``). The answer above names the most similar and the most
-different pair, the legend says how each is made, and the numbers are a CSV. Past
+(``sampling_unit._condition_similarity``). The answer names the closest and the furthest
+pair (``answers.overall``), the legend says how each is made, and the numbers are a CSV. Past
 ``MOST_CONDITIONS`` conditions, the control and those furthest from it.
 
 ``Clusters`` is what the heatmap of every feature draws in its clustered order: the tree of the
@@ -41,31 +41,20 @@ from ..sampling_unit._condition_similarity import (
     furthest,
     scaled,
 )
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..schema import validate_input_tables
-from ..statistics import ALPHA
 from ._feature_space import space
 from ._html_data import data_buttons, json_island, write_csv
 from ._html_render import legend_box, legend_line
 from ._missing_features import read_together
 from ._pairing import paired_inputs
+from ._said import words_of
+from .answers import overall
 
-QUESTION = "Which conditions are more similar to each other?"
 CSV = "condition_similarity.csv"
 # As many conditions as the figures stay readable with.
 MOST_CONDITIONS = 20
 # As few features as a clustered order says something of.
 MIN_CLUSTERED = 3
-NOT_COMPARED = (
-    f"Not compared: this needs {MIN_CONDITIONS} conditions or more with at least 2 fields each "
-    "in the same repeat."
-)
-
-# Repeats that cannot be matched between conditions: a distance would hold theirs too.
-NOT_PAIRED = (
-    "Not compared: the repeats of the conditions could not be paired, so a difference between "
-    "two conditions could be one between their repeats."
-)
 
 
 def branches(tree: Tree, trusted: Sequence[bool]) -> list[dict[str, Any]]:
@@ -136,10 +125,12 @@ class Clusters:
 
 
 class Similar(NamedTuple):
-    """The section under the maps (empty without one) and the heatmap's clustered order."""
+    """The section under the maps (empty without one), its answer and the heatmap's clustered
+    order."""
 
     markup: str
     clusters: Clusters | None
+    answer: str = ""
 
 
 NOTHING = Similar("", None)
@@ -187,11 +178,11 @@ def similar_section(
             random_state=setup.random_state,
         )  # fmt: skip
     clusters = _clusters(result, z, place, found, control)
+    said = overall.similar(words_of(result.results, setup, result.settings or {}), found, matched)
     if found is None:
-        said = f"<h3>{QUESTION}</h3><p>{NOT_COMPARED if matched else NOT_PAIRED}</p>"
-        return Similar(said if len(every) >= MIN_CONDITIONS else "", clusters)
+        return Similar("", clusters, said if len(every) >= MIN_CONDITIONS else "")
     left = "" if shown == every else _only(len(shown), len(every), control)
-    return Similar(_markup(found, control, left, folder, len(tables)), clusters)
+    return Similar(_markup(found, control, left, folder, len(tables)), clusters, said)
 
 
 def _clusters(
@@ -212,47 +203,6 @@ def _only(shown: int, every: int, control: Any) -> str:
     """Which conditions are compared when they are too many to draw."""
     of = "the control and those furthest from it" if control is not None else "the furthest apart"
     return f"{shown} of {every} conditions: {of}."
-
-
-def _pairs(found: Similarity) -> list[tuple[int, int]]:
-    """The pairs in one repeat, the most similar first."""
-    pairs = [p for p in combinations(range(len(found.conditions)), 2) if not found.through[p]]
-    return sorted(pairs, key=lambda p: found.distance[p])
-
-
-def _named(found: Similarity, pair: tuple[int, int]) -> str:
-    first, second = (html.escape(str(found.conditions[i])) for i in pair)
-    return f"<strong>{first} and {second}</strong>: {found.distance[pair]:.2f} SD apart"
-
-
-def _answer(found: Similarity) -> str:
-    """The most similar pairs, the most different one, and how many differ reproducibly."""
-    pairs = _pairs(found)
-    if not pairs:
-        return ""
-    items = ""
-    for pair in pairs[: min(3, max(1, len(pairs) // 4))]:
-        p, said = found.p_repeats[pair], ""
-        if np.isfinite(p):
-            told = "still reproducibly different" if p <= ALPHA else "not told apart reproducibly"
-            said = f", {told} (p {format_p(p)})"
-        items += f"<li>{_named(found, pair)}{html.escape(said)}</li>"
-    tested = [p for p in pairs if np.isfinite(found.p_repeats[p])]
-    if tested:
-        differ = sum(found.p_repeats[p] <= ALPHA for p in tested)
-        proven = f"<strong>{differ} of {count(len(tested), 'pair')}</strong> "
-        proven += "is" if differ == 1 else "are"
-        proven += " reproducibly different."
-        if differ < len(tested):
-            proven += " The others are not reproducibly different below the threshold;"
-            proven += " that does not show that they are alike."
-    else:
-        proven = f"Whether a difference is reproducible needs {MIN_REPEATS} repeats."
-    return (
-        f'<div class="answer"><p><strong>The most similar:</strong></p><ul>{items}</ul>'
-        f"<p><strong>The most different:</strong> {_named(found, pairs[-1])}.</p>"
-        f"<p>{proven}</p></div>"
-    )
 
 
 def _legend(found: Similarity, control: Any, tables: int) -> str:
@@ -298,7 +248,7 @@ def _legend(found: Similarity, control: Any, tables: int) -> str:
 
 
 def _markup(found: Similarity, control: Any, left: str, folder: Path, tables: int) -> str:
-    """The section: the answer, the three figures, their legend and their numbers."""
+    """The section: the three figures, their legend and their numbers."""
     notes = [left]
     if found.apart:
         named = listing([str(c) for c in found.apart], 6)
@@ -315,7 +265,8 @@ def _markup(found: Similarity, control: Any, left: str, folder: Path, tables: in
     )
     files = [(write_csv(_table(found), folder, CSV), "Data (CSV)")]
     return (
-        f"<h3>{QUESTION}</h3>{_answer(found)}"
+        f"<h3>{overall.SIMILAR_TITLE}</h3>"
+        f'<p class="general">{html.escape(overall.DISTANCES)}</p>'
         + "".join(f'<p class="note">{html.escape(note)}</p>' for note in notes if note)
         + f'<div class="sims">{panels}</div>{_legend(found, control, tables)}'
         + f'<p class="tools">{data_buttons(files)}</p>'

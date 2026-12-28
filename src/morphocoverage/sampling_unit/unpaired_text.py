@@ -12,11 +12,10 @@ import pandas as pd
 
 from .._caveats import assumption, caveat_lines
 from .._statistics_roles import NO_UNPAIRED_ROW
-from .._style import Status, span, table, wrap
+from .._style import span, table, wrap
 from .._unpaired_declared import NOT_UNDER_UNPAIRED
 from .._wording import NOT_CORRECTED, change, change_range, count, listing, number, p_value
 from ..metadata import REPEAT_COLUMN
-from ..statistics import ALPHA
 from .contrast_repeats import MIN_REPEATS
 from .contrast_unpaired import OWN, UnpairedContrast
 
@@ -32,12 +31,6 @@ def tested_rows(result: UnpairedContrast) -> pd.DataFrame:
     """The comparisons with a p-value, the smallest q first."""
     tests = result.tests
     return tests[tests["p"].notna()].sort_values(["q", "p"], kind="stable")
-
-
-def significant_rows(result: UnpairedContrast) -> pd.DataFrame:
-    """The main comparisons whose corrected p is at most 0.05."""
-    rows = tested_rows(result)
-    return rows[(rows["kind"] == OWN) & (rows["q"] <= ALPHA)]
 
 
 def without_values(result: UnpairedContrast) -> pd.DataFrame:
@@ -87,29 +80,6 @@ def design_words(result: UnpairedContrast) -> str:
     )
 
 
-def _named(rows: pd.DataFrame, limit: int = 4) -> str:
-    """``area for tumour; length for tumour``."""
-    return listing([f"{r.feature} for {r.condition}" for r in rows.itertuples()], limit)
-
-
-def unpaired_answer(result: UnpairedContrast) -> tuple[Status, str]:
-    """“Do the conditions differ?” status and one-line answer from the unpaired test."""
-    main = result.tests[result.tests["kind"] == OWN] if len(result.tests) else result.tests
-    tested = main[main["p"].notna()] if len(main) else main
-    if not len(tested):
-        codes = list(dict.fromkeys(main["code"])) if len(main) else [result.settings["refused"]]
-        return Status.NOT_ASSESSED, (
-            f"{design_words(result)}; a difference between these biological repeats not assessed "
-            f"({listing(codes)})"
-        )
-    found = significant_rows(result)
-    text = f"{design_words(result)}: {len(found)} of {count(len(tested), 'comparison')} at p ≤ 0.05"
-    text += f" ({_named(found)})" if len(found) else ", which is not evidence of no difference"
-    if left := len(main) - len(tested):
-        text += f"; {left} not assessed"
-    if empty := len(without_values(result)[["condition", REPEAT_COLUMN]].drop_duplicates()):
-        text += f"; {count(empty, 'biological repeat')} imaged without a value, not counted in n"
-    return (Status.OK if len(found) else Status.CAUTION), text
 
 
 def _row(row: Any) -> list[str]:
@@ -255,11 +225,9 @@ __all__ = [
     "design_words",
     "head",
     "said_lines",
-    "significant_rows",
     "table_columns",
     "table_rows",
     "tested_rows",
-    "unpaired_answer",
     "unpaired_legend",
     "unpaired_parts",
     "untested_lines",

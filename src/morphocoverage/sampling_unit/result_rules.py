@@ -20,6 +20,9 @@ of the same wells, not whether there is a difference.
   well for a smaller movement.
 - Repeats with fewer than ``contrast_sampling.MIN_FIELDS`` fields on a side are not judged.
 
+**Can it be compared with its control?** (``compared``) One rule for every section: 3 repeats
+that hold both, or different donors on each side (declared) with at least 3 each. Else why not.
+
 **What does each repeat show?** (``repeat_shows``) Higher or lower: the 95% range of d leaves out
 0. Almost no difference: the range lies inside -0.2 to +0.2. Not sure: anything else. The range
 is never rounded first.
@@ -35,7 +38,9 @@ not stable; more repeats when all go in the same direction and the plan of the r
 in the next repeats when the wells differ too much, or when the direction changes and
 ``LARGE_SD`` is not ruled out; else nothing, and why; with one value for each repeat, or
 no well to add, that the repeats vary too much to know. With 1 or 2 repeats: at least 3
-repeats, and which results to follow first (``follow_of``).
+repeats, and which results to follow first (``follow_of``). Different donors: more donors.
+
+The words of these answers are the words of the page, of its CSV file and of the text report.
 """
 
 from __future__ import annotations
@@ -73,38 +78,65 @@ SIZE_UNCERTAIN, NOT_ENOUGH = "exact size uncertain", "not enough"
 
 REPRODUCIBLE, DISAGREE = "reproducible", "the repeats disagree"
 SEEN, NOT_SEEN = "seen", "not seen"
-NOT_REPRODUCIBLE = "not reproducible"  # tested across repeats, no repeat judged alone
-CANNOT_TEST = "cannot be tested"
-RESULTS = (REPRODUCIBLE, DISAGREE, SEEN, NOT_SEEN, NOT_REPRODUCIBLE, NOT_JUDGED, CANNOT_TEST)
+NOT_REPRODUCIBLE = "not reproducible"  # tested, no repeat judged alone
+NOT_KNOWN = "not known"
+RESULTS = (REPRODUCIBLE, DISAGREE, SEEN, NOT_SEEN, NOT_REPRODUCIBLE, NOT_KNOWN)
 
-NOTHING = "nothing to add"
+# Whether a condition can be compared with its control.
+COMPARED, DONORS = "yes", "yes, different donors"
+FEW_REPEATS, FEW_DONORS = "fewer than 3 repeats", "fewer than 3 donors"
+UNSHARED = "no shared repeat"
+
+NOTHING = "nothing to add to show it"
 MORE_FIELDS = "more fields in each well"
 MORE_REPEATS = "more repeats"
 MORE_WELLS = "more wells in the next repeats"
 CHECK_REPEATS = "check why the repeats differ"
-RULED_OUT = "nothing: a large difference is ruled out"
-TOO_MANY = "nothing: a very high number of repeats would be needed"
-REPEATS_VARY = "not known: the repeats vary too much"
-FIVE_FIELDS = "at least 5 fields for each condition in each repeat"
-CONTROL_TOO = "image the control in every repeat"
+RULED_OUT = f"nothing for a large difference ({LARGE_SD:g} SD or more). A smaller one is possible"
+TOO_MANY = "very many repeats would be needed"
+REPEATS_VARY = "not known: the direction or the size changes between repeats"
+FIVE_FIELDS = f"at least {MIN_FIELDS} fields for each condition in each repeat"
+CONTROL_TOO = "image the condition and its control in the same repeats"
+MORE_DONORS = "more donors. How many is not known"
+ONE_VALUE = "nothing: this feature cannot differ"
+TWO_WELLS = "at least 2 wells for each condition"
 ADVICE = (
     NOTHING,
+    MORE_DONORS,
+    CONTROL_TOO,
+    ONE_VALUE,
+    FIVE_FIELDS,
     MORE_FIELDS,
     MORE_REPEATS,
     MORE_WELLS,
     CHECK_REPEATS,
     RULED_OUT,
-    TOO_MANY,
     REPEATS_VARY,
-    FIVE_FIELDS,
-    CONTROL_TOO,
+    TOO_MANY,
+    TWO_WELLS,
 )
 
-# Why a result has no answer to "Did I image enough?".
-FEW_FIELDS = f"fewer than {MIN_FIELDS} fields for the condition or its control"
+# Why the fields of a result cannot be judged.
+DIFFERENT_DONORS = "different donors"
+NO_SHARED = "no repeat holds both the condition and its control"
+SINGLE_VALUES = "one value for each repeat"
+FEW_FIELDS = f"{FIVE_FIELDS} are needed"
+ONE_FIELD = "at least 2 fields in each well are needed"
+ONE_REPEAT = "at least 2 repeats are needed"
+NO_SPREAD = "too few different values"
 
 FOLLOW_FIRST, FOLLOW = "follow first", "follow"
-LOOK_AGAIN, LOW_PRIORITY = "look again after the next repeat", "low priority"
+LOOK_AGAIN, LOW_PRIORITY = "look again", "low priority"
+
+
+def compared(shared: int, donors: tuple[int, int] | None = None) -> str:
+    """Whether a condition can be compared with its control: ``shared`` repeats hold both, or
+    ``donors`` (the condition's, the control's), when they are declared to be different."""
+    if donors is not None:
+        return DONORS if min(donors) >= MIN_REPEATS else FEW_DONORS
+    if not shared:
+        return UNSHARED
+    return COMPARED if shared >= MIN_REPEATS else FEW_REPEATS
 
 
 def movement(errors: Any) -> float:
@@ -178,17 +210,21 @@ def disagree(repeats: pd.DataFrame) -> bool:
 
 def result_of(repeats: pd.DataFrame, reproducible: bool, tested: bool) -> str:
     """What the repeats show together, in one word of ``RESULTS``; ``repeats``: one row each with
-    ``shows`` and its range; ``tested``: the test across repeats was run."""
+    ``shows`` and its range (none with different donors); ``tested``: the test was run."""
     if reproducible:
         return REPRODUCIBLE
-    if not len(repeats):
-        return CANNOT_TEST
     known = repeats[repeats["shows"] != NOT_JUDGED]
     if not len(known):
-        return NOT_REPRODUCIBLE if tested else NOT_JUDGED
+        return NOT_REPRODUCIBLE if tested else NOT_KNOWN
     if disagree(known):
         return DISAGREE
     return SEEN if known["shows"].isin((HIGHER, LOWER)).any() else NOT_SEEN
+
+
+def one_value(repeats: pd.DataFrame) -> bool:
+    """Whether the feature has the same value everywhere, so that no repeat has a size."""
+    alike = repeats["same_mean"] & repeats["difference"].isna()
+    return bool(len(repeats)) and bool(alike.all())
 
 
 def large_ruled_out(repeats: pd.DataFrame) -> bool:
@@ -224,15 +260,26 @@ def _wells_wanted(result: str, repeats: pd.DataFrame, same: bool, wells: int) ->
 
 
 def advice_of(
-    result: str, repeats: pd.DataFrame, imaged: str, same: bool, needed: float, wells: int
+    result: str,
+    repeats: pd.DataFrame,
+    imaged: str,
+    same: bool,
+    needed: float,
+    wells: int,
+    can: str = COMPARED,
 ) -> tuple[str, ...]:
     """What to add for one result, words of ``ADVICE``, never empty: ``repeats`` as
     ``result_of`` takes them, with ``wells_differ``; ``same``: every repeat's mean goes the same
-    way; ``needed``: the repeats in all by the plan (NaN: not known)."""
+    way; ``needed``: the repeats in all by the plan (NaN: not known); ``can``: ``compared``."""
+    two = (TWO_WELLS,) if wells == 1 else ()
     if result == REPRODUCIBLE:
-        return (NOTHING,)
-    if result == CANNOT_TEST:
+        return (NOTHING, *two)
+    if can in (DONORS, FEW_DONORS):
+        return (MORE_DONORS,)
+    if can == UNSHARED:
         return (CONTROL_TOO,)
+    if one_value(repeats):
+        return (ONE_VALUE,)
     few = len(repeats) < MIN_REPEATS
     wanted = {
         FIVE_FIELDS: bool(repeats["few_fields"].any()),
@@ -244,21 +291,21 @@ def advice_of(
     }
     given = tuple(words for words, yes in wanted.items() if yes)
     if given:
-        return given
+        return (*given, *two)
     if large_ruled_out(repeats):
-        return (RULED_OUT,)
+        return (RULED_OUT, *two)
     # A large difference is still possible, but the direction changes, or one value for each
     # repeat says nothing of how sure it is.
     if not same or repeats["shows"].eq(NOT_JUDGED).all():
-        return (REPEATS_VARY,)
-    return (TOO_MANY,)
+        return (REPEATS_VARY, *two)
+    return (TOO_MANY, *two)
 
 
 def follow_of(result: str, repeats: pd.DataFrame, difference: float, enough: float) -> str:
     """With 1 or 2 repeats, how to treat a result until there are 3; empty from 3 repeats on.
     After 1: follow first when it is seen and at least ``enough`` SD. After 2: when both show it,
     in the same direction."""
-    if len(repeats) >= MIN_REPEATS or result in (NOT_JUDGED, CANNOT_TEST, DISAGREE):
+    if len(repeats) >= MIN_REPEATS or result in (NOT_KNOWN, DISAGREE) or not len(repeats):
         return ""
     shows = repeats["shows"]
     if shows.eq(ALMOST_NONE).all():
@@ -276,12 +323,13 @@ def follow_of(result: str, repeats: pd.DataFrame, difference: float, enough: flo
 
 def repeats_guide(repeats: int, needed: float) -> str:
     """The repeats in all in words, where 1 or 2 repeats give no number to rely on: after 1 at
-    least 3, after 2 a rough class of ``needed``; empty from 3 repeats on."""
+    least 3, after 2 a rough class of ``needed`` ("7 to 12" was right for 10 of 29 results only:
+    audit of 28 December 2026); empty from 3 repeats on."""
     if repeats >= MIN_REPEATS or not repeats:
         return ""
     if repeats == 1 or np.isnan(needed):
         return f"at least {MIN_REPEATS}"
-    return "3 to 6" if needed <= 6 else "7 to 12" if needed <= 12 else "more than 12"
+    return "3 to 6" if needed <= 6 else "more than 6"
 
 
 __all__ = [
@@ -298,6 +346,7 @@ __all__ = [
     "STABLE_SD",
     "STABLE_SHARE",
     "advice_of",
+    "compared",
     "expected_movement",
     "fields_for",
     "follow_of",

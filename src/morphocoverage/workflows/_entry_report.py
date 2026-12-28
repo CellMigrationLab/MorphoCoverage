@@ -18,6 +18,7 @@ from .._progress import stage
 from .._wording import count
 from ._before_compare import NOT_PASSED_ON, Findings, findings_text, with_findings
 from ._results import Report
+from ._said import words_of
 from ._setup_parts import many_features_said
 from .html_report import html_report, zip_results
 from .retrospective import report
@@ -56,7 +57,8 @@ def write_report(
             scan.objects, scan.fovs, setup, integrity=True, fovs_from_observations=rebuilt
         )
     result = with_findings(result, findings)
-    said = [*findings_text(result.results.get("findings", findings)), *notes]
+    words = words_of(result.results, setup, result.settings or {})
+    said = [*findings_text(result.results.get("findings", findings), words), *notes]
     for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
         text = "\n\n".join([*said, result.summary(detail=detail)])
         (folder / name).write_text(text + "\n", encoding="utf-8")
