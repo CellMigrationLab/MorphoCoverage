@@ -137,11 +137,10 @@ def acquisition_overview(validated: ValidatedInput) -> pd.DataFrame:
     columns, ``fovs_from_observations`` and ``acquisition_scope``, say which FOV table it is.
 
     Each field's objects are counted once, as the report's overview counts them
-    (``retrospective._overview_counts.field_counts``), so ``objects`` is a whole number. A
-    missing group label would be listed as its own row, never dropped (``dropna=False``), but cannot reach
-    here: a ``ValidatedInput`` refuses missing key values when it is built. A group column
-    named as one of the table's columns is refused, never overwritten
-    (``refuse_result_names``)."""
+    (``retrospective._overview_counts.field_counts``), so ``objects`` is a whole number. A missing
+    group label would be listed as its own row, never dropped (``dropna=False``), but cannot reach
+    here: a ``ValidatedInput`` refuses missing key values when it is built. A group column named
+    as one of the table's columns is refused, never overwritten (``refuse_result_names``)."""
     refuse_result_names(validated.group_cols, OVERVIEW_COLUMNS, "acquisition overview")
     acquisition = field_counts(validated)
     by = list(validated.group_cols) or (lambda frame: "all fields")
