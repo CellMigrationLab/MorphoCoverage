@@ -146,6 +146,7 @@ extend-select = ["E501"]
 "morphocoverage._stopping_settings" = "pure"
 "morphocoverage._unpaired" = "pure"
 "morphocoverage._too_few" = "pure"
+"morphocoverage._unequal_words" = "pure"
 "morphocoverage._unpaired_declared" = "pure"
 "morphocoverage._unpaired_tables" = "pure"
 "morphocoverage._within_identity" = "pure"

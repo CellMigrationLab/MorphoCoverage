@@ -132,6 +132,17 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
             "More fields in each well for 3 features (about 22 to 71).",
         ),
         (
+            {"advice": rules.MORE_FIELDS, "fields_needed": [8, np.inf, np.inf]},
+            (
+                "More fields in each well for 3 features (about 8; more than "
+                f"{rules.PRACTICAL} times for 2)."
+            ),
+        ),
+        (
+            {"repeats": 3, "advice": rules.MORE_REPEATS, "more_repeats": [2, np.nan, np.nan]},
+            "More repeats for 3 features (about 5 in all; not known for 2).",
+        ),
+        (
             {"advice": rules.TOO_MANY, "repeats_needed": [22, np.inf, 40]},
             "Very many repeats would be needed (22 or more in all).",
         ),

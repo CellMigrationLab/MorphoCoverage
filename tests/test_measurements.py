@@ -258,11 +258,14 @@ def test_the_paired_matrix_shows_the_p_of_the_table():
     found = compare_measurements(measured, "vehicle")
     drawn = measurement_figures(measured, control="vehicle", discovery=found.discovery)
     for feature, (figure,) in drawn.items():
-        pairs = figure.pairwise.set_index(["first", "second"])["p_paired"]
+        pairs = figure.pairwise.set_index(["first", "second"])
         rows = found.tests[found.tests["feature"] == feature].set_index("condition")["p"]
+        screen = found.discovery.tests.query("feature == @feature").set_index("condition")
         for condition in ("drug", "dose"):
             pair = next(p for p in pairs.index if set(p) == {condition, "vehicle"})
-            assert pairs[pair] == pytest.approx(rows[condition])
+            assert pairs.at[pair, "p_paired"] == pytest.approx(rows[condition])
+            assert pairs.at[pair, "p"] == screen.at[condition, "p_cells"]
+            assert abs(pairs.at[pair, "d"]) == abs(screen.at[condition, "d"])
     with pytest.raises(TypeError, match=r"compare_measurements\(...\).discovery"):
         measurement_figures(measured, control="vehicle", discovery=found)
 

@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from morphocoverage.plots_pairwise import NO_SPREAD
 from morphocoverage.sampling_unit.reading_text import condition_readings, readings_headline
 from morphocoverage.sampling_unit.repeats_verdict import (
     CONFIRMED,
@@ -17,7 +18,7 @@ from morphocoverage.sampling_unit.repeats_verdict import (
     across_frame,
     candidate,
 )
-from morphocoverage.workflows import Setup, report
+from morphocoverage.workflows import Setup, plots, report
 from morphocoverage.workflows._families import reported
 from morphocoverage.workflows._html_plan import _done
 
@@ -107,3 +108,36 @@ def test_the_plan_never_counts_a_change_that_is_no_candidate_as_done(result):
     )
     only = SimpleNamespace(setup=result.setup, discovery=None, results={"contrast": alone})
     assert not _done(only)
+
+
+@pytest.mark.parametrize("features", [["area", "length"], ["area"]], ids=["several", "one"])
+def test_the_figure_of_doses_shows_the_numbers_of_the_table(features):
+    # Doses are numbers in the table and text in the report's rows: the pair must still be found.
+    objects, fovs = _tables()
+    doses = {"ctl": 0, "small": 1, "large": 10}
+    objects, fovs = (t.assign(condition=t["condition"].map(doses)) for t in (objects, fovs))
+    kept = ~(objects["biological_repeat"].eq("r1") & (objects.index % 3 == 0))  # unbalanced
+    objects = objects[kept].reset_index(drop=True)
+    setup = Setup(readout="area", features=features, control={"condition": 0})
+    found = report(objects, fovs, setup).results
+    ranking = found.get("discovery") or found["contrast"]
+    pairs = plots(objects, fovs, setup, features=["area"], ranking=ranking)["area"][0].pairwise
+    rows = reported(ranking, "area", 0)
+    for dose in (1, 10):
+        pair = pairs[pairs["first"].isin([0, dose]) & pairs["second"].isin([0, dose])].iloc[0]
+        row = rows[(dose, 0)]
+        assert (abs(pair["d"]), pair["p"]) == (abs(row["d"]), row["p"])
+
+
+def test_one_value_everywhere_is_said_with_one_feature_as_with_several():
+    objects, fovs = _tables()
+    objects.loc[objects["condition"].isin(["ctl", "small"]), "area"] = 0.0
+    said = []
+    for features in (["area", "length"], ["area"]):
+        setup = Setup(
+            readout="area", features=features, control={"condition": "ctl"}, normalize=None
+        )
+        found = report(objects, fovs, setup).results
+        ranking = found.get("discovery") or found["contrast"]
+        said.append(reported(ranking, "area")[("small", "ctl")]["status"])
+    assert said == [NO_SPREAD, NO_SPREAD]

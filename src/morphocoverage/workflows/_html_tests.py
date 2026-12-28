@@ -249,11 +249,9 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
         "p ≤ 0.05.</p>"
     )
     # The balance of the repeats, once, here (owner, 2026-10-02).
-    caption += "".join(
-        f"<p>{html.escape(line)}</p>" for line in balance_lines(result.results.get("contrast"))
-    )
-    if said := unequal_words(frame["few_repeats"], result.setup.unit_words):
-        caption += f"<p>⚠️ {html.escape(said)}</p>"
+    warning = unequal_words(frame["few_repeats"], result.setup.unit_words)
+    lines = balance_lines(result.results.get("contrast"), warning)
+    caption += "".join(f"<p>{html.escape(line)}</p>" for line in lines)
     caption += _not_run_caption(result, frame, many)
     known = [(r.condition, c) for r, c in zip(frame.itertuples(), chance, strict=True) if c != "–"]
     if known and many:

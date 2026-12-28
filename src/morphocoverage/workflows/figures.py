@@ -183,7 +183,7 @@ def _add_pairwise(
                     control=control,
                     random_state=setup.random_state,
                     scale=setup.scale_of(feature),
-                    reported=reported(ranking, feature),
+                    reported=reported(ranking, feature, control),
                     **setup.common,
                 )
                 table = paired_only(table, control, own, unpaired)

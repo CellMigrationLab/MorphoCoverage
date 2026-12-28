@@ -113,7 +113,10 @@ def _key(discovery: Any, svg: str, against: str, many: str, order: str) -> str:
     said = (count(int(tests["repeats"].max()), "repeat"), unpaired, few)
     warning = unequal_words(tests["few_repeats"], many) if "few_repeats" in tests else ""
     counted = (
-        html.escape(HOW_COUNTED.format(many=many, control="the control")),
+        # No repeat holds a condition and its control: the whole table is compared.
+        ""
+        if discovery.settings.get("repeat_col") is None
+        else html.escape(HOW_COUNTED.format(many=many, control="the control")),
         html.escape(warning),
     )
     return _legend(against, counted, said, marks, order)

@@ -94,8 +94,11 @@ LINES = {
     "every": "{advice}.",
     "some": "{advice} for {of}.{rest}",
     "fields": "More fields {place} for {of} (about {numbers}).",
+    "some fields": f"More fields {{place}} for {{of}} (about {{numbers}}; more than "
+    f"{rules.PRACTICAL} times for {{left}}).",
     "many fields": f"More fields {{place}} for {{of}} (more than {rules.PRACTICAL} times).",
     "repeats": "More repeats for {of} (about {numbers} in all).",
+    "some repeats": "More repeats for {of} (about {numbers} in all; not known for {left}).",
     "more repeats": "More repeats for {of}. How many is not known.",
     "very many, every": "Very many repeats would be needed ({numbers} in all).",
     "very many, some": "Very many repeats would be needed for {of} ({numbers} in all).",
@@ -171,9 +174,12 @@ def _advice(words: Words, what: str, own: pd.DataFrame, rows: pd.DataFrame, word
     if what in (rules.MORE_REPEATS, rules.MORE_FIELDS):
         repeats = what == rules.MORE_REPEATS
         needed = own["repeats"] + own["more_repeats"] if repeats else own["fields_needed"]
-        needed = needed[np.isfinite(needed)]
-        kind = ("" if len(needed) else "more " if repeats else "many ") + what.split()[1]
-        values["numbers"] = span(needed) if len(needed) else ""
+        known = needed[np.isfinite(needed)]
+        none = "more " if repeats else "many "
+        kind = "" if len(known) == len(needed) else "some " if len(known) else none
+        kind += what.split()[1]
+        values["numbers"] = span(known) if len(known) else ""
+        values["left"] = len(needed) - len(known)
     if what == rules.TOO_MANY:
         kind, values["numbers"] = f"very many, {kind}", _many(own["repeats_needed"])
     if kind == "some" and ". " in advice:  # the count stands with the advice, not after its note

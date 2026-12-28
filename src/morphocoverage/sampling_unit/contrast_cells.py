@@ -146,7 +146,6 @@ CELL_COLUMNS = [
     "unresolved",
     "too_few_values",
 ]
-_P_COLUMNS = ("p_cells", "p_cells_normalised", "p_balanced", "p_balanced_normalised")
 
 
 def cell_randomization(

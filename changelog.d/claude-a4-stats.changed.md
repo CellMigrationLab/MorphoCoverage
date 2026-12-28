@@ -13,3 +13,8 @@
 - The heatmap sorts the features that are not candidates by the size of their d. A field is not
   flagged as unusual for a difference of one step of the data. The change of the median is left out
   where each repeat holds one value.
+- `class_contrast` keeps a very small repeat too, so its d and p change where there is one.
+  `measurement_figures(discovery=...)` shows the d and p of `compare_measurements`.
+- `<feature>_pairs.csv` has one row for each pair, without the column `values` (raw or normalised).
+  `pairwise_contrasts` has no `references` any more, and `APART`, `APART_MARK` and
+  `PAIR_NOTE_SEVERAL` are gone: every pair is compared in the repeats it shares.

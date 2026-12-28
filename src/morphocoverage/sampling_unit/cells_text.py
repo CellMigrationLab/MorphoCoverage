@@ -216,28 +216,31 @@ def _control_only(contrast: Any, cells: pd.DataFrame) -> str:
     return " " + control_only(repeats, control, word)
 
 
-def _sparse(contrast: Any, cells: pd.DataFrame) -> list[str]:
-    """The warning of the repeats with very few observations among the conditions of ``cells``,
-    and what their averages count in across repeats; empty without."""
+def _sparse(contrast: Any, cells: pd.DataFrame, said: str | None) -> list[str]:
+    """The warning of the repeats with very few observations among the conditions of ``cells``
+    (``said``: the page's own, of every feature), and what their averages count in across
+    repeats; empty without."""
     conditions = {identity_key(c) for c in cells["condition"]}
-    few = [f.named for f in few_observations(contrast) if f.condition in conditions]
-    said = unequal_words(few, observation_words(contrast.settings)[1])
-    return [f"{said} {few_in_test(contrast, conditions)}"] if said else []
+    if said is None:
+        few = [f.named for f in few_observations(contrast) if f.condition in conditions]
+        said = unequal_words(few, observation_words(contrast.settings)[1])
+    return [f"⚠️ {said} {few_in_test(contrast, conditions)}".strip()] if said else []
 
 
-def balance_lines(contrast: Any) -> list[str]:
-    """The balance check in a sentence and the repeats too small to balance to, unwrapped
-    (the text report's and the page's cell-level screen); empty for one repeat compared with
-    its own control, which has no balance to check, or without the cell-level test."""
+def balance_lines(contrast: Any, warning: str | None = None) -> list[str]:
+    """The balance check in a sentence and the ``warning`` of the very small repeats (the
+    readout's when not given), unwrapped (the text report's and the page's cell-level screen).
+    The warning alone for one repeat compared with its own control, which has no balance to
+    check, or without the cell-level test."""
     cells = _cells(contrast)
     if cells.empty or contrast.settings.get("repeat_col") is None:
-        return []
+        return [f"⚠️ {warning}"] if warning else []
     balance = (
         [_balance(contrast, cells)]
         if cells["repeats"].max() > 1 or cells["unbalanced"].any()
         else []
     )
-    return balance + _sparse(contrast, cells)
+    return balance + _sparse(contrast, cells, warning)
 
 
 def _as_provided(cells: pd.DataFrame) -> list[list[str]]:

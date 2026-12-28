@@ -3,3 +3,7 @@
 - More repeats never read as a weaker answer: "12 repeats: about the same" in place of "no more results are expected".
 - An embedding with 1 repeat says which fields and wells are missing.
 - A change that rounds to ×1.00 is shown with three decimals, and the legend explains × and +/-.
+- The number of fields or repeats advised for several features says for how many of them it is not
+  enough or not known.
+- The heatmap's legend no longer describes a comparison inside each repeat when no repeat holds both
+  conditions. The warning of very small repeats is said once in Details.
