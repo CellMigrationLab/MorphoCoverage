@@ -277,10 +277,12 @@ GLOSSARY: tuple[Term, ...] = (
         "Do the conditions differ?",
         "Candidate and reproducible across repeats",
         "A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a "
-        "condition. Reproducible across repeats: the paired t-test on the biological-repeat "
-        "means, p ≤ 0.05, with n repeats (n is said beside it); with 3 "
-        "repeats only large, consistent effects reach it. The first finds candidates; the "
-        "second says the mean difference holds across the repeats. 'Same direction in every "
+        "condition. Reproducible across repeats: a candidate whose paired t-test on the "
+        "biological-repeat means also gives p ≤ 0.05, with n repeats (n is said beside it); "
+        "with 3 repeats only large, consistent effects reach it. Both tests must pass; where "
+        "too few values left the screen not run, the paired test decides alone. 'p ≤ 0.05, but "
+        "not a candidate' is a change consistent across the repeats that the screen does not "
+        "tell from the spread between the observations. 'Same direction in every "
         "repeat, not significant', said from 6 repeats, is a "
         "consistent trend, not evidence of no effect; with fewer, every repeat goes the same "
         "way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not "
