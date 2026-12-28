@@ -21,8 +21,7 @@ import pytest
 
 from morphocoverage.sampling_unit.populations import Populations
 from morphocoverage.workflows import Setup, report
-from morphocoverage.workflows._html_next import populations_next
-from morphocoverage.workflows._html_render import chip
+from morphocoverage.workflows._html_next import declare_group
 from morphocoverage.workflows._missing_features import read_together, with_left_out
 from morphocoverage.workflows._normalised import not_assessed_note
 from morphocoverage.workflows._population_context import (
@@ -33,8 +32,8 @@ from morphocoverage.workflows._population_context import (
 )
 from morphocoverage.workflows._populations import (
     PopulationsResult,
-    _enriched,
     _group_parts,
+    enriched,
     populations_in_report,
     with_populations,
 )
@@ -81,19 +80,13 @@ def _section(result) -> str:
 
 def test_a_group_of_one_condition_is_its_shift_and_exploratory(a07):
     loaded, result = a07
-    status = result.document.statuses["populations"]
-    headline = result.document.headlines["populations"]
-    assert status.marker == "⚠️"
-    assert "mostly a, 100% of its cells: its shift, not a subpopulation" in headline
+    assert result.document.statuses["populations"].marker == "⚠️"
     text = _section(result)
+    assert "mostly a, 100% of its cells: its shift, not a subpopulation" in text
     assert "reproducible across repeats" not in text
     assert "more common in a (exploratory; 94% vs 0%, p" in text
-    assert chip(status, "populations", headline).endswith("A condition's shift</span>")
-    # The page does not suggest a whole condition as the rare phenotype; it names a few of
-    # its fields with their counts.
-    page = populations_next(result, loaded.fovs, loaded.objects)
-    assert "not a rare phenotype to declare" in page and "for example" in page
-    assert "declare it as the rare phenotype" not in page
+    # The page gives no code that declares a whole condition as the rare phenotype.
+    assert declare_group(result, loaded.fovs, loaded.objects) == ""
 
 
 def test_groups_are_found_on_normalised_values_and_described_against_their_control(e16):
@@ -107,7 +100,7 @@ def test_groups_are_found_on_normalised_values_and_described_against_their_contr
     # a1's cells against cA's: higher, as “Do the conditions differ?” reads them (before: "low
     # area" against every cell of two experiments pooled).
     assert all(d > 0 for _, d in group["defining"])
-    assert "mostly a1" in result.document.headlines["populations"]
+    assert "mostly a1" in text
     assert "Defined by: each group's cells against those of the control they are compared" in text
 
 
@@ -293,8 +286,8 @@ def _test(condition: str, repeats: int, higher: int, d: float, q: float = np.nan
 def test_the_most_different_condition_is_ranked_by_effect_without_a_q():
     # Two repeats: no q; the condition of the largest effect leads, not the first row.
     result = _result([_test("LATS1", 2, 2, 0.1), _test("YAP", 2, 2, 4.0)])
-    assert _enriched(result, "G1").startswith("YAP: higher in 2 of 2")
-    assert _enriched(result, "G1").endswith("not tested")
+    assert enriched(result, "G1").startswith("YAP: higher in 2 of 2")
+    assert enriched(result, "G1").endswith("not tested")
     assert (
         _group_parts(result, "G1", "cells")[-1]
         == "YAP higher in both repeats (10% vs 2.0%), not tested"

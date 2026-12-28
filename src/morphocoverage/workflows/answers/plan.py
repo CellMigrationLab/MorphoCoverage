@@ -9,7 +9,7 @@ import pandas as pd
 
 from ..._wording import count
 from ...sampling_unit import result_rules as rules
-from .compared import why_not
+from .compared import why_not_result
 from .words import Words, about, capital, names
 
 TITLE = "Is the difference from the control seen, and what should I add?"
@@ -70,7 +70,7 @@ def result(words: Words, row: Any) -> str:
     """What the repeats show of one result."""
     judged = count(int(row.repeats_judged), "repeat")
     if row.compared == rules.FEW_DONORS:
-        return why_not(words, pd.DataFrame([row._asdict()])).removesuffix(".")
+        return why_not_result(words, row).removesuffix(".")
     kind = rules.ONE_VALUE if row.advice == rules.ONE_VALUE else row.result
     return words(ANSWERS[kind], seen=row.seen, judged=judged)
 

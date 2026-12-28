@@ -120,7 +120,7 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
     first = rows[0]
     if first.now == first.of:
         return REPEATS["enough"]
-    if table["compared"].isin((rules.DONORS, rules.FEW_DONORS)).all():
+    if table["compared"].isin(rules.DECLARED_DONORS).all():
         return REPEATS["donors"]
     if table["repeats"].max() < rules.PLANNED_REPEATS:
         return REPEATS["three"]

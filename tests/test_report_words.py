@@ -243,13 +243,11 @@ def test_a_report_on_tracks_says_tracks_never_cells(tracks):
 def test_the_declared_labels_group_is_said_once(tracks):
     """The synthetic demo said "G1 is the declared rare phenotype, rare: most of its cells
     carry the label; ..." in In short and again in the card's text under it."""
-    result, page, _, _ = tracks
-    headline = result.document.headlines["populations"]
+    result, page, short, _ = tracks
+    assert result.document.headlines["populations"] == "1 group (exploratory)"
     said = "is the declared rare phenotype, rare: most of its tracks carry the label"
-    assert said in headline
-    assert said not in result.document.short["populations"]
+    assert " ".join(short.split()).count(said) == 1
     assert page.count(said) == 1, page
-    assert "of its tracks carry the label rare, and it holds" in page
 
 
 @pytest.fixture(scope="module")

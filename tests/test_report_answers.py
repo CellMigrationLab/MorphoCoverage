@@ -8,7 +8,6 @@ from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._fields_se import fields_se
 from morphocoverage.sampling_unit.contrast_sampling import _Draws, _Side, sampling_row
 from morphocoverage.workflows import Setup, report
-from morphocoverage.workflows._answers import ONE_REPEAT, SINGLE_VALUES, UNSHARED
 
 
 def experiment(repeats=3, wells=2, fields=6, cells=12, effect=1.5, seed=0, embedding=0):
@@ -128,7 +127,7 @@ def test_few_fields_are_not_judged():
     found = answers(*experiment(fields=2))
     area = row(found)
     assert (area["imaged"], area["repeats_judged"]) == (rules.NOT_JUDGED, 0)
-    assert "fewer than 5" in area["imaged_reason"]
+    assert area["imaged_reason"] == rules.FEW_FIELDS
     assert set(found.repeats["shows"]) == {rules.NOT_JUDGED}
 
 
@@ -145,14 +144,15 @@ def test_a_control_of_other_repeats_only():
         for t in (objects, fovs)
     )
     area = row(answers(objects, fovs))
-    assert (area["result"], area["advice"]) == (rules.CANNOT_TEST, rules.CONTROL_TOO)
-    assert (area["repeats"], area["imaged_reason"]) == (0, UNSHARED)
+    assert (area["result"], area["advice"]) == (rules.NOT_KNOWN, rules.CONTROL_TOO)
+    assert area["compared"] == rules.UNSHARED
+    assert (area["repeats"], area["imaged_reason"]) == (0, rules.NO_SHARED)
 
 
 def test_repeats_that_are_not_paired():
     objects, fovs = (t.drop(columns="repeat_group") for t in experiment())
     found = answers(objects, fovs)
-    assert set(found.table["result"]) == {rules.CANNOT_TEST} and not len(found.repeats)
+    assert set(found.table["result"]) == {rules.NOT_KNOWN} and not len(found.repeats)
 
 
 def test_a_repeat_without_its_control_is_left_out():
@@ -177,7 +177,7 @@ def test_one_value_for_each_row():
     found = answers(pd.DataFrame(rows), None)
     area = row(found)
     assert found.settings["sampled"] == "single values"
-    assert area["imaged_reason"] == SINGLE_VALUES and rules.FIVE_FIELDS not in area["advice"]
+    assert area["imaged_reason"] == rules.SINGLE_VALUES and rules.FIVE_FIELDS not in area["advice"]
     assert area["result"] in (rules.REPRODUCIBLE, rules.NOT_REPRODUCIBLE)
 
 
@@ -195,9 +195,9 @@ def test_an_embedding_takes_the_same_path():
         found = report(mine.drop(columns=names), kept, setup, feature_tables={"DINO": table})
         needs = found.results["answers"].needs.set_index("about")
         assert set(needs.loc[["reproducible differences"], "of"]) == {2}  # the area and the table
-        whole = found.results["answers"].table.query("kind == 'whole table'").iloc[0]
+        whole = found.results["answers"].table.query("kind == 'image embedding'").iloc[0]
         if held == 1:
-            assert (whole["result"], whole["imaged_reason"]) == (rules.NOT_JUDGED, ONE_REPEAT)
+            assert (whole["result"], whole["imaged_reason"]) == (rules.NOT_KNOWN, rules.ONE_REPEAT)
             continue
         assert whole["seen"] == 3 and whole["difference"] > 1
         assert whole["imaged"] != rules.NOT_JUDGED

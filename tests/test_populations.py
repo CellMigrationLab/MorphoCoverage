@@ -19,11 +19,9 @@ from morphocoverage._style import Status
 from morphocoverage.embedding import embed
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.sampling_unit import find_populations
-from morphocoverage.sampling_unit.populations import Populations
+from morphocoverage.sampling_unit.populations import _COLUMNS, Populations
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._feature_space import attached
-from morphocoverage.workflows._html_cards import chip_words
-from morphocoverage.workflows._html_render import chip
 from morphocoverage.workflows._population_spaces import _merged, found_words, populations_in_spaces
 from morphocoverage.workflows._populations import (
     PopulationsResult,
@@ -34,6 +32,8 @@ from morphocoverage.workflows._populations import (
     populations_in_report,
     populations_text,
 )
+from morphocoverage.workflows._said import in_groups
+from morphocoverage.workflows.answers.words import Words
 
 
 @pytest.fixture(scope="module")
@@ -63,10 +63,7 @@ def test_a_condition_more_common_in_a_population_is_said_with_its_shares(screen)
     """With 3 repeats the arrest's mitoses (10% against 2% of the control's cells) are higher
     in every repeat, and the paired t-test gives p ≤ 0.05: exploratory, said with the shares."""
     result = screen[3]
-    status = result.document.statuses["populations"]
-    headline = result.document.headlines["populations"]
-    said = r"more common in arrest \(exploratory; \d+% vs \d\.\d%, p 0\.0\d+\)$"
-    assert re.search(said, headline)
+    assert re.search(r"^\d+ groups? \(exploratory\)$", result.document.headlines["populations"])
     short = result.document.short["populations"]
     found = r"arrest: higher in 3 of 3, \d+(\.\d)?% vs \d\.\d%, p 0\.\d+"
     assert re.search(found, " ".join(short.split()))
@@ -82,8 +79,7 @@ def test_a_condition_more_common_in_a_population_is_said_with_its_shares(screen)
     assert "picked by dna >" in flat and "fitted on all the cells" in flat
     assert "refitted with whole fields held out" in flat
     # Population enrichment is exploratory: ⚠️, never "Enriched" (audit 10).
-    assert status is Status.CAUTION
-    assert chip(status, "populations", headline).endswith("Share differs (exploratory)</span>")
+    assert result.document.statuses["populations"] is Status.CAUTION
 
 
 def test_the_enrichment_is_tested_on_the_log_odds_across_repeats():
@@ -154,15 +150,14 @@ def test_no_group_found_is_said_neutrally():
     fovs = objects[["condition", "biological_repeat", "image_file"]].drop_duplicates()
     setup = _setup(control={"condition": "ctrl"}, fingerprint=(), rare=None, rare_label=None)
     result = populations_in_report(objects, fovs, setup)
-    status, headline, _text = populations_text(result, setup)
+    text = populations_text(result, setup)
+    said = in_groups(Words(), {"populations": result})
     if not result.populations.names:
         # #94 (owner, 2026-10-05): no group found is no evidence of one continuum.
-        assert status is Status.NOT_ASSESSED and headline.startswith("no distinct group")
-        assert headline == "no distinct group found"
-        assert "continuum" not in headline + _text
-        assert chip(status, "populations", headline).endswith("➖</span> No group</span>")
+        assert said == ("No group found.", Status.NOT_ASSESSED)
+        assert "continuum" not in text
     else:  # one blob found as one population: nothing enriched
-        assert status is not Status.OK
+        assert said.status is not Status.OK
 
 
 def test_the_settings_record_the_umap_layout_the_populations_were_found_on():
@@ -237,12 +232,8 @@ def test_the_maps_ring_populations_colour_by_feature_and_describe_a_selection(sc
 
 
 def test_no_group_reads_neutrally_in_the_text_the_chip_and_the_report():
-    """#94 (owner, 2026-10-05): with no group, “Are there distinct groups of cells?” says no
-    candidate passed the
-    check, ➖ "No group", never that the cells form one continuum."""
-    from morphocoverage.sampling_unit.populations import _COLUMNS, Populations
-    from morphocoverage.workflows._populations import PopulationsResult
-
+    """#94 (owner, 2026-10-05): with no group the answer is “No group found.”, ➖, never that
+    the cells form one continuum."""
     settings = {
         "features": list(FEATURES),
         "map_components": 3,
@@ -254,13 +245,12 @@ def test_no_group_reads_neutrally_in_the_text_the_chip_and_the_report():
     }
     empty = Populations(pd.Series(dtype=object), pd.DataFrame(columns=_COLUMNS), settings)
     setup = _setup(fingerprint=(), rare=None, rare_label=None)
-    status, headline, text = populations_text(PopulationsResult(empty, None, None, None), setup)
-    assert status is Status.NOT_ASSESSED and status.marker == "➖"
-    assert headline == "no distinct group found"
-    flat = " ".join(text.split())
+    result = PopulationsResult(empty, None, None, None)
+    said = in_groups(Words(), {"populations": result})
+    assert said == ("No group found.", Status.NOT_ASSESSED)
+    flat = " ".join(populations_text(result, setup).split())
     assert "no smaller cluster was found in it" in flat
     assert "continuum" not in flat
-    assert chip(status, "populations", headline).endswith("No group</span>")
 
 
 def test_the_populations_name_the_cells_without_their_own_control_never_a_missing_value():
@@ -284,7 +274,7 @@ def test_the_populations_name_the_cells_without_their_own_control_never_a_missin
         ("no own control", 18)
     ]
     assert settings["incomplete_observations"] == 5
-    text = " ".join(populations_text(found, setup)[2].split())
+    text = " ".join(populations_text(found, setup).split())
     assert "(18 cells of b1 in R1 left out: no own control)" in text
 
 
@@ -374,7 +364,7 @@ def test_a_group_living_in_one_table_is_found_there_and_not_named_with_noise():
     assert "DINO" in row["found_in"] and "explainable" not in row["found_in"]
     assert row["defining"] == [] and not row["rule"]
     result = PopulationsResult(found, None, None, None)
-    text = " ".join(populations_text(result, setup)[2].split())
+    text = " ".join(populations_text(result, setup).split())
     assert f"so no rule in them describes it: {best} (DINO" in text
     assert "clustered in each feature space apart: the 5 explainable features" in text
 
@@ -387,8 +377,11 @@ def test_populations_with_no_complete_observation_are_not_assessed():
     found = find_populations(objects, fovs, features=["x0", "x1"])
     assert not found.names and found.settings["observations"] == 0
     setup = Setup(readout="x0", features=("x0", "x1"), observation_unit="cell")
-    status, headline, text = populations_text(PopulationsResult(found, None, None, None), setup)
-    assert status.marker == "➖" and "not assessed" in headline
+    result = PopulationsResult(found, None, None, None)
+    assert in_groups(Words(), {"populations": result}).text == (
+        "Not known: every cell misses a value."
+    )
+    text = populations_text(result, setup)
     assert "no cell has a value of every feature" in text
 
 
@@ -470,7 +463,7 @@ EXPECTED_POPULATIONS_EDGES = (
     ],
     {"sampled": 150, "clustered": True, "assigned": 1.0, "min_cells": 20},
     {"P1": 210, "G1": 90},
-    (0, 17),
+    (0, 18),
     {
         "features": [],
         "observations": 0,
@@ -579,23 +572,13 @@ def test_the_declared_labels_group_is_tested_once_as_the_label(labelled):
     found, setup = labelled
     own = labelled_populations(found.label)
     assert own and not set(own) & set(found.enrichment["feature"])
-    status, headline, text = populations_text(found, setup)
-    flat = " ".join(text.split())
+    flat = " ".join(populations_text(found, setup).split())
     name = own[0]
     said = f"{name} is the declared rare phenotype, mitotic: most of its cells carry the label"
-    # Said once, in the headline (the page's In short); the text gives its numbers only.
-    assert said in headline and said not in flat
-    held = rf"{name}: \d+% of its cells carry the label mitotic, and it holds \d+% of the "
-    assert re.search(held + "labelled ones; not tested again here.", flat)
-    assert "its share is compared in “Do the conditions differ?”" in headline
-    assert "q " not in headline and status is Status.OK
-
-    class Result:
-        document = None
-
-    result = Result()
-    result.results = {"populations": found}
-    assert chip_words(result)["populations"] == "The declared label"
+    assert said in flat
+    held = r" \(\d+% of them; it holds \d+% of the labelled ones\)"
+    assert re.search(re.escape(said) + held, flat)
+    assert "its share is compared in “Do the conditions differ?”" in flat
 
 
 def test_an_embedding_only_report_finds_and_tests_the_populations_of_its_table():

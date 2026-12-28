@@ -18,7 +18,13 @@ from morphocoverage.plots import plots_of_data
 from morphocoverage.plots_embedding import embedding_figures
 from morphocoverage.plots_pairwise import pairwise_contrasts
 from morphocoverage.workflows import Setup, html_report, plots, report
-from morphocoverage.workflows._html_data import LINKED, files_body, inline_images, page_files
+from morphocoverage.workflows._html_data import (
+    LINKED,
+    files_answer,
+    files_body,
+    inline_images,
+    page_files,
+)
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_map_script import MAP_SCRIPT
 from morphocoverage.workflows._html_map_sets import _set
@@ -284,15 +290,15 @@ def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path)
     assert base64.b64decode(files["figures/b.csv"][1]) == b"x\n1\n"
     assert files["figures/c.pdf"][1] == LINKED and files["figures/c.pdf"][2] == 5004
     assert files["report_short.txt"][1]
-    card = files_body(files, [], "")
-    assert "The 1 largest" in card and "open from the figures folder" in card
+    said = files_answer(files, [])
+    assert "The 1 largest" in said and "open from the figures folder" in said
     markup = inline_images('<img src="figures/a.png" data-file="figures/a.png">', images)
     assert markup.startswith('<img src="data:image/png;base64,')
     everything, _ = page_files(tmp_path, {}, [])
     assert all(entry[1] != LINKED for entry in everything.values())
     # Only what is true of every folder: no zip, and the tests' table is in the page alone.
     for given in (files, everything):
-        assert "zip" not in files_body(given, [], "")
+        assert "zip" not in files_answer(given, []) + files_body(given, "")
 
 
 def test_plotly_strings_escape_only_what_html_reads():

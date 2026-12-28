@@ -7,8 +7,8 @@ from _helpers_feature_tables import KEY, _batch, _cells, _table
 
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.separation import Separation, _scores, separation
-from morphocoverage.workflows import Setup
-from morphocoverage.workflows._html_map_text import alike_figure, comparison_table
+from morphocoverage.workflows._html_map_text import comparison_table, neighbours_part
+from morphocoverage.workflows.answers.words import Words
 
 
 def test_one_well_per_condition_says_a_well_difference_reads_as_a_condition_separation():
@@ -144,7 +144,7 @@ def test_each_condition_alone_averages_to_the_score_of_its_repeat():
             assert mean == pytest.approx(getattr(row, column))
 
 
-def test_the_figure_names_the_clearest_condition_and_never_the_control():
+def test_the_bars_of_the_neighbours_start_with_the_clearest_condition():
     alone = pd.DataFrame(
         {
             "space": "all",
@@ -154,9 +154,11 @@ def test_the_figure_names_the_clearest_condition_and_never_the_control():
             "chance": [0.6, 0.2, 0.2] * 2,
         }
     )
-    found = {"raw": Separation(pd.DataFrame(), pd.DataFrame(), {}, alone)}
-    setup = Setup(readout="area", features=("area",), observation_unit="cell")
-    figure, clearest = alike_figure(found, "raw", "all", setup, {}, "ctrl")
-    assert clearest == "Clearest: far (70%; chance 20%)."
-    assert figure.index("ctrl") < figure.index("far") < figure.index("near")
-    assert alike_figure({"raw": None}, "raw", "all", setup, {}, "ctrl") == ("", "")
+    spaces = pd.DataFrame({"space": ["all"], "share": 0.6, "chance": 0.3, "repeats": 2})
+    found = {"raw": Separation(pd.DataFrame(), spaces, {}, alone)}
+    answer, figure = neighbours_part(found, "raw", "all", Words(), {})
+    assert (
+        answer == "60% of a cell's closest neighbours are from its own condition. By chance: 30%."
+    )
+    assert figure.index("far") < figure.index("ctrl") < figure.index("near")
+    assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == ("", "")

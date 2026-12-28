@@ -21,6 +21,7 @@ from morphocoverage.benchmark import AcquisitionOrder
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.multivariate_outcomes import CentroidError, CovarianceError
 from morphocoverage.retrospective.criteria import OutcomeCriterion
+from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit.contrast import condition_contrast, contrasts_by_feature
 from morphocoverage.sufficiency import sufficiency_report
 from morphocoverage.workflows import _enough_features, _html_tabs, report
@@ -30,13 +31,15 @@ from morphocoverage.workflows._enough_features import (
     NOT_YET,
     FeatureEnough,
     _needed,
-    features_status,
     features_table,
 )
 from morphocoverage.workflows._enough_targets import fingerprint_lines, fingerprint_precision
 from morphocoverage.workflows._feature_space import attached
-from morphocoverage.workflows._html_answers import enough_parts
+from morphocoverage.workflows._html_answers import enough_view
 from morphocoverage.workflows._html_tabs import TABS_AT_MOST, tabs_html
+from morphocoverage.workflows._said import words_of
+from morphocoverage.workflows.answers import enough
+from morphocoverage.workflows.answers.words import Words
 from morphocoverage.workflows.setup import PositiveControl, Setup, default_novelty
 
 SETUP = Setup(
@@ -87,19 +90,18 @@ def test_each_feature_is_asked_and_the_answer_says_enough_too(result):
     status = result.document.statuses["enough"]
     headline = result.document.headlines["enough"]
     assert status is Status.CAUTION
-    assert headline == "no (0 of 3 results)"  # 2 fields a side: other fields could move each
+    # 2 fields a side: other fields could move each.
+    assert headline == "No (0 of 3 results). 1 reproducible, size uncertain"
     # aspect differs in no test: no projection of the fields it would need (audit 10, C25).
-    assert "needs the most" not in headline
     assert not features.table.set_index("feature").loc["aspect", "flagged"]
 
 
-def test_every_feature_enough_is_said_and_marked_enough(result):
-    features = result.results["enough_features"]
-    area = features.table[features.table["feature"] == "area"].reset_index(drop=True)
-    only = FeatureEnough(area, {"area": features.contrasts["area"]}, features.precision)
-    status, headline = features_status(only, "group")
-    assert status is Status.OK
-    assert "of 1 feature: enough for 1 (area)" in headline and "needs the most" not in headline
+def test_every_result_enough_is_said_and_marked_enough(result):
+    table = result.results["answers"].table
+    table = table.assign(imaged=rules.ENOUGH, repeats_judged=3, wells=2)
+    assert enough.line(Words(), table) == "Yes, for all 3 features."
+    assert enough.line(Words(), table.iloc[:1]) == "Yes."
+    assert enough.status(table) is Status.OK
 
 
 def test_the_short_form_has_the_table_and_the_rules_the_full_form_every_feature(result):
@@ -211,19 +213,6 @@ def test_the_rule_is_named_once_above_the_table(result):
     assert "own mean (" not in short
 
 
-def test_small_differences_are_counted_over_the_features_they_sum(result):
-    """Stress test C: "solidity, area, perimeter and 1 more: too small to show in 10
-    comparisons" summed over 4 features while each has 6: the headline says over how many."""
-    features = result.results["enough_features"]
-    table = features.table.assign(small=[2, 3] + [0] * (len(features.table) - 2))
-    _, text = features_status(FeatureEnough(table, features.contrasts, {}), "group")
-    names = list(table["feature"][:2])
-    assert f"in 5 comparisons over {names[0]} and {names[1]} any difference is small" in text
-    one = features.table.assign(small=[2] + [0] * (len(features.table) - 1))
-    _, text = features_status(FeatureEnough(one, features.contrasts, {}), "group")
-    assert f"in 2 comparisons of {names[0]} any difference is small" in text
-
-
 def test_one_comparison_needs_more_wells_a19():
     row = {"needing": 0, "small": 2, "beyond": 0, "between_wells": 1}
     assert _needed(row, "fields") == "1 needs more wells in the same repeat"
@@ -245,7 +234,7 @@ def test_comparisons_not_projected_are_counted_so_the_row_adds_up():
     )
 
 
-def test_a_feature_without_one_comparison_stays_in_the_answer():
+def test_a_feature_without_one_comparison_stays_in_the_table():
     """#252: a feature measured in one field per condition and repeat has no interval in any
     comparison; it was dropped, and the answer read "of 2 features: enough for both" (✅)."""
     objects, fovs = _tables()
@@ -259,10 +248,9 @@ def test_a_feature_without_one_comparison_stays_in_the_answer():
     assert rows.loc["spots", "comparisons"] == rows.loc["area", "comparisons"] == 3
     # 5 fields were acquired a side: "fewer than 5 fields" would be a false reason.
     assert rows.loc["spots", "reason"] == "too few fields with a value, or no variation"
-    assert made.document.statuses["enough"] is Status.CAUTION
-    assert made.document.headlines["enough"] == "no (0 of 2 results)"
-    page = " ".join(re.sub("<[^>]+>", " ", enough_parts(made.results["answers"], [])[1]).split())
-    assert "spots Not judged" in page
+    words = words_of(made.results, made.setup, made.settings)
+    view = enough_view(words, made.results["answers"], [])
+    assert "spots Not known: " in " ".join(re.sub("<[^>]+>", " ", view).split())
 
 
 def _weak_positive(**control):
@@ -297,24 +285,18 @@ def _weak_positive(**control):
 
 def test_a_weak_representation_is_kept_with_several_features():
     """#510: the answer over the features replaced the readout's, with it the warning of the
-    positive control, and read ✅ "enough for both". The check for new kinds turns nothing red
-    (owner, 26 December 2026)."""
+    positive control. The answer is about the fields only; the text keeps the warning."""
     document = _weak_positive()
-    assert document.statuses["enough"] is Status.CAUTION
-    assert "the check for new kinds misses the positive control" in document.headlines["enough"]
     for text in (document.short["enough"], document.sections["enough"]):
         flat = " ".join(text.split())
         assert flat.count("misses the positive control: fields of the declared positive") == 1
         assert text.index("misses the positive control") < text.index("Each feature alike")
 
 
-def test_planted_objects_that_cannot_be_tested_are_no_green_answer():
-    """#270: 40 objects to plant from fields of 20: nothing was planted, and the answers to
-    “Would I see a known effect?” and “Did I image enough?” must not read as if the small state
-    had been checked."""
+def test_planted_objects_that_cannot_be_tested_are_named():
+    """#270: 40 objects to plant from fields of 20: nothing was planted, and the text says that
+    the small state was not checked."""
     document = _weak_positive(planted_objects=40)
-    assert document.statuses["enough"] is Status.CAUTION
-    assert document.headlines["enough"].startswith("small-state representation not assessed; ")
     assert "Small-state representation not assessed" in document.short["enough"]
 
 
@@ -412,25 +394,3 @@ def test_each_tables_fingerprint_has_its_own_verdict_and_line():
     assert "The covariance fingerprint of the explainable features (the covariance" in text
     assert "The covariance fingerprint of DINO (the covariance of the standardised DINO" in text
     assert "1 cell with a missing value of its columns left out." in text
-
-
-def test_small_differences_are_counted_over_the_features_named(designs):
-    from morphocoverage.workflows._enough_features import FeatureEnough, features_status
-
-    contrast, _ = designs["E4"]
-    table = pd.DataFrame(
-        {
-            "feature": ["area", "intensity", "perimeter"],
-            "verdict": ["partly"] * 3,
-            "small": [2, 3, 0],
-            "beyond": [0, 0, 1],
-            "needing": [0, 0, 0],
-            "precision_met": [np.nan] * 3,
-        }
-    )
-    _, headline = features_status(FeatureEnough(table, {"area": contrast}, {}))
-    assert "in 5 comparisons over area and intensity any difference is small" in headline
-    assert "1 comparison not settled: more than 4 times the" in headline
-    one = table.assign(small=[2, 0, 0])
-    _, headline = features_status(FeatureEnough(one, {"area": contrast}, {}))
-    assert "in 2 comparisons of area any difference is small" in headline

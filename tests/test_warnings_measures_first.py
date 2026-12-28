@@ -10,60 +10,39 @@ import pandas as pd
 import pytest
 
 from morphocoverage._style import Status
+from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._discovery_tests import field_error, near_identical
-from morphocoverage.workflows import PositiveControl, Setup, default_novelty
 from morphocoverage.workflows._entry_measured import specks_note
-from morphocoverage.workflows._html_next import _chosen_population, not_rare
+from morphocoverage.workflows._html_next import _chosen_population, _shift
 from morphocoverage.workflows._population_context import group_words
 from morphocoverage.workflows._populations import PopulationsResult, _found_words, _group_parts
-from morphocoverage.workflows._positive_measures import measures_answer
+from morphocoverage.workflows.answers import known
+from morphocoverage.workflows.answers.words import Words
 
 KEY = ["position_id", "label_id"]
-SETUP = Setup(
-    readout="area",
-    features=("area", "length"),
-    novelty=default_novelty(("area", "length")),
-    control={"condition": "ctrl"},
-    positive=PositiveControl({"condition": "drug"}, fovs_seen=5),
+
+
+@pytest.mark.parametrize(
+    ("result", "seen", "status", "said"),
+    [
+        (rules.REPRODUCIBLE, 2, Status.OK, "Yes: 2 of 2 results are reproducible."),
+        # Seen in single repeats, not across them: said as such, never green.
+        (
+            rules.SEEN,
+            1,
+            Status.CAUTION,
+            "Seen in at least one repeat, not reproducible: 2 of 2 results.",
+        ),
+        (rules.NOT_SEEN, 0, Status.CAUTION, "No: 0 of 2 results."),
+    ],
 )
-
-
-def _discovery(confirmed):
-    n = len(confirmed)
-    return SimpleNamespace(
-        tests=pd.DataFrame(
-            {
-                "feature": [f"f{i}" for i in range(n)] * 2,
-                "condition": ["drug"] * n + ["other"] * n,
-                "p_paired": 0.01,
-                "confirmed": [*confirmed, *([True] * n)],
-                "d": np.arange(1.0, 2 * n + 1),
-            }
-        )
-    )
-
-
-def _contrast(resolved):
-    table = pd.DataFrame({"condition": ["drug", "other"], "d_low": 0.1, "assessable": True}).assign(
-        resolved=[resolved, True]
-    )
-    return SimpleNamespace(table=table, settings={"feature": "area"})
-
-
-def test_the_features_answer_for_the_positive_control_first():
-    status, said = measures_answer({"discovery": _discovery([True, False, True])}, SETUP)
-    assert status is Status.OK
-    assert (
-        "yes, the features see drug: 2 of 3 features reproducible across repeats (f2 and f0)"
-        in (said)
-    )
-    # Not across repeats, but plain in one: said as such, never green.
-    only = {"discovery": _discovery([False]), "contrast": _contrast(True)}
-    status, said = measures_answer(only, SETUP)
-    assert status is Status.CAUTION and "within single repeats: 1 of 1 feature (area)" in said
-    status, said = measures_answer({"contrast": _contrast(False)}, SETUP)
-    assert (status, said) == (Status.CAUTION, "no feature shows drug here")
-    assert measures_answer({}, SETUP) is None
+def test_the_features_answer_for_the_positive_control(result, seen, status, said):
+    table = pd.DataFrame(
+        {"condition": "drug", "result": result, "seen": seen, "compared": rules.COMPARED},
+        index=range(2),
+    ).assign(repeats_judged=3, imaged_reason="")
+    assert known.answer(Words(), table, "drug") == (status, said)
+    assert known.answer(Words(), table, None)[0] is Status.NOT_ASSESSED
 
 
 def _cells(specks, without=None, cells=90):
@@ -78,8 +57,7 @@ def _cells(specks, without=None, cells=90):
 
 def test_specks_without_a_nucleus_are_named_first():
     note = specks_note(_cells(10), "Cells", KEY, "cell")
-    assert note is not None and "10 of 100 cells are far smaller than the others" in note
-    assert "have no nucleus" in note and "Clean the masks" in note
+    assert note == "10 of 100 cells are very small and have no nucleus. Look at the outlines first."
 
 
 @pytest.mark.parametrize(
@@ -124,7 +102,7 @@ def test_a_group_in_one_image_is_not_a_result():
     )
     assert _found_words(result) == said
     assert _chosen_population(result).name == "G2"  # never "first validate" one image
-    assert "all in one image" in not_rare(result, "G1", 0.01, "cells")
+    assert _shift(result, "G1", 0.01)  # never suggested to declare
     alone = _groups([1])
     assert _found_words(alone) == "1 group of cells (exploratory): all in one image (not a result)"
     assert _chosen_population(alone) is None

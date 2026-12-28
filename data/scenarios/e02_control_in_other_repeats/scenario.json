@@ -29,7 +29,7 @@
    "enough_features"
   ],
   "headlines": {
-   "conditions": "the paired test across repeats was not run"
+   "conditions": "no repeat holds both a and its control"
   },
   "untested_across": true,
   "untested_whole": "no repeat holds both",

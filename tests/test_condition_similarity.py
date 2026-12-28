@@ -20,7 +20,8 @@ from morphocoverage.sampling_unit._condition_similarity import (
     scaled,
 )
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._html_similar import CSV, NOT_COMPARED, NOT_PAIRED, QUESTION
+from morphocoverage.workflows._html_similar import CSV
+from morphocoverage.workflows.answers import overall
 
 SHIFTS = {"ctrl": 0.0, "near": 0.1, "far": 2.0, "far2": 2.1}
 
@@ -194,7 +195,7 @@ def page(tmp_path_factory):
 
 def test_the_page_holds_the_question_its_figures_and_its_numbers(page):
     text = page.read_text()
-    assert text.count(f"<h3>{QUESTION}</h3>") == 1
+    assert text.count(f"<h3>{overall.SIMILAR_TITLE}</h3>") == 1
     assert re.findall(r'class="viz sim" data-panel="(\w+)"', text) == [
         "distance", "p", "p_repeats"
     ]  # fmt: skip
@@ -204,8 +205,7 @@ def test_the_page_holds_the_question_its_figures_and_its_numbers(page):
     assert drawn == np.tri(4, k=-1, dtype=bool).tolist()  # each pair once
     table = pd.read_csv(next(page.parent.rglob(CSV)))
     assert len(table) == 6 and table["distance_sd"].is_monotonic_increasing
-    section = text[text.index(QUESTION) :]
-    assert "The most similar:" in section and "reproducibly different" in section
+    assert "Closest: " in text and "Furthest: " in text and "reproducibly different" in text
 
 
 def test_the_heatmap_can_be_ordered_by_similarity(page):
@@ -223,10 +223,10 @@ def test_the_heatmap_can_be_ordered_by_similarity(page):
 
 def test_two_conditions_get_no_section(tmp_path):
     text = _page(tmp_path, {"ctrl": 0.0, "far": 2.0}).read_text()
-    assert f"<h3>{QUESTION}</h3>" not in text and NOT_COMPARED not in text
+    assert overall.SIMILAR_TITLE not in text and overall.ANSWERS["few fields"] not in text
 
 
 def test_repeats_that_cannot_be_paired_are_not_compared(tmp_path):
     text = _page(tmp_path, SHIFTS, paired=False).read_text()
-    assert f"<h3>{QUESTION}</h3><p>{NOT_PAIRED}</p>" in text
+    assert overall.ANSWERS["unshared"] in text and overall.SIMILAR_TITLE not in text
     assert 'id="similar-data"' not in text and not list(tmp_path.rglob(CSV))

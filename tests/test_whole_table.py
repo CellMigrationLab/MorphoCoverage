@@ -13,6 +13,7 @@ import pandas as pd
 import pytest
 from scipy import stats
 
+from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit.whole_table import (
     ONE_EACH,
     projections,
@@ -24,11 +25,12 @@ from morphocoverage.sampling_unit.whole_table import (
 from morphocoverage.workflows import Setup, attach_feature_tables
 from morphocoverage.workflows._whole_table import (
     WHOLE_CSV,
+    save_whole_table,
     table_pairs,
-    whole_headline,
-    whole_table_html,
     whole_table_lines,
 )
+from morphocoverage.workflows.answers import conditions as said
+from morphocoverage.workflows.answers.words import Words
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data" / "scenarios"))
 import make_scenarios
@@ -95,8 +97,6 @@ def test_fewer_than_three_repeats_are_not_tested():
     tests = _tests(objects, fovs, names).tests
     assert set(tests["status"]) == {"not tested: 2 repeats"}
     assert tests["p_repeats"].isna().all() and tests["p_shuffle"].notna().all()
-    _status, answer = whole_headline(_tests(objects, fovs, names))
-    assert answer.startswith("no whole-table test: at most 2 repeats hold a condition")
 
 
 def test_shifts_that_do_not_vary_are_never_said_to_lack_repeats():
@@ -113,8 +113,6 @@ def test_shifts_that_do_not_vary_are_never_said_to_lack_repeats():
     result = _tests(objects, fovs, ["d0", "d1"], pairs=(("a", "ctrl"),))
     assert result.tests["status"].tolist() == ["not tested: the shifts do not vary between repeats"]
     assert result.tests["p_repeats"].isna().all()
-    _status, answer = whole_headline(result)
-    assert answer == "no whole-table test: the shifts do not vary between repeats"
     text = " ".join("\n".join(whole_table_lines(result)).split())
     assert "not tested across repeats, 4 repeats, the shifts do not vary between them" in text
 
@@ -134,8 +132,6 @@ def test_a_shift_in_every_repeat_is_found_and_said():
     assert "repeats); the centres " in lines and "p_shuffle" not in lines
     assert "exploratory p with the labels of the fields shuffled" in lines
     assert "never part of the verdict" in lines
-    _status, answer = whole_headline(result)
-    assert answer.startswith("the whole DINO table shifted across repeats in a (p ")
 
 
 def test_a_condition_named_by_a_number_is_compared_with_a_text_control():
@@ -186,11 +182,22 @@ def test_missing_values_leave_their_observations_out_counted():
 
 def test_the_page_carries_the_tests_as_csv(tmp_path):
     objects, fovs, names = _images(repeats=3)
-    result = _tests(objects, fovs, names)
-    markup = whole_table_html(result, tmp_path, lambda text: f"<pre>{text}</pre>", lambda f: "")
-    assert "<h3>The whole tables</h3>" in markup
+    assert save_whole_table(None, tmp_path) == ""
+    assert save_whole_table(_tests(objects, fovs, names), tmp_path) == WHOLE_CSV
     saved = pd.read_csv(tmp_path / WHOLE_CSV)
     assert list(saved["condition"]) == ["a", "b"] and "q_repeats" in saved
+
+
+@pytest.mark.parametrize(
+    ("result", "p", "answer"),
+    [
+        (rules.REPRODUCIBLE, 0.009, "As a whole: reproducible (p 0.009)."),
+        (rules.NOT_SEEN, np.nan, "As a whole: not reproducible."),
+    ],
+)
+def test_the_answer_of_a_whole_table(result, p, answer):
+    rows = pd.DataFrame({"result": [result], "compared": rules.COMPARED, "repeats": 3})
+    assert said.answer(Words(), said.Group("a", "a", rows, True), p=p) == answer
 
 
 def test_the_comparisons_are_each_condition_against_its_own_control():

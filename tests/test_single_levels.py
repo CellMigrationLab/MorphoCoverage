@@ -213,7 +213,7 @@ def test_one_repeat_skips_the_t_test_with_its_reason(tmp_path) -> None:
     assert "contrast" in result.results
     short = _flat(result.summary())
     assert "1 biological repeat (single)" in short
-    assert "no test across repeats: n = 1" in short
+    assert "Not known: 1 repeat holds both drug and its control, at least 3 are needed" in short
     html_report(result, objects, fovs, tmp_path)
 
 

@@ -309,7 +309,7 @@ def axes_truth(axes: dict[str, Any], tables: dict[str, Any]) -> dict[str, Any]:
         "table_column": any(tag == "explainable" for _, tag in tables.values()),
     }
     if target.startswith("fp"):
-        truth["headlines"] = {"enough": _fingerprint_headline(target, other_tables, per_field)}
+        full.append(_fingerprint_words(target, other_tables, per_field))
     truth["separation_spaces"] = _spaces(axes, tables)
     if full:
         truth["full"] = full
@@ -320,16 +320,16 @@ def axes_truth(axes: dict[str, Any], tables: dict[str, Any]) -> dict[str, Any]:
     return truth
 
 
-def _fingerprint_headline(target: str, other_tables: bool, per_field: bool) -> str:
-    """The fingerprint's part of "Did I image enough?": judged in groups of 12 cells (k = 2),
+def _fingerprint_words(target: str, other_tables: bool, per_field: bool) -> str:
+    """The fingerprint's part of the full report: judged in groups of 12 cells (k = 2),
     not assessable in groups of 4 images (k would be 0)."""
     # A covariance criterion: the covariance fingerprint (plan v2, owner, 2026-10-06).
-    named = "the covariance fingerprint"
+    named = "The covariance fingerprint"
     if target == "fp_dino":
-        named = "the covariance fingerprint of DINO1"
+        named = "The covariance fingerprint of DINO1"
     elif other_tables:
-        named = "the covariance fingerprint of the explainable features"
-    return f"{named} within its tolerance" if per_field else f"{named} not assessable"
+        named = "The covariance fingerprint of the explainable features"
+    return f"{named}, read on" if per_field else f"{named}: not assessable"
 
 
 def _spaces(axes: dict[str, Any], tables: dict[str, Any]) -> list[str]:

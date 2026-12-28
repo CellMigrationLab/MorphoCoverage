@@ -17,7 +17,7 @@ def repeats(*shown, wells_differ=False, few_fields=False):
             seen = rules.ALMOST_NONE
         rows.append((d, low, high, seen, wells_differ and seen == rules.NOT_SURE, few_fields))
     names = ["difference", "low", "high", "shows", "wells_differ", "few_fields"]
-    return pd.DataFrame(rows, columns=names)
+    return pd.DataFrame(rows, columns=names).assign(same_mean=False)
 
 
 UP, UP_MORE, UNSURE = (0.6, 0.2, 1.0), (1.5, 1.1, 1.9), (0.3, -0.1, 0.7)
@@ -85,7 +85,6 @@ def test_what_one_repeat_shows(low, high, resolved, small, shows):
         ((UP, UP_MORE), False, rules.SEEN),  # apart, but in the same direction
         ((UNSURE, NONE), False, rules.NOT_SEEN),
         (((0.1, -0.3, 0.5), (-0.1, -0.5, 0.3)), False, rules.NOT_SEEN),  # they overlap
-        ((), False, rules.CANNOT_TEST),
     ],
 )
 def test_what_the_repeats_show_together(rows, reproducible, result):
@@ -95,18 +94,37 @@ def test_what_the_repeats_show_together(rows, reproducible, result):
 def test_repeats_that_cannot_be_judged_alone():
     rows = repeats(UP, UP).assign(shows=rules.NOT_JUDGED)
     assert rules.result_of(rows, False, tested=True) == rules.NOT_REPRODUCIBLE
-    assert rules.result_of(rows, False, tested=False) == rules.NOT_JUDGED
+    assert rules.result_of(rows, False, tested=False) == rules.NOT_KNOWN
+    assert rules.result_of(repeats(), False, tested=False) == rules.NOT_KNOWN
 
 
-def advice(rows, result, *, imaged=rules.ENOUGH, same=True, needed=np.nan, wells=2):
-    return rules.advice_of(result, rows, imaged, same, needed, wells)
+@pytest.mark.parametrize(
+    ("shared", "donors", "can"),
+    [
+        (3, None, rules.COMPARED),
+        (2, None, rules.FEW_REPEATS),
+        (0, None, rules.UNSHARED),
+        (0, (3, 3), rules.DONORS),
+        (0, (3, 2), rules.FEW_DONORS),
+    ],
+)
+def test_whether_a_condition_can_be_compared(shared, donors, can):
+    assert rules.compared(shared, donors) == can
+
+
+def advice(rows, result, *, imaged=rules.ENOUGH, same=True, needed=np.nan, wells=2, **can):
+    return rules.advice_of(result, rows, imaged, same, needed, wells, **can)
 
 
 def test_advice_nothing_when_reproducible_and_the_control_when_untested():
     assert advice(repeats(UP, UP, UP), rules.REPRODUCIBLE, imaged=rules.NOT_ENOUGH) == (
         rules.NOTHING,
     )
-    assert advice(repeats(), rules.CANNOT_TEST) == (rules.CONTROL_TOO,)
+    unshared = advice(repeats(), rules.NOT_KNOWN, can=rules.UNSHARED)
+    assert unshared == (rules.CONTROL_TOO,)
+    assert advice(repeats(), rules.NOT_KNOWN, can=rules.FEW_DONORS) == (rules.MORE_DONORS,)
+    one_well = advice(repeats(UP, UP, UP), rules.REPRODUCIBLE, wells=1)
+    assert one_well == (rules.NOTHING, rules.TWO_WELLS)
 
 
 @pytest.mark.parametrize(("needed", "given"), [(12, rules.MORE_REPEATS), (13, rules.TOO_MANY)])
@@ -135,7 +153,7 @@ def test_advice_without_one_direction():
 def test_few_repeats_and_few_fields_are_always_said():
     assert advice(repeats(UP), rules.SEEN) == (rules.MORE_REPEATS,)
     few = repeats(UP, few_fields=True).assign(shows=rules.NOT_JUDGED)
-    assert advice(few, rules.NOT_JUDGED) == (rules.FIVE_FIELDS, rules.MORE_REPEATS)
+    assert advice(few, rules.NOT_KNOWN) == (rules.FIVE_FIELDS, rules.MORE_REPEATS)
 
 
 @pytest.mark.parametrize(
@@ -156,7 +174,7 @@ def test_what_to_follow_first(rows, difference, words):
 
 @pytest.mark.parametrize(
     ("held", "needed", "words"),
-    [(1, 4, "at least 3"), (2, 6, "3 to 6"), (2, 7, "7 to 12"), (2, 13, "more than 12"),
+    [(1, 4, "at least 3"), (2, 6, "3 to 6"), (2, 7, "more than 6"), (2, 13, "more than 6"),
      (2, np.nan, "at least 3"), (3, 5, "")],
 )  # fmt: skip
 def test_the_guide_for_the_repeats(held, needed, words):

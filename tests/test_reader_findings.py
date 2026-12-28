@@ -8,106 +8,12 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
-import pytest
 from _helpers_workflows import _scenario_report
 
 from morphocoverage.retrospective.report_sampling import _unusual_share
 from morphocoverage.retrospective.report_status_conditions import _discovery_headline
-from morphocoverage.sampling_unit.populations import _COLUMNS, Populations
 from morphocoverage.sampling_unit.reagents_text import reagents_parts
-from morphocoverage.workflows import Setup
-from morphocoverage.workflows._html_cards import chip_words
-from morphocoverage.workflows._html_render import chip
 from morphocoverage.workflows._population_rule_words import rule_words
-from morphocoverage.workflows._populations import PopulationsResult, _verdict
-from morphocoverage.workflows._populations import _headline as groups_headline
-
-# --- a group of cells more or less common ------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    ("said", "label"),
-    [
-        ({"G1": {"c1": 1}}, "More common (exploratory)"),
-        ({"G1": {"c1": -1}}, "Less common (exploratory)"),
-        ({"G1": {"c1": 1, "c2": -1}}, "Share differs (exploratory)"),
-        # Beyond the three conditions, and the three groups, that the headline names.
-        ({"G1": {"c1": 1, "c2": 1, "c3": 1, "c4": -1}}, "Share differs (exploratory)"),
-        (
-            {"G1": {"c1": 1}, "G2": {"c1": 1}, "G3": {"c1": 1}, "G4": {"c1": -1}},
-            "Share differs (exploratory)",
-        ),
-    ],
-)
-def test_the_label_of_the_groups_follows_the_direction_of_their_tests(said, label) -> None:
-    result = _enriched(said)
-    status, headline = groups_headline(result, SETUP, [], *_verdict(result))
-    page = SimpleNamespace(
-        results={"populations": result},
-        document=SimpleNamespace(headlines={"populations": headline}),
-    )
-    words = chip_words(page)
-    assert label in chip(status, "populations", headline, words.get("populations"))
-
-
-SETUP = Setup(
-    readout="area",
-    features=("area", "speed", "aspect"),
-    control={"condition": "ctrl"},
-    observation_unit="cell",
-)
-
-
-def _enriched(said: dict[str, dict[str, int]]) -> PopulationsResult:
-    """Groups, each more (1) or less (-1) common in conditions across 3 repeats; the last the
-    largest."""
-    names = list(said)
-    labels = pd.Series([n for i, n in enumerate(names) for _ in range(10 * (i + 1))])
-    table = pd.DataFrame(
-        [
-            {
-                **dict.fromkeys(_COLUMNS),
-                "population": name,
-                "kind": "group",
-                "observations": 10 * (i + 1),
-                "share": 0.01 * (i + 1),
-                "defining": [("area", 2.0)],
-                "defined_by": "high area",
-                "rule": "",
-                "rule_terms": (),
-                "repeats": 3,
-            }
-            for i, name in enumerate(names)
-        ],
-        columns=_COLUMNS,
-    )
-    tests = pd.DataFrame(
-        [
-            {
-                "feature": name,
-                "condition": condition,
-                "control_condition": "ctrl",
-                "d": float(side),
-                "repeats": 3,
-                "higher": 3 * (side > 0),
-                "lower": 3 * (side < 0),
-                "p_paired": 0.001,
-                "q_paired": 0.01,
-                "share": 0.2,
-                "control_share": 0.1,
-            }
-            for name, sides in said.items()
-            for condition, side in sides.items()
-        ]
-    )
-    table["purity"] = 0.95
-    settings = {
-        "features": ["area", "speed"],
-        "purity": 0.91,
-        "observations": len(labels),
-        "assigned": 1.0,
-    }
-    return PopulationsResult(Populations(labels, table, settings), tests, None, "ctrl")
 
 
 def test_the_unusual_cells_are_read_against_the_controls_own_share() -> None:

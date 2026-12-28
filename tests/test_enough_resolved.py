@@ -36,7 +36,7 @@ from morphocoverage.sampling_unit.contrast_sampling import (
 from morphocoverage.sampling_unit.repeat_plan import repeat_plan
 from morphocoverage.sampling_unit.repeat_plan_text import _fields_cell, plan_parts
 from morphocoverage.statistics import POWER, cohen_d
-from morphocoverage.workflows._enough_features import _need, _needed
+from morphocoverage.workflows._enough_features import _needed
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
 sys.path.insert(0, str(LAB))
@@ -288,20 +288,6 @@ def test_a_range_never_starts_below_the_fields_imaged_and_can_have_no_end():
     assert "about 75 or more fields a side" in fields_sentence(_needing(open_), "fields")
     both = fields_sentence(_needing((23, 40, 45, 80), open_), "fields")
     assert "about 25 to 75 or more fields a side" in both and "about 45 to 150 or more in" in both
-
-
-def test_the_neediest_has_the_largest_number_the_table_prints():
-    """A feature of "45 or more" was named beside a row of 65 to 70."""
-
-    def neediest(*ranges):
-        needs = [_need(fields_needed(_needing(r))) for r in ranges]
-        return needs.index(max(needs))
-
-    closed, open_ = (65, 70, 130, 140), (45, np.inf, 90, np.inf)
-    assert neediest(open_, closed) == 1 and neediest(closed, open_) == 0
-    # The same number printed (rounded): the open range, then the fields for 4 of 5.
-    assert neediest((40, 44, 80, 90), (30, 45, 60, np.inf), (41, np.inf, 80, np.inf)) == 2
-    assert neediest((40, 44, 80, 90), (30, 45, 60, 100), (30, 41, 60, 90)) == 1
 
 
 def test_no_number_beyond_4_times_the_fields_acquired_for_4_of_5_either():

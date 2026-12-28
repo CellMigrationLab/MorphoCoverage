@@ -14,12 +14,14 @@ import pytest
 
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._answers_text import YES, advice_line
+from morphocoverage.workflows._html_answers import next_table
 from morphocoverage.workflows._html_heatmap import heatmap
-from morphocoverage.workflows._html_map_text import separation_answer, separation_table
-from morphocoverage.workflows._html_needs import MORE_REPRODUCIBLE, NOW, RARE, next_table
+from morphocoverage.workflows._html_map_text import neighbours_part, separation_table
 from morphocoverage.workflows._html_plotly import one_column
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
+from morphocoverage.workflows.answers import enough
+from morphocoverage.workflows.answers.next_time import NOW, RARE, REPRODUCIBLE
+from morphocoverage.workflows.answers.words import Words
 from morphocoverage.workflows.open_entry import open_folder
 
 SETUP = Setup(
@@ -78,25 +80,25 @@ def test_each_feature_has_its_answer_and_what_to_add(three):
     _, page = three
     enough, plan = _words(page, "enough"), _words(page, "plan")
     assert "Did I image enough?" in enough and "This assumes:" in enough
-    assert "of 3 results" in enough and "drug area Yes" in enough
-    assert "drug: reproducible for 1 of 3 features" in plan
+    assert "drug Yes, for 1 of 3 features." in enough and "drug area Yes." in enough
+    assert "drug More fields in each well for 2 features." in plan
     assert "Reproducible" in plan and "Each repeat alone" in plan
 
 
 def test_one_repeat_is_never_called_reproducible_and_says_what_to_add(one):
     result, page = one
-    assert "Not known with 1 repeat" in _words(page, "glance")
+    assert "Not known: 1 repeat holds both drug and its control" in _words(page, "glance")
     assert "at least 3 in all" in _words(page, "glance")
-    assert "At least 3 repeats are needed" in _words(page, "next")
+    assert "Repeats: at least 3 in all." in _words(page, "next")
     assert "✓" not in heatmap(result.discovery, ["drug"])
 
 
 def test_the_text_report_says_the_same_and_the_numbers_are_a_file(three):
     result, page = three
     imaged = result.results["answers"].table["imaged"]
-    said = f"yes, for {int(imaged.isin(YES).sum())} of 3 results"
+    said = f"Yes, for {int(imaged.isin(enough.YES).sum())} of 3 results"
     assert result.document.headlines["enough"] == said
-    assert "drug: imaged enough:" in " ".join(result.summary().split())
+    assert f"{said}. To add: drug: " in " ".join(result.summary().split())
     assert "results_and_advice.csv" in page
 
 
@@ -104,7 +106,7 @@ def test_without_a_control_the_card_gives_the_precise_means(tmp_path):
     result, page = _made(tmp_path, Setup(readout="area", observation_unit="cell"))
     assert not len(result.results["answers"].table)
     assert "precise mean" in _words(page, "enough")
-    assert "reproducible differences" not in _words(page, "next")
+    assert "More reproducible differences" not in _words(page, "next")
 
 
 def test_the_selection_table_is_beside_the_map_and_computes_no_effect_size():
@@ -128,24 +130,6 @@ def test_open_folder_gives_the_tables_and_the_setup_of_the_report(tmp_path):
     assert len(opened.fovs) == 36
 
 
-def test_nothing_to_add_gives_its_reason_unless_all_is_reproducible():
-    row = {
-        "feature": "area",
-        "kind": "feature",
-        "repeats": 5,
-        "more_repeats": float("nan"),
-        "follow_first": False,
-    }
-    row |= {"result": rules.NOT_SEEN, "imaged": rules.ENOUGH, "imaged_reason": ""}
-    direction, none = {"advice": rules.REPEATS_VARY}, {"advice": rules.NOTHING}
-    assert advice_line(pd.DataFrame([row | none])) == "Nothing to add."
-    mixed = advice_line(pd.DataFrame([row | none, row | direction]))
-    more = "the repeats vary too much. More repeats may help; first check why they vary."
-    assert mixed == f"Not known for 1 feature: {more}"
-    alone = advice_line(pd.DataFrame([row | direction]))
-    assert alone == f"Not known: {more}"
-
-
 def test_the_menu_has_the_sign_of_each_card(three):
     _, page = three
     menu = page[page.index('<nav class="toc"') : page.index("</nav>")]
@@ -157,19 +141,19 @@ def test_the_menu_has_the_sign_of_each_card(three):
         assert sign.strip() == (chip.group(1) if inside else ""), key
 
 
-def test_a_next_experiment_without_any_number_has_no_table():
+def test_a_next_experiment_without_any_number_says_why():
     nan = float("nan")
-    needs = {"about": MORE_REPRODUCIBLE, "feature": "", "of": 2, "now": 1, "have_repeats": 5}
-    needs |= {"reason": "not known", "repeats": nan, "fields_per_well": nan}
+    needs = {"about": REPRODUCIBLE, "feature": "", "of": 2, "now": 1, "have_repeats": 5}
+    needs |= {"reason": "the repeats vary too much", "repeats": nan, "fields_per_well": nan}
     needs |= {"fields_per_condition": nan, "have_fields": nan, "results": 0}
-    assert next_table(pd.DataFrame([needs]), {"sampled": "single values"}, str) == ""
+    said = next_table(Words(fields=False), pd.DataFrame([needs]))
+    assert "Not known: the repeats vary too much" in said
 
 
 def test_a_view_whose_neighbours_were_not_counted_leaves_the_page_without_them():
     """Tables with missing values, or without a condition, hold ``None`` for a view."""
-    setup = Setup(readout="area", features=("area",), observation_unit="cell")
     assert separation_table({"raw": None}) == ""
-    assert separation_answer({"raw": None}, "raw", "all", setup, True) == ""
+    assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == ("", "")
 
 
 def test_a_plan_with_nothing_but_rare_cells_says_what_to_image():
@@ -178,12 +162,12 @@ def test_a_plan_with_nothing_but_rare_cells_says_what_to_image():
     row |= {"fields_per_well": nan, "fields_per_condition": nan, "have_fields": 3.0}
     needs = pd.DataFrame(
         [
-            row | {"about": NOW, "of": 4, "reason": "fewer than 5 fields in every well"},
+            row | {"about": NOW, "of": 4, "reason": rules.FEW_FIELDS},
             row | {"about": RARE, "fields_per_condition": 46.0, "reason": ""},
         ]
     )
-    said = next_table(needs, {"sampled": "fields"}, str)
-    assert "<table" not in said and "too few to plan from" in said
+    said = next_table(Words(), needs)
+    assert "46 fields for each condition" in said
     assert "at least 5 fields for each condition in each repeat" in said
 
 

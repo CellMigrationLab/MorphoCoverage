@@ -32,7 +32,6 @@ import pytest
 
 from morphocoverage._style import Status, width
 from morphocoverage._unpaired import UNPAIRED
-from morphocoverage.retrospective.report_status_conditions import NOTHING_COMPARED
 from morphocoverage.sampling_unit._groups import NO_CONTROL
 from morphocoverage.sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from morphocoverage.sampling_unit.contrast_text import ONE_UNIT
@@ -143,13 +142,11 @@ def _words(result: Any) -> None:
 
 
 def _tolerance_counts(result: Any) -> None:
-    """T1: "within its tolerance in N of M" says the fingerprint's own counts, per criterion:
-    N groups meeting it of M judged (audit 10)."""
+    """T1: "within it in N of M" says the fingerprint's own counts, per criterion: N groups
+    meeting it of M judged (audit 10)."""
     precision = result.results.get("fingerprint_precision")
-    headline = result.document.headlines.get("enough", "")
-    said = {
-        (int(n), int(m)) for n, m in re.findall(r"within its tolerance in (\d+) of (\d+)", headline)
-    }
+    section = " ".join(result.document.sections.get("enough", "").split())
+    said = {(int(n), int(m)) for n, m in re.findall(r"within it in (\d+) of (\d+)", section)}
     if precision is None or not said:
         return
     judged = precision[precision["met"].notna()]
@@ -167,8 +164,6 @@ def _tests(result: Any, truth: dict[str, Any]) -> None:
     if not across.empty:  # the trend line from 6 repeats only (owner, 2026-10-06)
         trend = across["verdict"] == CONSISTENT
         assert (across.loc[trend, "repeats"] >= TREND_REPEATS).all()
-    if whole is not None and "same way in every" in result.document.headlines["conditions"]:
-        assert (whole.tests["repeats"] >= TREND_REPEATS).any()
     if truth.get("untested_across"):
         assert across.empty or across["p"].isna().all()
     if "untested_whole" in truth:
@@ -194,16 +189,14 @@ def _tests(result: Any, truth: dict[str, Any]) -> None:
             assert len(row) == 1 and row["p"].iloc[0] <= ALPHA
             assert (row["higher"] == row["repeats"]).all()
             assert row["verdict"].iloc[0] == CONFIRMED
-    headline = result.document.headlines.get("conditions", "")
-    if "beyond the mean" in headline:  # C27: the exploratory part marked at a glance
-        assert "beyond the mean (exploratory)" in headline
     for feature, conditions in truth.get("trend", {}).items():
         for condition in conditions:
             row = across[(across["feature"] == feature) & (across["condition"] == condition)]
             assert len(row) == 1 and row["p"].iloc[0] > ALPHA
             assert row["verdict"].iloc[0] == CONSISTENT
-            # T5, C15: the glance names the trend, never only the significant conditions.
-            assert "trend: " in headline and f"{condition} higher in every repeat" in headline
+            # T5, C15: the report names the trend, never only the significant conditions.
+            said = f"{condition} — same direction in every repeat, not significant: higher in"
+            assert said in " ".join(result.summary("full").split())
     if not across.empty:
         nulls = across["condition"].isin(truth.get("null_conditions", ()))
         nulls |= across["feature"].isin(truth.get("null_features", ()))
@@ -266,8 +259,8 @@ def test_the_page_says_nothing_was_compared_when_no_repeat_holds_a_condition_and
     _page(result, loaded, {"table_column": False}, tmp_path)
     page = (tmp_path / "report.html").read_text()
     headline = result.document.headlines["conditions"]
-    assert headline != NOTHING_COMPARED and UNPAIRED in headline
-    assert "exploratory" in headline
+    assert headline.startswith("a: Not known: no repeat holds both a and its control")
+    assert UNPAIRED in " ".join(result.summary("full").split())
     assert "Not shown across repeats" not in page
     assert "compared with it over the whole table" in page
 
@@ -329,8 +322,8 @@ def test_a_positive_control_no_better_than_false_alarms_is_not_judged() -> None:
     # called new; the answer cannot tell them apart, it is not a weak representation.
     loaded = make_scenarios.load("a02_expl_several_norm_cells_tech_positive")
     result = _report(loaded, Setup(**loaded.setup))
-    headline = result.document.headlines["controls"]
-    assert "cannot tell the positive control from the reference" in headline
+    section = " ".join(result.document.sections["controls"].split())
+    assert "Cannot tell the positive control from the reference" in section
     assert result.document.statuses["controls"] is not Status.PROBLEM
 
 

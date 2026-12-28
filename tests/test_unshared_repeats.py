@@ -67,7 +67,8 @@ def test_nothing_the_paired_conditions_get_moves(lone):
     )
     assert without.results["unshared"] is None and HEAD not in without.summary()
     assert lone.document.statuses["conditions"] == without.document.statuses["conditions"]
-    assert "B" not in lone.document.headlines["conditions"].replace("Benjamini", "").split()
+    headline = lone.document.headlines["conditions"]
+    assert headline.endswith("B: Not known: no repeat holds both B and its control")
 
 
 def test_each_condition_is_compared_with_its_own_control():

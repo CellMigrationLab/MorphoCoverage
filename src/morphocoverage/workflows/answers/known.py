@@ -9,7 +9,7 @@ import pandas as pd
 from ..._style import Status
 from ...sampling_unit import result_rules as rules
 from .compared import why_not
-from .words import Words, of
+from .words import Words, about, of
 
 TITLE = "Would I see a known effect?"
 GENERAL = (
@@ -46,7 +46,7 @@ def answer(words: Words, table: pd.DataFrame | None, condition: Any) -> tuple[St
         return Status.CAUTION, words(ANSWERS[kind], **of(int(seen.sum()), len(rows), "result"))
     judged = rows["repeats_judged"].gt(0).any()
     if (few and not judged) or rows["result"].eq(rules.NOT_KNOWN).all():
-        reason = rows["imaged_reason"].mode().iloc[0]
+        reason = about(rows["imaged_reason"].mode().iloc[0], condition)
         said = words(ANSWERS["not judged"], reason=reason) if reason else why_not(words, rows)
         return Status.NOT_ASSESSED, said
     return Status.CAUTION, words(ANSWERS["no"], **of(0, len(rows), "result"))

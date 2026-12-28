@@ -404,8 +404,6 @@ def test_the_secondary_rows_run_for_every_feature(ecm_report):
     assert "every row is in tests_across_experiments.csv" in section
     # Each row names its repeats, and an interaction names the larger ratio.
     assert "R1, R2 and R3" in section and "larger ratio" in section
-    glance = text[: text.index("What is in the dataset")]
-    assert "across experiments: " in glance and " significant" in glance
 
 
 def test_not_compared_names_the_comparison_s_own_reference():
@@ -550,7 +548,7 @@ def _across_fallbacks(**settings):
 EXPECTED_ACROSS_FALLBACKS = (
     "  Compared across experiments, secondary to the verdicts above: the "
     "paired t-test on the biological\n    repeat means, one value per "
-    "biological repeat, each family corrected on its own:\n    The same "
+    "biological repeat:\n    The same "
     "treatment in two experiments, each condition normalised to its own "
     "control: in every\n      biological repeat holding all four, the "
     "difference of each from its control, the one minus the\n      other; the "

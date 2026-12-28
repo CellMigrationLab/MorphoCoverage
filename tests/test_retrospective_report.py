@@ -111,8 +111,6 @@ def test_the_overview_opens_and_the_limits_close_the_report():
     limits = report.limits()
     # A line pointing to the section, which states the need (owner, 2026-10-06).
     assert "Would I see a known effect?: not assessed (the reason is in that section)." in (limits)
-    reasons = report.limits(pointers=False)
-    assert "Would I see a known effect?: not assessed; needs:" in reasons
     assert "Every answer holds for the stated features" in limits  # the notes close it
     assert "Read with care" not in text
     # An overview with many features lists the first twelve and counts the rest.
@@ -737,8 +735,6 @@ def test_the_report_prints_the_short_forms_and_its_caveats_once():
         "How many fields should I image next time?: not assessed (the reason is in that section)"
     )
     assert pointed in " ".join(limits.split())
-    reasons = report.limits(detail="full", pointers=False)
-    assert "How many fields should I image next time?: not assessed; needs: run" in reasons
     assert report.limits() == limits
 
 

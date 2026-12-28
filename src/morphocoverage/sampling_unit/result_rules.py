@@ -51,6 +51,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._unpaired_declared import REPEAT_IN_BOTH_ARMS
 from ..bounds import normal_quantile
 from .contrast_repeats import MIN_REPEATS
 from .contrast_sampling import LEVEL, MIN_FIELDS, PRACTICAL, SMALL_D
@@ -85,7 +86,9 @@ RESULTS = (REPRODUCIBLE, DISAGREE, SEEN, NOT_SEEN, NOT_REPRODUCIBLE, NOT_KNOWN)
 # Whether a condition can be compared with its control.
 COMPARED, DONORS = "yes", "yes, different donors"
 FEW_REPEATS, FEW_DONORS = "fewer than 3 repeats", "fewer than 3 donors"
+SHARED_DONOR, UNMATCHED = "a donor on both sides", "repeats not matched"
 UNSHARED = "no shared repeat"
+DECLARED_DONORS = (DONORS, FEW_DONORS, SHARED_DONOR)
 
 NOTHING = "nothing to add to show it"
 MORE_FIELDS = "more fields in each well"
@@ -98,10 +101,12 @@ REPEATS_VARY = "not known: the direction or the size changes between repeats"
 FIVE_FIELDS = f"at least {MIN_FIELDS} fields for each condition in each repeat"
 CONTROL_TOO = "image the condition and its control in the same repeats"
 MORE_DONORS = "more donors. How many is not known"
+CHECK_GROUPS = "check the column repeat_group"
 ONE_VALUE = "nothing: this feature cannot differ"
 TWO_WELLS = "at least 2 wells for each condition"
 ADVICE = (
     NOTHING,
+    CHECK_GROUPS,
     MORE_DONORS,
     CONTROL_TOO,
     ONE_VALUE,
@@ -119,6 +124,7 @@ ADVICE = (
 # Why the fields of a result cannot be judged.
 DIFFERENT_DONORS = "different donors"
 NO_SHARED = "no repeat holds both the condition and its control"
+NOT_MATCHED = "the repeats of the condition and its control cannot be matched"
 SINGLE_VALUES = "one value for each repeat"
 FEW_FIELDS = f"{FIVE_FIELDS} are needed"
 ONE_FIELD = "at least 2 fields in each well are needed"
@@ -129,13 +135,16 @@ FOLLOW_FIRST, FOLLOW = "follow first", "follow"
 LOOK_AGAIN, LOW_PRIORITY = "look again", "low priority"
 
 
-def compared(shared: int, donors: tuple[int, int] | None = None) -> str:
+def compared(shared: int, donors: tuple[int, int] | None = None, refused: str = "") -> str:
     """Whether a condition can be compared with its control: ``shared`` repeats hold both, or
-    ``donors`` (the condition's, the control's), when they are declared to be different."""
+    ``donors`` (the condition's, the control's), when they are declared to be different;
+    ``refused``: the code of the pairing or of the donors' test when it was refused."""
+    if refused == REPEAT_IN_BOTH_ARMS:
+        return SHARED_DONOR
     if donors is not None:
         return DONORS if min(donors) >= MIN_REPEATS else FEW_DONORS
     if not shared:
-        return UNSHARED
+        return UNMATCHED if refused else UNSHARED
     return COMPARED if shared >= MIN_REPEATS else FEW_REPEATS
 
 
@@ -274,7 +283,9 @@ def advice_of(
     two = (TWO_WELLS,) if wells == 1 else ()
     if result == REPRODUCIBLE:
         return (NOTHING, *two)
-    if can in (DONORS, FEW_DONORS):
+    if can in (SHARED_DONOR, UNMATCHED):
+        return (CHECK_GROUPS,)
+    if can in DECLARED_DONORS:
         return (MORE_DONORS,)
     if can == UNSHARED:
         return (CONTROL_TOO,)

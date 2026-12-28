@@ -1,7 +1,7 @@
-"""The report guides what to do next (owner, 2026-10-02): "Do the conditions differ?" opens
-with the significant features per condition (the candidates, said as such, with fewer than 3
-biological repeats), the best-ranked features are plotted without forcing the readout, and
-each answer ends with the analysis that follows from it, as code that runs."""
+"""The report guides what to do next (owner, 2026-10-02): the best-ranked features are plotted
+without forcing the readout, and the answers that call for a look at the images end with the
+analysis that follows from it, as code that runs. "Do the conditions differ?" says what few
+repeats leave: the candidates."""
 
 from __future__ import annotations
 
@@ -14,20 +14,20 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
-from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report, _setup
+from _helpers_rare_fingerprint import PLAIN, _screen_report
 
 from morphocoverage import workflows
-from morphocoverage.workflows import report
-from morphocoverage.workflows._html_cards import significant_summary
+from morphocoverage.workflows._html_groups import _fields
 from morphocoverage.workflows._html_next import (
-    _group_fields,
     _repeats_line,
+    declare_group,
     fields_next,
     fields_value,
     fov_counts,
-    populations_next,
 )
 from morphocoverage.workflows._shared import check_workflow_inputs
+from morphocoverage.workflows.answers import conditions, groups
+from morphocoverage.workflows.answers.words import Words
 from morphocoverage.workflows.figures import plots
 
 
@@ -37,89 +37,45 @@ def screen():
     return objects, fovs, result
 
 
-class _Result:
-    """A report's discovery alone, as significant_summary reads it."""
-
-    def __init__(self, tests):
-        self.discovery = type("Discovery", (), {"tests": tests})()
-        self.results = {}
-
-
-def _tests(repeats, lower, higher, confirmed=False):
+def _tests(repeats, lower, higher):
     return pd.DataFrame(
         {
             "feature": ["area", "dna"],
             "condition": ["drug", "drug"],
-            "control_condition": ["ctrl", "ctrl"],
             "repeats": [repeats, repeats],
             "lower": [lower, 0],
             "higher": [higher, repeats],
-            "d": [-1.2, 0.8],
             "passes": [True, True],
-            "q_cells": [0.001, 0.01],
-            "q_paired": [0.01 if confirmed else float("nan")] * 2,
-            "confirmed": [confirmed, False],
             "status": ["ok", "ok"],
-            "change": [0.41, 1.3],
-            "paired_values": ["normalised"] * 2,
-            "d_repeat_mean": [-1.1, 0.7],
         }
     )
 
 
 def _words(markup):
-    markup = "".join(markup) if isinstance(markup, tuple) else markup  # the summary, its Details
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", markup))
 
 
-def test_the_summary_names_the_significant_features_per_condition():
-    words = _words(significant_summary(_Result(_tests(3, 3, 0, confirmed=True)), str))
-    assert "Features with a reproducible difference from ctrl" in words
-    assert "drug : 1 of 2" in words
-    assert "area: lower in 3 of 3 repeats (×0.41, p 0.010; cell-level d -1.20)" in words
-
-
-def test_without_a_significant_feature_the_trends_are_named_once():
-    # The trend line only from 6 repeats (owner, 2026-10-06, audit 8).
-    words = _words(significant_summary(_Result(_tests(6, 6, 0)), str))
-    assert "drug : 0 of 2; the same direction in every repeat, not significant" in words
-    assert words.count("area lower") == 1 and words.count("dna higher") == 1
-    fewer = _words(significant_summary(_Result(_tests(3, 3, 0)), str))
-    assert "drug : 0 of 2." in fewer
-    assert "same direction" not in fewer
-
-
-def test_what_is_not_shown_names_its_largest_change_and_is_no_evidence_of_no_effect():
-    """Owner, 25 December 2026. The largest change is the largest |Cohen's d| over all
-    observations among the features tested across repeats, whatever its p."""
-    tests = _tests(3, 3, 0).assign(q_paired=[0.058, 0.051])
-    words = _words(significant_summary(_Result(tests), str))
-    assert (
-        "The largest change is area, ×0.41: lower in 3 of 3 repeats, but not statistically "
-        "reproducible (p 0.058; the limit is 0.05). Nothing is proven: neither a "
-        "difference nor its absence."
-    ) in words
-    assert "trend" not in words.lower()
-    # Without a d, the smallest p.
-    words = _words(significant_summary(_Result(tests.assign(d=float("nan"))), str))
-    assert (
-        "dna, ×1.30: higher in 3 of 3 repeats, but not statistically reproducible "
-        "(p 0.0510" in words
-    )
-
-
-def test_with_two_repeats_the_summary_gives_the_candidates_that_agree():
-    words = _words(significant_summary(_Result(_tests(2, 1, 1)), str))
-    assert "needs at least 3 repeats (you have 2)" in words
-    # area goes down in one repeat and up in the other: left out.
-    assert "1 candidate that goes the same way in both repeats" in words
-    assert "dna: higher" in words and "area" not in words.split("candidate features")[-1]
-
-
-def test_with_one_repeat_every_candidate_is_given_as_exploratory():
-    words = _words(significant_summary(_Result(_tests(1, 1, 0)), str))
-    assert "needs at least 3 repeats (you have 1)" in words
-    assert "2 candidates: " in words and "area" in words and "dna" in words
+@pytest.mark.parametrize(
+    ("compared", "repeats", "results", "said"),
+    [
+        ("yes", 3, ["reproducible", "not seen"], "1 of 2 features is reproducible: area."),
+        ("yes", 3, ["not seen", "not seen"], "0 of 2 features are reproducible."),
+        (
+            "fewer than 3 repeats",
+            2,
+            ["seen", "seen"],
+            (
+                "Not known: 2 repeats hold both drug and its control, at least 3 are needed. "
+                "Candidates: 1 of 2 features."
+            ),
+        ),
+    ],
+)
+def test_the_answer_of_a_condition_names_what_is_reproducible(compared, repeats, results, said):
+    rows = pd.DataFrame({"feature": ["area", "dna"], "condition": "drug", "result": results})
+    rows = rows.assign(compared=compared, repeats=repeats, donors=0, control_donors=0)
+    group = conditions.Group("drug", "drug", rows, False)
+    assert conditions.answer(Words(), group, (1, 2)) == said
 
 
 def test_with_two_repeats_the_plan_says_reproducibility_cannot_be_assessed_never_significance():
@@ -169,13 +125,11 @@ def test_the_populations_next_step_declares_the_population_as_the_rare_phenotype
         return result
 
     monkeypatch.setattr(workflows, "report", fake_report)
-    markup = populations_next(result, fovs, objects)
+    markup = declare_group(result, fovs, objects)
     table = result.results["populations"].populations.table
     small = table.sort_values("share").iloc[0]
-    words = _words(markup)
-    # Validate on the images first, its fields named; then label it with its rule.
-    assert f"First validate {small['population']}" in words and "open the images" in words
-    assert "label its cells with its rule, picked by" in words
+    # Validate on the images first; then declare the group, labelled with its rule.
+    assert f"Is {small['population']} one real state on its images?" in _words(markup)
     _run(markup, {"result": result, "objects": objects.copy(), "fovs": fovs})
     setup = seen["setup"]
     assert setup.rare_label == small["population"]
@@ -200,7 +154,7 @@ def test_the_fields_next_step_runs_the_report_without_the_fields(screen, monkeyp
     )
     markup = fields_next(flagged, key)
     # The sentence says what to do once the images confirm it; the code is folded.
-    assert "If you confirm that some should be excluded" in _words(markup)
+    assert "To leave out fields that are artefacts" in _words(markup)
     assert "<details><summary>Show the code</summary><pre><code>" in markup
     # Removing a field is opt-in (audit 10): as given, the code removes none.
     _run(markup, {"result": result, "objects": objects, "fovs": fovs})
@@ -237,71 +191,21 @@ def test_field_counts_are_planned_in_the_setup_analysis_groups():
     assert fov_counts(fovs, ("condition", "plate")) == [2, 3, 4, 6]  # plates of 12
 
 
-@pytest.mark.filterwarnings("ignore::UserWarning")
-def test_with_one_feature_the_summary_gives_the_conditions_by_verdict():
-    from morphocoverage.workflows._html_cards import readout_summary
-
-    objects, fovs = _screen()
-    setup = _setup(features=("area",), fingerprint=(), rare=None, rare_label=None, novelty=None)
-    result = report(objects, fovs, setup)
-    assert significant_summary(result, str) == ("", "")
-    words = _words(readout_summary(result, str))
-    assert words.strip().startswith("area, compared with siCTRL, condition by condition:")
-    assert re.search(r"(Reproducible across repeats|Same direction|Not shown)", words)
-    assert "arrest" in words and "narrow" in words
-
-
 def test_the_integrity_fields_are_listed_in_the_code_with_the_others():
     key = ["condition", "biological_repeat", "technical_repeat", "position_id"]
     code = html.unescape(fields_next([("a", "1", "w", "f1"), ("a", "1", "w", "f1")], key))
     assert code.count("('a', '1', 'w', 'f1')") == 1 and "# ..." not in code
 
 
-def test_conditions_with_nothing_to_say_share_one_line():
-    """With many conditions, those with no feature significant and no trend share a line
-    (stress test, 2026-10-05: 150 bullets saying the same)."""
-    rows = []
-    for k in range(6):
-        for feature in ("area", "dna"):
-            rows.append(
-                {
-                    "feature": feature,
-                    "condition": f"siGENE{k:03d}",
-                    "control_condition": "ctrl",
-                    "repeats": 3,
-                    "lower": 1,
-                    "higher": 2,
-                    "d": 0.1,
-                    "passes": False,
-                    "q_cells": 0.6,
-                    "q_paired": 0.7,
-                    "confirmed": k == 0 and feature == "area",
-                    "status": "ok",
-                    "change": 1.02,
-                    "paired_values": "normalised",
-                    "d_repeat_mean": 0.1,
-                }
-            )
-    words = _words(significant_summary(_Result(pd.DataFrame(rows)), str))
-    assert "0 of 2" in words and "Nothing is proven: neither a difference nor its absence." in words
-    assert "4 conditions" not in words and "siGENE001" in words
-    assert words.count("siGENE000") == 2 and "1 of 2" in words
-
-
-def test_quality_control_fields_and_new_states_are_two_cards():
-    """Audit 10 (A14, B3; owner, 2026-10-06): "Fields to check (quality control)" lists the
+def test_quality_control_fields_and_new_states_are_listed_apart():
+    """Audit 10 (A14, B3; owner, 2026-10-06): "Any issues with your measurements?" lists the
     acquisition anomalies and the other reasons, its code removes none until a line is
-    uncommented, and the new states are a card of their own, exploratory, never removed."""
-    from types import SimpleNamespace
-
+    uncommented, and the new states are listed apart, never removed."""
     from morphocoverage.retrospective import inspect_fovs
     from morphocoverage.sampling_unit.acquisition import acquisition_anomalies
     from morphocoverage.workflows import default_novelty
-    from morphocoverage.workflows._html_fields import (
-        NEW_STATES,
-        fields_card,
-        new_states_card,
-    )
+    from morphocoverage.workflows._html_fields import fields_body
+    from morphocoverage.workflows._said import new_kinds
 
     rng = np.random.default_rng(1)
     rows = []
@@ -322,22 +226,17 @@ def test_quality_control_fields_and_new_states_are_two_cards():
         objects, fovs, feature_cols=features, novelty=novelty, count_ratio=None, **unit
     )
     anomalies = acquisition_anomalies(objects, fovs, feature_cols=features, **unit)
-    setup = SimpleNamespace(unit_word="cell", unit_words="cells")
     results = {"inspection": inspection, "acquisition": anomalies}
-    result = SimpleNamespace(results=results, setup=setup)
+    result = SimpleNamespace(results=results, setup=None)
 
-    def card(key, body):
-        return f"<section id={key}>{body}</section>"
-
-    qc = fields_card(result, "", "", card, lambda text: text, "Any issues with your measurements?")
-    new = new_states_card(result, card, lambda text: text)
-    assert new.startswith(f"<section id={NEW_STATES}>") and "In 2 fields." in new
-    assert "SDs above the other fields" in qc and "ctrl · repeat R1 · 3" in qc
-    assert "ctrl · repeat R1 · 7" not in qc
-    code = html.unescape(re.search(r"<pre><code>(.*?)</code></pre>", qc, re.DOTALL).group(1))
-    assert "    # ('ctrl', 'R1', 3)," in code
-    assert "ctrl · repeat R1 · 7" in new
-    assert "Novelty is exploratory" in new
+    view, details = fields_body(result, [], lambda text: text)
+    assert "times the usual spread between fields" in view and "ctrl · repeat R1 · 3" in view
+    assert "ctrl · repeat R1 · 7" not in view
+    code = html.unescape(re.search(r"<pre><code>(.*?)</code></pre>", details, re.DOTALL).group(1))
+    assert "    # ('ctrl', 'R1', 3)," in code and "'R1', 7)" not in code
+    listed = new_kinds(results)
+    assert "ctrl · repeat R1 · 7" in [name for name, _ in listed] and len(listed) == 2
+    assert groups.new_kind(Words(), len(listed), None) == "2 fields listed."
 
 
 def _code(block: str) -> str:
@@ -434,10 +333,6 @@ def test_two_fields_that_print_alike_are_not_counted_as_one():
             "position_id": pd.Series([1, "1", 2], dtype=object),
         }
     )
-    objects = fovs.loc[fovs.index.repeat([2, 2, 3])].reset_index(drop=True).assign(area=1.0)
-    found = SimpleNamespace(
-        settings={"features": ["area"]}, membership=lambda name: pd.Series(1.0, objects.index)
-    )
-    result = SimpleNamespace(setup=SimpleNamespace(common={}))
-    fields = _group_fields(result, SimpleNamespace(populations=found), objects, fovs, "G1")
-    assert [held for _, held in fields] == [3, 2, 2]
+    objects = fovs.loc[fovs.index.repeat([2, 2, 3])]
+    said = _fields(objects, list(fovs.columns))
+    assert said == "c · r · 2 (3); c · r · 1 (2); c · r · 1 (2)"

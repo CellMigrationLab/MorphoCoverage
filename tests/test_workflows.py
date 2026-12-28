@@ -280,8 +280,9 @@ def test_beyond_the_mean_says_not_significant_and_no_trend_from_two_repeats() ->
     a24 = _scenario_report("a24_expl_one_norm_image_none_fp_expl")
     text = " ".join(a24.summary().split())
     assert "no difference beyond the mean" not in text
-    assert "no difference in the distributions" not in a24.document.headlines["conditions"]
-    assert "beyond the mean (exploratory), not significant" in a24.document.headlines["conditions"]
+    assert "no difference in the distributions" not in text
+    assert "a — not significant beyond the mean" in text
+    assert "Beyond the mean is exploratory" in text
 
 
 def _limits(text: str) -> str:
@@ -303,9 +304,6 @@ def test_the_closing_section_points_to_each_section_in_both_forms() -> None:
     assert "no conclusion possible here (the reason is in that section)" in _limits(
         result.summary()
     )
-    # The page leaves out what it cannot answer, so its closing card keeps the reasons.
-    page = " ".join(result.document.limits(None, "short", pointers=False).split())
-    assert reason in page
 
 
 def test_the_design_sentence_follows_declared_experiments() -> None:
@@ -477,9 +475,13 @@ def test_seed3_seed18_b12_embedding_only_gives_the_real_reason():
         )
     short = " ".join(alone.summary().split())
     # Plan v2 (owner, 2026-10-06): requested contrasts only, not yet supported by the report.
-    assert "Do the conditions differ? — not applicable: no control is declared" in short
-    assert "Did I image enough? — not applicable: no target declared; declare the" in short
-    assert "fingerprint) or a labelled phenotype (rare with rare_label)" in short
+    assert "Do the conditions differ? — Not known: name your control" in short
+    section = " ".join(alone.document.sections["conditions"].split())
+    assert "not applicable: no control is declared" in section.lower()
+    assert "Did I image enough? — Not known: name your control" in short
+    enough = " ".join(alone.document.sections["enough"].split())
+    assert "Not applicable: no target declared; declare the fingerprint of a table (" in enough
+    assert "fingerprint) or a labelled phenotype (rare with rare_label)" in enough
     assert "unusual images not assessed without a control" in short
     # One image per field: the unusual images run (plan v2), only their clustering within
     # fields is said not to apply; the Foundation needs explainable features.

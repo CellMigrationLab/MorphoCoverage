@@ -68,7 +68,6 @@ from morphocoverage.sampling_unit.reading_text import (
 )
 from morphocoverage.sampling_unit.repeat_plan import repeat_plan
 from morphocoverage.workflows import Setup, report
-from morphocoverage.workflows._html_cards import significant_summary
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data" / "lab"))
 import catalog
@@ -838,13 +837,6 @@ def test_a_condition_without_the_control_is_named_once(designs):
     assert "No well-level test within a repeat" not in summary
     assert summary.count("Not tested across repeats: cond3") == 1
 
-    class Result:
-        pass
-
-    result = Result()
-    result.discovery, result.results = discovery, {}
-    assert "".join(significant_summary(result, str)).count(line) == 1
-
 
 def test_a_repeat_without_the_control_is_said_where_the_repeats_are(designs):
     contrast, _ = designs["E5"]
@@ -862,7 +854,7 @@ def test_a_control_only_repeat_is_said_in_the_balance_line(designs):
 
 
 def test_counts_are_each_conditions_own(designs):
-    contrast, discovery = designs["E2"]
+    contrast, _ = designs["E2"]
     text = " ".join(contrast_summary(contrast, "full").split())
     assert "Across the biological repeats, 1 to 4 per condition (each repeat's value" in text
     assert "With 2 and 1 biological repeats holding both sides, cond2 and cond4 are" in text
@@ -870,14 +862,6 @@ def test_counts_are_each_conditions_own(designs):
         text
     )
     assert "(1, 2 and 3 of them)" in text
-
-    class Result:
-        pass
-
-    result = Result()
-    result.discovery, result.results = discovery, {}
-    words = "".join(significant_summary(result, str))
-    assert "Features with a reproducible difference from" in words
 
 
 def test_one_repeat_is_read_as_one_repeat(designs):

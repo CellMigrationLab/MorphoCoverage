@@ -189,10 +189,9 @@ def test_assemble_puts_the_integrity_checks_in_the_overview_without_one():
     assert document.overview.startswith(
         "❌ Data integrity — 1 finding in 2 fields (structure to inspect, not a judgment)\n"
     )
-    assert (
-        "⚠️ Any issues with your measurements? — not assessed; needs inspect_fovs; "
-        "integrity names 2 fields"
-    ) in " ".join(document.summary().split())
+    inspect = " ".join(document.sections["inspect"].split())
+    assert "The data-integrity checks (in the overview) name 2 fields" in inspect
+    assert any(note.startswith("Data integrity: ") for note in document.notes)
 
 
 def test_a_text_added_to_a_short_section_goes_before_its_caveats_each_once():

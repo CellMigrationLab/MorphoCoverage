@@ -106,13 +106,13 @@
    "unit": "no explainable features"
   },
   "table_column": false,
-  "headlines": {
-   "enough": "the covariance fingerprint of DINO1 not assessable"
-  },
   "separation_spaces": [
    "Combined",
    "DINO1",
    "DINO2"
+  ],
+  "full": [
+   "The covariance fingerprint of DINO1: not assessable"
   ],
   "html": false
  }

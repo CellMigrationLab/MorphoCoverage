@@ -38,7 +38,8 @@ from morphocoverage.workflows._html_figures import file_stem
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_page import _on_page, glossary_drawer
 from morphocoverage.workflows._html_render import Terms, chip, screen_named, text_html
-from morphocoverage.workflows._html_sections import hidden, page_titles, what_checked
+from morphocoverage.workflows._html_sections import page_titles, what_checked
+from morphocoverage.workflows.answers.words import Words
 
 
 def test_text_becomes_paragraphs_status_lines_and_tables():
@@ -70,8 +71,7 @@ def test_text_is_escaped_and_ragged_tables_stay_preformatted():
 
 
 def test_chips_carry_a_word_besides_the_colour():
-    assert "Caution" in chip(Status.CAUTION) and "⚠️" in chip(Status.CAUTION)
-    assert chip(None) == ""
+    assert "Caution" in chip(Status.CAUTION, "Caution") and "⚠️" in chip(Status.CAUTION, "Caution")
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
@@ -253,14 +253,8 @@ def test_a_hanging_item_is_its_own_paragraph():
 def test_the_questions_have_no_numbers_and_the_page_gives_its_own_titles():
     titles = [title for _, title in questions_for("cells")]
     assert not [title for title in titles if re.search(r"\d", title)]
-    said = page_titles("the reason is in “How many fields should I image next time?”")
+    said = page_titles("the reason is in “How many fields should I image next time?”", Words())
     assert "How many fields should I image next time?" not in said
-
-
-def test_a_section_this_design_cannot_answer_is_left_out():
-    assert hidden(Status.NOT_ASSESSED, "not applicable: each field holds one cell")
-    assert not hidden(Status.NOT_ASSESSED, "not assessed; needs a positive control")
-    assert not hidden(Status.CAUTION, "not applicable")
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
@@ -269,7 +263,7 @@ def test_without_a_control_the_page_names_what_is_missing_and_no_function():
     objects, fovs = (t[t["condition"] == "drug"] for t in _tables())
     result = report(objects, fovs, Setup("area", features=("area", "speed")))
     document = result.document
-    assert "needs a control condition and another" in document.headlines["conditions"]
+    assert document.headlines["conditions"] == "Only one condition: nothing to compare"
     assert "name the control condition" in " ".join(document.sections["conditions"].split())
     assert "condition_contrast" not in result.summary(detail="full")
 
@@ -296,17 +290,17 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     first = body[body.index('id="before-compare"') : body.index('id="inspect"')]
     assert "Details say how to run it" in first and "morphobricks-preprocessing run" in first
     checked = body[body.index('id="inspect"') : body.index('id="dataset"')]
-    assert "Please check" in checked
+    assert "To check" in checked
     assert "Negative control: ctrl" in body[body.index('id="files"') :]
     assert '<p class="intro">' not in body
     # Did I image enough? the answer, the curve, then every feature.
     enough = body[body.index('id="enough"') : body.index('id="plan"')]
-    assert enough.index('class="answer"') < enough.index("<svg") < enough.index("Each feature")
-    # “Do the conditions differ?”: the significant features per condition, the heatmap, the
+    assert enough.index("<tbody>") < enough.index("<svg") < enough.index("Each feature")
+    # “Do the conditions differ?”: each condition with its answer, the heatmap, the
     # best-ranked features (not the readout first), each with its legend, then the tests; the
     # readings are not repeated on the card (owner, 2026-10-02).
     conditions = body[body.index('id="conditions"') : body.index('id="enough"')]
-    assert conditions.index('class="significant"') < conditions.index('class="heatmap"')
+    assert conditions.index("<td><strong>drug</strong></td>") < conditions.index('class="heatmap"')
     assert conditions.index('class="heatmap"') < conditions.index("<h3>The tests</h3>")
     tests = conditions.index("<h3>The tests</h3>")
     assert conditions.index("For a figure legend") < tests
@@ -418,7 +412,7 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
 
 def test_a_missing_attachment_is_named_and_two_of_one_name_are_both_carried(tmp_path):
     """#366/#339: no requested attachment is dropped or overwritten without a word."""
-    from morphocoverage.workflows._html_data import files_body, page_files
+    from morphocoverage.workflows._html_data import files_answer, page_files
 
     (tmp_path / "figures").mkdir()
     first, second = tmp_path / "a" / "scan.txt", tmp_path / "b" / "scan.txt"
@@ -437,9 +431,9 @@ def test_a_missing_attachment_is_named_and_two_of_one_name_are_both_carried(tmp_
         "scan_2.txt": "second",
         "report_short_2.txt": "attached",
     }
-    card = files_body(files, attach, "")
-    assert card.count("Not found, so not attached") == 1 and "answers.json" in card
-    assert "Not found" not in files_body(files, attach[:-1], "")
+    said = files_answer(files, attach)
+    assert said.count("Not found, so not attached") == 1 and "answers.json" in said
+    assert "Not found" not in files_answer(files, attach[:-1])
 
 
 def test_the_zip_leaves_out_only_itself(tmp_path):
@@ -458,8 +452,8 @@ def test_nothing_compared_is_said_never_no_consistent_difference() -> None:
     result = _scenario_report("e02_control_in_other_repeats")
     status = result.document.statuses["conditions"]
     headline = result.document.headlines["conditions"]
-    assert "the paired test across repeats was not run" in headline and UNPAIRED in headline
-    assert "Not shown across repeats" not in chip(status, "conditions", headline)
+    assert headline.startswith("a: Not known: no repeat holds both a and its control.")
+    assert UNPAIRED in result.document.sections["conditions"]
     loaded = make_scenarios.load("e02_control_in_other_repeats")
     setup = Setup(**loaded.setup)
     contrast = condition_contrast(
@@ -468,8 +462,6 @@ def test_nothing_compared_is_said_never_no_consistent_difference() -> None:
     status, headline = conditions_status(contrast, None)
     assert status is Status.NOT_ASSESSED
     assert headline.startswith("nothing compared: no biological repeat holds both a condition")
-    assert "Nothing compared" in chip(status, "conditions", headline)
-    assert "Not shown across repeats" not in chip(status, "conditions", headline)
 
 
 CONFIG = re.compile(r"config [0-9a-f]{16}")
@@ -579,32 +571,6 @@ def test_340_the_rules_line_names_an_other_rule_and_raises_on_a_broken_label(mon
         what_checked(setup)
 
 
-def test_the_chip_words_the_answers_decide():
-    beyond = chip(Status.OK, "conditions", "beyond the mean: spread higher")
-    assert beyond == (
-        '<span class="chip ok"><span aria-hidden="true">✅</span> Differs beyond the mean</span>'
-    )
-    nothing = chip(Status.CAUTION, "conditions", "nothing compared: one condition")
-    assert nothing.endswith("> Nothing compared</span>")
-    assert chip(Status.CAUTION, "populations", "a (exploratory; p 0.01)").endswith(
-        "> Share differs (exploratory)</span>"
-    )
-    assert chip(Status.CAUTION, "populations", "mostly a1: not a subpopulation").endswith(
-        "> A condition's shift</span>"
-    )
-    assert chip(Status.CAUTION, "populations", "higher in every repeat").endswith(
-        "> Trend only</span>"
-    )
-    assert chip(Status.CAUTION, "conditions", "differs in 1 repeat").endswith(
-        "> Not shown across repeats</span>"
-    )
-    assert chip(Status.OK, "conditions", "n = 2, higher").endswith("> No conclusion (n = 2)</span>")
-    assert chip(Status.CAUTION, "enough", "no rule met in any of 4 wells").endswith(
-        "> Not yet</span>"
-    )
-    assert chip(None, "conditions", "anything") == ""
-
-
 def test_the_page_refuses_anything_but_a_report(tmp_path):
     with pytest.raises(TypeError, match="^result must be the Report that report\\(\\) returned$"):
         html_report(object(), pd.DataFrame(), pd.DataFrame(), tmp_path)
@@ -673,13 +639,9 @@ def test_a_trend_in_six_repeats_and_an_unpaired_condition_in_question_10(screene
     enrichment = found.enrichment.copy()
     enrichment.loc[1, ["repeats", "higher", "lower", "q_paired"]] = [6, 6, 0, 0.2]
     enrichment.attrs["unpaired"] = ["late"]
-    status, headline, text = populations_text(replace(found, enrichment=enrichment), setup)
-    assert status is Status.CAUTION
-    assert headline == (
-        "1 group of cells (exploratory): clearly apart; G1 (4.7% of cells; high dna): higher in "
-        "arrest in every repeat, not significant (11% vs 1.5%, p 0.20)"
-    )
+    text = populations_text(replace(found, enrichment=enrichment), setup)
     flat = " ".join(text.split())
+    assert "arrest higher in every repeat, not significant (11% vs 1.5%, p 0.20)" in flat
     assert "Not compared: late (no biological repeat shared with the control)." in flat
 
 
@@ -712,7 +674,7 @@ def test_the_screens_wording_leaves_the_figures_data_alone():
 def test_the_glossary_reads_the_pages_text_and_not_its_maps_data():
     # The data of the maps, 31 MB on 40,000 cells, was searched for every term (10 s).
     setup, terms = Setup(readout="area", control={"condition": "control"}), Terms()
-    terms.use(setup.unit_words, setup.unit_word)
+    terms.use(Words(setup.unit_word, setup.unit_words))
     said = '<p>{}</p><script type="application/json">{{"labels":["{}"]}}</script>'
     term = next(t.name for t in terms.glossary if _on_page(t, t.name.lower(), terms))
     assert "<dt" in glossary_drawer(said.format(term, "f1"), terms, str)

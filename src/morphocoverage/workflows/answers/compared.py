@@ -17,7 +17,12 @@ ANSWERS = {
     ONE_CONDITION: "Only one condition: nothing to compare.",
     NO_CONTROL: "Not known: name your control and run the report again.",
     rules.FEW_DONORS: "Not known: {donors} and {control} donors, at least 3 each are needed.",
-    rules.UNSHARED: "Not known: no repeat holds both the condition and its control.",
+    rules.SHARED_DONOR: (
+        "Not known: a donor is in both the condition and its control. Check the column "
+        "repeat_group, or do not declare different donors."
+    ),
+    rules.UNSHARED: f"Not known: {rules.NO_SHARED}.",
+    rules.UNMATCHED: f"Not known: {rules.NOT_MATCHED}. Check the column repeat_group.",
     rules.FEW_REPEATS: (
         "Not known: {repeats} both the condition and its control, at least 3 are needed."
     ),
@@ -32,7 +37,11 @@ def nothing_compared(words: Words, conditions: int) -> str:
 def why_not(words: Words, rows: pd.DataFrame) -> str:
     """Why the condition of ``rows`` (``ResultAnswers.table``) cannot be compared with its
     control; empty when it can."""
-    row: Any = next(rows.sort_values("repeats", ascending=False).itertuples())
+    return why_not_result(words, next(rows.sort_values("repeats", ascending=False).itertuples()))
+
+
+def why_not_result(words: Words, row: Any) -> str:
+    """The same for one result, a row of that table."""
     if row.compared in (rules.COMPARED, rules.DONORS):
         return ""
     repeats = "1 repeat holds" if row.repeats == 1 else f"{row.repeats} repeats hold"

@@ -13,7 +13,7 @@ from _helpers_rare_fingerprint import FEATURES, _screen, _setup
 
 from morphocoverage.workflows import report
 from morphocoverage.workflows._html_plan import _incidence
-from morphocoverage.workflows._label_control import label_answer, label_control
+from morphocoverage.workflows._label_control import label_control, label_text
 from morphocoverage.workflows._missing_features import with_left_out
 from morphocoverage.workflows._populations import populations_in_report
 from morphocoverage.workflows._rare_share import share_by_field, unlabelled_note, with_share
@@ -63,7 +63,7 @@ def test_a_left_out_feature_does_not_stop_the_label_check(tables):
     assert not check.reason and check.recognized == without.recognized
     pd.testing.assert_series_equal(check.separation, without.separation)
     said = "Not assessed: texture, left out for missing values."
-    assert said in label_answer(check)[2] and "Not assessed" not in label_answer(without)[2]
+    assert said in label_text(check) and "Not assessed" not in label_text(without)
 
 
 def test_the_share_and_its_field_shares_leave_the_unlabelled_cells_out(tables):

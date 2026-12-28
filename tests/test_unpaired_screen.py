@@ -49,7 +49,6 @@ from morphocoverage._style import Status
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.sampling_unit.reading_text import WHOLE_TABLE, condition_readings
 from morphocoverage.workflows import entry, optimise, report, scan_design
-from morphocoverage.workflows._html_cards import chip_words
 from morphocoverage.workflows._html_next import _repeats_line
 from morphocoverage.workflows._pairing import UNPAIRED_COLUMN
 from morphocoverage.workflows.html_report import html_report
@@ -132,10 +131,9 @@ def test_a_clear_difference_with_no_repeat_paired_is_no_conclusion(features, cel
     result = report(objects, fovs, setup)
     assert result.document.statuses["conditions"] is Status.NOT_ASSESSED
     assert "➖ Do the conditions differ" in result.summary()
-    assert chip_words(result)["conditions"] == "No conclusion"
     if cells == 1 and len(features) == 1:
         html_report(result, objects, fovs, tmp_path)
-        assert "➖ No conclusion" in _page_text(tmp_path / "report.html")
+        assert "➖ Not known" in _page_text(tmp_path / "report.html")
 
 
 def test_a_declared_positive_control_is_never_reported_as_missing(tmp_path):
@@ -150,8 +148,7 @@ def test_a_declared_positive_control_is_never_reported_as_missing(tmp_path):
     document = result.document
     assert document.statuses["controls"] is Status.NOT_ASSESSED
     said = document.headlines["controls"]
-    assert said.startswith("the positive control, drug_a, is declared but was not checked")
-    assert "how to pair them" in said and rc.ABSENT not in said
+    assert said.startswith("Not known: no repeat holds both") and rc.ABSENT not in said
     html_report(result, objects, fovs, tmp_path)
     page = _page_text(tmp_path / "report.html")
     assert "needs a positive control" not in page
@@ -185,9 +182,9 @@ def test_the_reports_words_name_the_skipped_test_never_one_repeat():
     flat = re.sub(r"\s+", " ", result.summary(detail="full"))
     short = re.sub(r"\s+", " ", result.summary())
     unpaired = "could not be paired"
-    assert (
-        f"the paired test across repeats was skipped: the repeats {unpaired}, {rc.ABSENT}" in short
-    )
+    said = "Not known: the repeats of drug_a and its control cannot be matched. "
+    assert said + "Check the column repeat_group" in short
+    assert f"Not compared ({rc.ABSENT})" in short and "cannot be paired" in short
     assert (
         f"No paired test: the biological repeats {unpaired} with the control ({rc.ABSENT})" in flat
     )
@@ -466,7 +463,8 @@ def test_the_page_names_the_skipped_test_on_its_card_and_in_its_legends(tmp_path
         warnings.simplefilter("ignore")
         page = _page_text(html_report(result, objects, fovs, tmp_path))
     unpaired = "could not be paired with the control"
-    assert f"{unpaired} ({rc.ABSENT}), so no feature can be called" in page
+    assert "drug_a Not known: the repeats of drug_a and its control cannot be matched." in page
+    assert f"{unpaired} ({rc.ABSENT}), so the test across repeats" in page
     assert f"{unpaired}, {rc.ABSENT}: the paired test" in page
     assert "compared over the whole table" in page  # the legend's n: no repeat counted
     assert "from 1 biological repeat" not in page and "in repeats without the control" not in page
@@ -550,7 +548,7 @@ def test_a_table_without_biological_repeats_reads_one_repeat_single():
     assert "one None" not in text
     assert "in one biological repeat: the direction and Cohen's d of the" in text
     short = re.sub(r"\s+", " ", result.summary())
-    assert "no test across repeats: n = 1" in short
+    assert "Not known: 1 repeat holds both drug_a and its control, at least 3" in short
     assert "1 biological repeat (single)" in short
     assert result.settings["single_levels"].startswith("No biological repeat column")
     assert "repeats_unpaired" not in result.results["contrast"].settings
@@ -737,8 +735,7 @@ def test_a_declared_control_left_unused_is_never_said_missing_among_the_populati
     said = "the control is declared, but was not used because the biological repeats could not"
     section = " ".join(document.sections["populations"].split())
     assert said in section and "no control is declared" not in section
-    assert said in document.headlines["populations"]
-    assert document.statuses["populations"] is Status.NOT_ASSESSED
+    assert document.statuses["populations"] is not Status.OK
     alone = _report(objects, fovs, _setup()).document
     assert "no control is declared" in " ".join(alone.sections["populations"].split())
     # Grouped by repeat, nothing is screened: there is no contrast to read the reason from.
@@ -749,7 +746,6 @@ def test_a_declared_control_left_unused_is_never_said_missing_among_the_populati
         assert "contrast" not in grouped.results
         section = " ".join(grouped.document.sections["populations"].split())
         assert why in section and "no control is declared" not in section
-        assert why in grouped.document.headlines["populations"]
 
 
 def test_the_populations_of_feature_tables_alone_say_why_the_control_is_unused():
@@ -767,4 +763,3 @@ def test_the_populations_of_feature_tables_alone_say_why_the_control_is_unused()
         section = " ".join(result.document.sections["populations"].split())
         assert (said in section) is declared
         assert ("no control is declared" in section) is not declared
-        assert (said in result.document.headlines["populations"]) is declared

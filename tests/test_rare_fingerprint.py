@@ -22,7 +22,7 @@ from morphocoverage.multivariate_outcomes import QuantileError
 from morphocoverage.retrospective import OutcomeCriterion
 from morphocoverage.sampling_unit.distribution import distribution_contrast
 from morphocoverage.workflows import Setup, html_report
-from morphocoverage.workflows._label_control import _robust, label_answer, label_control
+from morphocoverage.workflows._label_control import _robust, label_control, label_text
 from morphocoverage.workflows._rare_share import share_by_field, with_share
 
 
@@ -40,7 +40,9 @@ def test_the_labelled_share_is_compared_like_a_feature(screen):
     arrest = tests[(tests["feature"] == "mitotic share") & (tests["condition"] == "arrest")]
     assert int(arrest["higher"].iloc[0]) == 3
     headline = result.document.headlines["conditions"]
-    assert "of 4 (3 features and the mitotic share) reproducible across repeats" in headline
+    said = "Share of mitotic: 11% in arrest, 1.5% in siCTRL. Reproducible"
+    assert said in headline[headline.index("arrest:") : headline.index("narrow:")]
+    assert "1.7% in narrow, 1.5% in siCTRL. Not reproducible" in headline
 
 
 def test_a_narrower_distribution_with_the_same_mean_is_found_beyond_the_mean(screen):
@@ -54,9 +56,6 @@ def test_a_narrower_distribution_with_the_same_mean_is_found_beyond_the_mean(scr
     short = result.document.short["conditions"]
     assert "Beyond the mean (the fingerprint is declared)" in short
     assert "- narrow — differs beyond the mean:" in short
-    headline = result.document.headlines["conditions"]
-    assert "beyond the mean (exploratory), the distribution differs for" in headline  # C27
-    assert "narrow (area, dna and ratio)" in headline
     assert result.document.statuses["conditions"] is Status.OK
 
 
@@ -79,9 +78,6 @@ def test_both_targets_are_answered_in_did_i_image_enough(screen):
     assert "The rare phenotype, mitotic (pH3), to be seen in at least 3 fields: seen in" in short
     assert "arrest: 6 of 6 wells" in short
     assert "The fingerprint, the 10-90% quantiles within 0.1 SD: its error with the fields" in short
-    headline = result.document.headlines["enough"]
-    assert "mitotic seen in at least 3 fields in" in headline
-    assert "the fingerprint within its tolerance in" in headline
     # A declared prevalence with a label is a usual declaration: no warning about it.
     assert "No field incidence" not in result.summary()
     assert "no field incidence of the rare phenotype declared" not in result.summary()
@@ -112,13 +108,12 @@ def test_the_label_checks_what_the_features_see(screen):
     objects, fovs, result = screen
     check = result.results["label_control"]
     assert check.recognized >= 0.9 and check.chance < 0.1
-    assert result.document.statuses["controls"] is Status.OK
-    assert result.document.headlines["controls"].startswith("mitotic cells recognized by their")
+    assert "the features see this state" in label_text(check)
     # A label the features cannot see: its cells' neighbours are labelled about by chance.
     rng = np.random.default_rng(3)
     blind = objects.assign(mitotic=rng.random(len(objects)) < 0.05)
-    status, _, _ = label_answer(label_control(blind, fovs, _setup()))
-    assert status is Status.CAUTION
+    said = label_text(label_control(blind, fovs, _setup()))
+    assert "the features see this state only in part" in said
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
@@ -155,7 +150,7 @@ def test_the_targets_have_their_own_tabs_after_the_features(screen, tmp_path):
 
 
 def test_issue_145_a_comparison_not_tested_is_not_called_not_significant():
-    from morphocoverage.workflows._distribution import distribution_headline, distribution_text
+    from morphocoverage.workflows._distribution import distribution_text
 
     objects, fovs = _screen()
     dropped = "narrow_2026_01_19"
@@ -170,9 +165,8 @@ def test_issue_145_a_comparison_not_tested_is_not_called_not_significant():
     # With 2 repeats, the direction in both, never trend words (audit 10, owner, 2026-10-06).
     assert line.startswith("not tested (fewer than 3 repeats): ")
     assert "in both repeats" in line and "the same way in every repeat" not in line
-    assert "not significant" not in line and "q –" not in line
+    assert "not significant" not in line and "p –" not in line
     assert "    narrow  " in paragraph  # its values are in the table
-    assert "not significant" not in distribution_headline(result)
 
 
 def test_issue_147_the_table_keeps_the_smallest_q_when_it_is_cut():
@@ -195,7 +189,7 @@ def test_issue_147_the_table_keeps_the_smallest_q_when_it_is_cut():
     text = distribution_text(DistributionContrast(tests, settings))
     table = text.split("90% shift")[1]
     assert table.split("\n")[1].split()[:2] == ["B", "g"]
-    assert table.count(" (q ") == 4 * MAX_ROWS
+    assert table.count(" (p ") == 4 * MAX_ROWS
     assert "and 7 more features" in text
 
 
@@ -204,12 +198,7 @@ def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     # read "within it in 17 of 17 wells" and "in every well" with 18 wells declared.
     from types import SimpleNamespace
 
-    from morphocoverage._style import Status
-    from morphocoverage.workflows._enough_targets import (
-        fingerprint_lines,
-        fingerprint_precision,
-        targets_status,
-    )
+    from morphocoverage.workflows._enough_targets import fingerprint_lines, fingerprint_precision
     from morphocoverage.workflows._html_enough import _targets
 
     objects, fovs = _screen()
@@ -226,17 +215,11 @@ def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     text = " ".join(" ".join(fingerprint_lines(precision, "well", "fields")).split())
     assert "within it in 17 of 17 wells: enough in the wells judged. Not judged in 1 well" in text
     assert "fewer than 4" in text
-    assert targets_status(None, precision, setup) == (
-        [Status.CAUTION],  # not ✅ with a well that was not judged (owner, 2026-12-22)
-        ["the fingerprint within its tolerance in 17 of 17 judged"],
-    )
-    judged = precision[precision["met"].notna()]
-    assert targets_status(None, judged, setup)[0] == [Status.OK]
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
     assert lines == ["The fingerprint is within its tolerance in 17 of 17 wells judged."]
-    assert [mark for _, mark, _ in tabs] == ["⚠️"]
-    result.results["fingerprint_precision"] = judged
+    assert [mark for _, mark, _ in tabs] == ["⚠️"]  # not ✅ with a well not judged (#333)
+    result.results["fingerprint_precision"] = precision[precision["met"].notna()]
     assert [mark for _, mark, _ in _targets(result, "well", "field")[1]] == ["✅"]
 
 
@@ -302,10 +285,8 @@ def test_a_declared_label_the_check_cannot_assess_says_why(parts, reason):
     check = label_control(objects, fovs, setup)
     assert check is not None and check.reason.startswith(reason)
     assert np.isnan(check.recognized) and check.assessed == 0
-    status, headline, text = label_answer(check)
-    assert status is Status.NOT_ASSESSED and status.marker == "➖"
-    assert headline == f"lab declared, not assessable: {check.reason}"
-    assert "declared, but not assessable" in text and "Assessed: 0 of " in text
+    text = label_text(check)
+    assert f"declared, but not assessable: {check.reason}" in text and "Assessed: 0 of " in text
 
 
 def test_a_missing_feature_value_makes_the_label_check_not_assessable():
@@ -326,7 +307,8 @@ def test_the_assessed_denominator_is_given_with_the_answer():
     check = label_control(objects, fovs, setup)
     assert not check.reason and check.assessed == check.labelled == 10
     assert check.recognized == pytest.approx(1.0)
-    assert label_answer(check)[0] is Status.OK
+    assert "the features see this state" in label_text(check)
+    assert "only in part" not in label_text(check)
 
 
 def test_the_label_check_reads_within_each_condition():
@@ -370,7 +352,7 @@ def test_the_label_check_reads_within_each_condition():
     assert abs(check.recognized - check.chance) < 0.1
     # Area separates the conditions (d about 5), not the label within a condition.
     assert abs(check.separation["area"]) < 0.3
-    _, _, text = label_answer(check)
+    text = label_text(check)
     assert "nearest cell of another field and the same condition" in text
     assert "labelled within their conditions" in text
 

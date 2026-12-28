@@ -74,13 +74,14 @@ def test_without_a_control_requested_contrasts_are_said_not_yet_supported():
     objects, fovs = _discovery_tables(n_repeats=3)
     result = report(objects, fovs, Setup(readout="area", observation_unit="cell"))
     said = " ".join(result.summary().split())
+    assert "Do the conditions differ? — Not known: name your control" in said
     sentence = (
         "not applicable: no control is declared: comparisons are available only for explicitly "
         "requested contrasts estimable from the repeat design, which the report does not "
         "support yet"
     )
-    assert sentence in said
     section = " ".join(result.document.sections["conditions"].split())
+    assert sentence in section.replace("Not applicable", "not applicable")
     assert section.count("explicitly requested contrasts") == 1  # one sentence, its section
     assert "descriptive only" not in said and "described, not tested" not in said
     assert contrast_lines(None, None, None) == [f"{NO_CONTROL[:1].upper()}{NO_CONTROL[1:]}."]

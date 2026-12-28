@@ -69,11 +69,11 @@
    "conditions": "no control is declared"
   },
   "table_column": true,
-  "headlines": {
-   "enough": "the covariance fingerprint not assessable"
-  },
   "separation_spaces": [
    "Explainable"
+  ],
+  "full": [
+   "The covariance fingerprint: not assessable"
   ],
   "html": false
  }

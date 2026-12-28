@@ -20,6 +20,7 @@ import pandas as pd
 
 from .._identity import identity_key
 from .._single_values import rows_are_units
+from .._wording import unpaired_code
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit._groups import lacks_control
@@ -57,6 +58,7 @@ class _Pair(NamedTuple):
     same: bool
     needed: float
     donors: tuple[int, int] | None = None  # on each side, when they are declared to be different
+    refused: str = ""  # the code of the pairing or of the donors' test, when it was refused
 
 
 def _contrasts_of(
@@ -111,7 +113,7 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
                 sides = int(own.n_condition), int(own.n_control)
                 shown = key in found, bool(pd.notna(own.p))
                 empty = feature, FEATURE, condition, control, rows.iloc[:0], 0
-                yield _Pair(*empty, *shown, False, np.nan, sides)
+                yield _Pair(*empty, *shown, False, np.nan, sides, own.code)
                 continue
             test = verdicts.get(key)
             needed = np.nan
@@ -191,7 +193,7 @@ def _why_not_judged(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> str:
     if pair.donors is not None:
         return rules.DIFFERENT_DONORS
     if not pair.held:
-        return rules.NO_SHARED
+        return rules.NOT_MATCHED if pair.refused else rules.NO_SHARED
     if not in_fields:
         return rules.SINGLE_VALUES
     if pair.kind == WHOLE and pair.held == 1:
@@ -218,7 +220,7 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
     fields = float(known["fields_per_well"].mean()) if n else np.nan
     needs = rules.fields_for(fields, expected, limit) if judged else np.nan
     result = rules.result_of(repeats, pair.reproducible, pair.tested)
-    shows, can = known["shows"], rules.compared(pair.held, pair.donors)
+    shows, can = known["shows"], rules.compared(pair.held, pair.donors, pair.refused)
     advice = rules.advice_of(result, repeats, imaged, pair.same, pair.needed, wells, can)
     enough = pair.held >= MIN_REPEATS
     follow = rules.follow_of(result, repeats, difference, rules.FOLLOW_SD)
@@ -382,7 +384,10 @@ def answers_in_report(
     in_fields = not rows_are_units(objects, fovs)
     contrasts = _contrasts_of(results, objects, fovs, setup)
     rows, repeats = [], []
+    refused = unpaired_code(getattr(results.get("contrast"), "settings", None)) or ""
     for pair in [*_feature_pairs(result, contrasts), *_whole_pairs(results.get("whole_table"))]:
+        if not pair.held and pair.donors is None:
+            pair = pair._replace(refused=refused)
         mine = _repeat_rows(pair, in_fields)
         repeats += mine
         rows.append(_answer(pair, pd.DataFrame(mine, columns=REPEAT_COLUMNS), in_fields))

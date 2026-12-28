@@ -34,6 +34,7 @@ from morphocoverage.workflows._html_map_text import combined_words, share_lines
 from morphocoverage.workflows._html_maps import _set, _tables, embeddings
 from morphocoverage.workflows._html_next import _declare_code, _membership_code
 from morphocoverage.workflows._source import verify_rows, verify_source
+from morphocoverage.workflows.answers import limits
 
 
 def _finished(setup, tables, fovs):
@@ -356,10 +357,7 @@ def _few_vary(columns: dict[str, np.ndarray | float], table_columns: tuple[str, 
     return objects.assign(**columns), fovs, table.assign(**dict.fromkeys(table_columns, 1.0)), setup
 
 
-NO_MAP = (
-    "Do the conditions look different overall? — no PCA or UMAP, as fewer than 3 of the features "
-    "vary."
-)
+NO_MAP = limits.ANSWERS["overall"]
 
 
 def _cannot_tell(page: str) -> str:
