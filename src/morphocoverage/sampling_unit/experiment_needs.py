@@ -77,16 +77,16 @@ def _stable(about: str, table: pd.DataFrame, limits: pd.Series) -> dict[str, Any
     judged = table[table["imaged"] != rules.NOT_JUDGED]
     if not len(judged):
         return _need(about, of=len(table), reason=_first_reason(table))
-    columns = judged[["fields_per_well", "moves_by_expected"]].assign(limit=limits[judged.index])
-    fields = pd.Series([rules.fields_for(*row) for row in columns.to_numpy(float)], judged.index)
-    within = fields[fields <= PRACTICAL * judged["fields_per_well"]]
+    columns = judged["moves_by_expected"], limits[judged.index], judged["fields_per_well"]
+    held = [rules.stability(*row) for row in zip(*columns, strict=True)]
+    within = [one.fields for one in held if np.isfinite(one.fields)]
     have = float(judged["fields_per_well"].mean())
     if not len(within):
         return _need(about, have_fields=have, of=len(judged), reason=TOO_MANY_FIELDS)
     # Never fewer than the report can judge: MIN_FIELDS for a condition in each repeat.
     least = np.ceil(MIN_FIELDS / max(int(judged["wells"].min()), 1))
-    needed = max(float(within.max()), float(least))
-    now = int((judged["moves_by_expected"] <= columns["limit"]).sum())
+    needed = max(*within, float(least))
+    now = sum(one.stable is True for one in held)
     counts = {"now": now, "results": len(within), "of": len(judged)}
     return _need(about, fields_per_well=needed, have_fields=have, **counts)
 

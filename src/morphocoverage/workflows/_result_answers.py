@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .._frozen import owned
+from ..sampling_unit import result_rules as rules
 
 # The new CSV of the page, ``ResultAnswers.table`` as it is.
 ANSWERS_CSV = "results_and_advice.csv"
@@ -113,13 +114,13 @@ class ResultAnswers:
 
     def curve(self, fields: Any) -> pd.DataFrame:
         """``moves_by`` and ``moves_by_expected`` of each row of ``table`` with each number of
-        ``fields`` in each well: the variance falls with 1 / fields."""
+        ``fields`` in each well (``result_rules.movement_with``)."""
         names = ["feature", "kind", "condition"]
         parts = [self.table[names].assign(fields=float(k)) for k in np.atleast_1d(fields)]
         for part in parts:
-            less = np.sqrt(self.table["fields_per_well"] / part["fields"])
+            have = self.table["fields_per_well"]
             for column in ("moves_by", "moves_by_expected"):
-                part[column] = self.table[column] * less
+                part[column] = rules.movement_with(part["fields"], self.table[column], have)
         return pd.concat(parts, ignore_index=True)
 
 

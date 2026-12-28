@@ -26,12 +26,11 @@ from .._wording import unpaired_code
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit._groups import lacks_control
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit.contrast_repeats import MIN_REPEATS, directions, with_both_means
 from ..sampling_unit.experiment_needs import experiment_needs
 from ..sampling_unit.repeats_verdict import CONFIRMED, across_frame
 from ._enough_features import feature_contrasts, in_order
 from ._result_answers import REPEAT_COLUMNS, TABLE_COLUMNS, ResultAnswers
-from ._results import Report
 
 FEATURE, WHOLE = "feature", "image embedding"
 
@@ -86,18 +85,21 @@ def _true(value: Any) -> bool:
     return bool(pd.notna(value) and value)
 
 
-def _donors(result: Any) -> dict[Any, Any]:
+def _donors(results: Mapping[str, Any]) -> dict[Any, Any]:
     """The test for different donors of each feature and condition (``unpaired_contrast``)."""
-    unpaired = result.results.get("unpaired")
+    unpaired = results.get("unpaired")
     rows = () if unpaired is None else unpaired.tests.itertuples()
     return {(r.feature, identity_key(r.condition)): r for r in rows}
 
 
-def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]:
+def _feature_pairs(
+    results: Mapping[str, Any], contrasts: Mapping[str, Any], readout: str
+) -> Iterator[_Pair]:
     """Every feature and condition with the verdict of the table across repeats, or of the test
     for different donors."""
-    frame, donors = across_frame(result), _donors(result)
-    tests = getattr(result.discovery, "tests", pd.DataFrame())
+    discovery, donors = results.get("discovery"), _donors(results)
+    frame = across_frame(discovery, results.get("contrast"), readout)
+    tests = getattr(discovery, "tests", pd.DataFrame())
     tested = {(r.feature, identity_key(r.condition)): r for r in tests.itertuples()}
     verdicts = {(r.feature, identity_key(r.condition)): r for r in frame.itertuples()}
     for feature, contrast in contrasts.items():
@@ -106,8 +108,7 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
         for (condition, control), rows in contrast.table.groupby(
             ["condition", "control_condition"], sort=False
         ):
-            both = rows["mean"].notna() & rows["control_mean"].notna()
-            rows = rows[~rows["status"].map(lacks_control) & both & paired]
+            rows = with_both_means(rows[~rows["status"].map(lacks_control) & paired])
             key = (feature, identity_key(condition))
             row, candidate = tested.get(key), None
             if row is not None and pd.notna(row.p_cells):
@@ -119,14 +120,14 @@ def _feature_pairs(result: Any, contrasts: Mapping[str, Any]) -> Iterator[_Pair]
             test = verdicts.get(key)
             known = condition in plan.index
             needed = float(plan.at[condition, "repeats_needed"]) if known else np.nan
-            way = np.sign(rows["mean"] - rows["control_mean"])
+            ways = directions(rows["mean"] - rows["control_mean"]).values()
             yield _Pair(
                 *named,
                 rows,
                 len(rows),
                 paired and test is not None and test.verdict == CONFIRMED,
                 paired and test is not None and pd.notna(test.p),
-                bool(len(rows)) and way.nunique() == 1 and bool((way != 0).all()),
+                bool(len(rows)) and len(rows) in ways,
                 needed,
                 np.nan if test is None else test.p,
                 candidate,
@@ -223,13 +224,13 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
     difference = float((known if n else repeats)["difference"].mean())
     moves = rules.movement(known["fields_se"]) if in_fields else np.nan
     expected = rules.expected_movement(moves, n)
-    limit = rules.stable_limit(difference) if np.isfinite(difference) else np.nan
+    limit = rules.stable_limit(difference)
     sides = repeats[["wells", "control_wells"]].to_numpy()
     wells = int(sides.min()) if len(repeats) else 0
-    imaged = rules.imaged_answer(expected, difference, pair.reproducible, wells)
-    judged = imaged != rules.NOT_JUDGED
     fields = float(known["fields_per_well"].mean()) if n else np.nan
-    needs = rules.fields_for(fields, expected, limit) if judged else np.nan
+    now, planned = (rules.stability(by, limit, fields) for by in (moves, expected))
+    imaged = rules.imaged_answer(planned.stable, pair.reproducible, wells)
+    judged = imaged != rules.NOT_JUDGED
     result = rules.result_of(repeats, pair.reproducible, pair.tested)
     shows, can = known["shows"], rules.compared(pair.held, pair.donors, pair.refused)
     advice = rules.advice_of(result, repeats, imaged, pair.same, pair.needed, wells, can)
@@ -251,13 +252,13 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
         "moves_by": moves,
         "moves_by_expected": expected,
         "stable_limit": limit,
-        "stable_now": bool(moves <= limit),
-        "stable": bool(expected <= limit),
-        "close_to_limit": bool(abs(expected - limit) < rules.NEAR * limit),
+        "stable_now": bool(now.stable),
+        "stable": bool(planned.stable),
+        "close_to_limit": planned.close,
         "imaged": imaged,
         "imaged_reason": "" if judged else _why_not_judged(pair, repeats, in_fields),
         "fields_per_well": fields,
-        "fields_needed": np.inf if needs > rules.PRACTICAL * fields else needs,
+        "fields_needed": planned.fields,
         "wells": wells,
         "result": result,
         "seen": int(shows.isin((rules.HIGHER, rules.LOWER)).sum()),
@@ -278,7 +279,6 @@ def answers_in_report(
     results: Mapping[str, Any], objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any
 ) -> ResultAnswers:
     """The answers of a report from its filled ``results`` and the tables it read."""
-    result = Report(dict(results), None, setup, version="")  # the version is slow to look up
     in_fields = not rows_are_units(objects, fovs)
     contrasts = _contrasts_of(results, objects, fovs, setup)
     rows, repeats = [], []
@@ -286,7 +286,7 @@ def answers_in_report(
     if refused == UNPAIRED:  # the repeats are known: none holds both
         refused = ""
     whole = _whole_pairs(results.get("whole_table"), setup.comparisons is not None)
-    for pair in [*_feature_pairs(result, contrasts), *whole]:
+    for pair in [*_feature_pairs(results, contrasts, setup.readout), *whole]:
         if not pair.held and pair.donors is None:
             pair = pair._replace(refused=refused)
         mine = _repeat_rows(pair, in_fields)

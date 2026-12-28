@@ -111,7 +111,8 @@ def _caption(result: Any, medians: bool, three: bool) -> str:
 
 def _across(result: Any, folder: Path) -> tuple[str, int]:
     """The paired t-test across repeats: the table, its raw values folded, and its row count."""
-    frame = across_frame(result)
+    contrast, setup = result.results.get("contrast"), result.setup
+    frame = across_frame(result.discovery, contrast, setup.readout, setup.unit_word)
     if frame.empty:
         return "", 0
     code = unpaired_code(getattr(result, "settings", None))

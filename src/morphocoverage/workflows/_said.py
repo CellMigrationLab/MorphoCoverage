@@ -125,8 +125,7 @@ def in_tables(words: Words, results: Mapping[str, Any]) -> list[tuple[str, str]]
     if seen is None:
         return []
     found = [(p.title, fields.TABLES[fields.CODES.get(p.code, "other")]) for p in seen.warnings]
-    for check in seen.value_checks:
-        name, _, said = check.partition(": ")
+    for name, said in seen.value_checks:
         todo = fields.TABLES[fields.CHECKS.get(name, "other")]
         found.append((f"{name}: {said.split('; ')[0]}", todo))
     contrast = results.get("contrast")

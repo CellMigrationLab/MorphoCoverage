@@ -46,7 +46,7 @@ The words of these answers are the words of the page, of its CSV file and of the
 from __future__ import annotations
 
 from itertools import combinations
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -170,8 +170,8 @@ def expected_movement(moves: float, repeats: int) -> float:
 
 
 def stable_limit(difference: float) -> float:
-    """How far a result of this size may move and still be stable."""
-    return max(STABLE_SD, STABLE_SHARE * abs(difference))
+    """How far a result of this size may move and still be stable (NaN without a size)."""
+    return float(np.maximum(STABLE_SD, STABLE_SHARE * abs(difference)))
 
 
 def fields_for(fields: float, moves: float, limit: float) -> float:
@@ -181,12 +181,36 @@ def fields_for(fields: float, moves: float, limit: float) -> float:
     return float(np.ceil(fields * (moves / limit) ** 2 - 1e-9))
 
 
-def imaged_answer(moves: float, difference: float, reproducible: bool, wells: int) -> str:
-    """The answer to "Did I image enough?" of a result that ``moves`` by so much; ``wells``: the
-    fewest on a side of a repeat (0: none is named)."""
-    if not np.isfinite([moves, difference]).all():
+def movement_with(fields: Any, moves: Any, have: Any) -> Any:
+    """How much a result that moves by ``moves`` with ``have`` fields in each well moves with
+    ``fields``: the inverse of ``fields_for``."""
+    return moves * np.sqrt(have / fields)
+
+
+class Stability(NamedTuple):
+    """Whether a result is ``stable`` (None: it cannot be judged) and ``close`` to its limit, and
+    the ``fields`` in each well that make it stable (``inf``: more than is practical)."""
+
+    stable: bool | None = None
+    close: bool = False
+    fields: float = np.nan
+
+
+def stability(moves: float, limit: float, fields: float) -> Stability:
+    """The stability of a result that ``moves`` by so much with ``fields`` in each well."""
+    if not np.isfinite([moves, limit]).all():
+        return Stability()
+    needed = fields_for(fields, moves, limit)
+    needed = np.inf if needed > PRACTICAL * fields else needed
+    return Stability(bool(moves <= limit), bool(abs(moves - limit) < NEAR * limit), needed)
+
+
+def imaged_answer(stable: bool | None, reproducible: bool, wells: int) -> str:
+    """The answer to "Did I image enough?" of a result that is ``stable`` or not (``Stability``);
+    ``wells``: the fewest on a side of a repeat (0: none is named)."""
+    if stable is None:
         return NOT_JUDGED
-    if moves <= stable_limit(difference):
+    if stable:
         return ENOUGH if wells > 1 else WELLS_UNKNOWN
     return SIZE_UNCERTAIN if reproducible else NOT_ENOUGH
 
@@ -354,7 +378,6 @@ __all__ = [
     "FOLLOW_SD",
     "LARGE_SD",
     "MIN_FIELDS",
-    "NEAR",
     "PLANNED_REPEATS",
     "PRACTICAL",
     "RESULTS",
@@ -371,9 +394,11 @@ __all__ = [
     "large_ruled_out",
     "more_repeats",
     "movement",
+    "movement_with",
     "repeat_shows",
     "repeats_guide",
     "result_of",
+    "stability",
     "stable_limit",
     "wells_differ",
 ]

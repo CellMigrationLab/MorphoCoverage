@@ -38,7 +38,8 @@ NONE, DOWN = (0.0, -0.1, 0.1), (-0.6, -1.0, -0.2)
     ],
 )
 def test_imaged_enough(moves, difference, reproducible, wells, answer):
-    assert rules.imaged_answer(moves, difference, reproducible, wells) == answer
+    held = rules.stability(moves, rules.stable_limit(difference), 6)
+    assert rules.imaged_answer(held.stable, reproducible, wells) == answer
 
 
 def test_movement_is_half_the_95_percent_range_of_the_mean_over_repeats():
@@ -57,6 +58,15 @@ def test_fields_fall_with_the_variance():
     assert rules.fields_for(9, 0.2, 0.1) == 36
     assert rules.fields_for(9, 0.1, 0.1) == 9  # whole up to rounding stays that number
     assert rules.fields_for(9, 0.1001, 0.1) == 10
+    assert rules.movement_with(36, 0.2, 9) == pytest.approx(0.1)
+
+
+def test_a_result_is_stable_close_to_its_limit_or_needs_more_fields():
+    assert rules.stability(0.2, 0.2, 9) == (True, True, 9)  # at the limit
+    assert rules.stability(0.4, 0.2, 9) == (False, False, 36)  # 4 times the fields: practical
+    assert rules.stability(0.41, 0.2, 9) == (False, False, np.inf)
+    assert rules.stability(np.nan, 0.2, 9).stable is None
+    assert np.isnan(rules.stable_limit(np.nan))
 
 
 @pytest.mark.parametrize(
