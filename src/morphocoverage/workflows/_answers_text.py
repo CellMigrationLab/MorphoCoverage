@@ -170,6 +170,8 @@ def enough_words(rows: pd.DataFrame, noun: str = "") -> str:
     mixed = rows["kind"].eq(WHOLE_TABLE).nunique() > 1
     of = f"{int(yes.sum())} of {len(rows)}{noun}" if noun and not mixed else counted(rows, yes)
     planned = planned_like(rows)
+    if len(rows) == 1 and not planned and not noun:
+        return "Yes." if yes.all() else "No."
     if not yes.any():
         return f"No ({of}){f', even with {planned}' if planned else ''}."
     if not planned:
@@ -206,6 +208,12 @@ def result_answer(rows: pd.DataFrame) -> str:
     yes, said = rows["result"].eq(rules.REPRODUCIBLE), result_line(rows)
     if said.endswith("."):  # not known, or cannot be tested
         return said
+    whole = rows["kind"].eq(WHOLE_TABLE)
+    if len(rows) == 1:
+        return "Yes." if yes.all() else "No."
+    if whole.sum() == 1:  # features and one whole table: each its own answer
+        table = "yes" if yes[whole].all() else "no"
+        return f"{counted(rows[~whole], yes[~whole])}. Whole table: {table}."
     said = _every(rows, said) if yes.all() else said
     return f"Yes, for {said}." if yes.any() else f"No ({said})."
 

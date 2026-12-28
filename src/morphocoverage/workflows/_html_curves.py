@@ -23,7 +23,7 @@ FIGURES_AT_MOST = 8
 _LINES = 60
 # The colour of the line under which a result is stable.
 _LIMIT = "#c2410c"
-_W, _H, _LEFT, _RIGHT, _TOP, _BOTTOM = 310, 200, 44, 300, 14, 164
+_W, _H, _LEFT, _RIGHT, _TOP, _BOTTOM = 320, 200, 44, 300, 14, 164
 
 
 def _steps(have: float) -> np.ndarray:
@@ -51,13 +51,16 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
         return f'<polyline points="{points}" fill="none" {style}/>'
 
     stable = y(1.0)
+    # The words stand on the side of the line that the curves leave free at their end.
+    beside = stable + (13 if lines.iloc[-1].median() > 0.8 and _BOTTOM - stable > 14 else -5)
     parts = [
         (
             f'<path d="M{_LEFT} {stable:.1f}H{_RIGHT}" stroke="{_LIMIT}" stroke-width="1.5" '
             'fill="none"/>'
         ),
         (
-            f'<text x="{_RIGHT}" y="{stable - 5:.1f}" text-anchor="end" fill="{_LIMIT}">'
+            f'<text x="{_RIGHT}" y="{beside:.1f}" text-anchor="end" fill="{_LIMIT}" '
+            'stroke="var(--surface)" stroke-width="3" paint-order="stroke">'
             "stable below this line</text>"
         ),
         (

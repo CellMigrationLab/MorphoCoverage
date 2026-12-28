@@ -18,7 +18,12 @@ from morphocoverage.plots_pairwise import PANEL_TITLES
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._discovery_tests import POOLED_CONTROL
 from morphocoverage.workflows import PositiveControl, Setup, _html_figures, default_novelty
-from morphocoverage.workflows._answers_text import advice_line, enough_words, result_line
+from morphocoverage.workflows._answers_text import (
+    advice_line,
+    enough_words,
+    result_answer,
+    result_line,
+)
 from morphocoverage.workflows._before_compare import Checks, checked_tables
 from morphocoverage.workflows._html_cards import _condition_words, table_checks, tables_first
 from morphocoverage.workflows._html_fields import new_states_line
@@ -60,6 +65,14 @@ def test_whole_tables_and_features_are_counted_apart():
     )
     assert result_line(rows) == "2 of 3 features, 1 of 1 whole table"
     assert enough_words(rows) == "Yes, for 3 of 3 features, 1 of 1 whole table."
+
+
+def test_in_short_never_says_yes_for_0_features():
+    found = [rules.NOT_SEEN] * 3 + [rules.REPRODUCIBLE]
+    rows = _rows(4, kind=["feature"] * 3 + ["whole table"], result=found)
+    assert result_answer(rows) == "0 of 3 features. Whole table: yes."
+    assert result_answer(rows[3:]) == "Yes." and enough_words(rows[3:]) == "Yes."
+    assert result_answer(rows[:3]) == "No (0 of 3 features)."
 
 
 def test_a_control_in_other_repeats_asks_for_the_control_not_for_more_repeats():
