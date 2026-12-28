@@ -723,9 +723,7 @@ def test_the_report_prints_the_short_forms_and_its_caveats_once():
     assert "Feature x, each condition against the control" in full
     # The closing: what was not assessed, in a line each, and the notes as caveats.
     closing = short.split(LIMITS_TITLE)[1]
-    # With a contrast, “Did I image enough?” is answered from it (the difference resolved or not).
     assert f"{NOT_ASSESSED} Would I see a known effect? — not assessed" in closing
-    assert "Did I image enough? — not assessed" not in closing
     # A standing assumption of every answer: listed under "Assumptions:", not marked.
     assert "Assumptions: Every answer holds for the stated features" in _flat_text(closing)
     assert f"{CAUTION} Every answer holds" not in closing

@@ -19,6 +19,7 @@ ASSUMES = (
     "The other fields are good. Focus and outlines are not checked here. A whole repeat that "
     "differs is not listed here: compare the repeats in the figures of “Do the conditions differ?”."
 )
+VALUES_GENERAL = "The table lists things to check in your files; some can be normal for your data."
 VALUES_ASSUME = "The other values are good measurements."
 ANSWERS = {
     "no features": "Not known: there are no named features.",

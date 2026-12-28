@@ -112,12 +112,8 @@ def a02():
 
 def test_a_positive_control_no_better_than_false_alarms_is_not_judged(a02):
     """Audit 10C (C1): the positive control recognized in 20% of checks, as the false alarms,
-    read "weak representation" (❌); it is "cannot tell", not judged (➖)."""
-    marker = a02.document.statuses["controls"].marker
-    assert marker == "➖"
-    assert a02.document.headlines["controls"].startswith(
-        "cannot tell the positive control from the reference with this definition of new"
-    )
+    read "weak representation" (❌); its section says "cannot tell". The answer at a glance is
+    the features' own (approved list, 28 December 2026)."""
     full = _flat(a02.summary(detail="full"))
     assert "weak representation" not in full.lower()
     assert "Cannot tell the positive control from the reference" in full

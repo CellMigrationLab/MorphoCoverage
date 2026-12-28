@@ -74,6 +74,7 @@ def test_the_test_across_repeats_is_the_one_of_a_named_lane(blot):
 
 
 NO_FIELD = "not assessed: no field recorded"
+ONE_VALUE = "Not known: one value for each repeat"
 
 
 def _cells() -> pd.DataFrame:
@@ -97,7 +98,7 @@ def test_rows_never_answer_the_questions_on_fields(blot, cells, key):
     for found in (blot, cells):
         document = found.document
         assert document.statuses[key] is Status.NOT_ASSESSED
-        assert document.headlines[key] == NO_FIELD
+        assert document.headlines[key] == (ONE_VALUE if key == "enough" else NO_FIELD)
         for text in (document.short[key], document.sections[key]):
             assert "Not assessed: no field recorded." in text and "coincide" not in text
     assert not {"variability", "object_rules", "sufficiency"} & set(cells.results)
@@ -131,7 +132,7 @@ def test_planning_in_fields_is_refused_on_the_rows_the_scan_names():
         benchmark(scan.objects, scan.fovs, setup, reservoir_fraction=0.3)
     # The report of the scan's tables is the report of the table alone.
     found = report(scan.objects, scan.fovs, setup)
-    assert found.document.headlines["enough"] == NO_FIELD
+    assert found.document.headlines["enough"] == ONE_VALUE
 
 
 def test_the_scan_of_named_rows_does_not_speak_of_missing_fields():
@@ -166,7 +167,7 @@ def test_the_conditions_are_compared_as_with_each_row_named(cells):
     fovs = table.drop(columns=["signal", "loading"])
     named = report(table, fovs, _setup(observation_unit="cell"))
     pd.testing.assert_frame_equal(cells.discovery.tests, named.discovery.tests)
-    assert named.document.headlines["enough"] != NO_FIELD
+    assert named.document.headlines["enough"] != ONE_VALUE
 
 
 def test_comparing_cells_is_called_exploratory_only_where_it_ran(blot, cells):
@@ -422,7 +423,7 @@ def test_the_entry_reads_a_blot_row_by_row(tmp_path):
     given |= {"aim": "population", "control": CONTROL, "observation_unit": "band"}
     done = run_folder(path, settings={"entry": given})
     said = (done.output / "report_short.txt").read_text("utf-8")
-    assert "each row is read as its own sampling unit" in said
+    assert "Each row is one measurement: no fields are recorded." in said
     assert "undercounted" not in said and "8 bands in 8 rows" in said
     assert json.loads((done.output / "morphobricks_entry.json").read_text("utf-8"))
 
@@ -442,7 +443,7 @@ def test_the_rows_stay_the_unit_when_one_is_left_out_or_they_are_shuffled(change
     fovs = _without(scan.fovs)[change] if listed else None
     found = report(objects, fovs, setup)
     assert found.settings[UNIT_KEY].startswith("Sampling unit: each row")
-    assert found.document.headlines["enough"] == NO_FIELD
+    assert found.document.headlines["enough"] == ONE_VALUE
     names = set(with_sampling_unit(objects, fovs, setup).objects["position_id"])
     assert names == set(objects["position_id"])  # each row keeps its name
     with pytest.raises(ValueError, match=NO_FIELD):

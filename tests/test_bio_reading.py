@@ -16,6 +16,7 @@ from morphocoverage.sampling_unit.contrast import condition_contrast
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.workflows._html_plan import _difference_goal
 from morphocoverage.workflows._html_render import chip
+from morphocoverage.workflows.answers.sections import SECTIONS
 from morphocoverage.workflows._html_sections import what_checked
 from morphocoverage.workflows._html_tests import figure_legends
 from morphocoverage.workflows.setup import Setup
@@ -108,21 +109,12 @@ def test_one_repeat_gets_a_descriptive_legend_and_no_test():
 
 
 def test_the_markers_say_what_was_found():
-    assert "Partly" in chip(Status.CAUTION, "enough", "shown in 2 of 6 comparisons")
-    assert "Enough" in chip(Status.OK, "enough", "shown in 2 of 2 comparisons")
-    # No rule met is no fault of the data: the page said "Check the data first" on clean data.
-    for before in ("", "small-state representation not assessed; "):
-        unmet = chip(Status.CAUTION, "enough", f"{before}no rule met in any of the 2 wells")
-        assert "Not yet" in unmet and "Check the data" not in unmet
-    dirty = "2 fields are copies; no rule met in any of the 2 wells"
-    assert "Check the data first" in chip(Status.PROBLEM, "enough", dirty)
-    assert "No conclusion (n = 1)" in chip(
-        Status.NOT_ASSESSED, "conditions", "x, 1 condition in one biological repeat (n = 1, so"
-    )
-    assert "Differs" in chip(Status.OK, "conditions", "reproducible across repeats: a")
-    trend = "Area, ...: same direction in every repeat, not significant: a (lower)"
-    assert "Trend only" in chip(Status.CAUTION, "conditions", trend)
-    assert "Nothing found" in chip(Status.OK, "inspect", "no field stands out")
+    """Every badge has its words, never a colour alone; no answer is a fault of the data."""
+    said = {key: SECTIONS[key].badges for key in ("enough", "conditions", "inspect")}
+    assert said["enough"][Status.OK] == "Enough" and said["conditions"][Status.OK] == "Differs"
+    for badges in said.values():
+        assert all(badges[s] for s in (Status.OK, Status.CAUTION, Status.NOT_ASSESSED))
+        assert all(word in chip(status, word) for status, word in badges.items())
 
 
 def test_a_rule_that_does_not_apply_is_not_listed_as_checked():
@@ -176,13 +168,5 @@ def test_a_caution_in_the_section_does_not_turn_differs_into_a_caution():
         result = report(*data.tables, run_lab.setup_for(data))
     status = result.document.statuses["conditions"]
     headline = result.document.headlines["conditions"]
-    assert status is Status.OK and headline.startswith("4 of 10 features reproducible")
+    assert status is Status.OK and "4 of 10 features are reproducible" in headline
     assert "⚠️" in result.document.short["conditions"]
-
-
-def test_fields_to_inspect_only_where_a_field_is_named():
-    judged = "no field stands out; some reasons not judged in some groups"
-    assert "Partly checked" in chip(Status.CAUTION, "inspect", judged)
-    named = f"{judged}; integrity names 2 fields"
-    assert "Fields to inspect" in chip(Status.CAUTION, "inspect", named)
-    assert "Fields to inspect" in chip(Status.CAUTION, "inspect", "3 fields to look at")

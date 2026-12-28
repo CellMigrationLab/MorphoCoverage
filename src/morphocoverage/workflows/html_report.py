@@ -278,8 +278,9 @@ def _fields_card(built: _Built) -> Card:
     view, details = fields_body(
         built.result, made.fields, made.tables, TERMS.annotate, built.unnamed
     )
-    assumes = None if built.words.fields else fields.VALUES_ASSUME
-    return card("inspect", said, view, details, status=status, assumes=assumes), status
+    values = {"assumes": fields.VALUES_ASSUME, "about": fields.VALUES_GENERAL}
+    own = {} if built.words.fields else values
+    return card("inspect", said, view, details, status=status, **own), status
 
 
 def _maps_card(built: _Built) -> Card:
