@@ -939,14 +939,6 @@
    "size": 59,
    "what": "clone ~ src/morphocoverage/workflows/_html_tests.py::_discovery_frame"
   },
-  "G5 src/morphocoverage/workflows/_html_plotly.py::_paired_panel clone ~ src/morphocoverage/workflows/_html_plotly.py::_pairwise": {
-   "file": "src/morphocoverage/workflows/_html_plotly.py",
-   "function": "_paired_panel",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 100,
-   "what": "clone ~ src/morphocoverage/workflows/_html_plotly.py::_pairwise"
-  },
   "G5 src/morphocoverage/workflows/_results.py::Plan clone ~ src/morphocoverage/workflows/_results.py::Report": {
    "file": "src/morphocoverage/workflows/_results.py",
    "function": "Plan",
