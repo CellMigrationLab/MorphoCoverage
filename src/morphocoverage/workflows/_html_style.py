@@ -275,7 +275,8 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
   color: var(--link); }
 .vignette .vl { display: flex; gap: 10px; align-items: baseline; margin: 3px 0; }
 .vignette .vs { flex: 0 0 62px; display: flex; flex-wrap: wrap; gap: 3px;
-  justify-content: center; align-items: center; align-self: flex-start; min-height: 1.45em; font-weight: 700; }
+  justify-content: center; align-items: center; align-self: flex-start;
+  min-height: 1.45em; font-weight: 700; }
 .vignette .vh { margin: 9px 0 3px; }
 .vignette .vh:first-of-type { margin-top: 0; }
 .vignette p.note, .vignette p.caption { margin: 3px 0; color: var(--text); font-size: 13.5px; }
