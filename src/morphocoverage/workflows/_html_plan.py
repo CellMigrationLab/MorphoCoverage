@@ -260,12 +260,14 @@ def _group(result: Any) -> Any | None:
     return row
 
 
-def _target_code(incidence: float, prevalence: float | None, phenotype: str) -> str:
+def _target_code(
+    incidence: float, prevalence: float | None, phenotype: str, fields: int = OCCURRENCES
+) -> str:
     share = f"object_prevalence={round(prevalence, 4)}, " if prevalence is not None else ""
     return (
         f"target = RareTarget(fov_incidence={round(incidence, 4)}, {share}"
         f"detection_probability={DETECTION},\n"
-        f"                    min_fov_occurrences={OCCURRENCES}, phenotype={phenotype!r})\n"
+        f"                    min_fov_occurrences={fields}, phenotype={phenotype!r})\n"
     )
 
 
@@ -345,9 +347,11 @@ def _live_rare(
     phenotype: str,
     terms: Sequence[Sequence[Any]] | None,
 ) -> tuple[str, str]:
-    """Stop each well once ``name`` has been seen in ``OCCURRENCES`` fields, or once enough
-    fields without it show it rarer than in ``rarest``'s condition."""
-    option = f"…{name} has been seen in {count(OCCURRENCES, 'field')}"
+    """Stop each well once ``name`` has been seen in ``OCCURRENCES`` fields (a declared one, without
+    ``terms``, in those it declares), or once enough fields without it show it rarer than in
+    ``rarest``'s condition."""
+    fields = OCCURRENCES if terms else result.setup.rare.min_fov_occurrences
+    option = f"…{name} has been seen in {count(fields, 'field')}"
     if nothing := rarest.everywhere(name):
         return option, _panel(nothing)
     setup, incidence = result.setup, rarest.incidence
@@ -362,7 +366,7 @@ def _live_rare(
         "from morphocoverage import ObjectiveConfig, RareTarget\n"
         "from morphocoverage.strategies import RareIncidenceStrategy\n"
         "from morphocoverage.workflows import LiveFolder, live_session\n\n"
-        + _target_code(incidence, prevalence, phenotype)
+        + _target_code(incidence, prevalence, phenotype, fields)
         + f"setup = replace(result.setup, rare=target, rare_label={name!r}"
         + _cleared(setup, keep_rare=True)
         + ")\n"
@@ -384,7 +388,7 @@ def _live_rare(
     )
     among, unseen = rarest.words()
     sentence = (
-        f"Each well stops once {name} has been seen in {count(OCCURRENCES, 'field')}, or once "
+        f"Each well stops once {name} has been seen in {count(fields, 'field')}, or once "
         f"enough fields without it show it in fewer than {percent_fine(incidence)} of fields, "
         f"as in {rarest.condition}, where it is rarest{among} here{unseen}; "
         f"the posterior risk of stopping too early is {rate(risk)}. "

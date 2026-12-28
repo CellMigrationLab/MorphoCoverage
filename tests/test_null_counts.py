@@ -7,7 +7,6 @@ in ``tests/test_tie_rule.py``."""
 
 from __future__ import annotations
 
-import copy
 import warnings
 from fractions import Fraction
 from itertools import combinations
@@ -147,8 +146,8 @@ def test_the_balanced_engine_observes_the_median_cohen_d_of_its_draws(seed):
     treated, control = _repeats(seed, ((12, 20, 15), (14, 9, 18)))
     pools = [np.concatenate([t, c]) for t, c in zip(treated, control, strict=True)]
     rng = np.random.default_rng(seed)
-    design, taken = BalancedDesign.of(pools, [len(t) for t in treated], 30, copy.copy(rng), False)
-    picks_t, picks_c = design.draws(copy.copy(rng))
+    design, taken = BalancedDesign.of(pools, [len(t) for t in treated], 30, rng, False)
+    picks_t, picks_c = design.draws(np.random.default_rng(seed))
     d = [
         cohen_d(
             np.concatenate([t[p[k]] for t, p in zip(treated, picks_t, strict=True)]),

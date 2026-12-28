@@ -138,11 +138,11 @@ def test_the_declared_label_and_fingerprint_are_offered(declared, monkeypatch):
     monkeypatch.setattr(workflows, "LiveFolder", _Folder)
     markup = plan_card(result, objects, fovs, str)
     plans, live = _choices(markup, "plan-optimise"), _choices(markup, "plan-live")
-    assert "mitotic seen in at least 2 fields of every well" in plans
+    assert "mitotic seen in at least 3 fields of every well" in plans
     assert "The fingerprint in every well" in plans
     # The declared label's group is not offered again as a new group.
     assert not any(o.startswith("G") for o in plans)
-    panel = live["…mitotic has been seen in 2 fields"]
+    panel = live["…mitotic has been seen in 3 fields"]
     exec(_code(panel), {"result": result, "objects": objects, "fovs": fovs})  # noqa: S102
     target = _Folder.seen["session"].objective.rare
     assert target.fov_incidence > 0 and target.min_fov_occurrences == 3
