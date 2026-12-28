@@ -13,9 +13,11 @@ from .words import Words
 
 TITLE = "Do the conditions look different overall?"
 GENERAL = (
-    "One dot is one {one}. Dots close together are similar in the two directions shown. Use "
-    "“Highlight” to see the repeats: if they separate, staining or imaging can be the reason. A "
-    "map is not a test."
+    "One dot is one {one}. Dots close together are similar in the two directions shown. A map is "
+    "not a test."
+)
+REPEATS = (
+    "Use “Highlight” to see the repeats: if they separate, staining or imaging can be the reason."
 )
 NEIGHBOURS = (
     f"The bar is the share of {{a}} {{one}}'s {K} closest neighbours that come from its own "

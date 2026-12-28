@@ -17,6 +17,7 @@ import pandas as pd
 
 from .._wording import change, listing
 from ..sampling_unit import result_rules as rules
+from ._html_card import general
 from ._html_curves import moves_figures
 from ._html_render import legend_box, legend_line
 from ._html_tabs import folded_rows, tabs_html
@@ -116,7 +117,8 @@ def enough_view(words: Words, answers: Any) -> str:
 
     figures, drawn = moves_figures(answers, judged, words)
     legend = legend_box(("", "".join(drawn))) if drawn else ""
-    return figures + legend + _each(table) + _matrix(table, cell)
+    curves = f"{general(enough.CURVES)}{figures}{legend}" if figures else ""
+    return f"{curves}{_each(table)}{general(enough.TABLE)}{_matrix(table, cell)}"
 
 
 def _symbol(row: Any, control: str) -> str:
@@ -170,7 +172,8 @@ def plan_view(words: Words, answers: Any, folds: dict[tuple[str, str], str]) -> 
         return f'{said.strip()}<br><span class="note">{add}</span>', _GREEN if good else ""
 
     legend = _plan_legend(drawn, table, control, bool(folds))
-    return f"{_each(table)}{_matrix(table, cell)}{legend}", _plan_details(drawn)
+    symbols = general(plan.EACH_REPEAT) if marks else ""
+    return f"{_each(table)}{symbols}{_matrix(table, cell)}{legend}", _plan_details(drawn)
 
 
 def _each(table: pd.DataFrame) -> str:

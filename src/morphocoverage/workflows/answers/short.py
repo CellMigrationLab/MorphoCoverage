@@ -7,10 +7,10 @@ from . import conditions, enough, plan
 from .words import Words
 
 TITLE = "In short"
-GENERAL = (
-    "Each answer is explained in its own section. “No” in the first column does not show that "
-    "there is no effect. “{Imaged} enough” is about fields: you can have enough fields and still "
-    "need more repeats."
+GENERAL = "Each answer is explained in its own section."
+TABLE = (
+    "“No” in the first column does not show that there is no effect. “{Imaged} enough” is about "
+    "fields: you can have enough fields and still need more repeats."
 )
 HEADS = ("Reproducible difference from {control}?", "{Imaged} enough?", "What should I add?")
 ANSWERS = {"first": "To check first: {things}.", "next": "Next experiment: {next}"}

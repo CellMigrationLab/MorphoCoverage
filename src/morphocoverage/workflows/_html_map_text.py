@@ -88,21 +88,18 @@ def centred_note(line: str = "") -> str:
 
 def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
     """The combined map's columns in words: ``17 explainable features and 768 columns of 2
-    other tables, standardised, each table divided by its first singular value``
+    other tables, standardised, each table given the same weight``
     (``explainable``: the names of the tables of explainable features, when several)."""
     named = {EXPLAINABLE, *explainable}
     own = count(sum(c for n, c in columns.items() if n in named), "explainable feature")
     others = {n: c for n, c in columns.items() if n not in named}
     if not others:  # the explainable features alone, weighted across their tables
-        return (
-            f"{own} of {len(columns)} tables, standardised, each table divided by its first "
-            "singular value"
-        )
+        return f"{own} of {len(columns)} tables, standardised, each table given the same weight"
     tables = f"{len(others)} other tables" if len(others) > 1 else f"the table {next(iter(others))}"
     return (
         f"{own} and "
         f"{count(sum(others.values()), 'column')} of {tables}, standardised, each table "
-        "divided by its first singular value"
+        "given the same weight"
     )
 
 

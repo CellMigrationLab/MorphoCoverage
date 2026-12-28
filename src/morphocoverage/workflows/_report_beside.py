@@ -146,7 +146,7 @@ def report_pointer(setup: Setup, discovery: Any) -> str:
         return ""
     return (
         "The report's result for this feature, on normalised values where the control allows it, "
-        "is in “Do the conditions differ?”."
+        "is in the Details of “Do the conditions differ?”, under “The tests”."
     )
 
 

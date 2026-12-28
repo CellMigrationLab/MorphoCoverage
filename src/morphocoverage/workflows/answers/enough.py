@@ -16,20 +16,26 @@ from .words import Words, about, capital, of
 
 TITLE = "Did I {image} enough?"
 GENERAL = (
-    "If you had imaged other fields in the same wells, would the result stay almost the same? The "
-    f"curve shows how much it would move with fewer or more fields. Stable: it moves by "
-    f"{rules.STABLE_SD:g} SD or less, or by {rules.SHARE_WORDS} of the difference or less. ± is "
-    "how much it moves with the fields that you have. “Close to the limit”: another calculation "
-    f"could change the answer. Repeats with fewer than {rules.MIN_FIELDS} fields are left out. "
-    "SD: the spread of the {many} of both conditions."
+    "If you had {imaged} other fields of the same samples, would the result stay almost the same?"
+)
+# Above the curves and above the table of the results.
+CURVES = "Each curve shows how much a result would move with fewer or more fields."
+TABLE = (
+    f"Stable: the result moves by {rules.STABLE_SD:g} SD or less, or by {rules.SHARE_WORDS} of the "
+    "difference or less. ± is how much it moves with the fields that you have. “Close to the "
+    "limit”: another calculation could change the answer. Repeats with fewer than "
+    f"{rules.MIN_FIELDS} fields are left out. SD: the spread of the {{many}} of both conditions."
 )
 ALONE = "Here one field holds one {one}: more fields means more {many}."
 ASSUMES = "Your wells are typical. More fields cannot show whether other wells would differ."
+SAMPLES_ASSUME = (
+    "Your samples are typical. More fields cannot show whether other samples would differ."
+)
 LIKE = f"{rules.PLANNED_REPEATS} repeats like {{these}}."
 ANSWERS = {
     "not known": "Not known: {reason}.",
     "donors": "Not known for different donors.",
-    "no control": "Not known: name your control.",
+    "no control": "Not known: no control was named.",
     "yes": "Yes.",
     "yes, planned": "Yes, if you {image} " + LIKE,
     "uncertain": "Reproducible, but its size is uncertain. For its size: {more}.",

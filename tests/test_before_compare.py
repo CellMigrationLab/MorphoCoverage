@@ -72,8 +72,8 @@ def test_far_fewer_cells_per_field_are_said_with_both_numbers() -> None:
     lost = lost_cells(_results({"ctrl": [1440, 1400, 1480], "drug": [130, 120, 140]}))
     assert lost == {"drug": ("drug", "ctrl", 13.0, 144.0)}
     assert conditions.per_field(Words(), *lost["drug"]) == (
-        "Cells per field: 13 in drug, 144 in ctrl. Missing or cut outlines can cause this: check "
-        "them first."
+        "Cells per field: 13 in drug, 144 in ctrl. The treatment itself can cause this, or "
+        "missing or cut outlines: look at the images first."
     )
 
 
