@@ -524,6 +524,7 @@ src/morphocoverage/
         _html_answers.py   # private: the results on the page (ResultAnswers): one line per result, its repeats, curves and legend
         _html_needs.py     # private: "Is the difference seen, and what should I add?": the advice per condition and feature
         _html_curves.py    # private: the curve of the smallest difference seen against the fields
+        _html_imaged.py    # private: the table of what was imaged, conditions by repeats
         _html_heatmap.py   # private: the heatmap of the differences, with the legend of the marks drawn
         _html_script.py    # private: the page's script (sort, tabs, downloads, lightbox, drawer)
         _html_tabs.py      # private: tabs (a list to search above 12), the tests by kind

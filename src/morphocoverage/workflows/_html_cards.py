@@ -133,6 +133,18 @@ def table_checks(text: str, fields_named: bool) -> Checks:
     return Checks(tuple(problems), tuple(fine), tuple(unchecked))
 
 
+def with_table_checks(
+    doc: Any, shown: Sequence[str]
+) -> tuple[Checks, list[str], dict[str, Status]]:
+    """The checks of the tables; the sections ``shown`` with the card on the measurements, which
+    holds what they found; and its mark in the menu when they found something to check."""
+    checks = table_checks(doc.short.get("overview") or doc.overview or "", "inspect" in shown)
+    shown = list(shown)
+    if "inspect" not in shown and any(checks):
+        shown.insert(1, "inspect")
+    return checks, shown, {"inspect": Status.CAUTION} if checks.problems else {}
+
+
 def _many(n: int, one: str, many: str | None = None) -> str:
     return f"{n:,} {one if n == 1 else many or one + 's'}"
 

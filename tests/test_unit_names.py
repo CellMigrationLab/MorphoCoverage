@@ -93,7 +93,8 @@ def test_only_the_words_differ_from_a_table_with_fields():
     fields = _report(table.rename(columns={"well": "position_id"}), None).summary("full")
     numbers = [re.findall(r"\d[\d.,]*", text) for text in (wells, fields)]
     assert numbers[0] == numbers[1]
-    assert "wells" not in in_unit_names("no word of it", WELL) and "Which fields" in fields
+    assert "wells" not in in_unit_names("no word of it", WELL)
+    assert "fields with cells" in fields and "fields with cells" not in wells
 
 
 @pytest.mark.parametrize(

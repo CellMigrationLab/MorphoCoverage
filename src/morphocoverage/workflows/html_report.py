@@ -76,9 +76,9 @@ from ._html_cards import (
     overview_line,
     readout_summary,
     significant_summary,
-    table_checks,
     tables_first,
     to_check,
+    with_table_checks,
     without_markers,
 )
 from ._html_data import (
@@ -318,18 +318,15 @@ def html_report(
         viz = bool(maps.markup)
         compared = ("plan", "enough") if _answers(result) is not None else ()
         shown = shown_sections(doc, viz, ("next", *compared))
-        checks = table_checks(doc.short.get("overview") or doc.overview or "", "inspect" in shown)
-        if "inspect" not in shown and any(checks):  # the checks of the tables have their card
-            shown = [shown[0], "inspect", *shown[1:]]
+        checks, shown, marks = with_table_checks(doc, shown)
         built = _Built(objects, fovs, figures, feature_blocks, maps, unnamed, checks)
         first, status, images = _first_card(result)
         listed = images, len(checks.problems)
-        tables = {"inspect": Status.CAUTION} if checks.problems else {}
         new = new_states_card(result, card, TERMS.annotate) if "inspect" in shown else ""
         nav = navigation(
             shown,
             _titles() | {NEW_STATES: own_units("New kinds of cells?")},
-            _statuses(result) | {"overview": None, "before-compare": status} | tables,
+            _statuses(result) | {"overview": None, "before-compare": status} | marks,
             bool(new),
         )
         sections = [_key_card(result, built, key) for key in shown]
