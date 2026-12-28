@@ -103,7 +103,7 @@ def fields(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
     left = f" {words(FIELDS['others'], conditions=names(others))}" if others else ""
     if row.reason or row.results <= row.now < row.of:
         return words(FIELDS["many"], have=have) + left
-    values = {"n": f"{row.fields_per_well:.0f}", "have": have, "planned": _planned(needs)}
+    values = {"n": f"{row.fields_per_well:.0f}", "have": have, "planned": _planned(judged)}
     if row.now == row.of:
         keep = words(FIELDS["keep"], **values) if row.fields_per_well <= row.have_fields else ""
         return words(FIELDS["enough"], **values) + keep + left
@@ -132,9 +132,9 @@ def span(values: pd.Series) -> str:
     return low if low == high else f"{low} to {high}"
 
 
-def _planned(needs: pd.DataFrame) -> str:
-    held = [row.have_repeats for row in _rows(needs, REPRODUCIBLE)]
-    return PLANNED if held and held[0] < rules.PLANNED_REPEATS else ""
+def _planned(judged: pd.DataFrame) -> str:
+    """The condition that "Did I image enough?" gives too: the repeats that can be judged."""
+    return PLANNED if judged["repeats_judged"].max() < rules.PLANNED_REPEATS else ""
 
 
 def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:

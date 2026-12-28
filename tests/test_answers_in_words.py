@@ -11,11 +11,13 @@ import pandas as pd
 import pytest
 from matplotlib.figure import Figure
 
+from morphocoverage._condition_ids import PairingRefused
 from morphocoverage._plots_clusters import _draw_cluster
 from morphocoverage.plots_pairwise import PANEL_TITLES
+from morphocoverage.sampling_unit import reading_text, repeats_verdict
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._discovery_tests import POOLED_CONTROL
-from morphocoverage.workflows import _html_figures
+from morphocoverage.workflows import _html_figures, _html_next, _html_plan
 from morphocoverage.workflows._html_answers import next_table
 from morphocoverage.workflows._html_figures import TOO_FEW
 from morphocoverage.workflows._html_heatmap import NO_SQUARE, heatmap
@@ -23,7 +25,15 @@ from morphocoverage.workflows._html_map_sets import only_features
 from morphocoverage.workflows._html_style import CSS
 from morphocoverage.workflows._populations import enriched
 from morphocoverage.workflows._said import _share, in_tables
-from morphocoverage.workflows.answers import compared, conditions, enough, fields, known, plan
+from morphocoverage.workflows.answers import (
+    compared,
+    conditions,
+    enough,
+    fields,
+    known,
+    next_time,
+    plan,
+)
 from morphocoverage.workflows.answers.next_time import REPRODUCIBLE
 from morphocoverage.workflows.answers.words import Words
 
@@ -254,3 +264,45 @@ def test_the_rare_share_is_reproducible_only_one_way_in_every_repeat(lower, said
     named, held = ("drug", "ctrl"), (0.2, 0.1)
     expected = conditions.share(WORDS, "mitotic", named, held, said == "share yes")
     assert _share(WORDS, found, setup, "drug") == expected
+
+
+def test_the_next_experiment_and_did_i_image_enough_give_the_same_condition():
+    """3 repeats of which 2 can be judged: one said "if you image 3 repeats", the other not."""
+    rows = _rows(repeats=3, repeats_judged=2)
+    assert "if you image 3 repeats" in enough.line(WORDS, rows)
+    assert next_time._planned(rows) == next_time.PLANNED
+    assert next_time._planned(_rows()) == ""
+
+
+@pytest.mark.parametrize(
+    ("confirmed", "verdict"),
+    [(False, repeats_verdict.NO_CANDIDATE), (True, repeats_verdict.CONFIRMED), (None, None)],
+)
+def test_the_text_gives_the_verdict_of_the_table(confirmed, verdict):
+    """The text said "reproducible across repeats" beside "0 of 2 features are reproducible"."""
+    row = {"lower": 0, "higher": 3, "repeats": 3, "d_mean": 1.0, "confirmed": confirmed}
+    row |= {"p_paired_t": 0.01, "p_paired_t_normalised": np.nan}
+    said, _ = reading_text._verdict(pd.Series(row, dtype=object), 3, "higher", "", "repeat")
+    assert said == (verdict or repeats_verdict.CONFIRMED)
+
+
+def test_a_group_is_planned_for_only_with_a_rule(monkeypatch):
+    """The clearest group of all, found by an embedding, has none: the next one is planned."""
+    table = pd.DataFrame({"population": ["G1", "G2"], "rule": ["", "area > 40"]})
+    found = SimpleNamespace(populations=SimpleNamespace(table=table), enrichment=None, context={})
+    monkeypatch.setattr(_html_next, "one_image_groups", lambda _: [])
+    monkeypatch.setattr(_html_next, "tested_populations", lambda _: ["G1", "G2"])
+    assert _html_next._chosen_population(found).name == "G1"
+    assert _html_next._chosen_population(found, ruled=True).name == "G2"
+
+
+def test_no_group_is_planned_for_where_its_rule_cannot_be_read(monkeypatch):
+    """Values relative to the control of a repeat, and no repeat: the page stopped."""
+
+    def refused(*_):
+        raise PairingRefused("no repeat", "no-column")
+
+    row = pd.Series({"rule": "area > 1", "rule_terms": [("area", ">", 1)]}, name="G1")
+    monkeypatch.setattr(_html_plan, "_group", lambda _: row)
+    monkeypatch.setattr(_html_plan, "group_labels", refused)
+    assert _html_plan._group_goals(None, pd.DataFrame(), pd.DataFrame(), [2]) == ([], [])

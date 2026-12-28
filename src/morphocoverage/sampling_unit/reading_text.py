@@ -317,7 +317,9 @@ def _verdict(
         one = f"{direction} than the control in its one {word}"
         return ONE_REPEAT, [one + (f" ({effect})" if effect else "")]
     p, paired = _paired(row, n, word)
-    verdict = repeats_verdict(p, lower, higher, n)
+    confirmed = row.get("confirmed")  # of the discovery, when the report has one
+    confirmed = None if pd.isna(confirmed) else bool(confirmed)
+    verdict = repeats_verdict(p, lower, higher, n, confirmed)
     if direction == "mixed":
         parts = [f"lower in {lower} and higher in {higher} of {n} {word}s"]
     else:

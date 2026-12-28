@@ -179,6 +179,7 @@ class _Discovery:
             "d": [0.5],
             "normalised": [False],
             "balanced": [False],
+            "confirmed": [False],
         }
     )
     settings: ClassVar[dict] = {}
@@ -197,7 +198,9 @@ def test_shared_family_leaves_conditions_the_discovery_did_not_test():
         {"x": 1},
     )
     shared = shared_family(contrast, _Discovery(), "area")
-    assert shared.repeats.to_csv(index=False) == ("condition,p_paired_t\nA,0.02\nB,0.6\n")
+    assert shared.repeats.to_csv(index=False) == (
+        "condition,p_paired_t,confirmed\nA,0.02,False\nB,0.6,\n"
+    )
     assert shared.cells.to_csv(index=False) == (
         "condition,d_cells,p_cells\nA,0.5,0.04\nB,0.0,1.0\n"
     )

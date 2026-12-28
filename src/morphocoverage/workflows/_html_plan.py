@@ -25,6 +25,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._condition_ids import PairingRefused
 from .._identity import IdentityKey, identity_key
 from .._stopping_settings import min_fovs_words
 from .._style import rule_label
@@ -252,8 +253,8 @@ def _group(result: Any) -> Any | None:
     """The group of "Are there distinct groups of cells?" to plan for, with a rule
     and not the declared rare label's; ``None`` otherwise."""
     populations = (getattr(result, "results", {}) or {}).get("populations")
-    row = _chosen_population(populations) if populations is not None else None
-    if row is None or not row["rule"]:
+    row = _chosen_population(populations, ruled=True) if populations is not None else None
+    if row is None:
         return None
     if _labelled(populations, str(row.name), result.setup.rare_label):
         return None
@@ -290,7 +291,10 @@ def _group_goals(
     if row is None or objects is None:
         return [], []
     name, terms = str(row.name), list(row["rule_terms"])
-    labelled = group_labels(result, objects, fovs, terms)
+    try:
+        labelled = group_labels(result, objects, fovs, terms)
+    except PairingRefused:  # fallback: no repeat to normalise by, so no cell can be labelled
+        return [], []
     found = _incidence(result, objects, fovs, labelled)
     if found is None:
         return [], []

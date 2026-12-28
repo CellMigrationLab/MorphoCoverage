@@ -550,7 +550,7 @@ src/morphocoverage/
         _families.py       # private: the readout's tests take the feature discovery's p
         guided.py          # guide, Answers: load, scan, ask, save the answers (continue or start over), report through the entry's writer
         _guided_ask.py     # private: the guided session's questions and how each answer is read
-        _guided_controls.py  # private: its control gate: one control, or several with their conditions, parents and master; whether sets of conditions are separate experiments
+        _guided_controls.py  # private: its control gate: one control, or several with their conditions, parents and master
         _guided_described.py  # private: guide(description=...): the description's default controls instead of the control questions, its target suggestions confirmed, edited or left (Enter leaves them; #631)
         _guided_runtime.py # private: its rough runtime of a report and its page (re-exported by guided)
         _guided_tables.py  # private: its other feature tables: asked for at load with a path and a name, checked, saved with their checksums
