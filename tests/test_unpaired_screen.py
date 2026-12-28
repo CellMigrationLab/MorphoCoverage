@@ -148,7 +148,7 @@ def test_a_declared_positive_control_is_never_reported_as_missing(tmp_path):
     document = result.document
     assert document.statuses["controls"] is Status.NOT_ASSESSED
     said = document.headlines["controls"]
-    assert said.startswith("Not known: no repeat holds both") and rc.ABSENT not in said
+    assert said.startswith("Not known: the repeats of drug_a") and rc.ABSENT not in said
     html_report(result, objects, fovs, tmp_path)
     page = _page_text(tmp_path / "report.html")
     assert "needs a positive control" not in page

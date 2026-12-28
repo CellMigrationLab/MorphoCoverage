@@ -72,8 +72,9 @@ HOW = (
         "number in the table is half the width of the middle 95% of these differences."
     ),
     (
-        f"The limits ({rules.STABLE_SD:g} SD, or a fifth of the difference) are a choice. “Close "
-        "to the limit”: less than 10% away from it. A new calculation could give the other answer."
+        f"The limits ({rules.STABLE_SD:g} SD, or {rules.SHARE_WORDS} of the difference) are a "
+        f"choice. “Close to the limit”: less than {rules.NEAR:.0%} away from it. A new "
+        "calculation could give the other answer."
     ),
     (
         f"With fewer than {rules.PLANNED_REPEATS} repeats, the number is the one expected with "

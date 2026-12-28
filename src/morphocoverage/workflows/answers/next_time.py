@@ -36,7 +36,8 @@ FIELDS = {
         "repeat."
     ),
     "not known": "Fields: not known, {reason}.",
-    "enough": "Fields: you have enough ({have} {place}). {n} keep all results stable{planned}.",
+    "enough": "Fields: you have enough ({have} {place}).",
+    "keep": " {n} keep all results stable{planned}.",
     "some": (
         "Fields: about {n} {place} make {results} of {of} stable{planned}. You have {have}, for "
         "{now} of {total}."
@@ -55,7 +56,10 @@ REPEATS = {
 }
 PLANNED = " when you have 3 repeats like these"
 AIMS = {
-    NOW: ("The differences that you see now", "By 0.2 SD or a fifth of the difference."),
+    NOW: (
+        "The differences that you see now",
+        f"By {rules.STABLE_SD:g} SD or {rules.SHARE_WORDS} of the difference.",
+    ),
     SMALLER: ("Smaller differences", f"By {rules.FINE_SD:g} SD."),
     MEANS: ("A precise mean in every well", "Error of 5% or less."),
     REPRODUCIBLE: ("More reproducible differences", "Each with at least a 4 in 5 chance."),
@@ -81,11 +85,12 @@ def fields(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
     have = span(judged["fields_per_well"])
     others = [c for c in table["condition"].unique() if c not in set(judged["condition"])]
     left = f" {words(FIELDS['others'], conditions=names(others))}" if others else ""
-    if row.reason:
+    if row.reason or row.results <= row.now < row.of:
         return words(FIELDS["many"], have=have) + left
     values = {"n": f"{row.fields_per_well:.0f}", "have": have, "planned": _planned(needs)}
-    if row.now == row.of and row.fields_per_well <= row.have_fields:
-        return words(FIELDS["enough"], **values) + left
+    if row.now == row.of:
+        keep = words(FIELDS["keep"], **values) if row.fields_per_well <= row.have_fields else ""
+        return words(FIELDS["enough"], **values) + keep + left
     total = {"of": count(row.of, "result"), "total": row.of}
     return words(FIELDS["some"], results=row.results, now=row.now, **total, **values) + left
 
@@ -122,6 +127,8 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
         return REPEATS["enough"]
     if table["compared"].isin(rules.DECLARED_DONORS).all():
         return REPEATS["donors"]
+    if table["compared"].eq(rules.UNMATCHED).all():
+        return words(REPEATS["not known"], reason=rules.NOT_MATCHED)
     if table["repeats"].max() < rules.PLANNED_REPEATS:
         return REPEATS["three"]
     if first.reason:

@@ -20,6 +20,7 @@ import pandas as pd
 
 from .._identity import identity_key
 from .._single_values import rows_are_units
+from .._unpaired import UNPAIRED
 from .._wording import unpaired_code
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit import result_rules as rules
@@ -197,7 +198,8 @@ def _why_not_judged(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> str:
     if not in_fields:
         return rules.SINGLE_VALUES
     if pair.kind == WHOLE and pair.held == 1:
-        return rules.ONE_REPEAT
+        few = len(repeats) and repeats["few_fields"].all()
+        return rules.FEW_FIELDS if few else rules.ONE_REPEAT
     if not len(repeats) or repeats["difference"].isna().all():
         return rules.NO_SPREAD
     if repeats["shows"].eq(rules.NOT_JUDGED).all():
@@ -331,7 +333,8 @@ def _repeats_need(table: pd.DataFrame) -> list[dict[str, Any]]:
     needed = wanted["repeats_needed"].dropna()
     left = table[table["result"].ne(rules.REPRODUCIBLE) & table["advice"].ne(rules.ONE_VALUE)]
     if len(left) and left["repeats_needed"].isna().all():
-        why = _first_reason(left) or "the repeats vary too much"
+        whole = left["kind"].eq(WHOLE).all()
+        why = rules.NO_PLAN if whole else _first_reason(left) or "the repeats vary too much"
         counts = {"now": now, "results": now, "of": len(table)}
         return [_need(about, have_repeats=have, reason=why, **counts)]
     rows = []
@@ -385,6 +388,8 @@ def answers_in_report(
     contrasts = _contrasts_of(results, objects, fovs, setup)
     rows, repeats = [], []
     refused = unpaired_code(getattr(results.get("contrast"), "settings", None)) or ""
+    if refused == UNPAIRED:  # the repeats are known: none holds both
+        refused = ""
     for pair in [*_feature_pairs(result, contrasts), *_whole_pairs(results.get("whole_table"))]:
         if not pair.held and pair.donors is None:
             pair = pair._replace(refused=refused)

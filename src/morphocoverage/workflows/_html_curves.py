@@ -146,8 +146,8 @@ def moves_figures(answers: Any, judged: pd.DataFrame, words: Words) -> tuple[str
     legend += [
         legend_line(
             limit,
-            f"100%, the most that a stable result may move: {rules.STABLE_SD:g} SD, or a fifth "
-            "of the difference when that is more.",
+            f"100%, the most that a stable result may move: {rules.STABLE_SD:g} SD, or "
+            f"{rules.SHARE_WORDS} of the difference when that is more.",
         ),
         legend_line(
             dashed, "The fields that you have now. Right of it: what more fields would bring."

@@ -137,12 +137,12 @@ def in_groups(words: Words, results: Mapping[str, Any]) -> Said:
     """“Are there distinct groups?”."""
     found = results.get("populations")
     if found is None:
-        return Said(groups.answer(words, "few features"))
+        return Said(groups.answer(words, "few features"), Status.NOT_ASSESSED)
     held, settings = found.populations, found.populations.settings
     if not settings.get("observations") and not settings.get("spaces"):
-        return Said(groups.answer(words, "missing"))
+        return Said(groups.answer(words, "missing"), Status.NOT_ASSESSED)
     if not settings.get("clustered", True):
-        return Said(groups.answer(words, "few"))
+        return Said(groups.answer(words, "few"), Status.NOT_ASSESSED)
     several = held.of_kind("group")
     status = Status.CAUTION if several else Status.NOT_ASSESSED  # exploratory: never ✅
     return Said(groups.answer(words, "found" if several else "none", len(several)), status)
@@ -229,7 +229,10 @@ def by_condition(
         named = results if group.condition not in seen else {}
         lines = [
             conditions.answer(
-                words, group, _candidates(results, group.condition), _whole_p(results, group)
+                words,
+                group,
+                None if group.whole else _candidates(results, group.condition),
+                _whole_p(results, group),
             )
         ]
         if named:
@@ -303,6 +306,15 @@ def said(result: Any) -> dict[str, Said]:
     }
 
 
+def _block(lines: list[str]) -> str:
+    return "\n".join(wrap(line, 2, hang=4) for line in lines)
+
+
+def without_answer(text: str, answer: str) -> str:
+    """The text of a section without the ``answer`` that ``with_said`` put first."""
+    return text.removeprefix(_block([answer])).lstrip("\n")
+
+
 def with_said(result: Any) -> Any:
     """``result`` whose text report gives the answers of the page: at a glance and first in
     each section, with what to add."""
@@ -318,7 +330,7 @@ def with_said(result: Any) -> Any:
         lines = [answer]
         if key == "enough" and (more := to_add(words, result.results)):
             lines += [f"To add: {name}: {line}" for name, line in more[:NAMED]]
-        first = "\n".join(wrap(line, 2, hang=4) for line in lines)
+        first = _block(lines)
         for text in texts.values():
             if key in text:
                 text[key] = f"{first}\n\n{text[key]}"

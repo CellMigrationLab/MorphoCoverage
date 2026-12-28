@@ -400,10 +400,12 @@ def _conditions_card(built: _Built) -> Card:
         view = ""
     else:
         view = lines(_said.by_condition(words, results, result.setup, built.ranked))
-    status = _said.differ(words, results, result.setup).status
+    said = _said.differ(words, results, result.setup)
+    status = said.status
     contrast, unpaired = results.get("contrast"), results.get("unpaired")
     held = result.document
     rest = held.short.get("conditions", held.sections.get("conditions", ""))
+    rest = _said.without_answer(rest, said.text)
     reading = "\n".join(readings_parts(contrast, indent=2)) if contrast is not None else ""
     if unpaired is not None:  # its own block, first (Spec ADR 0017)
         rest = rest.removeprefix(unpaired_parts(unpaired)).lstrip("\n")

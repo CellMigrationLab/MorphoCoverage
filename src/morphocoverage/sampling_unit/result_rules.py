@@ -58,6 +58,7 @@ from .contrast_sampling import LEVEL, MIN_FIELDS, PRACTICAL, SMALL_D
 
 # A result is stable when it moves by this many SD or less, or by this share of the difference.
 STABLE_SD, STABLE_SHARE = 0.2, 0.2
+SHARE_WORDS = {0.2: "a fifth"}[STABLE_SHARE]  # another limit needs its own words
 # Within this share of the limit, another set of draws could give the other answer.
 NEAR = 0.1
 # "Smaller differences" in the plan of the next experiment: every result moves by this or less.
@@ -130,6 +131,7 @@ FEW_FIELDS = f"{FIVE_FIELDS} are needed"
 ONE_FIELD = "at least 2 fields in each well are needed"
 ONE_REPEAT = "at least 2 repeats are needed"
 NO_SPREAD = "too few different values"
+NO_PLAN = "no number is calculated for an embedding"
 
 FOLLOW_FIRST, FOLLOW = "follow first", "follow"
 LOOK_AGAIN, LOW_PRIORITY = "look again", "low priority"

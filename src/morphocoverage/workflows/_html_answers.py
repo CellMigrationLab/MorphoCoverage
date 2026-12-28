@@ -197,10 +197,13 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: 
             order += " Each condition shows only its own."
         shown.append(legend_line("", _t(order)))
     for key, (mark, words) in plan.SYMBOLS.items():
-        if drawn["shows"].eq(key).any():
-            words = plan.WHOLE_SYMBOLS.get(key, words) if _kind(table) != "feature" else words
+        kinds = drawn.loc[drawn["shows"].eq(key), "kind"].eq("feature")
+        texts = [words] if kinds.any() else []
+        if not kinds.all() and (whole := plan.WHOLE_SYMBOLS.get(key, words)) not in texts:
+            texts.append(f"For an embedding: {whole}" if texts else whole)
+        if texts:
             sign = f'<span class="{_CLASS.get(key, "s0")}">{mark}</span>'
-            shown.append(legend_line(sign, _t(words.format(control=control))))
+            shown.append(legend_line(sign, _t(" ".join(texts).format(control=control))))
     if folds and table["result"].eq(rules.REPRODUCIBLE).any():
         shown.append(legend_line("×", _t(f"The mean of the condition, divided by {control}'s.")))
     return legend_box(("", "".join(shown))) if shown else ""

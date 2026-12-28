@@ -37,6 +37,8 @@ def answer(words: Words, table: pd.DataFrame | None, condition: Any) -> tuple[St
     rows = pd.DataFrame() if table is None or not len(table) else _of(table, condition)
     if not len(rows):
         return Status.NOT_ASSESSED, ANSWERS["not compared"]
+    if (reason := why_not(words, rows)) and rows["repeats"].max() == 0:
+        return Status.NOT_ASSESSED, reason
     good, seen = rows["result"].eq(rules.REPRODUCIBLE), rows["seen"].gt(0)
     if good.any():
         return Status.OK, words(ANSWERS["yes"], **of(int(good.sum()), len(rows), "result"))
