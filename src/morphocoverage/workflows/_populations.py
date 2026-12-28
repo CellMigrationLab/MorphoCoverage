@@ -219,12 +219,12 @@ def _versus(row: Any) -> str:
 
 def _enriched(result: PopulationsResult, name: str) -> str:
     """``drugB: higher in 3 of 3, 7.1% vs 1.8%, q 0.040`` for its most different condition
-    (the largest difference of shares), ``, not tested`` below 3 repeats, or ``–``."""
-    tests = _tests(result, name)
-    if not len(tests):
+    (largest difference of shares, then evidence), ``, not tested`` below 3 repeats, or ``–``."""
+    if not len(tests := _tests(result, name)):
         return "–"
+    tests = by_evidence(tests).reset_index(drop=True)
     apart = (tests["share"] - tests["control_share"]).abs()
-    best = tests.loc[apart.idxmax()] if apart.notna().any() else by_evidence(tests).iloc[0]
+    best = tests.loc[apart.idxmax() if apart.notna().any() else 0]
     versus = _versus(best)
     q = f", q {p_value(best['q_paired'])}" if pd.notna(best["q_paired"]) else ""
     untested = ", not tested" if int(best["repeats"]) < MIN_REPEATS else ""

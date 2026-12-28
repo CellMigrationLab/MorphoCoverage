@@ -575,7 +575,7 @@ def test_controls_status_not_judged_and_without_false_alarms():
     )
     assert status(positive) == (
         Status.CAUTION,
-        "KD fields recognized in 95% of checks; false alarms not assessed",
+        "fields of KD recognized in 95% of checks; false alarms not assessed",
     )
 
 

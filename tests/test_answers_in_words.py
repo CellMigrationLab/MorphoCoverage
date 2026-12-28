@@ -119,16 +119,18 @@ def test_few_repeats_and_few_fields_are_asked_for_together():
 
 
 def test_a_check_that_cannot_conclude_names_the_declared_control():
-    positive = PositiveControl({"condition": "a1"}, fovs_seen=5)
+    positive = PositiveControl({"condition": "known"}, fovs_seen=5)
     judged = {"positive": positive, "novelty": default_novelty(("area",))}
-    setup = replace(SETUP, control={"condition": "cA"}, **judged)
-    rates = pd.DataFrame({"candidate": ["positive", "reference"], "rate": [0.2, 0.2]})
+    setup = replace(SETUP, control={"condition": "ctrl"}, **judged)
+    rates = pd.DataFrame({"candidate": ["positive", "reference"], "rate": [0.3, 0.3]})
     document = SimpleNamespace(statuses={"controls": Status.NOT_ASSESSED})
     results = {"controls": SimpleNamespace(pooled=rates)}
     answer, none_given = control_answer(
         SimpleNamespace(results=results, setup=setup, document=document), ""
     )
-    assert not none_given and "Your positive control a1 was recognised in 20% of checks" in answer
+    assert (
+        not none_given and "Your positive control known was recognised in 30% of checks" in answer
+    )
     answer, none_given = control_answer(
         SimpleNamespace(results={}, setup=SETUP, document=document), ""
     )
@@ -205,7 +207,7 @@ def test_new_kinds_of_cells_have_a_line_and_an_embedding_no_arrow(monkeypatch):
     monkeypatch.setattr("morphocoverage.workflows._html_fields.new_state_fields", lambda _: found)
     line = new_states_line(None, lambda text: text.replace("cell", "nucleus"))
     assert ">2 fields</a> may hold a new kind of nucleus (exploratory)." in line
-    sets = {"raw": {"PCA": {"arrows": [["area", 1, 0], ["dino_341", 0, 1]]}, "UMAP": None}}
+    sets = {"raw": {"PCA": {"arrows": [["area", 1, 0], ["dino_7", 0, 1]]}, "UMAP": None}}
     only_features(sets, ["area"])
     assert sets["raw"]["PCA"]["arrows"] == [["area", 1, 0]]
 
