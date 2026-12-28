@@ -11,7 +11,8 @@
   upper limit, which narrows with more fields (the chi-square one; the rule's own limit, a
   bootstrap of whole fields, is close to it). A field without a value adds nothing to the
   precision (owner, 22 December 2026, #417): the projection counts the fields holding one, then
-  the fields to image at the share of fields that hold one here. A guide, not a promise.
+  the fields to image at the share of fields that hold one here. A guide, not a promise. Where the
+  rule is met, the same projection says how many fields are enough, never more than imaged.
 - **From ``MIN_FIELDS`` fields holding a value on** (owner, 27 December 2026): from 2 the number
   is half the real need or less in about 40% of simulated wells, from 5 in 9 to 20%. Below, the
   error now is given alone, with the reason, and the wells without a number are counted.
@@ -67,10 +68,11 @@ def precision_now(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, features: Sequence[str]
 ) -> pd.DataFrame | None:
     """Per feature and well: the ``fields`` imaged and how many are ``filled`` (hold a value), the
-    standard ``error`` of the mean now, the rule's ``target``, the fields it ``needs`` in all and
-    the ``unit`` measured. ``needs`` is NaN where the rule is met and below ``MIN_FIELDS`` filled
-    fields, ``error`` and ``filled`` where no error can be estimated; None without the rule per
-    field."""
+    standard ``error`` of the mean now, the rule's ``target``, the fields it ``needs`` in all, those
+    the mean is ``precise_with`` (fewer than imaged where the rule is met) and the ``unit``
+    measured. ``needs`` is NaN where the rule is met, it and ``precise_with`` below ``MIN_FIELDS``
+    filled fields, ``error`` and ``filled`` where no error can be estimated; None without the rule
+    per field."""
     rule = _field_rule(setup)
     if rule is None:
         return None
@@ -98,9 +100,13 @@ def precision_now(
     ):
         error, fields = float(mine["q.averaging_cv"] or np.nan), int(mine["n_fovs"])
         filled = int(mine["fovs_with_objects"]) if np.isfinite(error) else np.nan
-        needs = np.nan
-        if limit["verdict"] != "stop" and filled >= MIN_FIELDS:
-            needs = max(fields_in_all(error, fields, rule.target_cv, filled), fields + 1.0)
+        needs = enough = np.nan
+        if filled >= MIN_FIELDS:
+            enough = fields_in_all(error, fields, rule.target_cv, filled)
+            if limit["verdict"] == "stop":
+                enough = min(enough, float(fields))
+            else:
+                needs = enough = max(enough, fields + 1.0)
         rows.append(
             {
                 "feature": feature_of[mine["config_id"]],
@@ -109,6 +115,7 @@ def precision_now(
                 "error": error,
                 "target": rule.target_cv,
                 "needs": needs,
+                "precise_with": enough,
                 "unit": setup.unit_words,
             }
         )

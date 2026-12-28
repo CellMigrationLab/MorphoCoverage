@@ -40,8 +40,8 @@ ANSWERS = {
     "share yes": "Share of {label}: {share} in {condition}, {other} in {control}. Reproducible.",
     "share no": "Share of {label}: {share} in {condition}, {other} in {control}. Not reproducible.",
     "per field": (
-        "{Many} per field: {cells} in {condition}, {others} in {control}. Missing or cut outlines "
-        "can cause this: check them first."
+        "{Many} per field: {cells} in {condition}, {others} in {control}. The treatment can cause "
+        "this, and so can missing or cut outlines: look at the outlines first."
     ),
 }
 UNDECLARED = "Not compared: it is under none of the controls that you named."

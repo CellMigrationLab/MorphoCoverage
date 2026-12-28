@@ -252,7 +252,11 @@ def said(result: Any) -> Answered:
     checked = found is not None and found.unknown is None
     listed = len(finding_rows(found, words)) if checked else None
     unchecked = checked and bool(unchecked_images(found))
-    following = "" if answers is None else next_time.answer(words, answers.needs, answers.table)
+    following = (
+        ""
+        if answers is None
+        else next_time.answer(words, answers.needs, answers.table, conditions_of(results))
+    )
     in_fields = fields.answer(
         words,
         odd,
@@ -261,9 +265,11 @@ def said(result: Any) -> Answered:
         checked="none" if anomalies is None else anomalies.checked,
         tables=len(tables),
     )
+    first = {"images": listed or 0, "fields": odd, "tables": len(tables)}
+    first["counts"] = len(lost_cells(results))
     sections = {
         "overview": _imaged(words, results, setup),
-        "glance": Said(short.first_line(listed or 0, odd, len(tables))),
+        "glance": Said(short.first_line(words, first)),
         "before-compare": Said(*reversed(images.answer(words, listed, unchecked))),
         "inspect": Said(*reversed(in_fields)),
         "populations": in_groups(words, results),

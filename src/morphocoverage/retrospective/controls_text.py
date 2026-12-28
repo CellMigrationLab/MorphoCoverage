@@ -190,7 +190,7 @@ def cannot_tell(rate: float, alarms: float) -> str:
     return (
         "Cannot tell the positive control from the reference with this definition of new: "
         f"recognized in {percent(rate)} of checks, no more often than the false alarms "
-        f"({percent(alarms)}), so it is not judged"
+        f"({percent(alarms)}), so it is not judged. The comparison with the control is another test"
     )
 
 

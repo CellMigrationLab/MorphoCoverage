@@ -216,18 +216,19 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     if not plans:
         return None
     rows, shown = _plan_rows(plans, pilots, _done(result))
-    already = list(dict.fromkeys(shown))
-    known = f" Reproducible across repeats already: {listing(already, 6)}." if already else ""
+    already = list(shown)
+    named = [f"{feature} ({listing(held, 3)})" for feature, held in shown.items()]
+    known = f" Reproducible across repeats already: {listing(named, 6)}." if named else ""
     pilot = f"<p>{html.escape(few)}</p>" if few else ""
     if not rows:
         of = " with 3 or more repeats" if few else ""
         named = f" for {listing(already, 6)}" if already else ""  # never for every feature
         done_words = f"Every condition{of} is reproducible across repeats{named}."
         return option, _panel(done_words + not_everywhere(result, already), extra=pilot)
-    sentence = (
-        "Optimise plans each well's own measurements, not a comparison: a difference from "
-        "the control is planned in biological repeats. For each condition not yet "
-        "reproducible across repeats, the repeats a paired t-test on the repeat means needs "
+    alone = "Optimise plans each well's own measurements, not a comparison. "
+    sentence = ("" if no_field((result.settings or {}).get(UNIT_KEY)) else alone) + (
+        "A difference from the control is planned in biological repeats. For each condition not "
+        "yet reproducible across repeats, the repeats a paired t-test on the repeat means needs "
         f"for {rate(POWER)} power, if the change and the variation seen here recur, each "
         f"repeat with its own control.{known}"
     )

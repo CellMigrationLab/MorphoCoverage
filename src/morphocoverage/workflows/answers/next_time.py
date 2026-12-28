@@ -21,21 +21,19 @@ from ...sampling_unit.experiment_needs import (
     SMALLER,
 )
 from ...statistics import POWER
-from .words import Words, names
+from .words import Words, capital, held, names
 
 TITLE = "How should I plan the next experiment?"
 GENERAL = (
-    "Choose the row that fits your aim. The table gives what you need and what you have, for all "
-    "results together; the section above gives it for each result. Fewer fields can lower the "
-    "number of reproducible differences."
+    "Choose the row that fits your aim. The table gives what you need and what you have; the "
+    "section above gives it for each result. Fewer fields can lower the number of reproducible "
+    "differences."
 )
 ASSUMES = "The next experiment varies like this one."
 _POWER = Fraction(POWER).limit_denominator(100)
 CHANCE = f"{_POWER.numerator} in {_POWER.denominator}"
 FIELDS = {
-    "precise": (
-        "Fields: {n} in the well that needs most, for a precise mean of {feature}. You have {have}."
-    ),
+    "precise": ("Fields: {n}{where}, for a precise mean of {feature}. You have {have}."),
     rules.DIFFERENT_DONORS: "Fields: not known for different donors.",
     rules.NO_SHARED: (
         "Fields: not known. {Image} the conditions and their control in the same repeats."
@@ -53,16 +51,28 @@ FIELDS = {
         "{now} of {total}."
     ),
     "many": f"Fields: more than {rules.PRACTICAL} times those you have ({{have}}).",
-    "others": "Not known for: {conditions}.",
+    "others": "Not known for {what}: {reason}.",
+    "wells": "{advice}.",
 }
 REPEATS = {
     "no control": "Repeats: name a control to compare with.",
+    "one condition": (
+        "Repeats: not known with one condition. If your {many} come from different patients or "
+        "animals, adding patients or animals shows more than adding fields."
+    ),
     "enough": "Repeats: enough, all results are reproducible.",
-    "three": f"Repeats: at least {rules.PLANNED_REPEATS} in all.",
+    "three": f"Repeats: at least {rules.PLANNED_REPEATS} in all, each with its control.",
+    "three or more": (
+        f"Repeats: at least {rules.PLANNED_REPEATS} in all, each with its control; "
+        f"{rules.MANY_GUIDE} for {{of}}."
+    ),
     "donors": "Repeats: not known for different donors.",
-    "not known": "Repeats: not known, {reason}.",
-    "more": "Repeats: {n} in all, for about {results} of {of}.",
-    "none": "Repeats: no more results are expected with {n}.",
+    "not known": "Repeats: how many is not known, {reason}.",
+    "more": "Repeats: {n} for each condition (you have {have}), for about {results} of {of}.",
+    "none": (
+        "Repeats: with {n} for each condition (you have {have}), about the same {now} of {of} are "
+        "expected to be reproducible."
+    ),
 }
 PLANNED = f" when you have {rules.PLANNED_REPEATS} repeats like these"
 AIMS = {
@@ -71,7 +81,10 @@ AIMS = {
         f"By {rules.STABLE_SD:g} SD or {rules.SHARE_WORDS} of the difference.",
     ),
     SMALLER: ("Smaller differences", f"By {rules.FINE_SD:g} SD."),
-    MEANS: ("A precise mean in every well", "Error of {limit} or less."),
+    MEANS: (
+        "A precise mean{every}",
+        "Of {feature}. Error of {limit} or less, also at its upper limit.",
+    ),
     REPRODUCIBLE: (
         "More reproducible differences",
         f"Each with at least a {CHANCE} chance.",
@@ -98,9 +111,7 @@ def fields(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
     if judged.empty:
         reason = rules.FEW_FIELDS if row.reason == rules.ONE_FIELD else row.reason
         return words(FIELDS.get(reason, FIELDS["not known"]), reason=reason)
-    have = span(judged["fields_per_well"])
-    others = [c for c in table["condition"].unique() if c not in set(judged["condition"])]
-    left = f" {words(FIELDS['others'], conditions=names(others))}" if others else ""
+    have, left = span(judged["fields_per_well"]), _not_judged(words, table)
     if row.reason or row.results <= row.now < row.of:
         return words(FIELDS["many"], have=have) + left
     values = {"n": f"{row.fields_per_well:.0f}", "have": have, "planned": _planned(judged)}
@@ -116,9 +127,32 @@ def _precise(words: Words, needs: pd.DataFrame) -> str:
     for row in _rows(needs, MEANS):
         if row.reason:
             return words(FIELDS["not known"], reason=row.reason)
-        numbers = {"n": most(row.fields_per_well), "have": f"{row.have_fields:.0f}"}
+        have = held(row.have_fields, row.fields_per_well)
+        numbers = {"n": most(row.fields_per_well), "have": have, "where": where(words, row)}
         return words(FIELDS["precise"], feature=row.feature, **numbers)
     return ""
+
+
+def _not_judged(words: Words, table: pd.DataFrame) -> str:
+    """The conditions, else the number of results, whose fields cannot be judged, and why."""
+    without = table["imaged"].eq(rules.NOT_JUDGED)
+    if not without.any():
+        return ""
+    known = set(table.loc[~without, "condition"])
+    others = [c for c in table["condition"].unique() if c not in known]
+    rows = table[without & table["condition"].isin(others)] if others else table[without]
+    what = names(others) if others else count(len(rows), "result")
+    return " " + words(FIELDS["others"], what=what, reason=rows["imaged_reason"].mode().iloc[0])
+
+
+def unit(words: Words) -> str:
+    """What the fields for a precise mean are counted in."""
+    return "well" if words.wells else "sample"
+
+
+def where(words: Words, row: Any) -> str:
+    """Which of the ``row.of`` wells a number of fields is for; empty with only one."""
+    return f" in the {unit(words)} that needs most" if row.of > 1 else ""
 
 
 def most(fields: float) -> str:
@@ -137,11 +171,18 @@ def _planned(judged: pd.DataFrame) -> str:
     return PLANNED if judged["repeats_judged"].max() < rules.PLANNED_REPEATS else ""
 
 
-def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
-    """How many repeats the next experiment needs."""
+def at_least(rows: pd.DataFrame, word: str) -> str:
+    """The repeats needed where the results ``rows`` have fewer than 3: the same everywhere."""
+    many = int(rows["repeats_guide"].eq(rules.MANY_GUIDE).sum())
+    kind = "three or more" if many else "three"
+    return REPEATS[kind].format(of=count(many, word))
+
+
+def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: int = 2) -> str:
+    """How many repeats the next experiment needs, for data of so many ``conditions``."""
     rows = _rows(needs, REPRODUCIBLE)
     if not rows:
-        return REPEATS["no control"]
+        return words(REPEATS["one condition" if conditions == 1 else "no control"])
     first = rows[0]
     if first.now == first.of:
         return REPEATS["enough"]
@@ -150,24 +191,26 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
     if table["compared"].eq(rules.UNMATCHED).all():
         return words(REPEATS["not known"], reason=rules.NOT_MATCHED)
     if table["repeats"].max() < rules.PLANNED_REPEATS:
-        return REPEATS["three"]
+        return at_least(table, "result")
     if first.reason:
         return words(REPEATS["not known"], reason=first.reason)
+    values = {"have": span(table["repeats"]), "of": count(first.of, "result"), "now": first.now}
     more = [row for row in rows if np.isfinite(row.repeats) and row.results > row.now]
     if more:
-        row = more[0]
-        total = count(row.of, "result")
-        return words(REPEATS["more"], n=f"{row.repeats:.0f}", results=row.results, of=total)
+        numbers = {"n": f"{more[0].repeats:.0f}", "results": more[0].results}
+        return words(REPEATS["more"], **numbers, **values)
     planned = [row.repeats for row in rows if np.isfinite(row.repeats)]
     unsure = table["advice"].str.contains(rules.REPEATS_VARY, regex=False).any()
     if unsure or not planned:
         return words(REPEATS["not known"], reason=REPEATS_VARY)
-    return words(REPEATS["none"], n=f"{max(planned):.0f} repeats")
+    return words(REPEATS["none"], n=f"{max(planned):.0f}", **values)
 
 
-def answer(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
-    """The answer: the fields, then the repeats."""
-    said = [fields(words, needs, table), repeats(words, needs, table)]
+def answer(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: int = 2) -> str:
+    """The answer: the fields, the repeats, then the wells where only one was recorded."""
+    said = [fields(words, needs, table), repeats(words, needs, table, conditions)]
+    if len(table) and table["advice"].str.contains(rules.TWO_WELLS, regex=False).any():
+        said.append(words(FIELDS["wells"], advice=capital(rules.TWO_WELLS)))
     return " ".join(part for part in said if part)
 
 
@@ -177,24 +220,26 @@ def need(words: Words, row: Any) -> tuple[str, str]:
     if row.about == REPRODUCIBLE:
         have = "–"
         if np.isfinite(row.have_repeats):
-            have = f"{count(int(row.have_repeats), 'repeat')}: {row.now} of {row.of}"
+            tested = row.have_repeats >= rules.PLANNED_REPEATS
+            now = f"{row.now} of {row.of}" if tested else "not tested yet"
+            have = f"{count(int(row.have_repeats), 'repeat')}: {now}"
         if row.reason:
             return f"Not known: {row.reason}", have
         if row.now == row.of:
             return "Enough", have
         if row.results <= row.now:
-            return f"No more expected with {row.repeats:.0f} repeats", have
+            return f"{row.repeats:.0f} repeats: about the same {row.now} of {row.of}", have
         return f"{row.repeats:.0f} repeats: about {row.results} of {row.of}", have
     if row.reason:
         return f"Not known: {row.reason}", held
     if row.about == RARE:
         return f"{row.fields_per_condition:.0f} fields for each condition", held
-    place = words("in the well that needs most" if row.about == MEANS else "{place}")
-    if row.about == MEANS and not words.wells:
-        place = "where most are needed"
-    what = "" if row.results == row.of else f": {row.results} of {row.of}"
+    mean = row.about == MEANS
+    place = where(words, row) if mean else words(" {place}")
+    of = count(row.of, unit(words) if mean else "result")
+    what = "" if row.results == row.of else f", for {row.results} of {of}"
     needed = most(row.fields_per_well).removeprefix("about ")
-    return f"{needed} fields {place}{what}", f"{held}: {row.now} of {row.of}"
+    return f"{needed} fields{place}{what}", f"{held}: {row.now} of {row.of}"
 
 
 def aims(words: Words, needs: pd.DataFrame) -> Iterator[tuple[str, str, list[tuple[str, str]]]]:
@@ -207,5 +252,7 @@ def aims(words: Words, needs: pd.DataFrame) -> Iterator[tuple[str, str, list[tup
         rows = [row for row in _rows(needs, about) if row.of or about == RARE]
         if rows:
             limit = "" if np.isnan(rows[0].limit) else rate(rows[0].limit)
-            goal, meaning = (words(part, limit=limit) for part in AIMS[about])
+            every = f" in every {unit(words)}" if rows[0].of > 1 else ""
+            values = {"limit": limit, "feature": rows[0].feature, "every": every}
+            goal, meaning = (words(part, **values) for part in AIMS[about])
             yield goal, meaning, [need(words, row) for row in rows]

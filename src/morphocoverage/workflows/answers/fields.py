@@ -13,9 +13,10 @@ TITLE = "Any issues with your measurements?"
 GENERAL = (
     "The first table lists fields that differ from the other fields of the same condition and "
     "repeat. Such a field can be an artefact or real biology: look at its image. If it is an "
-    "artefact, leave it out and run the report again. The second table lists things to check in "
-    "your files; some can be normal for your data. The more features you measure, the more fields "
-    "are listed: start at the top. A feature that is 0 in most {many} lists a field easily."
+    "artefact, you can leave it out and run the report again. The second table lists things to "
+    "check in your files; some can be normal for your data. The more features you measure, the "
+    "more fields are listed: start at the top. A feature that is 0 in most {many} lists a "
+    "field easily."
 )
 ASSUMES = (
     "The other fields are good. Focus and outlines are not checked here. A whole repeat that "
@@ -29,6 +30,7 @@ ANSWERS = {
     "too few": "Not known: too few fields in each repeat to compare them.",
     "nothing": "Nothing to check.",
     "some": "Not all repeats could be checked.",
+    "alone": "With one {one} for each condition and repeat, no {one} is compared with others.",
     "tables": "To check in the tables: {things}.",
 }
 # Why a field is listed.
@@ -36,15 +38,15 @@ REASONS = {
     "unusual": "{feature}: {n} times the usual spread between fields, {side} ({difference})",
     "number": "{cells}. The other fields: about {others}",
     "copied": "Same data as {field}",
-    "moves": "Without this field, the mean changes by {percent}",
+    "moves": "Without this field, the mean of {feature} changes by {percent}",
 }
 # What the checks of the tables found: what it may be, and what to do.
 TABLES = {
     "empty": "Look at their images. Normal if nothing was there.",
-    "unpaired": "This repeat is not compared. {Image} both together.",
+    "unpaired": "Not used for the test across repeats. {Image} both together.",
     "missing": "Check that this is expected.",
     "few values": "Normal for a count. Else check the measurement.",
-    "computed": "Keep one of them.",
+    "computed": "You can keep one of them.",
     "controls": "Check the staining and the exposure. Use the normalised values.",
     "other": "Look at the table. If it is an error, correct it and run the report again.",
 }
@@ -80,6 +82,8 @@ def answer(
     said = [words(ANSWERS[kind], n=listed, fields=count(fields, "field"))]
     if features and checked == "some":
         said.append(ANSWERS["some"])
+    if features and checked == "none" and not words.fields:
+        said.append(words(ANSWERS["alone"]))
     if tables:
         said.append(words(ANSWERS["tables"], things=count(tables, "thing")))
         said = said[1:] if kind == "nothing" else said

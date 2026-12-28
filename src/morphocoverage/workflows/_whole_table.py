@@ -128,7 +128,8 @@ def _line(row: Any) -> str:
         # few fields (audit 10, owner, 2026-10-06).
         floor = getattr(row, "sign_floor", float("nan"))
         verdict = (
-            f"shifted the same way in {row.same_way} of {count(row.repeats, 'repeat')}, "
+            f"shifted the same way as the other repeats in {row.same_way} of "
+            f"{count(row.repeats, 'repeat')}, "
             f"p {p_value(row.p_repeats)} across repeats"
             + (
                 f" (an exact sign-flip test could give no p below {floor:g} with "

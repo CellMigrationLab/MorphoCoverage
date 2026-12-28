@@ -39,6 +39,10 @@ fields resampled as acquired, ``contrast_sampling``):
 ``d_mean``, ``between_sd`` and ``within_se`` stay on Cohen's d (the cell-level screen's
 chance of p <= 0.05 without an effect uses ``between_sd``, ``contrast_cells``).
 
+**One value for each condition and repeat** (a blot; owner, 28 December 2026): no repeat has an
+interval of d, so from ``MIN_REPEATS`` repeats on the repeats needed rest on the values the
+paired test compares and on their spread, which holds the error within a repeat too.
+
 With one repeat the variation between repeats is unknown: the plan gives the
 fields a side and says so. Every repeat compared counts in ``repeats`` and ``d_mean``; the
 rest rests on the repeats with an interval of d, and with fewer than two of them the
@@ -234,6 +238,8 @@ def repeat_plan(
         row = _plan_row(condition, control, whole, block, planned, family[condition])
         if len(block):
             _plan(row, table, block, power, log)
+        elif len(whole) >= MIN_REPEATS and _single_values(whole):
+            _plan_single(row, whole, power, log)
         rows.append(row)
     return pd.DataFrame(rows, columns=PLAN_COLUMNS)
 
@@ -308,6 +314,20 @@ def _plan(
         ("repeats_needed_twice_fields", within_twice),
     ):
         _needed(row, column, mean, between + error, power)
+
+
+def _single_values(whole: pd.DataFrame) -> bool:
+    """Whether every repeat holds one value of the condition and one of its control."""
+    held = whole.reindex(columns=["observations", "control_observations", "mean", "control_mean"])
+    return bool(held.iloc[:, :2].eq(1).all(axis=None) and held.notna().all(axis=None))
+
+
+def _plan_single(row: dict[str, Any], whole: pd.DataFrame, power: float, log: bool | None) -> None:
+    """The plan of single values filled into ``row``, from the values of the paired test."""
+    values, compared, row["change"] = repeat_values(whole["mean"], whole["control_mean"], log)
+    row["planned_on"] = "log ratio" if values == "normalised" else "difference"
+    row["status"] = "ok"
+    _needed(row, "repeats_needed", float(np.mean(compared)), float(np.var(compared, ddof=1)), power)
 
 
 def _needed(row: dict[str, Any], column: str, mean: float, variance: float, power: float) -> None:

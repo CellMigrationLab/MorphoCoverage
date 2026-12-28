@@ -18,11 +18,11 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
-from .._control import comparison_label
+from .._control import VS, comparison_label
 from .._identity import identity_key
 from .._single_values import rows_are_units
 from .._unpaired import UNPAIRED
-from .._wording import unpaired_code
+from .._wording import change, unpaired_code
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit._groups import lacks_control
@@ -54,6 +54,7 @@ class _Pair(NamedTuple):
     candidate: bool | None = None  # of the randomization test; None: not run for this result
     donors: tuple[int, int] | None = None  # on each side, when they are declared to be different
     refused: str = ""  # the code of the pairing or of the donors' test, when it was refused
+    change: str = ""  # against the control, as the test across repeats compares it
 
 
 def _contrasts_of(
@@ -114,10 +115,13 @@ def _feature_pairs(
             if row is not None and pd.notna(row.p_cells):
                 candidate = _true(row.passes)
             named = feature, FEATURE, condition, control
-            if (own := donors.get(key)) is not None:
-                yield _donor_pair(named, rows.iloc[:0], own, row, candidate)
-                continue
             test = verdicts.get(key)
+            known = test is not None and pd.notna(test.change)
+            moved = change(test.change, test.values) if known else ""
+            if (own := donors.get(key)) is not None:
+                pair = _donor_pair(named, rows.iloc[:0], own, row, candidate)
+                yield pair._replace(change=moved)
+                continue
             known = condition in plan.index
             needed = float(plan.at[condition, "repeats_needed"]) if known else np.nan
             ways = directions(rows["mean"] - rows["control_mean"]).values()
@@ -131,6 +135,7 @@ def _feature_pairs(
                 needed,
                 np.nan if test is None else test.p,
                 candidate,
+                change=moved,
             )
 
 
@@ -217,6 +222,19 @@ def _why_not_judged(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> str:
     return rules.ONE_FIELD
 
 
+def _one_well(pair: _Pair, repeats: pd.DataFrame) -> str:
+    """Where only one well was recorded: ``drugA in some repeats and for DMSO``; else empty."""
+    said = []
+    for name, held in (
+        (pair.condition, repeats["wells"]),
+        (pair.control, repeats["control_wells"]),
+    ):
+        if held.eq(1).any():
+            some = "" if held.eq(1).all() else " in some repeats"
+            said.append(f"{str(name).split(VS)[0]}{some}")
+    return " and for ".join(said)
+
+
 def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, Any]:
     """One row of ``ResultAnswers.table``: the rules of ``result_rules`` on the ``repeats``."""
     known = repeats[repeats["shows"] != rules.NOT_JUDGED]
@@ -260,7 +278,9 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
         "fields_per_well": fields,
         "fields_needed": planned.fields,
         "wells": wells,
+        "one_well": _one_well(pair, repeats),
         "result": result,
+        "change": pair.change,
         "seen": int(shows.isin((rules.HIGHER, rules.LOWER)).sum()),
         "higher": int((shows == rules.HIGHER).sum()),
         "lower": int((shows == rules.LOWER).sum()),

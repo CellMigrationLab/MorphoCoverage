@@ -108,7 +108,7 @@ def change_cell(row: Any) -> str:
 
 def plan_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list[str], list[str]]:
     """The plan in a sentence and a table, and its notes (none of them a caution); nothing with
-    one value per condition and repeat, from which no plan is made."""
+    one value per condition and repeat, whose repeats needed are in ``ResultAnswers``."""
     plan = _plan(contrast)
     if plan.empty or contrast.settings.get(SINGLE_VALUES):
         return [], []

@@ -5,7 +5,7 @@ Each repeat's observations are projected on the direction in which the *other* r
 the direction the whole-table test projects its shifts on. The projection is one value per
 observation, so it is read as any feature is: Cohen's d, its interval and its movement come from
 ``contrast_sampling.sampling_row``. Positive: the repeat moved the way the others did. With one
-repeat there is no other, so no direction and no row.
+repeat there is no other, so no direction: its row has its fields and wells, and no d.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from .._identity import is_among
 from .._seeds import group_rng
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..statistics import cohen_d
-from .contrast_sampling import sampling_row
+from .contrast_sampling import MIN_FIELDS, sampling_row
 
 
 def _units(values: np.ndarray, meta: pd.DataFrame, wells: bool) -> list[list[np.ndarray]]:
@@ -51,14 +51,16 @@ def shift_rows(
     for repeat, own in zip(both, deltas, strict=True):
         others = deltas.sum(axis=0) - own
         length = float(np.linalg.norm(others))
-        if len(both) < 2 or not length > 0:
+        alone = len(both) < 2
+        if not alone and not length > 0:
             continue
         sides = []
         for condition in (names["condition"], names["control"]):
             mine = is_among(meta[CONDITION_COLUMN].to_numpy(), [condition])
             here = mine & is_among(meta[REPEAT_COLUMN].to_numpy(), [repeat])
-            sides.append(_units(z[here] @ (others / length), meta[here], wells))
-        d = cohen_d(*(np.concatenate([f for unit in side for f in unit]) for side in sides))
+            sides.append(_units(z[here] @ (others / (length or 1.0)), meta[here], wells))
+        pooled = (np.concatenate([f for unit in side for f in unit]) for side in sides)
+        d = np.nan if alone else cohen_d(*pooled)
         rng = group_rng(random_state, {**labels, REPEAT_COLUMN: repeat, "question": "enough"})
         fields = [sum(len(unit) for unit in side) for side in sides]
         rows.append(
@@ -73,6 +75,7 @@ def shift_rows(
                 "control_technical": len(sides[1]) * wells,
                 "d_objects": d,
                 **sampling_row(*sides, d, rng),
+                **({"assessable": min(fields) >= MIN_FIELDS} if alone else {}),
             }
         )
     return rows

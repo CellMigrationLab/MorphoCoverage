@@ -29,15 +29,17 @@ is never rounded first.
 
 **What do the repeats show together?** (``result_of``, the first that is true) Reproducible: the
 paired t-test says so. The repeats disagree: two repeats go in opposite directions with ranges
-that do not overlap, or one shows the difference and another almost none. Seen, in some repeats
-or all. Not seen.
+that do not overlap. The size differs: one shows the difference and another almost none (owner,
+28 December 2026). Seen, in some repeats or all. Not seen.
 
 **What should I add?** (``advice_of``) From 3 repeats: nothing when reproducible; more fields when
 not stable; more repeats when all go in the same direction and the plan of the repeats
 (``repeat_plan``) asks for at most ``MANY_TIMES`` times the repeats of now in addition; more wells
 in the next repeats when the wells differ too much, or when the direction changes and
-``LARGE_SD`` is not ruled out; else nothing, and why; with one value for each repeat, or
-no well to add, that the repeats vary too much to know. With 1 or 2 repeats: at least 3
+``LARGE_SD`` is not ruled out; else nothing, and why; with no well to add, that the repeats vary
+too much to know. With one value for each repeat the plan gives the repeats, whatever their
+directions: no repeat can be judged alone, so nothing else can be advised (owner, 28 December
+2026). With 1 or 2 repeats: at least 3
 repeats, and which results to follow first (``follow_of``). Different donors: more donors.
 
 The words of these answers are the words of the page, of its CSV file and of the text report.
@@ -82,10 +84,11 @@ SIZE_UNCERTAIN, NOT_ENOUGH = "exact size uncertain", "not enough"
 # fields, seen in at least 2 of the fields imaged with a 95% chance (owner, 28 December 2026).
 RARE_SHARE, RARE_CHANCE, RARE_FIELDS = 0.1, 0.95, 2
 REPRODUCIBLE, DISAGREE = "reproducible", "the repeats disagree"
+SIZE_DIFFERS = "the size differs between repeats"
 SEEN, NOT_SEEN = "seen", "not seen"
 NOT_REPRODUCIBLE = "not reproducible"  # tested, no repeat judged alone
 NOT_KNOWN = "not known"
-RESULTS = (REPRODUCIBLE, DISAGREE, SEEN, NOT_SEEN, NOT_REPRODUCIBLE, NOT_KNOWN)
+RESULTS = (REPRODUCIBLE, DISAGREE, SIZE_DIFFERS, SEEN, NOT_SEEN, NOT_REPRODUCIBLE, NOT_KNOWN)
 
 # Whether a condition can be compared with its control.
 COMPARED, DONORS = "yes", "yes, different donors"
@@ -94,20 +97,20 @@ SHARED_DONOR, UNMATCHED = "a donor on both sides", "repeats not matched"
 UNSHARED = "no shared repeat"
 DECLARED_DONORS = (DONORS, FEW_DONORS, SHARED_DONOR)
 
-NOTHING = "nothing to add to show it"
+NOTHING = "shown with the data you have"
 MORE_FIELDS = "more fields in each well"
 MORE_REPEATS = "more repeats"
 MORE_WELLS = "more wells in the next repeats"
-CHECK_REPEATS = "check why the repeats differ"
-RULED_OUT = f"nothing for a large difference ({LARGE_SD:g} SD or more). A smaller one is possible"
+CHECK_REPEATS = "find out why the repeats differ. Compare their figures and how they were prepared"
+RULED_OUT = f"no large difference ({LARGE_SD:g} SD or more). To look for a smaller one, add repeats"
 TOO_MANY = "very many repeats would be needed"
 REPEATS_VARY = "not known: the direction or the size changes between repeats"
 FIVE_FIELDS = f"at least {MIN_FIELDS} fields for each condition in each repeat"
 CONTROL_TOO = "image the condition and its control in the same repeats"
 MORE_DONORS = "more donors. How many is not known"
 CHECK_GROUPS = "check the column repeat_group"
-ONE_VALUE = "nothing: this feature cannot differ"
-TWO_WELLS = "at least 2 wells for each condition"
+ONE_VALUE = "the same value everywhere: this feature cannot show a difference"
+TWO_WELLS = "at least 2 wells for each condition, to see whether the well is the reason"
 ADVICE = (
     NOTHING,
     CHECK_GROUPS,
@@ -132,12 +135,14 @@ NOT_MATCHED = "the repeats of the condition and its control cannot be matched"
 SINGLE_VALUES = "one value for each repeat"
 FEW_FIELDS = f"{FIVE_FIELDS} are needed"
 ONE_FIELD = "at least 2 fields in each well are needed"
-ONE_REPEAT = "at least 2 repeats are needed"
+ONE_REPEAT = "an embedding is judged by comparing repeats, and there is only 1"
 NO_SPREAD = "too few different values"
 NO_PLAN = "no number is calculated for an embedding"
 
+# What 2 repeats say of the number needed (``repeats_guide``).
+FEW_GUIDE, MANY_GUIDE = "3 to 6", "more than 6"
 FOLLOW_FIRST, FOLLOW = "follow first", "follow"
-LOOK_AGAIN, LOW_PRIORITY = "look again", "low priority"
+LOOK_AGAIN, LITTLE_SO_FAR = "look again", "almost no difference so far"
 
 
 def compared(shared: int, donors: tuple[int, int] | None = None, refused: str = "") -> str:
@@ -238,11 +243,11 @@ def wells_differ(row: Any) -> bool:
 
 
 def disagree(repeats: pd.DataFrame) -> bool:
-    """Whether two repeats contradict each other (``shows``, ``difference``, ``low``, ``high``)."""
-    shows = set(repeats["shows"])
-    if ALMOST_NONE in shows and shows & {HIGHER, LOWER}:
-        return True
-    ranges = repeats[["difference", "low", "high"]].to_numpy(float)
+    """Whether two repeats go in opposite directions, their ranges apart (``difference``, ``low``,
+    ``high``); a repeat with almost no difference has no direction."""
+    ranges = repeats.loc[repeats["shows"] != ALMOST_NONE, ["difference", "low", "high"]].to_numpy(
+        float
+    )
     return any(a[0] * b[0] < 0 and (a[2] < b[1] or b[2] < a[1]) for a, b in combinations(ranges, 2))
 
 
@@ -256,7 +261,9 @@ def result_of(repeats: pd.DataFrame, reproducible: bool, tested: bool) -> str:
         return NOT_REPRODUCIBLE if tested else NOT_KNOWN
     if disagree(known):
         return DISAGREE
-    return SEEN if known["shows"].isin((HIGHER, LOWER)).any() else NOT_SEEN
+    if not known["shows"].isin((HIGHER, LOWER)).any():
+        return NOT_SEEN
+    return SIZE_DIFFERS if known["shows"].eq(ALMOST_NONE).any() else SEEN
 
 
 def one_value(repeats: pd.DataFrame) -> bool:
@@ -278,8 +285,10 @@ def more_repeats(needed: float, repeats: int) -> float:
 
 
 def _repeats_wanted(result: str, repeats: pd.DataFrame, same: bool, needed: float) -> bool:
-    """Whether more repeats are advised: all in the same direction, not all of them almost
-    without a difference, and a number that is not very high (or not known)."""
+    """Whether more repeats are advised: all in the same direction (or none of them judged alone
+    and a number planned), not all of them almost without a difference, and a number that is not
+    very high (or not known)."""
+    same = same or bool(repeats["shows"].eq(NOT_JUDGED).all() and not np.isnan(needed))
     if not same or result == DISAGREE or repeats["shows"].eq(ALMOST_NONE).all():
         return False
     more = more_repeats(needed, len(repeats))
@@ -327,16 +336,16 @@ def advice_of(
         # Fewer than 3 repeats are never enough, whatever these show.
         MORE_REPEATS: few or _repeats_wanted(result, repeats, same, needed),
         MORE_WELLS: _wells_wanted(result, repeats, same, wells),
-        CHECK_REPEATS: result == DISAGREE,
+        CHECK_REPEATS: result in (DISAGREE, SIZE_DIFFERS),
     }
     given = tuple(words for words, yes in wanted.items() if yes)
     if given:
         return (*given, *two)
     if large_ruled_out(repeats):
         return (RULED_OUT, *two)
-    # A large difference is still possible, but the direction changes, or one value for each
-    # repeat says nothing of how sure it is.
-    if not same or repeats["shows"].eq(NOT_JUDGED).all():
+    # A large difference is still possible, but the direction changes, or nothing says how many.
+    alone = repeats["shows"].eq(NOT_JUDGED).all()
+    if np.isnan(needed) if alone else not same:
         return (REPEATS_VARY, *two)
     return (TOO_MANY, *two)
 
@@ -349,7 +358,7 @@ def follow_of(result: str, repeats: pd.DataFrame, difference: float, enough: flo
         return ""
     shows = repeats["shows"]
     if shows.eq(ALMOST_NONE).all():
-        return LOW_PRIORITY
+        return LITTLE_SO_FAR
     seen = shows.isin((HIGHER, LOWER))
     if not seen.any():
         return LOOK_AGAIN
@@ -369,7 +378,7 @@ def repeats_guide(repeats: int, needed: float) -> str:
         return ""
     if repeats == 1 or np.isnan(needed):
         return f"at least {MIN_REPEATS}"
-    return "3 to 6" if needed <= 6 else "more than 6"
+    return FEW_GUIDE if needed <= 6 else MANY_GUIDE
 
 
 __all__ = [

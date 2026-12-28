@@ -59,6 +59,10 @@ def _rows(n=3, **given):
         "result": rules.NOT_SEEN,
         "advice": rules.RULED_OUT,
         "more_repeats": np.nan,
+        "repeats_needed": np.nan,
+        "repeats_guide": "",
+        "fields_needed": np.nan,
+        "one_well": "",
         "follow_first": False,
     }
     return pd.DataFrame(row | given)
@@ -105,14 +109,28 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
             {"repeats": 5, "advice": rules.REPEATS_VARY},
             "Not known: the direction or the size changes between repeats.",
         ),
-        ({}, "Nothing for a large difference (0.8 SD or more). A smaller one is possible."),
+        ({}, "No large difference (0.8 SD or more). To look for a smaller one, add repeats."),
         (
             {"repeats": 1, "advice": f"{rules.FIVE_FIELDS}; {rules.MORE_REPEATS}"},
-            "At least 5 fields for each condition in each repeat. Repeats: at least 3 in all.",
+            "At least 5 fields for each condition in each repeat. Repeats: at least 3 in all, each "
+            "with its control.",
         ),
         (
-            {"repeats": 2, "advice": f"{rules.MORE_REPEATS}; {rules.TWO_WELLS}"},
-            "Repeats: at least 3 in all. At least 2 wells for each condition.",
+            {
+                "repeats": 2,
+                "advice": f"{rules.MORE_REPEATS}; {rules.TWO_WELLS}",
+                "repeats_guide": ["3 to 6", "more than 6", "more than 6"],
+            },
+            "Repeats: at least 3 in all, each with its control; more than 6 for 2 features. At "
+            "least 2 wells for each condition, to see whether the well is the reason.",
+        ),
+        (
+            {"advice": rules.MORE_FIELDS, "fields_needed": [22, 71, 30]},
+            "More fields in each well for 3 features (about 22 to 71).",
+        ),
+        (
+            {"advice": rules.TOO_MANY, "repeats_needed": [22, np.inf, 40]},
+            "Very many repeats would be needed (22 or more in all).",
         ),
     ],
 )
@@ -120,12 +138,23 @@ def test_what_to_add_is_asked_for_together(given, said):
     assert plan.line(WORDS, _rows(**given)) == said
 
 
-def test_one_value_for_each_repeat_never_says_nothing_to_add():
+def test_one_value_for_each_repeat_has_the_repeats_of_the_plan():
     alone = pd.DataFrame({"shows": [rules.NOT_JUDGED] * 5, "low": np.nan, "high": np.nan})
     alone = alone.assign(few_fields=False, wells_differ=False, same_mean=False, difference=1.0)
-    for same, needed in ((False, np.nan), (True, 40.0)):
-        given = rules.advice_of(rules.NOT_REPRODUCIBLE, alone, rules.NOT_JUDGED, same, needed, 0)
-        assert given == (rules.REPEATS_VARY,)
+    for needed, said in (
+        (np.nan, rules.REPEATS_VARY),
+        (18.0, rules.MORE_REPEATS),
+        (22.0, rules.TOO_MANY),
+        (np.inf, rules.TOO_MANY),
+    ):
+        given = rules.advice_of(rules.NOT_REPRODUCIBLE, alone, rules.NOT_JUDGED, False, needed, 0)
+        assert given == (said,)
+
+
+def test_the_fields_there_are_never_the_number_that_is_asked():
+    rows = _rows(1, advice=rules.MORE_FIELDS, fields_needed=22.0, fields_per_well=21.6, follow="")
+    said = plan.add(WORDS, next(rows.itertuples()))
+    assert said == ["Fields: about 22 in each well (you have 21.6 on average)"]
 
 
 @pytest.mark.parametrize(
@@ -137,9 +166,9 @@ def test_one_value_for_each_repeat_never_says_nothing_to_add():
         (
             "drug",
             {"compared": rules.FEW_REPEATS, "seen": 1},
-            "Seen: 2 of 2 results. Reproducible: not",
+            "Seen for drug: 2 of 2 results. Reproducible: not",
         ),
-        ("drug", {}, "No: 0 of 2 results."),
+        ("drug", {}, "No: 0 of 2 results for drug."),
     ],
 )
 def test_a_known_effect_is_answered_from_the_positive_controls_results(condition, given, said):
@@ -226,7 +255,7 @@ def test_the_plan_names_no_repeats_that_bring_nothing():
     row |= dict.fromkeys(
         ("limit", "fields_per_well", "fields_per_condition", "have_fields"), np.nan
     )
-    for now, said in ((3, ">Enough<"), (2, "No more expected with 6 repeats")):
+    for now, said in ((3, ">Enough<"), (2, "6 repeats: about the same 2 of 3")):
         needs = pd.DataFrame([row | {"repeats": 6.0, "now": now, "results": now}])
         assert said in next_table(WORDS, needs)
 

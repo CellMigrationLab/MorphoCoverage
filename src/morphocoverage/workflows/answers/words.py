@@ -52,6 +52,12 @@ def about(text: str, condition: Any) -> str:
     return text.replace("the condition", str(condition).split(" vs ")[0], 1)
 
 
+def held(have: float, needed: float) -> str:
+    """The fields that are there, beside those ``needed``: never the same number for both."""
+    close = have < needed and f"{have:.0f}" == f"{needed:.0f}"
+    return f"{have:.1f} on average" if close else f"{have:.0f}"
+
+
 def names(found: Sequence[Any]) -> str:
     """``X, Y, Z and 6 more``."""
     return listing([str(name) for name in found], NAMED)

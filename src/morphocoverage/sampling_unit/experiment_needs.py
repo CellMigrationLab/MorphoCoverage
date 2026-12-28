@@ -30,7 +30,7 @@ MOST_FIELDS = 1000
 # Why there is no number, beside the reasons of ``result_rules``.
 TOO_MANY_FIELDS = f"more than {PRACTICAL} times the fields of now"
 NO_PRECISION = "no precision rule for the mean"
-FEW_IN_WELLS = f"fewer than {MIN_FIELDS} fields in every well"
+FEW_IN_WELLS = f"fewer than {MIN_FIELDS} fields each"
 TOO_FEW_REPEATS = f"at least {MIN_REPEATS} repeats are needed"
 REPEATS_VARY = "the repeats vary too much"
 
@@ -110,7 +110,7 @@ def _precise(precision: pd.DataFrame | None, readout: str) -> dict[str, Any]:
     }
     if not wells.judged:
         return _need(MEANS, readout, reason=FEW_IN_WELLS, **held)
-    most = float(mine["fields"].max()) if np.isnan(wells.most) else wells.most
+    most = float(mine["precise_with"].max()) if np.isnan(wells.most) else wells.most
     held |= {"now": wells.met, "results": wells.judged - wells.beyond}
     return _need(MEANS, readout, fields_per_well=most, **held)
 

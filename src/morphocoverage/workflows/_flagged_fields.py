@@ -74,7 +74,8 @@ def _inspected_words(row: dict[str, Any], settings: Mapping[str, Any]) -> str:
         cells = count(held, unit, words) if held else f"no {words}"
         return REASONS["number"].format(cells=cells, others=f"{row['median_observations']:g}")
     if row["reason"] == "influence":
-        return REASONS["moves"].format(percent=percent(abs(row["value"])))
+        feature = settings["summaries"][0]["feature"]  # the report asks for the readout's mean
+        return REASONS["moves"].format(feature=feature, percent=percent(abs(row["value"])))
     return str(row["detail"])
 
 

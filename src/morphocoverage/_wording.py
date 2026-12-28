@@ -91,21 +91,23 @@ def p_value(value: float) -> str:
 
 def change(value: float, values: str = "normalised") -> str:
     """The change against the control the paired t-test compares: a fold change of the means with
-    two decimals (``×1.25``; owner, 27 December 2026), or with raw ``values`` the difference of
-    the means (``+3.2``); ``–`` for NaN."""
+    two decimals (``×1.25``; owner, 27 December 2026), three when two give 1, or with raw
+    ``values`` the difference of the means (``+3.2``); ``–`` for NaN."""
     value = float(value)
     if math.isnan(value):
         return "–"
-    return f"×{value:.2f}" if values == "normalised" else f"{value:+.3g}"
+    if values != "normalised":
+        return f"{value:+.3g}"
+    return f"×{value:.3f}" if value != 1 and f"{value:.2f}" == "1.00" else f"×{value:.2f}"
 
 
 def change_range(low: float, high: float, values: str = "normalised") -> str:
     """The 95% range of a ``change``: ``×1.10 to ×1.40``. A range of fold changes that leaves out
-    1 never ends in ``×1.00``: that end is ``just above ×1.00`` or ``just below ×1.00``."""
+    1 never ends in ``×1.000``: that end is ``just above ×1.000`` or ``just below ×1.000``."""
     ends = [change(end, values) for end in (low, high)]
     if values == "normalised" and (low > 1 or high < 1):
         side = "above" if low > 1 else "below"
-        ends = [f"just {side} {end}" if end == "×1.00" else end for end in ends]
+        ends = [f"just {side} {end}" if float(end[1:]) == 1 else end for end in ends]
     return ends[0] if ends[0] == ends[1] else " to ".join(ends)
 
 

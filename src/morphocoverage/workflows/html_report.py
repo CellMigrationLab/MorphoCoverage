@@ -33,6 +33,7 @@ from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
 from .._style import Status
 from .._wording import unpaired_code
+from ..sampling_unit import result_rules as rules
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
@@ -40,7 +41,6 @@ from ._feature_space import attached, with_table
 from ._html_answers import (
     controls_of,
     enough_view,
-    fold_changes,
     glance_table,
     lines,
     next_table,
@@ -88,7 +88,7 @@ from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
-from .answers import conditions, enough, fields, short
+from .answers import conditions, enough, fields, plan, short
 from .answers.conditions import ACROSS
 from .answers.sections import SECTIONS
 from .answers.words import Words
@@ -437,11 +437,12 @@ def _plan_card(built: _Built) -> Card:
     if answers is None:
         return None
     saved = write_csv(with_table(answers.table, result.setup), built.figures, ANSWERS_CSV)
-    folds = fold_changes(result.discovery)
-    view, details = plan_view(built.words, answers, folds)
+    view, details = plan_view(built.words, answers)
     view = lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
-    return card("plan", view=view, details=details), None
+    drawn = answers.repeats["shows"].ne(rules.NOT_JUDGED).any()
+    about = "" if drawn else plan.REPEATS_GENERAL
+    return card("plan", view=view, details=details, about=about), None
 
 
 def _next_card(built: _Built) -> Card:

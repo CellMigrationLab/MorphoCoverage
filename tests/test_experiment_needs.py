@@ -36,6 +36,7 @@ def _wells(*needed):
             "filled": 6,
             "error": 0.1,
             "needs": needed,
+            "precise_with": np.nan_to_num(needed, nan=5.0),
             "target": 0.05,
         }
     )
@@ -48,7 +49,7 @@ def _wells(*needed):
         # One well needs more than any number that is given: so does the plan, and never the most
         # of the others.
         ((np.nan, 20.0, np.inf), (3, 1, 1, np.inf), np.inf, "more than 1000"),
-        ((np.nan, np.nan, np.nan), (3, 3, 0, np.nan), 6, ""),
+        ((np.nan, np.nan, np.nan), (3, 3, 0, np.nan), 5, "about 5 in the well"),
     ],
 )
 def test_the_fields_for_a_precise_mean_are_those_of_the_well_that_needs_most(

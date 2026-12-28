@@ -89,7 +89,7 @@ def test_one_repeat_is_never_called_reproducible_and_says_what_to_add(one):
     result, page = one
     assert "Not known: 1 repeat holds both drug and its control" in _words(page, "glance")
     assert "at least 3 in all" in _words(page, "glance")
-    assert "Repeats: at least 3 in all." in _words(page, "next")
+    assert "Repeats: at least 3 in all, each with its control." in _words(page, "next")
     assert "✓" not in heatmap(result.discovery, ["drug"])
 
 
