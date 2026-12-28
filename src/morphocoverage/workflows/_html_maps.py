@@ -55,12 +55,10 @@ from ._html_map_text import (
     VALUE_HELP,
     VIEW_ORDER,
     VIEW_WORDS,
-    alike_figure,
+    alike_words,
     centred_note,
     comparison_table,
     divided_words,
-    separation_answer,
-    separation_line,
     separation_table,
 )
 from ._html_render import frame, legend_box
@@ -178,7 +176,7 @@ class _Ready(NamedTuple):
 class Maps(NamedTuple):
     """The maps' section: the interactive maps (empty without any), how far the conditions
     separate in a sentence, what goes in Details, the static figures, how alike each
-    condition's observations are (``alike_figure``), and the same in a line for "In short"."""
+    condition's observations are (``alike_words``), and the same in a line for "In short"."""
 
     markup: str
     answer: str
@@ -284,18 +282,11 @@ def _section(
     notes = (neighbours, centring, batch)
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note)
-    seen = separations, data["values"][0], spaces[0], setup
-    coloured = dict(zip(data["conditions"], data["colours"], strict=True))
-    alike, clearest = alike_figure(*seen, coloured, (control or {}).get(CONDITION_COLUMN))
-    answer = separation_answer(*seen, not rows_are_units(objects, fovs))
-    return Maps(
-        markup,
-        f"{answer} {html.escape(clearest)}".strip(),
-        _details(data["values"], comparison, data_files, notes),
-        static,
-        alike,
-        separation_line(*seen, clearest),
+    answer, *alike = alike_words(
+        separations, data, spaces[0], setup, not rows_are_units(objects, fovs)
     )
+    details = _details(data["values"], comparison, data_files, notes)
+    return Maps(markup, answer, details, static, *alike)
 
 
 def _centring_note(

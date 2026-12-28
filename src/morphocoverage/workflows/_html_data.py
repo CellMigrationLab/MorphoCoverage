@@ -214,7 +214,7 @@ def feature_data(
         for figure in figures.get(values, ()):
             summaries = getattr(figure, "cluster_summaries", None)
             if summaries is not None and len(summaries):
-                own = summaries.drop(columns="n", errors="ignore").rename(columns=_NAMES)
+                own = summaries.drop(columns="n").rename(columns=_NAMES)
                 repeats.append(own.assign(values=values))
             table_ = getattr(figure, "pairwise", None)
             if table_ is not None and len(table_):

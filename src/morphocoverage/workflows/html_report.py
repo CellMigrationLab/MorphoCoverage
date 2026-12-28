@@ -340,8 +340,7 @@ def html_report(
         save_tables(result, figures)
         files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
     cards.append(card("files", files_body(files, attach, _checked(result))))
-    # The page names the q-value p (owner, 2026-10-02); then each PNG it
-    # carries is given its data, once (past the budget it stays a link, _html_data).
+    # Each PNG carries its data, once (past the budget it stays a link, _html_data).
     named = UNITS["words"], UNITS["one"]
     cards = [inline_images(screen_named(card, *named), images) for card in cards]
     how = TERMS.annotate(how_to_read(*named, repeats_of(result), UNITS["in_fields"]))

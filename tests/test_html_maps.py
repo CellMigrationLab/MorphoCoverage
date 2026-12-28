@@ -216,7 +216,7 @@ def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatc
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_340_a_negative_control_mean_leaves_the_raw_views_and_says_why(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, _, details, _ = embeddings(result, objects, fovs, tmp_path)()
+    markup, _, details, *_ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     assert data["values"] == ["raw"]
     assert "not shown: in biological_repeat=r1, the control mean of &#x27;speed&#x27; is" in details
@@ -249,7 +249,7 @@ def test_340_an_unexpected_error_of_a_view_is_not_hidden(signed_report, tmp_path
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_75_the_page_counts_the_pcs_that_hold_90_percent(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, _, _, _ = embeddings(result, objects, fovs, tmp_path)()
+    markup, *_ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     caption = data["sets"]["raw"]["PCA"]["caption"]
     k = result.results["populations"].populations.settings["components"]
@@ -427,7 +427,7 @@ def test_a_feature_constant_once_normalised_leaves_the_raw_map_and_says_why(tmp_
     """A feature with one value per repeat varies on the raw values only."""
     objects, fovs, _, setup = _few_vary({})
     objects["aspect"] = objects["biological_repeat"].map({"r1": 1.0, "r2": 2.0, "r3": 3.0})
-    markup, _, details, _ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)()
+    markup, _, details, *_ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)()
     assert _embedding_data(markup)["values"] == ["raw"]
     assert "they are not shown: fewer than 3 features vary once normalised." in details
 

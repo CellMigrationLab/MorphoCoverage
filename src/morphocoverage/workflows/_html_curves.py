@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._wording import percent
 from ..sampling_unit import result_rules as rules
 from ._html_render import legend_line
 
@@ -62,7 +63,7 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float) -> str:
     step = next(s for s in (0.5, 1, 2, 5, 10, 20, 50, 1e9) if top / s <= 5)
     for value in np.arange(0, top + 1e-9, step):
         parts.append(
-            f'<text x="38" y="{y(value) + 4:.0f}" text-anchor="end">{100 * value:.0f}%</text>'
+            f'<text x="38" y="{y(value) + 4:.0f}" text-anchor="end">{percent(value)}</text>'
         )
     for value in dict.fromkeys(float(f"{v:.0f}") for v in (low, have, (have + high) / 2, high)):
         parts.append(

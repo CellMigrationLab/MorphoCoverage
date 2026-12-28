@@ -149,10 +149,10 @@
     "data.simulations.settings_search.real = ('AGP', 'DNA', 'ER', 'Mito', 'RNA')"
    ],
    "COLUMNS": [
-    "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p', 'q']",
+    "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p']",
     "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',",
     "workflows._live_record = ('field', 'group', 'field_in_group', 'position', 'answer', 'repeat_number', 'pla",
-    "workflows._unshared_repeats = ('condition', 'feature', 'd', 'p', 'q', 'repeats (condition, control)', 'repeats"
+    "workflows._unshared_repeats = ('condition', 'feature', 'd', 'p', 'repeats (condition, control)', 'repeats shar"
    ],
    "COMMON": [
     "_brick_settings = 'common'",

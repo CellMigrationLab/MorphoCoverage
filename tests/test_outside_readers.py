@@ -132,10 +132,10 @@ def test_the_test_that_did_not_run_is_named(monkeypatch):
         assert parts[-1] == f"comparing {said} side)"
 
 
-def test_a_long_group_name_takes_two_lines_in_the_legend():
+def test_the_legend_of_the_map_names_a_group_by_its_number_and_share():
     words = found_words({"found_in": ["image_model"]})
     assert "; no rule" in words
-    assert "'; no rule', ';<br>no rule'" in PLOTLY_SCRIPT
+    assert "p.name + ' (' + Math.round(p.share * 1000) / 10 + '%)'" in PLOTLY_SCRIPT
 
 
 # --- the owner's answers of 26 December 2026 ------------------------------------------------------

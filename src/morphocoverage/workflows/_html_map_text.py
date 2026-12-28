@@ -6,7 +6,7 @@ share of the combined map's axes, and why a page has no map.
 from __future__ import annotations
 
 import html
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import pandas as pd
@@ -15,6 +15,7 @@ from .._style import Status, headline, wrap
 from .._wording import count, listing, percent
 from ..embedding import MIN_FEATURES
 from ..feature_tables import EXPLAINABLE
+from ..metadata import CONDITION_COLUMN
 from ..separation import NOTABLE, K, Separation, lift
 from ._contrasts import left_out_sentence
 from ._html_render import legend_box, legend_line
@@ -169,6 +170,20 @@ def _space_row(found: dict[str, Any], view: str, space: str) -> Any:
     return rows.iloc[0] if len(rows) and rows.iloc[0]["repeats"] else None
 
 
+def alike_words(
+    separations: Any, data: Mapping[str, Any], space: str, setup: Any, in_fields: bool
+) -> tuple[str, str, str]:
+    """How alike the conditions' observations are on the map shown first: the section's
+    answer, its figure and the line of "In short"."""
+    seen = separations, data["values"][0], space, setup
+    coloured = dict(zip(data["conditions"], data["colours"], strict=True))
+    control = (setup.figure_control or {}).get(CONDITION_COLUMN)
+    figure, clearest = alike_figure(*seen, coloured, control)
+    answer = separation_answer(*seen, in_fields)
+    said = f"{answer} {html.escape(clearest)}".strip()
+    return said, figure, separation_line(*seen, clearest)
+
+
 def separation_line(found: dict[str, Any], view: str, space: str, setup: Any, clearest: str) -> str:
     """``separation_answer`` in a line of markup, for "In short"."""
     row = _space_row(found, view, space)
@@ -230,9 +245,9 @@ def alike_figure(
         f'<tr><td><span class="swatch" style="background:{colours.get(name, "#9e9e9e")}">'
         "</span>"
         f'{html.escape(name)}</td><td><span class="alike"><span class="bar" style="width:'
-        f'{100 * share:.1f}%;background:{colours.get(name, "#9e9e9e")}"></span>'
-        + "".join(f'<i style="left:{100 * s:.1f}%"></i>' for s in repeats if len(repeats) > 1)
-        + f'<span class="mark" style="left:{100 * chance:.1f}%"></span></span></td>'
+        f'calc({share:.4f} * 100%);background:{colours.get(name, "#9e9e9e")}"></span>'
+        + "".join(f'<i style="left:calc({s:.4f} * 100%)"></i>' for s in repeats if len(repeats) > 1)
+        + f'<span class="mark" style="left:calc({chance:.4f} * 100%)"></span></span></td>'
         f"<td><strong>{percent(share)}</strong></td><td>{percent(chance)}</td></tr>"
         for _, name, share, chance, repeats in bars[:ALIKE_ROWS]
     )
