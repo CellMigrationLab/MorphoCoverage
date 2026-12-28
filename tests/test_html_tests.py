@@ -22,7 +22,7 @@ from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._families import _CELL_VERSIONS, shared_family
 from morphocoverage.workflows._html_across import _across
 from morphocoverage.workflows._html_heatmap import _legend
-from morphocoverage.workflows._html_maps import _batch_words
+from morphocoverage.workflows._html_map_text import batch_words
 from morphocoverage.workflows._html_tests import _cells, _other_versions
 
 # A q left on the page: before a number or comparison, in brackets, before a colon, or
@@ -124,7 +124,7 @@ def test_names_and_the_observed_unit_are_text_in_every_sentence():
     )
     controls = {"condition": {"c1": {"drug": "<b>a"}, "c2": {"drug": "other"}}}
     setup = Setup(readout="x", control=controls)
-    words = _batch_words(setup, fovs, None, (True, False))
+    words = batch_words(setup, fovs, None, (True, False))
     assert "&lt;b&gt;a in &lt;b&gt;r2" in words
     assert "<b>" not in words + _legend("&lt;b&gt;a", "cell", ("3 repeats", False, ""), "●✓", "")
 

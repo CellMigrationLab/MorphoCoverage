@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 from .._acquisition_scope import refuse_result_names, with_scope
-from ..retrospective.overview import field_counts
+from ..retrospective._overview_counts import field_counts
 from ..schema import ValidatedInput
 from ._guided_tables import TEXT_IDENTITY, read_table
 from ._missing_features import TakenByPrefix
@@ -137,8 +137,8 @@ def acquisition_overview(validated: ValidatedInput) -> pd.DataFrame:
     columns, ``fovs_from_observations`` and ``acquisition_scope``, say which FOV table it is.
 
     Each field's objects are counted once, as the report's overview counts them
-    (``retrospective.overview.field_counts``), so ``objects`` is a whole number. A missing group
-    label would be listed as its own row, never dropped (``dropna=False``), but cannot reach
+    (``retrospective._overview_counts.field_counts``), so ``objects`` is a whole number. A
+    missing group label would be listed as its own row, never dropped (``dropna=False``), but cannot reach
     here: a ``ValidatedInput`` refuses missing key values when it is built. A group column
     named as one of the table's columns is refused, never overwritten
     (``refuse_result_names``)."""

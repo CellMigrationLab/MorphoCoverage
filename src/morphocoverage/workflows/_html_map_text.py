@@ -11,10 +11,12 @@ from typing import Any
 
 import pandas as pd
 
-from .._wording import count, percent
+from .._wording import count, listing, percent
+from ..embedding import MIN_FEATURES, Embedding
 from ..feature_tables import EXPLAINABLE
 from ..separation import K, Separation, lift
 from ._contrasts import left_out_sentence
+from ._feature_space import space_names
 from ._html_render import legend_box, legend_line
 from .answers import overall
 from .answers.words import Words
@@ -247,4 +249,47 @@ def divided_words(setup: Any, fovs: pd.DataFrame) -> str:
     return (
         "each condition divided by its own control's mean in its repeat, the raw values being "
         f"where levels across experiments are read{'; ' + left if left else ''}"
+    )
+
+
+def unmapped_note(setup: Any, mapped: dict[str, Embedding]) -> str:
+    """The feature spaces of ``MIN_FEATURES`` columns or more without a map, as fewer of them
+    vary, in one sentence; empty when each has its map."""
+    absent = [
+        name
+        for name, (columns, _) in space_names(setup).items()
+        if len(columns) >= MIN_FEATURES and name not in mapped
+    ]
+    if not absent:
+        return ""
+    why = f"No map of {listing(absent, 4)}: fewer than {MIN_FEATURES} features vary there."
+    return f'<p class="note">{html.escape(why)}</p>'
+
+
+def batch_words(
+    setup: Any, fovs: pd.DataFrame, unnormalisable: str | None, views: tuple[bool, bool]
+) -> str:
+    """The end of the maps' note: which view takes a batch between repeats out, among the
+    ``views`` the page shows (the normalised one, the centred one); normalised values the
+    page does not show are never said to take it out."""
+    normalised, centred = views
+    if not setup.columns:  # an embedding-only report: the tables are never divided
+        # The map's view; the separation by condition compares within each repeat already.
+        view = (
+            "the centred view takes out of the map"
+            if centred
+            else "a control would let the centred view take out of the map"
+        )
+        return f"repeats, which {view}."
+    if not normalised and unnormalisable is None:  # no control read: none declared or paired
+        return (
+            "repeats; values normalised to each repeat's control mean would take it out, "
+            "but the report reads no control, so none are shown."
+        )
+    if unnormalisable is None:
+        divided = html.escape(divided_words(setup, fovs), quote=False)
+        return f"repeats, which the normalised values ({divided}) take out."
+    return (
+        "repeats; values normalised to each repeat's control mean would take it out, "
+        f"but they are not shown: {html.escape(unnormalisable)}."
     )

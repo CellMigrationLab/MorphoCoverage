@@ -404,6 +404,7 @@ src/morphocoverage/
         report_answers.py  # “Which fields have unusual measurements?”, “Could I have sampled more efficiently?” and “Do the conditions differ?” in short, caveats pooled; the closing "cannot tell me"
         report_sampling.py  # the Foundation and “Would I see a known effect?” and “What limits my sampling?”, short and full, and the counts their headlines read
         overview.py        # what is in the dataset: counts, features, conditions, repeats, technical repeats
+        _overview_counts.py  # private: what the overview counts: observations per field, fields per condition and repeat
         _value_checks.py   # private: checks of the values: fields more alike than chance, features with few distinct values
         _feature_relations.py # private: declared features that repeat one measurement: copies, exact affine relations, near copies, on all rows and within each of several controls' experiments (owner, 2026-10-05)
         _text.py           # private: retrospective wording (samples, units, order phrases); re-exports _wording

@@ -191,6 +191,7 @@ extend-select = ["E501"]
 "morphocoverage.retrospective._run_identity" = "orchestration"
 "morphocoverage.retrospective._stage_neighbours" = "orchestration"
 "morphocoverage.retrospective._text" = "orchestration"
+"morphocoverage.retrospective._overview_counts" = "pure"
 "morphocoverage.retrospective._value_checks" = "orchestration"
 "morphocoverage.retrospective.adequacy" = "orchestration"
 "morphocoverage.retrospective.adequacy_text" = "orchestration"
