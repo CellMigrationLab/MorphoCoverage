@@ -19,18 +19,18 @@ A range is the 95% interval. "All situations" are weighed equally, so a share de
 | The same, for the word "reproducible" or not | 87.8% (87.1 to 88.4) keep the same word | A small difference: 80%. "Enough" is about the size, not about this word. |
 | **The ± beside the answer** | Holds the truth in 93.8% (93.3 to 94.2), but a second set of fields in only 81.4% (80.7 to 82.1) | Everywhere: two sets of fields both vary. |
 | **"About n fields": then it is enough** | **Mostly holds.** Then within its limit of the truth: 95.4% (94.5 to 96.2) of 2,191. The number is right in the middle (1.1 times the real need; 0.6 to 1.8 in 8 of 10) | The report itself then says "enough" in only 68%. Expect to be asked for a few more. |
-| **"About n fields" for a precise mean of a well** | **Does not hold.** Its rule is met in 41.9% (40.0 to 43.8) of 2,559 | Everywhere. The mean is within 5% of the truth in 86%. |
+| **"About n fields" for a precise mean of a well** | **Does not hold.** Its rule is met in 41.9% (40.0 to 43.8) of 2,559 | Everywhere. The mean is within 5% of the truth in 86.5%. |
 | **"About n repeats": found in 80 of 100** | **Does not hold.** New experiment: 50.6% (48.1 to 53.1) of 1,512. Repeats added to those there are: 65.2% (62.8 to 67.6) | Small differences (18%), and medium ones when repeats vary much (37%). It holds for large ones (79%), and for medium ones when repeats vary little (82%). |
 | **No difference: "reproducible" in at most 5 of 100** | **Holds.** 4.5% (3.9 to 5.2) of 4,032 | After following the advice and testing again: 5.5% (4.8 to 6.3), and 7.5% (6.1 to 9.3) when starting with 3 repeats. |
-| **"Candidate"** | Not a promise: 62% (59 to 65) without any difference, 95% with one | Everywhere. It says that these wells differ, as the report explains. |
+| **"Candidate"** | Not a promise: 62% (59 to 65) without any difference, 95.5% with one | Everywhere. It says that these wells differ, as the report explains. |
 
-**Thirty correlated features**, ten with a difference ((still running) experiments):
+**Thirty correlated features** (480 experiments; in three of four, ten features have a difference, else none):
 
 | Promise | Found | Where not to trust it |
 |---|---|---|
-| A feature without a difference is called reproducible in at most 5 of 100 | (still running) | At least one of them is in (still running) of the experiments. Of the features called reproducible, (still running) have no difference, and (still running) when the true differences are small. |
-| "Repeats: n in all, for about x of y" | **Does not hold.** A new experiment finds (still running) of the number said | Repeats that vary much: (still running). |
-| "About n fields make x of y stable" | **Holds.** (still running) of the number said | – |
+| A feature without a difference is called reproducible in at most 5 of 100 | **Holds.** 4.2% (3.5 to 4.8) | At least one of them is in 45.2% (40.8 to 49.7) of the experiments. Of the features called reproducible, 13.6% (11.3 to 15.9) have no difference, and 32.5% (26.5 to 38.5) when the true differences are small. |
+| "Repeats: n in all, for about x of y" | **Does not hold.** A new experiment finds 63.1% (57.6 to 68.6) of the number said | Repeats that vary much: 53%. Small differences: 35%. |
+| "About n fields make x of y stable" | **Holds.** 98.6% (98.0 to 99.2) of the number said | – |
 
 ## Why the repeats advised are too few
 
@@ -122,7 +122,8 @@ Nothing here was changed. Without an answer, everything stays as it is.
 - **Variation,** from the real data in `data/simulations/decisions/results/real_parameters.csv`. Fields: 2%
   or 12% of the variance. Repeats: 3% shared by both conditions and 1% of their own, or 12% and 8%. The part
   of their own makes the difference change between repeats.
-- **Thirty features:** correlation 0.5; 3, 4 or 6 repeats, 5 or 10 fields, 50 cells.
+- **Thirty features:** correlation 0.5; 3, 4 or 6 repeats, 5 or 10 fields, 50 cells; 480 experiments. The
+  shares there are known less well: to about 4 or 5 points when one experiment counts once.
 - **The answers are the program's.** On three experiments they were compared with the full `report()`: the same. "Reproducible"
   after the advice comes from the same tests without the rest of the report.
 - **Not covered:** several wells for each condition and repeat, several conditions, unequal numbers of
