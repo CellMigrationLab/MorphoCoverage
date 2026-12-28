@@ -187,8 +187,8 @@ def _place(found: Listed) -> str:
 
 
 def with_findings(result: Any, findings: Findings | None) -> Any:
-    """The report ``result`` holding ``findings`` (``results["findings"]``); unchanged without them, or when
-    they are not known of a table without fields (a blot): no image was measured."""
+    """The report ``result`` holding ``findings`` (``results["findings"]``); unchanged without
+    them, or when they are not known of a table without fields (a blot): no image was measured."""
     known = findings is not None and findings.unknown is None
     if findings is None or (not known and no_field((result.settings or {}).get(UNIT_KEY))):
         return result
