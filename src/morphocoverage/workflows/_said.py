@@ -193,7 +193,9 @@ def _by_condition(
                 lines.append(conditions.per_field(words, *lost[group.condition]))
         seen.add(group.condition)
         said.append((group.name, [line for line in lines if line]))
-    return said
+    settings = getattr(results.get("contrast"), "settings", {})
+    left = settings.get("undeclared") or []
+    return [*said, *((str(name), [conditions.UNDECLARED]) for name in left)]
 
 
 def _differ(

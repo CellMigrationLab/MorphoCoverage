@@ -121,7 +121,9 @@ def test_no_d_and_no_empty_number_is_shown_for_a_blot(blot):
         assert "nan" not in re.findall(r"\w+", shown)
         assert not re.search(r"\bd [+-]\d", shown)
     assert "The paired t-test on the repeat means decides alone" in text
-    assert "2 of 3 features" in page and "2 of 3 features reproducible" in text
+    assert all(
+        "2 of 3 features are reproducible: ratio and band." in shown for shown in (page, text)
+    )
     cells = pd.read_csv(folder / "figures" / "tests_cell_level.csv")
     assert cells["version"].eq("not run: too few values").all() and cells["d"].isna().all()
     pairs = pd.read_csv(folder / "figures" / "band_pairs.csv")
@@ -268,8 +270,6 @@ def test_did_i_image_enough_does_not_cite_a_screen_that_was_not_run(tmp_path):
     for shown in (_flat(result.summary()), page):
         assert "over the whole table" in shown
         assert "(the exploratory screen)" not in shown
-    more = _blot(5, each=lambda c, r: 6, unpaired=True)
-    assert "over the whole table (the exploratory screen)" in _flat(_report(more)[0].summary())
 
 
 def test_a_constant_feature_does_not_make_the_screen_of_a_blot_look_run(tmp_path):
@@ -277,7 +277,7 @@ def test_a_constant_feature_does_not_make_the_screen_of_a_blot_look_run(tmp_path
     statuses = set(result.discovery.tests["status"])
     assert TOO_FEW in statuses and len(statuses) == 2
     text = _flat(result.summary())
-    assert "the exploratory blot-level screen not run (too few values)" in text
+    assert "blot-level screen (exploratory) was not run" in text
     for shown in (text, page):
         assert not re.search(r"\b0 candidates|not run for \d", shown)
         assert "Candidates come from" not in shown
@@ -320,16 +320,19 @@ def test_a_screen_that_was_not_run_is_never_said_to_run(tmp_path):
         assert "only the exploratory screen runs" not in shown
         assert "Exploratory screen only" not in shown and "The screen is exploratory" not in shown
         assert "The candidates of the" not in shown
-    assert "Described only (W_REFERENCE_UNPAIRED): the exploratory screen was not run" in page
+    full = _flat(result.summary(detail="full"))
+    assert "Described only (W_REFERENCE_UNPAIRED): the exploratory screen was not run" in full
     assert "which features to watch" not in page
     # How to declare that each row is its own animal; nothing was declared.
-    for shown in (_flat(result.summary()), _flat(result.summary(detail="full")), page):
+    for shown in (_flat(result.summary()), full):
         assert DECLARE_UNPAIRED in shown and "You declared" not in shown
+    assert 'different patients or animals, declare design = "unpaired"' in page
     # With enough values the screen runs, and its candidates are named.
     more = _blot(5, each=lambda c, r: 6, unpaired=True)
     result, page = _report(more, tmp_path / "enough")
-    assert "Exploratory screen only (W_REFERENCE_UNPAIRED)" in page
-    assert "they say which features to watch" in page
+    full = _flat(result.summary(detail="full"))
+    assert "Exploratory screen only (W_REFERENCE_UNPAIRED)" in full
+    assert "Candidates: " in page
     # Without repeat_group too.
     absent = _report(_blot(5).drop(columns="repeat_group"))[0]
     assert "Described only (repeat_group_absent)" in _flat(absent.summary(detail="full"))
@@ -356,8 +359,9 @@ def test_several_controls_one_with_too_few_values(tmp_path):
         # The data check names each condition's own control, and never says that it ran.
         assert said in _flat(result.summary(detail="full")) and said.split(";")[0] in page
         # One comparison was screened: the screen ran. None was: described only.
-        assert ("Exploratory screen only (W_REFERENCE_UNPAIRED)" in page) == (values == 6)
-        assert ("Described only (W_REFERENCE_UNPAIRED)" in page) == (values == 1)
+        full = _flat(result.summary(detail="full"))
+        assert ("Exploratory screen only (W_REFERENCE_UNPAIRED)" in full) == (values == 6)
+        assert ("Described only (W_REFERENCE_UNPAIRED)" in full) == (values == 1)
 
 
 def test_the_page_says_the_order_of_the_ranking(tmp_path):

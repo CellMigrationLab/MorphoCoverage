@@ -60,8 +60,8 @@ def test_the_page_names_them_too_and_never_a_control_that_lists_none(ecm, tmp_pa
     )
     found = report(objects, fovs, setup)
     assert found.results["contrast"].settings["undeclared"] == ["THBS5_SiNC"]
-    said = "Described, not compared (under none of the controls declared): THBS5_SiNC."
+    said = "Not compared: it is under none of the controls that you named."
     page = html_report(found, objects, fovs, tmp_path).read_text(encoding="utf-8")
     section = page[page.index('id="conditions"') :]
-    assert said in " ".join(re.sub(r"<[^>]+>", "", section).split())
-    assert said in " ".join(found.summary(detail="short").split())
+    assert f"THBS5_SiNC{said}" in " ".join(re.sub(r"<[^>]+>", "", section).split())
+    assert f"THBS5_SiNC: {said}" in " ".join(found.summary(detail="short").split())

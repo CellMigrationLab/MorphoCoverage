@@ -24,7 +24,10 @@ ANSWERS = {
         "Not known: a donor is in both the condition and its control. Check the column "
         "repeat_group, or do not declare different donors."
     ),
-    rules.UNSHARED: f"Not known: {rules.NO_SHARED}.",
+    rules.UNSHARED: (
+        f"Not known: {rules.NO_SHARED}. If the repeats are different patients or animals, declare "
+        'design = "unpaired".'
+    ),
     rules.UNMATCHED: f"Not known: {rules.NOT_MATCHED}. Check the column repeat_group.",
     rules.FEW_REPEATS: (
         f"Not known: {{repeats}} both the condition and its control, at least {MIN_REPEATS} are "

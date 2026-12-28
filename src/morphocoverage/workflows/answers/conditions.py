@@ -44,6 +44,7 @@ ANSWERS = {
         "can cause this: check them first."
     ),
 }
+UNDECLARED = "Not compared: it is under none of the controls that you named."
 MORE = "And {n} more."
 # The same, for "In short".
 SHORT = {
