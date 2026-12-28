@@ -35,8 +35,7 @@ that was interrupted goes on where it stopped)::
     python data/simulations/does_the_advice_hold.py table --raw build/advice
 
 ``table`` writes ``results/does_the_advice_hold.csv``: one row for each promise and situation, with
-the number of experiments, the share and its 95% interval (Wilson; with several features for each
-experiment, from the spread between experiments).
+the number of experiments, the share and its 95% interval (``does_the_advice_hold_table.py``).
 """
 
 from __future__ import annotations
@@ -59,7 +58,6 @@ import pandas as pd
 from morphocoverage.sampling_unit import condition_contrast, feature_discovery
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit.experiment_needs import NOW, REPRODUCIBLE
-from morphocoverage.sampling_unit.repeat_plan import repeats_needed
 from morphocoverage.sampling_unit.repeats_verdict import CONFIRMED, repeats_verdict
 from morphocoverage.statistics import cohen_d, log_scale, paired_t, repeat_values
 from morphocoverage.strategies import (
@@ -479,230 +477,6 @@ def check() -> None:
         print(f"{features} feature(s), {part} {i}: the same as report()", flush=True)
 
 
-def _wilson(good: int, n: int) -> tuple[float, float]:
-    """The 95% interval of a share."""
-    z2, share = 1.96**2, good / n
-    middle = (share + z2 / (2 * n)) / (1 + z2 / n)
-    half = 1.96 * np.sqrt(share * (1 - share) / n + z2 / (4 * n**2)) / (1 + z2 / n)
-    return middle - half, middle + half
-
-
-class Table:
-    """The rows of the result table."""
-
-    def __init__(self) -> None:
-        self.rows: list[dict[str, Any]] = []
-
-    def add(self, asked: str, where: str, n: int, value: float, ends: Any, unit: str) -> None:
-        """One row: a share with its 95% interval, or a median with its 10% and 90% points."""
-        low, high = ends
-        numbers = {"experiments": n, "value": value, "low": low, "high": high}
-        self.rows.append({"question": asked, "situation": where, "unit": unit, **numbers})
-
-    def share(self, asked: str, yes: pd.Series, by: pd.DataFrame, names: list[str]) -> None:
-        """The share of ``yes`` in all, and for each value of each of ``names``; ``a x b``
-        crosses two. A missing ``yes`` was not asked."""
-        yes = yes.dropna().astype(bool)
-        by = by.loc[yes.index]
-        for where, mine in _split(yes, by, names):
-            if len(mine):
-                good = int(mine.sum())
-                self.add(asked, where, len(mine), good / len(mine), _wilson(good, len(mine)), "%")
-
-    def median(self, asked: str, x: pd.Series, by: pd.DataFrame, names: list[str]) -> None:
-        """The median of ``x`` with its 10% and 90% points, as ``share`` splits it."""
-        x = x.dropna()
-        for where, mine in _split(x, by.loc[x.index], names):
-            if len(mine):
-                low, middle, high = np.quantile(mine, (0.1, 0.5, 0.9), method="nearest")
-                self.add(asked, where, len(mine), middle, (low, high), "median")
-
-    def ratio(self, asked: str, part: pd.Series, whole: pd.Series, by: Any, names: Any) -> None:
-        """``part`` of ``whole``, both counted in each experiment: the interval from the spread
-        between experiments, since the features of one are alike."""
-        whole = whole[whole > 0].dropna()
-        for where, mine in _split(whole, by.loc[whole.index], names):
-            if len(mine) > 1:
-                value = part[mine.index].sum() / mine.sum()
-                left = part[mine.index] - value * mine
-                half = 1.96 * np.sqrt(np.square(left).sum()) / mine.sum()
-                self.add(asked, where, len(mine), value, (value - half, value + half), "%")
-
-
-def _split(x: pd.Series, by: pd.DataFrame, names: list[str]) -> Any:
-    yield "all", x
-    for name in names:
-        keys = [by[key] for key in name.split(" x ")]
-        for value, mine in x.groupby(keys, sort=False):
-            said = zip(name.split(" x "), value, strict=True)
-            yield ", ".join(f"{key} {v}" for key, v in said), mine
-
-
-def _raw(part: str, raw: Path) -> pd.DataFrame:
-    found = pd.concat(map(pd.read_csv, sorted((raw / part).glob("*.csv"))), ignore_index=True)
-    # Within a name the order of the grid, not of the alphabet.
-    order = [{v: k for k, v in enumerate(grid)} for grid in GRIDS[part]]
-    places = [found[key].map(o) for key, o in zip(KEYS, order, strict=True)]
-    return found.iloc[np.lexsort(places[::-1])].reset_index(drop=True)
-
-
-def _true_repeats(row: Any) -> float:
-    """The repeats that the paired test needs for its planned chance, from the truth."""
-    s2 = np.log1p(CV**2)
-    field = FIELD_VARIATION[row.field_variation]
-    shared, well = REPEAT_VARIATION[row.repeat_variation]
-    cells = np.expm1(s2 * (1 - shared - well - field)) / row.cells
-    inside = (np.expm1(s2 * field) * (1 + DISPERSION + 1 / row.cells) + cells) / row.fields
-    delta = np.sqrt(s2) * EFFECTS[row.effect]
-    return (
-        repeats_needed(delta, float(np.sqrt(2 * (s2 * well + inside))), 0.05) if delta else np.nan
-    )
-
-
-def _table_one(d: pd.DataFrame, t: Table) -> None:
-    null, real = d["effect"].eq("none"), d["effect"].ne("none")
-    judged = d["imaged"].ne(rules.NOT_JUDGED)
-    enough = d["imaged"].isin((rules.ENOUGH, rules.WELLS_UNKNOWN))
-    off, moved = (
-        (d["difference"] - d["truth"]).abs(),
-        (d["other_difference"] - d["difference"]).abs(),
-    )
-    wells = ["field_variation", "fields", "cells", "effect", "repeats"]
-    t.share("enough: said", enough[judged], d, [*wells, "field_variation x fields"])
-    asked = "enough: the result is within its limit of the truth of these wells"
-    t.share(asked, (off <= d["limit"])[enough], d, wells)
-    asked = "enough: with other fields of the same wells it moves by its limit or less"
-    t.share(asked, (moved <= d["limit"])[enough], d, wells)
-    asked = "enough: with other fields the verdict (reproducible or not) stays"
-    t.share(asked, (d["other"] == d["reproducible"])[enough], d, ["effect", "repeats"])
-    t.share("the ± covers the truth of these wells", (off <= d["moves_by"])[judged], d, wells)
-    t.share("the ± covers a second set of fields", (moved <= d["moves_by"])[judged], d, wells)
-
-    wide = d["wide_limit"].notna()
-    near = (d["wide_difference"] - d["truth"]).abs() <= d["wide_limit"]
-    said = d["wide_imaged"].isin((rules.ENOUGH, rules.WELLS_UNKNOWN))
-    asked = "fields advised, then imaged: the report says enough"
-    t.share(asked, said[wide], d, ["field_variation", "fields", "cells"])
-    asked = "fields advised, then imaged: within the limit of the truth"
-    t.share(asked, near[wide], d, ["field_variation", "fields", "cells"])
-    # What was really needed: the real movement of the experiments of one setting.
-    spread = (d["difference"] - d["truth"])[judged].groupby([d[k] for k in KEYS]).std()
-    moves = 1.96 * pd.Series(pd.MultiIndex.from_frame(d[KEYS]).map(spread), d.index)
-    needed = d["fields"] * (moves / d["limit"]) ** 2
-    share = (d["fields_needed"] / needed)[wide]
-    t.median("fields advised / fields really needed", share, d, ["field_variation", "fields"])
-    t.median("fields advised", d["fields_needed"][wide], d, ["field_variation", "fields"])
-
-    good = d["reproducible"].astype(bool)
-    by = ["repeats", "repeat_variation", "field_variation", "fields", "cells"]
-    t.share("no difference: called reproducible", good[null], d, by)
-    t.share("no difference: the randomization test makes it a candidate",
-            d["candidate"][null], d, [*by, "repeats x repeat_variation"])  # fmt: skip
-    both = d["candidate"].astype("boolean") & good
-    t.share("no difference: candidate and reproducible", both[null], d, ["repeat_variation"])
-    t.share("no difference: more repeats advised", d["added"].notna()[null], d, by)
-    ever = good | d["followed"].eq(True)
-    asked = "no difference: called reproducible now, or once the advice was followed"
-    t.share(asked, ever[null], d, by)
-    t.share("no difference: reproducible once the advised repeats were added",
-            d["added"][null], d, by)  # fmt: skip
-    size = ["effect", "effect x repeat_variation", "effect x repeats"]
-    t.share("true difference: called reproducible", good[real], d, size)
-    t.share("true difference: called reproducible, done again as it was",
-            d["again"][real & good], d, size)  # fmt: skip
-    t.share("true difference: a candidate", d["candidate"][real], d, size)
-    more = d["added"].notna()
-    t.share("true difference, not reproducible yet: a number of repeats advised",
-            more[real & ~good], d, size)  # fmt: skip
-    size += ["repeats", "repeat_variation", "repeats_advised"]
-    asked = "true difference: reproducible once the advised repeats were added"
-    t.share(asked, d["added"][real], d, size)
-    asked = "true difference: reproducible in a new experiment with the advised repeats"
-    t.share(asked, d["fresh"][real], d, size)
-    asked = "true difference: reproducible now, or once all the advice was followed"
-    t.share(asked, ever[real], d, size[:3])
-    truly = d[KEYS].drop_duplicates()
-    truly = truly.assign(truly=[_true_repeats(row) for row in truly.itertuples()])
-    truly = d[KEYS].merge(truly, on=KEYS, how="left")["truly"]
-    advised = d["repeats_advised"]
-    t.median("repeats advised", advised[real], d, size[:3])
-    t.median("repeats really needed, where repeats were advised", truly[real & more], d, size[:3])
-    t.share("fewer repeats advised than really needed", (advised < truly)[real & more], d, size)
-    ruled = d["advice"].str.contains(rules.RULED_OUT, regex=False)
-    t.share("a large difference said to be ruled out", ruled, d, ["effect"])
-    for words in sorted({w for a in d["advice"] for w in a.split("; ")}):
-        has = d["advice"].str.split("; ").map(lambda given, w=words: w in given)
-        t.share(f"advice given: {words}", has, d, ["effect"])
-
-    t.share("precise mean: its rule is met with the fields advised", d["mean_met"], d, wells[:3])
-    asked = "precise mean: within 5% of the truth with the fields advised"
-    t.share(asked, (d["mean_off"].abs() <= OFF)[d["mean_off"].notna()], d, wells[:3])
-
-
-def _table_thirty(d: pd.DataFrame, t: Table) -> None:
-    by, more = ["repeats", "repeat_variation", "effect"], d["repeats_advised"].notna()
-    d["one"], both = 1, d["effect"].ne("none")
-    total = d["real"] + d["null"]
-    # Without an effect all thirty are null; ``null`` counts them.
-    t.ratio("feature without a difference: called reproducible", d["now_false"], d["null"], d, by)
-    t.share("one or more features without a difference called reproducible",
-            d["now_false"] > 0, d, by)  # fmt: skip
-    t.ratio("feature without a difference: a candidate", d["candidate_false"], d["null"], d, by)
-    t.ratio("feature with a difference: called reproducible",
-            d["now_true"][both], d["real"][both], d, [*by, "effect x repeats"])  # fmt: skip
-    t.ratio("feature called reproducible that has no difference", d["now_false"],
-            d["now_false"] + d["now_true"], d[both], ["effect"])  # fmt: skip
-    t.ratio("enough: within its limit of the truth", d["enough_inside"], d["enough"], d, by)
-    given = d["stable_promised"].notna()
-    t.ratio("fields advised for all: stable features found / promised",
-            d["stable_found"][given], d["stable_promised"][given], d, by[1:2])  # fmt: skip
-    for kind, said in (("added", "added"), ("fresh", "in a new experiment")):
-        found = d[f"{kind}_true"] + d[f"{kind}_false"]
-        t.ratio(f"repeats advised for all, {said}: reproducible features found / promised",
-                found[more], d["promised"][more], d, by)  # fmt: skip
-        t.ratio(f"repeats advised for all, {said}: feature with a difference found",
-                d[f"{kind}_true"][more & both], d["real"][more & both], d, by)  # fmt: skip
-        t.ratio(f"repeats advised for all, {said}: feature without a difference found",
-                d[f"{kind}_false"][more], d["null"][more], d, by)  # fmt: skip
-    t.ratio("features promised with the repeats advised", d["promised"][more], total[more], d, by)
-
-
-def _table_live(d: pd.DataFrame, t: Table) -> None:
-    off = d[[f"off_{k + 1}" for k in range(60)]].to_numpy()
-    wells = ["field_variation x cells", "field_variation", "cells"]
-    # The fields really needed: from here on, the usual error of the mean is 5% or less.
-    keys = [d["field_variation"], d["cells"]]
-    usual = np.sqrt(pd.DataFrame(np.square(off), d.index).groupby(keys, sort=False).mean())
-    first = usual.apply(lambda row: 60 - int((row.to_numpy()[::-1] <= OFF).argmin()), axis=1) + 1
-    needed = pd.Series(pd.MultiIndex.from_arrays(keys).map(first), d.index)
-    t.median("fields really needed (usual error of the mean 5% or less)", needed, d, wells)
-    for column in [c for c in d if c.startswith("stop: ")]:
-        rule, stop = column.removeprefix("stop: "), d[column]
-        done = stop.notna()
-        t.share(f"{rule}: enough within 60 fields", done, d, wells)
-        t.median(f"{rule}: fields asked for", stop, d, wells)
-        at = pd.Series(np.nan, d.index)
-        at[done] = off[np.flatnonzero(done), stop[done].astype(int) - 1]
-        t.median(f"{rule}: distance from the truth in %", 100 * at.abs(), d, wells)
-        t.share(f"{rule}: more than 5% off at the stop", (at.abs() > OFF)[done], d, wells)
-        t.share(f"{rule}: stopped before the fields really needed", (stop < needed)[done], d, wells)
-
-
-def write_table(raw: Path) -> None:
-    """``results/does_the_advice_hold.csv`` from the experiments in ``raw``."""
-    parts = []
-    for part, rows in (("one", _table_one), ("thirty", _table_thirty), ("live", _table_live)):
-        table = Table()
-        rows(_raw(part, raw), table)
-        parts.append(pd.DataFrame(table.rows).assign(part=part))
-    found = pd.concat(parts, ignore_index=True)
-    share = found["unit"].eq("%")
-    found.loc[share, ["value", "low", "high"]] *= 100
-    found = found[["part", "question", "situation", "experiments", "value", "low", "high", "unit"]]
-    found.round(1).to_csv(RESULTS / "does_the_advice_hold.csv", index=False, lineterminator="\n")
-    print(f"{len(found)} rows", flush=True)
-
-
 def main() -> None:
     """Run the parts named, or ``check``, or ``table``."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -715,7 +489,9 @@ def main() -> None:
         if what == "check":
             check()
         elif what == "table":
-            write_table(given.raw)
+            from does_the_advice_hold_table import write_table
+
+            write_table(given.raw, RESULTS)
         else:
             run(what, given.raw, given.experiments or EXPERIMENTS[what], given.workers)
 
