@@ -39,7 +39,7 @@ cells, neurons or patches, give the repeats they come from, or leave the design 
 for several mice of one cage: name the cage as `repeat`.
 
 With repeats, or without a design, the comparison is the one of the [report](conditions.md), with
-the same d, p, q, interval and evidence label (`evidence_level`, `evidence_note`). Without a
+the same d, p, interval and evidence label (`evidence_level`, `evidence_note`). Without a
 declared repeat, the table is read as one biological repeat: the comparison describes the cells
 measured, and whether a difference is reproducible needs biological repeats, at least 3.
 
@@ -50,17 +50,13 @@ measured, and whether a difference is reproducible needs biological repeats, at 
 - With `paired` repeats, a condition that shares no repeat with the control is compared over every
   repeat, as in the report: its row says `test` "randomization test on Cohen's d" and is
   exploratory. The difference between the repeats is part of these numbers.
-  Beside conditions that are paired, such a row has d, p and q but no `effect`, as in the report.
+  Beside conditions that are paired, such a row has d and p but no `effect`, as in the report.
 - A feature without a value in a condition keeps its row; `status` says why it has no p.
 - `effect` is a fold change when every value of the feature is positive, else a difference of
   means. Declare it in `measurement_tables` with `scales={"score": "difference"}`; the table and
   the figure then both use it.
-- `q` is adjusted as in the report, over every feature and condition compared with the same
-  control in the same repeats (Benjamini-Hochberg); for `independent`, over the whole table. The
-  cell-level matrix under a figure adjusts over that figure's pairs only, so its values differ;
-  the paired matrix shows the `q` of `result.tests` when `measurement_figures` is given
-  `result.discovery`, else p alone.
-- `result.discovery.tests` also holds the exploratory test on the rows (`p_cells`, `q_cells`). It
+- No p is corrected for the number of tests (owner, 28 December 2026).
+- `result.discovery.tests` also holds the exploratory test on the rows (`p_cells`). It
   finds candidates; it does not show that an effect repeats: the mice of one repeat share that
   repeat's conditions. `independent` has no such test.
 - `normalize_measurements(mice, "vehicle")` divides each value by the control mean, of the same

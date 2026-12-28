@@ -1,5 +1,7 @@
 # Do the conditions differ? The tests of “Do the conditions differ?”, their assumptions and limitations
 
+> **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. With no real difference, about 1 test in 20 still gives p ≤ 0.05, and the report says so. Where a text below still names a Benjamini-Hochberg or Bonferroni family, a q or an adjusted p of a comparison of conditions, read p.
+
 “Do the conditions differ?” of the report compares each condition with the declared control. It
 gives three things, each on raw and on normalised values:
 

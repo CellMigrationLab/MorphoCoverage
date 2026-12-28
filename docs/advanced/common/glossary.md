@@ -22,7 +22,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?, the design scan.
 
-**Sub-experiment.** The conditions that share their biological repeats and their control, as when a screen runs target by target, each with its own control: the tests are corrected within it, not over the whole report, so one part of a screen does not dilute another.
+**Sub-experiment.** The conditions that share their biological repeats and their control, as when a screen runs target by target, each with its own control.
 
 *Where:* Do the conditions differ?.
 
@@ -30,7 +30,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?, Which fields have unusual measurements?, the data check.
 
-**Unpaired design, declared.** The setting design = "unpaired" declares that each condition comes from different biological repeats than its control. Each biological repeat counts once, by its mean, and Welch's t-test compares the means of the two sides; it needs at least 3 biological repeats on each side. The differences between individuals stay in the comparison, so it needs larger effects or more biological repeats than a paired test. A feature then differs between these biological repeats when the exploratory cell-level screen and Welch's t-test both give q ≤ 0.05, or Welch's t-test alone where too few values left the screen not run.
+**Unpaired design, declared.** The setting design = "unpaired" declares that each condition comes from different biological repeats than its control. Each biological repeat counts once, by its mean, and Welch's t-test compares the means of the two sides; it needs at least 3 biological repeats on each side. The differences between individuals stay in the comparison, so it needs larger effects or more biological repeats than a paired test. A feature then differs between these biological repeats when the exploratory cell-level screen and Welch's t-test both give p ≤ 0.05, or Welch's t-test alone where too few values left the screen not run.
 
 *Where:* Do the conditions differ?.
 
@@ -91,12 +91,12 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?, the design scan.
 
-**Paired t-test on the repeat means.** Each biological repeat's condition mean paired with its own control mean, the repeat as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats only large, consistent effects reach q ≤ 0.05. Given raw and on log ratios to the control (normalised), corrected within each sub-experiment.
+**Paired t-test on the repeat means.** Each biological repeat's condition mean paired with its own control mean, the repeat as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the control (normalised).
 
 *Where:* Do the conditions differ?: the test behind 'reproducible across repeats', the result to report.
 *See:* [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)
 
-**Comparing cells.** Each of the cells is counted once, as its own measurement, but the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not biological repeats. A test on the cells is exploratory: it describes the cells imaged and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p and q are a check of the data's distribution, not of reproducibility. The cell-level screen and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass; the paired t-test alone where too few values left the screen not run), exploratory (the screen only) or not a candidate; where too few values left the screen not run, a feature that is not reproducible is "not reproducible (exploratory test not run)" from 3 biological repeats that hold both sides, "described only" with fewer; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats or has the screen and the repeat means in opposite directions.
+**Comparing cells.** Each of the cells is counted once, as its own measurement, but the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not biological repeats. A test on the cells is exploratory: it describes the cells imaged and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p are a check of the data's distribution, not of reproducibility. The cell-level screen and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass; the paired t-test alone where too few values left the screen not run), exploratory (the screen only) or not a candidate; where too few values left the screen not run, a feature that is not reproducible is "not reproducible (exploratory test not run)" from 3 biological repeats that hold both sides, "described only" with fewer; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats or has the screen and the repeat means in opposite directions.
 
 *Where:* Do the conditions differ?, the tests in its Details.
 *See:* [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)
@@ -105,16 +105,11 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?, full detail.
 
-**Bonferroni correction.** Each p-value multiplied by the number of tests, so that across all of them the chance of even one false positive stays at 5%. Used for the tests within one repeat.
-
-*Where:* Do the conditions differ?, within repeats.
-
-**Benjamini-Hochberg q-value.** A p-value corrected for the many tests made together (the conditions of one experiment, the features ranked, or the pairs of a matrix): among the results with q ≤ 0.05, at most 5% are expected to be false discoveries, on average and when each p-value is valid (the cell-level screen's are not when the repeats differ).
+**Many tests.** The p-values are not corrected for the number of tests made. With no real difference, about 1 test in 20 still gives p ≤ 0.05. So a single small p among many tests is a candidate, to confirm in new repeats.
 
 *Where:* Do the conditions differ?.
-*See:* [Benjamini Y, Hochberg Y. Controlling the false discovery rate: a practical and powerful approach to multiple testing. J R Stat Soc B. 1995;57(1):289-300.](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)
 
-**Candidate and reproducible across repeats.** A feature is a candidate when its exploratory cell-level screen has q ≤ 0.05 for a condition. Reproducible across repeats: the paired t-test on the biological-repeat means, q ≤ 0.05 within its family, with n repeats (n is said beside it); with 3 repeats only large, consistent effects reach it. The first finds candidates; the second says the mean difference holds across the repeats. 'Same direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer, every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not significant across repeats' (owner, 2026-10-06). With 3 or more repeats that all give the same change the paired test has no variance to test with and gives no p: that reads 'not assessed across repeats', with the reason, never 'not significant' (#90).
+**Candidate and reproducible across repeats.** A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a condition. Reproducible across repeats: the paired t-test on the biological-repeat means, p ≤ 0.05, with n repeats (n is said beside it); with 3 repeats only large, consistent effects reach it. The first finds candidates; the second says the mean difference holds across the repeats. 'Same direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer, every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not significant across repeats' (owner, 2026-10-06). With 3 or more repeats that all give the same change the paired test has no variance to test with and gives no p: that reads 'not assessed across repeats', with the reason, never 'not significant' (#90).
 
 *Where:* Do the conditions differ?, the feature ranking.
 

@@ -27,25 +27,21 @@ take no room. The figure's title is the feature; what it shows is its legend, at
 the bottom. Under the plot (panel A), with two or more conditions, the matrices of
 every pair of conditions, as Plot&Stats draws them (`plots(..., pairwise=False)`
 leaves them out), side by side when the figure is wide enough, else one under the
-other, the legend then lettered (A) to (C), the repeats before the observations (owner, 25
-December 2026). Panel B: the paired t-test on the repeats' means, its uncorrected p
-(`p_paired`) below the diagonal and above it `q_paired`, the adjusted p of the report's table
-across repeats, for each condition against its control: one comparison has one adjusted p. An
-empty square has none: a pair of two treatments, or a figure drawn without the report
-(`ranking=result.discovery`, or with one feature `ranking=result.results["contrast"]`). The
-test needs 3 repeats that imaged both: "–" with fewer, "=" not assessed when the difference is
-the same in every repeat imaged both, so the test has no variance to test with, never read as
-not significant (#90). Panel C: Cohen's d on the observations below the diagonal, the row's
-condition minus the column's (signed, blue lower, red higher), and above it the randomization
-test on d (the condition labels shuffled over every observation of the two conditions, pooled
-over the repeats, 1999 shuffles seeded from `random_state`), Benjamini-Hochberg corrected over
-the pairs of the figure (q, green and bold at 0.05). It compares the observations themselves; it
+other, the legend then lettered (A) to (D) (owner, 28 December 2026: one heatmap for each
+number). Each pair is drawn once, its row's condition against its column's. Panel B: Cohen's d
+on the observations, the row's condition minus the column's (blue lower, red higher). Panel C:
+the p of the randomization test on d (the condition labels shuffled over every observation of
+the two conditions, pooled over the repeats, 1999 shuffles seeded from `random_state`), not
+corrected for the number of tests, green at 0.05 or less. Panel D: the p of the paired t-test on
+the repeats' means. It needs 3 repeats that imaged both: "–" with fewer, "=" not assessed when
+the difference is the same in every repeat imaged both, so the test has no variance to test
+with, never read as not significant (#90). The test of panel C compares the observations themselves; it
 does not show that the difference is reproducible. When the repeats differ it passes more often
 than 5% without an effect. A pair imaged in different repeats is marked †, since the
 difference between batches is in it; when no condition shares a repeat with its control
 (an unpaired design, “Do the conditions differ?” "nothing compared"), such pairs are left out of the
 matrix and of `<feature>_pairs.csv` instead, and with no pair left the figure has no
-panels B and C and no pairs table (`plots_pairwise.pairwise_contrasts` gives
+such panels and no pairs table (`plots_pairwise.pairwise_contrasts` gives
 the table, and each figure carries it as `figure.pairwise`). Every object is a
 jittered point in its condition's colour (the HTML report's colours), shaped by
 technical repeat (`technical_col`, by default
@@ -87,13 +83,11 @@ the cells. The report's findings do not depend on what is plotted: "Do the condi
 ([Normalised values](conditions.md#normalised-values)). So under a plot of **raw** values a
 small table gives the report's result for that feature beside them (owner, 2026-12-22):
 
-- one row per condition against its control: Cohen's d and the adjusted p of the exploratory
-  screen, the change, and the adjusted p on the repeat means when at least 3 biological repeats
-  hold both. With fewer, one sentence says so. Both adjusted p are over every feature and
-  condition of the sub-experiment, panel B's are the same, those of panel C over the pairs of the figure only;
+- one row per condition against its control: Cohen's d and the p of the exploratory
+  screen, the change, and the p on the repeat means when at least 3 biological repeats
+  hold both. With fewer, one sentence says so;
 - every number is the one of `feature_discovery.csv`, read and not computed again. It differs
-  from panel C because the values are normalised, because the p is adjusted over other tests,
-  and because the screen draws as many observations from each repeat when the
+  from panel C because the values are normalised, and because the screen draws as many observations from each repeat when the
   repeats are unequal;
 - a pair without the control has no such result, so it has no row. With several controls, each
   row names its comparison (`siA vs ctrl`);
@@ -123,13 +117,11 @@ repeat, technical repeat and field, or a median for its quartiles; zoom by
 dragging; "Enlarge" fills the window. Beyond 4000 observations a figure
 draws a seeded sample of each cluster, and says so (the summaries and tests use
 every observation). Under it, as in Plot&Stats, the matrix of every pair of
-conditions in two panels: (B) the paired t-test on the repeats' means, its uncorrected p below
-the diagonal and above it the adjusted p of the report's table, against the control only (with 3
-repeats that imaged both; it holds its false-positive rate but has little power on three); (C)
-Cohen's d below the diagonal (the row's condition minus the column's) and above it the
-randomization test on d, every observation of the two conditions shuffled as Plot&Stats does,
-Benjamini-Hochberg corrected over the pairs of that figure (a split figure tests its own
-conditions). A pair imaged in
+conditions in three heatmaps: (B) Cohen's d, the row's condition minus the column's; (C) the p of
+the randomization test on d, every observation of the two conditions shuffled as Plot&Stats does
+(a split figure tests its own conditions); (D) the p of the paired t-test on the repeats' means
+(with 3 repeats that imaged both; it holds its false-positive rate but has little power on
+three). A pair imaged in
 different repeats is marked †, since the batch is in its difference
 (`plots_pairwise`), and left out when no condition shares a repeat with its control. With several controls the normalised values divide each condition by
 its own control, so there only two conditions normalised to the same control are compared:

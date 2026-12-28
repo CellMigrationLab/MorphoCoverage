@@ -24,8 +24,9 @@ Rules:
 2. **Microscopes sample fields of view (FOVs), not cells.** Whether enough was imaged is counted in FOVs; the measurements are made on cells or objects. The object is the measurement, the field of view is the sampling.
 3. **Comparing cells is legitimate.** It describes the cells imaged, even with one biological repeat.
 4. **Only the claim that a difference is reproducible needs biological repeats:** at least 3, tested on the average of each repeat.
-5. **Cell-level p and q values are shown and labelled exploratory.** They check the data's distribution; they are not evidence of reproducibility.
+5. **Cell-level p-values are shown and labelled exploratory.** They check the data's distribution; they are not evidence of reproducibility.
 6. **One or two biological repeats get useful advice,** not a refusal or a warning.
+7. **No p-value is corrected for the number of tests** (owner, 28 December 2026): the exploratory and the reproducible test are enough, and the report says that about 1 test in 20 passes by chance.
 
 **Agents and reviewers:** a change to a statistical test, to what counts as n, to a p or q value, an evidence level or a threshold, or to the wording about cells and repeats, needs the owner's explicit yes before it is merged. Check a review finding against these rules before acting on it.
 
@@ -348,7 +349,7 @@ src/morphocoverage/
     applicability.py       # measured_only: the values a feature brick marks as not measured read as missing, counted by reason (owner, 2026-11-03; #603)
     separation.py          # how far the conditions, and the repeats, separate in a feature space: the share of each observation's neighbours, outside its field, with its condition (repeat) against chance (descriptive)
     plots_embedding.py     # the PCA biplot (the top features as arrows) and the UMAP, coloured by condition
-    plots_pairwise.py      # every pair of conditions: the paired test (adjusted p from the report's table) and signed d, the panels under a plot
+    plots_pairwise.py      # every pair of conditions: the paired test (p), the randomization test and signed d, a heatmap each under a plot
     _plain_words.py        # private: the figures' words for a table without fields (each row its own sampling unit)
     _plots_text.py         # private: a plot's title (what is plotted, what its lines are), axis name with the unit, n, legend
     _plots_clusters.py     # private: a plot's clusters: one drawn (points by technical repeat, median, quartiles)
@@ -441,10 +442,10 @@ src/morphocoverage/
         repeat_plan_text.py  # its words
         contrast_sampling.py  # “Did I image enough?” with a control: do the fields acquired resolve the difference per repeat?
         _fields_text.py  # private: the fields that would show a difference, in words (1 experiment of 2, 4 of 5)
-        legend_text.py     # what to write in a figure legend for each plotted feature (n, unit, test, correction family, change, d, adjusted p)
-        _experiments.py    # private: sub-experiments (conditions linked by shared repeats) and Benjamini-Hochberg within each
+        legend_text.py     # what to write in a figure legend for each plotted feature (n, unit, test, correction family, change, d, p)
+        _experiments.py    # private: sub-experiments (conditions linked by shared repeats)
         _few_observations.py  # private: the repeats that rest on very few observations, said where the conditions are compared and in the plan
-        _reach.py          # private: run a test only when the design lets its smallest p reach 0.05 after Bonferroni
+        _reach.py          # private: run a test only when the design lets its smallest p reach 0.05
         ranking.py         # which features separate the conditions: BH-gated |d| ranking over whole technical repeats
         discovery.py       # the same question by the cell-level gate (BH), the paired t on repeat means beside it
         _discovery_gate.py  # private: its cell-level gate refined where the family needs more shuffles, then corrected per sub-experiment
@@ -537,7 +538,7 @@ src/morphocoverage/
         _html_plan_repeats.py  # private: its difference from the control: the repeats each condition would need, as rows and a table
         _html_data.py      # private: each figure's and table's data as CSV, and the download links
         _html_drawings.py  # private: the page's figures and maps drawn side by side, in worker processes when the report has them
-        _html_tests.py     # private: the tests in the Details of "Do the conditions differ?": the tests explained, then one table per test (p, adjusted p)
+        _html_tests.py     # private: the tests in the Details of "Do the conditions differ?": the tests explained, then one table per test
         _html_across.py    # private: its table across repeats (with exactly 3 repeats, each repeat's change and the 95% t interval) and tests_across_repeats.csv
         _families.py       # private: one correction family: the readout's tests take the feature discovery's p and q
         guided.py          # guide, Answers: load, scan, ask, save the answers (continue or start over), report through the entry's writer

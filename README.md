@@ -91,8 +91,8 @@ Keep in mind:
 
 - Each cell is counted once, as its own measurement, and comparing cells describes the cells
   imaged, even with one biological repeat. Only the claim that a difference is reproducible needs
-  biological repeats: the paired test on the repeat means needs 3 repeats or more. Cell-level p and
-  q values are exploratory: they check the distribution of the data and are not evidence of reproducibility.
+  biological repeats: the paired test on the repeat means needs 3 repeats or more. Cell-level p
+  values are exploratory: they check the distribution of the data and are not evidence of reproducibility.
 - Without the FOV table, fields with no observation are missing, so the imaging effort is undercounted
   and every sampling answer is optimistic; the report says so first.
 - A completed dataset tells what its own fields support, not how many fields a new experiment needs:

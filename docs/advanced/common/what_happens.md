@@ -1,5 +1,7 @@
 # What happens for what you provide
 
+> **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. With no real difference, about 1 test in 20 still gives p ≤ 0.05, and the report says so. Where a text below still names a Benjamini-Hochberg or Bonferroni family, a q or an adjusted p of a comparison of conditions, read p.
+
 This page is the map from what you declare to what the report runs: which analyses each
 input switches on, which values each analysis reads, how they are normalised, and which
 tests give a verdict. It recaps the rules for each type of feature in one place; the
