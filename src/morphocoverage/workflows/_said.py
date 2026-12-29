@@ -240,7 +240,7 @@ def _imaged_enough(
         return Said(enough.line(words, table, "result"), enough.status(table), lines)
     if answers is None:
         return Said(enough.TEXT.answers["no control"], Status.NOT_ASSESSED)
-    return Said(enough.precise(words, answers.needs), None)
+    return Said(enough.precise(words, answers.needs), enough.precise_status(answers.needs))
 
 
 def _to_add(words: Words, answers: Any, held: Iterable[conditions.Group]) -> Lines:

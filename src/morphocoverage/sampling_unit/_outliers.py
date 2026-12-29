@@ -197,7 +197,7 @@ def score(
         ref, points = ref * weights, points * weights
     several = len(np.unique(group_ids)) > 1
     unit_ids = group_ids if several else fov_ids
-    unit = "group" if several else "FOV"
+    unit = "group" if several else "field"
     scored = _leave_one_unit_out(ref, unit_ids, points, k, rng, unit, workers)
     if isinstance(scored, str):
         return scored

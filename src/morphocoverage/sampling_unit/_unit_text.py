@@ -285,9 +285,7 @@ def object_rule_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str
     rows = result.table.to_dict("records")
     ok = [r for r in rows if r["status"] == "ok"]
     groups = count_groups(rows, keys)
-    head = RULE["head"].format(words=words, reference=rule_reference(result.settings, words))
-    lines = [wrap(head, indent, hang=indent + 2)]
-    cells, missed = [], []
+    lines, cells, missed = [], [], []
     for target in result.settings["targets"]:
         own = [r for r in ok if float(r["target"]) == float(target)]
         if not own:
@@ -312,11 +310,11 @@ def object_rule_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str
             ]
         )
     if cells:
-        columns = ["target", "held in", f"{words} asked", "fields taken"]
-        columns += ["error: SD/sqrt(n) → real", "as fields (upper-95 SD)"]
+        head = RULE["head"].format(words=words, reference=rule_reference(result.settings, words))
+        lines.append(wrap(head, indent, hang=indent + 2))
+        columns = [column.format(words=words) for column in RULE["heads"]]
         lines.append(table(cells, columns, indent=indent + 2, align="llrrll"))
-        ranges = "Ranges are over the groups; as" if groups > 1 else "As"
-        text = RULE["columns"].format(As=ranges, words=words)
+        text = (RULE["ranges"] if groups > 1 else "") + RULE["columns"].format(words=words)
         lines.append(wrap(text, indent, hang=indent + 2))
     if missed:
         text = RULE["missed"].format(where="; ".join(missed))

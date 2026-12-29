@@ -30,7 +30,7 @@ where = "Everywhere"
 meaning = """
 An independent experiment (often its date). The replicate that a conclusion about the conditions
 must hold across."""
-where = "Do the features differ between conditions?, the design scan"
+where = "Do the features differ between conditions?"
 
 [terms."The design"."Sub-experiment"]
 meaning = """
@@ -41,15 +41,13 @@ where = "Do the features differ between conditions?"
 [terms."The design"."Unpaired design"]
 meaning = """
 No biological repeat holds both a condition and its control, as when each condition comes from
-different patients (each patient a biological repeat, its cores the fields). A condition is
-tested across repeats only against the control of the same biological repeat, so the paired
-t-test cannot run: the answer names the design and gives the exploratory
-screen, each condition against the control over the whole table, which describes these data and
-confirms nothing. The setting design = "unpaired" declares such a design. The values per repeat
-may be reported, descriptive only. The cells and fields are never counted as replicates to
-confirm a difference."""
-where = """
-Do the features differ between conditions?, Any issues with your measurements?, the data check"""
+different patients (each patient a biological repeat, its cores the fields). A condition is tested
+across repeats only against the control of the same biological repeat, so the paired t-test cannot
+run: the answer names the design and gives the exploratory randomization test, each condition
+against the control over the whole table, which describes these data and confirms nothing. The
+setting design = "unpaired" declares such a design. The values per repeat may be reported,
+descriptive only. The cells and fields are never counted as replicates to confirm a difference."""
+where = "Do the features differ between conditions?, Any issues with your measurements?"
 
 [terms."The design"."Unpaired design, declared"]
 meaning = """
@@ -58,8 +56,8 @@ repeats than its control. Each biological repeat counts once, by its mean, and W
 compares the means of the two sides; it needs at least 3 biological repeats on each side. The
 differences between individuals stay in the comparison, so it needs larger effects or more
 biological repeats than a paired test. A feature then differs between these biological repeats
-when the exploratory cell-level screen and Welch's t-test both give p ≤ {ALPHA}, or Welch's
-t-test alone where too few values left the screen not run."""
+when the exploratory randomization test on the cells and Welch's t-test both give p ≤ {ALPHA}, or
+Welch's t-test alone where too few values left the randomization test not run."""
 where = "Do the features differ between conditions?"
 
 [terms."The design"."Well (technical repeat)"]
@@ -73,7 +71,7 @@ where = "The data, the plots (point shapes)"
 meaning = """
 A dataset of one or two biological repeats. It gets every answer its design supports and advice
 for the next experiment, not a verdict across repeats."""
-where = "Do the features differ between conditions?, the plan"
+where = "Do the features differ between conditions?, How should I plan the next experiment?"
 
 [terms."The design"."Normalised values"]
 meaning = """
@@ -83,9 +81,9 @@ where = "Do the features differ between conditions?, the plots, the PCA and UMAP
 
 [terms."Did I image enough?"."Mean-precision rule"]
 meaning = """
-Stops once the mean of the readout is precise enough: its standard error at most a share of the
-mean you choose, e.g. 5% (its 95% interval is then about ±10%). 'Per cell' treats cells as
-independent; 'per field' uses field means."""
+Stops once the mean of the main feature is precise enough: the upper limit of its standard error is
+at most a share of the mean that you choose, e.g. 5% (its 95% interval is then about ±10% or
+less). 'Per cell' treats cells as independent; 'per field' draws whole fields."""
 where = "Did I image enough?"
 references = ["ZWEIFACH"]
 
@@ -107,7 +105,14 @@ references = ["MARCOTTI"]
 meaning = """
 Fields set aside before a rule is replayed, so whether the rule stopped too early is judged on
 fields it never saw."""
-where = "How should I plan the next experiment?, the optimise workflow"
+where = "How should I plan the next experiment?"
+
+[terms."Did I image enough?"."Fingerprint"]
+meaning = """
+A summary of the cells of a group over several features together, in place of the mean of one
+feature. The covariance fingerprint: how much each feature varies, and which features rise and fall
+together. The report says how much it could still change with other fields. Exploratory."""
+where = "Did I image enough?"
 
 [terms."Did I image enough?"."Resolved"]
 meaning = """
@@ -163,7 +168,7 @@ where = "Do the features differ between conditions?"
 meaning = """
 A repeat with under a quarter of the median repeat's cells, or fewer than 5. The exploratory
 test then uses all cells, so the largest repeats count most, and a warning names the repeat."""
-where = "Do the features differ between conditions?, the design scan"
+where = "Do the features differ between conditions?"
 
 [terms."Do the features differ between conditions?"."Paired t-test on the repeat means"]
 meaning = """
@@ -177,9 +182,9 @@ references = ["SUPERPLOTS"]
 
 [terms."Do the features differ between conditions?"."Comparing cells"]
 meaning = """
-{COMPARING} The cell-level screen and the tests within one repeat are exploratory for this
-reason, usable with one or two repeats; the paired t-test on the repeat means
-{REPRODUCIBILITY_ROLE}. {EVIDENCE_NOTE}"""
+{COMPARING} The randomization test on the cells and the tests within one repeat are exploratory for
+this reason, usable with one or two repeats; the paired t-test on the repeat means
+{REPRODUCIBILITY_ROLE}."""
 where = "Do the features differ between conditions?, the tests in its Details"
 references = ["SUPERPLOTS"]
 
@@ -189,7 +194,7 @@ A two-sided paired permutation test on the mean of the per-repeat differences: e
 keeps its magnitude while its sign is flipped under the null. The p is exact up to 16 repeats
 (every sign assignment enumerated) and Monte Carlo above (20,000 random assignments). Given only
 where its smallest p can reach {ALPHA} (from 6 repeats)."""
-where = "Do the features differ between conditions?, full detail"
+where = "Do the features differ between conditions?, its Details"
 
 [terms."Do the features differ between conditions?"."Many tests"]
 meaning = """
@@ -201,19 +206,20 @@ where = "Do the features differ between conditions?"
 
 [terms."Do the features differ between conditions?"."Candidate and reproducible across repeats"]
 meaning = """
-A feature is a candidate when its exploratory cell-level screen has p ≤ {ALPHA} for a condition.
-Reproducible across repeats: a candidate whose paired t-test on the biological-repeat means also
-gives p ≤ {ALPHA}, with n repeats (n is said beside it); with 3 repeats only large, consistent
-effects reach it. Both tests must pass; where too few values left the screen not run, the paired
-test decides alone. One repeat in the other direction does not forbid it: the report counts the
-repeats that go the same way. 'p ≤ {ALPHA}, but not a candidate' is a change consistent across
-the repeats that the screen does not tell from the spread between the observations. 'Same
-direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not
-evidence of no effect; with fewer, every repeat goes the same way by chance too often (1
-experiment in 4 with 3 repeats), so it reads 'not significant across repeats'. With 3 or more
-repeats that all give the same change the paired test has no variance to test with and gives no
-p: that reads 'not assessed across repeats', with the reason, never 'not significant'."""
-where = "Do the features differ between conditions?, the feature ranking"
+A feature is a candidate when the exploratory randomization test on the cells gives p ≤ {ALPHA}
+for a condition. Reproducible across repeats: a candidate whose paired t-test on the
+biological-repeat means also gives p ≤ {ALPHA}, with n repeats (n is said beside it); with 3
+repeats only large, consistent effects reach it. Both tests must pass; where the randomization
+test was not run (too few values), the paired test decides alone. One repeat in the other
+direction does not forbid it: the report counts the repeats that go the same way. 'p ≤ {ALPHA},
+but not a candidate' is a change consistent across the repeats that the randomization test does
+not tell from the spread between the observations. 'Same direction in every repeat, not
+significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer,
+every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads
+'not significant across repeats'. With 3 or more repeats that all give the same change the paired
+test has no variance to test with and gives no p: that reads 'not assessed across repeats', with
+the reason, never 'not significant'."""
+where = "Do the features differ between conditions?"
 
 [terms."Do the features differ between conditions?"."Reagents of one target"]
 meaning = """
@@ -226,7 +232,7 @@ references = ["LAB_PAPER"]
 meaning = """
 The treated mean minus the control mean over the control SD, from cells drawn as random cells
 and as whole fields."""
-where = "Do the features differ between conditions?, full detail"
+where = "Do the features differ between conditions?, its Details"
 references = ["MARCOTTI"]
 
 [terms."Figures"."PlotsOfData-style plot"]
@@ -260,8 +266,8 @@ where = "Do the conditions look different overall?"
 
 [terms."Figures"."Image embedding (DINOv2)"]
 meaning = """
-A long list of numbers that a trained computer model gives to each image of a cell. Cells that
-look alike have similar numbers. DINOv2 is one such model."""
+A long list of numbers that a trained computer model calculates for each cell from its pixels. Cells
+that look alike have similar numbers. DINOv2 is one such model."""
 where = "Do the conditions look different overall?"
 
 [terms."Figures"."HDBSCAN"]
@@ -300,25 +306,25 @@ meaning = """
 Exact checks for accidents of image analysis: a field exported twice, rows pasted into another
 field, a change of units, a summary written twice. A finding is structure to inspect, not a
 judgement."""
-where = """
-Any issues with your images?, Any issues with your measurements?, the design scan"""
+where = "Any issues with your images?, Any issues with your measurements?"
 
 [terms."The data"."Unusual cells"]
 meaning = """
-Cells far from those of their own control in the same repeat, on values relative to that
-control; exploratory, never an error or a new state."""
+Cells farther from the cells of their own control than all but 1% of the control's cells are. The
+control's cells come from all its repeats, each value taken relative to the control of its repeat.
+Exploratory: never an error or a new state."""
 where = "Did I image enough?"
 
 [terms."The data"."'Nothing new'"]
 meaning = """
 Whether later fields still showed states earlier fields did not, by the definition of new
 declared in the setup; not the same as unusual cells."""
-where = "Did I image enough?"
+where = "Do some fields hold a new kind of cell?"
 
-[terms."The data"."Positive control (representation)"]
+[terms."The data"."Positive control"]
 meaning = """
-A condition known to differ, used to check that the features can see the phenotype at all before
-'nothing new' is trusted."""
+A condition known to change the phenotype. If the features do not show it, they can miss other
+effects too."""
 where = "Would I see a known effect?"
 
 [terms."The data"."Between-field share"]
@@ -338,20 +344,20 @@ where = "Do the features differ between conditions?"
 
 [unpaired."Comparing cells"]
 meaning = """
-{COMPARING} The cell-level screen and the tests within one repeat are exploratory for this
-reason, usable with one or two repeats; Welch's t-test on the biological-repeat means
-{UNPAIRED_ROLE}. {UNPAIRED_EVIDENCE_NOTE}"""
+{COMPARING} The randomization test on the cells and the tests within one repeat are exploratory for
+this reason, usable with one or two repeats; Welch's t-test on the biological-repeat means
+{UNPAIRED_ROLE}."""
 where = "Do the features differ between conditions?"
 
 [unpaired."Candidate and reproducible across repeats"]
 name = "Candidate and differs between these biological repeats"
 meaning = """
-A feature is a candidate when its exploratory cell-level screen has p ≤ {ALPHA} for a condition.
-It differs between these biological repeats, in this unpaired design, when Welch's t-test on the
-biological-repeat means also gives p ≤ {ALPHA}, with n biological repeats on each side (n is
-said beside it). The first finds candidates; the second says the mean differs between these
-biological repeats. A larger p is not evidence of no difference, and a comparison without a p
-reads 'not assessed', with the reason."""
+A feature is a candidate when the exploratory randomization test on the cells gives p ≤ {ALPHA}
+for a condition. It differs between these biological repeats, in this unpaired design, when
+Welch's t-test on the biological-repeat means also gives p ≤ {ALPHA}, with n biological repeats on
+each side (n is said beside it). The first finds candidates; the second says the mean differs
+between these biological repeats. A larger p is not evidence of no difference, and a comparison
+without a p reads 'not assessed', with the reason."""
 where = "Do the features differ between conditions?"
 
 # The words that link to a term: matched whole, ignoring case. A term that is not here is in the
@@ -367,9 +373,16 @@ Sub-experiment = ["sub-experiments", "its experiment", "each experiment"]
 "Mean-precision count check" = ["mean-precision count rule", "mean-precision check"]
 "JCS spread and plateau rules" = ["JCS spread", "JCS plateau"]
 "Held-back fields" = ["held-back fields"]
+Fingerprint = ["fingerprint", "fingerprints"]
 Resolved = ["resolved"]
 "Cohen's d" = ["Cohen's d"]
-"Cell-level randomization test" = ["cell-level test", "cell-level gate", "cell-level"]
+"Cell-level randomization test" = [
+  "cell-level test",
+  "cell-level gate",
+  "cell-level",
+  "randomization test",
+  "randomization tests",
+]
 "Balanced test" = ["balanced"]
 "Sparse repeat" = ["sparse"]
 "Paired t-test on the repeat means" = ["paired t-test", "paired test", "paired t"]
@@ -404,7 +417,7 @@ HDBSCAN = ["HDBSCAN"]
 "Integrity checks" = ["integrity"]
 "Unusual cells" = ["unusual"]
 "'Nothing new'" = ["nothing new"]
-"Positive control (representation)" = ["positive control"]
+"Positive control" = ["positive control"]
 "Between-field share" = ["between fields"]
 
 # The papers and tools: how to cite each, and its link when it has one.

@@ -353,12 +353,12 @@ def test_unusual_shares_read_against_the_controls_and_say_when_they_restate_a_sh
     # A group with no unusual observation: no agreement, the refits' count instead.
     none = found.groups[(found.groups["status"] == "ok") & (found.groups["unusual"] == 0)]
     assert len(none) and none["seed_agreement"].isna().all()
-    assert "– (none unusual" in short and "agree on only 0%" not in short
+    assert "– (none unusual" in short and "only 0% of the unusual" not in short
     # One feature: the shares restate the shift; no table, no stability caution.
     one = unusual_objects(objects, fovs, feature_cols=["area"], reference=CTRL)
     text = _flat(one.summary())
     assert "not informative beyond the difference of the means, so no share is given" in text
-    assert "refits agree" not in text and "unstable" not in text and "Background" not in text
+    assert "calculated again" not in text and "unstable" not in text and "Background" not in text
 
 
 def test_the_glance_reads_each_scored_group_and_one_feature_says_nothing():

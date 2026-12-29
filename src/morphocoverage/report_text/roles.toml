@@ -29,7 +29,7 @@ and imaging"""
 "shared, no fields" = "{units} of one repeat share that repeat's conditions"
 comparing = """
 {individuals} {shared}, so they are not biological repeats. A test on the {units} is {first}{rest}
-Its p are a check of the data's distribution, not of reproducibility."""
+Its p-values describe these {units}, not reproducibility."""
 "across repeats" = "assesses whether the difference is reproducible across biological repeats"
 "within repeats" = """
 {exploratory_screen}: the wells, technical repeats or fields of one repeat are compared within one

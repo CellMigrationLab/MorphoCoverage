@@ -270,7 +270,7 @@ def _lead(result: ControlResult) -> str:
 
 def _columns(result: ControlResult) -> list[str]:
     seen = result.settings["fovs_seen"]
-    return ["recognized as different", f"after {seen} reference fields", "as inspect_fovs judges"]
+    return [head.format(seen=seen, others=TEXT["others"]) for head in TEXT["heads"]]
 
 
 def _method_line(result: ControlResult, cells: str) -> str:
@@ -311,7 +311,7 @@ def _strata_table(result: ControlResult, indent: int = 0) -> str | None:
     for stratum, own in frame.groupby("stratum", sort=False):
         by = own.set_index("candidate")
         name = _stratum(own.iloc[0], pair_cols) if pair_cols else stratum
-        for how, suffix in ((seen, ""), ("as inspect_fovs", "_lofo")):
+        for how, suffix in ((seen, ""), (TEXT["others"], "_lofo")):
             cell = [name if how == seen else "", how]
             for kind in kinds:
                 row = by.loc[f"{kind}{suffix}"] if f"{kind}{suffix}" in by.index else None

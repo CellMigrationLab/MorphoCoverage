@@ -6,12 +6,12 @@ If you had {imaged} other fields of the same samples, would the result stay almo
 # Above the curves and above the table of the results.
 curves = "Each curve shows how much a result would move with fewer or more fields."
 table = """
-Stable: the result moves by {STABLE_SD} SD or less, or by {SHARE_WORDS} of the difference or
-less (the limit). ±: how much the result would change with other fields of these wells;
-with 1 or 2 repeats, how far with {PLANNED_REPEATS} repeats like yours. “Close to the limit”:
-another calculation could change the answer. The difference itself can change with more repeats,
-and then this answer too. Repeats with fewer than {MIN_FIELDS} fields are left out. SD: the
-spread of the {many} of both conditions."""
+Stable: the result moves by {STABLE_SD} SD or less, or by {SHARE_WORDS} of the difference or less
+(the limit). ±: how much the result would change with other fields of the same samples; with 1 or
+2 repeats, how far with {PLANNED_REPEATS} repeats like yours. “Close to the limit”: another
+calculation could change the answer. The difference itself can change with more repeats, and then
+this answer too. Repeats with fewer than {MIN_FIELDS} fields are left out. SD: the spread of the
+{many} of both conditions."""
 alone = "Here one field holds one {one}: more fields means more {many}."
 assumes = "Your wells are typical. More fields cannot show whether other wells would differ."
 samples_assume = """
@@ -21,10 +21,10 @@ more_rows = "{n} more in {file}."
 # In Details: how it is calculated, then the precise mean of each well.
 how = [
   """
-In each draw, whole fields are taken at random inside each well. The same field can be taken
-again. The difference from the control is calculated in each repeat, divided by the SD of the
-{many} of both conditions (as in Cohen's d), and averaged over the repeats. The number in the
-table is half the width of the middle 95% of these differences.""",
+In each draw, whole fields are taken at random {place}. The same field can be taken again. The
+difference from the control is calculated in each repeat, divided by the SD of the {many} of both
+conditions (as in Cohen's d), and averaged over the repeats. The number in the table is half the
+width of the middle 95% of these differences.""",
   """
 The limits ({STABLE_SD} SD, or {SHARE_WORDS} of the difference) are a choice. “Close to the
 limit”: less than {NEAR} away from it. A new calculation could give the other answer.""",
@@ -35,8 +35,8 @@ repeats like yours.""",
 precise_question = "This is another question. You do not need it to see a difference."
 precise_table = """
 A mean is precise when its error is at most {limit}, also at the upper limit of that error,
-counting fields. The numbers of fields are a guide: they assume that more fields vary as these
-do."""
+counting fields: this can be judged from {fields} fields on. The numbers of fields are a guide,
+given from {MIN_FIELDS} fields on: they assume that more fields vary as these do."""
 
 precise_heads = [
   "feature",
@@ -71,7 +71,7 @@ donors = "Not known for different donors."
 yes = "Yes."
 "yes, planned" = "Yes, if you {image} {PLANNED_REPEATS} repeats like {these}."
 uncertain = "Reproducible, but its size is uncertain. For its size: {more}."
-no = "No. {More}."
+no = "No: {more} are needed."
 "one well" = "Only one well for {where}."
 close = "Close to the limit."
 moves = "± {moves} SD (limit {limit})."
@@ -101,8 +101,9 @@ others = "No for {n}."
 now = "{n} of {of} {have_} a precise mean of {feature}."
 "one yes" = "The mean of {feature} is precise."
 "one no" = "The mean of {feature} is not precise yet."
+general = "How precise is the mean of each {well}?"
 needs = "{Fields} fields{where} (you have {have})."
-"not known" = "Not known: {reason}."
+"not known" = "Not known whether the mean of {feature} is precise: {reason}."
 
 [words]
 ok = "Enough"

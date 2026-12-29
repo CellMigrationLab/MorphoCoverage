@@ -1,6 +1,6 @@
 # The reference of the unusual cells.
 [outliers]
-"few reference" = "fewer than {k} reference observations outside some reference {unit}"
+"few reference" = "fewer than {k} control observations left when one control {unit} is set aside"
 
 # What the p of the best trial cannot say.
 [reference]
@@ -37,7 +37,7 @@ unscored = "{unscored} shuffles left a trial without a score, counted as at leas
 [unusual]
 "no reference" = "no reference group in the repeats of its sub-experiment"
 "no other reference" = "no other reference group to score against"
-"no own control" = "its repeat holds no own control"
+"no own control" = "its own control is missing from the repeat"
 "missing values" = "none of its {n} {words} has a value of every feature"
 
 # Whether the neighbours of a cell share its condition or its repeat.

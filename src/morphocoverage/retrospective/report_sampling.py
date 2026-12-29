@@ -378,7 +378,7 @@ def states_lines(clustering: Any, unusual: Any, words: str) -> list[str]:
             else TEXT["not tested"]
         )
         if run and len(seen) > run:
-            text += TEXT["too few seen"].format(groups=len(seen) - run)
+            text += TEXT["too few seen"].format(groups=count(len(seen) - run, "group"))
         factor = (
             pd.to_numeric(hits["fovs_needed"], errors="coerce")
             / pd.to_numeric(hits["fovs_needed_if_random"], errors="coerce")
