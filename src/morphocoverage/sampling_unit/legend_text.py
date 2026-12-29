@@ -291,16 +291,22 @@ def figure_legend(
     if few := sparse(rows["few_repeats"]):
         said.append(TEXT.few.format(many=unit_words, named=listing(few, 4)))
     said += _across(contrast.settings, rows, "D" if sized else "B", drawn.scale)
-    known = rows[rows["change"].notna() | rows["p"].notna()]
-    if 0 < len(known) <= NAMED:  # of more conditions, the panels hold the numbers
-        control = _control(contrast)
-        several = contrast.settings.get("comparisons") or control is None
-        readings = [_condition(row) for row in known.itertuples()]
-        folds = sum("-fold" in reading for reading in readings)
-        text = TEXT.against if folds == len(readings) else TEXT.both if folds else TEXT.difference
-        against = "its control" if several else control
-        said.append(text.format(control=against, readings="; ".join(readings)))
+    said += _read_changes(contrast, rows)
     return " ".join(said)
+
+
+def _read_changes(contrast: Any, rows: pd.DataFrame) -> list[str]:
+    """The change, d and p of each condition; of many, the panels hold the numbers."""
+    known = rows[rows["change"].notna() | rows["p"].notna()]
+    if not 0 < len(known) <= NAMED:
+        return []
+    control = _control(contrast)
+    several = contrast.settings.get("comparisons") or control is None
+    readings = [_condition(row) for row in known.itertuples()]
+    folds = sum("-fold" in reading for reading in readings)
+    text = TEXT.against if folds == len(readings) else TEXT.both if folds else TEXT.difference
+    against = "its control" if several else control
+    return [text.format(control=against, readings="; ".join(readings))]
 
 
 def where(settings: Any) -> str:

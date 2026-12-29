@@ -99,7 +99,7 @@ def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_t
         )
         for r in rows.itertuples():
             p = f"= {p_value(r.p)}".replace("= ≤", "≤")
-            d = f"{r.d:+.2f}".replace("-", "−")
+            d = f"{r.d:+z.2f}".replace("-", "−")
             clause = f"{r.condition}, {fold(change(r.change, r.values))} (d = {d}, p {p})"
             assert clause in words
 
