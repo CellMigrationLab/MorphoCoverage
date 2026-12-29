@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from .._style import wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, percent
+from ..statistics import ALPHA
 from ._population_context import EXPERIMENTS_DIFFER
 from ._population_spaces import no_own_control_words, spaces_method
 
@@ -123,8 +124,10 @@ def population_assumptions(
         "not tested. Every other cluster on the UMAP is a group: exploratory, none is rejected. "
         f"It stands clearly apart when {percent(settings['purity'])} or more of the "
         f"{settings['neighbours']} nearest neighbours of its {units} are in it too (neighbours "
-        "inside); below, it can be a part of a continuum. Whether a group is a separate state or "
-        "the end of a "
+        "inside); below, it can be a part of a continuum. The answer is that no group stands "
+        "clearly apart only when none reaches this share, the clustering, allowed to answer one "
+        "group, finds no other, and every group's share was tested against the control's, "
+        f"none with p ≤ {ALPHA:g}. Whether a group is a separate state or the end of a "
         f"continuum (the most extreme {units} of a gradient) is not decided from the "
         "numbers: no test of a gap told the two apart reliably at these sizes, so open "
         "the images of its fields to validate it. Its rule is the simplest one on the "

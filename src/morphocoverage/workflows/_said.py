@@ -24,6 +24,7 @@ from ._acquisition_gap import NAME as GAP
 from ._before_compare import finding_rows, unchecked_images
 from ._cells_per_field import lost_cells
 from ._flagged_fields import Flag, flagged_fields, new_kinds
+from ._populations import none_apart
 from ._result_answers import ANSWERS_CSV
 from ._sampling_unit import UNIT_KEY, no_field
 from .answers import (
@@ -148,8 +149,9 @@ def in_groups(words: Words, results: Mapping[str, Any]) -> Said:
     if not settings.get("clustered", True):
         return Said(groups.answer(words, "few"), Status.NOT_ASSESSED)
     several = held.of_kind("group")
+    state = "none" if not several else "none apart" if none_apart(found) else "found"
     status = Status.CAUTION if several else Status.NOT_ASSESSED  # exploratory: never ✅
-    return Said(groups.answer(words, "found" if several else "none", len(several)), status)
+    return Said(groups.answer(words, state, len(several)), status)
 
 
 def _in_new_kinds(words: Words, results: Mapping[str, Any], listed: int) -> Said:
