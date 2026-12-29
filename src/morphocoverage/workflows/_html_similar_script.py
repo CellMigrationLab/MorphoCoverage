@@ -64,10 +64,12 @@ SIMILAR_SCRIPT = r"""
       var names = similar.names.map(function (s) { return cutName(s, large ? 40 : 16); });
       var size = large ? 14 : 12, longest = longestOf(names);
       var room = Math.ceil(longest * size * 0.6) + 10;
-      var tree = far ? (large ? 230 : 70) : 0;
+      var tree = far ? (large ? 230 : 56) : 0;
       var left = tree + room;
+      // The three figures in one row, unless their squares would be too small.
+      var fit = (block.parentNode.clientWidth - 90 - 3 * (room + 8)) / 3;
       var cell = large ? Math.max(34, Math.min(74, Math.floor(620 / n))) :
-        Math.max(9, Math.floor((far ? 190 : 186) / n));
+        Math.max(9, Math.floor((fit < 120 ? 186 : Math.min(186, fit)) / n));
       var side = cell * n, width = left + side + 8, below = Math.ceil(longest * size * 0.42) + 20;
       var inner = width - 8;
       var most = Math.max.apply(null, panel.z.map(function (row) {

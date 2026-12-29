@@ -191,7 +191,7 @@ def test_a_control_mean_that_cannot_divide_is_said_with_the_reason():
     found = figure.report_result
     assert not case[0].discovery.tests.query("feature == 'area'")["normalised"].any()
     assert found.title.endswith("(raw values)")
-    assert "the control mean of 'area' is negative" in found.notes[0]
+    assert "the control mean is negative for area" in found.notes[0]
     # The other feature is normalised, as the report read it.
     assert "(normalised values)" in _figure(*case, "length")[0].report_result.title
 

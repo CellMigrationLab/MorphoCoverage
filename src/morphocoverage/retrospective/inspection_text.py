@@ -34,7 +34,7 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from ..sampling_unit._text_bank import section
 from ..strategies.novelty_null import uninformative_line
 
-TEXT = section("inspection").inspection
+TEXT, CHECKED = section("inspection").inspection, section("inspection").checked
 
 # Fields listed in the short form; the full form lists every one.
 SHORT_FIELDS = 8
@@ -142,8 +142,9 @@ def _empty(result: Any) -> str:
     if checked is not None and not checked:
         # Nothing was judged: saying that no field stands out would read as a clean bill.
         return TEXT["no field checked"] + unchecked
-    which = f" ({', '.join(checked)} checked)" if checked else ""
-    return TEXT["none stands out"].format(which=which, unchecked=unchecked)
+    what = ", ".join(CHECKED[reason] for reason in checked or ())
+    said = TEXT["checked"].format(what=what) if what else ""
+    return TEXT["none stands out"].format(checked=said, unchecked=unchecked)
 
 
 def reason_counts(result: Any) -> list[tuple[str, int]]:

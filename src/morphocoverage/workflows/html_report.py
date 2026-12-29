@@ -89,7 +89,7 @@ from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
-from .answers import conditions, enough, fields, groups, limits, next_time, overall, short
+from .answers import conditions, enough, fields, groups, limits, next_time, overall, overview, short
 from .answers.sections import SECTIONS
 from .answers.words import Words
 from .retrospective import Report
@@ -240,7 +240,9 @@ def _imaged_card(built: _Built) -> Card:
     keys = (UNIT_KEY, "single_levels", "repeat_pairing", "folder_repeats")
     read = "".join(f"<p>{html.escape(settings[key])}</p>" for key in keys if settings.get(key))
     table = imaged_table(*built.named, built.words)
-    return card("overview", built.said("overview").text, details=table + read), None
+    assumes = None if built.words.wells else overview.TEXT.no_wells
+    said = built.said("overview").text
+    return card("overview", said, details=table + read, assumes=assumes), None
 
 
 def _glance_card(built: _Built) -> Card:

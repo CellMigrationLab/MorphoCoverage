@@ -168,7 +168,7 @@ def compared_values(
 
 
 def _own_control_problem(raw: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> str | None:
-    """``for the control MOCK, in biological_repeat=R1, the control mean of 'x' is negative
+    """``for the control MOCK, in repeat R1, the control mean is negative for x
     (-0.3)``: the first own control whose mean cannot divide the values (zero, negative or
     undefined; ``normalize.control_mean_problem``, the case ``normalize_to_own`` refuses),
     or ``None``."""

@@ -58,9 +58,11 @@ now = "The fields that you have now. Right of it: what more fields would bring."
 # What you declared to look for: a rare phenotype, then a fingerprint.
 [declared]
 rare = "The rare phenotype, {name}, was seen in at least {fields} {where}."
-"not assessable" = "The {what} is not assessable: {reason}."
-"not judged" = "The {what} is not judged in any {well}."
-within = "The {what} is within its tolerance {where}."
+"covariance fingerprint" = "How the features{of} vary together"
+fingerprint = "The fingerprint{of}"
+"not assessable" = "{what}: not known, as {reason}."
+"not judged" = "{what}: not known in any {well}."
+within = "{what} is measured precisely enough {where}."
 
 [answers]
 "not known" = "Not known: {reason}."

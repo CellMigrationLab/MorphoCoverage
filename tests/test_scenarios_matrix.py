@@ -239,12 +239,12 @@ def test_the_whole_distribution_alone_runs_when_its_fingerprint_is_not_assessabl
     setup = Setup(**{**loaded.setup, "tolerances": ()})
     result = _report(loaded, setup)
     enough = " ".join(result.document.sections["enough"].split())
-    assert "not assessable: its median group holds 4 images" in enough
+    assert "not assessable: its typical group holds 4 images" in enough
     assert NO_TARGET in enough
     merged = loaded.objects.merge(loaded.feature_tables["DINO1"])
     with pytest.raises(ValueError, match="No declared target can be judged") as error:
         optimise(merged, loaded.fovs, setup, fov_counts=[2], reservoir_fraction=0.5)
-    assert "not assessable: its median group holds 4 images" in str(error.value)
+    assert "not assessable: its typical group holds 4 images" in str(error.value)
 
 
 def test_the_page_says_nothing_was_compared_when_no_repeat_holds_a_condition_and_its_control(

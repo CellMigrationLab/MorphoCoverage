@@ -160,9 +160,10 @@ def in_groups(words: Words, results: Mapping[str, Any]) -> Said:
 def _in_new_kinds(words: Words, results: Mapping[str, Any], listed: int) -> Said:
     """“Do some fields hold a new kind?”."""
     settings = results["inspection"].settings
-    informative = not settings.get("uninformative_novelty")
-    chance = settings.get("new_state_by_chance")
-    return Said(groups.new_kind(words, listed, chance, informative))
+    # Groups too small to look in are not groups without a new kind.
+    informative = not settings.get("uninformative_novelty") and settings.get("n_fovs_judged") != 0
+    chance, every = settings.get("new_state_by_chance"), not settings.get("skipped_novelty")
+    return Said(groups.new_kind(words, listed, chance, informative, every))
 
 
 def _share(words: Words, results: Mapping[str, Any], setup: Any, condition: Any) -> str:

@@ -103,15 +103,15 @@ def test_evidence_note_says_why_a_label_is_not_stronger():
 def test_the_role_label_is_not_the_benchmark_note():
     """The screen is exploratory by design: its label is not the benchmark-pending note, which
     a benchmark removes, and the benchmark's list never holds the screen."""
-    assert roles.NOT_YET_BENCHMARKED not in roles.screen_role("cell")
+    assert "not validated yet" not in roles.screen_role("cell")
     assert roles.screen_role("cell") == (
         "exploratory: it describes the cells imaged and is good for finding candidates; it gives "
         "more false positives when the averages change between repeats; whether a difference is "
         "reproducible is tested on the biological repeats"
     )
     assert "it describes the nuclei imaged" in roles.screen_role("nucleus")
-    assert roles.NOT_YET_BENCHMARKED not in roles.WITHIN_REPEAT_ROLE
-    assert roles.NOT_YET_BENCHMARKED in exploratory_line(["novelty"])
+    assert "not validated yet" not in roles.WITHIN_REPEAT_ROLE
+    assert "not validated yet" in exploratory_line(["novelty"])
     assert "decides" not in PANEL_TITLES[PAIRED_PANEL] + PAIRED_READING
     assert roles.EXPLORATORY_SCREEN in PAIR_READING.lower()
     assert roles.REPRODUCIBILITY_ROLE in PAIRED_READING

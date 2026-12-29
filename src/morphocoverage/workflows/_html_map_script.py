@@ -229,7 +229,7 @@ MAP_SCRIPT = r"""
         });
         var between = [];
         set.pop.forEach(function (v, i) { if (v < 0) between.push(i); });
-        return [scatter('between populations (' + between.length + ')', between,
+        return [scatter('between groups (' + between.length + ')', between,
           { color: '#9e9e9e', size: 6, opacity: 0.35 })].concat(groups);
       }
       if (state.colour !== 'condition' && set.z && set.z[state.colour]) {
@@ -379,7 +379,7 @@ MAP_SCRIPT = r"""
       if (greyed) names.push('the other ' + greyed + ' conditions, grey');
       var groups = data.populations.slice(0, NAMED).map(function (p, k) { return popName(k); });
       var wide = Math.max(200, node.clientWidth - 160);
-      [names.concat(groups), groups.length ? groups.concat(['between populations (00000)']) : []
+      [names.concat(groups), groups.length ? groups.concat(['between groups (00000)']) : []
       ].forEach(function (list) {
         if (!list.length) return;
         var most = 0, tall = 1;

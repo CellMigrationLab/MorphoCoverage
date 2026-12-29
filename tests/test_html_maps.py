@@ -220,7 +220,7 @@ def test_340_a_negative_control_mean_leaves_the_raw_views_and_says_why(signed_re
     markup, _, details, *_ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     assert data["values"] == ["raw"]
-    assert "not shown: in biological_repeat=r1, the control mean of &#x27;speed&#x27; is" in details
+    assert "not shown: in repeat r1, the control mean is negative for speed" in details
     _, specs = feature_figures(result, objects, fovs, tmp_path)
     assert all(list(spec["views"]) == ["raw"] for spec in specs)
 
@@ -541,8 +541,8 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
         assert len({value for value, _ in menus[name]}) == len(menus[name]) == 5
     assert drawn["population"]["pop"] == drawn["speed"]["pop"] == drawn["both"]["pop"]
     # The groups and the feature are two entries of the menu, with a value each.
-    assert ("@population", "population") in menus["speed"]
-    assert ("@population", "population (groups found)") in menus["population"]
+    assert ("@population", "group") in menus["speed"]
+    assert ("@population", "group") in menus["population"]
     assert ("population", "population") in menus["population"]
     assert set(drawn["speed"]["pop"]) > {0}
     assert drawn["population"]["z"]["population"] == drawn["speed"]["z"]["speed"]

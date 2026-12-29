@@ -84,7 +84,7 @@ def test_without_a_repeat_column_the_whole_table_is_one_repeat():
 def test_a_repeat_without_control_or_a_zero_mean_raises():
     objects, fovs = _tables()
     missing = fovs[~((fovs["biological_repeat"] == "R2") & (fovs["condition"] == "control"))]
-    with pytest.raises(ValueError, match="no control objects .* biological_repeat=R2"):
+    with pytest.raises(ValueError, match="no control objects .* repeat R2"):
         normalize_to_control(
             objects[objects["image_file"].isin(missing["image_file"])],
             missing,
@@ -129,7 +129,7 @@ def test_e1_a_negative_control_mean_is_refused_naming_feature_and_repeat():
     objects, fovs = _control_tables(
         lambda r: [-2.0, -2.1, -1.9, -2.0], lambda r: [-1.0, -1.1, -0.9, -1.0]
     )
-    with pytest.raises(ValueError, match=r"repeat=r1: 'x' is negative .*flips the sign"):
+    with pytest.raises(ValueError, match=r"repeat r1: 'x' is negative .*flips the sign"):
         normalize_to_control(objects, fovs, feature_cols=["x"], control={"condition": "ctrl"})
 
 

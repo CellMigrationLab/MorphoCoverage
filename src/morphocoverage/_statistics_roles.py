@@ -12,7 +12,7 @@ notebook use:
 
 These role labels are permanent: they say what each level is for, not how far it has been
 validated, and no benchmark result removes them. Whether an analysis has been validated by
-the benchmark of ``docs/common/validation.md`` is a separate note, ``NOT_YET_BENCHMARKED``
+the benchmark of ``docs/common/validation.md`` is a separate note
 (``workflows._exploratory``), which a benchmark module removes once it validates that
 analysis; it never applies to the screen or to the tests within one repeat.
 """
@@ -91,8 +91,6 @@ SCREEN_NOT_RUN = "exploratory test not run: too_few_values"
 NEAR_IDENTICAL_NOTE = "near-identical repeats"
 # Both levels pass, but the screen's d and the change across repeats point opposite ways (#738).
 OPPOSITE_NOTE = "screen and repeat means in opposite directions"
-# The benchmark note: separate from the role label, and removed once the benchmark validates.
-NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
 
 
 def exploratory_reading(

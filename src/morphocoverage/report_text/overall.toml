@@ -9,15 +9,15 @@ a test."""
 repeats = """
 Use “Highlight” to see the repeats: if they separate, staining or imaging can be the reason."""
 neighbours = """
-The bar is the share of {a} {one}'s {NEIGHBOURS} closest neighbours that come from its own
-condition, in the same repeat. The line is the share that chance gives."""
+The bar is the share of {a} {one}'s closest neighbours that come from its own condition, in the
+same repeat. The line is the share that chance gives."""
 neighbours_read = """
 Compare a bar with its own line and with the bar of the control: a condition with few {many} has
 a shorter bar, and a bar can pass its line because another condition is far away."""
 similar_title = "Which conditions are more similar to each other?"
 distances = """
-How far apart two conditions are over all the features together. The distance says how much, p
-says how sure it is that they are apart."""
+How far apart two conditions are over all the features together. The distance says how much. p
+says how often chance alone would give a distance this large."""
 distances_read = """
 A small distance can have a small p. A small p does not show that the difference is the same in
 each repeat: other features can differ each time. “Do the features differ between conditions?”
@@ -30,16 +30,14 @@ buttons show one table alone."""
 click = """
 Click a name under the map to hide it. Double-click to show it alone."""
 no_map = "No map of {names}: fewer than {MIN_FEATURES} features vary there."
-# In Details: the centred values, and how the closest neighbours are counted.
-centred = """
-Centred: each column of an other feature table minus a median of its biological repeat, which
-removes a shift shared by a whole repeat, a batch, and keeps the differences within it."""
+# In Details: how the closest neighbours are counted.
 counted = """
 How it is counted: of each observation's {NEIGHBOURS} nearest neighbours among the other
 observations of its biological repeat, never from its own field (nor its own well, when its
 condition has another well in the repeat), the share that have its condition, against that
 condition's share of those it could have, which is what chance gives; the median over the
-repeats, so a batch between repeats cannot pass for a separation. Where a condition has fewer
+repeats, so a batch between repeats cannot pass for a separation. Each median is taken apart, so
+the value of all conditions together can be outside those of the conditions. Where a condition has fewer
 than {NEIGHBOURS} such observations in a repeat, the neighbours are as many as the fewest it
 has, so a perfect separation reads 100%. Within a condition, the same with the repeat, always on
 the raw values: how far the repeats separate, a batch effect. A description, not a test."""
@@ -80,8 +78,9 @@ highlight = "Choose one or more. The other points are faded."
 
 [answers]
 neighbours = """
-All conditions together: {share} of {a} {one}'s closest neighbours are from its own condition. By
-chance: {chance}."""
+All conditions together{median}: {share} of {a} {one}'s closest neighbours are from its own
+condition. By chance: {chance}."""
+median = " (median of the repeats)"
 unshared = "Not known: the conditions share no repeats."
 "few fields" = """
 Not known: at least {SIMILARITY_FIELDS} fields for each condition in each repeat are needed."""
@@ -97,19 +96,23 @@ repeats."""
 scale = "within the conditions"
 "scale, control" = "of the control of the same repeat"
 map = """
-{method} of {n} {many}{held}, based on {space} ({values} values). Each dot is one {one}, coloured by
+{method} of {n} {many}{sampled}{held}, based on {space} ({values} values). Each dot is one {one}, coloured by
 condition{sizes}. {axes}"""
+sampled = " drawn at random from {every} (the same share of each condition)"
 pca = "PC1 and PC2 explain {first} and {second} of the variance. Arrows show {drawn}."
 umap = "UMAP was calculated with n_neighbors = {neighbors} and min_dist = {distance}."
 neighbours = """
 Similarity of {many} within each condition. {bar} Black lines, percentage expected by chance.
 Neighbours were searched over all features ({space}{view} values), within the same biological
-repeat{field}. No statistical test was performed."""
+repeat{apart}. No statistical test was performed."""
+"apart, fields" = ", excluding the same field"
+"apart, wells" = """
+, excluding the same field and, for conditions with several wells, the same well"""
 bar = """
-Bars show the percentage of the {NEIGHBOURS} nearest neighbours of {a} {one} that belong to the same
+Bars show the percentage of the {k} nearest neighbours of {a} {one} that belong to the same
 condition (median of n = {repeats}; dots, individual repeats)."""
 "bar, one" = """
-Bars show the percentage of the {NEIGHBOURS} nearest neighbours of {a} {one} that belong to the same
+Bars show the percentage of the {k} nearest neighbours of {a} {one} that belong to the same
 condition (one biological repeat)."""
 similar = """
 Pairwise distances between conditions over all features (n = {repeats}). (A) Distance between the
@@ -181,34 +184,37 @@ Each explainable feature divided by the mean of its control in the same biologic
 fold change); other feature tables are left as measured."""
 centred = """
 Each column of an other feature table (an embedding) minus a median of its biological repeat,
-which removes a shift shared by the whole repeat; the explainable features are not shown in this
-view."""
+which removes a shift shared by the whole repeat (batch) and keeps the differences within it; the
+explainable features are not shown in this view."""
 
 # In Details: which values take a batch between repeats out.
 [batch]
 centred = """
-With raw values, a separation can be a batch between repeats, which the centred view takes out
-of the map."""
+With raw values, a separation can come from a difference between repeats (batch). The centred view
+removes it from the map."""
 "not centred" = """
-With raw values, a separation can be a batch between repeats, which a control would let the
-centred view take out of the map."""
+With raw values, a separation can come from a difference between repeats (batch). With a control,
+the centred view would remove it from the map."""
 "no control" = """
-With raw values, a separation can be a batch between repeats; values normalised to each repeat's
-control mean would take it out, but the report reads no control, so none are shown."""
+With raw values, a separation can come from a difference between repeats (batch). Values
+normalised to each repeat's control mean would remove it, but no control was named, so they are
+not shown."""
 normalised = """
-With raw values, a separation can be a batch between repeats, which the normalised values
-({divided}) take out."""
+With raw values, a separation can come from a difference between repeats (batch). The normalised
+values remove it: {divided}."""
 "not normalised" = """
-With raw values, a separation can be a batch between repeats; values normalised to each repeat's
-control mean would take it out, but they are not shown: {why}."""
+With raw values, a separation can come from a difference between repeats (batch). Values
+normalised to each repeat's control mean would remove it, but they are not shown: {why}."""
 "too few features" = "fewer than {MIN_FEATURES} features vary once normalised"
-"one control" = "each divided by its repeat's control mean"
+"one control" = "each value is divided by the mean of the control in the same repeat"
 "own controls" = """
-each condition divided by its own control's mean in its repeat, the raw values being where
-levels across experiments are read"""
+each condition is divided by the mean of its own control in the same repeat. Compare levels
+between experiments on the raw values"""
+"own controls, left out" = ". {Left}"
 
 # What the combined map is of.
 [combined]
+none = "{columns} of {n} tables ({tables}), standardised, each table given the same weight"
 explainable = "{own} of {n} tables, standardised, each table given the same weight"
 others = """
 {own} and {columns} of {tables}, standardised, each table given the same weight"""

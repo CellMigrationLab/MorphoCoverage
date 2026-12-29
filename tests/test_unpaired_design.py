@@ -309,7 +309,7 @@ def test_question_6_says_influence_was_not_assessed_with_one_paired_repeat():
     assert "too few fields in each repeat" in headline and INFLUENCE_UNPAIRED not in headline
     section = " ".join(result.document.sections["inspect"].split())
     assert "influence, count checked" not in section
-    assert "only one biological repeat holds both a condition and its control" in section
+    assert "only one repeat has both a condition and its control" in section
 
 
 @pytest.mark.parametrize(

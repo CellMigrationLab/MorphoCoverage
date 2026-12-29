@@ -57,6 +57,7 @@ from ._html_map_sets import (
 )
 from ._html_map_spaces import Placed, _maps, _with_umaps, started_umaps
 from ._html_map_text import (
+    METHOD_NAMES,
     METHOD_WORDS,
     NO_NEIGHBOURS,
     VALUE_HELP,
@@ -64,7 +65,6 @@ from ._html_map_text import (
     VIEW_WORDS,
     Neighbours,
     batch_words,
-    centred_note,
     comparison_table,
     neighbours_part,
     separation_table,
@@ -300,7 +300,7 @@ def _centring_note(
     line = centring_line(objects, fovs, setup, ran) if centred else ""
     contrast = result.results.get("contrast")
     gaps = contrast.settings.get("acquisition_gaps", []) if contrast is not None else []
-    with_centred = " ".join(p for p in (centred_note(line), gap_maps_line(gaps)) if p)
+    with_centred = " ".join(p for p in (line, gap_maps_line(gaps)) if p)
     uncentred = gap_maps_line(gaps, centred=False)
     if centred:
         return f'<p class="note">{html.escape(with_centred)}</p>'
@@ -546,8 +546,8 @@ def _details(values: list[str], data_files: list[tuple[str, str]], notes: Sequen
     them) and the data (``notes``: the centring paragraph and the batch)."""
     centring, batch = notes
     means = "".join(
-        f"<p><strong>{html.escape(METHOD_WORDS[v])}:</strong> {html.escape(VALUE_HELP[v])}</p>"
-        for v in values
+        f"<p><strong>{name}:</strong> {html.escape(VALUE_HELP[v])}</p>"
+        for v, name in ((v, METHOD_NAMES.get(v, METHOD_WORDS[v])) for v in values)
     )
     return (
         f"{means if len(values) > 1 else ''}"

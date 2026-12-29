@@ -155,12 +155,14 @@ def test_the_bars_of_the_neighbours_start_with_the_clearest_condition():
         }
     )
     spaces = pd.DataFrame({"space": ["all"], "share": 0.6, "chance": 0.3, "repeats": 2})
-    found = {"raw": Separation(pd.DataFrame(), spaces, {}, alone)}
+    counted = pd.DataFrame({"space": ["all"], "score": "condition", "k": 10})
+    found = {"raw": Separation(counted, spaces, {}, alone)}
     part = neighbours_part(found, "raw", "all", Words(), {})
     answer, figure = part.answer, part.markup
     assert (
-        answer == "All conditions together: 60% of a cell's closest neighbours are from its own "
-        "condition. By chance: 30%."
+        answer
+        == "All conditions together (median of the repeats): 60% of a cell's closest neighbours "
+        "are from its own condition. By chance: 30%."
     )
     assert figure.index("far") < figure.index("ctrl") < figure.index("near")
     assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == NO_NEIGHBOURS

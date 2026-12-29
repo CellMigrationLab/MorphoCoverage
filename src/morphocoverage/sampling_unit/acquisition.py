@@ -158,10 +158,12 @@ class AcquisitionAnomalies:
         return TEXT["one per field"].format(unit=unit, units=units)
 
     def chance(self) -> str:
-        """``about 0.0017 expected by chance in 3,000 values judged ...``."""
+        """``by chance, about 0.0017 of the 3,000 values checked would be this far ...``."""
         values = int(self.settings.get("values_judged", 0))
         expected = float(self.settings.get("expected_by_chance", 0.0))
-        return TEXT["chance"].format(expected=expected, values=values)
+        # As many digits as before, never as 3.7e-05.
+        shown = np.format_float_positional(float(f"{expected:.2g}"), trim="-")
+        return TEXT["chance"].format(expected=shown, values=f"{values:,}")
 
     def line(self) -> str:
         """The finding in one sentence (the report's short block): ``none: ...`` or ``2 fields

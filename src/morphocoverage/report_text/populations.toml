@@ -69,7 +69,8 @@ its rule thresholds {features}, {what} with few distinct values: the rule rests 
 off the most common value"""
 "no rule" = "found in {spaces} only; no rule in the explainable features describes it"
 undescribed = """
-Not found in the explainable features, so no rule in them describes {them}: {groups}."""
+Not found on the named features alone, so no rule on them describes these groups: {groups}."""
+"no features" = "There are no named features, so no rule describes the groups."
 "rare phenotype" = """
 {group} is the declared rare phenotype, {label}: most of its {many} carry the label ({purity}
 of them; it holds {held} of the labelled ones); its share is compared in “Do the features

@@ -91,7 +91,7 @@ def _criterion_line(precision: pd.DataFrame, criterion: Any, criteria: int, word
         else ("" if criteria == 1 else f", {criterion},")
     )
     reason = assessable_reason(rows)
-    what = f"{rows['noun'].iloc[0] if 'noun' in rows else 'fingerprint'}{named}"
+    what = TEXT[rows["noun"].iloc[0] if "noun" in rows else "fingerprint"].format(of=named)
     if reason is not None:  # a wide table and small groups (owner, 2026-10-06)
         return TEXT["not assessable"].format(what=what, reason=reason)
     if not len(own):
