@@ -151,7 +151,7 @@ def test_the_bars_of_the_neighbours_start_with_the_clearest_condition():
             "group": ["r1", "r1", "r1", "r2", "r2", "r2"],
             "condition": ["ctrl", "far", "near"] * 2,
             "share": [0.9, 0.8, 0.2, 0.9, 0.6, 0.2],
-            "chance": [0.6, 0.2, 0.2] * 2,
+            "chance": [0.8, 0.2, 0.2] * 2,
         }
     )
     spaces = pd.DataFrame({"space": ["all"], "share": 0.6, "chance": 0.3, "repeats": 2})
