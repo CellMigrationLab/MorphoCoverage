@@ -16,10 +16,11 @@ import pandas as pd
 
 from .._gels import partly_apart
 from .._identity import identity_key
+from .._plain_words import named
 from .._style import Status, wrap
 from .._style import table as text_table
 from .._wording import listing
-from ..metadata import CONDITION_COLUMN
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit.repeats_verdict import CONFIRMED, repeats_verdict
 from ._acquisition_gap import NAME as GAP
 from ._before_compare import finding_rows, unchecked_images
@@ -88,7 +89,7 @@ def words_of(results: Mapping[str, Any], setup: Any, settings: Mapping[str, Any]
         setup.unit_words,
         fields=in_fields,
         wells=bool(counts.get("technical_repeats")),
-        alone=in_fields and held > 0 and held == filled and setup.unit_word != "image",
+        alone=in_fields and held > 0 and held == filled,
         plotted=bool(setup.columns),
     )
 
@@ -109,6 +110,8 @@ def _controls(results: Mapping[str, Any], setup: Any) -> list[Any]:
     """The controls compared with, else the one declared."""
     contrast = results.get("contrast")
     held = [] if contrast is None else contrast.table.get("control_condition", ())
+    if contrast is None and (table := table_of(results)) is not None:  # embeddings alone
+        held = table["control"]
     return list(dict.fromkeys(held)) or list((setup.single_control or {}).values())
 
 
@@ -118,7 +121,11 @@ def _imaged(words: Words, results: Mapping[str, Any], setup: Any) -> Said:
     if seen is None:
         return Said("")
     known_empty = not seen.settings.get("fovs_from_observations")
-    return Said(overview.answer(words, seen.counts, _controls(results, setup), known=known_empty))
+    names = [CONDITION_COLUMN, REPEAT_COLUMN]
+    own = seen.layout.groupby(names[0])[names[1]].nunique() if {*names} <= {*seen.layout} else ()
+    controls = _controls(results, setup)
+    said = overview.answer(words, seen.counts, controls, known=known_empty, own=list(own))
+    return Said(said)
 
 
 def in_tables(words: Words, results: Mapping[str, Any]) -> list[tuple[str, str]]:
@@ -128,7 +135,11 @@ def in_tables(words: Words, results: Mapping[str, Any]) -> list[tuple[str, str]]
     if seen is None:
         return []
     found = [
-        (p.title, fields.TEXT.tables[fields.CODES.get(p.code, "other")]) for p in seen.warnings
+        (
+            named(p.title, words.one, words.many),
+            fields.TEXT.tables[fields.CODES.get(p.code, "other")],
+        )
+        for p in seen.warnings
     ]
     for name, said in seen.value_checks:
         todo = fields.TEXT.tables[fields.CHECKS.get(name, "other")]
@@ -163,7 +174,8 @@ def _in_new_kinds(words: Words, results: Mapping[str, Any], listed: int) -> Said
     # Groups too small to look in are not groups without a new kind.
     informative = not settings.get("uninformative_novelty") and settings.get("n_fovs_judged") != 0
     chance, every = settings.get("new_state_by_chance"), not settings.get("skipped_novelty")
-    return Said(groups.new_kind(words, listed, chance, informative, every))
+    status = None if informative or listed else Status.NOT_ASSESSED
+    return Said(groups.new_kind(words, listed, chance, informative, every), status)
 
 
 def _share(words: Words, results: Mapping[str, Any], setup: Any, condition: Any) -> str:
@@ -265,13 +277,21 @@ def _known_effect(words: Words, results: Mapping[str, Any], setup: Any) -> Said:
     return Said(*reversed(known.answer(words, table_of(results), positive)))
 
 
+def _kinds(words: Words, results: Mapping[str, Any]) -> list[tuple[str, str]] | None:
+    """The fields with new kinds; None too when each field holds one observation and none is
+    found: a field cannot hold several alike."""
+    kinds = new_kinds(results)
+    return None if words.alone and not kinds else kinds
+
+
 def said(result: Any) -> Answered:
     """Every answer of ``result`` (``Report``)."""
     results, setup = result.results, result.setup
     words = words_of(results, setup, result.settings or {})
     answers, table, seen = results.get("answers"), table_of(results), results.get("overview")
     held = [] if table is None else conditions.groups(table)
-    flags, tables, kinds = flagged_fields(results), in_tables(words, results), new_kinds(results)
+    flags, tables = flagged_fields(results), in_tables(words, results)
+    kinds = _kinds(words, results)
     copies = sum(bool(flag.same_as) for flag in flags[0])
     odd = len({flag.field for flag in flags[0] if not flag.same_as})
     alike, lost = results.get("similarity"), lost_cells(results)
@@ -294,6 +314,8 @@ def said(result: Any) -> Answered:
         copies=copies,
         most=0 if anomalies is None else anomalies.in_features(fields.MANY_FEATURES),
     )
+    if lost:
+        in_fields = fields.with_per_field(words, in_fields, len(lost))
     first = {"images": listed or 0, "copies": copies, "fields": odd, "tables": len(tables)}
     sections = {
         "overview": _imaged(words, results, setup),

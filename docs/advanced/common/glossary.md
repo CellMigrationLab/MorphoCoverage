@@ -94,7 +94,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the features differ between conditions?.
 
-**Cell-level randomization test.** Shuffles the condition labels over the cells of a condition and its control, as the Plot&Stats notebook does. It asks whether these wells differ, not whether the effect repeats: when the difference varies between repeats it gives p ≤ 0.05 more often than 5% with no real effect, and the report prints how often beside it. It is named after the declared observation unit: the patch-level test for patches.
+**Cell-level randomization test.** Shuffles the condition labels over the cells of a condition and its control, as the Plot&Stats notebook does. It asks whether these wells differ, not whether the effect repeats: when the difference varies between repeats it gives p ≤ 0.05 more often than 5% with no real effect, and the report prints how often beside it.
 
 *Where:* Do the features differ between conditions?.
 *See:* Plot&Stats, the Cell Migration Lab's analysis notebook.

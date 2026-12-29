@@ -142,7 +142,7 @@ def test_i6_the_positive_control_pairs_within_repeats_by_default_and_prints_pool
 
 def test_i15_declaration_claims_new_phenotypes_only_with_a_definition_of_new():
     text = " ".join(_setup().declaration())
-    assert "new phenotypes are not assessed (no definition of new" in text
+    assert "new phenotypes are not assessed (the setting novelty was not given" in text
     assert "and new phenotypes; definition of new: not declared" not in text
     assert "normalizes the mean-precision rule" not in Setup.__doc__
     assert "object_rule_check" in Setup.__doc__

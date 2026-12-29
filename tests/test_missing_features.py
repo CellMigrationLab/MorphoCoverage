@@ -189,7 +189,7 @@ def test_all_the_features_of_an_output_keep_every_cell(output_with_missing):
     text = (result.output / "report_full.txt").read_text(encoding="utf-8")
     said = " ".join(text.split())
     assert "1 feature left out of the analyses that read every feature at once" in said
-    assert f"which stay: {left}" in said
+    assert f"observations, the whole-table tests): {left}. This is the share" in said
     assert "with a missing value of" not in said and "as the Setup names them" not in said
     page = (result.output / "report.html").read_text(encoding="utf-8")
     assert left in page

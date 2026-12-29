@@ -38,7 +38,6 @@ def answer(words: Words, row: Any) -> str:
         planned = row.repeats_judged < rules.PLANNED_REPEATS
         kind = "yes, planned" if planned else "yes"
         said = words(TEXT.answers[kind], these=these(row.repeats, row.repeats_judged))
-        extra += [_one_well(words, [row.one_well])] if row.one_well else []
     else:
         known = np.isfinite(row.fields_needed)
         more = words(TEXT.more["fields" if known else "many"], n=f"{row.fields_needed:.0f}")
@@ -71,7 +70,11 @@ def line(words: Words, rows: pd.DataFrame, word: str = "feature") -> str:
     like = these(int(judged["repeats"].max()), held)
     said = [words(TEXT.lines[kind], **of(int(yes.sum()), len(judged), word), these=like)]
     if unsure:
-        said.append(words(TEXT.lines["uncertain"], n=unsure))
+        counted = words(
+            TEXT.lines["uncertain" if yes.any() else "only uncertain"],
+            **of(unsure, len(judged), word),
+        )
+        said = [*said, counted] if yes.any() else [counted]
         if others := len(judged) - int(yes.sum()) - unsure:
             said.append(words(TEXT.lines["others"], n=others))
     if judged["one_well"].ne("").any():
@@ -106,8 +109,23 @@ def precise_status(needs: pd.DataFrame) -> Status:
 
 
 def status(table: pd.DataFrame) -> Status:
-    """Whether every result has enough fields, not all of them, or none can be judged."""
-    imaged = table["imaged"][table["imaged"].ne(rules.NOT_JUDGED)]
-    if imaged.empty:
+    """Whether every result has enough fields, not all of them, or none can be judged. Nor is it
+    enough for all when nothing is known of a condition."""
+    judged = table[table["imaged"].ne(rules.NOT_JUDGED)]
+    if judged.empty:
         return Status.NOT_ASSESSED
-    return Status.OK if imaged.isin(YES).all() else Status.CAUTION
+    every = judged["condition"].nunique() == table["condition"].nunique()
+    return Status.OK if every and judged["imaged"].isin(YES).all() else Status.CAUTION
+
+
+def badge(answers: Any) -> str:
+    """The word of the badge when the ``answers`` are no everywhere; else empty: the status has
+    its own."""
+    if answers is None:
+        return ""
+    if len(table := answers.table):
+        none = status(table) is Status.CAUTION and not table["imaged"].isin(YES).any()
+    else:
+        means = answers.needs[answers.needs["about"].eq(MEANS)]
+        none = precise_status(answers.needs) is Status.CAUTION and means["now"].iloc[0] == 0
+    return TEXT.badge_no if none else ""

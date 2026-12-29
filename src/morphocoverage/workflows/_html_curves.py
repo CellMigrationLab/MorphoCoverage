@@ -158,13 +158,14 @@ def moves_figures(
     )
     one = one if judged["kind"].eq("feature").any() else "embedding"
     legend = [legend_line(thin, f"One {one}.")]
-    if len(drawn) > curve["condition"].nunique():
+    several = len(drawn) > curve["condition"].nunique()
+    if several:
         legend.append(legend_line(thick, f"The middle {one} (median)."))
     legend += [
         legend_line(limit, TEXT["limit"]),
         legend_line(dashed, TEXT["now"]),
     ]
-    legend.append(legend_text(html.escape(moves_text(words, _have(have)))))
+    legend.append(legend_text(html.escape(moves_text(words, _have(have), several))))
     return f'<div class="reps">{"".join(figures)}</div>', legend, under
 
 

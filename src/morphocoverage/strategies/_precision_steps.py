@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from .._observation_units import FIELD_LIKE_UNITS
 from .._wording import percent_fine, plural
 from ..statistics import RELATIVE_TOLERANCE
 from ._averaging_cv import (
@@ -88,8 +89,9 @@ def _fov_estimate(
     filled = estimate["fovs_with_objects"]
     if sd_estimate == "upper_95" and not pilot and filled < BOUND_FIELDS:
         now = percent_fine(estimate["cv_mean"])
+        holding = "" if unit in FIELD_LIKE_UNITS else f" with {plural(unit)}"
         return "insufficient_data", (
-            f"too few fields for this rule: {filled} with {plural(unit)}, and it needs "
+            f"too few fields for this rule: {filled}{holding}, and it needs "
             f"{BOUND_FIELDS}; the standard error is now {now} of the mean"
         )
     if sd_estimate == "upper_95" and estimate["cv_mean_upper_95"] is None:

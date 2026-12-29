@@ -79,7 +79,7 @@ no feature columns declared, so new phenotypes are not assessed; unusual {many} 
 alone, the other tables never entering them"""
 "no features" = """
 no feature columns declared, so unusual {many} and new phenotypes are not assessed"""
-"no novelty" = "new phenotypes are not assessed (no definition of new: novelty)"
+"no novelty" = "new phenotypes are not assessed (the setting novelty was not given)"
 "no novelty, no control" = """
 {columns}; {new}, and unusual {many} are not assessed without a control"""
 "no control" = "{columns} for {seen}; unusual {many} are not assessed without a control"
@@ -253,8 +253,8 @@ readers = """
 the analyses that read every feature at once (the maps, the populations, the separation, unusual
 observations, the whole-table tests)"""
 "left out" = """
-{features} left out of {readers}, with no value for more than {share} of the {many} measured in
-their table, which stay: {shares}."""
+{features} left out of {readers}: {shares}. This is the share of the {many} measured in their table
+that have no value there, and it is more than {share}. No {many} are left out for them."""
 "table gone" = " No column of {tables} is left, so they do not read it."
 kept = """
 Kept although more than {share} of the {many} measured in their table have no value, as the

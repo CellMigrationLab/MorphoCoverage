@@ -72,7 +72,7 @@ def limits_lines(
         mapped=mapped,
     )
     code = _NEW_KINDS.replace("{many}", html.escape(words.many))
-    return lines, code if words.fields and named and not asked else ""
+    return lines, code if words.fields and not words.alone and named and not asked else ""
 
 
 def _rules(setup: Any, undefined: Sequence[str] = ()) -> str:

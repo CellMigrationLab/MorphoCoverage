@@ -80,6 +80,8 @@ same_image_twice = [
 [said]
 open = """
 Open these images and compare them with the others. The preprocessing report says more."""
+"open one" = """
+Open this image and compare it with the others. The preprocessing report says more."""
 see = "The preprocessing report says what to do."
 outlines = """
 Only these signs of wrong outlines were looked for: open some images with their outlines to see

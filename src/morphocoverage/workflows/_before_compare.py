@@ -113,7 +113,8 @@ def finding_rows(findings: Findings, words: Words) -> list[tuple[str, list[str],
         by_code.setdefault(found.code if known else found.title, []).append(found)
     rows = []
     for code, held in by_code.items():
-        todo = TEXT.said["open" if held[0].images else "see"]
+        images = {image for found in held for image in found.images}
+        todo = TEXT.said["see" if not images else "open" if len(images) > 1 else "open one"]
         what, todo = TEXT.problems.get(code, (held[0].title, todo))
         said = [_place(found) for found in held]
         if code not in TEXT.problems:

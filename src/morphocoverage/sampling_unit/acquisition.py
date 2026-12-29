@@ -155,6 +155,8 @@ class AcquisitionAnomalies:
         if not self.settings.get("one_per_field"):
             return ""
         unit, units = self.settings.get("unit", ("observation", "observations"))
+        if unit == "field":
+            return ""
         return TEXT["one per field"].format(unit=unit, units=units)
 
     def chance(self) -> str:

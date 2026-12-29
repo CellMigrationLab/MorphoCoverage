@@ -208,7 +208,7 @@ def test_observations_left_out_before_are_said_and_a_field_that_lost_all_is_not_
     write_manifest(folder)
     (note,) = _read(folder).notes
     total = sum(f["kept"] + f["dropped"] for f in fields)
-    assert note.startswith(f"5 of {total} ") and "were left out: 5 cut by the image border." in note
+    assert note.startswith(f"5 of {total} ") and "were left out: cut by the image border." in note
     assert "1 more field held" in note and "not counted as empty" in note
 
 

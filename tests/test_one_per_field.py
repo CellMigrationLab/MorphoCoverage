@@ -5,6 +5,8 @@ import sys
 import warnings
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 
 import morphocoverage.workflows._one_per_field as one_module
@@ -16,6 +18,7 @@ from morphocoverage.workflows._one_per_field import (
     one_per_field,
     one_per_field_reasons,
 )
+from morphocoverage.workflows._said import words_of
 from morphocoverage.workflows._setup_parts import NoveltyDimensionWarning
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -47,10 +50,10 @@ def test_one_cell_per_field_is_recognized(cdm):
 
 def test_the_field_questions_run_on_the_rows_as_fields(cdm):
     _, _, result = cdm
-    # The spread over fields and the unusual images run; the clustering within fields and
+    # The spread over fields and the unusual cells run; the clustering within fields and
     # the count rule with whole fields (the same draws as random cells) do not.
     assert set(result.results["variability"].groups["status"]) == {ONE_PER_FIELD}
-    assert result.results["unusual"].settings["words"] == "images"
+    assert result.results["unusual"].settings["words"] == "cells"
     for name in ("object_rules", "clustering"):
         assert name not in result.results
     short = result.summary()
@@ -65,7 +68,7 @@ def test_the_field_questions_run_on_the_rows_as_fields(cdm):
     assert CAUTION not in foundation
     profile = short.split("What limits my sampling?")[2].split("Any issues with your")[0]
     profile = " ".join(profile.split())
-    assert "Unusual images (exploratory, farther from the siCTRL reference" in profile
+    assert "Unusual cells (exploratory, farther from the siCTRL reference" in profile
     assert "cluster in a few fields is not applicable: each field holds one cell" in profile
 
 
@@ -81,12 +84,12 @@ def test_new_is_judged_across_fields(cdm):
     assert "nothing new (≤5%)" in enough
     assert "'New': a cell that no other field shows" in enough
     declaration = " ".join(result.summary().split("What this acquisition was asked")[1].split())
-    # Unusual images and novelty labelled once, together (plan v2: one label a section).
+    # Unusual cells and novelty labelled once, together (plan v2: one label a section).
     assert "new phenotypes (new: a cell that no other field shows), both exploratory" in (
         declaration
     )
     assert "exploratory) and new phenotypes" not in declaration
-    assert "unusual images (against the control" in declaration
+    assert "unusual cells (against the control" in declaration
 
 
 def test_the_contrast_shows_one_d_when_fields_and_cells_coincide(cdm):
@@ -118,3 +121,23 @@ def test_only_the_setups_own_repeated_warning_is_silenced(monkeypatch):
         warnings.simplefilter("always")
         one_module.field_setup(setup)
     assert [str(w.message) for w in caught] == ["this will be removed"]
+
+
+def test_a_row_that_is_the_field_is_called_a_field_and_counted_once():
+    draw = np.random.default_rng(1)
+    named = [
+        (c, r, f"{c}{r}{i}") for c in ("ctrl", "drug") for r in ("1", "2", "3") for i in "abcd"
+    ]
+    fovs = pd.DataFrame(named, columns=["condition", "biological_repeat", "position_id"])
+    rows = fovs.assign(speed=draw.normal(10, 1, 24), flow=draw.normal(5, 1, 24))
+    control = {"condition": "ctrl"}
+    setup = Setup(
+        readout="speed", features=("speed", "flow"), control=control, observation_unit="fov"
+    )
+    result = report(rows, fovs, setup)
+    assert words_of(result.results, setup, {}).many == "fields"
+    for text in (result.summary(), result.summary(detail="full")):
+        said = " ".join(text.split())
+        assert "24 fields" in said and "24 fields in 24" not in said
+        assert "holds one" not in said and "fields and fields" not in said
+        assert " fovs per" not in said and "with fovs" not in said

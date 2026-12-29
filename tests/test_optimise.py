@@ -398,7 +398,7 @@ def test_optimise_does_not_judge_a_group_too_small_for_the_common_k_and_names_it
         "The covariance fingerprint, DINO covariance within 15%, is not assessable in "
         "pilot · repeat R1: "
         "fewer than "
-        "5 k, 150 cells." in plan.document.notes
+        "150 cells." in plan.document.notes
     )
 
 

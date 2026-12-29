@@ -140,7 +140,7 @@ def comparing_observations_meaning(units: str = "cells", in_fields: bool = True)
     """What comparing the observations themselves means, in plain words (``units``: the
     observations' plural word; the glossary's meaning). ``in_fields=False``: no field of view
     was recorded, and what a repeat shares is its conditions (owner, 23 and 24 December 2026)."""
-    kind = "shared, images" if units == "images" else "shared"  # an image is a field itself
+    kind = "shared, images" if units in ("images", "fields") else "shared"  # the field itself
     shared = TEXT[kind if in_fields else "shared, no fields"].format(units=units)
     sentences = exploratory_sentences(units, in_fields)
     meaning = TEXT["comparing"].format(

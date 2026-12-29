@@ -100,7 +100,7 @@ def test_an_image_embedding_is_counted_apart_from_the_features():
     [
         (1, 3, "Yes, for all 3 features, if you image 3 repeats like this one."),
         (2, 2, "Yes, for 2 of 3 features, if you image 3 repeats like these."),
-        (1, 0, "No (0 of 3 features), also with 3 repeats like this one."),
+        (1, 0, "No (0 of 3 features), even with 3 repeats like this one."),
         (3, 2, "Yes, for 2 of 3 features."),
         (3, 0, "No (0 of 3 features)."),
     ],

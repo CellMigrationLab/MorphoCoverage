@@ -170,9 +170,10 @@ def clustering_words(conditions: bool) -> str:
     return " ".join(CONDITIONS[kind] for kind in kinds)
 
 
-def moves_text(words: Words, have: str) -> str:
-    """Of how much each result moves with the number of fields."""
-    return words(section("plan").legends["moves"], have=have)
+def moves_text(words: Words, have: str, several: bool) -> str:
+    """Of how much each result moves with the number of fields; ``several``: a median is drawn."""
+    said = section("plan").legends
+    return words(said["moves"], have=have, medians=said["medians"] if several else "")
 
 
 __all__ = [

@@ -6,8 +6,8 @@ coincide, and the questions about fields are asked of the rows as fields:
 
 - the Foundation's spread over fields (``fov_variability``: the SD over fields, a design
   effect of 1 by construction);
-- unusual fields, worded "unusual images" (``field_unit``), against the control as any
-  unusual observations;
+- unusual fields, worded "unusual images" when no unit is declared (``field_unit``), against the
+  control as any unusual observations;
 - novelty across fields and the positive control judged by it: the definition of new needs
   ``m`` similar observations in one field, which a field of one cannot hold, so its field
   version (``support_novelty.per_field``, which the estimator itself applies on such data,
@@ -40,11 +40,12 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._identity import typed_frame
+from .._plain_words import alone
 from .._single_values import SAMPLES
 from .._wording import NO_FIELD_KEY, count
 from ..data_check import validate_input_tables
 from ..sampling_unit._text_bank import section
-from ..schema import OBJECT_LIKE_UNITS, resolve_observation_unit
+from ..schema import resolve_observation_unit
 from ..strategies.support_novelty import (
     SupportNoveltyStrategy,
     per_field,
@@ -72,11 +73,10 @@ def one_per_field(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> bo
 
 
 def field_unit(setup: Setup) -> str | None:
-    """The unit unusual observations are worded in with one per field: ``image`` for cells,
-    nuclei or undeclared objects (an unusual cell is an unusual image), else the declared
-    unit (a patch, a field summary)."""
-    unit, declared = resolve_observation_unit(setup.observation_unit)
-    return FIELD_UNIT if not declared or unit in OBJECT_LIKE_UNITS else setup.observation_unit
+    """The unit unusual observations are worded in with one per field: the declared one, else
+    ``image``."""
+    declared = resolve_observation_unit(setup.observation_unit)[1]
+    return setup.unit_word if declared else FIELD_UNIT
 
 
 def field_setup(setup: Setup) -> Setup:
@@ -110,7 +110,7 @@ def one_per_field_reasons(
     unit, words, rows = setup.unit_word, setup.unit_words, seen.get(NO_FIELD_KEY, False)
     reasons: dict[str, str] = {}
     if not rows and setup.mean_target and setup.reference_control is not None:
-        reasons["unit"] = TEXT.one_per_field["rule"].format(one=unit, many=words)
+        reasons["unit"] = alone(TEXT.one_per_field, "rule", unit).format(one=unit, many=words)
     clustered = [
         *(["the labelled state"] if setup.rare_label is not None else []),
         *([f"unusual {words}"] if setup.reference_control is not None else []),
@@ -121,7 +121,7 @@ def one_per_field_reasons(
         reasons["profile"] = (
             TEXT.one_per_field["no field"].format(states=states, verb=verb)
             if rows
-            else TEXT.one_per_field["state"].format(states=states, verb=verb, one=unit)
+            else alone(TEXT.one_per_field, "state", unit).format(states=states, verb=verb, one=unit)
         )
     return reasons
 
@@ -145,7 +145,7 @@ def listed_once(
     fields = len(set(own[drop]))
     unit, units = setup.unit_word, setup.unit_words
     are = "is" if fields == 1 else "are"
-    sentence = TEXT.one_per_field["listed once"].format(
+    sentence = alone(TEXT.one_per_field, "listed once", unit).format(
         fields=count(fields, "field"), are=are, one=unit, many=units
     )
     settings = {**inspection.settings, "listed_elsewhere": sentence}
