@@ -7,7 +7,7 @@ repeat, with its own control, in {number}. Choose the row that fits your
 aim. The table gives what you need and what you have; the section above gives it for each
 result. Fewer fields can lower the number of reproducible differences. Choose the number of
 repeats before you test again: testing after each new repeat finds a few more differences that
-do not exist."""
+do not exist. If these repeats gave you the idea, test it on new repeats only."""
 aim_heads = ["Your aim", "you need", "you have"]
 assumes = "The next experiment varies like this one."
 planned = " when you have {PLANNED_REPEATS} repeats like these"
@@ -71,7 +71,9 @@ of fields was enough about 4 times in 10. This number is a minimum. Image more i
 ]
 "reproducible differences" = [
   "More reproducible differences",
-  "Each with about a {CHANCE} chance.",
+  """
+Each with about a {CHANCE} chance. For small differences ({SMALL_D} SD) the chance is lower, about 6
+in 10 in simulated data.""",
 ]
 "rare cells" = [
   "Rare {many}, found in 1 of {RARE_FIELDS_IN} fields",

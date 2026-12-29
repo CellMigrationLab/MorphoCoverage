@@ -5,3 +5,5 @@
 - **The PDF and PNG figures are made for a page of a paper**: the panels with d and p stand side by side, the plot and the maps are
   smaller, at 300 dpi, and the words under the figure are left to the page. The static figures of `plots` have the same layout.
 - "In short" marks each "yes" with a green tick, and "Would I see a known effect?" has its mark again.
+- "How should I plan the next experiment?" says that small differences are found less often than the 4 in 5 planned, about 6 in 10, and that an idea from
+  these repeats is to be tested on new repeats only.
