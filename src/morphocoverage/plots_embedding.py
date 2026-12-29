@@ -216,25 +216,11 @@ def _arrows(ax: Axes, embedding: Embedding) -> None:
     x_pad, y_pad = 0.04 * (x_high - x_low), 0.06 * (y_high - y_low)
     longest = max(len(line) for name in labels for line in name.split("\n"))
     x_room = 0.022 * longest * (x_high - x_low)
-    lows = [
-        min(
-            x_low,
-            *(
-                x - (x_room if dx < 0 else 0) - x_pad
-                for (x, _), (dx, _) in zip(spots, tips, strict=True)
-            ),
-        )
+    ends = [
+        x + (x_room + x_pad if dx >= 0 else -x_room - x_pad)
+        for (x, _), (dx, _) in zip(spots, tips, strict=True)
     ]
-    highs = [
-        max(
-            x_high,
-            *(
-                x + (x_room if dx >= 0 else 0) + x_pad
-                for (x, _), (dx, _) in zip(spots, tips, strict=True)
-            ),
-        )
-    ]
-    ax.set_xlim(lows[0], highs[0])
+    ax.set_xlim(min(x_low, *ends), max(x_high, *ends))
     ax.set_ylim(
         min(y_low, *(y - y_pad for _, y in spots)), max(y_high, *(y + y_pad for _, y in spots))
     )

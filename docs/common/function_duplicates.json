@@ -323,6 +323,10 @@
     "data.simulations.unpaired_welch = 10.0",
     "sampling_unit.contrast_sampling = 0.95"
    ],
+   "MANY": [
+    "workflows.answers.conditions = 12",
+    "workflows.answers.next_time = rules.MANY_GUIDE"
+   ],
    "MARGIN": [
     "_figure_layout = 0.18",
     "sampling_unit.repeat_plan = 1.5"
@@ -417,6 +421,10 @@
     "sampling_unit.legend_text = 6",
     "workflows._said = 12",
     "workflows.answers.words = 3"
+   ],
+   "NAMES": [
+    "data.crick_idr.datasets = tuple(_SPECS)",
+    "workflows._exploratory = TEXT.exploratory"
    ],
    "NEIGHBOURS": [
     "data.simulations.group_repeatability = 15",
@@ -714,7 +722,6 @@
     "retrospective.controls_text = section('controls').recognized",
     "retrospective.effort_text = section('effort').effort",
     "retrospective.frontier_text = section('replay').frontier",
-    "retrospective.inspection_text = section('inspection').inspection",
     "retrospective.order_text = section('replay').order",
     "retrospective.overview = section('dataset').dataset",
     "retrospective.protocol_text = section('replay').protocol",
@@ -858,6 +865,10 @@
    "WELLS": [
     "data.simulations.decisions.p4_sequential = (1, 2, 3, 6)",
     "data.synthetic.make_synthetic = {'control': ('B02', 'B03', 'B04', 'B05', 'B06'), 'drug': ('D02', 'D03', 'D04', '"
+   ],
+   "WELLS_DIFFER": [
+    "sampling_unit.contrast_sampling = TEXT['wells differ']",
+    "sampling_unit.result_rules = TEXT['wells differ too much']"
    ],
    "_CHUNK": [
     "sampling_unit._condition_similarity = 100",

@@ -15,7 +15,7 @@ positions = """
 Whether these were the right positions needs every candidate position from an overview (not
 available: sampling-frame bias is not assessed)."""
 drift = """
-Slow technical changes between repeats, batches or plates is not checked: each group is analysed
+Slow technical changes between repeats, batches or plates are not checked: each group is analysed
 alone, so a shift shared by all its fields is not seen."""
 
 # The titles, the questions and the key of the report.

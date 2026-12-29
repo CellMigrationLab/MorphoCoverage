@@ -777,7 +777,7 @@
    "function": "FeatureDiscovery.short_parts",
    "gate": "G5",
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 67,
+   "size": 63,
    "what": "clone ~ src/morphocoverage/sampling_unit/ranking.py::FeatureRanking.short_parts"
   },
   "G5 src/morphocoverage/sampling_unit/discovery.py::feature_discovery clone ~ src/morphocoverage/sampling_unit/distribution.py::distribution_contrast": {
@@ -899,14 +899,6 @@
    "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
    "size": 63,
    "what": "clone ~ src/morphocoverage/transforms.py::Standardize.output_width"
-  },
-  "G5 src/morphocoverage/workflows/_declaration.py::_order body ~ src/morphocoverage/workflows/_declaration.py::_order_short": {
-   "file": "src/morphocoverage/workflows/_declaration.py",
-   "function": "_order",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 10,
-   "what": "body ~ src/morphocoverage/workflows/_declaration.py::_order_short"
   },
   "G5 src/morphocoverage/workflows/_results.py::Plan clone ~ src/morphocoverage/workflows/_results.py::Report": {
    "file": "src/morphocoverage/workflows/_results.py",

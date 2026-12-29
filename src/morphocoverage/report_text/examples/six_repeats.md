@@ -18,7 +18,7 @@ No p is corrected for the number of tests: among many tests, some p ≤ 0.05 ari
 
 This card counts what is in your tables. Details give the numbers for each condition and repeat.
 
-This assumes: The names of conditions, repeats and wells in your files are right.
+This assumes: The names of conditions and repeats in your files are right.
 
 **Details**
 
@@ -26,13 +26,13 @@ This assumes: The names of conditions, repeats and wells in your files are right
 
 condition | 2026_01_05 | 2026_01_12 | 2026_01_19 | 2026_01_26 | 2026_02_05 | 2026_02_12 | All repeats
 
-ctrl | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 18 FOV90 cells
+ctrl | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 18 fields90 cells
 
-strong | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 18 FOV90 cells
+strong | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 18 fields90 cells
 
-vehicle | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 3 FOV15 cells | 18 FOV90 cells
+vehicle | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 3 fields15 cells | 18 fields90 cells
 
-All conditions | 9 FOV45 cells | 9 FOV45 cells | 9 FOV45 cells | 9 FOV45 cells | 9 FOV45 cells | 9 FOV45 cells | 54 FOV270 cells
+All conditions | 9 fields45 cells | 9 fields45 cells | 9 fields45 cells | 9 fields45 cells | 9 fields45 cells | 9 fields45 cells | 54 fields270 cells
 
 ## In short
 
@@ -56,7 +56,7 @@ vehicle, DINO1 | No. | Not known: at least 5 fields for each condition in each r
 
 - At least 5 fields for each condition in each repeat.
 
-Next experiment: Fields: not known. Repeats: with up to 12 for each condition (you have 6), no more results are expected to be reproducible than now (3 of 8 results).
+Next experiment: Fields: at least 5 for each condition in each repeat, to know how many are enough. Repeats: up to 12 for each condition (you have 6) are not expected to make more results reproducible.
 
 **Details**
 
@@ -80,7 +80,7 @@ vehicle, DINO1 | No. | Not known: at least 5 fields for each condition in each r
 
 - At least 5 fields for each condition in each repeat.
 
-Next experiment: Fields: not known. Image at least 5 for each condition in each repeat. Repeats: with up to 12 for each condition (you have 6), no more results are expected to be reproducible than now (3 of 8 results).
+Next experiment: Fields: at least 5 for each condition in each repeat, to know how many are enough. Repeats: up to 12 for each condition (you have 6) are not expected to make more results reproducible. Now: 3 of 8 results.
 
 ## ➖ Not known Any issues with your images?
 
@@ -110,15 +110,15 @@ This assumes: The other fields are good. Focus and outlines are not checked here
 
 **Details**
 
-Influence not judged: fewer than 4 fields in 18 groups (ctrl · repeat 2026_01_05, strong · repeat 2026_01_05, vehicle · repeat 2026_01_05 and 15 more)
+Not checked whether one field changes the result: fewer than 4 fields in 18 groups (ctrl · repeat 2026_01_05, strong · repeat 2026_01_05, vehicle · repeat 2026_01_05 and 15 more)
 
 ## Your dataset at a glance
 
 ### Do the conditions look different overall?
 
-The bar is the share of a cell's 10 closest neighbours that come from its own condition, in the same repeat. The line is the share that chance gives.
+The bar is the share of a cell's closest neighbours that come from its own condition, in the same repeat. The line is the share that chance gives.
 
-All conditions together: 44% of a cell's closest neighbours are from its own condition. By chance: 25%.
+All conditions together (median of the repeats): 44% of a cell's closest neighbours are from its own condition. By chance: 25%.
 
 condition | neighbours from its own condition | share | by chance
 
@@ -154,7 +154,7 @@ DINO1 | 8 | 33% | 25% | 6 | 11% | 12%
 
 Combined: all the tables at once, not ranked | 11 | 43% | 25% | 6 | 11% | 12%
 
-How it is counted: of each observation's 10 nearest neighbours among the other observations of its biological repeat, never from its own field (nor its own well, when its condition has another well in the repeat), the share that have its condition, against that condition's share of those it could have, which is what chance gives; the median over the repeats, so a batch between repeats cannot pass for a separation. Where a condition has fewer than 10 such observations in a repeat, the neighbours are as many as the fewest it has, so a perfect separation reads 100%. Within a condition, the same with the repeat, always on the raw values: how far the repeats separate, a batch effect. A description, not a test. The wells are not given, so a difference between the wells of the conditions reads here as a separation of the conditions.
+How it is counted: of each observation's 10 nearest neighbours among the other observations of its biological repeat, never from its own field (nor its own well, when its condition has another well in the repeat), the share that have its condition, against that condition's share of those it could have, which is what chance gives; the median over the repeats, so a batch between repeats cannot pass for a separation. Each median is taken apart, so the value of all conditions together can be outside those of the conditions. Where a condition has fewer than 10 such observations in a repeat, the neighbours are as many as the fewest it has, so a perfect separation reads 100%. Within a condition, the same with the repeat, always on the raw values: how far the repeats separate, a batch effect. A description, not a test. The wells are not given, so a difference between the wells of the conditions reads here as a separation of the conditions.
 
 ### Which cells are alike?
 
@@ -198,15 +198,15 @@ PCA, raw, Combined: UMAP, raw, Combined: PCA, raw, Explainable: UMAP, raw, Expla
 
 **Details**
 
-Divided by the control mean: Each explainable feature divided by the mean of its control in the same biological repeat (a fold change); other feature tables are left as measured.
+Normalised: Each explainable feature divided by the mean of its control in the same biological repeat (a fold change); other feature tables are left as measured.
 
 Raw: The values as measured, no correction.
 
-Minus the repeat median: Each column of an other feature table (an embedding) minus a median of its biological repeat, which removes a shift shared by the whole repeat; the explainable features are not shown in this view.
+Centred per repeat: Each column of an other feature table (an embedding) minus a median of its biological repeat, which removes a shift shared by the whole repeat (batch) and keeps the differences within it; the explainable features are not shown in this view.
 
-Centred: each column of an other feature table minus a median of its biological repeat, which removes a shift shared by a whole repeat, a batch, and keeps the differences within it. Batch: the other tables centred per biological repeat on the median of the per-condition medians of ctrl, strong and vehicle, the conditions in every repeat; the centred map reads them, never a test.
+Batch: the other tables centred per biological repeat on the median of the per-condition medians of ctrl, strong and vehicle, the conditions in every repeat; the centred map reads them, never a test.
 
-With raw values, a separation can be a batch between repeats, which the normalised values (each divided by its repeat's control mean) take out.
+With raw values, a separation can come from a difference between repeats (batch). The normalised values remove it: each value is divided by the mean of the control in the same repeat.
 
 #### The axes of the map shown above
 
@@ -238,7 +238,7 @@ The measured features can tell such groups apart. Other features can give other 
 
 Every condition pooled, clustered in each feature space apart: the 3 explainable features (270 cells), DINO1, 8 columns (270 cells) and the combined space of 3 explainable features and 8 columns of the other table DINO1 (270 cells); in each, HDBSCAN on a UMAP of the robust standardisation, each cluster then judged on all its features; groups found in two spaces are one when their cells overlap with a Jaccard index of 0.5 or more.
 
-population | neighbours inside | in largest field | found in
+group | neighbours inside | in largest field | found in
 
 P1 | – | 3% | the explainable features and the combined space
 
@@ -252,23 +252,17 @@ G4 | 63% | 8% | DINO1
 
 Defined by: each group's cells against those of the control they are compared with, a group mostly of a control against every other cell.
 
-Not found in the explainable features, so no rule in them describes them: G2 (DINO1), G3 (DINO1) and G4 (DINO1).
+Not found on the named features alone, so no rule on them describes these groups: G2 (DINO1), G3 (DINO1) and G4 (DINO1).
 
-G1, 31% of cells, high area (d +3.2) and high length (d +1.9): mostly strong, 98% of its cells: the difference between the conditions can be the reason; more common in strong (exploratory; 87% vs 0%, the mean of 2026_01_26 and 2026_02_12, p ≤ 0.001). Picked by area > 15.9 and length > 4.94, fitted on all the cells; the procedure, refitted with whole fields held out, finds 98% of the group's cells in them, 96% of those it picks being in it.
-
-G2, 21% of cells, found in DINO1 only: more common in vehicle (exploratory; 33% vs 20%, the mean of 2026_01_26 and 2026_02_12, p 0.017).
-
-G3, 16% of cells, found in DINO1 only: most different share in strong: lower in 4 of 6, 10% vs 20%, the mean of 2026_01_26 and 2026_02_05, p 0.16.
-
-G4, 14% of cells, found in DINO1 only: more common in strong (exploratory; 37% vs 3.3%, the mean of 2026_01_05 and 2026_01_19, p 0.0011).
+G1: mostly strong, 98% of its cells: the difference between the conditions can be the reason. Picked by area > 15.9 and length > 4.94, a rule fitted on all the cells. Fitted again without some whole fields, such a rule finds 98% of the group's cells in them, and 96% of those it picks are in the group.
 
 Assumptions The cells of every condition are clustered together, then each condition is compared with its own control on its share of cells in each, per biological repeat (paired t-test on the log odds of the repeat shares); the main population, holding most of them, is the rest, listed and not tested. Every other cluster on the UMAP is a group: exploratory, none is rejected. It stands clearly apart when 96% or more of the 10 nearest neighbours of its cells are in it too (neighbours inside); below, it can be a part of a continuum. The answer is that no group stands clearly apart only when none reaches this share, the clustering, allowed to answer one group, finds no other, and every group's share was tested against the control's, none with p ≤ 0.05. Whether a group is a separate state or the end of a continuum (the most extreme cells of a gradient) is not decided from the numbers: no test of a gap told the two apart reliably at these sizes, so open the images of its fields to validate it. Its rule is the simplest one on the features (at most two thresholds, a decision tree) that picks out its cells, fitted on all of them; the share of them it finds and the share right of those it picks describe that procedure refitted with whole fields held out (cells held out for a group in one field), not the exact thresholds shown. Groups that overlap strongly on every feature are not told apart. The clusters depend on the declared features and their standardisation; a group held by few fields, or most of whose cells are in one (in largest field), may be an artefact of those images.
 
-Population enrichment is exploratory: not yet validated by the benchmark of docs/common/validation.md.
+The comparison of the groups between conditions is exploratory: the method is not validated yet.
 
 ### Which conditions are more similar to each other?
 
-How far apart two conditions are over all the features together. The distance says how much, p says how sure it is that they are apart.
+How far apart two conditions are over all the features together. The distance says how much. p says how often chance alone would give a distance this large.
 
 Closest: ctrl and vehicle (0.01). Furthest: strong and vehicle (1.58). 2 of the 3 pairs with at least 3 repeats are further apart than chance across the repeats.
 
@@ -394,7 +388,7 @@ D Is the difference reproducible? (p, each repeat counts once)
 
 For a figure legend
 
-area in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the control in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Mean relative to ctrl: strong, 2.19-fold (d = +3.46, p ≤ 0.001); vehicle, 0.99-fold (d = −0.02, p = 0.82). P values were not corrected for multiple comparisons.
+area in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the condition in the column in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Mean relative to ctrl: strong, 2.19-fold (d = +3.46, p ≤ 0.001); vehicle, 0.99-fold (d = −0.02, p = 0.82). P values were not corrected for multiple comparisons.
 
 **Details**
 
@@ -454,7 +448,7 @@ D Is the difference reproducible? (p, each repeat counts once)
 
 For a figure legend
 
-length in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the control in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Mean relative to ctrl: strong, 1.15-fold (d = +1.50, p ≤ 0.001); vehicle, 0.997-fold (d = −0.02, p = 0.86). P values were not corrected for multiple comparisons.
+length in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the condition in the column in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Mean relative to ctrl: strong, 1.15-fold (d = +1.50, p ≤ 0.001); vehicle, 0.997-fold (d = −0.02, p = 0.86). P values were not corrected for multiple comparisons.
 
 **Details**
 
@@ -486,7 +480,7 @@ vehicle, DINO1 | All the columns of this table together: not reproducible (p 0.5
 
 #### The tests, in short
 
-Paired t-test on the biological repeat means: reproducibilityIn each biological repeat, the mean of the condition's cells is divided by the mean of the control of the same repeat; the repeats' ratios are tested against no change. Each repeat counts once, so it assesses whether the difference is reproducible across biological repeats. It needs 3 repeats, and with 3 only large, consistent effects reach p ≤ 0.05. With 6 repeats or more that all go in the same direction but p above 0.05, there is a trend; with fewer it happens by chance too often (1 experiment in 4 with 3 repeats).Cell-level screen: exploratoryCohen's d of the cells against the control's, and a randomization test that shuffles the condition labels over them. It compares the cells themselves; it does not show that the difference is reproducible. It finds candidates, and runs with one or two repeats. Comparing cells: each of the cells is counted once, as its own measurement, but the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not biological repeats. A test on the cells is exploratory: it describes the cells imaged and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p are a check of the data's distribution, not of reproducibility. Balanced: as many from each repeat; normalised: divided by each repeat's control mean. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass; the paired t-test alone where too few values left the screen not run), exploratory (the screen only) or not a candidate; where too few values left the screen not run, a feature that is not reproducible is "not reproducible (exploratory test not run)" from 3 biological repeats that hold both sides, "described only" with fewer; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats or has the screen and the repeat means in opposite directions.Cohen's dThe difference in means in units of the spread. ‘d’ is the one of the figures and the heatmap, over all the repeats; ‘mean of the d of each repeat’ is computed in each repeat and averaged. They differ when the repeats differ.pEach test's own probability of a difference this large with no effect: read it against 0.05. No p is corrected for the number of tests: among many tests, some p ≤ 0.05 arise by chance. A randomization p cannot fall below 1 in the number of shuffles.
+Paired t-test on the biological repeat means: reproducibilityIn each biological repeat, the mean of the condition's cells is divided by the mean of the control of the same repeat; the repeats' ratios are tested against no change. Each repeat counts once, so it assesses whether the difference is reproducible across biological repeats. It needs 3 repeats, and with 3 only large, consistent effects reach p ≤ 0.05. With 6 repeats or more that all go in the same direction but p above 0.05, there is a trend; with fewer it happens by chance too often (1 experiment in 4 with 3 repeats).Cell-level screen: exploratoryCohen's d of the cells against the control's, and a randomization test that shuffles the condition labels over them. It compares the cells themselves; it does not show that the difference is reproducible. It finds candidates, and runs with one or two repeats. Comparing cells: each of the cells is counted once, as its own measurement, but the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not biological repeats. A test on the cells is exploratory: it describes the cells imaged and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p-values describe these cells, not reproducibility. Balanced: as many from each repeat; normalised: divided by each repeat's control mean. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass; the paired t-test alone where too few values left the screen not run), exploratory (the screen only) or not a candidate; where too few values left the screen not run, a feature that is not reproducible is "not reproducible (exploratory test not run)" from 3 biological repeats that hold both sides, "described only" with fewer; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats or has the screen and the repeat means in opposite directions.Cohen's dThe difference in means in units of the spread. ‘d’ is the one of the figures and the heatmap, over all the repeats; ‘mean of the d of each repeat’ is computed in each repeat and averaged. They differ when the repeats differ.pEach test's own probability of a difference this large with no effect: read it against 0.05. No p is corrected for the number of tests: among many tests, some p ≤ 0.05 arise by chance. A randomization p cannot fall below 1 in the number of shuffles.
 
 Each condition against the control of the same biological repeats, on the repeat means divided by that control's mean. Change: the condition's mean over the control's, a fold change (the geometric mean over the repeats; the difference of the means for a feature with a value that is not positive, the same scale for every condition), so a significant change can be read for its size. Significant: p ≤ 0.05. d: Cohen's d of the cells, as in the figures and the heatmap; the d of each repeat is calculated within that repeat.
 
@@ -558,15 +552,15 @@ vehicle | as provided, raw | -0.02 | 0.92 | at least 5%
 
 Assumptions
 
-Across biological repeats, the paired t-test on the repeat means (as in SuperPlots) treats each biological repeat as one replicate and assumes the differences (raw) or the log ratios to the control (normalised) are normally distributed and independent between biological repeats. It keeps false positives at 5% when the effect varies between biological repeats, which the cell-level test does not; the cost is power: with 3 biological repeats and 30 cells a well, d 1.5 is found in 98, 90 and 63% of experiments and d 1.0 in 85, 67 and 39% as biological repeats differ by 0, 0.25 and 0.5 cell SD (data/simulations/test_choice.py); the exact sign-flip test (full report) assumes only that each difference is as likely positive as negative. No p is corrected for the number of tests: among many tests, some p ≤ 0.05 arise by chance.
+Across biological repeats, the paired t-test on the repeat means (as in SuperPlots) treats each biological repeat as one replicate and assumes the differences (raw) or the log ratios to the control (normalised) are normally distributed and independent between biological repeats. It keeps false positives at 5% when the effect varies between biological repeats, which the cell-level test does not; the cost is power: in simulated data with 3 biological repeats and 30 cells a well, d 1.5 is found in 98, 90 and 63% of experiments and d 1.0 in 85, 67 and 39% as biological repeats differ by 0, 0.25 and 0.5 SD; the exact sign-flip test (full report) assumes only that each difference is as likely positive as negative.
 
-Cell-level test (Cohen's d, randomization over the cells): it compares the cells themselves; it does not show that the difference is reproducible, and it responds with one or two repeats. Limitation: when the difference varies between repeats it gives p ≤ 0.05 without an effect in at least 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n cells per well, each repeat weighted by its share when they differ; s the SD between repeats in observation SDs; data/simulations/test_choice.py and unbalanced.py), the 'with no effect' column; differences between fields are not counted here; more cells per well raise it, and a stricter cutoff does not remove it (22% at p ≤ 0.01 with 30 per well and s = 0.5).
+Cell-level test (Cohen's d, randomization over the cells): it compares the cells themselves; it does not show that the difference is reproducible, and it responds with one or two repeats. Limitation: when the difference varies between repeats it gives p ≤ 0.05 without an effect in at least 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n cells per well, each repeat weighted by its share when they differ; s the SD between repeats in observation SDs; in simulated data), the 'with no effect' column; differences between fields are not counted here; more cells per well raise it, and a stricter cutoff does not remove it (22% at p ≤ 0.01 with 30 per well and s = 0.5).
 
 Normalised: each value divided by the mean of its own repeat's control, which removes a scale both wells of a repeat share (staining, imaging) and pairs every condition with its own repeat's control. It assumes a positive feature on a ratio scale (not computed when a control mean is 0 or below); it does not remove the part of the effect that varies between repeats, so the cell-level chance still applies.
 
 The test and the effect sizes compare means: a difference confined to a subpopulation of cells or to the shape of the distribution is not tested (see the unusual cells).
 
-Candidates come from the cell-level screen, which is exploratory: it compares the cells themselves; it does not show that the difference is reproducible. Comparing cells: each of the cells is counted once, as its own measurement, but the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not biological repeats. A test on the cells is exploratory: it describes the cells imaged and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p are a check of the data's distribution, not of reproducibility. The paired t-test on the repeat means (3 or more repeats) assesses whether the difference is reproducible across biological repeats. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass; the paired t-test alone where too few values left the screen not run), exploratory (the screen only) or not a candidate; where too few values left the screen not run, a feature that is not reproducible is "not reproducible (exploratory test not run)" from 3 biological repeats that hold both sides, "described only" with fewer; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats or has the screen and the repeat means in opposite directions.
+Candidates come from the cell-level screen, which is exploratory: it compares the cells themselves; it does not show that the difference is reproducible. The paired t-test on the repeat means (3 or more repeats) assesses whether the difference is reproducible across biological repeats.
 
 ## ➖ Not known Did I image enough?
 
@@ -586,19 +580,19 @@ This assumes: Your samples are typical. More fields cannot show whether other sa
 
 ### How it is calculated
 
-In each draw, whole fields are taken at random inside each well. The same field can be taken again. The difference from the control is calculated in each repeat, divided by the SD of the cells of both conditions (as in Cohen's d), and averaged over the repeats. The number in the table is half the width of the middle 95% of these differences.
+In each draw, whole fields are taken at random for each condition in each repeat. The same field can be taken again. The difference from the control is calculated in each repeat, divided by the SD of the cells of both conditions (as in Cohen's d), and averaged over the repeats. The number in the table is half the width of the middle 95% of these differences.
 
 The limits (0.2 SD, or a fifth of the difference) are a choice. “Close to the limit”: less than 10% away from it. A new calculation could give the other answer.
 
 With fewer than 3 repeats, the number is the one expected with 3 repeats like yours.
 
-### Precise mean of each group
+### Precise mean of each sample
 
 This is another question. You do not need it to see a difference.
 
-A mean is precise when its error is at most 5%, also at the upper limit of that error, counting fields. The numbers of fields are a guide: they assume that more fields vary as these do.
+A mean is precise when its error is at most 5%, also at the upper limit of that error, counting fields: this can be judged from 6 fields on. The numbers of fields are a guide, given from 5 fields on: they assume that more fields vary as these do.
 
-feature | groups with a precise mean | error of the mean now | fields needed in the group that needs most
+feature | samples with a precise mean | error of the mean now | fields needed in the sample that needs most
 
 area | 0 of 18 | 0.7% to 13% | not calculated: fewer than 5 fields
 
@@ -608,7 +602,7 @@ ecc | 0 of 18 | 2.0% to 25% | not calculated: fewer than 5 fields
 
 ### How much the fields and the wells differ
 
-How variable are the fields (area)? The error of a mean from whole fields is 1.0 to 1.9 times that from as many random cells (median 1.2, over 18 groups), so SD / sqrt(n), n the cells, understates it.
+How variable are the fields (area)? The error of a mean from whole fields is 1.0 to 1.9 times that from as many random cells (median 1.2, over 18 groups). Above 1, SD / sqrt(n), n the cells, is too small an error.
 
 group | fields | cells | between fields | design effect | fields that differ
 
@@ -650,19 +644,17 @@ vehicle · repeat 2026_02_12 | 3 | 15 | 0% | 1.0 | 0%
 
 Groups: condition · biological repeat. Between fields: the share of the variance that lies between fields. Fields that differ: more than random cells would let them (about 5% expected).
 
-Would the mean-precision count rule hold with whole fields? The cells it asks for, taken as whole fields drawn at random with replacement, against the mean of all ctrl cells of the same biological repeat:
-
 ⚠️ Mean-precision check in ctrl · repeat 2026_01_05 (5%), ctrl · repeat 2026_01_05 (2.5%), strong · repeat 2026_01_05 (5%) and 33 more: fewer than 5 fields with cells.
 
 Fields: the error of a mean from whole fields is 1.2 times that from as many random cells (median; 1.0 to 1.9 over 18 groups); 0% of fields differ more than random cells would (5% expected).
 
-Unusual cells (exploratory, farther from the ctrl reference than all but 1% of its cells; 0 to 87% of each group that is not a control, against 3% of the controls' own): clustered in a few fields (p ≤ 0.05) in 0 of the 3 groups where tested, 7 more where seen too few to reach 0.05.
+Unusual cells (exploratory, farther from the ctrl reference than all but 1% of its cells; 0 to 87% of each group that is not a control, against 3% of the controls' own): clustered in a few fields (p ≤ 0.05) in 0 of 3 groups tested; 7 groups had too few to test.
 
 ⚠️ No field holds at least 3 unusual cells in vehicle · repeat 2026_01_05, vehicle · repeat 2026_01_19, ctrl · repeat 2026_01_26 and 1 more, so no field count is given there.
 
-⚠️ Refits with other reference samples agree on only 0 to 87% of the unusual cells in 3 of 10 groups (ctrl · repeat 2026_01_26, ctrl · repeat 2026_02_12 and strong · repeat 2026_02_12; below 90%): treat those labels as unstable.
+⚠️ Calculated again with other random draws of the control cells, only 0 to 87% of the unusual cells are the same in 3 of 10 groups (ctrl · repeat 2026_01_26, ctrl · repeat 2026_02_12 and strong · repeat 2026_02_12; below 90%): treat those labels as unstable.
 
-Assumptions A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there groups of cells?”) compare each condition's share of such a state with its control's.
+Assumptions A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there distinct groups of cells?”) compare each condition's share of such a state with its control's.
 
 ## Is the difference from the control seen, and what should I add?
 
@@ -696,27 +688,27 @@ This assumes: The repeats are independent experiments. “Not seen” and “Not
 
 ## How should I plan the next experiment?
 
-Fields: not known. Image at least 5 for each condition in each repeat. Repeats: with up to 12 for each condition (you have 6), no more results are expected to be reproducible than now (3 of 8 results).
+Fields: at least 5 for each condition in each repeat, to know how many are enough. Repeats: up to 12 for each condition (you have 6) are not expected to make more results reproducible. Now: 3 of 8 results.
 
-First correct what is listed under “To check first”. The numbers go together: image each new repeat, with its own control, in this number of wells and fields. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer fields can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist. If these repeats gave you the idea, test it on new repeats only.
+If “In short” has a line “To check first”, correct that first. The numbers go together: image each new repeat, with its own control, in this number of fields. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer fields can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist. If these repeats gave you the idea, test it on new repeats only.
 
 Your aim | you need | you have
 
-The differences that you see nowBy 0.2 SD or a fifth of the difference. | Not known: at least 5 fields for each condition in each repeat are needed | –
+The differences that you see nowOther fields would move the result by 0.2 SD or less, or by a fifth of the difference or less. | Not known: at least 5 fields for each condition in each repeat are needed | –
 
-Smaller differencesBy 0.1 SD. | Not known: at least 5 fields for each condition in each repeat are needed | –
+Smaller differencesOther fields would move the result by 0.1 SD or less. | Not known: at least 5 fields for each condition in each repeat are needed | –
 
-A precise mean in every sampleOf area. Error of 5% or less, also at its upper limit. In simulated data, this number of fields was enough about 4 times in 10. This number is a minimum. Image more if you can. | Not known: fewer than 5 fields each | 3
+A precise mean in every sampleOf area. Error of 5% or less, also at the upper limit of that error. | Not known: fewer than 5 fields each | 3 fields
 
-More reproducible differencesEach with about a 4 in 5 chance. For small differences (0.2 SD) the chance is lower, about 6 in 10 in simulated data. | Even with 12 repeats, no more reproducible results are expected. | 6 repeats: 3 of 8
+More reproducible differencesEach with about a 4 in 5 chance. For small differences (0.2 SD) the chance is lower, about 6 in 10 in simulated data. | Even with 12 repeats, no more reproducible results are expected. | 6 repeats: 3 of 8 reproducible
 
-Rare cells, found in 1 of 10 fieldsSeen in 2 fields, with a 95% chance. | 46 fields for each condition | 18
+Rare cells, found in 1 of 10 fieldsSeen in 2 fields, with a 95% chance. | 46 fields for each condition, all repeats together | 18 fields
 
 This assumes: The next experiment varies like this one.
 
 **Details**
 
-Pick what the next experiment should get right, or what the microscope should watch for: the code below needs objects, fovs and result. First open the data in Python.
+Choose what the next experiment should get right, or what the microscope should look for. The code below needs your data: first open the data in Python.
 
 ### Want to optimise your imaging?
 
@@ -742,9 +734,9 @@ The cautions on these rules are in the full report.
 
 These wells hold too few fields for optimise to replay: image more fields per well first, then plan the fields for length.
 
-Once G1 is validated on the images, label its cells with its rule, picked by area > 15.9 and length > 4.94, fitted on all the cells; the procedure, refitted with whole fields held out, finds 98% of the group's cells in them, 96% of those it picks being in it, and declare it: optimise says how many fields find it in at least 2 fields of every well, in “How many fields should I image next time?”. It is planned on the condition where it is rarest, ctrl: 11% of its fields hold it.
+First look at the images of G1. If the group is real, label its cells with its rule and declare it as the rare phenotype. The text that optimise prints then says how many fields find it in at least 2 fields of every well. The plan is for the condition where it is rarest, ctrl: 11% of its fields hold it. The cells of G1 are picked by area > 15.9 and length > 4.94, a rule fitted on all the cells. Fitted again without some whole fields, such a rule finds 98% of the group's cells in them, and 96% of those it picks are in the group.
 
-Optimise plans each well's own measurements, not a comparison. A difference from the control is planned in biological repeats. For each condition not yet reproducible across repeats, the repeats a paired t-test on the repeat means needs for 80% power, times 1.5 because what was seen is uncertain, if the change and the variation seen here recur, each repeat with its own control. Reproducible across repeats already: area (strong) and length (strong).
+Optimise plans each well's own measurements, not a comparison. A difference from the control is planned in biological repeats. The number, for each difference not yet reproducible, is the repeats that a paired t-test on the repeat means needs for 80% power, times 1.5 because the difference seen is uncertain. It assumes that the difference and the variation seen here come back. Each repeat needs its own control. Reproducible across repeats already: area (strong) and length (strong).
 
 feature | condition | change seen | repeats needed | with twice the fields per repeat
 
@@ -762,7 +754,7 @@ These wells hold too few fields for optimise to replay: image more fields per we
 
 Stop each well once…
 
-Each well stops once G1 has been seen in 2 fields, or once enough fields without it show it in fewer than 11% of fields, as in ctrl, where it is rarest here; the posterior risk of stopping too early is 5%. No live rule says "enough" before 5 fields (the default) of a well, except a number of fields you chose as a rule. The acquisition labels each field's cells with G1's rule as it writes them.
+Each well stops once G1 has been seen in 2 fields, or once enough fields without it show it in fewer than 11% of fields, as in ctrl, where it is rarest here. Given the fields seen, the risk of stopping too early is 5%. No live rule says "enough" before 5 fields (the default) of a well, except a number of fields you chose as a rule. The acquisition labels each field's cells with G1's rule as it writes them.
 
 from dataclasses import replace from morphocoverage import ObjectiveConfig, RareTarget from morphocoverage.strategies import RareIncidenceStrategy from morphocoverage.workflows import LiveFolder, live_session target = RareTarget(fov_incidence=0.1111, detection_probability=0.95, min_fov_occurrences=2, phenotype='G1: area > 15.9 and length > 4.94') setup = replace(result.setup, rare=target, rare_label='G1') rule = RareIncidenceStrategy('G1', prior_a=1.0, prior_b=1.0, max_risk=0.05) session = live_session(setup, rules=(rule,), objective=ObjectiveConfig("rare_discovery", rare=target)) # On the acquisition computer, once per completed field (field_objects: its cells): # from morphocoverage.workflows import write_fov # field_objects['G1'] = (field_objects["area"].astype(float) > 15.945850372314453) & (field_objects["length"].astype(float) > 4.936100006103516) # write_fov('live', field_objects, {"condition": ..., "biological_repeat": ..., "image_file": ...}) LiveFolder('live', session).watch(interval=1.0, until_stop="latest_group")
 
@@ -814,11 +806,11 @@ Assumptions
 
 Every answer holds for the stated features and tolerances.
 
-Replays, draws and hold-outs describe these samples; they are not independent experiments. Statements across samples count samples or repeats.
+Drawing the fields again describes these samples; it does not replace new experiments. Statements across samples count samples or repeats.
 
-A field count that preserved this acquisition is not a protocol until it holds on samples it was not chosen on.
+A number of fields that was enough here must be tested on new samples before you use it as a rule.
 
-Technical drift between repeats, batches or plates is not assessed: groups are analysed apart, and a shift shared by all fields of a group is not new within it.
+Slow technical changes between repeats, batches or plates are not checked: each group is analysed alone, so a shift shared by all its fields is not seen.
 
 How much the fields differ, the stopping rules and the reasons to inspect a field (influence, neighbours) read the readout (area) only; the other declared features (length and ecc) enter the unusual cells and the feature ranking, so a heavy tail or a between-well spread in them is not judged by any stopping rule.
 
@@ -854,7 +846,7 @@ file | size
 
 figures/area.pdf | 34 kB
 
-figures/area.png | 316 kB
+figures/area.png | 298 kB
 
 figures/area_data.csv | 25 kB
 
@@ -866,7 +858,7 @@ figures/condition_similarity.csv | 0 kB
 
 figures/condition_similarity.pdf | 19 kB
 
-figures/condition_similarity.png | 90 kB
+figures/condition_similarity.png | 80 kB
 
 figures/embedding_normalised_Combined.csv | 27 kB
 
@@ -882,7 +874,7 @@ figures/feature_discovery.csv | 3 kB
 
 figures/heatmap.pdf | 12 kB
 
-figures/heatmap.png | 28 kB
+figures/heatmap.png | 29 kB
 
 figures/heatmap_clustered.pdf | 13 kB
 
@@ -890,7 +882,7 @@ figures/heatmap_clustered.png | 35 kB
 
 figures/heatmap_d.csv | 0 kB
 
-figures/length.pdf | 35 kB
+figures/length.pdf | 36 kB
 
 figures/length.png | 326 kB
 
@@ -902,7 +894,7 @@ figures/length_repeats.csv | 2 kB
 
 figures/neighbours.pdf | 12 kB
 
-figures/neighbours.png | 40 kB
+figures/neighbours.png | 39 kB
 
 figures/pca_loadings_normalised_Combined.csv | 0 kB
 
@@ -916,15 +908,15 @@ figures/pca_loadings_raw_Explainable.csv | 0 kB
 
 figures/pca_normalised_Combined.pdf | 28 kB
 
-figures/pca_normalised_Combined.png | 145 kB
+figures/pca_normalised_Combined.png | 146 kB
 
 figures/pca_normalised_Explainable.pdf | 29 kB
 
-figures/pca_normalised_Explainable.png | 164 kB
+figures/pca_normalised_Explainable.png | 163 kB
 
 figures/pca_raw_Combined.pdf | 28 kB
 
-figures/pca_raw_Combined.png | 146 kB
+figures/pca_raw_Combined.png | 147 kB
 
 figures/pca_raw_DINO1.pdf | 30 kB
 
@@ -932,7 +924,7 @@ figures/pca_raw_DINO1.png | 170 kB
 
 figures/pca_raw_Explainable.pdf | 29 kB
 
-figures/pca_raw_Explainable.png | 160 kB
+figures/pca_raw_Explainable.png | 164 kB
 
 figures/results_and_advice.csv | 3 kB
 
@@ -946,23 +938,23 @@ figures/tests_whole_table.csv | 0 kB
 
 figures/umap_normalised_Combined.pdf | 22 kB
 
-figures/umap_normalised_Combined.png | 102 kB
+figures/umap_normalised_Combined.png | 103 kB
 
-figures/umap_normalised_Explainable.pdf | 22 kB
+figures/umap_normalised_Explainable.pdf | 23 kB
 
-figures/umap_normalised_Explainable.png | 106 kB
+figures/umap_normalised_Explainable.png | 107 kB
 
 figures/umap_raw_Combined.pdf | 22 kB
 
 figures/umap_raw_Combined.png | 104 kB
 
-figures/umap_raw_DINO1.pdf | 22 kB
+figures/umap_raw_DINO1.pdf | 23 kB
 
-figures/umap_raw_DINO1.png | 106 kB
+figures/umap_raw_DINO1.png | 107 kB
 
 figures/umap_raw_Explainable.pdf | 23 kB
 
-figures/umap_raw_Explainable.png | 104 kB
+figures/umap_raw_Explainable.png | 105 kB
 
 report_short.txt | 28 kB
 
@@ -1026,20 +1018,20 @@ AssumptionsWhat an answer rests on that these data cannot check (that the fields
 
 ### The design
 
-Field (FOV)One imaged position of the stage: the unit a microscopist acquires, and the unit most answers count, because cells of one field are not independent of each other.Where: Everywhere.Biological repeatAn independent experiment (often its date). The replicate that a conclusion about the conditions must hold across.Where: Do the features differ between conditions?, the design scan.Well (technical repeat)A well, dish or coverslip within a biological repeat (the data's technical_repeat column); never a biological repeat. Cells of one well share its conditions, so one well per condition in each repeat gives no within-repeat technical replication. 'single' in the data when there is one.Where: The data, the plots (point shapes).Normalised valuesEach value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero.Where: Do the features differ between conditions?, the plots, the PCA and UMAP.
+Field (FOV)One imaged position of the stage: the unit a microscopist acquires, and the unit most answers count, because cells of one field are not independent of each other.Where: Everywhere.Biological repeatAn independent experiment (often its date). The replicate that a conclusion about the conditions must hold across.Where: Do the features differ between conditions?.Well (technical repeat)A well, dish or coverslip within a biological repeat (the data's technical_repeat column); never a biological repeat. Cells of one well share its conditions, so one well per condition in each repeat gives no within-repeat technical replication. 'single' in the data when there is one.Where: The data, the plots (point shapes).Normalised valuesEach value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero.Where: Do the features differ between conditions?, the plots, the PCA and UMAP.
 
 ### Did I image enough?
 
-Mean-precision ruleStops once the mean of the readout is precise enough: its standard error at most a share of the mean you choose, e.g. 5% (its 95% interval is then about ±10%). 'Per cell' treats cells as independent; 'per field' uses field means.Where: Did I image enough?.See: Zweifach A. Determining how many cells to average for statistical testing of microscopy experiments. J Cell Biol. 2024.Mean-precision count checkWhether the number of cells the mean-precision rule asks for still gives that precision when the cells come as whole fields, as they are acquired.Where: Did I image enough?.See: Zweifach A. Determining how many cells to average for statistical testing of microscopy experiments. J Cell Biol. 2024.Held-back fieldsFields set aside before a rule is replayed, so whether the rule stopped too early is judged on fields it never saw.Where: How should I plan the next experiment?, the optimise workflow.
+Mean-precision ruleStops once the mean of the main feature is precise enough: the upper limit of its standard error is at most a share of the mean that you choose, e.g. 5% (its 95% interval is then about ±10% or less). 'Per cell' treats cells as independent; 'per field' draws whole fields.Where: Did I image enough?.See: Zweifach A. Determining how many cells to average for statistical testing of microscopy experiments. J Cell Biol. 2024.Mean-precision count checkWhether the number of cells the mean-precision rule asks for still gives that precision when the cells come as whole fields, as they are acquired.Where: Did I image enough?.See: Zweifach A. Determining how many cells to average for statistical testing of microscopy experiments. J Cell Biol. 2024.Held-back fieldsFields set aside before a rule is replayed, so whether the rule stopped too early is judged on fields it never saw.Where: How should I plan the next experiment?.FingerprintA summary of the cells of a group over several features together, in place of the mean of one feature. The covariance fingerprint: how much each feature varies, and which features rise and fall together. The report says how much it could still change with other fields. Exploratory.Where: Did I image enough?.
 
 ### Do the features differ between conditions?
 
-Cohen's dThe difference of two means in units of their pooled standard deviation: 0.2 small, 0.5 medium, 0.8 large by Cohen's convention. Sign: negative is lower than the control.Where: Do the features differ between conditions?.See: Cohen J. Statistical Power Analysis for the Behavioral Sciences. 2nd ed. 1988.Log ratiosThe condition divided by its control in each repeat, on a scale where half (×0.5) and double (×2) are equally far from no change (×1).Where: Do the features differ between conditions?.Cell-level randomization testShuffles the condition labels over the cells of a condition and its control, as the Plot&Stats notebook does. It asks whether these wells differ, not whether the effect repeats: when the difference varies between repeats it gives p ≤ 0.05 more often than 5% with no real effect, and the report prints how often beside it. It is named after the declared observation unit: the patch-level test for patches.Where: Do the features differ between conditions?.See: Plot&Stats, the Cell Migration Lab's analysis notebook.Balanced testThe cell-level test when the repeats hold different numbers of cells: each draw takes the same number from every repeat, so none weighs more; d is the median over 100 draws, and p comes from the labels shuffled within each repeat, one permutation test.Where: Do the features differ between conditions?.Paired t-test on the repeat meansEach biological repeat's condition mean paired with its own control mean, the repeat as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the control (normalised).Where: Do the features differ between conditions?: the test behind 'reproducible across repeats', the result to report.See: Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.Comparing cellsEach of the cells is counted once, as its own measurement, but the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not biological repeats. A test on the cells is exploratory: it describes the cells imaged and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p are a check of the data's distribution, not of reproducibility. The cell-level screen and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass; the paired t-test alone where too few values left the screen not run), exploratory (the screen only) or not a candidate; where too few values left the screen not run, a feature that is not reproducible is "not reproducible (exploratory test not run)" from 3 biological repeats that hold both sides, "described only" with fewer; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats or has the screen and the repeat means in opposite directions.Where: Do the features differ between conditions?, the tests in its Details.See: Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.Sign-flip testA two-sided paired permutation test on the mean of the per-repeat differences: each difference keeps its magnitude while its sign is flipped under the null. The p is exact up to 16 repeats (every sign assignment enumerated) and Monte Carlo above (20,000 random assignments). Given only where its smallest p can reach 0.05 (from 6 repeats).Where: Do the features differ between conditions?, full detail.Many testsThe p-values are not corrected for the number of tests made. Among many features, some candidates therefore arise by chance, more when the averages change between repeats. Reproducible across repeats is stricter: the difference must also hold across the repeats. A candidate that is not reproducible is to confirm in new repeats.Where: Do the features differ between conditions?.Candidate and reproducible across repeatsA feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a condition. Reproducible across repeats: a candidate whose paired t-test on the biological-repeat means also gives p ≤ 0.05, with n repeats (n is said beside it); with 3 repeats only large, consistent effects reach it. Both tests must pass; where too few values left the screen not run, the paired test decides alone. One repeat in the other direction does not forbid it: the report counts the repeats that go the same way. 'p ≤ 0.05, but not a candidate' is a change consistent across the repeats that the screen does not tell from the spread between the observations. 'Same direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer, every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not significant across repeats'. With 3 or more repeats that all give the same change the paired test has no variance to test with and gives no p: that reads 'not assessed across repeats', with the reason, never 'not significant'.Where: Do the features differ between conditions?, the feature ranking.
+Cohen's dThe difference of two means in units of their pooled standard deviation: 0.2 small, 0.5 medium, 0.8 large by Cohen's convention. Sign: negative is lower than the control.Where: Do the features differ between conditions?.See: Cohen J. Statistical Power Analysis for the Behavioral Sciences. 2nd ed. 1988.Log ratiosThe condition divided by its control in each repeat, on a scale where half (×0.5) and double (×2) are equally far from no change (×1).Where: Do the features differ between conditions?.Cell-level randomization testShuffles the condition labels over the cells of a condition and its control, as the Plot&Stats notebook does. It asks whether these wells differ, not whether the effect repeats: when the difference varies between repeats it gives p ≤ 0.05 more often than 5% with no real effect, and the report prints how often beside it. It is named after the declared observation unit: the patch-level test for patches.Where: Do the features differ between conditions?.See: Plot&Stats, the Cell Migration Lab's analysis notebook.Balanced testThe cell-level test when the repeats hold different numbers of cells: each draw takes the same number from every repeat, so none weighs more; d is the median over 100 draws, and p comes from the labels shuffled within each repeat, one permutation test.Where: Do the features differ between conditions?.Paired t-test on the repeat meansEach biological repeat's condition mean paired with its own control mean, the repeat as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the control (normalised).Where: Do the features differ between conditions?: the test behind 'reproducible across repeats', the result to report.See: Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.Comparing cellsEach of the cells is counted once, as its own measurement, but the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not biological repeats. A test on the cells is exploratory: it describes the cells imaged and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p-values describe these cells, not reproducibility. The randomization test on the cells and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats.Where: Do the features differ between conditions?, the tests in its Details.See: Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.Sign-flip testA two-sided paired permutation test on the mean of the per-repeat differences: each difference keeps its magnitude while its sign is flipped under the null. The p is exact up to 16 repeats (every sign assignment enumerated) and Monte Carlo above (20,000 random assignments). Given only where its smallest p can reach 0.05 (from 6 repeats).Where: Do the features differ between conditions?, its Details.Many testsThe p-values are not corrected for the number of tests made. Among many features, some candidates therefore arise by chance, more when the averages change between repeats. Reproducible across repeats is stricter: the difference must also hold across the repeats. A candidate that is not reproducible is to confirm in new repeats.Where: Do the features differ between conditions?.Candidate and reproducible across repeatsA feature is a candidate when the exploratory randomization test on the cells gives p ≤ 0.05 for a condition. Reproducible across repeats: a candidate whose paired t-test on the biological-repeat means also gives p ≤ 0.05, with n repeats (n is said beside it); with 3 repeats only large, consistent effects reach it. Both tests must pass; where the randomization test was not run (too few values), the paired test decides alone. One repeat in the other direction does not forbid it: the report counts the repeats that go the same way. 'p ≤ 0.05, but not a candidate' is a change consistent across the repeats that the randomization test does not tell from the spread between the observations. 'Same direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer, every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not significant across repeats'. With 3 or more repeats that all give the same change the paired test has no variance to test with and gives no p: that reads 'not assessed across repeats', with the reason, never 'not significant'.Where: Do the features differ between conditions?.
 
 ### Figures
 
-PCA and loadingsThe two directions along which the standardised features vary most, each labelled with its share of the variance; an arrow shows how much a best-ranked feature weighs on each direction. Describes, does not test.Where: Do the conditions look different overall?.UMAPA map that keeps each cell's nearest neighbours close, so it can show groups that PCA mixes. Its axes have no units and distances between groups are not to scale. Describes, does not test; on raw values a separation can be a batch between repeats.Where: Do the conditions look different overall?.See: McInnes L, Healy J, Melville J. UMAP: Uniform Manifold Approximation and Projection for dimension reduction. arXiv:1802.03426. 2018.Explainable featuresMeasurements with a meaning of their own, such as an area or a brightness. The numbers of an image embedding have none alone, so they are read only together.Where: Do the conditions look different overall?.Image embedding (DINOv2)A long list of numbers that a trained computer model gives to each image of a cell. Cells that look alike have similar numbers. DINOv2 is one such model.Where: Do the conditions look different overall?.HDBSCANThe method that finds the groups: cells that lie close together, with fewer cells around them, are one group.Where: Are there distinct groups of cells?.Jaccard indexHow much two groups overlap: the cells in both, divided by the cells in at least one. 1: the same cells. 0: none in common.Where: Are there distinct groups of cells?.Other feature tables and the combined mapFeatures not read one by one, such as a deep-learning embedding, loaded as named tables beside the explainable features and never tested feature by feature: each is tested whole instead, its centre against its control's in every repeat. Each has its own map; in the combined map every table has the same weight, however many columns it has (each is divided by its first singular value). Under each map, the share of each cell's nearest neighbours in its biological repeat, outside its field, that have its condition, against chance: how far the conditions separate in that table; and within each condition, the share that have its repeat: how far the repeats do. Describes, does not test.Where: Do the conditions look different overall?.
+PCA and loadingsThe two directions along which the standardised features vary most, each labelled with its share of the variance; an arrow shows how much a best-ranked feature weighs on each direction. Describes, does not test.Where: Do the conditions look different overall?.UMAPA map that keeps each cell's nearest neighbours close, so it can show groups that PCA mixes. Its axes have no units and distances between groups are not to scale. Describes, does not test; on raw values a separation can be a batch between repeats.Where: Do the conditions look different overall?.See: McInnes L, Healy J, Melville J. UMAP: Uniform Manifold Approximation and Projection for dimension reduction. arXiv:1802.03426. 2018.Explainable featuresMeasurements with a meaning of their own, such as an area or a brightness. The numbers of an image embedding have none alone, so they are read only together.Where: Do the conditions look different overall?.Image embedding (DINOv2)A long list of numbers that a trained computer model calculates for each cell from its pixels. Cells that look alike have similar numbers. DINOv2 is one such model.Where: Do the conditions look different overall?.HDBSCANThe method that finds the groups: cells that lie close together, with fewer cells around them, are one group.Where: Are there distinct groups of cells?.Jaccard indexHow much two groups overlap: the cells in both, divided by the cells in at least one. 1: the same cells. 0: none in common.Where: Are there distinct groups of cells?.Other feature tables and the combined mapFeatures not read one by one, such as a deep-learning embedding, loaded as named tables beside the explainable features and never tested feature by feature: each is tested whole instead, its centre against its control's in every repeat. Each has its own map; in the combined map every table has the same weight, however many columns it has (each is divided by its first singular value). Under each map, the share of each cell's nearest neighbours in its biological repeat, outside its field, that have its condition, against chance: how far the conditions separate in that table; and within each condition, the share that have its repeat: how far the repeats do. Describes, does not test.Where: Do the conditions look different overall?.
 
 ### The data
 
-Integrity checksExact checks for accidents of image analysis: a field exported twice, rows pasted into another field, a change of units, a summary written twice. A finding is structure to inspect, not a judgement.Where: Any issues with your images?, Any issues with your measurements?, the design scan.Unusual cellsCells far from those of their own control in the same repeat, on values relative to that control; exploratory, never an error or a new state.Where: Did I image enough?.Positive control (representation)A condition known to differ, used to check that the features can see the phenotype at all before 'nothing new' is trusted.Where: Would I see a known effect?.Between-field shareThe part of a feature's variance that lies between fields rather than between cells of one field: when it is large, more fields help more than more cells per field.Where: Did I image enough?.
+Integrity checksExact checks for accidents of image analysis: a field exported twice, rows pasted into another field, a change of units, a summary written twice. A finding is structure to inspect, not a judgement.Where: Any issues with your images?, Any issues with your measurements?.Unusual cellsCells farther from the cells of their own control than all but 1% of the control's cells are. The control's cells come from all its repeats, each value taken relative to the control of its repeat. Exploratory: never an error or a new state.Where: Did I image enough?.Positive controlA condition known to change the phenotype. If the features do not show it, they can miss other effects too.Where: Would I see a known effect?.Between-field shareThe part of a feature's variance that lies between fields rather than between cells of one field: when it is large, more fields help more than more cells per field.Where: Did I image enough?.

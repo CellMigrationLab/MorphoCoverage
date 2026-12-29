@@ -97,21 +97,22 @@ def _fingerprint(setup: Setup, unassessed: Sequence[str]) -> str:
     return TEXT.fingerprint["not declared"]
 
 
-def _values(setup: Setup, controls: str) -> str | None:
-    """The values the analyses read when ``normalize`` is set (``None`` without it)."""
-    if setup.normalize is not None and setup.readout is None:
+def _values(setup: Setup, controls: str, short: bool = False) -> str | None:
+    """The values the analyses read when ``normalize`` is set (``None`` without it); ``short``:
+    in one line."""
+    if setup.normalize is None:
+        return None
+    if setup.readout is None:
         return TEXT.values["tables"]
-    if setup.normalize is not None and controls:
-        return TEXT.values["own controls"].format(
-            many=setup.unit_words, readers=normalised_readers(several=True)
-        )
-    if setup.normalize is not None:
-        return TEXT.values["text"].format(
-            control=control_name(setup.reference_control),
-            many=setup.unit_words,
-            readers=normalised_readers(),
-        )
-    return None
+    if controls:
+        kind = "own controls, short" if short else "own controls"
+    else:
+        kind = "short" if short else "text"
+    return TEXT.values[kind].format(
+        control=control_name(setup.reference_control),
+        many=setup.unit_words,
+        readers=normalised_readers(several=bool(controls)),
+    )
 
 
 def _live_decision(setup: Setup) -> str:
@@ -381,7 +382,7 @@ def declaration_short(
     for line, assumed in in_field_lines if in_fields else ((NO_RULES, []),):
         lines += [line] if line else []
         cautions += assumed
-    values = _values_short(setup, controls)
+    values = _values(setup, controls, short=True)
     lines += [values] if values else []
     lines += [_live_decision_short(setup)] if in_fields else []
     text = [wrap(line, 2, hang=4) for line in lines]
@@ -435,17 +436,6 @@ def _rules_short(setup: Setup, tolerances: str) -> tuple[str | None, list[str]]:
             )
         )
     ]
-
-
-def _values_short(setup: Setup, controls: str) -> str | None:
-    """The values the analyses read when ``normalize`` is set, in one line."""
-    if setup.normalize is not None and setup.readout is None:
-        return TEXT.values["tables"]
-    if setup.normalize is not None and controls:
-        return TEXT.values["own controls, short"].format(readers=normalised_readers(several=True))
-    if setup.normalize is not None:
-        return TEXT.values["short"].format(readers=normalised_readers())
-    return None
 
 
 def _live_decision_short(setup: Setup) -> str:

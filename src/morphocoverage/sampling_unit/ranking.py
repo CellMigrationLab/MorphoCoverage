@@ -74,6 +74,7 @@ from ._units import (
     side_units,
     sides,
 )
+from .contrast import not_ranked
 
 TEXT, NONE = section("discovery").ranking, section("discovery").nothing
 
@@ -288,7 +289,7 @@ class FeatureRanking:
         features in a table, the unranked ones in a line each; and the caveats."""
         lines = [wrap(self._short_head(), indent, hang=indent + 2)]
         if self.tests.empty:
-            reason = self.settings.get("reason", NONE["no condition"])
+            reason = not_ranked(self.settings)
             return [*lines, wrap(reason, indent, hang=indent + 2)], []
         lines += self._table(max_rows, indent + 2)
         lines += [wrap(line, indent, hang=indent + 2) for line in self._unranked(short=True)]
@@ -303,7 +304,7 @@ class FeatureRanking:
             return "\n".join([*lines, *caveat_lines(cautions, indent=0)])
         lines = [wrap(self._head(), 0, hang=2)]
         if self.tests.empty:
-            lines.append(self.settings.get("reason", NONE["no condition"]))
+            lines.append(not_ranked(self.settings))
             return "\n".join(lines)
         lines += self._table(max_rows, 2)
         lines += [wrap(line, 2, hang=4) for line in self._unranked(short=False)]

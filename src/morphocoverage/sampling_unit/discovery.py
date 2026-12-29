@@ -88,6 +88,7 @@ from ._screen_opening import ScreenRequest, screen_opening
 from ._text_bank import section
 from ._units import contrasts_of
 from ._whole_discovery import as_unpaired, nothing_paired, whole_table
+from .contrast import not_ranked
 from .contrast_repeats import MIN_REPEATS
 from .ranking import GATE_ALPHA, MAX_ROWS_LISTED, TOP_FEATURES
 
@@ -434,7 +435,7 @@ class FeatureDiscovery:
         if self.tests.empty:
             if self.settings.get("unpaired"):  # named once, "Not compared" (audit 10, C8)
                 return lines, []
-            reason = self.settings.get("reason", NONE["no condition"])
+            reason = not_ranked(self.settings)
             return [*lines, wrap(reason, indent, hang=indent + 2)], []
         lines += self._table(max_rows, indent + 2)
         lines += [wrap(line, indent, hang=indent + 2) for line in self._unranked(limit)]

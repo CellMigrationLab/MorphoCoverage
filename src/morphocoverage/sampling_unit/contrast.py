@@ -127,6 +127,11 @@ NONE = section("discovery").nothing
 DEFAULT_OBJECT_COUNTS = (50, 100, 200, 500)
 
 
+def not_ranked(settings: Mapping[str, Any]) -> str:
+    """Why no feature was ranked, as the ``settings`` of the ranking say it."""
+    return settings.get("reason", NONE["no condition"])
+
+
 @owned("table", "effects", "settings", "repeats", "plan", "targets", "cells", "across")
 @dataclass(frozen=True)
 class ConditionContrast:

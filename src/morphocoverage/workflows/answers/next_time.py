@@ -142,6 +142,12 @@ def planned(needs: pd.DataFrame, table: pd.DataFrame) -> float:
     return np.nan if row is None else float(row.repeats)
 
 
+def _more_than_a_few(table: pd.DataFrame) -> str:
+    """The results with fewer than 3 repeats that need more than the number said, if any."""
+    few = table["repeats"].lt(rules.PLANNED_REPEATS) & table["repeats_guide"].eq(MANY)
+    return TEXT.repeats["more, few"].format(of=count(int(few.sum()), "result")) if few.any() else ""
+
+
 def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: int = 2) -> str:
     """How many repeats the next experiment needs, for data of so many ``conditions``."""
     rows = _rows(needs, REPRODUCIBLE)
@@ -164,11 +170,8 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: 
         return words(TEXT.repeats["not known"], reason=first.reason)
     values = {"have": span(table["repeats"]), "of": count(first.of, "result"), "now": first.now}
     if more := _more(rows):
-        numbers = {"n": f"{more.repeats:.0f}", "results": more.results, "few": ""}
-        few = table["repeats"].lt(rules.PLANNED_REPEATS) & table["repeats_guide"].eq(MANY)
-        if few.any() and more.repeats <= rules.FEW_PLANNED:
-            left = count(int(few.sum()), "result")
-            numbers["few"] = TEXT.repeats["more, few"].format(of=left)
+        numbers = {"n": f"{more.repeats:.0f}", "results": more.results}
+        numbers["few"] = _more_than_a_few(table) if more.repeats <= rules.FEW_PLANNED else ""
         return words(TEXT.repeats["more"], **numbers, **values)
     if few := _under_three(table):
         return few
