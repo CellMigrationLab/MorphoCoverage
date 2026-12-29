@@ -59,6 +59,8 @@ def _rows(n=3, **given):
         "imaged_reason": "",
         "result": rules.NOT_SEEN,
         "advice": rules.RULED_OUT,
+        "d": np.nan,
+        "change": "",
         "more_repeats": np.nan,
         "repeats_needed": np.nan,
         "repeats_guide": "",
@@ -67,6 +69,16 @@ def _rows(n=3, **given):
         "follow_first": False,
     }
     return pd.DataFrame(row | given)
+
+
+def test_the_features_with_the_largest_difference_are_named_first():
+    """By d, whatever its sign; without a d by the fold change (owner, 2026-12-29)."""
+    rows = _rows(4, result=[rules.REPRODUCIBLE] * 3 + [rules.NOT_SEEN], d=[0.2, -1.5, 0.9, 3.0])
+    assert conditions.counted(rows)["names"] == "f1, f2 and f0"
+    folds = _rows(3, result=[rules.REPRODUCIBLE] * 3, change=["×0.86", "×0.28", "×1.50"])
+    assert conditions.counted(folds)["names"] == "f1, f2 and f0"
+    neither = _rows(3, result=[rules.REPRODUCIBLE] * 3, change=["+2.1", "", "-0.4"])
+    assert conditions.counted(neither)["names"] == "f0, f1 and f2"
 
 
 def test_an_image_embedding_is_counted_apart_from_the_features():

@@ -119,10 +119,21 @@ def _size(rows: pd.DataFrame) -> float:
     return float(sizes.max()) if len(sizes) else -1.0
 
 
+def _largest_first(rows: pd.DataFrame) -> pd.DataFrame:
+    """``rows`` by the size of d, the one of the figures (owner, 2026-12-29); without a d (one
+    value in each repeat), by the fold change. Equal ones stay in the order of the ranking."""
+    folds = rows["change"].astype(str).str.extract(r"^×(\d*\.?\d+)$")[0].astype(float)
+    sizes = pd.DataFrame(
+        {"d": rows["d"].astype(float).abs(), "fold": np.log(folds.where(folds > 0)).abs()}
+    )
+    return rows.loc[sizes.sort_values(["d", "fold"], ascending=False, kind="stable").index]
+
+
 def counted(rows: pd.DataFrame) -> dict[str, Any]:
-    """The values of an answer that counts the reproducible features of ``rows``."""
-    yes = _reproducible(rows)
-    return {**of(int(yes.sum()), len(rows), "feature"), "names": names(rows.loc[yes, "feature"])}
+    """The values of an answer that counts the reproducible features of ``rows`` and names those
+    with the largest difference first."""
+    yes = _largest_first(rows[_reproducible(rows)])
+    return {**of(len(yes), len(rows), "feature"), "names": names(yes["feature"])}
 
 
 def short(words: Words, group: Group) -> str:

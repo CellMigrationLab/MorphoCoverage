@@ -17,3 +17,4 @@
   heatmap says how the clustered order is made.
 - "Do the conditions differ?" starts with a count for each condition; how to read it and the line of each condition are in
   Details. The Details of the groups and of the maps no longer repeat what the page shows above them.
+- The features named for a condition are those with the largest d first (without a d: the largest fold change).
