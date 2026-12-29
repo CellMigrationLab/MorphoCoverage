@@ -27,7 +27,7 @@ with them the difference that endless fields of these wells would give (``true_d
 
 The randomization test takes 999 shuffles here, not 9999: only a p very close to 0.05 can differ.
 
-About an hour and a half on four processors, from the repository root (a part runs alone; a run
+A bit more than two hours on four processors, from the repository root (a part runs alone; a run
 that was interrupted goes on where it stopped)::
 
     python data/simulations/does_the_advice_hold.py check
