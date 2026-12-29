@@ -163,7 +163,8 @@ class AcquisitionAnomalies:
         expected = float(self.settings.get("expected_by_chance", 0.0))
         # As many digits as before, never as 3.7e-05.
         shown = np.format_float_positional(float(f"{expected:.2g}"), trim="-")
-        return TEXT["chance"].format(expected=shown, values=f"{values:,}")
+        text = TEXT["chance" if expected >= 0.01 else "chance, none"]
+        return text.format(expected=shown, values=f"{values:,}")
 
     def line(self) -> str:
         """The finding in one sentence (the report's short block): ``none: ...`` or ``2 fields

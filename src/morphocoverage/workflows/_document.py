@@ -291,20 +291,14 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
         names = ("novelty", "the representation control", "the unusual", "the feature ranking")
         uses = [n for n, r in zip(names, found, strict=True) if r is not None]
         uses = listing([f"{n} {setup.unit_words}" if n == "the unusual" else n for n in uses])
-        rest = (
-            TEXT.notes["entered"].format(others=listing(others), uses=uses)
-            if uses
-            else TEXT.notes["not entered"].format(others=listing(others))
-        )
         rules, judges = "", "them"
         if setup.rules is None:
             rules, judges = ", the stopping rules", "any stopping rule"
+        rest = TEXT.notes["entered" if uses else "not entered"].format(
+            others=listing(others), uses=uses, judges=judges
+        )
         notes.append(
-            assumption(
-                TEXT.notes["fields"].format(
-                    rules=rules, readout=setup.readout, rest=rest, judges=judges
-                )
-            )
+            assumption(TEXT.notes["fields"].format(rules=rules, readout=setup.readout, rest=rest))
         )
     if of_samples(results):
         return notes

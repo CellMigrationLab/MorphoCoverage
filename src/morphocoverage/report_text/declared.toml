@@ -257,8 +257,9 @@ observations, the whole-table tests)"""
 their table, which stay: {shares}."""
 "table gone" = " No column of {tables} is left, so they do not read it."
 kept = """
-Kept although more than {share} of the {many} measured in their table have no value, as the
-Setup names them: {shares}. This costs {readers} {cost} of {total} ({cost_share}); without these
-features they would keep them."""
+Kept because your settings name them, although more than {share} of the {many} measured in their
+table have no value: {shares}. So {cost} of {total} ({cost_share}) are left out of
+{readers}. Without these features, those {many} would be used."""
 "not measured" = "without any value of {name}, not measured there,"
 negative = ", so its control mean is negative"
+others = "; none in the others"

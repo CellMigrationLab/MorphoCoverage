@@ -282,7 +282,9 @@ def test_acquisition_qc_reads_the_test_scale_and_one_scale_pooled_over_groups():
     assert 3.5 < row["fold"] < 4.5 and row["log_scale"]
     line = _flat(planted.line())
     assert "(area, 9.3 SDs above, ×3.9)" in line
-    assert "by chance, about 0.00017 of the 288 values checked would be this far" in line
+    assert (
+        "by chance, almost none of the 288 values checked would be this far (about 0.00017" in line
+    )
     # A null log-normal, field medians of skewed cells: none on the log scale.
     rng = np.random.default_rng(3)
     rows = [

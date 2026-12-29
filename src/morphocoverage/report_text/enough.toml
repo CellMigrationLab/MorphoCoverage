@@ -53,7 +53,8 @@ aria = "{name}: how much the result moves, against the fields {place}"
 limit = """
 100%, the most that a stable result may move: {STABLE_SD} SD, or {SHARE_WORDS} of the difference
 when that is more."""
-now = "The fields that you have now. Right of it: what more fields would bring."
+now = "The fields that you have now{median}. Right of it: what more fields would bring."
+median = ", the median of the results"
 
 # What you declared to look for: a rare phenotype, then a fingerprint.
 [declared]
@@ -66,7 +67,7 @@ within = "{what} is measured precisely enough {where}."
 
 [answers]
 "not known" = "Not known: {reason}."
-donors = "Not known for different donors."
+donors = "Not known, as each condition has different donors."
 "no control" = "Not known: no control was named."
 yes = "Yes."
 "yes, planned" = "Yes, if you {image} {PLANNED_REPEATS} repeats like {these}."

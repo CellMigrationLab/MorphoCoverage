@@ -55,6 +55,7 @@ from ._html_card import (
     page_titles,
     part,
     text_markup,
+    title_of,
     use_words,
     without_code,
 )
@@ -98,7 +99,18 @@ from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
-from .answers import conditions, enough, fields, groups, limits, next_time, overall, overview, short
+from .answers import (
+    conditions,
+    enough,
+    fields,
+    groups,
+    limits,
+    next_time,
+    overall,
+    overview,
+    plan,
+    short,
+)
 from .answers.sections import SECTIONS
 from .answers.words import Words
 from .retrospective import Report
@@ -260,7 +272,9 @@ def _glance_card(built: _Built) -> Card:
     first, answers, words = built.said("glance"), built.answers, built.words
     after, table, details = [first.text], "", ""
     if answers is None:
-        after = [built.said("conditions").text, first.text, built.said("enough").text]
+        # Without a table each answer has its question.
+        named = [f"{title_of(k)} {built.said(k).text}" for k in ("conditions", "enough")]
+        after = [named[0], first.text, named[1]]
     elif held := built.result.said.groups:
         planned = next_time.planned(answers.needs, answers.table)
         given = words, held, planned, controls_of(answers.table)
@@ -510,20 +524,21 @@ def _plan_card(built: _Built) -> Card:
     view, details = plan_view(built.words, answers)
     view = lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
-    return card("plan", view=view, details=details), None
+    return card("plan", view=view, details=details, **plan.texts(answers.table)), None
 
 
 def _next_card(built: _Built) -> Card:
     """ "How should I plan the next experiment?": what each aim needs, then the code of optimise
     and live (``_html_plan``) in Details."""
     result, answers = built.result, built.results.get("answers")
-    plan = plan_card(result, built.objects, built.fovs, TERMS.annotate)
+    details = plan_card(result, built.objects, built.fovs, TERMS.annotate)
     if built.unnamed is not None and result.settings.get("fovs_from_observations"):
-        plan = list_fields([c for c in built.fovs.columns if c in built.objects.columns]) + plan
+        columns = [c for c in built.fovs.columns if c in built.objects.columns]
+        details = list_fields(columns) + details
     view = "" if answers is None else next_table(built.words, answers.needs, answers.table)
-    about = "" if built.words.fields else next_time.TEXT.general_no_fields
-    about = next_time.TEXT.general_alone if built.answers is None else about
-    return card("next", built.said("next").text, view, plan, about=about), None
+    table = None if built.answers is None else built.answers.table
+    about = next_time.general(built.words, table, bool(view))
+    return card("next", built.said("next").text, view, details, about=about), None
 
 
 def _known_card(built: _Built) -> Card:

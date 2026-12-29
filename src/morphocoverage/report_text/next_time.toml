@@ -12,6 +12,14 @@ repeats gave you the idea, test it on new repeats only."""
 general_alone = """
 If “In short” has a line “To check first”, correct that first. Choose the row that fits your aim.
 The table gives what you need and what you have."""
+general_no_table = "If “In short” has a line “To check first”, correct that first."
+# Where each condition has different donors.
+general_donors = """
+If “In short” has a line “To check first”, correct that first. Image new donors for each condition.
+Choose the row that fits your aim. The table gives what you need and what you have; the section
+above gives it for each result. Choose the number of donors before you test again: testing after
+each new donor finds a few more differences that do not exist. If these donors gave you the idea,
+test it on new donors only."""
 general_no_fields = """
 If “In short” has a line “To check first”, correct that first. Measure each new repeat with its own
 control. The table gives what you need and what you have; the section above gives it for each
@@ -20,6 +28,8 @@ few more differences that do not exist. If these repeats gave you the idea, test
 only."""
 aim_heads = ["Your aim", "you need", "you have"]
 assumes = "The next experiment varies like this one."
+# In place of "More reproducible differences".
+aim_donors = "More differences shown"
 planned = " when you have {PLANNED_REPEATS} repeats like {these}"
 # In Details, before the code, when no list of the fields was given.
 unlisted_fields = """
@@ -33,23 +43,31 @@ one = "this one"
 several = "these"
 some = "those with {MIN_FIELDS} fields or more"
 
+# After the fields that are there, when the repeats with too few are not counted.
+[counted]
+some = " in the repeats with {MIN_FIELDS} fields or more"
+
 # “In short” gives the first sentence of the fields and of the repeats: it says what to do.
 [fields]
 precise = "Fields: {n}{where}, for a precise mean of {feature}. You have {have}."
-"different donors" = "Fields: not known for different donors."
+"different donors" = "Fields: not known, as each condition has different donors."
 "no repeat holds both the condition and its control" = """
-Fields: {image} the conditions and their control in the same repeats first."""
+First {image} the conditions and their control in the same repeats."""
 "one value for each repeat" = ""
 "at least 5 fields for each condition in each repeat are needed" = """
 Fields: at least {MIN_FIELDS} for each condition in each repeat, to know how many are enough."""
 "not known" = "Fields: not known, {reason}."
-enough = "Fields: you have enough ({have} {place})."
-keep = " {n} keep all results stable{planned}."
+enough = "Fields: you have enough ({have} {place}{counted}){judged}."
+judged = " for the results that could be judged"
+keep = " With {fields} {place}, all results stay stable{planned}."
 some = """
 Fields: about {n} {place} make {results} of {of} stable{planned}{rest}. The {have}
-that you have are enough for {now} of {total}."""
+that you have{counted} are enough for {now} of {total}."""
 "some, rest" = "; for the other {left}, more than {PRACTICAL} times those you have"
-many = "Fields: more than {PRACTICAL} times those you have ({have})."
+many = "Fields: more than {PRACTICAL} times those you have ({have}{counted})."
+"many, rest" = """
+Fields: the {have} that you have{counted} are enough for {now} of {of}; for the other {left}, more
+than {PRACTICAL} times those."""
 others = "Not known for {what}: {reason}."
 wells = "{advice}."
 "more wells" = "Wells: more than now in each repeat, for {of}."
@@ -63,15 +81,20 @@ enough = "Repeats: enough, all results are reproducible."
 three = "Repeats: at least {PLANNED_REPEATS} in all, each with its control."
 "three or more" = """
 Repeats: at least {PLANNED_REPEATS} in all, each with its control; {MANY_GUIDE} for {of}."""
-donors = "Repeats: not known for different donors."
+"more, all" = "Repeats: {MANY_GUIDE} in all, each with its control."
+donors = "Repeats: not known, as each condition has different donors."
 "not known" = "Repeats: how many is not known, {reason}."
+"not known, few" = "{few} How many more is not known: {reason}."
+# {tried}: the numbers calculated, "6 and 12".
 more = """
-Repeats: {n} for each condition (you have {have}){few}. Reproducible now: {now} of {of}; with {n}
-repeats, about {results}."""
+Repeats: {n} in all for each condition (you have {have}; calculated only for {tried}){few}.
+Reproducible now: {now} of {of}; with {n} repeats, about {results}. A single result can need fewer:
+the section above gives its number."""
 "more, few" = "; {MANY_GUIDE} for {of} with fewer than {PLANNED_REPEATS} repeats"
 none = """
 Repeats: up to {n} for each condition (you have {have}) are not expected to make more results
-reproducible. Now: {now} of {of}."""
+reproducible{beyond}. Now: {now} of {of}."""
+beyond = "; about {numbers} are needed for {of}"
 even = "Even with {n} repeats, no more reproducible results are expected."
 
 [aims]
@@ -106,7 +129,12 @@ number = """
 In simulated data, this number of fields was enough about 4 times in 10. This number is a minimum.
 Image more if you can."""
 rare = "{n} fields for each condition, all repeats together"
+still = "{n} repeats: still {now} of {of}"
 "have, fields" = "{have}: enough for {now} of {of}"
+have = "{have}"
+"have, mean" = "{have} on average"
+"have, rare" = "{have} in the condition with the fewest"
+"different donors" = "each condition has different donors"
 "have, repeats" = "{have}: {now} of {of} reproducible"
 "have, not tested" = "{have}: not tested yet"
 

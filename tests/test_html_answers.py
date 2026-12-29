@@ -14,7 +14,7 @@ import pytest
 
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._html_answers import _matrix, next_table
+from morphocoverage.workflows._html_answers import _matrix, next_table, plan_view
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_map_text import NO_NEIGHBOURS, neighbours_part, separation_table
 from morphocoverage.workflows._html_plotly import one_column
@@ -190,3 +190,15 @@ def test_few_values_in_each_repeat_share_one_column():
     assert not one_column(figure)
     figure.cluster_summaries = summaries.assign(biological_repeat="1")
     assert not one_column(figure)
+
+
+def test_what_every_result_needs_is_said_once_above_the_table():
+    rows = {"feature": ["x", "y"], "condition": ["a", "b"], "kind": "feature", "control": "ctrl"}
+    rows |= {"result": [rules.SEEN, rules.NOT_SEEN], "compared": rules.COMPARED, "change": ""}
+    rows |= {"d": 1.0, "difference": 1.0, "repeats": 3, "repeats_judged": 3, "same_way": 3}
+    rows |= {"same_direction": True, "seen": [1, 0], "imaged": rules.ENOUGH, "follow": ""}
+    rows |= {"advice": [f"{rules.RULED_OUT}; {rules.TWO_WELLS}", rules.TWO_WELLS]}
+    drawn = pd.DataFrame(columns=["feature", "condition", "repeat", "shows", "kind"])
+    page = plan_view(Words(), SimpleNamespace(table=pd.DataFrame(rows), repeats=drawn))[0]
+    above, table = page.split("<table", 1)
+    assert above.count("To add for every result: At least 2 ") == 1 and "At least 2 " not in table

@@ -91,7 +91,7 @@ def precise(words: Words, needs: pd.DataFrame) -> str:
     kind = "now" if row.of > 1 else "one yes" if row.now else "one no"
     said = [words(TEXT.precise[kind], n=row.now, of=total, have_=have, feature=row.feature)]
     if row.fields_per_well > row.have_fields:
-        have = held(row.have_fields, row.fields_per_well)
+        have = held(row.have_fields)
         numbers = {"Fields": capital(most(row.fields_per_well)), "have": have}
         said.append(words(TEXT.precise["needs"], where=where(words, row), **numbers))
     return " ".join(said)

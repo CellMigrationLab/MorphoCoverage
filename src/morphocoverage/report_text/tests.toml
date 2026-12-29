@@ -523,8 +523,8 @@ the estimated variance of the repeat effects is zero: the plan is not defined th
 evidence of no power"""
 "one repeat" = "one biological repeat: the variation between repeats is unknown"
 "few intervals" = """
-{with_interval} of {repeats} repeats with an interval of d (two fields a side): the variation
-between repeats is not estimated"""
+{with_interval} of {repeats} repeats with 2 fields or more of both the condition and its control: the
+variation between repeats is not estimated"""
 
 # The verdict across repeats.
 [verdict]

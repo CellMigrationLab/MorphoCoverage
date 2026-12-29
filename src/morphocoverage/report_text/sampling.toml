@@ -151,6 +151,9 @@ tied = "the field medians do not vary within a condition and repeat"
 chance = """
 by chance, about {expected} of the {values} values checked would be this far (for a normal
 distribution)"""
+"chance, none" = """
+by chance, almost none of the {values} values checked would be this far (about {expected} expected,
+for a normal distribution)"""
 far = "{sds} SDs or more from the other fields of"
 none = "none: no field {far} its condition and repeat{how}, {scope}"
 found = """

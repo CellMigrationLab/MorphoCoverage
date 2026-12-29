@@ -58,10 +58,10 @@ def about(text: str, condition: Any) -> str:
     return text.replace("the condition", str(condition).split(" vs ")[0], 1)
 
 
-def held(have: float, needed: float) -> str:
-    """The fields that are there, beside those ``needed``: never the same number for both."""
-    close = have < needed and f"{have:.0f}" == f"{needed:.0f}"
-    return f"{have:.1f} on average" if close else f"{have:.0f}"
+def held(have: float) -> str:
+    """The fields that are there: a mean over wells keeps a decimal, so that each result says the
+    same and never the number that is needed (``21.6``, needed 22)."""
+    return f"{have:.1f}".removesuffix(".0")
 
 
 def names(found: Sequence[Any]) -> str:

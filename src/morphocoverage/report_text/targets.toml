@@ -67,8 +67,8 @@ holds one {one}, so both read the same single {many}."""
 text = """
 Can the features see the labelled state? {labels} {many}, {name}: {labelled} of {observations}.
 For {recognized} of {assessed}, the nearest {one} of another field and the same condition on the
-{features} (robustly standardized) is labelled too, against {chance} labelled within their
-conditions; {minimum} is asked: {verdict}. The features that separate it
+{features} (robustly standardized) is labelled too. By chance it would be {chance}, the share
+labelled within their conditions; at least {minimum} is asked for: {verdict}. The features that separate it
 most within its conditions: {best}. No other positive control was declared, so this is the check
 of the representation.{left_out}"""
 "in part" = "a phenotype like it may be missed"

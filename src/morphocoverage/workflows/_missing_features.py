@@ -201,16 +201,17 @@ def left_out_line(setup: Any) -> str:
 
 
 def _by_condition(rows: pd.DataFrame, lost: pd.Series) -> str:
-    """The observations ``lost`` in each condition, the largest share first, so a loss mostly
-    in one condition shows: ``drug 12 of 300 (4%), ctrl 0 of 600 (0%)``."""
+    """The observations ``lost`` in each condition that loses some, the largest share first, so a
+    loss mostly in one condition shows: ``drug 12 of 300 (4%); none in the others``."""
     if CONDITION_COLUMN not in rows or rows[CONDITION_COLUMN].nunique() < 2:
         return ""
     found = lost.groupby(rows[CONDITION_COLUMN], sort=False).agg(["sum", "size", "mean"])
-    found = found.sort_values("mean", ascending=False, kind="stable")
+    others = found["sum"].eq(0).any()
+    found = found[found["sum"] > 0].sort_values("mean", ascending=False, kind="stable")
     each = [
         f"{c} {r['sum']:.0f} of {r['size']:.0f} ({percent(r['mean'])})" for c, r in found.iterrows()
     ]
-    return f": {listing(each, 8)}"
+    return f": {listing(each, 8)}{TEXT.missing['others'] if others else ''}"
 
 
 def missing_notes(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any) -> list[str]:

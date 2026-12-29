@@ -85,7 +85,8 @@ def lines(said: Sequence[tuple[str, list[str]]]) -> str:
 
 
 def _kind(table: pd.DataFrame) -> str:
-    return "embedding" if table["kind"].ne("feature").all() else "feature"
+    whole = table["kind"].ne("feature")
+    return "embedding" if whole.all() else "feature or embedding" if whole.any() else "feature"
 
 
 def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
@@ -111,7 +112,7 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
     head = "".join(f"<th>{_t(b)}</th>" for b in right)
     name = kind if across else "condition"
     inside = f"<thead><tr><th>{name}</th>{head}</tr></thead><tbody>{body}</tbody>"
-    return folded_rows(inside, len(down), f"{name}s", "answers")
+    return folded_rows(inside, len(down), "rows" if " " in name else f"{name}s", "answers")
 
 
 class _Row:
@@ -173,6 +174,12 @@ def plan_view(words: Words, answers: Any) -> tuple[str, str]:
     for row in drawn.itertuples():
         marks.setdefault((str(row.feature), str(row.condition)), []).append(_symbol(row, control))
 
+    adds = {(row.feature, row.condition): plan.add(words, row) for row in table.itertuples()}
+    # What is added for every result is said once, above the table.
+    first, *others = adds.values()
+    every = [x for x in first if others and all(x in own for own in others)]
+    every = [x for x in every if x != capital(rules.NOTHING)]
+
     def cell(row: Any) -> tuple[str, str]:
         key = (str(row.feature), str(row.condition))
         good = row.result == rules.REPRODUCIBLE
@@ -180,11 +187,13 @@ def plan_view(words: Words, answers: Any) -> tuple[str, str]:
         said = (
             f"{' '.join(marks.get(key, []))} <strong>{_t(plan.result(words, row))}{fold}</strong>"
         )
-        add = "<br>".join(_t(line) for line in plan.add(words, row))
-        return f'{said.strip()}<br><span class="note">{add}</span>', _GREEN if good else ""
+        own = [_t(x) for x in adds[row.feature, row.condition] if x not in every]
+        add = f'<br><span class="note">{"<br>".join(own)}</span>' if own else ""
+        return f"{said.strip()}{add}", _GREEN if good else ""
 
     legend = _plan_legend(drawn, table, control)
     symbols = general(plan.TEXT.each_repeat) if marks else ""
+    symbols += general(plan.TEXT.every.format(advice=". ".join(every))) if every else ""
     return f"{_each(table)}{symbols}{_matrix(table, cell)}{legend}", _plan_details(drawn)
 
 
@@ -214,7 +223,7 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str) -> str:
             shown.append(legend_line(sign, _t(words.format(control=control))))
     for column, notes, names in (
         ("result", plan.TEXT.result_notes, plan.TEXT.answers),
-        ("follow", plan.TEXT.follow_notes, {}),
+        ("follow", plan.TEXT.follow_notes, plan.TEXT.follow),
     ):
         for key in (key for key in notes if table[column].eq(key).any()):
             shown.append(legend_line("", _t(f"{names.get(key, capital(key))}: {notes[key]}")))

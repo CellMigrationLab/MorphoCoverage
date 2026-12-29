@@ -5,6 +5,13 @@ general = """
 The result, then what you can add. Before you add repeats, compare the repeats {compare}: if one
 differs from the others, find out why first. The numbers are a guide: they assume that the next
 repeats are like these. Each new repeat needs its own control."""
+# In its place where each condition has different donors: nothing pairs them.
+general_donors = """
+The result, then what you can add. Before you add donors, compare the donors {compare}: if one
+differs from the others, find out why first. The numbers are a guide: they assume that the next
+donors are like these."""
+# Above the table: what it would say of every result.
+every = "To add for every result: {advice}."
 # Above the table, when it shows a symbol for each repeat.
 each_repeat = """
 One symbol for each repeat. “Seen” counts fields: one repeat shows the difference, also when
@@ -24,6 +31,8 @@ one_feature_heads = [
 assumes = """
 The repeats are independent experiments. “Not seen” and “Not reproducible” do not show that
 there is no effect."""
+assumes_donors = """
+The donors are independent. “Not shown” does not show that there is no effect."""
 # The size of a reproducible difference (``ResultAnswers.table``, ``change``): how it starts, its
 # sign in the legend and what it means.
 changes = [
@@ -83,7 +92,11 @@ One repeat shows the difference (▲ or ▼), another almost none (○)."""
 "follow first" = """
 The clearest now: seen, {FOLLOW_SD} SD or more. With 2 repeats: seen in both."""
 follow = "Seen now, but smaller, or in one of 2 repeats."
-"look again" = "Not clear yet: one more repeat can change the answer."
+"look again" = "One more repeat can change the answer."
+
+# The words of an advice of the rules to follow a result, when they are not clear alone.
+[follow]
+"look again" = "Not clear yet"
 
 [answers]
 reproducible = "Reproducible"
@@ -94,6 +107,9 @@ most = "Reproducible, in {way} of {repeats}"
 seen = "Seen in {seen} of {judged}"
 "not seen" = "Not seen"
 "not reproducible" = "Not reproducible"
+# Different donors: no repeat pairs a condition with its control.
+"reproducible, donors" = "Shown to differ"
+"not reproducible, donors" = "Not shown"
 "not known" = "Not known"
 "the same value everywhere: this feature cannot show a difference" = """
 Not known: the same value in every {one}"""
@@ -108,6 +124,9 @@ repeats = "Repeats: about {n} in all (you have {have})"
 "more repeats" = "More repeats. How many is not known"
 "many repeats" = "Many more repeats than you have would be needed ({n} in all)"
 wells = "More wells in the next repeats (you have {have}): {reason}"
+"two wells" = "At least 2 wells for each condition in each repeat"
+size = "For its exact size: about {n} fields {place} (you have {have})"
+"many, size" = "For its exact size: more than {PRACTICAL} times the fields you have"
 
 # ``{of}``: how many results. " for 6 features" in a full line, ": 6 features" at the end of a brief
 # one (``{end}``), where the reasons are left out.
@@ -129,11 +148,20 @@ repeats = "More repeats{of} (about {numbers} in all){end}."
 Many more repeats than you have would be needed{of} ({numbers} in all){end}."""
 follow = "Clearest so far, to follow first: {names}."
 shown = "Shown with the data you have."
+size = "For the exact size: {more}"
+cut = "And {n} more: see Details."
 
 # An advice in other words than those of the rules, which are also in the table of the results.
 [in_words]
 "not known: the direction or the size changes between repeats" = """
 the number of repeats is not known. The direction or the size changes between repeats"""
+"at least 2 wells for each condition: with 1, a difference can come from the well, not from the condition" = """
+at least 2 wells for each condition in each repeat: with 1, a difference can come from the well,
+not from the condition"""
+"the same value everywhere: this feature cannot show a difference" = """
+the same value everywhere, so no difference can be shown"""
+"size, direction" = """
+the size or the direction changes between repeats"""
 
 # An advice whose first words are not enough for a brief line.
 [brief]

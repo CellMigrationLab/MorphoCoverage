@@ -149,6 +149,8 @@ def moves_figures(
     line = '<svg viewBox="0 0 22 10" aria-hidden="true">{}</svg>'
     thin = line.format('<path d="M1 5H21" stroke="var(--text-2)" stroke-width="1"/>')
     thick = line.format('<path d="M1 5H21" stroke="var(--link)" stroke-width="2.5"/>')
+    # One line for all the results: the number of one condition can be another one.
+    median = TEXT["median"] if drawn["fields_per_well"].round().nunique() > 1 else ""
     limit = line.format(f'<path d="M1 5H21" stroke="{_LIMIT}" stroke-width="1.5"/>')
     dashed = line.format('<path d="M11 0V10" stroke="var(--text)" stroke-dasharray="3 2"/>')
     one = (
@@ -162,9 +164,9 @@ def moves_figures(
         legend.append(legend_line(thick, f"The middle {one} (median)."))
     legend += [
         legend_line(limit, TEXT["limit"]),
-        legend_line(dashed, TEXT["now"]),
+        legend_line(dashed, TEXT["now"].format(median=median)),
     ]
-    legend.append(legend_text(html.escape(moves_text(words, _have(have)))))
+    legend.append(legend_text(html.escape(moves_text(words, _have(have) + median))))
     return f'<div class="reps">{"".join(figures)}</div>', legend, under
 
 

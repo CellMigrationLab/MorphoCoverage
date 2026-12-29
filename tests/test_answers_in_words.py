@@ -65,6 +65,7 @@ def _rows(n=3, **given):
         "repeats_needed": np.nan,
         "repeats_guide": "",
         "fields_needed": np.nan,
+        "fields_per_well": 4.0,
         "one_well": "",
         "follow_first": False,
     }
@@ -141,8 +142,8 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
             },
             (
                 "Repeats: at least 3 in all, each with its control; more than 6 for 2 features. At "
-                "least 2 wells for each condition: with 1, a difference can come from the well, "
-                "not from drug."
+                "least 2 wells for each condition in each repeat: with 1, a difference can come "
+                "from the well, not from drug."
             ),
         ),
         (
@@ -161,8 +162,11 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
             "More repeats for 3 features (about 5 in all; not known for 2).",
         ),
         (
-            {"advice": rules.TOO_MANY, "repeats_needed": [22, np.inf, 40]},
-            "Many more repeats than you have would be needed (22 or more in all).",
+            {"advice": rules.TOO_MANY, "repeats_needed": [22, np.inf, 28]},
+            (
+                "Many more repeats than you have would be needed (about 22 to 28, or more than 30 "
+                "in all)."
+            ),
         ),
     ],
 )
@@ -242,7 +246,7 @@ def test_one_value_for_each_repeat_has_the_repeats_of_the_plan():
 def test_the_fields_there_are_never_the_number_that_is_asked():
     rows = _rows(1, advice=rules.MORE_FIELDS, fields_needed=22.0, fields_per_well=21.6, follow="")
     said = plan.add(WORDS, next(rows.itertuples()))
-    assert said == ["Fields: about 22 in each well (you have 21.6 on average)"]
+    assert said == ["Fields: about 22 in each well (you have 21.6)"]
 
 
 @pytest.mark.parametrize(
@@ -420,7 +424,7 @@ def test_the_advice_of_one_report_agrees_with_itself():
     rows = _rows(4, advice=others, fields_needed=np.inf, same_direction=True, repeats_needed=8.0)
     rows["more_repeats"] = [np.nan, np.nan, np.nan, 5]
     said = plan.lines(WORDS, rows, planned=12, brief=True, most=1)
-    assert said[-1] == "More repeats (about 8 in all): 1 feature."
+    assert said[-2:] == ["More repeats (about 8 in all): 1 feature.", "And 1 more: see Details."]
     rows = _rows(1, imaged=rules.SIZE_UNCERTAIN)
     assert enough.line(WORDS, rows) == enough.TEXT.lines["one uncertain"]
 
@@ -450,3 +454,74 @@ def test_no_group_is_planned_for_where_its_rule_cannot_be_read(monkeypatch):
     monkeypatch.setattr(_html_plan, "_group", lambda _: row)
     monkeypatch.setattr(_html_plan, "group_labels", refused)
     assert _html_plan._group_goals(None, pd.DataFrame(), pd.DataFrame(), [2]) == ([], [])
+
+
+def _need(about, **given):
+    row = dict.fromkeys(("limit", "fields_per_well", "fields_per_condition", "have_fields"), np.nan)
+    return pd.DataFrame([{"about": about, "feature": "", "reason": "", **row, **given}])
+
+
+def test_the_first_advice_stays_in_the_short_line_and_the_cut_is_said():
+    advices = [rules.CHECK_REPEATS, *[rules.MORE_FIELDS] * 2, *[rules.RULED_OUT] * 2]
+    rows = _rows(5, advice=advices, fields_needed=9.0)
+    said = plan.lines(WORDS, rows, brief=True, most=2)
+    assert said[0] == "Find out why the repeats differ: 1 feature."
+    assert said[-1] == "And 1 more: see Details."
+
+
+def test_a_difference_of_uncertain_size_has_the_fields_for_its_size():
+    given = {"result": rules.REPRODUCIBLE, "advice": rules.NOTHING, "fields_needed": 10.0}
+    rows = _rows(1, imaged=rules.SIZE_UNCERTAIN, fields_per_well=6.0, follow="", **given)
+    shown = "Shown with the data you have"
+    size = "For the exact size: more fields in each well for 1 feature (about 10)."
+    assert plan.lines(WORDS, rows) == [f"{shown}.", size]
+    size = "For its exact size: about 10 fields in each well (you have 6)"
+    assert plan.add(WORDS, next(rows.itertuples())) == [shown, size]
+
+
+@pytest.mark.parametrize(
+    ("now", "results", "of", "said"),
+    [
+        (1, 1, 3, "Fields: the 4 that you have are enough for 1 of 3 results; for the other 2, "),
+        (3, 3, 3, "Fields: you have enough (4 in each well). With 1 field in each well, all "),
+        (1, 1598, 1598, "Fields: about 1 in each well make 1,598 of 1,598 results stable."),
+    ],
+)
+def test_the_fields_of_the_next_experiment(now, results, of, said):
+    counts = {"now": now, "results": results, "of": of, "fields_per_well": 1.0, "have_fields": 4.0}
+    needs = _need(next_time.NOW, **counts)
+    assert next_time.fields(WORDS, needs, _rows(fields_per_well=4.0)).startswith(said)
+
+
+def test_the_repeats_that_the_plan_does_not_reach_are_named():
+    needs = _need(REPRODUCIBLE, repeats=12.0, have_repeats=6, now=1, results=1, of=3)
+    table = _rows(repeats=6, advice=rules.MORE_REPEATS, repeats_needed=[20.0, 24.0, np.nan])
+    said = next_time.repeats(WORDS, needs, table)
+    assert "more results reproducible; about 20 to 24 are needed for 2 results." in said
+    few = _rows(repeats=[3, 2, 2], repeats_guide=["", "at least 3", "at least 3"])
+    said = next_time.repeats(WORDS, needs.assign(reason="the repeats vary too much"), few)
+    assert said.startswith("Repeats: at least 3 in all, each with its control. How many more is")
+
+
+_DONORS = {rules.REPRODUCIBLE: "Shown to differ", rules.NOT_REPRODUCIBLE: "Not shown"}
+
+
+def test_different_donors_are_never_asked_for_a_control_of_their_own():
+    rows = _rows(compared=rules.DONORS, seen=0, same_way=0)
+    assert next_time.general(WORDS, rows, True) == next_time.TEXT.general_donors
+    assert "own control" not in next_time.TEXT.general_donors + plan.TEXT.general_donors
+    assert plan.texts(rows)["assumes"] == plan.TEXT.assumes_donors and not plan.texts(_rows())
+    for kind, said in _DONORS.items():
+        assert plan.result(WORDS, next(rows.assign(result=kind).itertuples())) == said
+    needs = _need(REPRODUCIBLE, of=2, now=0, results=0, repeats=6.0, have_repeats=np.nan)
+    needs["reason"] = "different donors"
+    ((goal, _, told),) = next_time.aims(WORDS, needs, rows)
+    assert goal == "More differences shown" and told[0][0].endswith("has different donors")
+    assert next_time.general(WORDS, _rows(), True) == ""
+    assert "table" not in next_time.general(WORDS, None, False)
+
+
+def test_what_to_write_in_the_settings_is_in_details():
+    group = conditions.Group("drug", "drug", _rows(compared=rules.UNSHARED), False)
+    assert "design =" not in short.row(WORDS, group, np.nan)[0]
+    assert "design =" in short.row(WORDS, group, np.nan, full=True)[0]
