@@ -190,12 +190,16 @@ def _by_condition(
         if group.condition not in seen:
             lines.append(_share(words, results, setup, group.condition))
             if group.condition in lost:
-                lines.append(conditions.per_field(words, *lost[group.condition]))
+                lines.append(conditions.per_field(words, lost[group.condition]))
         seen.add(group.condition)
         said.append((group.name, [line for line in lines if line]))
+    return [*said, *((name, [conditions.UNDECLARED]) for name in _undeclared(results))]
+
+
+def _undeclared(results: Mapping[str, Any]) -> list[str]:
+    """The conditions that are under none of the controls that were named."""
     settings = getattr(results.get("contrast"), "settings", {})
-    left = settings.get("undeclared") or []
-    return [*said, *((str(name), [conditions.UNDECLARED]) for name in left)]
+    return [str(name) for name in settings.get("undeclared") or []]
 
 
 def _differ(
@@ -205,10 +209,14 @@ def _differ(
     table = table_of(results)
     if table is None:
         return Said(nothing_compared(words, conditions_of(results)), Status.NOT_ASSESSED)
-    lines = _by_condition(words, results, setup, held)
-    parts = [f"{name}: {' '.join(said)}" for name, said in lines]
+    lines, parts = _by_condition(words, results, setup, held), conditions.together(words, held)
     more = [words(conditions.MORE, n=len(parts) - NAMED)] if len(parts) > NAMED else []
-    return Said(" ".join([*parts[:NAMED], *more]), conditions.status(table), lines)
+    shares = [_share(words, results, setup, name) for name in {g.condition: 0 for g in held}]
+    lost, left = lost_cells(results), _undeclared(results)
+    each = [conditions.per_field(words, *lost.values())] if lost else []
+    each += [f"{listing(left, conditions.MANY)}: {conditions.UNDECLARED}"] if left else []
+    text = " ".join([*parts[:NAMED], *more, *filter(None, shares), *each])
+    return Said(text, conditions.status(table), lines)
 
 
 def _imaged_enough(
@@ -279,7 +287,7 @@ def said(result: Any) -> Answered:
         "overview": _imaged(words, results, setup),
         "glance": Said(
             short.first_line(first),
-            lines=[(str(c), [conditions.per_field(words, *n)]) for c, n in lost.items()],
+            lines=[(str(c), [conditions.per_field(words, n)]) for c, n in lost.items()],
         ),
         "before-compare": Said(*reversed(images.answer(words, listed, unchecked))),
         "inspect": Said(*reversed(in_fields)),

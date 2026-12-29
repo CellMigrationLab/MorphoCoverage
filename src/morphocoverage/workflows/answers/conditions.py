@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..._style import Status
-from ..._wording import p_value, percent_fine
+from ..._wording import listing, p_value, percent_fine
 from ...sampling_unit import result_rules as rules
 from .compared import why_not
 from .words import Words, names, of
@@ -51,12 +51,13 @@ ANSWERS = {
     "share yes": "Share of {label}: {share} in {condition}, {other} in {control}. Reproducible.",
     "share no": "Share of {label}: {share} in {condition}, {other} in {control}. Not reproducible.",
     "per field": (
-        "{Many} per field: {cells} in {condition}, {others} in {control}. The treatment itself can "
-        "cause this, or missing or cut outlines: look at the images first."
+        "{Many} per field: {held}. The treatment itself can cause this, or missing or cut "
+        "outlines: look at the images first."
     ),
 }
 UNDECLARED = "Not compared: it is under none of the controls that you named."
 MORE = "And {n} more."
+MANY = 12  # conditions named in one text
 # The same, for "In short".
 SHORT = {
     "all": "Yes, for all {of}: {names}.",
@@ -154,12 +155,34 @@ def share(
     return words(ANSWERS["share yes" if good else "share no"], label=label, **values)
 
 
-def per_field(words: Words, condition: Any, control: Any, cells: float, others: float) -> str:
-    """How many observations a field holds, when far from the control's."""
-    held = [f"{n:.0f}" if n >= 9.95 or n == 0 else f"{n:.1f}" for n in (cells, others)]
-    return words(
-        ANSWERS["per field"], condition=condition, control=control, cells=held[0], others=held[1]
-    )
+def per_field(words: Words, *lost: tuple[Any, Any, float, float]) -> str:
+    """How many observations a field holds, when far from the control's: for each condition, its
+    control and the numbers of both, the conditions with the same control together."""
+    against: dict[str, list[str]] = {}
+    for condition, control, cells, others in lost:
+        against.setdefault(f"{_a_field(others)} in {control}", []).append(
+            f"{_a_field(cells)} in {condition}"
+        )
+    held = "; ".join(f"{listing(own, MANY)}, {other}" for other, own in against.items())
+    return words(ANSWERS["per field"], held=held)
+
+
+def _a_field(cells: float) -> str:
+    return f"{cells:.0f}" if cells >= 9.95 or cells == 0 else f"{cells:.1f}"
+
+
+def together(words: Words, held: list[Group]) -> list[str]:
+    """One text for all: the conditions with the same answer are named together."""
+    same: dict[str, list[Group]] = {}
+    for group in held:
+        rows = group.rows.assign(condition="the condition")
+        same.setdefault(answer(words, group._replace(rows=rows)), []).append(group)
+    return [
+        f"{own[0].name}: {answer(words, own[0])}"
+        if len(own) == 1
+        else f"{listing([g.name for g in own], MANY)}, each: {said}"
+        for said, own in same.items()
+    ]
 
 
 def status(table: pd.DataFrame) -> Status:

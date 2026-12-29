@@ -71,10 +71,26 @@ def _results(cells: dict[str, list[int]], unit: str = "cell", fields: int = 10) 
 def test_far_fewer_cells_per_field_are_said_with_both_numbers() -> None:
     lost = lost_cells(_results({"ctrl": [1440, 1400, 1480], "drug": [130, 120, 140]}))
     assert lost == {"drug": ("drug", "ctrl", 13.0, 144.0)}
-    assert conditions.per_field(Words(), *lost["drug"]) == (
+    assert conditions.per_field(Words(), lost["drug"]) == (
         "Cells per field: 13 in drug, 144 in ctrl. The treatment itself can cause this, or "
         "missing or cut outlines: look at the images first."
     )
+
+
+def test_the_cells_per_field_of_several_conditions_stand_in_one_sentence() -> None:
+    said = conditions.per_field(Words(), ("a", "ctrl", 17, 143), ("b", "ctrl", 14, 143))
+    assert said.startswith("Cells per field: 17 in a and 14 in b, 143 in ctrl. The treatment")
+
+
+def test_conditions_with_the_same_answer_are_named_together() -> None:
+    row = {"feature": "area", "compared": "fewer than 3 repeats", "repeats": 1, "candidate": None}
+    row |= {"result": "", "donors": 0, "control_donors": 0}
+    held = [
+        conditions.Group(name, name, pd.DataFrame([row | {"condition": name}]), False)
+        for name in ("a", "b", "c")
+    ]
+    (said,) = conditions.together(Words(), held)
+    assert said.startswith("a, b and c, each: Not known: 1 repeat holds both the condition and its")
 
 
 def test_far_more_cells_are_found_too() -> None:
