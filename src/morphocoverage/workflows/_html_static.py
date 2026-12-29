@@ -142,11 +142,17 @@ def _sizes(counts: Any) -> str:
 
 
 def similarity_text(
-    words: Words, control: bool, tested: tuple[bool, bool], repeats: int, dashes: bool
+    words: Words,
+    control: bool,
+    tested: tuple[bool, bool],
+    repeats: int,
+    dashes: bool,
+    through: str = "",
 ) -> str:
     """Of the three figures on how similar the conditions are.
     ``control``: they are on its scale; ``tested``: whether B and C hold a p; ``dashes``: whether
-    the panel of a p also holds a pair without one."""
+    the panel of a p also holds a pair without one; ``through``: what † means, when it is
+    drawn."""
     mixed = "fields" if words.fields else words("{many}")
     each = OVERALL["similar, each"] if repeats > 1 else ""
     within = OVERALL["similar, mixed" if tested[0] else "similar, too few"]
@@ -157,6 +163,7 @@ def similarity_text(
         scale=OVERALL["scale, control" if control else "scale"],
         mean=OVERALL["similar, mean"] if repeats > 1 else "",
         mixed=mixed,
+        through=through,
         within=within.format(mixed=mixed, each=each),
         across=OVERALL["similar, tested" if tested[1] else "similar, not tested"],
         key=key + (OVERALL["similar, green"] if any(tested) else ""),
@@ -167,19 +174,16 @@ def heatmap_text(
     many: str,
     against: str,
     divided: str,
-    repeats: str,
-    test: str,
+    marks: str,
     clustered: str,
     same: str = "",
     written: bool = True,
 ) -> str:
     """Of every feature against the control, its values ``divided`` by it (where its mean is
     taken; empty: not divided); ``clustered``: how (``clustering_words``); ``same``: that each
-    repeat gives as many observations (``legend_text.same_text``); ``repeats``: those of the test
-    across them, empty without one; ``written``: whether the squares hold their numbers and
-    marks."""
+    repeat gives as many observations (``legend_text.same_text``); ``marks``: what the
+    marks mean (``marks_text``); ``written``: whether the squares hold their numbers and marks."""
     mean_of = CONDITIONS["each control"] if against == "its control" else against
-    across = CONDITIONS["tested" if repeats else "not tested"].format(test=test, repeats=repeats)
     said = (
         CONDITIONS["heatmap"]
         .format(
@@ -189,11 +193,22 @@ def heatmap_text(
             divided=CONDITIONS["divided"].format(against=mean_of, where=divided) if divided else "",
             same=same,
             shown=CONDITIONS["written" if written else "unwritten"],
-            marks=CONDITIONS["marks"].format(many=many, across=across) if written else "",
+            marks=marks if written else "",
         )
         .rstrip()
     )
     return f"{said} {clustered}" if clustered else said
+
+
+def marks_text(many: str, marks: str, test: str, repeats: str, absent: str) -> str:
+    """What the ``marks`` that a heatmap draws mean: ● and ✓ (the ``test`` on the means of the
+    ``repeats``); without ``repeats``, why there is no such test (``absent``)."""
+    ticks = "ticks" if "●" in marks else "ticks, no dots"
+    said = [CONDITIONS["dots"].format(many=many)] if "●" in marks else []
+    if "✓" in marks:
+        said.append(CONDITIONS[ticks].format(many=many, test=test, repeats=repeats))
+    corrected = [CONDITIONS["corrected"]] if said else []
+    return " ".join([*said, *([] if repeats else [absent]), *corrected])
 
 
 def clustering_words(conditions: bool) -> str:
@@ -216,6 +231,7 @@ __all__ = [
     "heatmap_text",
     "legend_text",
     "map_text",
+    "marks_text",
     "moves_text",
     "neighbours_text",
     "printed",

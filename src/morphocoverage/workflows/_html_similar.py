@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 
 from .._wording import count, listing, percent
-from ..plots_overview import similarity_figure
+from ..plots_overview import is_written, similarity_figure
 from ..plots_pairwise import format_p, p_shade
 from ..sampling_unit._condition_similarity import (
     ALIKE,
@@ -143,7 +143,10 @@ def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
     drawn = zip((found.p, found.p_repeats), tested, strict=True)
     dashes = any(np.isnan(p[pair]).any() for p, held in drawn if held)
     repeats = int(found.repeats.max())
-    text = similarity_text(result.said.words, held.control is not None, tested, repeats, dashes)
+    marked = found.through.any() and is_written(*found.through.shape)
+    through = f" {TEXT.legends['similar, †'].format(control=held.control)}" if marked else ""
+    scaled = held.control is not None
+    text = similarity_text(result.said.words, scaled, tested, repeats, dashes, through)
     paper = legend_text(html.escape(text))
     return _markup(found, held.control, left, folder, held.tables, paper), clusters
 
@@ -208,7 +211,7 @@ def _static(found: Similarity) -> dict[str, tuple[Any, str]]:
     here = np.ix_(order, order)
     panels = {
         key: np.asarray(getattr(found, key), dtype=float)[here]
-        for key in ("distance", "p", "p_repeats")
+        for key in ("distance", "p", "p_repeats", "through")
     }
     names = [str(found.conditions[i]) for i in order]
     figure = similarity_figure(names, panels, branches(found.tree, found.trusted))

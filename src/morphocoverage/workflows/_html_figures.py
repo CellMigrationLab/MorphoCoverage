@@ -36,6 +36,7 @@ from ..plots_pairwise import (
     panel_letters,
     unpaired_words,
 )
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.legend_text import Drawn, plain_legend
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
@@ -44,7 +45,7 @@ from ._html_plotly import caption_lines, feature_specs, one_column, one_value
 from ._html_render import legend_box, legend_line
 from ._html_static import buttons, legend_text, save
 from ._pairing import figure_inputs
-from ._rare_share import with_share
+from ._rare_share import share_column, with_share
 from ._report_beside import panel_words, result_markup
 from .answers import conditions
 from .answers.words import capital
@@ -135,7 +136,7 @@ def feature_figures(
             box = _legend_box(said, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
             units = setup.unit_word, setup.unit_words
-            legend = _legend(drawn_in, views, str(feature), units, legend_text(box))
+            legend = _legend(drawn_in, views, str(feature), units, _paper(box))
             beside = result_markup(figure.report_result)
             panels = _pair_row(feature, figure, result.setup) if paired else ""
             repeats = _repeats_shown(figure)
@@ -178,6 +179,10 @@ def _role(feature: str, top: list[str], setup: Any, index: int, parts: int) -> s
     part = f"part {index} of {parts}" if parts > 1 else ""
     if len(setup.columns) == 1:
         return part
+    share = share_column(setup)
+    if feature == share:  # not counted as a feature: no rank
+        return part
+    top = [f for f in top if f != share]
     rank = f"best-ranked feature {top.index(feature) + 1}" if feature in top else ""
     role = rank or "a declared feature"
     if feature == setup.readout:
@@ -193,6 +198,12 @@ def _legend_box(legend: str | None, parts: int) -> str | None:
     if parts == 1:
         return legend
     return SAID["parts"].format(parts=parts, legend=legend)
+
+
+def _paper(legend: str | None) -> str:
+    """The text for a figure legend, and beside it that its gap is to be filled in."""
+    gap = section("feature_legend").drawn["blot"] in (legend or "")
+    return legend_text(legend) + (f'<p class="note">{SAID["gap"]}</p>' if gap else "")
 
 
 # The symbol of each line of a plot's caption, by the word it opens with.

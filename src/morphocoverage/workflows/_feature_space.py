@@ -279,7 +279,7 @@ def table_lines(
         return []
     declared = {**(setup.explainable_tables or {}), **(setup.feature_tables or {})}
     lines = (
-        tables.lines()
+        tables.lines(left_out=setup.left_out_features or ())
         if tables is not None
         else [f"{name}: {count(len(c), 'feature column')}." for name, c in declared.items()]
     )

@@ -23,6 +23,8 @@ test = """
 ({panel}) P values of two-sided paired t-tests on the means of the biological repeats, compared as
 {values}."""
 corrected = "P values were not corrected for multiple comparisons."
+# Where a panel holds a p of 0.05 or less.
+green = "Green, p ≤ 0.05."
 
 # What the values of Cohen's d are divided by: the control, or in a square its column.
 [divided]

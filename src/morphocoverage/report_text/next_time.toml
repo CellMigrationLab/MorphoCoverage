@@ -73,7 +73,7 @@ wells = "{advice}."
 "more wells" = "Wells: more than now in each repeat, for {of}."
 
 [repeats]
-"no control" = "Repeats: name a control to compare with."
+"no control" = "Name a control to compare with."
 "one condition" = """
 Repeats: not known with one condition. If your {many} come from different patients or animals,
 adding patients or animals shows more than adding fields."""
@@ -196,8 +196,8 @@ well. The answer is in the text that it prints."""
 [difference]
 "not fields" = "Optimise plans each well's own measurements, not a comparison."
 repeats = """
-A difference from the control is planned in biological repeats. The number, for each difference not
-yet reproducible, is the repeats that a paired t-test on the repeat means needs for {POWER} power,
+A difference from the control is planned in biological repeats. The number, for each difference
+of {features} not yet reproducible, is the repeats that a paired t-test on the repeat means needs for {POWER} power,
 times {MARGIN} because the difference seen is uncertain. It assumes that the difference and the
 variation seen here come back. Each repeat needs its own control."""
 known = "Reproducible across repeats already: {names}."

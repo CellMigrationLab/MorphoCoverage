@@ -39,6 +39,7 @@ from .._wording import (
 from ..data_check import validate_input_tables
 from ..metadata import sorted_labels
 from ..schema import observation_words
+from ..statistics import ALPHA
 from ._null_counts import UNRESOLVED
 from ._text_bank import section
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
@@ -352,6 +353,8 @@ def _marks(drawn: Drawn) -> list[str]:
     if drawn.pairs is None or not drawn.panels:
         return []
     pairs, held = drawn.pairs, set()
+    panels = {"cells": "p", "paired": "p_paired"}
+    green = any(pairs[p].le(ALPHA).any() for key, p in panels.items() if key in drawn.panels)
     if "size" in drawn.panels:
         unresolved = pairs["status"].eq(UNRESOLVED)
         held |= {"†"} if (pairs["shared_repeats"].eq(0) & pairs["d"].notna()).any() else set()
@@ -362,7 +365,8 @@ def _marks(drawn: Drawn) -> list[str]:
         held |= {"–"} if few.any() else set()
         held |= {"="} if (none & ~few).any() else set()
         held |= {APART_MARK} if APART_COLUMN in pairs and pairs[APART_COLUMN].any() else set()
-    return [text for mark, text in TEXT.marks.items() if mark in held]
+    found = [text for mark, text in TEXT.marks.items() if mark in held]
+    return [TEXT.green, *found] if green else found
 
 
 def figure_legend(
@@ -499,15 +503,20 @@ def _plot(contrast: Any, counts: pd.DataFrame, unit_words: str, drawn: Drawn) ->
     return TEXT.plot.format(panel=panel, n=n, **drawn_here)
 
 
+def without_repeats(settings: Any) -> str:
+    """Why nothing is tested across repeats when no repeat is read (no ``repeat_col``)."""
+    code = unpaired_code(settings)
+    kind = "not paired" if code else "no repeats"
+    kind = "unpaired" if declared_unpaired(code) else kind
+    return TEXT.absent[kind].format(code=code)
+
+
 def _across(settings: Any, rows: pd.DataFrame, drawn: Drawn) -> list[str]:
     """The test across the repeats, or why there is none."""
     if settings.get("repeat_col") is None:
-        code = unpaired_code(settings)
-        kind = "not paired" if code else "no repeats"
-        kind = "unpaired" if declared_unpaired(code) else kind
         # Folders that are counted, but are no repeats (#737).
         split = [SPLIT_FOLDERS_SHORT] if settings.get(SPLIT_FOLDERS_KEY) else []
-        return [TEXT.absent[kind].format(code=code), *split]
+        return [without_repeats(settings), *split]
     letter = (drawn.panels or {}).get("paired", "")
     if rows["p"].notna().any():
         return [TEXT.test.format(panel=letter, values=_values(rows, drawn.scale))]

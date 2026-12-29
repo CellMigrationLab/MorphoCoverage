@@ -21,11 +21,11 @@ from .._wording import count, p_value, shortened, unpaired_code
 from ..plots_overview import Grid, features_figure, is_written
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
-from ..sampling_unit.legend_text import same_number, same_text, where
+from ..sampling_unit.legend_text import same_number, same_text, where, without_repeats
 from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters
-from ._html_static import heatmap_text, legend_text, printed
+from ._html_static import heatmap_text, legend_text, marks_text, printed
 from .answers.conditions import TEXT
 from .answers.words import capital
 
@@ -110,7 +110,8 @@ def heatmap(
     under = ""
     if folder is not None:
         under = printed(_static(said, features, columns, transposed, order_of), folder, data)
-        order += legend_text(html.escape(_legend_text(discovery, against, many, order_of, columns)))
+        paper = _legend_text(discovery, against, many, order_of, columns, _marks(svg))
+        order += legend_text(html.escape(paper))
     return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
 
 
@@ -121,10 +122,21 @@ def _against(tests: Any) -> str:
     return controls.pop() if len(controls) == 1 else "its control"
 
 
+def _marks(svg: str) -> str:
+    """The marks that the squares of ``svg`` hold."""
+    return "".join(mark for mark in "●✓–" if f"{mark}</text>" in svg)
+
+
 def _legend_text(
-    discovery: Any, against: str, many: str, clusters: Clusters | None, conditions: list[Any]
+    discovery: Any,
+    against: str,
+    many: str,
+    clusters: Clusters | None,
+    conditions: list[Any],
+    marks: str,
 ) -> str:
-    """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn."""
+    """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn;
+    ``marks``: those that the figure draws."""
     clustered = "" if clusters is None else clusters.words(conditions)
     test = "Welch's t-test" if _unpaired(discovery) else "paired t-test"
     tests = discovery.tests
@@ -134,8 +146,11 @@ def _legend_text(
     repeats = _repeats(discovery, "biological repeat", "n = ")
     same = same_text(same_number(tests["balanced"].astype(bool)), many)
     written = is_written(discovery.tests["feature"].nunique(), len(conditions))
-    test = f"a two-sided {test}"
-    return heatmap_text(many, against, divided, repeats, test, clustered, same, written)
+    settings, absent = discovery.settings, TEXT.legends["not tested"]
+    if settings.get("repeat_col") is None:  # not for lack of repeats
+        absent = without_repeats(settings)
+    said = marks_text(many, marks, f"a two-sided {test}", repeats, absent)
+    return heatmap_text(many, against, divided, said, clustered, same, written)
 
 
 def _static(
@@ -192,7 +207,7 @@ def _key(
     tests = discovery.tests
     unpaired = _unpaired(discovery)
     few = TEXT.heatmap["alone"] if (tests["status"] == TOO_FEW).any() else ""
-    marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in svg)
+    marks = _marks(svg)
     said = (_repeats(discovery, "repeat"), unpaired, few)
     warning = unequal_words(tests["few_repeats"], many) if "few_repeats" in tests else ""
     counted = (

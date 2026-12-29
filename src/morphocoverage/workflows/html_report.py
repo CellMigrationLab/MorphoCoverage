@@ -68,7 +68,7 @@ from ._html_data import (
     write_csv,
 )
 from ._html_drawings import Drawings, drawings
-from ._html_enough import declared_targets, enough_details, precise_view
+from ._html_enough import declared_targets, enough_details, precise_view, without_rare
 from ._html_fields import fields_body, fields_table, images_body
 from ._html_groups import groups_table
 from ._html_heatmap import heatmap
@@ -499,7 +499,7 @@ def _enough_card(built: _Built) -> Card:
         details += f"<h3>{title}</h3>{wells}"
     if answers is None:
         view, more = precise_view(result, words), _inside(result, "enough", said=False)
-        details = more + details
+        details = without_rare(result, more) + details
         about = enough.TEXT.precise["general"].format(well=next_time.unit(words)) if view else ""
     else:
         said, view = "", lines(each) + enough_view(words, answers, built.figures)
@@ -562,7 +562,8 @@ def _limits_card(built: _Built) -> Card:
     in Details."""
     document, mapped = built.result.document, bool(built.drawn.maps.markup)
     said, code = limits_lines(built.result.setup, built.words, built.fovs, mapped)
-    full = text_markup(document.limits(()))
+    # Two questions of the text report can be one here: said once.
+    full = "\n".join(dict.fromkeys(text_markup(document.limits(())).split("\n")))
     view = f"<ul>{''.join(f'<li>{html.escape(line)}</li>' for line in said)}</ul>"
     return card("limits", view=view, details=full + code), None
 

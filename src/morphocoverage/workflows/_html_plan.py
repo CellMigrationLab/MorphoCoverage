@@ -211,7 +211,8 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     pilot = f"<p>{html.escape(few)}</p>" if few else ""
     if not rows:
         return option, _panel(_all_done(result, already, bool(few)), extra=pilot)
-    said = [DIFFERENCE["repeats"]]
+    planned = listing(list(dict.fromkeys(row[0] for row in rows)), 6)
+    said = [DIFFERENCE["repeats"].format(features=planned)]
     if not no_field((result.settings or {}).get(UNIT_KEY)):
         said.insert(0, DIFFERENCE["not fields"])
     if named:

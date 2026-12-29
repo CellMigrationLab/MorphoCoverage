@@ -464,7 +464,7 @@ MAP_SCRIPT = r"""
       caption.textContent = set.caption;
       outside.textContent = !shown.out ? '' : thousands(shown.out) + ' of ' +
         thousands(set.x.length) + ' points ' + (shown.out === 1 ? 'is' : 'are') +
-        ' outside this view. Zoom out (\u2212) to see them.';
+        ' outside this view. Zoom out (\u2212) to see ' + (shown.out === 1 ? 'it.' : 'them.');
       light.describe(set);
       Plotly.react(node, traces, layout, config);
       mapLegend(set);

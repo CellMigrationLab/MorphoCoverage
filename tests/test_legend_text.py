@@ -68,6 +68,32 @@ def test_the_legend_says_why_differences_were_compared(scale, why):
     assert "as differences" in said and why in said
 
 
+def test_green_is_explained_only_where_a_panel_draws_it():
+    row = {"shared_repeats": 3, "d": 1.0, "p": 0.2, "p_paired": 0.3, "status": "ok"}
+    panels = {"size": "B", "cells": "C", "paired": "D"}
+    for p, green in ((0.2, False), (0.01, True)):
+        said = _legend([_paired()], panels=panels, pairs=pd.DataFrame([{**row, "p": p}]))
+        assert ("Green, p ≤ 0.05." in said) is green
+
+
+def test_the_heatmap_legend_names_only_the_marks_drawn():
+    from morphocoverage.workflows._html_static import marks_text
+
+    given = ("a two-sided paired t-test", "n = 3 biological repeats", "No test.")
+    both, ticks, none = (marks_text("cells", m, *given) for m in ("●✓", "✓–", "–"))
+    assert "Dots (●)" in both and "Ticks (✓), p ≤ 0.05 also in a two-sided" in both
+    assert "●" not in ticks and "randomization test on the cells (exploratory) and in a" in ticks
+    assert none == "" and marks_text("cells", "", "", "", "No test.") == "No test."
+
+
+def test_too_few_values_for_a_heatmap_are_said_without_a_wrong_reason():
+    from morphocoverage.workflows._html_heatmap import heatmap
+
+    tests = pd.DataFrame({"feature": ["area"], "condition": ["a"], "d": [float("nan")]})
+    said = heatmap(SimpleNamespace(tests=tests), ["a"])
+    assert "No heatmap: too few values for Cohen's d. The figures below" in said
+
+
 def test_each_condition_gets_its_own_reason_for_no_test():
     """One condition in 2 repeats made the legend say of another, in 6, that a test needs 3."""
     nothing = float("nan")

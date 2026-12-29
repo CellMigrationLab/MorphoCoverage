@@ -292,11 +292,11 @@ C Reproducible: is the distance larger than chance across the repeats? A t-test 
 
 For a figure legend
 
-Pairwise distances between conditions over all features (n = 6 biological repeats). (A) Distance between the means of two conditions, in units of the standard deviation of the control of the same repeat, after subtracting the distance expected by chance; mean of the repeats. Features with a rank correlation of about 0.7 or more were counted once. The tree was built by agglomerative hierarchical clustering with average linkage; blue branches were recovered in at least 80% of the trees when the fields were resampled. (B) P values of randomization tests that shuffle the fields of the two conditions within each repeat (exploratory). (C) P values of one-sided t-tests across the biological repeats. Green, p ≤ 0.05. P values were not corrected for multiple comparisons.
+Pairwise distances between conditions over all features (n = 6 biological repeats). (A) Distance between the means of two conditions, in units of the standard deviation of the control of the same repeat, after subtracting the distance expected by chance; mean of the repeats. Darker blue, more similar. Features with a rank correlation of about 0.7 or more were counted once. The tree was built by agglomerative hierarchical clustering with average linkage; blue branches were recovered in at least 80% of the trees when the fields were resampled. (B) P values of randomization tests that shuffle the fields of the two conditions within each repeat (exploratory). (C) P values of one-sided t-tests across the biological repeats. Green, p ≤ 0.05. P values were not corrected for multiple comparisons.
 
 **Details**
 
-A small distance can have a small p. A small p does not show that the difference is the same in each repeat: other features can differ each time. “Do the features differ between conditions?” looks at each feature alone, and at its direction, so its answer can differ.
+A small distance can have a small p. A small p does not show that the difference is the same in each repeat: other features can differ each time. “Do the features differ between conditions?” looks at each feature or embedding alone, and at its direction, so its answer can differ.
 
 This assumes: The measured features are enough to describe the cells.
 
@@ -334,7 +334,7 @@ Ranked by the largest difference (|d|).
 
 For a figure legend
 
-Difference of each feature from ctrl. Colours and numbers show Cohen's d of the cells, calculated after dividing their values by the mean of ctrl in the same repeat (red, higher; blue, lower; full colour at |d| ≥ 2). Dots (●), p ≤ 0.05 in a randomization test on the cells (exploratory). Ticks (✓), p ≤ 0.05 also in a two-sided paired t-test on the means of n = 6 biological repeats. P values were not corrected for multiple comparisons. In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Conditions are ordered by their distance over all features. Black lines separate groups of features with a rank correlation of about 0.7 or more (blue branches). Blue branches between conditions were recovered in at least 80% of the trees when the data were resampled. Grey column, the control.
+Difference of each feature from ctrl. Colours and numbers show Cohen's d of the cells, calculated after dividing their values by the mean of ctrl in the same repeat (red, higher; blue, lower; full colour at |d| ≥ 2). Ticks (✓), p ≤ 0.05 in a randomization test on the cells (exploratory) and in a two-sided paired t-test on the means of n = 6 biological repeats. P values were not corrected for multiple comparisons. In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Conditions are ordered by their distance over all features. Black lines separate groups of features with a rank correlation of about 0.7 or more (blue branches). Blue branches between conditions were recovered in at least 80% of the trees when the data were resampled. Grey column, the control.
 
 Best-ranked first: Clustered:
 
@@ -388,7 +388,7 @@ D Is the difference reproducible? (p, each repeat counts once)
 
 For a figure legend
 
-area in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the condition in the column in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Means relative to ctrl: strong, 2.19-fold (d = +3.46, p ≤ 0.001); vehicle, 0.99-fold (d = −0.02, p = 0.82). P values were not corrected for multiple comparisons.
+area in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the condition in the column in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Green, p ≤ 0.05. Means relative to ctrl: strong, 2.19-fold (d = +3.46, p ≤ 0.001); vehicle, 0.99-fold (d = −0.02, p = 0.82). P values were not corrected for multiple comparisons.
 
 **Details**
 
@@ -448,7 +448,7 @@ D Is the difference reproducible? (p, each repeat counts once)
 
 For a figure legend
 
-length in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the condition in the column in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Means relative to ctrl: strong, 1.15-fold (d = +1.50, p ≤ 0.001); vehicle, 0.997-fold (d = −0.02, p = 0.86). P values were not corrected for multiple comparisons.
+length in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the condition in the column in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Green, p ≤ 0.05. Means relative to ctrl: strong, 1.15-fold (d = +1.50, p ≤ 0.001); vehicle, 0.997-fold (d = −0.02, p = 0.86). P values were not corrected for multiple comparisons.
 
 **Details**
 
@@ -736,7 +736,7 @@ These wells hold too few fields for optimise to replay: image more fields per we
 
 First look at the images of G1. If the group is real, label its cells with its rule and declare it as the rare phenotype. The text that optimise prints then says how many fields find it in at least 2 fields of every well. The plan is for the condition where it is rarest, ctrl: 11% of its fields hold it. The cells of G1 are picked by area > 15.9 and length > 4.94, a rule fitted on all the cells. Fitted again without some whole fields, such a rule finds 98% of the group's cells in them, and 96% of those it picks are in the group.
 
-Optimise plans each well's own measurements, not a comparison. A difference from the control is planned in biological repeats. The number, for each difference not yet reproducible, is the repeats that a paired t-test on the repeat means needs for 80% power, times 1.5 because the difference seen is uncertain. It assumes that the difference and the variation seen here come back. Each repeat needs its own control. Reproducible across repeats already: area (strong) and length (strong).
+Optimise plans each well's own measurements, not a comparison. A difference from the control is planned in biological repeats. The number, for each difference of area, length and ecc not yet reproducible, is the repeats that a paired t-test on the repeat means needs for 80% power, times 1.5 because the difference seen is uncertain. It assumes that the difference and the variation seen here come back. Each repeat needs its own control. Reproducible across repeats already: area (strong) and length (strong).
 
 feature | condition | change seen | repeats needed | with twice the fields per repeat
 

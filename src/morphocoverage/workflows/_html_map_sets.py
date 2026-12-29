@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from .._identity import row_keys
-from .._wording import percent
+from .._wording import count, percent
 from ..embedding import Embedding
 from ..metadata import CONDITION_COLUMN
 from ..sampling_unit.populations import MAX_COMPONENTS, VARIANCE
@@ -107,8 +107,10 @@ def _held(result: Report) -> str:
     k = found.populations.settings.get("components")
     if not k:
         return ""
-    many = f"{k} or more" if k >= MAX_COMPONENTS else str(k)
-    return AXES["groups"].format(n=many, share=percent(VARIANCE))
+    many = f"{k} or more PCs" if k >= MAX_COMPONENTS else count(k, "PC")
+    return AXES["groups"].format(
+        pcs=many, hold="holds" if k == 1 else "hold", share=percent(VARIANCE)
+    )
 
 
 def _loading_lines(loadings: pd.DataFrame, explained: tuple[float, float]) -> list[str]:

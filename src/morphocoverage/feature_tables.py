@@ -64,7 +64,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
@@ -160,21 +160,21 @@ class FeatureTables:
         """The non-explainable tables and their columns, in the order given."""
         return {n: c for n, c in self.columns.items() if self.tags.get(n) != EXPLAINABLE_TAG}
 
-    def lines(self, tags: bool | None = None) -> list[str]:
+    def lines(self, tags: bool | None = None, left_out: Collection[str] = ()) -> list[str]:
         """One sentence per table: its columns, how it matched, the columns renamed, its
         missing values and what they remove, its constant columns. Each table's tag is said
-        with ``tags``, by default when an explainable table is among them."""
+        with ``tags``, by default when an explainable table is among them. ``left_out``: the
+        columns that the analyses do not read, so that their gaps remove no row."""
         key = ", ".join(self.identity)
         tagged = bool(self.explainable) if tags is None else tags
         lines = []
         for name, columns in self.columns.items():
             missing, rows = self.missing[name], self.incomplete[name]
-            gaps = (
-                f"{count(missing, 'missing value')} in {count(rows, 'row')}, which every "
-                f"analysis reading {name} leaves out, counted there"
-                if missing
-                else "no missing value"
-            )
+            gaps = "no missing value"
+            if missing:
+                gaps = f"{count(missing, 'missing value')} in {count(rows, 'row')}"
+                if not set(columns) & set(left_out):
+                    gaps += f", which every analysis reading {name} leaves out, counted there"
             empty = [c for c in columns if missing and self.objects[c].isna().all()]
             if empty:
                 gaps += f"; no value at all in {listing(empty, _SHOWN)}"
