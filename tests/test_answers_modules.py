@@ -74,6 +74,7 @@ def test_the_features_and_the_embedding_of_a_condition_have_their_own_names() ->
     ]
     table = pd.DataFrame(rows, columns=["feature", "kind", "condition", "control"])
     table["result"], table["difference"] = rules.NOT_REPRODUCIBLE, 0.1
+    table["d"] = 0.1
     named = sorted(group.name for group in conditions.groups(table))
     assert named == ["drug vs DMSO", "drug vs DMSO, dino", "si vs siC"]
 

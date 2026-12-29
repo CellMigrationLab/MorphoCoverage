@@ -28,15 +28,13 @@ if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
 
-VALIDATION = "docs/common/validation.md"
-
 
 def exploratory_line(names: list[str]) -> str:
-    """``The covariance fingerprint and novelty are exploratory: not yet validated by the
-    benchmark of docs/common/validation.md.``"""
+    """``The covariance fingerprint and novelty are exploratory: not yet validated on
+    benchmark data.``"""
     verb = "is" if len(names) == 1 else "are"
-    text = f"{listing(names, len(names))} {verb} exploratory: {NOT_YET_BENCHMARKED} of "
-    return f"{text[:1].upper()}{text[1:]}{VALIDATION}."
+    text = f"{listing(names, len(names))} {verb} exploratory: {NOT_YET_BENCHMARKED}."
+    return f"{text[:1].upper()}{text[1:]}"
 
 
 def exploratory_names(results: dict[str, Any], setup: Setup) -> dict[str, list[str]]:

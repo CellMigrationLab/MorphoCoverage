@@ -24,6 +24,7 @@ holds the section's assumptions only (``page_assumptions``). Each table can be s
 from __future__ import annotations
 
 import html
+import re
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -44,6 +45,7 @@ from .._too_few import TOO_FEW
 from .._unequal_words import unequal_words
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, p_value, unpaired_code
+from ..metadata import CONDITION_COLUMN
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._reading_cells import (
     FIELDS_NOT_COUNTED,
@@ -60,7 +62,7 @@ from ..sampling_unit.cells_text import (
 )
 from ..sampling_unit.distribution import shift_words, spread_words
 from ..sampling_unit.legend_text import TEXT as LEGEND
-from ..sampling_unit.legend_text import Drawn, feature_counts, figure_legend
+from ..sampling_unit.legend_text import Drawn, feature_counts, figure_legend, same_number
 from ..sampling_unit.reading_text import one_repeat
 from ..sampling_unit.repeat_plan_text import plan_parts
 from ..sampling_unit.repeats_verdict import _order, across_frame
@@ -93,6 +95,20 @@ _VERSIONS = tuple(
 NOT_RUN = "not run: too few values"
 
 
+def _drawn(result: Any, feature: Any, by_field: bool) -> Drawn:
+    """What the figure of ``feature`` draws, and on which values its tests are."""
+    setup, tests = result.setup, result.discovery.tests
+    tests, blot = tests[tests["feature"].eq(feature)], setup.observation_unit in BLOTS
+    return Drawn(
+        setup.scale_of(feature),
+        by_field,
+        "normalised" if setup.normalize else "blot" if blot else "raw",
+        bool(tests["normalised"].all()),
+        same_number(tests["balanced"].astype(bool)),
+        (setup.figure_control or {}).get(CONDITION_COLUMN),
+    )
+
+
 def figure_legends(
     result: Any, objects: pd.DataFrame | None = None, fovs: pd.DataFrame | None = None
 ) -> dict[str, str]:
@@ -112,19 +128,13 @@ def figure_legends(
         features = [f for f in dict.fromkeys(frame["feature"]) if f in objects.columns]
         shown = feature_counts(objects, fovs, features, contrast, common, share)
     legends, unpaired = {}, result.results.get("unpaired")
-    tests, blot = result.discovery.tests, setup.observation_unit in BLOTS
     for feature, rows in frame.groupby("feature", sort=False):
         text = figure_legend(
             contrast,
             rows,
             setup.unit_words,
             shown.get(feature),
-            Drawn(
-                setup.scale_of(feature),
-                feature == share and feature in shown,
-                "normalised" if setup.normalize else "blot" if blot else "raw",
-                *(tests.loc[tests["feature"].eq(feature), ["normalised", "balanced"]].all()),
-            ),
+            _drawn(result, feature, feature == share and feature in shown),
         )
         if text and unpaired is not None:
             text += unpaired_legend(unpaired, feature)
@@ -432,10 +442,11 @@ def _plain(text: str) -> str:
     return " ".join(str(text).split()).rstrip(".").lower()
 
 
-def page_assumptions(section: str, contrast: Any) -> str:
+def page_assumptions(section: str, contrast: Any, tests: str = "") -> str:
     """The standing assumptions of the full ``section`` text, each once, as an "Assumptions:"
     list: what the card's "Details" holds. The plan's are left to the plan (``contrast``'s
-    ``plan_parts``), which is not on this card."""
+    ``plan_parts``), which is not on this card; nor the sentences of the
+    ``tests`` above it."""
     lines = section.splitlines()
     found: list[str] = []
     for index in range(len(lines)):
@@ -443,6 +454,11 @@ def page_assumptions(section: str, contrast: Any) -> str:
         if block is not None:
             texts = block[1] if block[2] else _SENTENCE_END.split(block[1][0])
             found += [t for t in texts if t not in found]
+    shown = html.unescape(re.sub(r"<[^>]+>", " ", tests))
+    for note in (n for n in (UNPAIRED_EVIDENCE_NOTE, EVIDENCE_NOTE) if n in shown):
+        found = [t.replace(note, "").strip() for t in found]
+    parts = [[s for s in _SENTENCE_END.split(t) if s not in shown] for t in found]
+    found = [" ".join(part) for part in parts if part]
     plan = [_plain(n) for n in plan_parts(contrast, 0, full=True)[1]] if contrast else []
     kept = [t for t in found if not any(_plain(t).startswith(n) for n in plan)]
     return "\n".join(assumption_lines([assumption(t) for t in kept], 2, detail="full"))

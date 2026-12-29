@@ -68,10 +68,11 @@ not_assessed = "Not known"
 # The text for a figure legend of the heatmap.
 [legends]
 heatmap = """
-Difference of each feature from {against}. Colours and numbers show Cohen's d of the {many}{divided}
+Difference of each feature from {against}. Colours and numbers show Cohen's d of the {many}{divided}{same}
 (red, higher; blue, lower; full colour at |d| ≥ {cap}). Dots (●), p ≤ 0.05 in a randomization test
 on the {many} (exploratory). {across} P values were not corrected for multiple comparisons."""
 divided = ", calculated after dividing their values by the mean of {against} {where}"
+"each control" = "the control of each condition"
 tested = "Ticks (✓), p ≤ 0.05 also in {test} on the means of n = {repeats}."
 "not tested" = "No test was performed across repeats (fewer than {MIN_REPEATS} repeats)."
 clustered = """
@@ -87,7 +88,8 @@ Features that rise and fall together in the {many} stand side by side: the short
 that joins them, the closer they are."""
 Columns = """
 Similar conditions stand side by side, by their distance over all the features: see “Which
-conditions are more similar to each other?”. Grey: the control."""
+conditions are more similar to each other?”."""
+grey = "Grey: the control."
 Lines = """
 Features between two lines (blue branches) say nearly the same: a correlation of about {ALIKE}
 or more ({features}, {groups})."""

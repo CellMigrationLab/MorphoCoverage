@@ -140,9 +140,8 @@ def unpaired_check(lacking: int, several: bool = False) -> tuple[str, str]:
         hold = "lacks the {} it holds" if one else "lack the {} they hold"
         without = hold.format("control declared for a condition")
     issue = (
-        f"The design pairs nothing ({UNPAIRED}): no repeat holds both a condition and its "
-        f"control, and {count(lacking, 'repeat')} {without}; only the "
-        "exploratory screen can run."
+        f"No repeat holds both a condition and its control ({UNPAIRED}). "
+        f"{count(lacking, 'repeat')} {without}. Only the exploratory screen can run."
     )
     fix = (
         "MorphoCoverage tests a condition across repeats only against the control of the same "

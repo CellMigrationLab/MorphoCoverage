@@ -57,7 +57,7 @@ RULES = {
     **{
         name: str(getattr(rules, name))
         for name in (
-            *("MANY_GUIDE", "MIN_FIELDS", "MIN_REPEATS", "NOT_MATCHED", "NO_SHARED"),
+            *("LARGE_SD", "MANY_GUIDE", "MIN_FIELDS", "MIN_REPEATS", "NOT_MATCHED", "NO_SHARED"),
             *("OTHER_GELS", "PLANNED_REPEATS", "PRACTICAL", "RARE_FIELDS", "SHARE_WORDS"),
         )
     },

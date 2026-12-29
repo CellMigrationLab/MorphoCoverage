@@ -194,6 +194,8 @@ def test_more_wells_have_their_reason():
     assert plan.lines(WORDS, rows) == [f"{wells} for 3 features: {said}."]
     first = plan.add(WORDS, next(rows.itertuples()))[0]
     assert first == f"{wells} (you have 2): the wells differ too much"
+    rows["result"] = rules.SIZE_DIFFERS  # the odd repeat shows almost no difference
+    assert "too much or the size changes between repeats" in plan.lines(WORDS, rows)[0]
 
 
 def test_in_short_gives_each_advice_a_line_without_its_reasons():
@@ -356,6 +358,11 @@ def test_the_plan_names_no_repeats_that_bring_nothing():
     ):
         needs = pd.DataFrame([row | {"repeats": 6.0, "now": now, "results": now}])
         assert said in next_table(WORDS, needs)
+    # A condition with fewer than 3 repeats can still bring some.
+    table = _rows(repeats=[3, 3, 2], advice=rules.MORE_REPEATS)
+    assert "Even with" not in (shown := next_table(WORDS, needs, table))
+    assert "<td>At least 3 in all, each with its control.</td>" in shown
+    assert next_time.repeats(WORDS, needs, table).startswith("Repeats: at least 3 in all")
 
 
 @pytest.mark.parametrize(("each", "lines"), [(1, 0), (4, 2)])

@@ -139,6 +139,8 @@ the number of repeats is not known. The direction or the size changes between re
 [brief]
 "not known: the direction or the size changes between repeats" = """
 The number of repeats is not known"""
+"no large difference (0.8 SD or more). To look for a smaller one, add repeats" = """
+Repeats, only to look for a difference below {LARGE_SD} SD"""
 
 # The text for a figure legend of the curves.
 [legends]

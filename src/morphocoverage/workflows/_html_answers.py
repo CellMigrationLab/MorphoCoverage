@@ -157,7 +157,8 @@ def _symbol(row: Any, control: str) -> str:
 def plan_view(words: Words, answers: Any) -> tuple[str, str]:
     """The table and the Details of "Is the difference from the control seen, and what should I
     add?"."""
-    table = answers.table
+    # The conditions in the order of "In short".
+    table = pd.concat([group.rows for group in conditions.groups(answers.table)])
     control = controls_of(table)
     drawn = answers.repeats
     # No symbol where no repeat of the result could be judged alone.
@@ -247,10 +248,10 @@ def _range(row: Any) -> str:
     return f"{row.difference:+z.2f}{ends}"
 
 
-def next_table(words: Words, needs: pd.DataFrame) -> str:
+def next_table(words: Words, needs: pd.DataFrame, table: pd.DataFrame | None = None) -> str:
     """What the next experiment needs for each aim (``answers.next``)."""
     body = []
-    for goal, meaning, held in next_time.aims(words, needs):
+    for goal, meaning, held in next_time.aims(words, needs, table):
         need, have = ("<br>".join(_t(x) for x in dict.fromkeys(side)) for side in zip(*held))
         body.append(
             f'<tr><td><strong>{_t(goal)}</strong><span class="note">{_t(meaning)}</span></td>'

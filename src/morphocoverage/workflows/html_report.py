@@ -29,12 +29,14 @@ from typing import Any
 import pandas as pd
 
 from .._brick_settings import write_atomic, write_via_temp
+from .._control import NO_CONTROL
 from .._gels import lanes_assumed
 from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
 from .._single_values import of_samples
 from .._style import Status
 from .._wording import unpaired_code
+from ..sampling_unit.across_text import TEXT as ACROSS
 from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
@@ -47,7 +49,16 @@ from ._html_answers import (
     next_table,
     plan_view,
 )
-from ._html_card import TERMS, card, general, page_titles, part, text_markup, use_words
+from ._html_card import (
+    TERMS,
+    card,
+    general,
+    page_titles,
+    part,
+    text_markup,
+    use_words,
+    without_code,
+)
 from ._html_data import (
     across_data,
     data_buttons,
@@ -91,7 +102,7 @@ from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
 from .answers import conditions, enough, fields, groups, limits, next_time, overall, short
 from .answers.sections import SECTIONS
-from .answers.words import Words
+from .answers.words import Words, capital
 from .retrospective import Report
 
 REPORT_FILE = "report.html"
@@ -193,7 +204,7 @@ def html_report(
     nav = navigation(list(cards), icons, words)
     # A sampling unit that is not a field of view is named in its own words, once, at the end.
     page = markup_in_unit_names(
-        page_markup(title, nav, how, shown, files, (*ends, result.version)),
+        without_code(page_markup(title, nav, how, shown, files, (*ends, result.version))),
         names_of(result.settings),
     )
     # Last, and whole or not at all: a stopped run leaves the earlier page (#782).
@@ -382,9 +393,25 @@ def _checked(built: _Built) -> str:
     )
 
 
-def _condition_extras(built: _Built) -> str:
+def _across_block(built: _Built) -> tuple[str, bool]:
+    """The comparisons across experiments of several controls and the contrast table (owner,
+    2026-10-05), and whether any could be tested."""
+    contrast, setup = built.results.get("contrast"), built.result.setup
+    across = across_parts(contrast, indent=0) if contrast is not None else []
+    if not across:
+        return "", False
+    rows = [getattr(contrast, "across", None), contrast.settings.get("across_features")]
+    tested = any(held is not None and held["status"].eq("ok").any() for held in rows if len(held))
+    buttons = data_buttons(across_data(contrast, built.figures, setup))
+    title = ACROSS["title"]
+    said = f"<h3>{title}</h3>{general(conditions.TEXT.across)}"
+    said += text_markup(capital("\n".join(across).removeprefix(f"{title}: ")))
+    return said + (f'<p class="tools">{buttons}</p>' if buttons else ""), tested
+
+
+def _condition_extras(built: _Built, across: str) -> str:
     """“Do the features differ between conditions?” figures: the heatmap (its numbers as CSV), the
-    best-ranked features."""
+    best-ranked features; ``across``: what stands between them."""
     result, folder, feature_blocks = built.result, built.figures, built.drawn.blocks
     named = []
     contrast = result.results.get("contrast")
@@ -401,12 +428,7 @@ def _condition_extras(built: _Built) -> str:
             f'<p class="note">{html.escape(line)}</p>' for line in result.discovery._unranked(8)
         )
         extra += f"<h3>Every feature against the control</h3>{grid}{unranked}"
-    across = across_parts(contrast, indent=0) if contrast is not None else []
-    if across:  # several controls: the secondary rows, the contrast table (owner, 2026-10-05)
-        buttons = data_buttons(across_data(contrast, folder, result.setup))
-        extra += f"<h3>Compared across experiments</h3>{general(conditions.TEXT.across)}"
-        extra += text_markup("\n".join(across))
-        extra += f'<p class="tools">{buttons}</p>' if buttons else ""
+    extra += across
     # Every other table tested whole (owner, 2026-10-06), its data as CSV.
     if named := save_whole_table(result.results.get("whole_table"), folder):
         buttons = data_buttons([(f"figures/{named}", "The whole tables (CSV)")])
@@ -414,6 +436,7 @@ def _condition_extras(built: _Built) -> str:
     if feature_blocks:
         ranked = result.discovery is not None and len(result.discovery.top())
         title = "The best-ranked features" if ranked else "The main feature"
+        title = "The feature" if len(result.setup.columns) == 1 else title
         extra += (
             f"<h3>{title}</h3>{'' if grid else order}"
             f'<div class="feature-grid">{"".join(feature_blocks)}</div>'
@@ -427,7 +450,7 @@ def _conditions_details(result: Report, rest: str, folder: Path) -> str:
     if rest.strip():
         details = "<h3>The tests</h3>" + tests_section(result, rest, text_markup, folder)
     full = result.document.sections["conditions"]
-    assumed = page_assumptions(full, result.results.get("contrast"))
+    assumed = page_assumptions(full, result.results.get("contrast"), details)
     if assumed.strip():
         details += text_markup(assumed)
     return details
@@ -446,6 +469,8 @@ def _conditions_card(built: _Built) -> Card:
     if unpaired is not None:  # its own block, first (Spec ADR 0017)
         rest = rest.removeprefix(unpaired_parts(unpaired)).lstrip("\n")
     rest = rest.removeprefix(reading).lstrip("\n")
+    if conditions_of(results) == 1 or NO_CONTROL in result.not_assessed.get("conditions", ""):
+        rest = ""  # one condition, or no control: the answer says it already
     table = None if built.answers is None else built.answers.table
     paired = table is not None and not table["candidate"].notna().any()
     details = general(conditions.TEXT.paired_only if paired else conditions.TEXT.general)
@@ -457,7 +482,9 @@ def _conditions_card(built: _Built) -> Card:
     answer = conditions.total(built.words, result.said.groups) if each else said
     lanes = lanes_assumed(getattr(contrast, "settings", None))
     assumes = conditions.assumes(table, lanes)
-    view = _condition_extras(built)
+    across, tested = _across_block(built)
+    details += "" if tested else across
+    view = _condition_extras(built, across if tested else "")
     return card("conditions", answer, view, details, status=status, assumes=assumes), status
 
 
@@ -507,7 +534,7 @@ def _next_card(built: _Built) -> Card:
     plan = plan_card(result, built.objects, built.fovs, TERMS.annotate)
     if built.unnamed is not None and result.settings.get("fovs_from_observations"):
         plan = list_fields([c for c in built.fovs.columns if c in built.objects.columns]) + plan
-    view = "" if answers is None else next_table(built.words, answers.needs)
+    view = "" if answers is None else next_table(built.words, answers.needs, answers.table)
     about = "" if built.words.fields else next_time.TEXT.general_no_fields
     about = next_time.TEXT.general_alone if built.answers is None else about
     return card("next", built.said("next").text, view, plan, about=about), None

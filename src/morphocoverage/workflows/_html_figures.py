@@ -125,9 +125,9 @@ def feature_figures(
         for index, figure in enumerate(parts, start=1):
             name = file_stem(f"{stem}_{index}", taken) if len(parts) > 1 else stem
             names[f"{feature}#{index}"] = name
-            role = _role(feature, top, result.setup.readout, index, len(parts))
+            role = _role(feature, top, setup, index, len(parts))
             saved.append(start(save, figure, folder, name))
-            label = f"{feature}: {role}"
+            label = f"{feature}: {role}" if role else str(feature)
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
             said = legends.get(feature) or _plain_legend(feature, figure, setup)
@@ -154,8 +154,11 @@ def _plain_legend(feature: Any, figure: Any, setup: Any) -> str | None:
     if drawn is None or drawn.empty:
         return None
     counts = drawn.rename(columns={REPEAT_COLUMN: "repeat"})[["condition", "repeat", "n"]]
-    kind = Drawn(values="normalised" if setup.normalize else "raw")
-    return html.escape(plain_legend(str(feature), counts, setup.unit_words, kind))
+    first = (setup.figure_control or {}).get(CONDITION_COLUMN)
+    values = "normalised" if setup.normalize else "raw"
+    kind = Drawn(setup.scale_of(feature), values=values, first=first)
+    pairs = getattr(figure, "pairwise", None)
+    return html.escape(plain_legend(str(feature), counts, setup.unit_words, kind, pairs))
 
 
 def _repeats_shown(figure: Any) -> str:
@@ -168,16 +171,17 @@ def _repeats_shown(figure: Any) -> str:
     return "apart" if several else "together"
 
 
-def _role(feature: str, top: list[str], readout: Any, index: int, parts: int) -> str:
-    """What a figure shows: the feature's rank, the main feature, or a declared feature, and its
-    part of a split figure."""
+def _role(feature: str, top: list[str], setup: Any, index: int, parts: int) -> str:
+    """What a figure shows: the feature's rank, the main feature, or a declared feature (nothing
+    of the only one), and its part of a split figure."""
+    part = f"part {index} of {parts}" if parts > 1 else ""
+    if len(setup.columns) == 1:
+        return part
     rank = f"best-ranked feature {top.index(feature) + 1}" if feature in top else ""
     role = rank or "a declared feature"
-    if feature == readout:
+    if feature == setup.readout:
         role = f"{rank}, the main feature" if rank else "the main feature"
-    if parts > 1:
-        role += f", part {index} of {parts}"
-    return role
+    return f"{role}, {part}" if part else role
 
 
 def _legend_box(legend: str | None, parts: int) -> str | None:

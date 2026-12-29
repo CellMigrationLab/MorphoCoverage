@@ -10,8 +10,9 @@ size = """
 (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated
 on the {many}{divided}{same}. (C) P values of randomization tests on the {many} (exploratory)."""
 alone = "Cohen's d was calculated on the {many}{divided}."
-divided = " after dividing their values by the mean of the control {where}"
-same = ", using the same number of {many} from each repeat"
+own = """
+In A, the values of each condition are divided by the mean of its own control; in the other panels,
+by the mean of the condition in the column."""
 one_each = "n = {repeats}, with one {one} per condition in each"
 few = "All {many} were used, also those of repeats with few {many} ({named})."
 test = """
@@ -19,9 +20,25 @@ test = """
 {values}."""
 corrected = "P values were not corrected for multiple comparisons."
 
+# What the values of Cohen's d are divided by: the control, or in a square its column.
+[divided]
+control = " after dividing their values by the mean of the control {where}"
+column = " after dividing their values by the mean of the condition in the column {where}"
+
+# Whether each repeat gives as many: for every comparison, or only for some.
+[same]
+every = ", using the same number of {many} from each repeat"
+some = ", using the same number of {many} from each repeat where their numbers differed"
+
+# Why some of the observations of a condition are not in its n.
+[left_out]
+compared = "{n} {many} in repeats without {without}, not compared"
+shown = "{n} {many} in repeats without {without}, not shown"
+
 [points]
 many = "{many}"
 share = "fields, each with its share of labelled {many}"
+"share, images" = "images, each 1 (labelled) or 0"
 
 # Where the mean of the control is taken.
 [where]
@@ -32,12 +49,12 @@ whole = "over the whole dataset"
 [drawn]
 raw = "values as measured"
 normalised = "values divided by the mean of the control {where}"
-blot = "band intensity divided by [loading control]"
+blot = "band intensity divided by [loading control or total protein]"
 
 # What the paired test compares.
 [values]
 normalised = "log ratios"
-declared = "differences, the scale declared for this feature"
+declared = "differences, as declared for this feature"
 raw = "differences, because some values are not positive"
 mixed = "log ratios, or as differences where a mean is not positive"
 

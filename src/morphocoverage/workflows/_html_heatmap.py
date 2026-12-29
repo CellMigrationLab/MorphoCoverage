@@ -20,7 +20,7 @@ from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
 from ..plots_overview import Grid, features_figure
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
-from ..sampling_unit.legend_text import where
+from ..sampling_unit.legend_text import same_number, same_text, where
 from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters
@@ -105,11 +105,11 @@ def heatmap(
     order_of = None if transposed else clusters
     if order_of is not None:
         drawn = _switched(drawn, said, features, columns, order_of)
-    how = [] if order_of is None else [order_of.legend(many)]
+    how = [] if order_of is None else [order_of.legend(many, columns)]
     under = ""
     if folder is not None:
         under = printed(_static(said, features, columns, transposed, order_of), folder, data)
-        order += legend_text(html.escape(_legend_text(discovery, against, many, order_of)))
+        order += legend_text(html.escape(_legend_text(discovery, against, many, order_of, columns)))
     return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
 
 
@@ -120,14 +120,17 @@ def _against(tests: Any) -> str:
     return controls.pop() if len(controls) == 1 else "its control"
 
 
-def _legend_text(discovery: Any, against: str, many: str, clusters: Clusters | None) -> str:
+def _legend_text(
+    discovery: Any, against: str, many: str, clusters: Clusters | None, conditions: list[Any]
+) -> str:
     """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn."""
+    clustered = "" if clusters is None else clustering_words(clusters.ordered(conditions))
     test = "Welch's t-test" if _unpaired(discovery) else "paired t-test"
-    clustered = "" if clusters is None else clustering_words(clusters.similar is not None)
     tests = discovery.tests
     divided = where(discovery.settings) if tests["normalised"].all() else ""
     repeats = int(tests["repeats"].max())
-    return heatmap_text(many, against, divided, repeats, f"a two-sided {test}", clustered)
+    same = same_text(same_number(tests["balanced"].astype(bool)), many)
+    return heatmap_text(many, against, divided, repeats, f"a two-sided {test}", clustered, same)
 
 
 def _static(

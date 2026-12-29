@@ -124,6 +124,12 @@ def at_least(rows: pd.DataFrame, word: str) -> str:
     return TEXT.repeats[kind].format(of=count(many, word))
 
 
+def _under_three(table: pd.DataFrame | None) -> str:
+    """The repeats needed for the results of ``table`` with fewer than 3; empty without one."""
+    rows = None if table is None else table[table["repeats"] < rules.PLANNED_REPEATS]
+    return "" if rows is None or rows.empty else at_least(rows, "result")
+
+
 def _more(rows: Iterable[Any]) -> Any:
     """The first number of repeats planned for that makes more results reproducible, else None."""
     return next((r for r in rows if np.isfinite(r.repeats) and r.results > r.now), None)
@@ -164,6 +170,8 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: 
             left = count(int(few.sum()), "result")
             numbers["few"] = TEXT.repeats["more, few"].format(of=left)
         return words(TEXT.repeats["more"], **numbers, **values)
+    if few := _under_three(table):
+        return few
     planned = [row.repeats for row in rows if np.isfinite(row.repeats)]
     unsure = table["advice"].str.contains(rules.REPEATS_VARY, regex=False).any()
     if unsure or not planned:
@@ -192,8 +200,9 @@ def answer(
     return " ".join(part for part in said if part)
 
 
-def need(words: Words, row: Any) -> tuple[str, str]:
-    """What one row of ``needs`` asks for, and what is there now."""
+def need(words: Words, row: Any, few: str = "") -> tuple[str, str]:
+    """What one row of ``needs`` asks for, and what is there now; ``few``: what the results with
+    fewer than 3 repeats need, where no more reproducible ones are expected."""
     held = count(round(row.have_fields), "field") if np.isfinite(row.have_fields) else "–"
     if row.about == REPRODUCIBLE:
         have = "–"
@@ -206,7 +215,7 @@ def need(words: Words, row: Any) -> tuple[str, str]:
         if row.now == row.of:
             return "Enough", have
         if row.results <= row.now:
-            return words(TEXT.repeats["even"], n=f"{row.repeats:.0f}"), have
+            return few or words(TEXT.repeats["even"], n=f"{row.repeats:.0f}"), have
         return f"{row.repeats:.0f} repeats: about {row.results} of {row.of}", have
     if row.reason:
         return f"Not known: {row.reason}", held
@@ -221,8 +230,12 @@ def need(words: Words, row: Any) -> tuple[str, str]:
     return f"{needed} fields{place}{what}", have
 
 
-def aims(words: Words, needs: pd.DataFrame) -> Iterator[tuple[str, str, list[tuple[str, str]]]]:
-    """The rows of the table: the aim, what it means, what is needed and what is there."""
+def aims(
+    words: Words, needs: pd.DataFrame, table: pd.DataFrame | None = None
+) -> Iterator[tuple[str, str, list[tuple[str, str]]]]:
+    """The rows of the table: the aim, what it means, what is needed and what is there
+    (``table``: the results)."""
+    few = _under_three(table).partition(": ")[2]
     for about in dict.fromkeys(needs["about"]):
         if about != REPRODUCIBLE and not words.fields:
             continue  # no field to plan
@@ -236,7 +249,7 @@ def aims(words: Words, needs: pd.DataFrame) -> Iterator[tuple[str, str, list[tup
             values = {"limit": limit, "feature": rows[0].feature, "every": every}
             values["number_note"] = note
             goal, meaning = (words(part, **values) for part in TEXT.aims[about])
-            told = [need(words, row) for row in rows]
+            told = [need(words, row, few and capital(few)) for row in rows]
             # No more is expected with the most repeats: the fewer ones say nothing else.
             if about == REPRODUCIBLE and not _more(rows):
                 told = told[-1:]

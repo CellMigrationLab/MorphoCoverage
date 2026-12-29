@@ -9,7 +9,6 @@ import pytest
 
 from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._exploratory import (
-    VALIDATION,
     exploratory_html,
     exploratory_line,
     exploratory_names,
@@ -49,7 +48,7 @@ def test_each_exploratory_analysis_is_said_once_in_its_section(name, expected):
         for form in (document.sections[key], document.short[key]):
             joined = " ".join(form.split())
             assert joined.count("exploratory: not yet validated") == 1, key
-            assert f"{start}: not yet validated by the benchmark of {VALIDATION}." in joined
+            assert f"{start}: not yet validated on benchmark data." in joined
     said = " ".join(result.summary().split())
     assert said.count("exploratory: not yet validated") == len(
         exploratory_names(result.results, result.setup)

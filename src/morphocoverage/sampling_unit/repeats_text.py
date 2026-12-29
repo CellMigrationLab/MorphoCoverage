@@ -174,10 +174,10 @@ def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
 def _full_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
     """The paired test's assumptions with its simulated power, the sign-flip test's when it
     ran, and its correction (the full report)."""
-    unit = observation_words(contrast.settings)[0]
+    unit, words = observation_words(contrast.settings)
     flip = TEXT["flip"] if repeats["p_sign_flip"].notna().any() else ""
     cost = TEXT["cost, one value" if contrast.settings.get(SINGLE_VALUES) else "cost"]
-    cost = cost.format(word=word)
+    cost = cost.format(word=word, words=words)
     text = TEXT["paired, full"].format(word=word, unit=unit, cost=cost, flip=flip)
     return assumption(f"{text} {NOT_CORRECTED}")
 

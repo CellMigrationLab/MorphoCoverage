@@ -52,7 +52,7 @@ def add(words: Words, row: Any) -> list[str]:
         elif what == rules.TOO_MANY:
             kind, values = "many repeats", {"n": _many(pd.Series([row.repeats_needed]))}
         elif what == rules.MORE_WELLS:
-            kind, values = "wells", {"have": row.wells, "reason": _why_wells([row.same_direction])}
+            kind, values = "wells", {"have": row.wells, "reason": _why_wells([row])}
         other = capital(about(TEXT.in_words.get(what, what), row.condition))
         said.append(words(TEXT.add[kind], **values) if kind else other)
     return [*said, capital(row.follow)] if row.follow else said
@@ -65,9 +65,16 @@ def _advices(row: Any) -> list[str]:
     return [what for what in given if not (more and what == rules.FIVE_FIELDS)]
 
 
-def _why_wells(same: Iterable[Any]) -> str:
-    """Why more wells are advised, of results whose repeats go the ``same`` way or not."""
-    reasons = [rules.WELLS_DIFFER if way else rules.DIRECTION_CHANGES for way in same]
+def _why_wells(rows: Iterable[Any]) -> str:
+    """Why more wells are advised for the results ``rows``."""
+    reasons = [
+        rules.WELLS_DIFFER
+        if row.same_direction
+        else rules.SIZE_CHANGES
+        if row.result == rules.SIZE_DIFFERS
+        else rules.DIRECTION_CHANGES
+        for row in rows
+    ]
     return " or ".join(dict.fromkeys(reasons))
 
 
@@ -145,7 +152,7 @@ def _advice(
         values |= numbers
     if what == rules.MORE_WELLS:
         kind = "wells"
-        values["reason"] = "" if brief else f": {_why_wells(own['same_direction'])}"
+        values["reason"] = "" if brief else f": {_why_wells(own.itertuples())}"
     if what == rules.TOO_MANY:
         kind, values["numbers"] = f"very many, {kind}", _many(own["repeats_needed"])
     if brief:

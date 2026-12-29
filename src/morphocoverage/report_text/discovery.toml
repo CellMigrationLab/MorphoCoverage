@@ -54,8 +54,8 @@ the means for a feature with a value that is not positive):"""
 reproducible = """
 Reproducible across repeats (paired t-test on the repeat means, p ≤ {alpha:g}): {counted}{where}"""
 mixed = """
-Candidates, but lower in some repeats and higher in others: {named}; a shift between repeats, not a
-consistent effect."""
+Candidates that are lower in some repeats and higher in others: {named}. Compare the repeats in the
+figures."""
 plotted = "Plotted by default: up to {most} best-ranked features (the readout when none ranks)."
 
 # The test across repeats of each feature: why it was not run, and what to look at.
