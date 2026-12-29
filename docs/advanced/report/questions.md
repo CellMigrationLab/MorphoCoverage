@@ -299,9 +299,9 @@ cluster holding at least 0.5% of the cells (and 15). Every cluster is listed as 
 (owner, 28 December 2026). HDBSCAN cuts data without any group into many pieces, so two values say
 how far to trust the list:
 
-- a group **stands clearly apart** when 91% or more of its cells' 10 nearest neighbours are in it
-  too. On 2 or 3 features, pieces of an even cloud can pass this limit too;
-- the cells **may be one cloud** when no group reaches these 91% and HDBSCAN, allowed to answer "one
+- a group **stands clearly apart** when 96% or more of its cells' 10 nearest neighbours are in it
+  too. On 2 features, or when the cells lie along a line, pieces of an even cloud can pass this limit too;
+- the cells **may be one cloud** when no group reaches these 96% and HDBSCAN, allowed to answer "one
   group", finds no other.
 
 The answer is "No group stands clearly apart" only when the cells may be one cloud **and** no group's
@@ -327,16 +327,32 @@ of its fields, to validate on the images, and gives the code that labels
 it with the rule and declares it as the rare phenotype (see below for when). A cluster holding most
 cells is the main population (`P1`), the rest of the cells. On constructed data
 (`data/simulations/group_free.py`, 10 data sets of each kind, two conditions without any difference, 3
-repeats) a separate blob is listed as a group its rule finds. Data without any group gave 4 to 46 groups on
-average. The cells were said to be possibly one cloud in 7 to 10 of 10 runs for normal, even, skewed and
-heavy-tailed data of 4 to 12 features, but in 1 of 10 with 30 features of noise, and never with 2 features or
-with counts. **The answer was "No group stands clearly apart" in 0 to 5 of 10 of these runs only**: with
+repeats) a separate blob is listed as a group its rule finds. Data without any group gave 4 to 48 groups on
+average. The cells were said to be possibly one cloud in 9 or 10 of 10 runs for normal, even, skewed and
+heavy-tailed data of 3 to 12 features, but in 3 of 10 with 30 features of noise, 2 of 10 with counts, and never
+with 2 features. **The answer was "No group stands clearly apart" in 0 to 6 of 10 of these runs only**: with
 many groups, the share of one of them often differs by chance (1 test in 20 has p ≤ 0.05), and the answer then
-counts the groups. Groups stood clearly apart although there was none in 4 of 10 runs with counts, and in 9 of
-10 when ten features measured only two things: **features that repeat one another count as several here**.
-The same answer can cover a real group: 20% of the cells moved by 2 SD, as many in both conditions, were listed
-as a group in every run, and in 4 of 10 the answer was still that none stands clearly apart. A planted group of
-1% of the cells moved by 3 SD on four features was listed in every run; moved by 2 SD, in 2 of 10. Groups overlapping strongly on every feature are not told apart. Without a group the answer is "No group found.":
+counts the groups. The same answer can cover a real group: 5% of the cells moved by 2 SD, as many in both
+conditions, were listed as a group in every run, and in 8 of 10 the answer was still that none stands clearly
+apart. A planted group of 1% of the cells moved by 3 SD on four features was listed in every run; moved by 2 SD,
+in 2 of 10.
+
+The limit was 91% until 29 December 2026. **Features that repeat one another make a flat cloud, whose pieces
+hold 91% to 95% of their neighbours.** How often a group stood clearly apart, in 10 runs each:
+
+| Data | at 91% | at 96% |
+| --- | --- | --- |
+| no group: ten features that measure two things | 8 | 1 |
+| no group: ten skewed features that measure two things | 7 | 0 |
+| no group: twelve features that follow one size | 8 | 1 |
+| no group: counts, 5 features | 3 | 0 |
+| no group: 2 features | 10 | 6 |
+| no group: a line, 3 features | 9 | 5 |
+| a real group, 5 SD away in ten features that measure two things | 10 | 9 |
+| a real state, one of five | 9 | 6 |
+| a real group of 5%, moved by 2.5 SD on four features | 3 | 0 |
+
+So a group below the limit can be real: open its images. Groups overlapping strongly on every feature are not told apart. Without a group the answer is "No group found.":
 the clustering cut no cluster, which says nothing of a
 continuum or of rare states (owner, 2026-10-05). With [other feature
 tables](feature_tables_and_maps.md#other-feature-tables-embeddings), the groups are searched
