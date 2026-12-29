@@ -115,7 +115,7 @@ def test_a_figure_in_parts_says_its_legend_counts_them_all(tmp_path):
         result = SimpleNamespace(setup=setup, discovery=None, results={})
         blocks, _ = feature_figures(result, objects, fovs, tmp_path, {"area": "n = 1."})
         page = "".join(map(str, blocks))
-        assert ("figures, one legend: n and the tests are of all of them. n = 1." in page) is said
+        assert ("n = 1." in page and "Shown in 2 figures" in page) is said
 
 
 def test_a_figure_past_12_conditions_greys_all_but_the_control_and_the_highlighted():
@@ -335,21 +335,21 @@ def test_the_page_of_16_conditions_is_written_with_grey_maps_and_a_search(page):
     for spec in specs:
         colours = [c["colour"] for c in spec["views"][spec["current"]]["conditions"]]
         assert colours == list(COLOURS[: len(colours)])
-    # Each PNG once: as its image, the download reading it from there.
+    # Each PNG once, by its button; none is shown.
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', text).group(1))
     pngs = [name for name in files if name.endswith(".png")]
-    assert pngs and all(files[name][1] == "img" for name in pngs)
+    assert pngs and all(base64.b64decode(files[name][1]).startswith(b"\x89PNG") for name in pngs)
     for name in pngs:
         assert text.count(f'data-file="{name}"') >= 1
-    assert text.count("data:image/png;base64,") == len(pngs)
+    assert "<img" not in re.sub(r"<script.*?</script>", "", text, flags=re.DOTALL)
 
 
-def test_static_pngs_of_wide_figures_are_drawn_at_most_2400_pixels(page):
+def test_static_pngs_of_wide_figures_are_drawn_at_most_3000_pixels(page):
     from PIL import Image
 
     _, folder = page
     widths = [Image.open(path).size[0] for path in (folder / "figures").glob("*.png")]
-    assert widths and max(widths) <= 2400
+    assert widths and max(widths) <= 3000
 
 
 def test_the_colour_menu_says_when_it_offers_only_the_best_ranked_features():

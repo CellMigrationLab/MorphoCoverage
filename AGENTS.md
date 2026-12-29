@@ -899,6 +899,7 @@ The sentences of the report live in `src/morphocoverage/report_text/`, one TOML 
 
 - **To change a sentence**, edit its TOML file, then run `python tools/report_examples.py`. To find it, search the folder for its words.
 - **Python only chooses** which sentence is shown (`workflows/answers/`, `section("overall").answers["pairs"]`). A new sentence goes into the bank; short labels of a few words may stay in Python.
+- **To find text that is still in Python**, run `python tools/text_outside_bank.py` (with a name, it prints the sentences of those modules). Docstrings, errors, warnings and code examples are left out. The number of each module can only fall: `tests/test_text_outside_bank.py`, and `--tighten` after moving some.
 - **Places in braces:** in capitals, a number of the rules (`{MIN_REPEATS}`), filled by `RULES` in `sampling_unit/_text_bank.py`, never typed by hand; in lower case, what the caller or the data give (`{many}`: cells, nuclei, lanes).
 - **To judge the text, read `report_text/examples/*.md`:** whole reports of made-up data (six repeats, two repeats, a blot) with every sentence filled in and in its place, figure legends included. Compare those with published legends. Never edit the examples by hand: `tests/test_report_examples.py` checks them against the pages.
 - **Style:** say what is shown, how to read it and what is assumed; do not interpret the result of a case. Short, plain sentences. A new meaning in statistics, cells or repeats needs the owner.

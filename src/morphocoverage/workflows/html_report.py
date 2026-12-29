@@ -175,7 +175,7 @@ def html_report(
     words = use_words(result)
     with _staged(folder) as staged:
         figures = staged / "figures"
-        drawn = drawings(result, objects, fovs, figures, TERMS.annotate)
+        drawn = drawings(result, objects, fovs, figures)
         built = _Built(
             *(result, words, objects, fovs, paired_inputs(objects, fovs, result.setup)[:2]),
             *(figures, drawn, unnamed),

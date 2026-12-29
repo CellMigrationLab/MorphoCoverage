@@ -75,8 +75,8 @@ def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_t
     for block in blocks:
         feature = html.unescape(re.search(r"<h4>([^<]*)</h4>", block).group(1)).rsplit(": ", 1)[0]
         legend = re.search(
-            r'<details class="vignette">.*?For a figure legend</strong></p><p class="paper">(.*?)</p>'
-            "</details>",
+            r'<details class="vignette">.*?For a figure legend</strong></p>'
+            r'<p class="paper">(.*?)</p></details>',
             block,
             re.DOTALL,
         )
