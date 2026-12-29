@@ -88,9 +88,9 @@ def test_the_legend_of_a_labelled_share_counts_the_fields_its_figure_draws():
     # The scatters of the panel are its points.
     drawn = sum(len(c.get_offsets()) for c in figure.axes[0].collections if hasattr(c, "get_sizes"))
     assert drawn == len(fovs) - 1
-    assert f" {drawn} fields from n = " in legends["mitotic share"]
-    assert "Dots: fields, each its share of labelled cells" in legends["mitotic share"]
-    assert f" {len(objects)} cells from n = " in legends["area"]
+    assert f"({drawn} fields in total" in legends["mitotic share"]
+    assert "individual fields, each with its share of labelled cells" in legends["mitotic share"]
+    assert f"({len(objects):,} cells in total" in legends["area"]
 
 
 def test_the_screen_as_provided_is_not_shown_with_another_repeats_control():

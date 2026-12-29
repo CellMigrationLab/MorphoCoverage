@@ -6,6 +6,7 @@ discovery's gates marked and its legend.
 from __future__ import annotations
 
 import html
+from collections.abc import Sequence
 from math import ceil
 from pathlib import Path
 from typing import Any
@@ -23,7 +24,7 @@ from ..sampling_unit.legend_text import where
 from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters
-from ._html_static import clustering_words, heatmap_text, printed
+from ._html_static import clustering_words, heatmap_text, legend_text, printed
 from .answers.conditions import TEXT
 from .answers.words import capital
 
@@ -61,6 +62,7 @@ def heatmap(
     order: str = "",
     clusters: Clusters | None = None,
     folder: Path | None = None,
+    data: Sequence[tuple[str, str]] = (),
 ) -> str:
     """Cohen's d of every feature (best-ranked first) and condition against the control, as
     an SVG at a readable size that scrolls sideways rather than shrinks: the features are the
@@ -68,8 +70,9 @@ def heatmap(
     ● a candidate of the screen (``many``: the word for the observations),
     ✓ also confirmed across repeats; ``order``: the key's line on it. With ``clusters`` the
     page's script draws it instead, small, with a switch between this order and the clustered
-    one (``_html_similar_script``). Its text for a figure legend and its static figures, saved in
-    ``folder``, are under it. Empty without tests."""
+    one (``_html_similar_script``). Its text for a figure legend is in its
+    legend; its static figures, saved in ``folder``, and its ``data`` are under it. Empty without
+    tests."""
     if discovery is None or discovery.tests is None or not len(discovery.tests):
         return ""
     tests = discovery.tests
@@ -105,8 +108,8 @@ def heatmap(
     how = [] if order_of is None else [order_of.legend(many)]
     under = ""
     if folder is not None:
-        text = _legend_text(discovery, against, many, order_of)
-        under = printed(_static(said, features, columns, transposed, order_of), folder, text)
+        under = printed(_static(said, features, columns, transposed, order_of), folder, data)
+        order += legend_text(html.escape(_legend_text(discovery, against, many, order_of)))
     return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
 
 

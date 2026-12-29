@@ -31,9 +31,9 @@ from ..sampling_unit._condition_similarity import (
     feature_groups,
 )
 from ..sampling_unit._text_bank import section
-from ._html_data import data_buttons, json_island, write_csv
+from ._html_data import json_island, write_csv
 from ._html_render import legend_box, legend_line
-from ._html_static import clustering_words, printed, similarity_text
+from ._html_static import clustering_words, legend_text, printed, similarity_text
 from .answers.overall import TEXT
 from .answers.words import capital
 
@@ -122,14 +122,14 @@ def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
     if shown != held.conditions:  # too many to draw
         which = "furthest apart" if held.control is None else "furthest from the control"
         left = TEXT.similar[which].format(shown=shown, every=held.conditions)
-    markup = _markup(found, held.control, left, folder, held.tables)
     text = similarity_text(
         result.said.words,
         held.control is not None,
         bool(found.reproducible()[1]),
         int(found.repeats.max()),
     )
-    return markup + printed(_static(found), folder, text), clusters
+    paper = legend_text(html.escape(text))
+    return _markup(found, held.control, left, folder, held.tables, paper), clusters
 
 
 def _lines(lines: dict[str, str]) -> str:
@@ -137,8 +137,8 @@ def _lines(lines: dict[str, str]) -> str:
     return "".join(legend_line(symbol, text) for symbol, text in lines.items())
 
 
-def _legend(found: Similarity, control: Any, tables: int) -> str:
-    """How each figure is made and reads."""
+def _legend(found: Similarity, control: Any, tables: int, paper: str) -> str:
+    """How each figure is made and reads, and the text for a ``paper``."""
     said = TEXT.similar
     lines = {key: said[key] for key in ("A", "Tree", "B", "C")}
     lines["A"] = said["A"].format(
@@ -154,11 +154,13 @@ def _legend(found: Similarity, control: Any, tables: int) -> str:
     why = [said[f"not tested {key}"] for key, p in untested.items() if np.isnan(p[held]).any()]
     if why:
         lines["–"] = " ".join(["Not tested.", *why])
-    return legend_box(("", f"<p>{said['how']}</p>{_lines(lines)}"))
+    return legend_box(("", f"<p>{said['how']}</p>{_lines(lines)}"), more=paper)
 
 
-def _markup(found: Similarity, control: Any, left: str, folder: Path, tables: int) -> str:
-    """The section: the three figures, their legend and their numbers."""
+def _markup(
+    found: Similarity, control: Any, left: str, folder: Path, tables: int, paper: str
+) -> str:
+    """The section: the three figures, their legend with the text for a ``paper``, their files."""
     notes = [left]
     if found.apart:
         named = listing([str(c) for c in found.apart], 6)
@@ -176,8 +178,8 @@ def _markup(found: Similarity, control: Any, left: str, folder: Path, tables: in
     files = [(write_csv(found.table(), folder, CSV), "Data (CSV)")]
     return (
         "".join(f'<p class="note">{html.escape(note)}</p>' for note in notes if note)
-        + f'<div class="sims">{panels}</div>{_legend(found, control, tables)}'
-        + f'<p class="tools">{data_buttons(files)}</p>'
+        + f'<div class="sims">{panels}</div>{_legend(found, control, tables, paper)}'
+        + printed(_static(found), folder, files)
         + '<script type="application/json" id="similar-data">'
         + json_island(_figure_data(found, control))
         + "</script>"

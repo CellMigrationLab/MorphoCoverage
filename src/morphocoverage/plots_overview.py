@@ -42,7 +42,7 @@ class Bar(NamedTuple):
 
 def neighbours_figure(bars: Sequence[Bar]) -> Figure:
     """The share of the closest neighbours from the same condition, a bar for each condition."""
-    figure = Figure(figsize=(6.4, 1.1 + 0.36 * len(bars)), layout="constrained")
+    figure = Figure(figsize=(5.0, 0.9 + 0.28 * len(bars)), layout="constrained")
     ax = figure.add_subplot()
     for y, bar in enumerate(bars):
         ax.barh(y, bar.share, height=0.6, color=bar.colour, alpha=0.8)
@@ -50,6 +50,8 @@ def neighbours_figure(bars: Sequence[Bar]) -> Figure:
         if len(bar.repeats) > 1:
             ax.plot(bar.repeats, [y] * len(bar.repeats), "o", color=INK, markersize=3.5)
     style_axes(ax, grid="x")
+    ax.tick_params(labelsize=9)
+    ax.xaxis.label.set_size(9)
     ax.set_yticks(range(len(bars)), [bar.name for bar in bars])
     ax.set_ylim(len(bars) - 0.4, -0.6)
     ax.set_xlim(0, 1)
@@ -103,8 +105,8 @@ def similarity_figure(
     reproducible p (``panels``: ``distance``, ``p`` and ``p_repeats``, NaN where not drawn), the
     conditions in the order of the tree."""
     n = len(names)
-    side = max(2.4, 0.5 * n + 1.0)
-    figure = Figure(figsize=(3 * side + 1.4, side + 0.5), layout="constrained")
+    side = max(2.0, 0.42 * n + 0.6)
+    figure = Figure(figsize=(3 * side + 1.0, side + 0.5), layout="constrained")
     axes = figure.subplots(1, 4, gridspec_kw={"width_ratios": [0.25, 1, 1, 1]})
     _draw_tree(axes[0], tree)
     axes[0].set_ylim(n - 0.5, -0.5)
@@ -130,7 +132,7 @@ def similarity_figure(
                     colours[i, j] = p_colour(value)
                     text[i][j] = format_p(value) if np.isfinite(value) else "–"
         _squares(ax, colours, text if n * n <= _WRITTEN else None, (names, names))
-        ax.set_title(title, loc="left", fontsize=10)
+        ax.set_title(title, loc="left", fontsize=9)
     return figure
 
 
@@ -190,7 +192,7 @@ def moves_figure(
     ``top``; ``labels``: the words under the axis, and how a movement is written."""
     across = min(3, len(curves))
     down = -(-len(curves) // across)
-    figure = Figure(figsize=(3.4 * across, 2.7 * down), layout="constrained")
+    figure = Figure(figsize=(2.5 * across + 0.3, 2.2 * down), layout="constrained")
     axes = np.atleast_1d(figure.subplots(down, across, sharey=True)).ravel()
     for ax in axes[len(curves) :]:
         ax.axis("off")
@@ -202,6 +204,8 @@ def moves_figure(
         ax.axhline(1.0, color=_LIMIT, linewidth=1.2)
         ax.axvline(have, color=INK, linewidth=1, linestyle="--")
         style_axes(ax, grid="")
+        ax.tick_params(labelsize=8)
+        ax.xaxis.label.set_size(9)
         ax.set_ylim(0, top)
         ax.yaxis.set_major_formatter(lambda value, _: labels[1](value))
         ax.set_title(name, loc="left", fontsize=10)

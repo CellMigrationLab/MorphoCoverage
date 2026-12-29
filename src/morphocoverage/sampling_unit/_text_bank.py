@@ -33,7 +33,7 @@ RULES = {
     "ALPHA": f"{ALPHA:g}",
     "BALANCED_DRAWS": f"{contrast_cells.BALANCED_DRAWS}",
     "CHANCE": f"{_POWER.numerator} in {_POWER.denominator}",
-    "CLUSTERING": "agglomerative hierarchical clustering, average linkage",
+    "CLUSTERING": "agglomerative hierarchical clustering with average linkage",
     "FINE_SD": f"{rules.FINE_SD:g}",
     "FOLLOW_SD": f"{rules.FOLLOW_SD:g}",
     "IMBALANCE": percent(contrast_cells.IMBALANCE - 1),

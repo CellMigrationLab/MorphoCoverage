@@ -292,9 +292,9 @@ share = """
 The {share}: compared by the exploratory screen only ({code}); Welch's t-test reads the
 features."""
 legend = """
-Unpaired design: Welch's t-test on the biological-repeat means: {comparisons}."""
-"legend, not assessed" = "Not assessed across biological repeats: they could not be counted."
-"legend, no value" = "Imaged without a value, not in n: {repeats}."
+P values of two-sided Welch's t-tests on the means of the biological repeats: {comparisons}."""
+"legend, not assessed" = "No test was performed across repeats, because the biological repeats could not be counted."
+"legend, no value" = "Repeats without a value were not included: {repeats}."
 
 # The comparisons across experiments.
 [across]

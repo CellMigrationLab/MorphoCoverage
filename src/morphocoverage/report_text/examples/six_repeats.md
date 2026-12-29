@@ -40,11 +40,11 @@ Each answer is explained in its own section, the full table is in Details.
 
 condition | Reproducible difference from ctrl? | Imaged enough? | What should I add?
 
-strong | Yes, for 2 of 3 features. | Not known: at least 5 fields for each condition in each repeat are needed.
+strong | ✅ Yes, for 2 of 3 features. | Not known: at least 5 fields for each condition in each repeat are needed.
 
 - At least 5 fields for each condition in each repeat: 1 feature.
 
-strong, DINO1 | Yes. | Not known: at least 5 fields for each condition in each repeat are needed.
+strong, DINO1 | ✅ Yes. | Not known: at least 5 fields for each condition in each repeat are needed.
 
 - Shown with the data you have.
 
@@ -64,11 +64,11 @@ Next experiment: Fields: not known. Repeats: with up to 12 for each condition (y
 
 condition | Reproducible difference from ctrl? | Imaged enough? | What should I add?
 
-strong | Yes, for 2 of 3 features: area and length. | Not known: at least 5 fields for each condition in each repeat are needed.
+strong | ✅ Yes, for 2 of 3 features: area and length. | Not known: at least 5 fields for each condition in each repeat are needed.
 
 - At least 5 fields for each condition in each repeat: 1 feature.
 
-strong, DINO1 | Yes. | Not known: at least 5 fields for each condition in each repeat are needed.
+strong, DINO1 | ✅ Yes. | Not known: at least 5 fields for each condition in each repeat are needed.
 
 - Shown with the data you have.
 
@@ -136,11 +136,9 @@ vehicle | | 35% | 25%
 
 ┃ By chance.
 
-**For a figure legend**
+For a figure legend
 
-Share of the 10 closest neighbours of a cell that come from its own condition. Searched in the same biological repeat, never in the same field, over all the features (Combined, normalised values). Bar: median of n = 6 biological repeats; dots: repeats; black line: the share expected by chance. Not a test.
-
-**The static figure (as in the PDF)**
+Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
 
 **Details**
 
@@ -174,31 +172,29 @@ Click a name under the map to hide it. Double-click to show it alone.
 
 One dot is one cell
 
-**For a figure legend**
+For a figure legend
 
-PCA of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, raw values). PC1 and PC2 hold 23% and 13% of the variance. Arrows: the loadings of the best-ranked features.
+Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 23% and 13% of the variance. Arrows show the loadings of the best-ranked features.
 
-UMAP of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, raw values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 270 cells from 6 biological repeats, based on 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
-PCA of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (Explainable, raw values). PC1 and PC2 hold 67% and 19% of the variance. Arrows: the loadings of the best-ranked features.
+Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 standardised features (Explainable, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 67% and 19% of the variance. Arrows show the loadings of the best-ranked features.
 
-UMAP of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (Explainable, raw values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 270 cells from 6 biological repeats, based on 3 standardised features (Explainable, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
-PCA of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 8 standardised features (DINO1, raw values). PC1 and PC2 hold 18% and 16% of the variance. Arrows: the 5 largest loadings, as no feature ranks.
+Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 8 standardised features (DINO1, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 18% and 16% of the variance. Arrows show the 5 largest loadings.
 
-UMAP of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 8 standardised features (DINO1, raw values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 270 cells from 6 biological repeats, based on 8 standardised features (DINO1, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
-PCA of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, normalised values). PC1 and PC2 hold 23% and 13% of the variance. Arrows: the loadings of the best-ranked features.
+Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 23% and 13% of the variance. Arrows show the loadings of the best-ranked features.
 
-UMAP of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, normalised values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 270 cells from 6 biological repeats, based on 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
-PCA of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (Explainable, normalised values). PC1 and PC2 hold 67% and 19% of the variance. Arrows: the loadings of the best-ranked features.
+Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 standardised features (Explainable, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 67% and 19% of the variance. Arrows show the loadings of the best-ranked features.
 
-UMAP of 270 cells (ctrl 90, strong 90 and vehicle 90; 6 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (Explainable, normalised values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 270 cells from 6 biological repeats, based on 3 standardised features (Explainable, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
-**The static figure (as in the PDF)**
-
-PCA, raw, Combined: · UMAP, raw, Combined: · PCA, raw, Explainable: · UMAP, raw, Explainable: · PCA, raw, DINO1: · UMAP, raw, DINO1: · PCA, normalised, Combined: · UMAP, normalised, Combined: · PCA, normalised, Explainable: · UMAP, normalised, Explainable:
+PCA, raw, Combined: UMAP, raw, Combined: PCA, raw, Explainable: UMAP, raw, Explainable: PCA, raw, DINO1: UMAP, raw, DINO1: PCA, normalised, Combined: UMAP, normalised, Combined: PCA, normalised, Explainable: UMAP, normalised, Explainable:
 
 **Details**
 
@@ -294,17 +290,15 @@ Point at a square for its numbers. Enlarge a figure to read them all.
 
 A The distance over all the features, in the control's SD, the mean of the repeats. 0: no further apart than when the fields of both are mixed. Features that say nearly the same count once (11 features in 11 groups). Each feature table counts the same.
 
-Tree The closest conditions are joined first (agglomerative hierarchical clustering, average linkage). It is not a test: a tree always draws groups. Blue: the branch comes back in 80% or more when the fields are drawn again. Trust only these.
+Tree The closest conditions are joined first (agglomerative hierarchical clustering with average linkage). It is not a test: a tree always draws groups. Blue: the branch comes back in 80% or more when the fields are drawn again. Trust only these.
 
 B Exploratory: the fields of both conditions are mixed at random in each repeat. Green: p of 0.05 or less. Risk of false positives when repeats are different.
 
 C Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats. The features that differ can be others in each repeat. Green: p of 0.05 or less.
 
-**For a figure legend**
+For a figure legend
 
-How far apart the conditions are, over all the features. n = 6 biological repeats. (A) Distance between the means of two conditions, in SD of the control of the same repeat, minus the distance expected by chance; the mean of the repeats. Features with a rank correlation of about 0.7 or more count once. Tree: agglomerative hierarchical clustering, average linkage; blue branches come back in at least 80% of the trees when the fields are drawn again. (B) p of a randomization test that mixes the fields of both conditions within each repeat (exploratory). (C) p of a one-sided t-test on the repeats. Green: p ≤ 0.05. No p is corrected for the number of tests.
-
-**The static figure (as in the PDF)**
+Pairwise distances between conditions over all features (n = 6 biological repeats). (A) Distance between the means of two conditions, in units of the standard deviation of the control of the same repeat, after subtracting the distance expected by chance; mean of the repeats. Features with a rank correlation of about 0.7 or more were counted once. The tree was built by agglomerative hierarchical clustering with average linkage; blue branches were recovered in at least 80% of the trees when the fields were resampled. (B) P values of randomization tests that shuffle the fields of the two conditions within each repeat (exploratory). (C) P values of one-sided t-tests across the biological repeats. Green, p ≤ 0.05. P values were not corrected for multiple comparisons.
 
 **Details**
 
@@ -332,7 +326,7 @@ Cohen's d, the size of the difference. Blue: lower than ctrl. Red: higher. The c
 
 “Clustered”: how the order is made
 
-Type Agglomerative hierarchical clustering, average linkage. Distance between two features: 1 minus their Spearman rank correlation, whatever its sign. Distance between two conditions: over all the features.
+Type In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Conditions are ordered by their distance over all features.
 
 Rows Features that rise and fall together in the cells stand side by side: the shorter the branch that joins them, the closer they are.
 
@@ -344,13 +338,11 @@ Only the order changes, not the values. It is not a test: a tree always draws gr
 
 Ranked by the largest difference (|d|).
 
-**For a figure legend**
+For a figure legend
 
-Difference of each feature from ctrl. Colour and number: Cohen's d of the cells, on values divided by the mean of ctrl in the same repeat. Blue: lower; red: higher; the colour is full from 2. ●: p ≤ 0.05 in a randomization test on the cells (exploratory). ✓: also p ≤ 0.05 in a two-sided paired t-test on the means of n = 6 biological repeats. No p is corrected for the number of tests. Clustered: agglomerative hierarchical clustering, average linkage. Distance between two features: 1 minus their Spearman rank correlation, whatever its sign. Distance between two conditions: over all the features.
+Difference of each feature from ctrl. Colours and numbers show Cohen's d of the cells, calculated after dividing their values by the mean of ctrl in the same repeat (red, higher; blue, lower; full colour at |d| ≥ 2). Dots (●), p ≤ 0.05 in a randomization test on the cells (exploratory). Ticks (✓), p ≤ 0.05 also in a two-sided paired t-test on the means of n = 6 biological repeats. P values were not corrected for multiple comparisons. In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Conditions are ordered by their distance over all features.
 
-**The static figure (as in the PDF)**
-
-Best-ranked first: · Clustered:
+Best-ranked first: Clustered:
 
 Not a candidate for any condition (1 feature): ecc.
 
@@ -400,9 +392,11 @@ D Is the difference reproducible? (p, each repeat counts once)
 
 🟩 p of 0.05 or less, darker for a smaller p. Pale: above 0.05.
 
-**For a figure legend**
+For a figure legend
 
-area in ctrl, strong and vehicle. (A) Dots: cells, values as measured, coloured by condition, the repeats side by side. Thick line: median; thin line: quartiles of each repeat. 270 cells from n = 6 biological repeats, at least 15 per condition and repeat. (B) Cohen's d of the cells, on values divided by the mean of the control in the same repeat. (C) p of a randomization test on the cells (exploratory). (D) p of a two-sided paired t-test on the means of the repeats, as log ratios to the control. Against ctrl: strong, ×2.19, d +3.46, p ≤ 0.001; vehicle, ×0.99, d -0.02, p = 0.82. No p is corrected for the number of tests.
+area in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the control in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Mean relative to ctrl: strong, 2.19-fold (d = +3.46, p ≤ 0.001); vehicle, 0.99-fold (d = −0.02, p = 0.82). P values were not corrected for multiple comparisons.
+
+**Details**
 
 Results for this feature, compared with ctrl (normalised values)
 
@@ -413,8 +407,6 @@ strong | +3.46 | ≤ 0.001 | ×2.19 | ×2.16 | ≤ 0.001
 vehicle | -0.02 | 0.89 | ×0.99 | ×0.997 | 0.82
 
 Fold change: the condition divided by the control of the same repeat; the geometric mean of the repeats.
-
-**The static figure (as in the PDF)**
 
 #### length: best-ranked feature 2
 
@@ -460,9 +452,11 @@ D Is the difference reproducible? (p, each repeat counts once)
 
 🟩 p of 0.05 or less, darker for a smaller p. Pale: above 0.05.
 
-**For a figure legend**
+For a figure legend
 
-length in ctrl, strong and vehicle. (A) Dots: cells, values as measured, coloured by condition, the repeats side by side. Thick line: median; thin line: quartiles of each repeat. 270 cells from n = 6 biological repeats, at least 15 per condition and repeat. (B) Cohen's d of the cells, on values divided by the mean of the control in the same repeat. (C) p of a randomization test on the cells (exploratory). (D) p of a two-sided paired t-test on the means of the repeats, as log ratios to the control. Against ctrl: strong, ×1.15, d +1.50, p ≤ 0.001; vehicle, ×0.997, d -0.02, p = 0.86. No p is corrected for the number of tests.
+length in ctrl, strong and vehicle. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 6 biological repeats (270 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the control in the same repeat. (C) P values of randomization tests on the cells (exploratory). (D) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Mean relative to ctrl: strong, 1.15-fold (d = +1.50, p ≤ 0.001); vehicle, 0.997-fold (d = −0.02, p = 0.86). P values were not corrected for multiple comparisons.
+
+**Details**
 
 Results for this feature, compared with ctrl (normalised values)
 
@@ -473,8 +467,6 @@ strong | +1.50 | ≤ 0.001 | ×1.15 | ×1.16 | ≤ 0.001
 vehicle | -0.02 | 0.89 | ×0.997 | ×0.99 | 0.86
 
 Fold change: the condition divided by the control of the same repeat; the geometric mean of the repeats.
-
-**The static figure (as in the PDF)**
 
 This assumes: The repeats are independent experiments.
 
@@ -788,7 +780,7 @@ from dataclasses import replace from morphocoverage.workflows import LiveFolder,
 
 Live decides when to stop imaging a well, not where to image.
 
-## Would I see a known effect?
+## ➖ Not known Would I see a known effect?
 
 Not known: no positive control was named. If one of your conditions is known to work, you can name it and run the report again: no new data are needed.
 
@@ -860,9 +852,9 @@ You made this report in Python? Then you have objects, fovs and result already.
 
 file | size
 
-figures/area.pdf | 55 kB
+figures/area.pdf | 34 kB
 
-figures/area.png | 509 kB
+figures/area.png | 316 kB
 
 figures/area_data.csv | 25 kB
 
@@ -874,7 +866,7 @@ figures/condition_similarity.csv | 0 kB
 
 figures/condition_similarity.pdf | 19 kB
 
-figures/condition_similarity.png | 44 kB
+figures/condition_similarity.png | 90 kB
 
 figures/embedding_normalised_Combined.csv | 27 kB
 
@@ -890,17 +882,17 @@ figures/feature_discovery.csv | 3 kB
 
 figures/heatmap.pdf | 12 kB
 
-figures/heatmap.png | 13 kB
+figures/heatmap.png | 28 kB
 
 figures/heatmap_clustered.pdf | 13 kB
 
-figures/heatmap_clustered.png | 15 kB
+figures/heatmap_clustered.png | 35 kB
 
 figures/heatmap_d.csv | 0 kB
 
-figures/length.pdf | 56 kB
+figures/length.pdf | 35 kB
 
-figures/length.png | 515 kB
+figures/length.png | 326 kB
 
 figures/length_data.csv | 25 kB
 
@@ -910,7 +902,7 @@ figures/length_repeats.csv | 2 kB
 
 figures/neighbours.pdf | 12 kB
 
-figures/neighbours.png | 24 kB
+figures/neighbours.png | 40 kB
 
 figures/pca_loadings_normalised_Combined.csv | 0 kB
 
@@ -922,25 +914,25 @@ figures/pca_loadings_raw_DINO1.csv | 0 kB
 
 figures/pca_loadings_raw_Explainable.csv | 0 kB
 
-figures/pca_normalised_Combined.pdf | 32 kB
+figures/pca_normalised_Combined.pdf | 28 kB
 
-figures/pca_normalised_Combined.png | 84 kB
+figures/pca_normalised_Combined.png | 145 kB
 
-figures/pca_normalised_Explainable.pdf | 33 kB
+figures/pca_normalised_Explainable.pdf | 29 kB
 
-figures/pca_normalised_Explainable.png | 97 kB
+figures/pca_normalised_Explainable.png | 164 kB
 
-figures/pca_raw_Combined.pdf | 32 kB
+figures/pca_raw_Combined.pdf | 28 kB
 
-figures/pca_raw_Combined.png | 84 kB
+figures/pca_raw_Combined.png | 146 kB
 
-figures/pca_raw_DINO1.pdf | 34 kB
+figures/pca_raw_DINO1.pdf | 30 kB
 
-figures/pca_raw_DINO1.png | 104 kB
+figures/pca_raw_DINO1.png | 170 kB
 
-figures/pca_raw_Explainable.pdf | 33 kB
+figures/pca_raw_Explainable.pdf | 29 kB
 
-figures/pca_raw_Explainable.png | 96 kB
+figures/pca_raw_Explainable.png | 160 kB
 
 figures/results_and_advice.csv | 3 kB
 
@@ -952,25 +944,25 @@ figures/tests_cell_level.csv | 1 kB
 
 figures/tests_whole_table.csv | 0 kB
 
-figures/umap_normalised_Combined.pdf | 26 kB
+figures/umap_normalised_Combined.pdf | 22 kB
 
-figures/umap_normalised_Combined.png | 57 kB
+figures/umap_normalised_Combined.png | 102 kB
 
-figures/umap_normalised_Explainable.pdf | 27 kB
+figures/umap_normalised_Explainable.pdf | 22 kB
 
-figures/umap_normalised_Explainable.png | 60 kB
+figures/umap_normalised_Explainable.png | 106 kB
 
-figures/umap_raw_Combined.pdf | 26 kB
+figures/umap_raw_Combined.pdf | 22 kB
 
-figures/umap_raw_Combined.png | 58 kB
+figures/umap_raw_Combined.png | 104 kB
 
-figures/umap_raw_DINO1.pdf | 27 kB
+figures/umap_raw_DINO1.pdf | 22 kB
 
-figures/umap_raw_DINO1.png | 59 kB
+figures/umap_raw_DINO1.png | 106 kB
 
-figures/umap_raw_Explainable.pdf | 27 kB
+figures/umap_raw_Explainable.pdf | 23 kB
 
-figures/umap_raw_Explainable.png | 59 kB
+figures/umap_raw_Explainable.png | 104 kB
 
 report_short.txt | 28 kB
 

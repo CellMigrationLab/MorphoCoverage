@@ -28,7 +28,6 @@ repeats.
 
 from __future__ import annotations
 
-import textwrap
 from collections.abc import Mapping, Sequence
 from itertools import combinations
 from typing import TYPE_CHECKING, Any
@@ -40,7 +39,7 @@ from matplotlib.figure import Figure
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
 from ._gels import APART_COLUMN, APART_MARK, APART_WHY, with_apart
-from ._palette import MUTED
+from ._palette import INK, MUTED
 from ._plain_words import held, plain
 from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
@@ -80,6 +79,14 @@ PANEL_TESTS = {
     PAIRED_PANEL: "p of a paired t-test on the means of the repeats. Conservative with few "
     "repeats.",
 }
+# The same in the static figure, whose legend holds the rest.
+SHORT_TITLES = {
+    SIZE_PANEL: "Cohen's d",
+    CELL_PANEL: "p, randomization test",
+    PAIRED_PANEL: "p, paired t-test",
+}
+# How much wider a figure may be made for its panels to stand in one row.
+WIDER = 1.35
 # A pair whose cell-level test is numerically unresolved (``_null_counts.UNRESOLVED``): its
 # own mark, never the "–" of a pair without a test (ChatGPT review bs).
 UNRESOLVED_MARK = "?"
@@ -399,14 +406,6 @@ def _cells_p(value: float, status: str = "") -> tuple[str, tuple, str]:
     return format_p(value), p_colour(value), "bold" if value <= ALPHA else "normal"
 
 
-def _title(panel: str, side: float) -> str:
-    """A panel's title and what answers it, wrapped to its width (``side`` inches at
-    9.5 pt), so it never runs into the panel beside it."""
-    width = max(16, int(side / 0.075))
-    parts = [PANEL_TITLES[panel], PANEL_TESTS[panel]]
-    return "\n".join(line for part in parts for line in textwrap.wrap(part, width))
-
-
 def _matrix(
     ax: Axes,
     conditions: list[Any],
@@ -414,12 +413,12 @@ def _matrix(
     panel: str,
     *,
     ylabels: bool,
-    side: float,
+    inches: float,
 ) -> None:
-    """Draw one ``panel``: a square for each pair, its row's condition against its column's."""
+    """Draw one ``panel``: a square (``inches`` wide) for each pair, its row against its column."""
     n = len(conditions)
     lookup = {(r.first, r.second): r for r in table.itertuples()}
-    font = 11 if n <= 8 else 8.5
+    font = min(8.0, 18 * inches)
     for i, row in enumerate(conditions):
         for j, column in enumerate(conditions[:i]):
             pair = lookup.get((row, column)) or lookup.get((column, row))
@@ -440,7 +439,7 @@ def _matrix(
                 text,
                 ha="center",
                 va="center",
-                fontsize=font if len(text) < 6 else font - 1.5,
+                fontsize=min(font, 100 * inches / max(len(text), 1)),
                 color=_ink(colour),
                 weight=weight,
             )
@@ -461,7 +460,7 @@ def _matrix(
         ax.set_ylabel("condition", fontsize=font, color=MUTED, labelpad=4)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_title(_title(panel, side), fontsize=9.5, loc="left", color=MUTED, pad=8)
+    ax.set_title(SHORT_TITLES[panel], fontsize=9, loc="left", color=INK, pad=6)
 
 
 def add_pairwise(
@@ -473,53 +472,56 @@ def add_pairwise(
     across: bool = True,
     imaged: bool = True,
     many: str = "observations",
+    uses: Mapping[str, str] | None = None,
 ) -> None:
     """The panels under the figure's plot (``panel_letters``: B Cohen's d, C the randomization test,
-    D the paired t-test on the repeats' means), side by side when the figure is wide enough, else
-    one under the other; the legend says what each shows (``several`` controls:
+    D the paired t-test on the repeats' means), as many side by side as the width of the figure
+    holds; the legend says what each shows (``several`` controls:
     ``SIZE_NOTE_SEVERAL``). ``rows``, the unit in words, singular and plural, when each row is its
     own sampling unit (``_plain_words``): the legend then names no image. Without ``across`` (no
     biological repeat is declared), no paired test is drawn; ``imaged`` is false for a
-    table without images; ``many``: the word for the observations. Nothing with fewer
-    than two conditions."""
+    table without images; ``many``: the word for the observations; ``uses``: what
+    each panel reads, for the legend. Nothing with fewer than two conditions."""
     conditions = list(conditions)
     n = len(conditions)
     if n < 2 or table.empty:
         return
     caption = getattr(figure, "caption", "")
     remove_legend(figure)  # written again under the new panels
-    cell = 0.72 if n <= 8 else max(0.4, 5.6 / n)
     # The labels and, beside them, the axis title ("condition", "against").
-    label_w = 0.55 + min(2.5, 0.11 * max(len(shortened(c, LABEL_CHARACTERS)) for c in conditions))
-    side = cell * n
-    slot = max(side, 2.6)  # room for a panel's title
-    width = figure.get_size_inches()[0]
-    # The cells, the slanted labels and the panel title (two lines, more when it wraps).
+    longest = max(len(shortened(c, LABEL_CHARACTERS)) for c in conditions)
+    label_w = 0.45 + min(1.9, 0.075 * longest)
     letters = panel_letters(table, across)
-    beside = label_w + 0.3 + len(letters) * (slot + 0.4) <= width
-    lines = max(_title(p, slot).count("\n") + 1 for p in letters)
-    # Above the cells, the panel title (0.16 inch a wrapped line) and a gap that clears panel
-    # A's tick labels; below them, the slanted labels and "against". With two conditions the
-    # cells are narrow, the title wraps to many lines, and the old fixed gap let it overprint
-    # panel A's labels (audit A7).
-    above = 0.16 * lines + 0.45
-    below = label_w * 0.6 + 0.4
+    width, height = figure.get_size_inches()
+    # Squares as small as can be read, when that puts every panel in one row.
+    room = ((width - label_w) / len(letters) - 0.25) / n
+    cell = float(np.clip(room, 0.34, 0.45))
+    side = cell * n
+    slot = max(side, 1.55) + 0.25  # room for a panel's title and the gap after it
+    row = label_w + len(letters) * slot
+    if width < row <= WIDER * width:  # one row in a figure a little wider
+        figure.set_size_inches(row, height)
+        width = row
+    beside = max(1, min(len(letters), int((width - label_w) / slot + 0.01)))
+    above, below = 0.45, label_w * 0.6 + 0.25  # the title; the slanted labels and "against"
     row_h = side + above + below
-    extra = row_h if beside else len(letters) * row_h
+    extra = -(-len(letters) // beside) * row_h
     grow_bottom(figure, extra)
     total = figure.get_size_inches()[1]
-    left = label_w + 0.3
-    top = (extra - above - side) / total
     panel_letter(figure.axes[0], "A", pad=22)
     for k, (panel, letter) in enumerate(letters.items()):
-        x, y = (left + k * (slot + 0.4), top) if beside else (left, top - k * row_h / total)
-        ax = figure.add_axes([x / width, y, side / width, side / total])
-        _matrix(ax, conditions, table, panel, ylabels=k == 0 or not beside, side=slot)
-        panel_letter(ax, letter, pad=8)
+        down, over = divmod(k, beside)
+        x, y = label_w + over * slot, extra - down * row_h - above - side
+        ax = figure.add_axes([x / width, y / total, side / width, side / total])
+        _matrix(ax, conditions, table, panel, ylabels=over == 0, inches=cell)
+        panel_letter(ax, letter, pad=6)
     units = rows[1] if rows else None
     notes = {PAIRED_PANEL: PAIRED_NOTE, CELL_PANEL: pair_note(table, units or many)}
     notes[PAIRED_PANEL] += f" {APART_MARK}: {APART_WHY}." * (APART_COLUMN in table)
     notes[SIZE_PANEL] = SIZE_NOTE_SEVERAL if several else SIZE_NOTE
+    for panel, said in (uses or {}).items():
+        if said and panel in letters:
+            notes[panel] += f" This panel: {said}."
     legend = [sentences(caption), *(plain(notes[panel], units) for panel in letters)]
     set_legend(figure, legend if imaged else [held(text) for text in legend])
 

@@ -22,7 +22,6 @@ from morphocoverage.workflows._html_data import (
     LINKED,
     files_answer,
     files_body,
-    inline_images,
     page_files,
 )
 from morphocoverage.workflows._html_heatmap import heatmap
@@ -280,22 +279,20 @@ def test_the_heatmaps_axis_titles_are_whole_inside_the_picture(n_features):
         assert half <= middle <= room - half, title
 
 
-def test_files_past_the_budget_are_linked_and_each_png_is_carried_once(tmp_path):
+def test_files_past_the_budget_are_linked_the_others_are_carried(tmp_path):
     figures = tmp_path / "figures"
     figures.mkdir()
     (figures / "a.png").write_bytes(b"\x89PNG small")
     (figures / "b.csv").write_text("x\n1\n")
     (figures / "c.pdf").write_bytes(b"%PDF" + b"0" * 5000)
-    files, images = page_files(tmp_path, {"report_short.txt": "text"}, [], budget=1000)
-    assert files["figures/a.png"][1] == "img" and set(images) == {"figures/a.png"}
+    files = page_files(tmp_path, {"report_short.txt": "text"}, [], budget=1000)
+    assert base64.b64decode(files["figures/a.png"][1]) == b"\x89PNG small"
     assert base64.b64decode(files["figures/b.csv"][1]) == b"x\n1\n"
     assert files["figures/c.pdf"][1] == LINKED and files["figures/c.pdf"][2] == 5004
     assert files["report_short.txt"][1]
     said = files_answer(files, [])
     assert "The 1 largest" in said and "open from the figures folder" in said
-    markup = inline_images('<img src="figures/a.png" data-file="figures/a.png">', images)
-    assert markup.startswith('<img src="data:image/png;base64,')
-    everything, _ = page_files(tmp_path, {}, [])
+    everything = page_files(tmp_path, {}, [])
     assert all(entry[1] != LINKED for entry in everything.values())
     # Only what is true of every folder: no zip, and the tests' table is in the page alone.
     for given in (files, everything):

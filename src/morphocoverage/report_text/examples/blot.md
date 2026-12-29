@@ -40,7 +40,7 @@ Each answer is explained in its own section, the full table is in Details.
 
 condition | Reproducible difference from control? | Measured enough? | What should I add?
 
-drug_A | Yes: band. | Not known: one value for each repeat.
+drug_A | ✅ Yes: band. | Not known: one value for each repeat.
 
 - Shown with the data you have.
 
@@ -106,9 +106,11 @@ Each square compares its row with its column. Each pair is shown once.
 
 🟩 p of 0.05 or less, darker for a smaller p. Pale: above 0.05.
 
-**For a figure legend**
+For a figure legend
 
-band in control, drug_A and drug_B. (A) Dots: lanes, values as measured [divided by: loading control], coloured by condition, the repeats side by side. One lane per condition in each of n = 5 biological repeats. (B) p of a two-sided paired t-test on the means of the repeats, as log ratios to the control. Against control: drug_A, ×0.52, p ≤ 0.001; drug_B, ×0.998, p = 0.95. No p is corrected for the number of tests.
+band in control, drug_A and drug_B. (A) Dots show individual lanes (band intensity divided by [loading control]), coloured by condition, with the biological repeats side by side. n = 5 biological repeats, with one lane per condition in each. (B) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Mean relative to control: drug_A, 0.52-fold (p ≤ 0.001); drug_B, 0.998-fold (p = 0.95). P values were not corrected for multiple comparisons.
+
+**Details**
 
 Results for this feature, compared with control
 
@@ -119,8 +121,6 @@ drug_A | ×0.52 | ≤ 0.001
 drug_B | ×0.998 | 0.95
 
 No lane-level test for drug_A and drug_B: too few values for the exploratory test, which needs 2 in a typical repeat (the median) and 5 in total, for the condition and for its control. Fold change: the condition divided by the control of the same repeat; the geometric mean of the repeats.
-
-**The static figure (as in the PDF)**
 
 This assumes: The repeats are independent experiments. Each gel has its own control lane.
 
@@ -228,7 +228,7 @@ feature | condition | change seen | repeats needed
 
 band | drug_B | ×0.998 | more than 30
 
-## Would I see a known effect?
+## ➖ Not known Would I see a known effect?
 
 Not known: no positive control was named. If one of your conditions is known to work, you can name it and run the report again: no new data are needed.
 
@@ -278,9 +278,9 @@ You made this report in Python? Then you have objects, fovs and result already.
 
 file | size
 
-figures/band.pdf | 38 kB
+figures/band.pdf | 22 kB
 
-figures/band.png | 255 kB
+figures/band.png | 164 kB
 
 figures/band_data.csv | 1 kB
 

@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._style import Status
 from .._wording import listing
 from ..sampling_unit import result_rules as rules
 from ._html_card import general
@@ -58,10 +59,17 @@ def glance_table(
     for group in held:
         differs, imaged, add = short.row(words, group, planned, full=full)
         todo = "".join(f"<li>{_t(line)}</li>" for line in add)
-        cells = (_t(group.name), _t(differs), _t(imaged), f'<ul class="short">{todo}</ul>')
+        differs = _tick(conditions.status(group.rows)) + _t(differs)
+        imaged = _tick(enough.status(group.rows)) + _t(imaged)
+        cells = (_t(group.name), differs, imaged, f'<ul class="short">{todo}</ul>')
         body.append(f"<tr>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>")
     inside = f"<thead><tr><th>condition</th>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
     return folded_rows(inside, len(body), "conditions", "even")
+
+
+def _tick(status: Status) -> str:
+    """The mark before a "yes" of "In short": nothing before another answer."""
+    return f'<span aria-hidden="true">{status.marker}</span> ' if status is Status.OK else ""
 
 
 def lines(said: Sequence[tuple[str, list[str]]]) -> str:

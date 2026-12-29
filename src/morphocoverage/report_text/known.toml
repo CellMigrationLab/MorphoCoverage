@@ -19,3 +19,9 @@ Seen for {condition} in at least one repeat, not reproducible: {n} of {of}."""
 "not judged" = "Not known: {reason}."
 no = "No: 0 of {of} for {condition}."
 "not compared" = "Not known: the positive control was not compared with the control."
+
+# The words of its badge.
+[words]
+ok = "Seen"
+caution = "Not reproducible"
+not_assessed = "Not known"

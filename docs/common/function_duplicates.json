@@ -493,6 +493,10 @@
     "retrospective._value_checks = 0.9",
     "sampling_unit.result_rules = 'the same value everywhere: this feature cannot show a difference'"
    ],
+   "PAPER": [
+    "data.crick_idr.jcs_effect_fovs = {'idr0139': ('1093711385', 'J05', {'DMSO': 'O02', 'SN0212398523': 'E22', 'Leptom",
+    "workflows._html_render = '<p class=\"paper\">'"
+   ],
    "PERMUTATIONS": [
     "data.simulations.whole_table = 199",
     "order_check = 999",
@@ -867,10 +871,6 @@
    "1.02": [
     "_generator_match: 1.02",
     "workflows.notebook_figures: 1.02"
-   ],
-   "1.25": [
-    "sampling_unit.contrast_cells: 1.25",
-    "workflows._report_beside: 1.25"
    ],
    "1.96": [
     "data.simulations.decisions.p2_contrasts: 1.96",

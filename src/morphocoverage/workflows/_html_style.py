@@ -280,6 +280,8 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .vignette .vh { margin: 9px 0 3px; }
 .vignette .vh:first-of-type { margin-top: 0; }
 .vignette p.note, .vignette p.caption { margin: 3px 0; color: var(--text); font-size: 13.5px; }
+.vignette p.paper { margin: 6px 0; user-select: all; }
+.tools > span { margin-right: 14px; white-space: nowrap; }
 .vignette p.note:empty { display: none; }
 .vignette details { margin: 8px 0 0; }
 .answer { font-size: 16px; }

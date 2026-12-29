@@ -17,6 +17,7 @@ Figures are ``matplotlib.figure.Figure`` objects built without pyplot, as in ``p
 
 from __future__ import annotations
 
+import textwrap
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
@@ -92,7 +93,7 @@ def _scatter(
         ax.scatter(
             mine[x],
             mine[y],
-            s=14,
+            s=6,
             alpha=0.45,
             color=GREY,
             linewidths=0,
@@ -106,7 +107,7 @@ def _scatter(
         ax.scatter(
             mine[x],
             mine[y],
-            s=18,
+            s=8,
             alpha=0.6,
             color=colour,
             linewidths=0,
@@ -114,13 +115,14 @@ def _scatter(
             rasterized=True,
         )
     if any(c is not None for c in colours):
+        longest = max(len(f"{c} ({len(points)})") for c in coloured)
         ax.legend(
             frameon=False,
-            fontsize=FONT,
-            markerscale=1.6,
+            fontsize=FONT - 2,
+            markerscale=2,
             loc="upper center",
             bbox_to_anchor=(0.5, -0.12),
-            ncol=min(len(coloured) + bool(len(grey)), 4),
+            ncol=min(len(coloured) + bool(len(grey)), 4, max(1, int(62 / (longest + 9)))),
         )
 
 
@@ -197,7 +199,7 @@ def _arrows(ax: Axes, embedding: Embedding) -> None:
             lx,
             ly,
             row.feature,
-            fontsize=FONT - 1,
+            fontsize=FONT - 2.5,
             weight="bold",
             color=INK,
             ha="left" if dx >= 0 else "right",
@@ -232,6 +234,20 @@ def _arrows(ax: Axes, embedding: Embedding) -> None:
     )
 
 
+SIZE = (5.4, 4.8)  # inches: a map takes most of a page's width in a paper
+
+
+def _small(ax: Any) -> None:
+    """The words of the axes in the size that the map leaves for them."""
+    ax.tick_params(labelsize=FONT - 3)
+    ax.xaxis.label.set_size(FONT - 2)
+    ax.yaxis.label.set_size(FONT - 2)
+
+
+def _wrapped(title: str) -> str:
+    return "\n".join(textwrap.wrap(title, 72))
+
+
 def embedding_figures(
     embedding: Embedding,
     *,
@@ -256,27 +272,31 @@ def embedding_figures(
     unit = observation_words(embedding.settings)[0]
     n_features = len(embedding.settings["features"])
     figures: dict[str, Figure] = {}
-    figure = Figure(figsize=(7.5, 6.8), layout="constrained")
+    figure = Figure(figsize=SIZE, layout="constrained")
     ax = figure.add_subplot()
     _scatter(ax, points, "pc1", "pc2", colours, by, rest)
     style_axes(ax, grid="both")
+    _small(ax)
     outside = _frame(ax, points, "pc1", "pc2")
     _arrows(ax, embedding)
     first, second = embedding.explained
     ax.set_xlabel(f"PC1 ({percent(first)} of the variance)")
     ax.set_ylabel(f"PC2 ({percent(second)} of the variance)")
     ax.set_title(
-        f"PCA of {count(n_features, 'feature')}, standardised; "
-        f"{count(len(points), unit)}{_outside(outside, unit)}; arrows: the features' loadings",
-        fontsize=10,
+        _wrapped(
+            f"PCA of {count(n_features, 'feature')}, standardised; "
+            f"{count(len(points), unit)}{_outside(outside, unit)}; arrows: the features' loadings"
+        ),
+        fontsize=8.5,
         loc="left",
     )
     figures["pca"] = figure
     if points["umap1"].notna().any():
-        figure = Figure(figsize=(7.5, 6.8), layout="constrained")
+        figure = Figure(figsize=SIZE, layout="constrained")
         ax = figure.add_subplot()
         _scatter(ax, points, "umap1", "umap2", colours, by, rest)
         style_axes(ax, grid="")
+        _small(ax)
         outside = _frame(ax, points, "umap1", "umap2")
         ax.set_xticks([])
         ax.set_yticks([])
@@ -284,10 +304,12 @@ def embedding_figures(
         ax.set_ylabel("UMAP 2")
         settings = embedding.settings
         ax.set_title(
-            f"UMAP of {count(n_features, 'feature')}, standardised; "
-            f"{count(settings['umap_points'], unit)} (n_neighbors {settings['n_neighbors']}, "
-            f"min_dist {settings['min_dist']:g}){_outside(outside, unit)}",
-            fontsize=10,
+            _wrapped(
+                f"UMAP of {count(n_features, 'feature')}, standardised; "
+                f"{count(settings['umap_points'], unit)} (n_neighbors {settings['n_neighbors']}, "
+                f"min_dist {settings['min_dist']:g}){_outside(outside, unit)}"
+            ),
+            fontsize=8.5,
             loc="left",
         )
         figures["umap"] = figure

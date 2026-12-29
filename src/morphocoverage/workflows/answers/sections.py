@@ -46,7 +46,7 @@ SECTIONS = {
     "enough": _section("enough", badges="enough"),
     "plan": _section("plan"),
     "next": _section("next_time"),
-    "controls": _section("known"),
+    "controls": _section("known", badges="known"),
     "limits": _section("limits"),
     "files": _section("limits", "files_"),
 }

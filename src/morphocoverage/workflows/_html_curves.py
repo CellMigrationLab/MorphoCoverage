@@ -18,7 +18,7 @@ from .._wording import percent
 from ..plots_overview import moves_figure
 from ..sampling_unit import result_rules as rules
 from ._html_render import legend_line
-from ._html_static import moves_text, printed
+from ._html_static import legend_text, moves_text, printed
 from .answers.words import Words
 
 # With more conditions than this, one figure for all: the thin lines are then all the results.
@@ -143,7 +143,7 @@ def moves_figures(
     figures = [_figure(name, lines, have, top, words("{place}")) for name, lines in panels]
     static = moves_figure(panels, have, top, (words("fields {place}"), percent))
     named = {"movement_with_fields": (static, "How much each result moves")}
-    under = printed(named, folder, moves_text(words, _have(have)))
+    under = printed(named, folder)
     line = '<svg viewBox="0 0 22 10" aria-hidden="true">{}</svg>'
     thin = line.format('<path d="M1 5H21" stroke="var(--text-2)" stroke-width="1"/>')
     thick = line.format('<path d="M1 5H21" stroke="var(--link)" stroke-width="2.5"/>')
@@ -168,6 +168,7 @@ def moves_figures(
             dashed, "The fields that you have now. Right of it: what more fields would bring."
         ),
     ]
+    legend.append(legend_text(html.escape(moves_text(words, _have(have)))))
     return f'<div class="reps">{"".join(figures)}</div>', legend, under
 
 

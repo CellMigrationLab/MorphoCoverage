@@ -65,16 +65,16 @@ not_assessed = "Not known"
 # The text for a figure legend of the heatmap.
 [legends]
 heatmap = """
-Difference of each feature from {against}. Colour and number: Cohen's d of the {many}{divided}.
-Blue: lower; red: higher; the colour is full from {cap}. ●: p ≤ 0.05 in a randomization test on
-the {many} (exploratory). {across} No p is corrected for the number of tests."""
-divided = ", on values divided by the mean of {against} {where}"
-tested = "✓: also p ≤ 0.05 in {test} on the means of n = {repeats}."
-"not tested" = "Not tested across repeats (fewer than {MIN_REPEATS})."
+Difference of each feature from {against}. Colours and numbers show Cohen's d of the {many}{divided}
+(red, higher; blue, lower; full colour at |d| ≥ {cap}). Dots (●), p ≤ 0.05 in a randomization test
+on the {many} (exploratory). {across} P values were not corrected for multiple comparisons."""
+divided = ", calculated after dividing their values by the mean of {against} {where}"
+tested = "Ticks (✓), p ≤ 0.05 also in {test} on the means of n = {repeats}."
+"not tested" = "No test was performed across repeats (fewer than {MIN_REPEATS} repeats)."
 clustered = """
-{CLUSTERING}. Distance between two features: 1 minus their Spearman rank correlation, whatever
-its sign."""
-"clustered conditions" = "Distance between two conditions: over all the features."
+In the clustered version, features are ordered by {CLUSTERING}, with 1 − |Spearman's ρ| as the
+distance between two features."""
+"clustered conditions" = "Conditions are ordered by their distance over all features."
 
 # The legend of the clustered order of the heatmap.
 [clustered]
@@ -232,7 +232,7 @@ higher = "The row is higher than the column."
 lower = "The row is lower. The colour is full from {cap}."
 p = "p of 0.05 or less, darker for a smaller p. Pale: above 0.05."
 parts = """
-{parts} figures, one legend: n and the tests are of all of them. {legend}"""
+{legend} The conditions are shown in {parts} figures; n and the tests refer to all of them."""
 
 # Why a square has a mark in place of a number.
 [marks]

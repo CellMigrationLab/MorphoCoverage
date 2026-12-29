@@ -54,7 +54,6 @@ from ._html_data import (
     files_answer,
     files_body,
     heatmap_data,
-    inline_images,
     page_files,
     write_csv,
 )
@@ -184,10 +183,10 @@ def html_report(
         )
         cards, icons = _cards(built, notes)
         save_tables(result, figures)
-        files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
+        files = page_files(staged, page_texts(result), [Path(p) for p in attach])
     said, more = files_answer(files, attach), files_body(files, _checked(built))
     cards["files"] = card("files", said, details=more)
-    shown = [inline_images(screen_named(card, words.one), images) for card in cards.values()]
+    shown = [screen_named(card, words.one) for card in cards.values()]
     how = TERMS.annotate(how_to_read(words, conditions_of(result.results) > 0))
     drawer = glossary_drawer(how + "".join(shown), TERMS, lambda text: page_titles(text, words))
     ends = screen_named(drawer, words.one), plotly_scripts(drawn.specs, bool(drawn.maps.markup))
@@ -391,19 +390,16 @@ def _condition_extras(built: _Built) -> str:
     if contrast is not None and len(contrast.table):
         named = list(dict.fromkeys(contrast.table["condition"]))
     order, extra = ranking_note(result.discovery), ""
-    grid = heatmap(
-        result.discovery, named, result.setup.unit_words, order, built.drawn.clusters, folder
-    )
+    tested = result.discovery is not None and result.discovery.tests is not None
+    files = heatmap_data(result.discovery, folder, result.results.get("unpaired")) if tested else []
+    unit, clusters = result.setup.unit_words, built.drawn.clusters
+    grid = heatmap(result.discovery, named, unit, order, clusters, folder, files)
     if grid:
-        files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))
         # The features no condition makes a candidate, under the heatmap (owner, 2026-10-02).
         unranked = "".join(
             f'<p class="note">{html.escape(line)}</p>' for line in result.discovery._unranked(8)
         )
-        extra += (
-            f"<h3>Every feature against the control</h3>{grid}{unranked}"
-            f'<p class="tools">{data_buttons(files)}</p>'
-        )
+        extra += f"<h3>Every feature against the control</h3>{grid}{unranked}"
     across = across_parts(contrast, indent=0) if contrast is not None else []
     if across:  # several controls: the secondary rows, the contrast table (owner, 2026-10-05)
         buttons = data_buttons(across_data(contrast, folder, result.setup))
@@ -517,7 +513,8 @@ def _next_card(built: _Built) -> Card:
 def _known_card(built: _Built) -> Card:
     setup, held = built.result.setup, _inside(built.result, "controls", detail="full", said=False)
     code = CONTROL_CODE if setup.positive is None and built.words.fields else ""
-    return card("controls", built.said("controls").text, details=code + held), None
+    said, status, _ = built.said("controls")
+    return card("controls", said, details=code + held, status=status), status
 
 
 def _inside(result: Report, *keys: str, detail: str = "short", said: bool = True) -> str:

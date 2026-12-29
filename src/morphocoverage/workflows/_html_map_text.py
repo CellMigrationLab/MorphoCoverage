@@ -20,7 +20,7 @@ from ..separation import Separation, lift
 from ._contrasts import left_out_sentence
 from ._feature_space import space_names
 from ._html_render import legend_box, legend_line
-from ._html_static import neighbours_text, printed
+from ._html_static import legend_text, neighbours_text, printed
 from .answers import overall
 from .answers.words import Words
 
@@ -122,14 +122,13 @@ def _space_row(found: dict[str, Any], view: str, space: str) -> Any:
 
 class Neighbours(NamedTuple):
     """How alike the observations of each condition are: the ``answer``, the figure (``markup``),
-    its Details, and what its static figure draws with its text; all empty when it is not
+    its Details, and what its static figure draws; all empty when it is not
     counted."""
 
     answer: str = ""
     markup: str = ""
     details: str = ""
     bars: Sequence[Bar] = ()
-    text: str = ""
 
     def under(self, table: str, how: str, folder: Path) -> Neighbours:
         """With what is under the figure (its files in ``folder``) and, in Details, the ``table``
@@ -138,7 +137,7 @@ class Neighbours(NamedTuple):
         if not self.bars:
             return self._replace(details=details)
         drawn = {"neighbours": (neighbours_figure(self.bars), "Closest neighbours")}
-        markup = self.markup + printed(drawn, folder, self.text)
+        markup = self.markup + printed(drawn, folder)
         return self._replace(markup=markup, details=details)
 
 
@@ -178,16 +177,17 @@ def neighbours_part(
     legend = legend_line("▬", f"The share{' (median of the repeats)' if several else ''}.")
     legend += legend_line("●", "One repeat.") if several else ""
     legend += legend_line("┃", "By chance.")
+    paper = html.escape(neighbours_text(words, view, space, int(rows["group"].nunique())))
     figure = (
         '<div class="table-wrap"><table class="alikes"><thead><tr><th>condition</th>'
         "<th>neighbours from its own condition</th><th>share</th><th>by chance</th></tr></thead>"
-        f"<tbody>{lines}</tbody></table></div>{more}" + legend_box(("", legend))
+        f"<tbody>{lines}</tbody></table></div>{more}"
+        + legend_box(("", legend), more=legend_text(paper))
     )
     return Neighbours(
         overall.neighbours(words, float(row["share"]), float(row["chance"])),
         figure,
         bars=[Bar(b[1], b[2], b[3], b[4], colours.get(b[1], "#9e9e9e")) for b in bars],
-        text=neighbours_text(words, view, space, int(rows["group"].nunique())),
     )
 
 

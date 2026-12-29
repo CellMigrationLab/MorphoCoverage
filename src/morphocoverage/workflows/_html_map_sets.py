@@ -222,7 +222,7 @@ def _shown(loadings: pd.DataFrame) -> tuple[pd.DataFrame, str]:
         return shown, "the loadings of the best-ranked features"
     size = np.hypot(loadings["pc1"], loadings["pc2"])
     shown = loadings.loc[size.sort_values(ascending=False).index[:5]]
-    return shown, f"the {len(shown)} largest loadings, as no feature ranks"
+    return shown, f"the {len(shown)} largest loadings"
 
 
 def drawn_loadings(embedding: Embedding) -> str:
