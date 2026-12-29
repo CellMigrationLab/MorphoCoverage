@@ -36,6 +36,7 @@ PAIRED_ONLY = (
     f"chance. {_ABSENT}"
 )
 ASSUMES = "The repeats are independent experiments."
+LANES_ASSUME = "Each gel has its own control lane."
 DONORS_ASSUME = "No donor is in two conditions."
 ACROSS = (
     "The controls are compared on the measured values. The conditions are compared after each is "
@@ -193,7 +194,9 @@ def status(table: pd.DataFrame) -> Status:
     return Status.CAUTION if known else Status.NOT_ASSESSED
 
 
-def assumes(table: pd.DataFrame | None) -> str:
-    """What the answers assume, by what is compared."""
+def assumes(table: pd.DataFrame | None, lanes: bool = False) -> str:
+    """What the answers assume, by what is compared; ``lanes``: of blots whose gels are not
+    known."""
     donors = table is not None and len(table) and table["compared"].eq(rules.DONORS).any()
-    return f"{ASSUMES} {DONORS_ASSUME}" if donors else ASSUMES
+    also = [DONORS_ASSUME] * bool(donors) + [LANES_ASSUME] * lanes
+    return " ".join([ASSUMES, *also])

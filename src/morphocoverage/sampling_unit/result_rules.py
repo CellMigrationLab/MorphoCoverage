@@ -21,7 +21,8 @@ of the same wells, not whether there is a difference.
 - Repeats with fewer than ``contrast_sampling.MIN_FIELDS`` fields on a side are not judged.
 
 **Can it be compared with its control?** (``compared``) One rule for every section: 3 repeats
-that hold both, or different donors on each side (declared) with at least 3 each. Else why not.
+that hold both, or different donors on each side (declared) with at least 3 each, and for blots
+a gel that holds both in every repeat. Else why not.
 
 **What does each repeat show?** (``repeat_shows``) Higher or lower: the 95% range of d leaves out
 0. Almost no difference: the range lies inside -0.2 to +0.2. Not sure: anything else. The range
@@ -97,6 +98,9 @@ COMPARED, DONORS = "yes", "yes, different donors"
 FEW_REPEATS, FEW_DONORS = "fewer than 3 repeats", "fewer than 3 donors"
 SHARED_DONOR, UNMATCHED = "a donor on both sides", "repeats not matched"
 UNSHARED = "no shared repeat"
+# On different gels (``_gels``), in every repeat or in some.
+NO_GEL, SOME_GELS = "no shared gel", "no shared gel in some repeats"
+OTHER_GELS = (NO_GEL, SOME_GELS)
 DECLARED_DONORS = (DONORS, FEW_DONORS, SHARED_DONOR)
 
 NOTHING = "shown with the data you have"
@@ -110,6 +114,7 @@ REPEATS_VARY = "not known: the direction or the size changes between repeats"
 FIVE_FIELDS = f"at least {MIN_FIELDS} fields for each condition in each repeat"
 CONTROL_TOO = "image the condition and its control in the same repeats"
 MORE_DONORS = "more donors. How many is not known"
+SAME_GEL = "put the condition and its control on the same gel"
 CHECK_GROUPS = "check the column repeat_group"
 ONE_VALUE = "the same value everywhere: this feature cannot show a difference"
 TWO_WELLS = (
@@ -126,6 +131,7 @@ ADVICE = (
     CHECK_GROUPS,
     MORE_DONORS,
     CONTROL_TOO,
+    SAME_GEL,
     ONE_VALUE,
     CHECK_REPEATS,
     FIVE_FIELDS,
@@ -142,6 +148,10 @@ ADVICE = (
 DIFFERENT_DONORS = "different donors"
 NO_SHARED = "no repeat holds both the condition and its control"
 NOT_MATCHED = "the repeats of the condition and its control cannot be matched"
+GELS_SAID = {
+    NO_GEL: "no gel holds both the condition and its control",
+    SOME_GELS: "in some repeats, no gel holds both the condition and its control",
+}
 SINGLE_VALUES = "one value for each repeat"
 FEW_FIELDS = f"{FIVE_FIELDS} are needed"
 ONE_FIELD = "at least 2 fields in each well are needed"
@@ -158,7 +168,10 @@ LOOK_AGAIN, LITTLE_SO_FAR = "look again", "almost no difference so far"
 def compared(shared: int, donors: tuple[int, int] | None = None, refused: str = "") -> str:
     """Whether a condition can be compared with its control: ``shared`` repeats hold both, or
     ``donors`` (the condition's, the control's), when they are declared to be different;
-    ``refused``: the code of the pairing or of the donors' test when it was refused."""
+    ``refused``: the code of the pairing or of the donors' test when it was refused, or one of
+    ``OTHER_GELS``."""
+    if refused in OTHER_GELS:
+        return refused
     if refused == REPEAT_IN_BOTH_ARMS:
         return SHARED_DONOR
     if donors is not None:
@@ -337,6 +350,8 @@ def advice_of(
         return (MORE_DONORS,)
     if can == UNSHARED:
         return (CONTROL_TOO,)
+    if can in OTHER_GELS:
+        return (SAME_GEL,)
     if one_value(repeats):
         return (ONE_VALUE,)
     few = len(repeats) < MIN_REPEATS

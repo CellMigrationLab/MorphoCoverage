@@ -29,6 +29,7 @@ from typing import Any
 import pandas as pd
 
 from .._brick_settings import write_atomic, write_via_temp
+from .._gels import lanes_assumed
 from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
 from .._single_values import of_samples
@@ -412,7 +413,8 @@ def _conditions_card(built: _Built) -> Card:
     view += _condition_extras(built)
     table = None if built.answers is None else built.answers.table
     about = "" if table is None or table["candidate"].notna().any() else conditions.PAIRED_ONLY
-    texts = {"assumes": conditions.assumes(table), "about": about}
+    lanes = lanes_assumed(getattr(contrast, "settings", None))
+    texts = {"assumes": conditions.assumes(table, lanes), "about": about}
     return card("conditions", answer, view, details, status=status, **texts), status
 
 

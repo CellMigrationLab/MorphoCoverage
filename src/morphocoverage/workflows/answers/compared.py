@@ -32,6 +32,10 @@ ANSWERS = {
         'design = "unpaired".'
     ),
     rules.UNMATCHED: f"Not known: {rules.NOT_MATCHED}. Check the column repeat_group.",
+    **{
+        code: f"Not known: {said}. The difference can come from the gel."
+        for code, said in rules.GELS_SAID.items()
+    },
     rules.FEW_REPEATS: (
         f"Not known: {{repeats}} both the condition and its control, at least {MIN_REPEATS} are "
         "needed."

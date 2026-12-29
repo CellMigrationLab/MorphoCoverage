@@ -37,6 +37,7 @@ from ..data_check import validate_input_tables
 from ..schema import observation_words
 from .contrast_cells import ALPHA
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
+from .repeats_verdict import GELS_APART
 
 D_WORDS = "d: Cohen's d of the {many}. " + HOW_COUNTED
 _NO_VARIATION = "the repeat effects do not vary or a value is missing"
@@ -220,6 +221,7 @@ def _condition(row: Any) -> str:
         parts.append(f"d {row.d:+.2f}")
     if pd.notna(row.p):
         parts.append(f"p {p_value(row.p)}")
+    parts += [GELS_APART] if getattr(row, "verdict", "") == GELS_APART else []
     return f"{row.condition}: " + ", ".join(parts)
 
 

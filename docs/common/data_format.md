@@ -84,6 +84,12 @@ it each row counts on its own. The columns of a table that no setting names and 
 column `saturated`, for example) are named by `check` and at the top of the report: every row
 counts, whatever they say.
 
+The column `gel` of a table of blots (or of another unit of the list in the
+[guide](../usage.md#western-blots-and-other-single-values)) is read by its name: a difference is
+called reproducible only when, in every repeat, a gel holds both the condition and its control.
+An empty cell counts as a gel that is not known. In a table of cells or fields the column is not
+used.
+
 ## A level with one member: `single`
 
 A hierarchy level that the experiment does not have is written as the value
@@ -425,7 +431,7 @@ is reworded. These are the codes that the check gives itself:
 `fov_col_invalid`, `fovs_not_a_table`, `group_column_absent`, `group_column_not_in_fovs`,
 `group_column_undeclared`, `group_named_twice`, `identity_empty`, `identity_not_a_label`, `image_converted_twice`,
 `invalid_rows`, `label_twice_in_field`, `labels_almost_alike`, `level_not_recorded`,
-`no_feature`, `no_field_identifier`, `no_fov_table`, `no_observations`,
+`no_feature`, `no_field_identifier`, `no_fov_table`, `no_observations`, `no_shared_gel`,
 `observation_unit_invalid`, `observation_unit_undeclared`, `observations_not_a_table`,
 `planes_as_fields`, `repeated_column`, `repeated_observations`, `repeated_rows`,
 `repeats_almost_alike`, `repeats_without_control`, `several_rows`, `tables_refused`,

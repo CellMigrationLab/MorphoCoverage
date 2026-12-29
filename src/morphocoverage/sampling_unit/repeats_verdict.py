@@ -10,6 +10,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._gels import apart_in
 from .._too_few import not_run
 from ..statistics import ALPHA
 from ._reading_cells import _cell_version
@@ -25,21 +26,32 @@ NOT_ASSESSED = "not assessed across repeats"
 MIXED = "no consistent direction"
 # Significant on the repeats, but the randomization test makes the feature no candidate.
 NO_CANDIDATE = "p ≤ 0.05, but not a candidate"
-NO_CANDIDATE_WHY = (
-    "the change is consistent across the repeats, but the screen does not tell it from the "
-    "spread between the {units}"
-)
+# No gel of some repeat holds both sides (``_gels``): the difference can come from the gel.
+GELS_APART = "not known: no gel shared with the control"
+# What a reading adds to a verdict, about the ``units`` of the table.
+VERDICT_WHY = {
+    NO_CANDIDATE: (
+        "the change is consistent across the repeats, but the screen does not tell it from the "
+        "spread between the {units}"
+    ),
+    GELS_APART: (
+        "in at least one repeat, no gel holds both the condition and its control, so the "
+        "difference can come from the gel"
+    ),
+}
 
 
 def repeats_verdict(
-    p: float, lower: int, higher: int, n: int, confirmed: bool | None = None
+    p: float, lower: int, higher: int, n: int, confirmed: bool | None = None, apart: bool = False
 ) -> str:
     """The verdict of one feature and condition over ``n`` repeats, ``lower`` and ``higher`` in so
     many of them: reproducible first (``confirmed``: both tests pass, from the discovery or
     ``reproducible``; ``p`` <= 0.05 alone without it), also when a repeat goes the other way: the
     test decides, and the direction is said beside it (owner, 29 December 2026). Then a direction
     that changes between repeats. Enough repeats and no p is not assessed, never "not
-    significant" (#90)."""
+    significant" (#90). Never known when the gels are ``apart`` (``_gels``)."""
+    if apart:
+        return GELS_APART
     if n >= MIN_REPEATS and (confirmed if confirmed is not None else p <= ALPHA):
         return CONFIRMED
     if n >= MIN_REPEATS and p <= ALPHA:
@@ -74,13 +86,19 @@ def reproducible(p: float, cells: Any, condition: Any) -> bool:
 
 
 def verdict_said(
-    p: float, lower: int, higher: int, n: int, confirmed: bool | None = None, one: str = "cell"
+    p: float,
+    lower: int,
+    higher: int,
+    n: int,
+    confirmed: bool | None = None,
+    one: str = "cell",
+    apart: bool = False,
 ) -> str:
     """``repeats_verdict`` in a table: with what a test needs, or why there is none, and the
     screen named for the observations, ``one`` (``patch-level``)."""
-    if n < MIN_REPEATS:
+    if n < MIN_REPEATS and not apart:
         return f"not tested (needs {MIN_REPEATS} repeats)"
-    verdict = repeats_verdict(p, lower, higher, n, confirmed)
+    verdict = repeats_verdict(p, lower, higher, n, confirmed, apart)
     if verdict == NOT_ASSESSED:
         return f"{NOT_ASSESSED}: {untested_reason(n, np.nan)}"
     return f"{NO_CANDIDATE} of the {one}-level screen" if verdict == NO_CANDIDATE else verdict
@@ -112,8 +130,9 @@ def across_frame(discovery: Any, one: str = "cell") -> pd.DataFrame:
     if discovery is None or not len(discovery.tests):
         return pd.DataFrame()
     frame = _tests_frame(discovery)
+    apart = apart_in(getattr(discovery, "settings", None))
     frame["verdict"] = [
-        verdict_said(r.p, r.lower, r.higher, r.repeats, r.confirmed, one)
+        verdict_said(r.p, r.lower, r.higher, r.repeats, r.confirmed, one, r.condition in apart)
         for r in frame.itertuples()
     ]
     return frame

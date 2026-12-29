@@ -41,6 +41,7 @@ import numpy as np
 import pandas as pd
 
 from .._control import under_none
+from .._gels import apart_in
 from .._single_values import SINGLE_VALUES
 from .._statistics_roles import compares_the
 from .._style import wrap
@@ -77,12 +78,13 @@ from .contrast_repeats import MIN_REPEATS, directions, side_of, with_both_means
 from .repeats_verdict import (
     CONFIRMED,
     CONSISTENT,
+    GELS_APART,
     MIXED,
     NO_CANDIDATE,
-    NO_CANDIDATE_WHY,
     NOT_ASSESSED,
     NOT_SIGNIFICANT,
     NOT_TESTED,
+    VERDICT_WHY,
     repeats_verdict,
     reproducible,
 )
@@ -100,6 +102,7 @@ LIMITED_REPLICATION = (
 )
 VERDICTS = (
     CONFIRMED,
+    GELS_APART,
     NO_CANDIDATE,
     CONSISTENT,
     NOT_SIGNIFICANT,
@@ -317,7 +320,9 @@ def _verdict(
         one = f"{direction} than the control in its one {word}"
         return ONE_REPEAT, [one + (f" ({effect})" if effect else "")]
     p, paired = _paired(row, n, word)
-    verdict = repeats_verdict(p, lower, higher, n, reproducible(p, contrast.cells, row.name))
+    both = reproducible(p, contrast.cells, row.name)
+    apart = row.name in apart_in(contrast.settings)
+    verdict = repeats_verdict(p, lower, higher, n, both, apart)
     if direction == "mixed":
         parts = [f"lower in {lower} and higher in {higher} of {n} {word}s"]
         if verdict in (CONFIRMED, NO_CANDIDATE) and effect:
@@ -328,8 +333,8 @@ def _verdict(
     values = "normalised" if pd.notna(row.get("fold_change")) else "raw"
     limited = limited_words(row, values)
     parts += [limited] if limited else []
-    why = NO_CANDIDATE_WHY.format(units=observation_words(contrast.settings)[1])
-    parts += [why] if verdict == NO_CANDIDATE else []
+    if why := VERDICT_WHY.get(verdict):
+        parts.append(why.format(units=observation_words(contrast.settings)[1]))
     return verdict, parts
 
 

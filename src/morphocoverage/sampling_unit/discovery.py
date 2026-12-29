@@ -44,8 +44,9 @@ from typing import Any
 import pandas as pd
 
 from .._caveats import assumption, caveat_lines
-from .._control import compared_name, control_name
+from .._control import compared_name, comparison_pairs, control_name
 from .._frozen import owned
+from .._gels import gel_settings, without_reproducible
 from .._parallel import check_n_jobs
 from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, P_UNPAIRED, screen_caution
 from .._style import check_detail, span, table, wrap
@@ -530,6 +531,8 @@ def _discovered(
         "observation_unit_declared": data.observation_unit_declared,
         "scales": scales,
     }
+    own = comparison_pairs(screen.comparisons) if screen.comparisons else None
+    settings |= gel_settings(data.observations, data.observation_unit, control, own, repeat_col)
     contrasts = contrasts_of(described)
     rows, held = tested_rows(
         (all_groups, described, contrasts, technical_col, scales),
@@ -548,7 +551,7 @@ def _discovered(
         empty = pd.DataFrame(columns=RANKING_COLUMNS)  # its columns, for top and the page
         return FeatureDiscovery(pd.DataFrame(columns=TEST_COLUMNS), empty, settings), data
     tests = pd.DataFrame(rows).reindex(columns=TEST_COLUMNS)
-    tests = _gated(tests, held, alpha)
+    tests = without_reproducible(_gated(tests, held, alpha), settings)
     return FeatureDiscovery(tests, rank_features(tests, features), settings), data
 
 

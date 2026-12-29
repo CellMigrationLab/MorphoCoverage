@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from .._control import VS, comparison_label
+from .._gels import apart_in
 from .._identity import identity_key
 from .._single_values import rows_are_units
 from .._unpaired import UNPAIRED
@@ -188,6 +189,13 @@ def _whole_pairs(whole: Any, several: bool) -> Iterator[_Pair]:
         )
 
 
+def _apart(pair: _Pair, gels: Any) -> _Pair:
+    """``pair`` whose sides share no gel in some repeat (``_gels.Apart``): never reproducible, and
+    no number of repeats shows it; its values and its p stay."""
+    code = rules.NO_GEL if gels.never else rules.SOME_GELS
+    return pair._replace(refused=code, reproducible=False, tested=False, needed=np.nan)
+
+
 def _repeat_rows(pair: _Pair, in_fields: bool) -> list[dict[str, Any]]:
     """What each repeat of ``pair`` shows, one row each (``ResultAnswers.repeats``)."""
     return [
@@ -319,10 +327,13 @@ def answers_in_report(
     refused = unpaired_code(getattr(results.get("contrast"), "settings", None)) or ""
     if refused == UNPAIRED:  # the repeats are known: none holds both
         refused = ""
+    gels = apart_in(getattr(results.get("discovery"), "settings", None))
     whole = _whole_pairs(results.get("whole_table"), setup.comparisons is not None)
     for pair in [*_feature_pairs(results, contrasts), *whole]:
         if not pair.held and pair.donors is None:
             pair = pair._replace(refused=refused)
+        elif pair.condition in gels:
+            pair = _apart(pair, gels[pair.condition])
         mine = _repeat_rows(pair, in_fields)
         repeats += mine
         rows.append(_answer(pair, pd.DataFrame(mine, columns=REPEAT_COLUMNS), in_fields))

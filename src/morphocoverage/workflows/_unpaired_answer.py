@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
+from .._gels import without_reproducible
 from .._statistics_roles import P_UNPAIRED, unpaired_evidence
 from .._style import wrap
 from .._too_few import TOO_FEW
@@ -117,6 +118,7 @@ def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
     not_run = discovery.tests["status"] == TOO_FEW
     refused = unpaired.settings.get("refused")
     tests = unpaired_evidence(discovery.tests, unpaired.tests, MIN_REPEATS, refused, not_run)
+    tests = without_reproducible(tests, discovery.settings)
     p = {(r.feature, r.condition): r.p_unpaired for r in tests.itertuples()}
     # Ranked again: the features Welch's test finds different come first.
     order, ranking = rank_features(tests, discovery.settings["features"]), discovery.ranking

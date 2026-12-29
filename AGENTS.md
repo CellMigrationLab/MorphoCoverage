@@ -314,6 +314,7 @@ src/morphocoverage/
     _seeds.py              # private: per-group seeds (group_identity, group_seed, group_rng, split_seed) and group_key
     _connected.py          # private: connected groups of items joined by pairs (union-find), for features and conditions
     _unpaired.py           # private: the unpaired design's words (no repeat holds a condition and its control; W_REFERENCE_UNPAIRED), and why “Which fields have unusual measurements?” did not assess influence (no or one paired repeat)
+    _gels.py               # private: whether a condition and its control lie on the same gel (column gel of blots): the one rule
     _single_values.py      # private: rows that are their own sampling unit, and the one rule for one value per condition and repeat (a western blot)
     _too_few.py            # private: the fewest values the cell-level test runs with (2 a typical repeat, 5 in all)
     _unequal_words.py      # private: the words on repeats with different numbers of observations, and the warning

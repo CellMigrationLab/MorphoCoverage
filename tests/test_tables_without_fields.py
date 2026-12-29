@@ -348,7 +348,7 @@ def test_several_lanes_without_a_technical_repeat_and_unused_columns_are_said(tm
     assert "several_rows" in codes and "no_fov_table" not in codes
     said = " ".join(check.summary(detail="full").split())
     assert "Several lanes for one condition and repeat." in said and "technical_repeat" in said
-    assert "Columns that are not used: saturated and gel." in said
+    assert "Columns that are not used: saturated." in said
     # The report's own check, on the same rows, warns too.
     unit = {"observation_unit": "lane"}
     found = check_tables(

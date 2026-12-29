@@ -157,6 +157,12 @@ control = {condition = "control"}
   the readings of a sample in a column `technical_repeat` (`1`, `2`). They are averaged first, so each blot
   counts once, and the report says how many readings and blots there were. Without that column, write the
   mean of the readings in one row: two rows would be read as two separate blots. Cells are never averaged.
+- **Gels:** when the lanes of one repeat are on several gels, name the gel of each value in a column `gel`
+  (`gel1`, `gel2`), and put the control on every gel. Gels are compared within a repeat, so the same names
+  can come back in the next one. When no gel of a repeat holds both a condition and its control, the
+  report shows the values with a warning and never calls the difference reproducible: it can come from the
+  gel. If this is so in some repeats only, the warning names them; leave their rows out to use the others.
+  Without the column, the report assumes that each gel has its own control lane.
 - **Normalised values:** divide by the loading control before. Values already divided by the control (the
   control is 1 or 100 in every repeat) are read too; the report then says that the control has no spread.
 - **Decimal point:** write `1.25`, with `,` between the columns. Where Excel writes `1,25`, it puts `;`

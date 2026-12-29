@@ -38,6 +38,7 @@ from matplotlib.figure import Figure
 
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
+from ._gels import APART_COLUMN, APART_MARK, APART_WHY, with_apart
 from ._palette import MUTED
 from ._plain_words import held, plain
 from ._repeat_groups import named_by_id, repeat_level
@@ -160,8 +161,11 @@ def unpaired_words(pair: Any) -> tuple[str, str]:
 
 
 def paired_square(pair: Any) -> tuple[float, str, str]:
-    """A square of the paired panel: its p, its text and, without a p, why."""
+    """A square of the paired panel: its p, its text and, without a p, why. A pair without a
+    shared gel shows its p, marked and never coloured."""
     value = float(pair.p_paired)
+    if np.isfinite(value) and getattr(pair, APART_COLUMN, False):
+        return np.nan, f"{format_p(value)}{APART_MARK}", f"p {format_p(value)}, but {APART_WHY}"
     if np.isfinite(value):
         return value, format_p(value), ""
     return np.nan, *unpaired_words(pair)
@@ -277,7 +281,8 @@ def pairwise_contrasts(
         settings = n_permutations, random_state, reported or {}
         rows.append(_pair(feature, (first, second), a, b, log, settings))
     table = pd.DataFrame(rows, columns=PAIR_COLUMNS)
-    return table
+    within = repeat if repeat in data.observations else None
+    return with_apart(table, data.observations, data.observation_unit, within)
 
 
 def _pair(
@@ -512,6 +517,7 @@ def add_pairwise(
         panel_letter(ax, letter, pad=8)
     units = rows[1] if rows else None
     notes = {PAIRED_PANEL: PAIRED_NOTE, CELL_PANEL: pair_note(table, units or many)}
+    notes[PAIRED_PANEL] += f" {APART_MARK}: {APART_WHY}." * (APART_COLUMN in table)
     notes[SIZE_PANEL] = SIZE_NOTE_SEVERAL if several else SIZE_NOTE
     legend = [sentences(caption), *(plain(notes[panel], units) for panel in letters)]
     set_legend(figure, legend if imaged else [held(text) for text in legend])

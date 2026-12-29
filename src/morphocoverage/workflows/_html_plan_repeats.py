@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._gels import apart_in
 from .._identity import IdentityKey, identity_key
 from .._wording import change, listing
 from ..sampling_unit._few_observations import few_in_plan
@@ -40,7 +41,8 @@ def _plan_rows(
     pilots: set[IdentityKey],
     done: set[tuple[IdentityKey, IdentityKey]],
 ) -> tuple[list[PlanRow], dict[str, list[str]]]:
-    """One row per feature and condition with a plan, the pilots and the pairs ``done``
+    """One row per feature and condition with a plan, the pilots, the
+    conditions without a shared gel (``_gels``) and the pairs ``done``
     (reproducible across repeats) left out, and the conditions of those done by feature, in
     order. A plan with no estimable answer stays, said not assessable with its reason (#90)."""
     rows: list[PlanRow] = []
@@ -50,8 +52,9 @@ def _plan_rows(
         if plan is None or plan.empty:
             continue
         unit = field_words(contrast)[1]
+        apart = apart_in(contrast.settings)  # no number of repeats shows their difference
         for _, row in plan.iterrows():
-            if identity_key(row["condition"]) in pilots:
+            if identity_key(row["condition"]) in pilots or row["condition"] in apart:
                 continue
             if (identity_key(feature), identity_key(row["condition"])) in done:
                 shown.setdefault(feature, []).append(str(row["condition"]))

@@ -88,6 +88,7 @@ from .._control import (
     table_conditions,
 )
 from .._frozen import owned
+from .._gels import gel_settings
 from .._repeat_groups import declared_conditions, pair_by_repeat_group, with_folders
 from .._seeds import group_rng
 from .._single_values import SINGLE_VALUES, single_values
@@ -411,6 +412,10 @@ def _settings(
         "log_scale": log_scale(data.feature_values(run.feature), scale, repr(run.feature)),
         "scale": scale,  # declared in the Setup, else None (the automatic rule)
     }
+    own = comparison_pairs(run.comparisons) if run.comparisons else None
+    settings |= gel_settings(
+        data.observations, data.observation_unit, run.control, own, run.repeat_col
+    )
     # Repeats holding only the control: in no comparison, so not in the pooled control.
     described = run.described
     compared = {d["repeat"] for d in described if not d["is_control"]}

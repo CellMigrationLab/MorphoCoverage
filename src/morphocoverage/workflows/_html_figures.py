@@ -16,6 +16,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._gels import APART_COLUMN, APART_MARK, APART_WHY
 from .._palette import condition_palette
 from .._parallel import at_once
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW
@@ -454,4 +455,4 @@ def _panel_marks(table: pd.DataFrame, panel: str) -> list[tuple[str, str]]:
             few = f"not tested: fewer than {MIN_REPEATS} repeats imaged both"
             same = "not tested: the difference is the same in every repeat"
             marks.append((mark, few if mark == "–" else same))
-    return marks
+    return [*marks, (APART_MARK, APART_WHY)] if APART_COLUMN in table else marks

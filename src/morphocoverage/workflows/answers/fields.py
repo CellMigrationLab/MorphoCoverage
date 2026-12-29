@@ -65,6 +65,7 @@ TABLES = {
         "If they are readings of the same sample, number them in a column technical_repeat: "
         "their mean is then used."
     ),
+    "gels": "Put the control on each gel, or leave out the repeats without it.",
     "controls": "Check the staining and the exposure. Use the normalised values.",
     "other": "Look at the table. If it is an error, correct it and run the report again.",
 }
@@ -76,6 +77,7 @@ CODES = {
     UNPAIRED: "unpaired",
     "feature_values_missing": "missing",
     "several_rows": "readings",
+    "no_shared_gel": "gels",
 }
 CHECKS = {FEW_VALUES: "few values", DERIVED: "computed"}
 

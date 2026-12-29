@@ -42,6 +42,10 @@ SINGLE_VALUES = "single_values"
 SAMPLES = "samples"
 # The column of a table whose readings were averaged: how many each row is the mean of.
 READINGS_COLUMN = "readings_averaged"
+# The optional column that names the gel of a blot (``_gels``), and what joins the gels of the
+# readings averaged into one row.
+GEL_COLUMN = "gel"
+TOGETHER = " + "
 _SAMPLE = [CONDITION_COLUMN, REPEAT_COLUMN]
 # The units, and their plurals, whose rows can be one value per condition and repeat.
 SINGLE_UNITS = frozenset(
@@ -73,8 +77,9 @@ def _each_a_row(table: pd.DataFrame) -> bool:
     return named and names.is_unique
 
 
-def _single_unit(objects: pd.DataFrame, unit: Any) -> bool:
-    """Whether the declared ``unit`` is one of ``SINGLE_UNITS`` and ``objects`` names no image."""
+def _single_unit(objects: pd.DataFrame, unit: Any, named_by: Sequence[str] = _SAMPLE) -> bool:
+    """Whether the declared ``unit`` is one of ``SINGLE_UNITS`` and ``objects`` names no image,
+    but has the columns ``named_by``."""
     if not isinstance(unit, str) or not unit.strip():
         return False
     label = normalize_observation_unit(unit)
@@ -83,7 +88,14 @@ def _single_unit(objects: pd.DataFrame, unit: Any) -> bool:
     named = [c for c in _IMAGE_COLUMNS if column_has_values(objects, c)]
     if named and not (named == [ADDED_FOV_COLUMN] and rows_are_units(objects)):
         return False
-    return set(_SAMPLE) <= set(objects.columns)
+    return set(named_by) <= set(objects.columns)
+
+
+def reads_gels(objects: pd.DataFrame, unit: Any) -> bool:
+    """Whether the column ``gel`` is read: a table of ``SINGLE_UNITS`` that names no image and
+    has a gel in some row (its repeats may have another name: different donors)."""
+    given = column_has_values(objects, GEL_COLUMN)
+    return given and _single_unit(objects, unit, [CONDITION_COLUMN])
 
 
 def samples(objects: pd.DataFrame, unit: Any, fovs: pd.DataFrame | None = None) -> bool:
@@ -120,8 +132,8 @@ def averaged_readings(
     into one row, and how many in ``READINGS_COLUMN``; ``objects`` itself unless the ``unit`` is
     one of ``SINGLE_UNITS``, no image is named, every row has a ``technical_repeat`` that holds
     this one row, and some sample has several. Numbers that differ within a sample are averaged
-    (missing ones aside), other columns that do are left out; one of ``groups`` or of the
-    canonical IDs that does keeps the table as it is."""
+    (missing ones aside), their gels are joined, other columns that do are left out; one of
+    ``groups`` or of the canonical IDs that does keeps the table as it is."""
     technical = TECHNICAL_REPEAT_COLUMN
     if not _single_unit(objects, unit) or technical not in objects.columns:
         return objects
@@ -135,11 +147,14 @@ def averaged_readings(
     varied = {c for c in others if (samples[c].nunique(dropna=False) > 1).any()}
     if varied & {REPEAT_GROUP_COLUMN, CONDITION_ID_COLUMN, TARGET_COLUMN, *(groups or ())}:
         return objects
-    numbers = varied & set(objects.select_dtypes("number").columns)
+    numbers = varied & set(objects.select_dtypes("number").columns) - {GEL_COLUMN}
     found = samples[others].head(1).drop(columns=list(varied - numbers))
     first = objects.loc[found.index, _SAMPLE]
     for column in numbers:
         found[column] = samples[column].mean().to_numpy()
+    if GEL_COLUMN in varied:
+        each = samples[GEL_COLUMN]
+        found[GEL_COLUMN] = [TOGETHER.join(map(str, g.dropna().unique())) for _, g in each]
     found[READINGS_COLUMN] = samples.size().to_numpy()
     found = pd.concat([first, found], axis=1)
     if ADDED_FOV_COLUMN in objects.columns:
