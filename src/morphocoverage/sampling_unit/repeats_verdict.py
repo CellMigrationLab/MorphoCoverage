@@ -26,7 +26,7 @@ NOT_ASSESSED = "not assessed across repeats"
 MIXED = "no consistent direction"
 # Significant on the repeats, but the randomization test makes the feature no candidate.
 NO_CANDIDATE = "p ≤ 0.05, but not a candidate"
-# No gel of some repeat holds both sides (``_gels``): the difference can come from the gel.
+# No gel of any repeat holds both sides (``_gels``): the difference can come from the gel.
 GELS_APART = "not known: no gel shared with the control"
 # What a reading adds to a verdict, about the ``units`` of the table.
 VERDICT_WHY = {
@@ -35,8 +35,7 @@ VERDICT_WHY = {
         "spread between the {units}"
     ),
     GELS_APART: (
-        "in at least one repeat, no gel holds both the condition and its control, so the "
-        "difference can come from the gel"
+        "no gel holds both the condition and its control, so the difference can come from the gel"
     ),
 }
 

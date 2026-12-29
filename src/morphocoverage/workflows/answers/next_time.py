@@ -204,13 +204,13 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: 
     if first.now == first.of:
         return REPEATS["enough"]
     donors = table["compared"].isin(rules.DECLARED_DONORS)
-    apart = table["compared"].isin(rules.OTHER_GELS)
+    apart = table["compared"].eq(rules.NO_GEL)
     if donors.any() and (donors | apart).all():
         return REPEATS["donors"]
     if table["compared"].eq(rules.UNMATCHED).all():
         return words(REPEATS["not known"], reason=rules.NOT_MATCHED)
     if apart.all():
-        return words(REPEATS["not known"], reason=rules.GELS_SAID[table["compared"].iloc[0]])
+        return words(REPEATS["not known"], reason=rules.OTHER_GELS)
     if table["repeats"].max() < rules.PLANNED_REPEATS:
         return at_least(table, "result")
     if first.reason:

@@ -22,7 +22,7 @@ of the same wells, not whether there is a difference.
 
 **Can it be compared with its control?** (``compared``) One rule for every section: 3 repeats
 that hold both, or different donors on each side (declared) with at least 3 each, and for blots
-a gel that holds both in every repeat. Else why not.
+a gel that holds both in some repeat. Else why not.
 
 **What does each repeat show?** (``repeat_shows``) Higher or lower: the 95% range of d leaves out
 0. Almost no difference: the range lies inside -0.2 to +0.2. Not sure: anything else. The range
@@ -98,9 +98,7 @@ COMPARED, DONORS = "yes", "yes, different donors"
 FEW_REPEATS, FEW_DONORS = "fewer than 3 repeats", "fewer than 3 donors"
 SHARED_DONOR, UNMATCHED = "a donor on both sides", "repeats not matched"
 UNSHARED = "no shared repeat"
-# On different gels (``_gels``), in every repeat or in some.
-NO_GEL, SOME_GELS = "no shared gel", "no shared gel in some repeats"
-OTHER_GELS = (NO_GEL, SOME_GELS)
+NO_GEL = "no shared gel"  # on different gels in every repeat (``_gels``)
 DECLARED_DONORS = (DONORS, FEW_DONORS, SHARED_DONOR)
 
 NOTHING = "shown with the data you have"
@@ -148,10 +146,7 @@ ADVICE = (
 DIFFERENT_DONORS = "different donors"
 NO_SHARED = "no repeat holds both the condition and its control"
 NOT_MATCHED = "the repeats of the condition and its control cannot be matched"
-GELS_SAID = {
-    NO_GEL: "no gel holds both the condition and its control",
-    SOME_GELS: "in some repeats, no gel holds both the condition and its control",
-}
+OTHER_GELS = "no gel holds both the condition and its control"
 SINGLE_VALUES = "one value for each repeat"
 FEW_FIELDS = f"{FIVE_FIELDS} are needed"
 ONE_FIELD = "at least 2 fields in each well are needed"
@@ -168,9 +163,9 @@ LOOK_AGAIN, LITTLE_SO_FAR = "look again", "almost no difference so far"
 def compared(shared: int, donors: tuple[int, int] | None = None, refused: str = "") -> str:
     """Whether a condition can be compared with its control: ``shared`` repeats hold both, or
     ``donors`` (the condition's, the control's), when they are declared to be different;
-    ``refused``: the code of the pairing or of the donors' test when it was refused, or one of
-    ``OTHER_GELS``."""
-    if refused in OTHER_GELS:
+    ``refused``: the code of the pairing or of the donors' test when it was refused, or
+    ``NO_GEL``."""
+    if refused == NO_GEL:
         return refused
     if refused == REPEAT_IN_BOTH_ARMS:
         return SHARED_DONOR
@@ -350,7 +345,7 @@ def advice_of(
         return (MORE_DONORS,)
     if can == UNSHARED:
         return (CONTROL_TOO,)
-    if can in OTHER_GELS:
+    if can == NO_GEL:
         return (SAME_GEL,)
     if one_value(repeats):
         return (ONE_VALUE,)

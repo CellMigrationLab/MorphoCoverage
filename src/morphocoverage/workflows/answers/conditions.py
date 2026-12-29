@@ -55,6 +55,10 @@ ANSWERS = {
         "{Many} per field: {held}. The treatment itself can cause this, or missing or cut "
         "outlines: look at the images first."
     ),
+    "gels": (
+        "In {repeats}, no gel holds both {condition} and its control, so the difference there can "
+        "come from the gel."
+    ),
 }
 UNDECLARED = "Not compared: it is under none of the controls that you named."
 MORE = "And {n} more."
@@ -166,6 +170,12 @@ def per_field(words: Words, *lost: tuple[Any, Any, float, float]) -> str:
         )
     held = "; ".join(f"{listing(own, MANY)}, {other}" for other, own in against.items())
     return words(ANSWERS["per field"], held=held)
+
+
+def gels(words: Words, condition: Any, repeats: list[Any]) -> str:
+    """What is said of a condition without a shared gel in ``repeats`` only."""
+    named = f"repeat{'s' * (len(repeats) > 1)} {listing([str(r) for r in repeats], 6)}"
+    return words(ANSWERS["gels"], repeats=named, condition=condition)
 
 
 def _a_field(cells: float) -> str:

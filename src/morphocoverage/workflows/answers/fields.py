@@ -70,7 +70,7 @@ TABLES = {
         "averaged now."
     ),
     "saturated": "The values are used as they are. Measure again with a shorter exposure.",
-    "gels": "Put the control on each gel, or leave out the repeats without it.",
+    "gels": "Put the control on each gel. The difference in these repeats can come from the gel.",
     "controls": "Check the staining and the exposure. Use the normalised values.",
     "other": "Look at the table. If it is an error, correct it and run the report again.",
 }

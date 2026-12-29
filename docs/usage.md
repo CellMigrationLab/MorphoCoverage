@@ -159,9 +159,10 @@ control = {condition = "control"}
   mean of the readings in one row: two rows would be read as two separate blots. Cells are never averaged.
 - **Gels:** when the lanes of one repeat are on several gels, name the gel of each value in a column `gel`
   (`gel1`, `gel2`), and put the control on every gel. Gels are compared within a repeat, so the same names
-  can come back in the next one. When no gel of a repeat holds both a condition and its control, the
-  report shows the values with a warning and never calls the difference reproducible: it can come from the
-  gel. If this is so in some repeats only, the warning names them; leave their rows out to use the others.
+  can come back in the next one. When no gel of a repeat holds both a condition and its control, their
+  difference can come from the gel, and the report names the condition and the repeat in a warning. If this
+  is so in every repeat, the difference is shown and never called reproducible. If it is so in some repeats
+  only, all repeats are used and the answers stay the same.
   Without the column, the report assumes that each gel has its own control lane.
 - **Two proteins:** give each protein its own column of values. With both in one column, and their names in
   a column `protein`, `antibody` or `target`, the values are averaged together, and the report warns.

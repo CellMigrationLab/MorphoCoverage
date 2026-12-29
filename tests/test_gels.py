@@ -1,5 +1,5 @@
-"""Blots on several gels: a condition whose gel does not hold its control is shown, warned of and
-never called reproducible (owner, 29 December 2026)."""
+"""Blots on several gels: a condition that never shares a gel with its control is shown, warned of
+and never called reproducible; in some repeats only, it is warned of (owner, 29 December 2026)."""
 
 import re
 
@@ -63,21 +63,20 @@ def reports():
     return {name: report(table, None, _setup()) for name, table in tables.items()}
 
 
-@pytest.mark.parametrize(("name", "code"), [("never", rules.NO_GEL), ("some", rules.SOME_GELS)])
-def test_without_a_shared_gel_nothing_is_reproducible_and_every_number_stays(reports, name, code):
-    before, after = _answers(reports["none"]), _answers(reports[name])
+def test_without_a_shared_gel_nothing_is_reproducible_and_every_number_stays(reports):
+    before, after = _answers(reports["none"]), _answers(reports["never"])
     assert before.loc["drugB", "result"] == rules.REPRODUCIBLE  # the fault
     row = after.loc["drugB"]
     assert (row["compared"], row["result"], row["advice"]) == (
-        code,
+        rules.NO_GEL,
         rules.NOT_KNOWN,
         rules.SAME_GEL,
     )
     assert row[["p", "change", "same_way"]].equals(before.loc["drugB", ["p", "change", "same_way"]])
     pd.testing.assert_series_equal(after.loc["drugA"], before.loc["drugA"])
-    verdicts = across_frame(reports[name].discovery).set_index("condition")["verdict"]
+    verdicts = across_frame(reports["never"].discovery).set_index("condition")["verdict"]
     assert verdicts.to_dict() == {"drugA": CONFIRMED, "drugB": GELS_APART}
-    tests = reports[name].discovery.tests.set_index("condition")
+    tests = reports["never"].discovery.tests.set_index("condition")
     assert tests["confirmed"].to_dict() == {"drugA": True, "drugB": False}
     assert "no shared gel" in tests.loc["drugB", "evidence_note"]
 
@@ -96,23 +95,36 @@ def test_the_warning_names_the_condition_and_the_repeats(reports):
     }
 
 
-@pytest.mark.parametrize("name", ["never", "some"])
+@pytest.mark.parametrize("name", ["shared", "some"])
+def test_a_shared_gel_in_some_repeat_gives_the_answers_without_the_column(reports, name):
+    found, without = reports[name], reports["none"]
+    pd.testing.assert_frame_equal(_answers(found), _answers(without))
+    pd.testing.assert_frame_equal(found.discovery.tests, without.discovery.tests)
+    pd.testing.assert_frame_equal(across_frame(found.discovery), across_frame(without.discovery))
+    assert apart_in(found.results["contrast"].settings) == {}
+
+
+def test_the_repeats_without_a_shared_gel_are_named_beside_the_answer(reports, tmp_path):
+    said = "In repeat rep2, no gel holds both drugB and its control, so the difference there can"
+    for name, found in reports.items():
+        assert (said in " ".join(found.summary().split())) == (name == "some")
+    table = _blot({"drugB": "121"})
+    page = html_report(reports["some"], table, None, tmp_path).read_text(encoding="utf-8")
+    assert page.count(said) == 1 and APART_MARK not in page
+    assert re.search(r'<td class="[^"]+">[^/]*<strong>Reproducible', page)
+
+
 @pytest.mark.parametrize("detail", ["short", "full"])
-def test_no_line_calls_the_condition_reproducible(reports, name, detail):
-    text = " ".join(reports[name].summary(detail=detail).split())
+def test_no_line_calls_the_condition_reproducible(reports, detail):
+    text = " ".join(reports["never"].summary(detail=detail).split())
     assert "no gel holds both drugB and its control" in text
     assert "drugB — not known: no gel shared with the control" in text
     assert not re.search(r"drugB[ :—]+(1 of 1|reproducible)|for drugB|drugB ×", text)
 
 
-def test_one_gel_for_all_gives_the_values_without_the_column(reports):
-    pd.testing.assert_frame_equal(_answers(reports["shared"]), _answers(reports["none"]))
-    pd.testing.assert_frame_equal(
-        reports["shared"].discovery.tests, reports["none"].discovery.tests
-    )
+def test_the_lanes_are_assumed_without_the_column_only(reports):
     settings = {name: found.results["contrast"].settings for name, found in reports.items()}
     assert [name for name in settings if lanes_assumed(settings[name])] == ["none"]
-    assert apart_in(settings["shared"]) == {}
 
 
 def test_the_page_has_no_green_mark_and_says_what_is_assumed(tmp_path):

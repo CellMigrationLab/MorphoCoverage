@@ -86,7 +86,8 @@ counts, whatever they say.
 
 The column `gel` of a table of blots (or of another unit of the list in the
 [guide](../usage.md#western-blots-and-other-single-values)) is read by its name: a difference is
-called reproducible only when, in every repeat, a gel holds both the condition and its control.
+called reproducible only when, in at least one repeat, a gel holds both the condition and its
+control. The repeats without such a gel are named in a warning, and their values are used.
 An empty cell counts as a gel that is not known. In a table of cells or fields the column is not
 used.
 

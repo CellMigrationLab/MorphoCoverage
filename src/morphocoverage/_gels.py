@@ -2,10 +2,11 @@
 a table of blots (private; owner, 29 December 2026).
 
 Two gels differ in exposure and transfer. When no gel of a repeat holds both the condition and its
-control, their ratio can come from the gel, so a difference is not called reproducible. The values,
-the changes and the p stay as they are. The gels are compared within a biological repeat, so gel
-"1" of two repeats is two gels. An empty cell names no gel. A table of cells or fields is never read
-for its gels: there the word can mean something else.
+control, their ratio can come from the gel. In every repeat: a difference is not called
+reproducible. In some repeats only: they are named and nothing else changes. The values, the
+changes and the p stay as they are. The gels are compared within a biological repeat, so gel "1" of
+two repeats is two gels. An empty cell names no gel. A table of cells or fields is never read for
+its gels: there the word can mean something else.
 
 Every section reads the rule from the settings of the comparisons (``GELS``): the verdicts
 (``repeats_verdict``, ``without_reproducible``) and the answers (``result_rules.compared``). The
@@ -38,9 +39,7 @@ GELS = "gels"
 # The mark of a pair of conditions without a shared gel under a figure, what it means, and the
 # column of the figure's table that says so (never in its CSV file).
 APART_MARK = "‡"
-APART_WHY = (
-    "in at least one repeat, no gel holds both conditions, so the difference can come from the gel"
-)
+APART_WHY = "no gel holds both conditions, so the difference can come from the gel"
 APART_COLUMN = "gels_apart"
 APART_NOTE = "test across repeats not read: no shared gel"
 _BLOTS = frozenset(("blot", "western_blot", "band", "lane", "gel"))
@@ -102,18 +101,29 @@ def gel_settings(objects: pd.DataFrame, unit: Any, *compared: Any) -> dict[str, 
     return {GELS: None} if blots else {}
 
 
-def apart_in(settings: Mapping[str, Any] | None) -> dict[Any, Apart]:
-    """The comparisons of ``settings`` without a shared gel in some repeat."""
+def _lacking(settings: Mapping[str, Any] | None) -> dict[Any, Apart]:
+    """What ``apart`` found, from the ``settings`` of a comparison."""
     return (settings or {}).get(GELS) or {}
+
+
+def apart_in(settings: Mapping[str, Any] | None) -> dict[Any, Apart]:
+    """The comparisons of ``settings`` without a shared gel in any repeat."""
+    return {name: one for name, one in _lacking(settings).items() if one.never}
+
+
+def partly_apart(settings: Mapping[str, Any] | None) -> dict[Any, list[Any]]:
+    """The repeats without a shared gel of the comparisons of ``settings`` that have one in
+    another repeat."""
+    return {name: one.repeats for name, one in _lacking(settings).items() if not one.never}
 
 
 def with_apart(
     pairs: pd.DataFrame, objects: pd.DataFrame, unit: Any, repeat_col: str | None
 ) -> pd.DataFrame:
     """The ``pairs`` of conditions of a figure (``first``, ``second``), with ``APART_COLUMN`` when
-    some pair is apart (the other arguments as ``apart`` takes them)."""
+    some pair has no shared gel in any repeat (the other arguments as ``apart`` takes them)."""
     own = {pair: pair for pair in zip(pairs["first"], pairs["second"], strict=True)}
-    found = apart(objects, unit, None, own, repeat_col)
+    found = apart_in({GELS: apart(objects, unit, None, own, repeat_col)})
     return pairs.assign(**{APART_COLUMN: [pair in found for pair in own]}) if found else pairs
 
 
@@ -142,7 +152,7 @@ def check_gels(c: Collector, objects: pd.DataFrame, unit: Any, *compared: Any) -
         return
     c.understood.append(
         f"{GEL_COLUMN!r} names the gel of each {unit_words(unit)[0]}: a difference is called "
-        "reproducible only when a gel of each repeat holds the condition and its control."
+        "reproducible only when a gel holds the condition and its control, in the same repeat."
     )
     found = apart(objects, unit, *compared)
     if not found:
@@ -154,8 +164,9 @@ def check_gels(c: Collector, objects: pd.DataFrame, unit: Any, *compared: Any) -
     c.warning(
         f"No gel holds both the condition and its control: {'; '.join(named)}.",
         f"observation table, column {GEL_COLUMN!r}; conditions: {_names(list(found))}.",
-        "Their difference can come from the gel, so it is shown but never called reproducible. "
-        "Put the control on each gel. If only some repeats are named, you can also leave them out.",
+        "The difference in these repeats can come from the gel. All values are used. Without a "
+        "shared gel in any repeat, a difference is never called reproducible. Put the control on "
+        "each gel.",
         code="no_shared_gel",
     )
 
@@ -172,6 +183,7 @@ __all__ = [
     "check_gels",
     "gel_settings",
     "lanes_assumed",
+    "partly_apart",
     "with_apart",
     "without_reproducible",
 ]

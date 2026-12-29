@@ -14,6 +14,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
+from .._gels import partly_apart
 from .._identity import identity_key
 from .._style import Status, wrap
 from .._style import table as text_table
@@ -185,12 +186,15 @@ def _by_condition(
     """“Do the conditions differ?”: each condition with its answers; what is said of a condition
     is said once, beside its features."""
     lost, seen, said = lost_cells(results), set(), []
+    gels = partly_apart(getattr(results.get("discovery"), "settings", None))
     for group in held:
         lines = [conditions.answer(words, group)]
         if group.condition not in seen:
             lines.append(_share(words, results, setup, group.condition))
             if group.condition in lost:
                 lines.append(conditions.per_field(words, lost[group.condition]))
+            if group.condition in gels:
+                lines.append(conditions.gels(words, group.condition, gels[group.condition]))
         seen.add(group.condition)
         said.append((group.name, [line for line in lines if line]))
     return [*said, *((name, [conditions.UNDECLARED]) for name in _undeclared(results))]
@@ -215,6 +219,8 @@ def _differ(
     lost, left = lost_cells(results), _undeclared(results)
     each = [conditions.per_field(words, *lost.values())] if lost else []
     each += [f"{listing(left, conditions.MANY)}: {conditions.UNDECLARED}"] if left else []
+    gels = partly_apart(getattr(results.get("discovery"), "settings", None))
+    each += [conditions.gels(words, name, repeats) for name, repeats in gels.items()]
     text = " ".join([*parts[:NAMED], *more, *filter(None, shares), *each])
     return Said(text, conditions.status(table), lines)
 
