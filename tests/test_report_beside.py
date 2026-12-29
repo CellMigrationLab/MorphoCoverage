@@ -271,7 +271,9 @@ def test_only_the_comparison_that_could_not_be_normalised_is_named_raw():
     control = {"condition": {"ctrl": ["siA"], "other": ["siB"]}}
     [figure] = _figure(*_case(layout, {"siA": 0.4}, signed, control=control))
     found = figure.report_result
-    assert found.title.endswith("but raw values for siB vs other)")
+    assert found.title.endswith(
+        "but raw values for siB vs other; the change and the paired t-test on raw values)"
+    )
     assert found.notes[0].startswith("Raw values for siB vs other, since")
 
 
