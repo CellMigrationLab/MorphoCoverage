@@ -68,7 +68,7 @@ heatmap = """
 Difference of each feature from {against}. Colour and number: Cohen's d of the {many}{divided}.
 Blue: lower; red: higher; the colour is full from {cap}. ●: p ≤ 0.05 in a randomization test on
 the {many} (exploratory). {across} No p is corrected for the number of tests."""
-divided = ", on values divided by the mean of {against} in the same repeat"
+divided = ", on values divided by the mean of {against} {where}"
 tested = "✓: also p ≤ 0.05 in {test} on the means of n = {repeats}."
 "not tested" = "Not tested across repeats (fewer than {MIN_REPEATS})."
 clustered = """

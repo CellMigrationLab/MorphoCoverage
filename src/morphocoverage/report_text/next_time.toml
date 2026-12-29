@@ -156,7 +156,7 @@ Each well stops once its stopping rules estimate the standard error of the mean 
 no more than {limit} of it (a 95% interval reaches about twice as far either side)."""
 "declared rules" = "Each well stops once the stopping rules declared are met: {rules}."
 limit = """
-The rule per field can judge its limit from {BOUND_FIELDS} fields on."""
+The rule per field can judge its limit from {fields} fields on."""
 replayed = "Optimise, above, says how reliable each rule was on these data."
 "not replayed" = """
 How reliable these rules are is not known yet: these wells hold too few fields for optimise to

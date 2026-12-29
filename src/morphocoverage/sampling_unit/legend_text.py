@@ -254,7 +254,7 @@ def figure_legend(
     said = [_title(rows, counts), _plot(contrast, counts, unit_words, drawn)]
     if sized:
         same = TEXT.same.format(many=unit_words) if drawn.same else ""
-        divided = TEXT.divided if drawn.divided else ""
+        divided = TEXT.divided.format(where=where(contrast.settings)) if drawn.divided else ""
         said.append(TEXT.size.format(many=unit_words, divided=divided, same=same))
     if few := sparse(rows["few_repeats"]):
         said.append(TEXT.few.format(many=unit_words, named=listing(few, 4)))
@@ -267,6 +267,11 @@ def figure_legend(
         against = "its control" if several else control
         said.append(TEXT.against.format(control=against, readings=readings))
     return " ".join(said)
+
+
+def where(settings: Any) -> str:
+    """Where the control's mean is taken: in each repeat, or over a table without repeats."""
+    return TEXT.where["whole" if settings.get("repeat_col") is None else "repeat"]
 
 
 def _title(rows: pd.DataFrame, counts: pd.DataFrame) -> str:
@@ -294,7 +299,7 @@ def _plot(contrast: Any, counts: pd.DataFrame, unit_words: str, drawn: Drawn) ->
         n = n.replace(" per condition in each repeat", " per condition")
     return TEXT.plot.format(
         points=points,
-        values=TEXT.drawn[drawn.values],
+        values=TEXT.drawn[drawn.values].format(where=where(contrast.settings)),
         apart=TEXT.apart if several else "",
         lines=lines,
         n=n,
@@ -332,4 +337,5 @@ __all__ = [
     "n_sentence",
     "observation_counts",
     "table_counts",
+    "where",
 ]

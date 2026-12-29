@@ -19,6 +19,7 @@ from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
 from ..plots_overview import Grid, features_figure
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
+from ..sampling_unit.legend_text import where
 from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters
@@ -121,7 +122,8 @@ def _legend_text(discovery: Any, against: str, many: str, clusters: Clusters | N
     test = "Welch's t-test" if _unpaired(discovery) else "paired t-test"
     clustered = "" if clusters is None else clustering_words(clusters.similar is not None)
     tests = discovery.tests
-    divided, repeats = bool(tests["normalised"].all()), int(tests["repeats"].max())
+    divided = where(discovery.settings) if tests["normalised"].all() else ""
+    repeats = int(tests["repeats"].max())
     return heatmap_text(many, against, divided, repeats, f"a two-sided {test}", clustered)
 
 

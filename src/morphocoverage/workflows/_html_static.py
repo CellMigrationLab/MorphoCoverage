@@ -127,16 +127,16 @@ def similarity_text(words: Words, control: bool, tested: bool, repeats: int) -> 
 
 
 def heatmap_text(
-    many: str, against: str, divided: bool, repeats: int, test: str, clustered: str
+    many: str, against: str, divided: str, repeats: int, test: str, clustered: str
 ) -> str:
-    """Of every feature against the control, its values ``divided`` by it or not; ``clustered``:
-    how (``clustering_words``)."""
+    """Of every feature against the control, its values ``divided`` by it (where its mean is
+    taken; empty: not divided); ``clustered``: how (``clustering_words``)."""
     across = CONDITIONS["not tested" if repeats < MIN_REPEATS else "tested"]
     said = CONDITIONS["heatmap"].format(
         against=against,
         cap=f"{D_CAP:g}",
         many=many,
-        divided=CONDITIONS["divided"].format(against=against) if divided else "",
+        divided=CONDITIONS["divided"].format(against=against, where=divided) if divided else "",
         across=across.format(test=test, repeats=count(repeats, "biological repeat")),
     )
     return f"{said} Clustered: {clustered}" if clustered else said

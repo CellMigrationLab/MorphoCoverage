@@ -472,8 +472,10 @@ def _legends(words: Words, shown: list[tuple[str, str, Embedding]], named: Seque
     """The text for a figure legend of each map ``shown``, in the order of the static figures;
     ``named``: the tables of explainable features."""
     said = []
-    for values, _, embedding in shown:
+    several = len({space for _, space, _ in shown}) > 1
+    for values, name, embedding in shown:
         space = space_words(embedding.settings, named)
+        values = f"{name}, {values}" if several else values
         said.append(map_text(words, values, embedding, space, drawn_loadings(embedding)))
         if "umap1" in embedding.points:
             said.append(map_text(words, values, embedding, space, ""))

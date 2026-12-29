@@ -22,7 +22,6 @@ from .._wording import NOT_CORRECTED, percent, rate
 from ..embedding import MIN_FEATURES
 from ..separation import K
 from ..statistics import ALPHA, POWER
-from ..strategies._averaging_cv import BOUND_FIELDS
 from . import _condition_similarity, contrast_cells, repeat_plan
 from . import result_rules as rules
 from .contrast_repeats import TREND_REPEATS
@@ -33,7 +32,6 @@ RULES = {
     "ALIKE": f"{_condition_similarity.ALIKE:g}",
     "ALPHA": f"{ALPHA:g}",
     "BALANCED_DRAWS": f"{contrast_cells.BALANCED_DRAWS}",
-    "BOUND_FIELDS": f"{BOUND_FIELDS}",
     "CHANCE": f"{_POWER.numerator} in {_POWER.denominator}",
     "CLUSTERING": "agglomerative hierarchical clustering, average linkage",
     "FINE_SD": f"{rules.FINE_SD:g}",

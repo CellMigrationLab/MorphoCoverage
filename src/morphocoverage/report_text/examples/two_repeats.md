@@ -150,25 +150,25 @@ One dot is one cell
 
 **For a figure legend**
 
-PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (raw values). PC1 and PC2 hold 27% and 15% of the variance. Arrows: the loadings of the best-ranked features.
+PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, raw values). PC1 and PC2 hold 27% and 15% of the variance. Arrows: the loadings of the best-ranked features.
 
-UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (raw values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, raw values). The axes have no units (n_neighbors 15, min_dist 0.1).
 
-PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (raw values). PC1 and PC2 hold 52% and 34% of the variance. Arrows: the loadings of the best-ranked features.
+PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (Explainable, raw values). PC1 and PC2 hold 52% and 34% of the variance. Arrows: the loadings of the best-ranked features.
 
-UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (raw values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (Explainable, raw values). The axes have no units (n_neighbors 15, min_dist 0.1).
 
-PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 8 standardised features (raw values). PC1 and PC2 hold 28% and 14% of the variance. Arrows: the 5 largest loadings, as no feature ranks.
+PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 8 standardised features (DINO1, raw values). PC1 and PC2 hold 28% and 14% of the variance. Arrows: the 5 largest loadings, as no feature ranks.
 
-UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 8 standardised features (raw values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 8 standardised features (DINO1, raw values). The axes have no units (n_neighbors 15, min_dist 0.1).
 
-PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (normalised values). PC1 and PC2 hold 27% and 15% of the variance. Arrows: the loadings of the best-ranked features.
+PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, normalised values). PC1 and PC2 hold 27% and 15% of the variance. Arrows: the loadings of the best-ranked features.
 
-UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (normalised values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, normalised values). The axes have no units (n_neighbors 15, min_dist 0.1).
 
-PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (normalised values). PC1 and PC2 hold 52% and 34% of the variance. Arrows: the loadings of the best-ranked features.
+PCA of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (Explainable, normalised values). PC1 and PC2 hold 52% and 34% of the variance. Arrows: the loadings of the best-ranked features.
 
-UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (normalised values). The axes have no units (n_neighbors 15, min_dist 0.1).
+UMAP of 60 cells (ctrl 30 and a 30; 2 biological repeats). One dot is one cell, coloured by condition. Made from 3 standardised features (Explainable, normalised values). The axes have no units (n_neighbors 15, min_dist 0.1).
 
 **The static figure (as in the PDF)**
 

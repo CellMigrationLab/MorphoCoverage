@@ -34,6 +34,7 @@ from .._wording import count, listing, percent_fine, plural, rate
 from ..retrospective.report_status import group_word
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
+from ..strategies._averaging_cv import BOUND_FIELDS
 from ._enough_targets import held_back_note
 from ._html_next import (
     _GUARD,
@@ -444,7 +445,7 @@ def _live_mean(
     option = f"…the mean of {feature} is known"
     said = [LIVE["mean"].format(feature=feature, limit=rate(tolerances[0])), _not_before(setup)]
     if setup.rules is None:
-        said.append(LIVE["limit"])
+        said.append(LIVE["limit"].format(fields=BOUND_FIELDS))
     else:  # the user's own rules, which may read no precision (#550)
         named = listing([rule_label(r, setup.unit_word) for r in setup.rules], 4)
         option = f"…the declared stopping rules are met (readout {feature})"

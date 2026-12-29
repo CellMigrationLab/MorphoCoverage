@@ -9,7 +9,7 @@ apart = ", the repeats side by side"
 size = """
 (B) Cohen's d of the {many}{divided}{same}. (C) p of a randomization test on the {many}
 (exploratory)."""
-divided = ", on values divided by the mean of the control in the same repeat"
+divided = ", on values divided by the mean of the control {where}"
 same = ", with the same number of {many} from each repeat"
 one_each = "One {one} per condition in each of n = {repeats}"
 few = "Repeats with few {many}, all used: {named}."
@@ -21,10 +21,15 @@ corrected = "No p is corrected for the number of tests."
 many = "{many}"
 share = "fields, each its share of labelled {many}"
 
+# Where the mean of the control is taken.
+[where]
+repeat = "in the same repeat"
+whole = "over the whole table"
+
 # The values that the figure draws. The gap is for the user: the report cannot know it.
 [drawn]
 raw = "values as measured"
-normalised = "values divided by the mean of the control in the same repeat"
+normalised = "values divided by the mean of the control {where}"
 blot = "values as measured [divided by: loading control]"
 
 # What the paired test compares.
