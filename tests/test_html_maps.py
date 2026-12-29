@@ -254,7 +254,7 @@ def test_75_the_page_counts_the_pcs_that_hold_90_percent(signed_report, tmp_path
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     caption = data["sets"]["raw"]["PCA"]["caption"]
     k = result.results["populations"].populations.settings["components"]
-    assert f"of the variance, {k} PCs hold 90% of it; arrows: " in caption
+    assert f"The groups were judged on {k} PCs, which hold 90% of the variance" in caption
     assert caption.count("strongest loadings: ") == 2
 
 

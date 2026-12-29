@@ -255,8 +255,8 @@ def _glance_card(built: _Built) -> Card:
     elif held := built.result.said.groups:
         planned = next_time.planned(answers.needs, answers.table)
         given = words, held, planned, controls_of(answers.table)
-        table = glance_table(*given)
-        details = general(short.TABLE) + glance_table(*given, full=True)
+        table, full = glance_table(*given), glance_table(*given, full=True)
+        details = general(short.TABLE) + (full if full != table else "")
     why = [f"{name}: {' '.join(said)}" for name, said in first.lines]
     if following := built.said("next").text:
         held = built.results["answers"]
@@ -312,6 +312,8 @@ def _dataset_card(built: _Built) -> Card:
         )
     ]
     if maps.markup:
+        # Without neighbours to count, why is said with the maps.
+        grouped = grouped if alike.markup else alike.details + grouped
         view = maps_notes(built.result.setup) + maps.markup
         parts.append(part(overall.MAP_TITLE, maps.left, view, maps.details + grouped, about=about))
     else:

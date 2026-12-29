@@ -42,7 +42,7 @@ DISTANCES_READ = (
     "direction, so its "
     "answer can differ."
 )
-ASSUMES = "The measured features describe the {many} well."
+ASSUMES = "The measured features are enough to describe the {many}."
 ANSWERS = {
     "neighbours": (
         "{share} of {a} {one}'s closest neighbours are from its own condition. By chance: {chance}."

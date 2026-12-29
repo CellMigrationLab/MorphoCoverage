@@ -26,3 +26,9 @@
 - **"Do the conditions differ?" is now "Do the features differ between conditions?"**, on the page and in the text report.
 - **Every figure has the text for a figure legend and its static figure (PNG and PDF)**: also the neighbours, the maps, the
   similarity of the conditions, the heatmap in both orders and "Did I image enough?". The type of clustering is named.
+- **The static PCA and UMAP show the same part as the page**: the middle 99% of the points, with how many lie outside. A few far
+  points no longer squeeze the others. The arrows end inside the frame.
+- The map no longer says how many PCs hold 90% "of it": that number belongs to the values the groups are judged on, and Details
+  now says so. With few points, the UMAP's number of neighbours is the one used.
+- The figure legend of a blot no longer describes a median and quartiles that are not drawn, and a figure without a comparison
+  has a text for its legend too.

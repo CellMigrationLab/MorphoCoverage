@@ -186,7 +186,7 @@ class Neighbours(NamedTuple):
         of every kind of values and ``how`` it is counted."""
         details = f"{table}<p>{html.escape(how)}</p>"
         if not self.bars:
-            return self._replace(details=details if table else "")
+            return self._replace(details=details)
         drawn = {"neighbours": (neighbours_figure(self.bars), "Closest neighbours")}
         markup = self.markup + printed(drawn, folder, self.text)
         return self._replace(markup=markup, details=details)

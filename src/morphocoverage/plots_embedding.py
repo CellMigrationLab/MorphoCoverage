@@ -143,20 +143,41 @@ def _spread_labels(
     return spots
 
 
+def _frame(ax: Axes, points: pd.DataFrame, x: str, y: str) -> int:
+    """The part shown, as on the report page: the middle 99% of the points on each axis (all, with
+    fewer than 200) and some room, so a few far points never squeeze the others; how many lie
+    outside."""
+    drawn = points[[x, y]].dropna()
+    cut = 0.0 if len(drawn) < 200 else 0.005
+    low, high = drawn.quantile(cut), drawn.quantile(1 - cut)
+    room = 0.15 * (high - low).where(high > low, 1.0)
+    low, high = low - room, high + room
+    ax.set_xlim(low[x], high[x])
+    ax.set_ylim(low[y], high[y])
+    return int(((drawn < low) | (drawn > high)).any(axis=1).sum())
+
+
+def _outside(n: int, unit: str) -> str:
+    return f"; {count(n, unit)} outside the view" if n else ""
+
+
 def _arrows(ax: Axes, embedding: Embedding) -> None:
     loadings = embedding.loadings
     shown = loadings[loadings["top"]]
     if shown.empty:
         size = np.hypot(loadings["pc1"], loadings["pc2"])
         shown = loadings.loc[size.sort_values(ascending=False).index[:ARROWS]]
-    points = embedding.points
-    reach = 0.8 * float(np.nanmax(np.hypot(points["pc1"], points["pc2"])) or 1.0)
-    longest = float(np.hypot(shown["pc1"], shown["pc2"]).max()) or 1.0
-    tips = [
-        (float(r.pc1) / longest * reach, float(r.pc2) / longest * reach) for r in shown.itertuples()
-    ]
     x_low, x_high = ax.get_xlim()
     y_low, y_high = ax.get_ylim()
+    # The arrows keep their directions and relative lengths, and end inside the frame.
+    ends = [
+        0.8 * (high if value > 0 else low) / value
+        for values, low, high in ((shown["pc1"], x_low, x_high), (shown["pc2"], y_low, y_high))
+        for value in map(float, values)
+        if value
+    ]
+    reach = min((end for end in ends if end > 0), default=1.0)
+    tips = [(float(r.pc1) * reach, float(r.pc2) * reach) for r in shown.itertuples()]
     spots = _spread_labels(
         [(dx * 1.06, dy * 1.06) for dx, dy in tips], x_high - x_low, y_high - y_low
     )
@@ -234,13 +255,14 @@ def embedding_figures(
     ax = figure.add_subplot()
     _scatter(ax, points, "pc1", "pc2", colours, by, rest)
     style_axes(ax, grid="both")
+    outside = _frame(ax, points, "pc1", "pc2")
     _arrows(ax, embedding)
     first, second = embedding.explained
     ax.set_xlabel(f"PC1 ({percent(first)} of the variance)")
     ax.set_ylabel(f"PC2 ({percent(second)} of the variance)")
     ax.set_title(
         f"PCA of {count(n_features, 'feature')}, standardised; "
-        f"{count(len(points), unit)}; arrows: the features' loadings",
+        f"{count(len(points), unit)}{_outside(outside, unit)}; arrows: the features' loadings",
         fontsize=10,
         loc="left",
     )
@@ -250,6 +272,7 @@ def embedding_figures(
         ax = figure.add_subplot()
         _scatter(ax, points, "umap1", "umap2", colours, by, rest)
         style_axes(ax, grid="")
+        outside = _frame(ax, points, "umap1", "umap2")
         ax.set_xticks([])
         ax.set_yticks([])
         ax.set_xlabel("UMAP 1")
@@ -258,7 +281,7 @@ def embedding_figures(
         ax.set_title(
             f"UMAP of {count(n_features, 'feature')}, standardised; "
             f"{count(settings['umap_points'], unit)} (n_neighbors {settings['n_neighbors']}, "
-            f"min_dist {settings['min_dist']:g})",
+            f"min_dist {settings['min_dist']:g}){_outside(outside, unit)}",
             fontsize=10,
             loc="left",
         )

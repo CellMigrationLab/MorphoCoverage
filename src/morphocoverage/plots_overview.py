@@ -22,6 +22,7 @@ from .plots_pairwise import _ink, d_colour, format_p, p_colour
 _LINK = "#1d5fa8"  # a branch to trust, as on the page
 _LIMIT = "#c2410c"
 _NEAR, _FAR = to_rgb("#1f5fa8"), to_rgb("#f0efec")
+_SAME = to_rgb("#dcdcdc")  # a condition with itself
 # With more squares than this, a heatmap shows its colours only.
 _WRITTEN = 1500
 Branches = Sequence[Mapping[str, Any]]
@@ -117,7 +118,7 @@ def similarity_figure(
         values, colours = panels[key], np.ones((n, n, 3))
         text = [[""] * n for _ in range(n)]
         for i in range(n):
-            colours[i, i] = to_rgb("#dcdcdc")
+            colours[i, i] = _SAME
             for j in range(i):
                 value = float(values[i, j])
                 if key == "distance":
@@ -145,8 +146,8 @@ def features_figure(
     grid: Grid, tree: Branches = (), above: Branches = (), cuts: Sequence[int] = ()
 ) -> Figure:
     """Cohen's d of every feature and condition against the control; clustered: with the trees of
-    the features (``tree``) and of the conditions (``above``), and a line where a group of
-    features ends (``cuts``)."""
+    the features (``tree``) and of the conditions (``above``), the control
+    in grey, and a line where a group of features ends (``cuts``)."""
     rows, columns = len(grid.features), len(grid.conditions)
     longest = max(map(len, grid.features), default=0)
     beside = 1.0 if len(tree) else 0.01
@@ -168,6 +169,8 @@ def features_figure(
         axes[0, 1].set_xlim(-0.5, columns - 0.5)
     main = axes[1, 1]
     colours = np.array([[d_colour(float(d)) for d in line] for line in grid.d])
+    empty = [j for j in range(columns) if not any(line[j] for line in grid.text)]
+    colours[:, empty] = _SAME  # the control's column
     written = grid.text if rows * columns <= _WRITTEN else None
     _squares(main, colours, written, (grid.features, grid.conditions))
     for cut in cuts:

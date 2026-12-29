@@ -128,7 +128,8 @@ def feature_figures(
             label = f"{feature}: {role}"
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
-            box = _legend_box(legends.get(feature), len(parts))
+            said = legends.get(feature) or _plain_legend(figure)
+            box = _legend_box(said, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
             units = setup.unit_word, setup.unit_words
             legend = _legend(drawn_in, views, str(feature), units) + legend_text(box)
@@ -143,6 +144,14 @@ def feature_figures(
     for wait in saved:  # each figure on disk, or what went wrong raised
         wait()
     return blocks, specs
+
+
+def _plain_legend(figure: Any) -> str | None:
+    """The text for a figure legend where nothing is compared: what the static figure says of
+    itself."""
+    lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
+    said = " ".join(f"{line[:1].upper()}{line[1:].removesuffix('.')}." for line in lines)
+    return html.escape(said) or None
 
 
 def _repeats_shown(figure: Any) -> str:

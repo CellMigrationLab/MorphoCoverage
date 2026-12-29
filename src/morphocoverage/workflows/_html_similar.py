@@ -135,7 +135,9 @@ def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
     shown = len(found.conditions) + len(found.apart)
     left = "" if shown == held.conditions else _only(shown, held.conditions, held.control)
     markup = _markup(found, held.control, left, folder, held.tables)
-    text = similarity_text(result.said.words)
+    text = similarity_text(
+        result.said.words, held.control is not None, bool(found.reproducible()[1])
+    )
     return markup + printed(_static(found), folder, text), clusters
 
 

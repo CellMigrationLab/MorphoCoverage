@@ -16,6 +16,7 @@ from .._wording import count, listing, percent
 from ..plots_pairwise import D_CAP
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit._condition_similarity import ALIKE, TRUSTED
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..separation import K
 from ._feature_space import ONE_SPACE
 from ._file_names import names_in, unique_name
@@ -100,29 +101,38 @@ def maps_text(words: Words, captions: Sequence[str], conditions: Mapping[str, in
     return f"{said} {words('One dot is one {one}')} ({total}{named}), coloured by condition."
 
 
-def similarity_text(words: Words) -> str:
-    """Of the three figures on how similar the conditions are."""
+def similarity_text(words: Words, control: bool, tested: bool) -> str:
+    """Of the three figures on how similar the conditions are.
+    ``control``: they are on its scale; ``tested``: enough repeats for the last one."""
+    scale = "of the control of the same repeat" if control else "within the conditions"
+    reproducible = (
+        "p of a one-sided t-test on the repeats, that the distance is larger than chance"
+        if tested
+        else f"not tested, fewer than {MIN_REPEATS} repeats hold both conditions"
+    )
     mixed = "fields" if words.fields else "{many}"
     return words(
         "A: distance between the mean {one} of two conditions over all the features, each feature "
-        "in SD of the control of the same repeat, features that say nearly the same counted "
+        f"in SD {scale}, features that say nearly the same counted "
         f"once (rank correlation of about {ALIKE:g} or more), minus the distance that chance "
         f"gives; the mean of the repeats. Tree: {CLUSTERING} of these "
         f"distances; blue: the branch comes back in {percent(TRUSTED)} or more of the trees when "
         f"the {mixed} are drawn again. B: p of a randomization test, the {mixed} of both "
-        "conditions mixed within each repeat (exploratory). C: p of a one-sided t-test on the "
-        "repeats, that the distance is larger than chance. Green: p ≤ 0.05. No p is corrected for "
+        "conditions mixed within each repeat (exploratory). C: "
+        f"{reproducible}. Green: p ≤ 0.05. No p is corrected for "
         "the number of tests."
     )
 
 
 def heatmap_text(many: str, against: str, repeats: int, test: str, clustered: str) -> str:
     """Of every feature against the control."""
+    reproducible = f"✓: also p ≤ 0.05 in {test} on the means of {count(repeats, 'repeat')}."
+    if repeats < MIN_REPEATS:
+        reproducible = f"Across the repeats: not tested, fewer than {MIN_REPEATS}."
     text = (
         f"Cohen's d of each feature, each condition against {against}. Blue: lower; red: higher; "
         f"the colour is full from {D_CAP:g}. ●: p ≤ 0.05 in a randomization test on the {many} "
-        f"(exploratory). ✓: also p ≤ 0.05 in {test} on the means of {count(repeats, 'repeat')} "
-        "(reproducible). No p is corrected for the number of tests."
+        f"(exploratory). {reproducible} No p is corrected for the number of tests."
     )
     if clustered:  # how (``clustering_words``)
         text += f" Clustered: {clustered}"

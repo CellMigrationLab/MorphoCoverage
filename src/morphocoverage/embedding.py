@@ -281,7 +281,8 @@ def embed(
         "observations": int(complete.sum()),
         "incomplete_observations": int((~complete).sum()),
         "umap_points": sampled,
-        "n_neighbors": n_neighbors,
+        # As used: fewer observations than neighbours asked for have fewer (``_umap``).
+        "n_neighbors": min(n_neighbors, max(2, sampled - 1)) if sampled else n_neighbors,
         "min_dist": float(min_dist),
         "compatibility_layout": COMPATIBILITY_LAYOUT,
         "random_state": random_state,

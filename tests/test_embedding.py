@@ -65,11 +65,15 @@ def test_75_each_axis_names_its_strongest_loadings_and_the_arrows_their_kind():
     # Signs as drawn: a and b on opposite sides of PC1, as in the loadings.
     loadings = embedding.loadings.set_index("feature")
     assert f"a {loadings.at['a', 'pc1']:+.2f}" in pc1 and f"b {loadings.at['b', 'pc1']:+.2f}" in pc1
-    ranked, _ = _pca_caption(*_shared_axis_tables(), top=("e",), held=", 3 PCs hold 90% of it")
-    assert "of the variance, 3 PCs hold 90% of it; arrows: the loadings of the best-ranked" in (
-        ranked
+    ranked, _ = _pca_caption(
+        *_shared_axis_tables(), top=("e",), held="The groups were judged on 3 PCs."
     )
-    assert ranked.split("\n")[1:] == [pc1, pc2]  # the ranking does not change the loadings
+    assert "of the variance; arrows: the loadings of the best-ranked" in ranked
+    assert ranked.split("\n")[1:] == [
+        pc1,
+        pc2,
+        "The groups were judged on 3 PCs.",
+    ]  # the ranking does not change the loadings
 
 
 def test_75_the_condition_labels_do_not_change_the_loadings():

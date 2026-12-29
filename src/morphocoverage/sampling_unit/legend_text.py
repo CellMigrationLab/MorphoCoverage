@@ -258,13 +258,15 @@ def figure_legend(
     if by_field:
         points = f"fields, each its share of labelled {unit_words}"
         read = f"each repeat's share of all its {unit_words}"
-    drawn = (
-        f"Points: {points}, coloured by condition; thick line: the median; thin line: the "
-        f"middle half of the {'fields' if by_field else unit_words} (quartiles); the tests use "
-        f"{read}."
-    )
-    observed, unit_words = unit_words, "fields" if by_field else unit_words
     counts = table_counts(contrast) if counts is None else counts
+    lines = (
+        "thick line: the median; thin line: the middle half of the "
+        f"{'fields' if by_field else unit_words} (quartiles); "
+    )
+    if len(counts) and counts["n"].max() <= 1:  # a blot: no line is drawn
+        lines = ""
+    drawn = f"Points: {points}, coloured by condition; {lines}the tests use {read}."
+    observed, unit_words = unit_words, "fields" if by_field else unit_words
     # Each condition with its own reference (owner, 2026-10-05), not one control.
     several = contrast.settings.get("comparisons") or None
     pairs = compared_pairs(contrast, []) if several else None

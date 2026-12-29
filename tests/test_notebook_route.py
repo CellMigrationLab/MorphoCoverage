@@ -40,7 +40,7 @@ READOUT, PREFIXES, NEGATIVE, POSITIVE = "YAPTAZ_Ratio", "Nuclei_, Cytoplasm_", "
 GROUPS = ("condition", "biological_repeat", "technical_repeat")
 FOV_COUNTS, RESERVOIR, N_BOOT = "2, 4", 0.35, 20
 # The files each comparison holds, as observed (all non-hidden files under the folder).
-SAVED_FILES, GUIDED_FILES = 51, 20
+SAVED_FILES, GUIDED_FILES = 59, 20
 
 
 def _register_run() -> dict:
