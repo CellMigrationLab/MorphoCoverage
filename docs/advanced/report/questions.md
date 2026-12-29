@@ -181,7 +181,8 @@ fields"), and each other field to open with why: those far from the other fields
 acquisition anomalies), then those that sway the result or have an unusual count. Its code
 runs the report again without the fields the images show to be artefacts, every field
 listed commented out, to uncomment: removing a field is opt-in. The fields that show a
-state no other field shows are a card of their own ("Do some fields hold a new kind of cell?"), to look at and never among the fields to remove (owner, 2026-10-06, audit
+state no other field shows are a card of their own ("Do some fields hold a new kind of cell?"), only when asked for
+(`new_kinds = true` under `[entry]`; owner, 2026-12-29), to look at and never among the fields to remove (owner, 2026-10-06, audit
 10; before, one card listed them with the others and its code removed every listed field
 unless its line was deleted). A field sways the result when leaving it out moves its
 condition's mean in its repeat, every cell weighing one as in the paired t-test, by

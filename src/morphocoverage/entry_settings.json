@@ -95,6 +95,11 @@
     },
     "affects_values": true
   },
+  "entry.new_kinds": {
+    "type": "boolean",
+    "required": "never",
+    "affects_values": true
+  },
   "entry.scales": {
     "type": "table",
     "required": "never",

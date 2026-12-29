@@ -165,6 +165,7 @@ ANSWER_SETTINGS = (
     "control_parents",
     "master_control",
     "rare_label",
+    "new_kinds",
     "scales",
     "targets",
     "design",

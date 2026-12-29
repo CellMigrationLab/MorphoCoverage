@@ -10,3 +10,4 @@
   example data. The reproducible p is the same. `workflows.plots` takes `ranking=result.discovery` for one feature too, no
   longer the contrast.
 - "In short": "What should I add?" gives a short line for each advice, with its number of features. The reasons are in "Is the difference from the control seen, and what should I add?".
+- "Do some fields hold a new kind of cell?" is in the report only when asked for: `new_kinds = true` under `[entry]`, or `Setup(new_kinds=True)`. A positive control no longer adds it.

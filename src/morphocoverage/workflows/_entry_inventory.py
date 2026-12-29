@@ -97,9 +97,10 @@ SETUP_FIELDS = MappingProxyType(
         "rare_label": _setting("entry.rare_label"),
         "novelty": Inventoried(
             FROM_SETTINGS,
-            ("entry.aim", "entry.features", "entry.positive"),
-            "default_novelty(features) with a fingerprint aim or a positive control",
+            ("entry.aim", "entry.features", "entry.positive", "entry.new_kinds"),
+            "default_novelty(features) with a fingerprint aim, a positive control or new_kinds",
         ),
+        "new_kinds": _setting("entry.new_kinds"),
         "novelty_target": _fixed(0.05, "Setup's default chance of something new to rule out"),
         "few_fovs": _fixed(None, "Setup's default: two more than the definition's min_other_fovs"),
         "hierarchy": _fixed(None, "derived from the technical_repeat column of the FOV table"),
