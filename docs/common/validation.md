@@ -449,26 +449,29 @@ and BENCH-3's "update the exploratory labels" never applies to it.
 
 ## Provenance of the design ranges
 
-To be filled from `data/simulations/decisions/results/real_parameters.csv` (lab, idr0028)
-and the ECM summaries (outside the repository) before the confirmatory runs; a range
-changed after this commit is a deviation.
+From `data/simulations/decisions/results/real_parameters.csv`: the median, with the 10% and 90%
+quantiles (observations, fields) or the range over the features (shares, CV, shape). "Lab" is the
+glioma tracks (Lab T), and the CDM morphology (Lab M) and filopodia (Lab F) tables, which hold one
+row per field; idr0028 is 30 features of 336 fields, then one feature on its three plates. The ECM
+tables, kept outside the repository, and embeddings are not summarised yet. A range changed from
+here on is a deviation.
 
-| Parameter | Grid value(s) | Lab datasets | idr0028 | ECM | Notes |
-|---|---|---|---|---|---|
-| Observations per field | 5, 20, 80 | | | | |
-| Share of empty fields | 0 (core), 0.2 (stress) | | | | |
-| Fields per well | 5, 15, 30 (P4: up to 60) | | | | |
-| Wells per condition and repeat | 1, 2 | | | | |
-| Repeat variance share | 0.2 | | | | |
-| Well variance share | 0.05 (0.15 stress) | | | | |
-| Field variance share | 0.02, 0.1, 0.3 | | | | |
-| CV | 0.3, 0.8 | | | | |
-| Skewness, excess kurtosis | lognormal, gamma, t3 | | | | |
-| Density against the control | 1 (0.5 stress) | | | | |
-| Correlation effective rank (explainable) | independent, 0.5, 0.9 | | | | |
-| Embedding dimensions, effective rank | 32, 128 (384, rank 5 stress) | | | | |
-| Embedding anisotropy | spectrum `j^-0.7` | | | | |
-| Repeat centroid shift (within-group SDs) | additive batch, size 1 | | | | |
+| Parameter | Grid value(s) | Lab datasets | idr0028 | In range |
+|---|---|---|---|---|
+| Observations per field | 5, 20, 80 | T 4 (3-6) | 28 (15-43); 33 (19-50) | yes |
+| Share of empty fields | 0 (core), 0.2 (stress) | 0 | 0; 0.005 | yes |
+| Fields per well | 5, 15, 30 (P4: up to 60) | T 7.5, M 18, F 31 | 28 | yes |
+| Wells per condition and repeat | 1, 2 | 1 | 1; 2 | yes |
+| Repeat variance share | 0.2 | T 0.17 (0.07-0.36), M 0.08, F 0.21, with the well | 0.06 with the well; 0.06 | high for idr0028 |
+| Well variance share | 0.05 (0.15 stress) | not separable | 0.15 | the stress value |
+| Field variance share | 0.02, 0.1, 0.3 | T 0.07 (0-0.12) | 0.04 (0.01-0.07); 0.04 | yes; 0.3 is above all |
+| CV | 0.3, 0.8 | T 0.38 (0.11-0.91), M 0.41, F 0.39 | 0.30 (0.21-0.75); 0.07 | yes |
+| Skewness | lognormal, gamma, t3 | T 0.5, M 1.3, F 1.1 | 1.1; -1.2 | yes, but for the left skew |
+| Density against the control | 1 (0.5 stress) | 1.1 (1.0-1.25) | 0.70; 0.94 (0.55-3.8) | yes |
+| Correlation of the features: effective rank | independent, 0.5 (P5: 0.9) | T 2.1 of 13, M 2.9 of 10 | 4.5 of 30 | correlated, close to 0.5 |
+| Embedding dimensions, effective rank | 32, 128 (384, rank 5 stress) | | | not checked |
+| Embedding anisotropy | spectrum `j^-0.7` | | | not checked |
+| Repeat centroid shift (within-group SDs) | additive batch, size 1 | | | not checked |
 
 ## How the benchmark is run
 
@@ -552,6 +555,8 @@ runs P0's tests into `p0/p0.txt`; when they fail, no module after it in the same
     design the condition itself, no longer a third one, is absent from a repeat: where every repeat
     holds the condition and its control, every shift per repeat cancels from their difference and
     the centrings cannot differ.
+  - The provenance table is filled for the lab's tables and idr0028. The design ranges stay as they
+    were.
   - The winner of a module is proposed to the owner; it no longer ships by itself.
   - The benchmark runs on one computer with one command; the Colab notebook is removed.
 
