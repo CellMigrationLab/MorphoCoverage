@@ -40,7 +40,6 @@ from ._feature_space import attached, with_table
 from ._html_answers import (
     controls_of,
     enough_view,
-    fold_changes,
     glance_table,
     lines,
     next_table,
@@ -88,7 +87,7 @@ from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
-from .answers import conditions, enough, fields, short
+from .answers import conditions, enough, fields, overall, short
 from .answers.conditions import ACROSS
 from .answers.sections import SECTIONS
 from .answers.words import Words
@@ -246,12 +245,14 @@ def _imaged_card(built: _Built) -> Card:
 
 def _glance_card(built: _Built) -> Card:
     """ "In short": a row for each condition, what to check first and the next experiment."""
-    checks, table = [built.said("glance").text], ""
+    first = built.said("glance")
+    checks, table = [first.text, *(f"{name}: {' '.join(said)}" for name, said in first.lines)], ""
     if built.answers is None:
         checks = [built.said("conditions").text, *checks, built.said("enough").text]
     else:
         held = built.result.said.groups
         table = glance_table(built.words, held, controls_of(built.answers.table))
+        table = general(short.TABLE) + table if held else ""
     if following := built.said("next").text:
         checks.append(short.ANSWERS["next"].format(next=following))
     after = "".join(f"<p>{html.escape(line)}</p>" for line in checks if line)
@@ -288,7 +289,10 @@ def _maps_card(built: _Built) -> Card:
     if not maps.markup:
         return None
     view, details = maps_body(built.result.setup, maps)
-    return card("dataset", maps.answer, view, details), None
+    seen = built.results.get("overview")
+    several = seen is not None and (seen.counts.get("repeats") or 0) > 1
+    about = f"{overall.GENERAL} {overall.REPEATS}" if several else ""
+    return card("dataset", maps.answer, view, details, about=about), None
 
 
 def _groups_card(built: _Built) -> Card:
@@ -341,7 +345,7 @@ def _condition_extras(built: _Built) -> str:
         conditions = list(dict.fromkeys(contrast.table["condition"]))
     order, extra = ranking_note(result.discovery), ""
     grid = heatmap(
-        result.discovery, conditions, result.setup.unit_word, order, built.drawn.clusters
+        result.discovery, conditions, result.setup.unit_words, order, built.drawn.clusters
     )
     if grid:
         files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))
@@ -428,7 +432,9 @@ def _enough_card(built: _Built) -> Card:
     else:
         said, view = "", lines(each) + enough_view(words, answers)
     view = f"{alone}{view}{declared_targets(result)}"
-    return card("enough", said, view, TERMS.annotate(details), status=status), status
+    assumes = None if words.wells else enough.SAMPLES_ASSUME
+    details = TERMS.annotate(details)
+    return card("enough", said, view, details, status=status, assumes=assumes), status
 
 
 def _plan_card(built: _Built) -> Card:
@@ -437,8 +443,7 @@ def _plan_card(built: _Built) -> Card:
     if answers is None:
         return None
     saved = write_csv(with_table(answers.table, result.setup), built.figures, ANSWERS_CSV)
-    folds = fold_changes(result.discovery)
-    view, details = plan_view(built.words, answers, folds)
+    view, details = plan_view(built.words, answers)
     view = lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
     return card("plan", view=view, details=details), None

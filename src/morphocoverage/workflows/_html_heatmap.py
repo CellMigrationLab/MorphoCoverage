@@ -13,6 +13,7 @@ import numpy as np
 
 from .._statistics_roles import DIFFERS, P_UNPAIRED
 from .._too_few import TOO_FEW
+from .._unequal_words import HOW_COUNTED, unequal_words
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
@@ -54,14 +55,14 @@ def _label(x: float, y: float, name: Any, css: str, extra: str, most: int = HEAT
 def heatmap(
     discovery: Any,
     conditions: list[Any],
-    one: str = "cell",
+    many: str = "cells",
     order: str = "",
     clusters: Clusters | None = None,
 ) -> str:
     """Cohen's d of every feature (best-ranked first) and condition against the control, as
     an SVG at a readable size that scrolls sideways rather than shrinks: the features are the
     rows, or the conditions when there are more of them than features (owner, 2026-10-05);
-    ● a candidate of the screen on every observation (``one``: the observation unit's word),
+    ● a candidate of the screen (``many``: the word for the observations),
     ✓ also confirmed across repeats; ``order``: the key's line on it. With ``clusters`` the
     page's script draws it instead, small, with a switch between this order and the clustered
     one (``_html_similar_script``). Empty without tests."""
@@ -93,7 +94,7 @@ def heatmap(
             parts.append(_square(row, feature, condition, (left + j * _CELL_W, y)))
     parts.append("</svg>")
     svg = "".join(parts)
-    key = _key(discovery, svg, html.escape(against), html.escape(one), order)
+    key = _key(discovery, svg, html.escape(against), many, order)
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     drawn = f'<div class="heatmap-scroll">{svg}</div>'
     if clusters is not None and not transposed:
@@ -102,7 +103,7 @@ def heatmap(
     return drawn + key
 
 
-def _key(discovery: Any, svg: str, against: str, one: str, order: str) -> str:
+def _key(discovery: Any, svg: str, against: str, many: str, order: str) -> str:
     """The heatmap's legend, of the marks that ``svg`` holds."""
     tests = discovery.tests
     unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
@@ -110,7 +111,15 @@ def _key(discovery: Any, svg: str, against: str, one: str, order: str) -> str:
     few = few if (tests["status"] == TOO_FEW).any() else ""
     marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in svg)
     said = (count(int(tests["repeats"].max()), "repeat"), unpaired, few)
-    return _legend(against, one, said, marks, order)
+    warning = unequal_words(tests["few_repeats"], many) if "few_repeats" in tests else ""
+    counted = (
+        # No repeat holds a condition and its control: the whole table is compared.
+        ""
+        if discovery.settings.get("repeat_col") is None
+        else html.escape(HOW_COUNTED.format(many=many, control="the control")),
+        html.escape(warning),
+    )
+    return _legend(against, counted, said, marks, order)
 
 
 # A heatmap square's width and height.
@@ -216,9 +225,12 @@ def _switched(
     )
 
 
-def _legend(against: str, one: str, paired: tuple[str, bool, str], marks: str, order: str) -> str:
+def _legend(
+    against: str, counted: tuple[str, str], paired: tuple[str, bool, str], marks: str, order: str
+) -> str:
     """The heatmap's legend: which test each value and mark comes from (owner, 2026-10-02).
-    ``against``: the control; ``paired``: ``3 repeats``, whether the design is declared unpaired,
+    ``against``: the control; ``counted``: how the {many} count and the warning of very small
+    repeats; ``paired``: ``3 repeats``, whether the design is declared unpaired,
     so ✓ reads Welch's t-test, and when ✓ stands without the screen (too few values); ``marks``:
     those drawn, the only ones explained; ``order``: how the features are ranked."""
     repeats, unpaired, few = paired
@@ -226,16 +238,16 @@ def _legend(against: str, one: str, paired: tuple[str, bool, str], marks: str, o
     said = DIFFERS if unpaired else "reproducible"
     blue, red = (f'<span class="hm-key" style="background:{c}"></span>' for c in _POLES)
     colours = (
-        f"Blue: lower than {against}. Red: higher. The colour is full from {D_CAP:g}. The grey "
-        "middle: almost no difference."
+        f"Cohen's d, the size of the difference. Blue: lower than {against}. Red: higher. The "
+        f"colour is full from {D_CAP:g}. The grey middle: almost no difference. Point at a square "
+        "for its numbers."
     )
     lines = [
-        legend_line("+0.55", "Cohen's d: the size of the difference."),
         legend_line(blue + red, colours),
     ]
     explained = {
         "●": (
-            f"Candidate: the randomization test on every {one} gives p ≤ 0.05. "
+            "Candidate: the randomization test gives p ≤ 0.05. "
             "Exploratory: risk of false positives when repeats are different."
         ),
         "✓": (
@@ -245,7 +257,9 @@ def _legend(against: str, one: str, paired: tuple[str, bool, str], marks: str, o
         "–": "Not tested." if not few else "Too few values for d and its test.",
     }
     lines += [legend_line(mark, explained[mark]) for mark in marks]
-    first = f"<p>Each square compares one condition with {against}, using every {one}.</p>"
+    how, warning = counted
+    first = f"<p>Each square compares one condition with {against}. {how}</p>"
+    first += f"<p>⚠️ {warning}</p>" if warning else ""
     question = "Which features differ from the control, and how much?"
     return legend_box((question, first + "".join(lines)), more=order)
 

@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from ..._wording import count, listing
 from . import conditions, enough, plan
 from .words import Words
 
 TITLE = "In short"
-GENERAL = (
-    "Each answer is explained in its own section. “No” in the first column does not show that "
-    "there is no effect. “{Imaged} enough” is about fields: you can have enough fields and still "
-    "need more repeats."
+GENERAL = "Each answer is explained in its own section."
+TABLE = (
+    "“No” in the first column does not show that there is no effect. “{Imaged} enough” is about "
+    "fields: you can have enough fields and still need more repeats."
 )
 HEADS = ("Reproducible difference from {control}?", "{Imaged} enough?", "What should I add?")
 ANSWERS = {"first": "To check first: {things}.", "next": "Next experiment: {next}"}
@@ -30,13 +32,8 @@ def row(words: Words, group: conditions.Group) -> tuple[str, str, str]:
     )
 
 
-def first(images: int, fields: int, tables: int) -> list[tuple[str, str]]:
-    """What to check before the answers are trusted: ``(kind, "3 fields")``."""
-    found = (("images", images), ("fields", fields), ("tables", tables))
-    return [(kind, count(n, *THINGS[kind])) for kind, n in found if n]
-
-
-def first_line(images: int, fields: int, tables: int) -> str:
-    """``first`` in a line; empty when there is nothing to check."""
-    things = [said for _, said in first(images, fields, tables)]
-    return ANSWERS["first"].format(things=listing(things, 3)) if things else ""
+def first_line(found: Mapping[str, int]) -> str:
+    """What to check before the answers are trusted, from how many of each of ``THINGS`` were
+    ``found``; empty when there is nothing to check."""
+    things = [count(n, *THINGS[kind]) for kind, n in found.items() if n]
+    return ANSWERS["first"].format(things=listing(things, len(things))) if things else ""

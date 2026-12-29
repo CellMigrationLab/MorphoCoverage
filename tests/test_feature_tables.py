@@ -394,7 +394,7 @@ def test_the_page_draws_a_map_per_table_the_combined_one_first(combined_report, 
     assert data["tables"] == ["Combined", "Explainable", "sep", "noise"]
     assert set(data["sets"]["raw"]) == set(data["tables"])
     combined = data["sets"]["raw"]["Combined"]["PCA"]["caption"]
-    assert "each table divided by its first singular value" in combined
+    assert "each table given the same weight" in combined
     # Each table's share of each axis, not the loadings of a table's columns (2026-10-06).
     assert "\nPC1: explainable " in combined and ", sep " in combined
     assert combined.splitlines()[-1].startswith("Combined: ")

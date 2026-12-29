@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "morphocoverage"
-version = "0.5.0a3"
+version = "0.5.0a4"
 description = "FOV-aware assessment of phenotypic sampling completeness for quantitative and smart microscopy."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -146,6 +146,7 @@ extend-select = ["E501"]
 "morphocoverage._stopping_settings" = "pure"
 "morphocoverage._unpaired" = "pure"
 "morphocoverage._too_few" = "pure"
+"morphocoverage._unequal_words" = "pure"
 "morphocoverage._unpaired_declared" = "pure"
 "morphocoverage._unpaired_tables" = "pure"
 "morphocoverage._within_identity" = "pure"

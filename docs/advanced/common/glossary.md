@@ -78,7 +78,19 @@ Every test, rule and term the report uses, in plain words, with where it appears
 *Where:* Do the conditions differ?.
 *See:* Cohen J. Statistical Power Analysis for the Behavioral Sciences. 2nd ed. 1988.
 
-**Cell-level randomization test.** Shuffles the condition labels over every cell of a condition and its control, as the Plot&Stats notebook does. It asks whether these wells differ, not whether the effect repeats: when the difference varies between repeats it gives p ≤ 0.05 more often than 5% with no real effect, and the report prints how often beside it. It is named after the declared observation unit: the patch-level test for patches.
+**Likely range (95%).** How far the difference could move if other fields had been imaged: 95 of 100 such draws are inside it. When it leaves out 0 (0.2 to 0.9), the difference is seen; when it holds 0 (-0.3 to 0.9), it is not sure.
+
+*Where:* Is the difference from the control seen, and what should I add?.
+
+**Log ratios.** The condition divided by its control in each repeat, on a scale where half (×0.5) and double (×2) are equally far from no change (×1).
+
+*Where:* Do the conditions differ?.
+
+**Own control and comparison across experiments.** With several controls, each condition is compared with its own (own_control). Two conditions with different controls are compared after each is divided by its own control (across_normalised).
+
+*Where:* Do the conditions differ?.
+
+**Cell-level randomization test.** Shuffles the condition labels over the cells of a condition and its control, as the Plot&Stats notebook does. It asks whether these wells differ, not whether the effect repeats: when the difference varies between repeats it gives p ≤ 0.05 more often than 5% with no real effect, and the report prints how often beside it. It is named after the declared observation unit: the patch-level test for patches.
 
 *Where:* Do the conditions differ?.
 *See:* Plot&Stats, the Cell Migration Lab's analysis notebook.
@@ -87,7 +99,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?.
 
-**Sparse repeat.** A repeat with under a quarter of the median repeat's cells, or fewer than 5: left out of the balanced test only, and named so it can be checked.
+**Sparse repeat.** A repeat with under a quarter of the median repeat's cells, or fewer than 5. The exploratory test then uses all cells, so the largest repeats count most, and a warning names the repeat.
 
 *Where:* Do the conditions differ?, the design scan.
 
@@ -105,11 +117,11 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the conditions differ?, full detail.
 
-**Many tests.** The p-values are not corrected for the number of tests made. With no real difference, about 1 test in 20 still gives p ≤ 0.05. So a single small p among many tests is a candidate, to confirm in new repeats.
+**Many tests.** The p-values are not corrected for the number of tests made. Among many features, some candidates therefore arise by chance, more when the averages change between repeats. Reproducible across repeats is stricter: the difference must also hold across the repeats. A candidate that is not reproducible is to confirm in new repeats.
 
 *Where:* Do the conditions differ?.
 
-**Candidate and reproducible across repeats.** A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a condition. Reproducible across repeats: the paired t-test on the biological-repeat means, p ≤ 0.05, with n repeats (n is said beside it); with 3 repeats only large, consistent effects reach it. The first finds candidates; the second says the mean difference holds across the repeats. 'Same direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer, every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not significant across repeats' (owner, 2026-10-06). With 3 or more repeats that all give the same change the paired test has no variance to test with and gives no p: that reads 'not assessed across repeats', with the reason, never 'not significant' (#90).
+**Candidate and reproducible across repeats.** A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a condition. Reproducible across repeats: a candidate whose paired t-test on the biological-repeat means also gives p ≤ 0.05, with n repeats (n is said beside it); with 3 repeats only large, consistent effects reach it. Both tests must pass; where too few values left the screen not run, the paired test decides alone. 'p ≤ 0.05, but not a candidate' is a change consistent across the repeats that the screen does not tell from the spread between the observations. 'Same direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer, every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not significant across repeats'. With 3 or more repeats that all give the same change the paired test has no variance to test with and gives no p: that reads 'not assessed across repeats', with the reason, never 'not significant'.
 
 *Where:* Do the conditions differ?, the feature ranking.
 
@@ -139,7 +151,27 @@ Every test, rule and term the report uses, in plain words, with where it appears
 *Where:* Do the conditions look different overall?.
 *See:* [McInnes L, Healy J, Melville J. UMAP: Uniform Manifold Approximation and Projection for dimension reduction. arXiv:1802.03426. 2018.](https://arxiv.org/abs/1802.03426)
 
-**Other feature tables and the combined map.** Features not read one by one, such as a deep-learning embedding, loaded as named tables beside the explainable features and never tested feature by feature: each is tested whole instead, its centre against its control's in every repeat. Each has its own map; the combined map weighs every table as much as the explainable features, each divided by its first singular value. Under each map, the share of each cell's nearest neighbours in its biological repeat, outside its field, that have its condition, against chance: how far the conditions separate in that table; and within each condition, the share that have its repeat: how far the repeats do. Describes, does not test.
+**Explainable features.** Measurements with a meaning of their own, such as an area or a brightness. The numbers of an image embedding have none alone, so they are read only together.
+
+*Where:* Do the conditions look different overall?.
+
+**Image embedding (DINOv2).** A long list of numbers that a trained computer model gives to each image of a cell. Cells that look alike have similar numbers. DINOv2 is one such model.
+
+*Where:* Do the conditions look different overall?.
+
+**HDBSCAN.** The method that finds the groups: cells that lie close together, with fewer cells around them, are one group.
+
+*Where:* Are there distinct groups of cells?.
+
+**Jaccard index.** How much two groups overlap: the cells in both, divided by the cells in at least one. 1: the same cells. 0: none in common.
+
+*Where:* Are there distinct groups of cells?.
+
+**Shape features.** Solidity: 1 without dents, lower with dents or long arms. Form factor: 1 for a circle, lower for a long or rough outline. Eccentricity: 0 for a circle, near 1 for a line. Mass displacement: how far the bright part is from the middle of the outline.
+
+*Where:* The names of the features.
+
+**Other feature tables and the combined map.** Features not read one by one, such as a deep-learning embedding, loaded as named tables beside the explainable features and never tested feature by feature: each is tested whole instead, its centre against its control's in every repeat. Each has its own map; in the combined map every table has the same weight, however many columns it has (each is divided by its first singular value). Under each map, the share of each cell's nearest neighbours in its biological repeat, outside its field, that have its condition, against chance: how far the conditions separate in that table; and within each condition, the share that have its repeat: how far the repeats do. Describes, does not test.
 
 *Where:* Do the conditions look different overall?.
 

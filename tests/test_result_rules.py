@@ -38,7 +38,8 @@ NONE, DOWN = (0.0, -0.1, 0.1), (-0.6, -1.0, -0.2)
     ],
 )
 def test_imaged_enough(moves, difference, reproducible, wells, answer):
-    assert rules.imaged_answer(moves, difference, reproducible, wells) == answer
+    held = rules.stability(moves, rules.stable_limit(difference), 6)
+    assert rules.imaged_answer(held.stable, reproducible, wells) == answer
 
 
 def test_movement_is_half_the_95_percent_range_of_the_mean_over_repeats():
@@ -57,6 +58,15 @@ def test_fields_fall_with_the_variance():
     assert rules.fields_for(9, 0.2, 0.1) == 36
     assert rules.fields_for(9, 0.1, 0.1) == 9  # whole up to rounding stays that number
     assert rules.fields_for(9, 0.1001, 0.1) == 10
+    assert rules.movement_with(36, 0.2, 9) == pytest.approx(0.1)
+
+
+def test_a_result_is_stable_close_to_its_limit_or_needs_more_fields():
+    assert rules.stability(0.2, 0.2, 9) == (True, True, 9)  # at the limit
+    assert rules.stability(0.4, 0.2, 9) == (False, False, 36)  # 4 times the fields: practical
+    assert rules.stability(0.41, 0.2, 9) == (False, False, np.inf)
+    assert rules.stability(np.nan, 0.2, 9).stable is None
+    assert np.isnan(rules.stable_limit(np.nan))
 
 
 @pytest.mark.parametrize(
@@ -80,7 +90,9 @@ def test_what_one_repeat_shows(low, high, resolved, small, shows):
     [
         ((UP, DOWN), True, rules.REPRODUCIBLE),  # the test comes first
         ((UP, DOWN), False, rules.DISAGREE),
-        ((UP, NONE), False, rules.DISAGREE),  # seen in one, almost none in another
+        ((UP, NONE), False, rules.SIZE_DIFFERS),  # seen in one, almost none in another
+        ((DOWN, (0.05, -0.01, 0.15)), False, rules.SIZE_DIFFERS),  # almost none: no direction
+        ((UP, NONE, DOWN), False, rules.DISAGREE),
         ((UP, UNSURE, UNSURE), False, rules.SEEN),
         ((UP, UP_MORE), False, rules.SEEN),  # apart, but in the same direction
         ((UNSURE, NONE), False, rules.NOT_SEEN),
@@ -150,6 +162,13 @@ def test_advice_without_one_direction():
     assert advice(repeats(UP, DOWN, UP), rules.DISAGREE, same=False) == (rules.CHECK_REPEATS,)
 
 
+def test_a_size_that_differs_keeps_the_advice_of_its_direction():
+    rows = repeats(UP, NONE, UP)
+    given = advice(rows, rules.SIZE_DIFFERS, needed=6)
+    assert given == (rules.MORE_REPEATS, rules.CHECK_REPEATS)
+    assert rules.follow_of(rules.SIZE_DIFFERS, repeats(UP, NONE), 0.3, 0.5) != ""
+
+
 def test_few_repeats_and_few_fields_are_always_said():
     assert advice(repeats(UP), rules.SEEN) == (rules.MORE_REPEATS,)
     few = repeats(UP, few_fields=True).assign(shows=rules.NOT_JUDGED)
@@ -162,7 +181,7 @@ def test_few_repeats_and_few_fields_are_always_said():
         ((UP,), 0.5, rules.FOLLOW_FIRST),
         ((UP,), 0.49, rules.FOLLOW),
         ((UNSURE,), 0.9, rules.LOOK_AGAIN),
-        ((NONE,), 0.0, rules.LOW_PRIORITY),
+        ((NONE,), 0.0, rules.LITTLE_SO_FAR),
         ((UP, UP), 0.3, rules.FOLLOW_FIRST),  # clear in both, the same way, whatever the size
         ((UP, UNSURE), 0.9, rules.FOLLOW),
         ((UP, UP, UP), 0.9, ""),

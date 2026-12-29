@@ -41,13 +41,12 @@ it does not shuffle within strata. Every labelling's statistic is computed at on
 matrix products (``_balanced``).
 
 Balancing down to a repeat that holds very few observations would leave little
-of the others in each draw, so a repeat holding fewer than ``SPARSE`` (a
-quarter) of the median repeat on its side, or fewer than ``MIN_BALANCED``
-observations, is *sparse*: it is named in ``sparse_repeats`` (a repeat that
-small is worth looking at before any test) and left out of the balanced test
-only, which balances the other repeats (``balanced_repeats``). The test as
-provided keeps every observation. A sparse repeat on either side is left out of
-both sides, so each condition stays paired with its own repeats' control.
+of the others in each draw. A repeat holding fewer than ``SPARSE`` (a quarter) of the median
+repeat on its side, or fewer than ``MIN_BALANCED`` observations, is *sparse*
+(``sparse_repeats``). No repeat is left out (owner, 28 December 2026: "provide and warn"):
+with a sparse repeat there is no balanced test, every observation is used as provided, and the
+report warns (``_unequal_words.unequal_words``). A test that is not balanced compares the
+condition with the control of its own repeats (``_balance``).
 
 It is not run with too few values (``_too_few``; owner, 2026-12-22, #788).
 
@@ -83,7 +82,6 @@ count.
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -148,7 +146,6 @@ CELL_COLUMNS = [
     "unresolved",
     "too_few_values",
 ]
-_P_COLUMNS = ("p_cells", "p_cells_normalised", "p_balanced", "p_balanced_normalised")
 
 
 def cell_randomization(
@@ -192,15 +189,6 @@ def balanced_draws(
     return observed, p, per_t, per_c
 
 
-def repeats_to_balance(by_t: Mapping[Any, Any], small: Any, unbalanced: bool) -> list[Any]:
-    """The repeats the balanced test balances: those not ``small`` (sparse) when the
-    condition is unbalanced, and none when fewer than 2 are left, since one repeat alone is
-    not balanced over the repeats; the test as provided is then read (audit 10, owner,
-    2026-10-06), or none when it pools the control of other repeats."""
-    kept = [r for r in by_t if r not in small] if unbalanced else []
-    return kept if len(kept) >= 2 else []
-
-
 def sparse(sizes: dict[Any, int]) -> list[Any]:
     """The repeats too small to balance to (see the module): fewer than ``SPARSE`` of the
     median repeat's observations, or fewer than ``MIN_BALANCED``. Against the median, not the
@@ -208,6 +196,15 @@ def sparse(sizes: dict[Any, int]) -> list[Any]:
     ordinary (``data/simulations/unbalanced.py``, 240/30/30 cells)."""
     typical = float(np.median(list(sizes.values())))
     return [r for r, n in sizes.items() if n < SPARSE * typical or n < MIN_BALANCED]
+
+
+def few_repeats(
+    sizes: dict[Any, int], control_sizes: dict[Any, int]
+) -> tuple[dict[Any, int], dict[Any, int]]:
+    """The sparse repeats of a condition and of its control with their observations, to warn of
+    beside the result; none when every repeat is sparse, so that no repeat stands out."""
+    few = tuple({r: n[r] for r in sparse(n)} for n in (sizes, control_sizes))
+    return ({}, {}) if len({r for side in few for r in side}) == len(sizes) else few
 
 
 def normalisation_refusal(
@@ -297,21 +294,16 @@ def trusted_test(
 ) -> dict[str, Any]:
     """The cell-level test in the version the readings trust most (``reading_text``): on
     values normalised to each repeat's control when every control mean is positive, and
-    balanced over the repeats that are not sparse when the condition is unbalanced (as
-    ``cell_table`` decides it); otherwise pooled as provided, unless that pools the control
-    of repeats the condition was not imaged in: then no test (``d`` and ``p`` NaN). ``d``,
+    balanced over the repeats when the condition is unbalanced and none is sparse (``_balance``,
+    as ``cell_table``); otherwise as provided, against the control of its own repeats. ``d``,
     ``p``, whether the values were ``normalised`` and the test ``balanced``, whether it is
-    ``unresolved`` (``cell_test``: d defined, p NaN, never a test without spread), and the
-    observations it used. Not run (``too_few``) below the limits of ``too_few_values`` (which
-    reads ``held``)."""
+    ``unresolved`` (``cell_test``: d defined, p NaN, never a test without spread), the
+    observations it used and the sparse repeats of each side (``few``). Not run (``too_few``)
+    below the limits of ``too_few_values`` (which reads ``held``)."""
     if too_few_values(by_t, by_c, held):
         return untested(by_t, every)
-    sizes = {r: len(x) for r, x in by_t.items()}
-    control_sizes = {r: len(x) for r, x in by_c.items()}
-    spread = max(max(n.values()) / max(min(n.values()), 1) for n in (sizes, control_sizes))
-    unbalanced = bool(spread > IMBALANCE or len(every) > len(control_sizes))
-    small = set(sparse(sizes)) | set(sparse(control_sizes))
-    kept = repeats_to_balance(by_t, small, unbalanced)
+    check = _balance(by_t, by_c, every)
+    every, kept = check.every, check.kept
     scaled = normalised(by_t, every), normalised(by_c, every), normalised(every, every)
     scale = all(x is not None for x in scaled)
     d, p, d_bal, p_bal, per_t, per_c, unresolved = _tests(
@@ -320,7 +312,7 @@ def trusted_test(
     balanced = bool(kept) and bool(np.isfinite(p_bal))
     if balanced:
         unresolved = False
-    if not balanced and len(every) > len(control_sizes):
+    if not balanced and check.others:
         d = p = np.nan
         unresolved = False
     return {
@@ -330,19 +322,21 @@ def trusted_test(
         "balanced": balanced,
         "unresolved": bool(unresolved),
         "too_few": False,
-        "observations": per_t * len(kept) if balanced else sum(sizes.values()),
+        "observations": per_t * len(kept) if balanced else sum(check.sizes.values()),
         "control_observations": (
             per_c * len(kept) if balanced else sum(len(x) for x in every.values())
         ),
         # The shuffles behind p (the labellings, when balanced).
         "permutations": BALANCED_PERMUTATIONS if balanced else n_permutations,
+        "few": check.few,
     }
 
 
 class _Balance(NamedTuple):
     """One condition's balance check (``cell_table``): observations per repeat on each side,
     their spread, the control repeats it was not imaged in, how far apart the control means
-    are, the sparse repeats and those the balanced test keeps."""
+    are, the sparse repeats, those the balanced test keeps, the control the test as provided
+    reads and the sizes of the sparse repeats of each side, to warn of."""
 
     sizes: dict[Any, int]
     control_sizes: dict[Any, int]
@@ -352,12 +346,16 @@ class _Balance(NamedTuple):
     unbalanced: bool
     small: list[Any]
     kept: list[Any]
+    every: dict[Any, np.ndarray]
+    few: tuple[dict[Any, int], dict[Any, int]]
 
 
 def _balance(
     by_t: dict[Any, np.ndarray], by_c: dict[Any, np.ndarray], every: dict[Any, np.ndarray]
 ) -> _Balance:
-    """The balance check of one condition (see the module)."""
+    """The balance check of one condition (see the module): the one rule of every reader. The
+    balanced test needs two repeats, none of them sparse; without it the condition is compared
+    with the control of its own repeats, never with another repeat's."""
     sizes = {r: len(x) for r, x in by_t.items()}
     control_sizes = {r: len(x) for r, x in by_c.items()}
     spread = max(max(n.values()) / max(min(n.values()), 1) for n in (sizes, control_sizes))
@@ -369,10 +367,15 @@ def _balance(
         if control_means and min(control_means) > 0
         else np.nan
     )
-    unbalanced = bool(spread > IMBALANCE or others > 0)
     small = sorted(set(sparse(sizes)) | set(sparse(control_sizes)), key=str)
-    kept = repeats_to_balance(by_t, small, unbalanced)
-    return _Balance(sizes, control_sizes, spread, others, shift, unbalanced, small, kept)
+    kept = list(by_t) if (spread > IMBALANCE or others) and not small and len(by_t) > 1 else []
+    if not kept:
+        every, others = by_c, 0
+    unbalanced = bool(spread > IMBALANCE or others)
+    few = few_repeats(sizes, control_sizes)
+    return _Balance(
+        sizes, control_sizes, spread, others, shift, unbalanced, small, kept, every, few
+    )
 
 
 def _described(condition: Any, side: dict[str, Any], check: Any, s: float) -> dict[str, Any]:
@@ -384,7 +387,7 @@ def _described(condition: Any, side: dict[str, Any], check: Any, s: float) -> di
         "condition": condition,
         "control_condition": side["control_condition"],
         "observations": sum(check.sizes.values()),
-        "control_observations": sum(len(x) for x in side["control_all"].values()),
+        "control_observations": sum(len(x) for x in check.every.values()),
         # Not run: the repeats a test across repeats can pair, which says what decides.
         "repeats": len(repeats_compared(by_t, by_c) if few else check.sizes),
         "spread": float(check.spread),
@@ -410,8 +413,8 @@ def _cell_row(
 ) -> dict[str, Any]:
     """One condition's row of ``cell_table``."""
     by_t, by_c = side["treated_by_repeat"], side["control_by_repeat"]
-    every = side["control_all"]
-    check = _balance(by_t, by_c, every)
+    check = _balance(by_t, by_c, side["control_all"])
+    every = check.every
     s = float(between.get(condition, np.nan)) if condition in between.index else np.nan
     row = _described(condition, side, check, s)
     if row["too_few_values"]:
@@ -459,7 +462,7 @@ def cell_table(
     rng_for: Any,
 ) -> pd.DataFrame:
     """One row per condition: the cell-level test pooled as provided, the balance check and,
-    when unbalanced, the balanced test over the repeats that are not sparse, each on raw and
+    when unbalanced and no repeat is sparse, the balanced test, each on raw and
     normalised
     values; and the chance of p <= 0.05 without an effect. ``pooled`` maps a condition to
     its observations and the control's per repeat it was imaged in (``treated_by_repeat``,
@@ -506,6 +509,7 @@ __all__ = [
     "cell_test",
     "chance_without_effect",
     "effective_per_well",
+    "few_repeats",
     "normalisation_refusal",
     "normalised",
     "skip_doubles",

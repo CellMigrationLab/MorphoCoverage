@@ -156,7 +156,7 @@ def with_gaps(
         return gaps
     overview = results.get("overview")
     if overview is not None:
-        checks = (*overview.value_checks, f"{NAME}: {caution}")
+        checks = (*overview.value_checks, (NAME, caution))
         results["overview"] = replace(overview, value_checks=checks)
     contrast = results.get("contrast")
     if contrast is not None:

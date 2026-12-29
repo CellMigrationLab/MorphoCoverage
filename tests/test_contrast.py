@@ -861,7 +861,8 @@ def test_counts_are_each_conditions_own(designs):
     assert "the control as provided is pooled from biological repeats the condition was not" in (
         text
     )
-    assert "(1, 2 and 3 of them)" in text
+    # A condition in one repeat reads the control of that repeat, so it is not named here.
+    assert "(1 and 2 of them)" in text
 
 
 def test_one_repeat_is_read_as_one_repeat(designs):

@@ -55,7 +55,7 @@ def gap_moved(results: dict[str, Any]) -> None:
     overview = results.get("overview")
     if overview is None:
         return
-    kept = tuple(c for c in overview.value_checks if not c.startswith(f"{NAME}:"))
+    kept = tuple(check for check in overview.value_checks if check[0] != NAME)
     results["overview"] = replace(overview, value_checks=kept)
 
 

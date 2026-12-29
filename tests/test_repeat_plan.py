@@ -210,6 +210,27 @@ def test_a_repeat_without_an_interval_still_counts_and_is_not_read_as_one_repeat
     assert "KD and KD2: fewer than two of the repeats have two fields a side" in text
 
 
+@pytest.mark.parametrize(
+    ("ratios", "needed"),
+    [
+        ((1.03, 0.6294, 0.9706, 0.5626, 0.9991), 18),  # by scipy's noncentral t alone
+        ((0.8023, 0.7888, 1.181, 0.8221), 22),
+        ((0.3008, 0.2568, 0.3644, 0.2192, 0.2703), 3),
+        ((0.7546, 0.9654, 1.058, 0.9887, 1.219), np.inf),
+        ((0.3, 0.4), np.nan),  # from 3 repeats on
+    ],
+)
+def test_the_repeats_a_blot_needs_come_from_its_ratios(ratios, needed):
+    table = _table([np.nan] * len(ratios), np.nan, len(ratios))
+    table = table.assign(mean=ratios, observations=1, control_observations=1)
+    plan = repeat_plan(table).iloc[0]
+    assert plan["repeats_needed"] == pytest.approx(needed, nan_ok=True)
+    assert np.isnan(plan["repeats_needed_twice_fields"])
+    # Several observations and no interval of d: too few fields, still no plan.
+    several = repeat_plan(table.assign(observations=20)).iloc[0]
+    assert np.isnan(several["repeats_needed"])
+
+
 def test_a_repeat_with_one_observation_a_side_is_counted():
     """#305: with one cell a side d is undefined, and the repeat left the plan: 3 repeats
     were planned as 2, and with one cell everywhere there was no plan row at all, although

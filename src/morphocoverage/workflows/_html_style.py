@@ -68,6 +68,9 @@ p.status-line { padding-left: 1.6em; text-indent: -1.6em; }
 p.status-line .mark { display: inline-block; width: 1.6em; text-indent: 0; }
 .key { color: var(--text-3); font-size: 13px; margin: 0 0 8px; }
 .table-wrap { overflow-x: auto; margin: 8px 0 12px; }
+.cut::before { content: "Wider than the page: scroll sideways to see all of it →";
+  display: block; position: sticky; left: 0; width: max-content; max-width: 100%;
+  color: var(--link); font-size: 13px; padding: 2px 0 6px; }
 table { border-collapse: collapse; font-size: 13.5px; min-width: 50%; }
 th, td { text-align: left; padding: 5px 12px 5px 0; border-bottom: 1px solid var(--grid);
   vertical-align: top; white-space: nowrap; }
@@ -282,7 +285,7 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .answer { font-size: 16px; }
 .card .table-wrap th { white-space: normal; vertical-align: bottom; min-width: 4.5em; }
 .card .table-wrap td:nth-child(-n+2) { white-space: nowrap; overflow-wrap: normal; }
-.card .table-wrap .findings td { white-space: normal; overflow-wrap: anywhere; }
+.card .table-wrap .findings td { white-space: normal; overflow-wrap: anywhere; min-width: 16ch; }
 .vignette .vs svg { flex: none; }
 .reps { display: flex; flex-wrap: wrap; gap: 12px 26px; margin: 8px 0; }
 .rep { margin: 0; background: none; border: 0; padding: 0; flex: 1 1 250px; max-width: 320px; }
@@ -359,6 +362,10 @@ pre.code { overflow-x: auto; padding: 10px 12px; border: 1px solid var(--border)
   line-height: 1.5; }
 .general { color: var(--text-2); font-size: 14px; margin: 8px 0; max-width: 90ch; }
 .each td:first-child { white-space: normal; }
+.card .table-wrap .fields td:first-child { white-space: normal; overflow-wrap: anywhere;
+  width: 45%; }
+.answers th:first-child, .answers td:first-child { position: sticky; left: 0;
+  background: var(--surface); }
 .card .table-wrap .each td { white-space: normal; vertical-align: top; }
 .assumes { color: var(--text-2); font-size: 14px; margin: 8px 0; }
 @media (max-width: 900px) {

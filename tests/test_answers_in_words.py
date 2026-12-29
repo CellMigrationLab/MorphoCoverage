@@ -11,11 +11,12 @@ import pandas as pd
 import pytest
 from matplotlib.figure import Figure
 
+from morphocoverage._condition_ids import PairingRefused
 from morphocoverage._plots_clusters import _draw_cluster
 from morphocoverage.plots_pairwise import PANEL_TITLES
 from morphocoverage.sampling_unit import result_rules as rules
-from morphocoverage.sampling_unit._discovery_tests import POOLED_CONTROL
-from morphocoverage.workflows import _html_figures
+from morphocoverage.sampling_unit._discovery_tests import NO_SPREAD
+from morphocoverage.workflows import _html_figures, _html_next, _html_plan
 from morphocoverage.workflows._html_answers import next_table
 from morphocoverage.workflows._html_figures import TOO_FEW
 from morphocoverage.workflows._html_heatmap import NO_SQUARE, heatmap
@@ -23,7 +24,15 @@ from morphocoverage.workflows._html_map_sets import only_features
 from morphocoverage.workflows._html_style import CSS
 from morphocoverage.workflows._populations import enriched
 from morphocoverage.workflows._said import _share, in_tables
-from morphocoverage.workflows.answers import compared, conditions, enough, fields, known, plan
+from morphocoverage.workflows.answers import (
+    compared,
+    conditions,
+    enough,
+    fields,
+    known,
+    next_time,
+    plan,
+)
 from morphocoverage.workflows.answers.next_time import REPRODUCIBLE
 from morphocoverage.workflows.answers.words import Words
 
@@ -49,6 +58,10 @@ def _rows(n=3, **given):
         "result": rules.NOT_SEEN,
         "advice": rules.RULED_OUT,
         "more_repeats": np.nan,
+        "repeats_needed": np.nan,
+        "repeats_guide": "",
+        "fields_needed": np.nan,
+        "one_well": "",
         "follow_first": False,
     }
     return pd.DataFrame(row | given)
@@ -95,14 +108,43 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
             {"repeats": 5, "advice": rules.REPEATS_VARY},
             "Not known: the direction or the size changes between repeats.",
         ),
-        ({}, "Nothing for a large difference (0.8 SD or more). A smaller one is possible."),
+        ({}, "No large difference (0.8 SD or more). To look for a smaller one, add repeats."),
         (
             {"repeats": 1, "advice": f"{rules.FIVE_FIELDS}; {rules.MORE_REPEATS}"},
-            "At least 5 fields for each condition in each repeat. Repeats: at least 3 in all.",
+            (
+                "At least 5 fields for each condition in each repeat. Repeats: at least 3 in all, "
+                "each with its control."
+            ),
         ),
         (
-            {"repeats": 2, "advice": f"{rules.MORE_REPEATS}; {rules.TWO_WELLS}"},
-            "Repeats: at least 3 in all. At least 2 wells for each condition.",
+            {
+                "repeats": 2,
+                "advice": f"{rules.MORE_REPEATS}; {rules.TWO_WELLS}",
+                "repeats_guide": ["3 to 6", "more than 6", "more than 6"],
+            },
+            (
+                "Repeats: at least 3 in all, each with its control; more than 6 for 2 features. At "
+                "least 2 wells for each condition, to see whether the well is the reason."
+            ),
+        ),
+        (
+            {"advice": rules.MORE_FIELDS, "fields_needed": [22, 71, 30]},
+            "More fields in each well for 3 features (about 22 to 71).",
+        ),
+        (
+            {"advice": rules.MORE_FIELDS, "fields_needed": [8, np.inf, np.inf]},
+            (
+                "More fields in each well for 3 features (about 8; more than "
+                f"{rules.PRACTICAL} times for 2)."
+            ),
+        ),
+        (
+            {"repeats": 3, "advice": rules.MORE_REPEATS, "more_repeats": [2, np.nan, np.nan]},
+            "More repeats for 3 features (about 5 in all; not known for 2).",
+        ),
+        (
+            {"advice": rules.TOO_MANY, "repeats_needed": [22, np.inf, 40]},
+            "Very many repeats would be needed (22 or more in all).",
         ),
     ],
 )
@@ -110,12 +152,23 @@ def test_what_to_add_is_asked_for_together(given, said):
     assert plan.line(WORDS, _rows(**given)) == said
 
 
-def test_one_value_for_each_repeat_never_says_nothing_to_add():
+def test_one_value_for_each_repeat_has_the_repeats_of_the_plan():
     alone = pd.DataFrame({"shows": [rules.NOT_JUDGED] * 5, "low": np.nan, "high": np.nan})
     alone = alone.assign(few_fields=False, wells_differ=False, same_mean=False, difference=1.0)
-    for same, needed in ((False, np.nan), (True, 40.0)):
-        given = rules.advice_of(rules.NOT_REPRODUCIBLE, alone, rules.NOT_JUDGED, same, needed, 0)
-        assert given == (rules.REPEATS_VARY,)
+    for needed, said in (
+        (np.nan, rules.REPEATS_VARY),
+        (18.0, rules.MORE_REPEATS),
+        (22.0, rules.TOO_MANY),
+        (np.inf, rules.TOO_MANY),
+    ):
+        given = rules.advice_of(rules.NOT_REPRODUCIBLE, alone, rules.NOT_JUDGED, False, needed, 0)
+        assert given == (said,)
+
+
+def test_the_fields_there_are_never_the_number_that_is_asked():
+    rows = _rows(1, advice=rules.MORE_FIELDS, fields_needed=22.0, fields_per_well=21.6, follow="")
+    said = plan.add(WORDS, next(rows.itertuples()))
+    assert said == ["Fields: about 22 in each well (you have 21.6 on average)"]
 
 
 @pytest.mark.parametrize(
@@ -127,9 +180,9 @@ def test_one_value_for_each_repeat_never_says_nothing_to_add():
         (
             "drug",
             {"compared": rules.FEW_REPEATS, "seen": 1},
-            "Seen: 2 of 2 results. Reproducible: not",
+            "Seen for drug: 2 of 2 results. Reproducible: not",
         ),
-        ("drug", {}, "No: 0 of 2 results."),
+        ("drug", {}, "No: 0 of 2 results for drug."),
     ],
 )
 def test_a_known_effect_is_answered_from_the_positive_controls_results(condition, given, said):
@@ -159,7 +212,7 @@ def test_why_a_condition_has_no_result(can, said):
 
 def _tests(**given):
     row = {"feature": ["area"], "condition": "drug", "control_condition": "ctrl", "d": np.nan}
-    row |= {"status": POOLED_CONTROL, "p_paired": np.nan, "p_cells": np.nan}
+    row |= {"status": NO_SPREAD, "p_paired": np.nan, "p_cells": np.nan}
     row |= {"confirmed": False, "passes": False, "repeats": 1, "lower": 0, "higher": 1}
     return pd.DataFrame(row | given)
 
@@ -186,9 +239,13 @@ def test_the_most_different_condition_has_the_largest_difference_of_shares(repea
             "higher": repeats,
             "lower": 0,
             "repeats": repeats,
+            "found": 10.0,
+            "expected": 0.0,
         }
     )
     said = enriched(SimpleNamespace(enrichment=shares), "G1")
+    rare = enriched(SimpleNamespace(enrichment=shares.assign(found=4)), "G1", "nuclei")
+    assert rare == f"{said}, too few nuclei"  # shown with a warning, never left out
     assert said.startswith(f"strong: higher in {repeats} of {repeats}, 99% vs 0%")
     assert said.endswith(", not tested") == untested
 
@@ -216,7 +273,7 @@ def test_the_plan_names_no_repeats_that_bring_nothing():
     row |= dict.fromkeys(
         ("limit", "fields_per_well", "fields_per_condition", "have_fields"), np.nan
     )
-    for now, said in ((3, ">Enough<"), (2, "No more expected with 6 repeats")):
+    for now, said in ((3, ">Enough<"), (2, "6 repeats: about the same 2 of 3")):
         needs = pd.DataFrame([row | {"repeats": 6.0, "now": now, "results": now}])
         assert said in next_table(WORDS, needs)
 
@@ -233,13 +290,13 @@ def test_a_repeat_with_one_value_has_its_point_and_no_median(each, lines):
 
 
 def test_a_panel_of_dashes_only_is_not_drawn(monkeypatch):
-    pairs = pd.DataFrame({"status": [TOO_FEW, TOO_FEW]})
+    pairs = pd.DataFrame({"status": [TOO_FEW, TOO_FEW], "few_repeats": ["", ""]})
     monkeypatch.setattr(_html_figures, "panel_words", lambda *_: dict.fromkeys(PANEL_TITLES, ""))
     figure = SimpleNamespace(pairwise=pairs)
-    drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
+    drawn = _html_figures._pair_row("area", figure, SimpleNamespace(unit_words="cells"))
     assert "every value" not in drawn and drawn.count("pl-pair") == 1
     pairs.loc[0, "status"] = "tested"
-    drawn = _html_figures._pair_row("area", {"raw": figure}, [("raw", None)])
+    drawn = _html_figures._pair_row("area", figure, SimpleNamespace(unit_words="cells"))
     assert "Not drawn" not in drawn and drawn.count("pl-pair") == 3
 
 
@@ -254,3 +311,33 @@ def test_the_rare_share_is_reproducible_only_one_way_in_every_repeat(lower, said
     named, held = ("drug", "ctrl"), (0.2, 0.1)
     expected = conditions.share(WORDS, "mitotic", named, held, said == "share yes")
     assert _share(WORDS, found, setup, "drug") == expected
+
+
+def test_the_next_experiment_and_did_i_image_enough_give_the_same_condition():
+    """3 repeats of which 2 can be judged: one said "if you image 3 repeats", the other not."""
+    rows = _rows(repeats=3, repeats_judged=2)
+    assert "if you image 3 repeats" in enough.line(WORDS, rows)
+    assert next_time._planned(rows) == next_time.PLANNED
+    assert next_time._planned(_rows()) == ""
+
+
+def test_a_group_is_planned_for_only_with_a_rule(monkeypatch):
+    """The clearest group of all, found by an embedding, has none: the next one is planned."""
+    table = pd.DataFrame({"population": ["G1", "G2"], "rule": ["", "area > 40"]})
+    found = SimpleNamespace(populations=SimpleNamespace(table=table), enrichment=None, context={})
+    monkeypatch.setattr(_html_next, "one_image_groups", lambda _: [])
+    monkeypatch.setattr(_html_next, "tested_populations", lambda _: ["G1", "G2"])
+    assert _html_next._chosen_population(found).name == "G1"
+    assert _html_next._chosen_population(found, ruled=True).name == "G2"
+
+
+def test_no_group_is_planned_for_where_its_rule_cannot_be_read(monkeypatch):
+    """Values relative to the control of a repeat, and no repeat: the page stopped."""
+
+    def refused(*_):
+        raise PairingRefused("no repeat", "no-column")
+
+    row = pd.Series({"rule": "area > 1", "rule_terms": [("area", ">", 1)]}, name="G1")
+    monkeypatch.setattr(_html_plan, "_group", lambda _: row)
+    monkeypatch.setattr(_html_plan, "group_labels", refused)
+    assert _html_plan._group_goals(None, pd.DataFrame(), pd.DataFrame(), [2]) == ([], [])

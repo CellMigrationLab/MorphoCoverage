@@ -120,7 +120,7 @@ class DatasetOverview:
     - ``warnings``: the data check's warnings (``check_tables``), when one was given.
     - ``value_checks``: the checks of the values that found something (``_value_checks``:
       fields more alike than chance, features with few distinct values, one sentence per
-      group of duplicated or derived features), as sentences.
+      group of duplicated or derived features), each its name and its sentence.
     """
 
     counts: dict[str, Any]
@@ -128,7 +128,7 @@ class DatasetOverview:
     features: tuple[str, ...]
     settings: dict[str, Any]
     warnings: tuple[Problem, ...] = ()
-    value_checks: tuple[str, ...] = ()
+    value_checks: tuple[tuple[str, str], ...] = ()
 
     def summary(self, max_features_listed: int = MAX_FEATURES_LISTED, detail: str = "short") -> str:
         """``"short"``: what the tables hold in a few lines, with the data checks' marker;
@@ -178,7 +178,7 @@ class DatasetOverview:
             lines.append(f"{axis!r}: {low_to_high(low, high)} planes per field, one field each.")
         status, text = data_check_status(self)
         lines.append(f"{status.marker} {text[:1].upper()}{text[1:]}.")
-        lines += [f"{Status.CAUTION.marker} {check}" for check in self.value_checks]
+        lines += [f"{Status.CAUTION.marker} {name}: {said}" for name, said in self.value_checks]
         return lines
 
     def _design_line(self) -> str | None:
@@ -413,7 +413,7 @@ class DatasetOverview:
             lines += [f"  - {problem.title}" for problem in self.warnings]
         else:
             lines.append(f"{status.marker} {text[:1].upper()}{text[1:]}.")
-        lines += [f"{Status.CAUTION.marker} {check}" for check in self.value_checks]
+        lines += [f"{Status.CAUTION.marker} {name}: {said}" for name, said in self.value_checks]
         return lines
 
 

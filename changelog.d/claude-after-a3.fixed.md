@@ -1,0 +1,3 @@
+- "Did I image enough?" and "Next experiment" count the same repeats: those that can be judged.
+- A group of cells is planned for only when it has a rule, and the clearest group with one is taken. The page is written when a group's rule cannot be read without repeats.
+- A table without fields says again how to name its field, well or animal column.

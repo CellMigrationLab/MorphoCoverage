@@ -14,7 +14,7 @@ import pytest
 
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._html_answers import next_table
+from morphocoverage.workflows._html_answers import _matrix, next_table
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_map_text import neighbours_part, separation_table
 from morphocoverage.workflows._html_plotly import one_column
@@ -81,15 +81,23 @@ def test_each_feature_has_its_answer_and_what_to_add(three):
     enough, plan = _words(page, "enough"), _words(page, "plan")
     assert "Did I image enough?" in enough and "This assumes:" in enough
     assert "drug Yes, for 1 of 3 features." in enough and "drug area Yes." in enough
-    assert "drug More fields in each well for 2 features." in plan
+    assert "for each condition in each repeat for 2 features (about 9)." in plan
     assert "Reproducible" in plan and "Each repeat alone" in plan
+
+
+def test_a_table_whose_cells_all_agree_is_one_line():
+    rows = pd.DataFrame({"feature": ["x", "y"], "condition": "drug", "kind": "feature"})
+    assert _matrix(rows, lambda _: ("Not known", "")) == (
+        "<p>For every feature and condition: Not known</p>"
+    )
+    assert "<td" in _matrix(rows, lambda row: (row._f, ""))
 
 
 def test_one_repeat_is_never_called_reproducible_and_says_what_to_add(one):
     result, page = one
     assert "Not known: 1 repeat holds both drug and its control" in _words(page, "glance")
     assert "at least 3 in all" in _words(page, "glance")
-    assert "Repeats: at least 3 in all." in _words(page, "next")
+    assert "Repeats: at least 3 in all, each with its control." in _words(page, "next")
     assert "✓" not in heatmap(result.discovery, ["drug"])
 
 

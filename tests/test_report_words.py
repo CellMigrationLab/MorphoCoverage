@@ -270,7 +270,6 @@ def test_a_pilot_on_patches_says_patches_never_cells(pilot):
         assert not _stray(text), _stray(text)
     assert "exploratory patch-level screen" in " ".join(short.split())
     assert "it describes the patches imaged and is good for finding candidates" in page
-    assert "patch-level d" in page
 
 
 def test_the_page_names_the_screen_once():

@@ -39,12 +39,12 @@ def _plan_rows(
     plans: list[tuple[str, Any]],
     pilots: set[IdentityKey],
     done: set[tuple[IdentityKey, IdentityKey]],
-) -> tuple[list[PlanRow], list[str]]:
+) -> tuple[list[PlanRow], dict[str, list[str]]]:
     """One row per feature and condition with a plan, the pilots and the pairs ``done``
-    (reproducible across repeats) left out, and the features of those done, in order. A plan
-    with no estimable answer stays, said not assessable with its reason (#90)."""
+    (reproducible across repeats) left out, and the conditions of those done by feature, in
+    order. A plan with no estimable answer stays, said not assessable with its reason (#90)."""
     rows: list[PlanRow] = []
-    shown: list[str] = []
+    shown: dict[str, list[str]] = {}
     for feature, contrast in plans:
         plan = getattr(contrast, "plan", None)
         if plan is None or plan.empty:
@@ -54,7 +54,7 @@ def _plan_rows(
             if identity_key(row["condition"]) in pilots:
                 continue
             if (identity_key(feature), identity_key(row["condition"])) in done:
-                shown.append(feature)
+                shown.setdefault(feature, []).append(str(row["condition"]))
                 continue
             unplanned = pd.isna(row["repeats_needed"])
             rows.append(
@@ -89,12 +89,14 @@ def _moved(row: pd.Series) -> str:
 
 
 def _plan_table(rows: list[PlanRow]) -> str:
-    """The rows as the page's sortable table."""
-    unit = html.escape(rows[0][5])
-    needed = f"<th>repeats needed</th><th>with twice the {unit} per repeat</th>"
-    head = f"<tr><th>feature</th><th>condition</th><th>change seen</th>{needed}</tr>"
+    """The rows as the page's sortable table, without its last column when no row has it."""
+    heads = ["feature", "condition", "change seen", "repeats needed"]
+    if any(row[4] != "–" for row in rows):
+        heads.append(f"with twice the {rows[0][5]} per repeat")
+    head = f"<tr>{''.join(f'<th>{html.escape(h)}</th>' for h in heads)}</tr>"
     body = "".join(
-        "<tr>" + "".join(f"<td>{html.escape(v)}</td>" for v in row[:5]) + "</tr>" for row in rows
+        "<tr>" + "".join(f"<td>{html.escape(v)}</td>" for v in row[: len(heads)]) + "</tr>"
+        for row in rows
     )
     return (
         f'<div class="table-wrap"><table class="sortable"><thead>{head}</thead>'

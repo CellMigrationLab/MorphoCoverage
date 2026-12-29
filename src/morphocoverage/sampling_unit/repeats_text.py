@@ -21,7 +21,7 @@ from .._control import versus
 from .._single_values import SINGLE_VALUES
 from .._style import span
 from .._too_few import none_run
-from .._wording import NO_FIELD_KEY, NOT_CORRECTED, column_word, count, listing, p_value
+from .._wording import NOT_CORRECTED, column_word, count, listing, p_value
 from ..schema import observation_words
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, NO_SPREAD
 
@@ -79,16 +79,11 @@ def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], li
 
 def where_the_numbers_are(contrast: Any) -> str:
     """What to read without a test within a repeat: the exploratory screen when it ran, and
-    “Did I image enough?” for the per-repeat d, but not without a field: it is then not assessed."""
+    where every number is."""
     unit, units = observation_words(contrast.settings)
     every = "Every number is in the full report (report_full.txt)."
     if none_run(contrast.cells):  # no screen above, no d
         return every
-    if not contrast.settings.get(NO_FIELD_KEY):
-        every = (
-            "The d of each repeat are in “Did I image enough?”, and every number in the "
-            "full report (report_full.txt)."
-        )
     return (
         f"The {units} of one well share its conditions: the {unit}-level screen above is "
         "exploratory, and whether a difference is reproducible is tested on the biological "

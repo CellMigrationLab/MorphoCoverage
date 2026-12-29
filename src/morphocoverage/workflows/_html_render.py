@@ -28,6 +28,11 @@ _SPLIT = re.compile(r" {2,}")
 _NUMBER = re.compile(r"^[−+-]?[<>≤≥]?\d[\d.,]*%?$")
 
 
+def breakable(text: str) -> str:
+    """``text`` as HTML in which a long name can break after a ``_``, not inside a word."""
+    return re.sub(r"(_+)(?=[^_])", r"\1<wbr>", html.escape(text))
+
+
 def in_units(text: str, units: str, one: str) -> str:
     """``text``, written of cells, in the words of the report's observations (``units``,
     ``one``: ``patches``, ``patch``), capitals kept; "cell-level" names the test for them

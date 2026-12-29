@@ -11,10 +11,10 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report
+from _helpers_reports import across_of
 
 from morphocoverage._wording import change, p_value
 from morphocoverage.sampling_unit.legend_text import _wells, n_sentence
-from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import html_report
 from morphocoverage.workflows._html_across import d_per_repeat
 
@@ -69,7 +69,7 @@ def test_show_more_holds_the_assumptions_only(card):
 
 def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_tables):
     result, _, section = card
-    frame = across_frame(result)
+    frame = across_of(result)
     blocks = re.split(r'<div class="feature" data-spec=', section)[1:]
     assert blocks
     for block in blocks:
@@ -104,12 +104,12 @@ def test_the_across_repeats_tab_gives_the_d_per_repeat_of_every_row(card):
     panel = section[section.index('id="tests-panel-0"') :]
     table = panel[: panel.index("</table>")]
     heads = [_text(h) for h in re.findall(r"<th>(.*?)</th>", table)]
-    column = heads.index("d per repeat: mean (range)")
+    column = heads.index("mean of the d of each repeat (range)")
     cells = [
         [_text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row)]
         for row in re.findall(r"<tr>(.*?)</tr>", table)[1:]
     ]
-    frame = across_frame(result)
+    frame = across_of(result)
     assert [row[column] for row in cells] == [d_per_repeat(r) for r in frame.itertuples()]
     assert frame["d_per_repeat_mean"].notna().all()
     # The readout's per-repeat d is the one its own contrast computes.

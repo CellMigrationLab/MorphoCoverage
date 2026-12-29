@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .._frozen import owned
+from ..sampling_unit import result_rules as rules
 
 # The new CSV of the page, ``ResultAnswers.table`` as it is.
 ANSWERS_CSV = "results_and_advice.csv"
@@ -25,9 +26,9 @@ TABLE_COLUMNS = [
     "feature", "kind", "condition", "control", "compared", "donors", "control_donors", "repeats",
     "repeats_judged", "difference", "p", "candidate",
     "moves_by", "moves_by_expected", "stable_limit", "stable_now", "stable", "close_to_limit",
-    "imaged", "imaged_reason", "fields_per_well", "fields_needed", "wells", "result", "seen",
-    "higher", "lower", "same_direction", "large_ruled_out", "advice", "repeats_needed",
-    "more_repeats", "repeats_guide", "follow", "follow_first",
+    "imaged", "imaged_reason", "fields_per_well", "fields_needed", "wells", "one_well",
+    "result", "change", "seen", "higher", "lower", "same_direction", "large_ruled_out", "advice",
+    "repeats_needed", "more_repeats", "repeats_guide", "follow", "follow_first",
 ]  # fmt: skip
 REPEAT_COLUMNS = [
     "feature", "kind", "condition", "control", "repeat", "difference", "low", "high", "shows",
@@ -70,9 +71,12 @@ class ResultAnswers:
       ``fields_needed`` (float): in each well, for a stable result; ``inf`` when more than 4
       times the fields of now;
     - ``wells`` (int): the fewest wells on a side of a repeat; 0 when no well is named;
-    - ``result`` (str): ``"reproducible"``, ``"the repeats disagree"``, ``"seen"`` (in
-      ``seen`` of ``repeats_judged`` repeats), ``"not seen"``, ``"not reproducible"`` (tested,
-      no repeat can be judged alone), ``"not known"``;
+      ``one_well`` (str): the condition or the control that had only one, else empty;
+    - ``result`` (str): ``"reproducible"``, ``"the repeats disagree"`` (they go in opposite
+      directions), ``"the size differs between repeats"``, ``"seen"`` (in
+      ``seen`` of ``repeats_judged`` repeats), ``"not seen"``, ``"not reproducible"`` (tested, no
+      repeat can be judged alone), ``"not known"``; ``change`` (str): the condition against its
+      control as the test across repeats compares them, ``×1.25`` or a difference;
     - ``seen``, ``higher``, ``lower`` (int): the repeats that show it, and in which direction;
       ``same_direction`` (bool): the repeat means all go the same way, seen or not;
     - ``large_ruled_out`` (bool): every repeat's 95% range stays within -0.8 to +0.8 SD;
@@ -82,7 +86,7 @@ class ResultAnswers:
       to add; both only from 3 repeats on; ``repeats_guide`` (str): after 2 repeats
       ``"3 to 6"`` or ``"more than 6"``, after 1 ``"at least 3"``, else empty;
     - ``follow`` (str): with 1 or 2 repeats ``"follow first"``, ``"follow"``, ``"look again"`` or
-      ``"low priority"``, else empty; ``follow_first`` (bool): the first.
+      ``"almost no difference so far"``, else empty; ``follow_first`` (bool): the first.
 
     ``repeats``, one row per feature, condition and repeat: ``feature``, ``kind``, ``condition``,
     ``control``, ``repeat``, ``difference``, ``low``, ``high`` (SD, the 95% range, not rounded),
@@ -113,13 +117,13 @@ class ResultAnswers:
 
     def curve(self, fields: Any) -> pd.DataFrame:
         """``moves_by`` and ``moves_by_expected`` of each row of ``table`` with each number of
-        ``fields`` in each well: the variance falls with 1 / fields."""
+        ``fields`` in each well (``result_rules.movement_with``)."""
         names = ["feature", "kind", "condition"]
         parts = [self.table[names].assign(fields=float(k)) for k in np.atleast_1d(fields)]
         for part in parts:
-            less = np.sqrt(self.table["fields_per_well"] / part["fields"])
+            have = self.table["fields_per_well"]
             for column in ("moves_by", "moves_by_expected"):
-                part[column] = self.table[column] * less
+                part[column] = rules.movement_with(part["fields"], self.table[column], have)
         return pd.concat(parts, ignore_index=True)
 
 

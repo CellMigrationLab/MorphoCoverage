@@ -126,6 +126,7 @@ def _repeats_row(condition: str, n: int, higher: int, p: float) -> dict:
 
 def test_the_page_table_says_not_assessed_with_the_reason() -> None:
     contrast = SimpleNamespace(
+        settings={"repeat_col": None},
         repeats=pd.DataFrame(
             [
                 _repeats_row("A", 3, 3, np.nan),
@@ -133,14 +134,10 @@ def test_the_page_table_says_not_assessed_with_the_reason() -> None:
                 _repeats_row("C", 3, 3, 0.4),
                 _repeats_row("D", 2, 2, np.nan),
             ]
-        )
+        ),
     )
-    result = SimpleNamespace(
-        discovery=None,
-        results={"contrast": contrast},
-        setup=SimpleNamespace(readout="x", unit_word="cell"),
-    )
-    verdicts = dict(zip(*across_frame(result)[["condition", "verdict"]].T.to_numpy(), strict=True))
+    frame = across_frame(None, contrast, "x")
+    verdicts = dict(zip(*frame[["condition", "verdict"]].T.to_numpy(), strict=True))
     for condition in ("A", "B"):
         assert verdicts[condition] == f"{NOT_ASSESSED}: {NO_SPREAD}"
         assert "not significant" not in verdicts[condition]
@@ -202,6 +199,7 @@ def _plan_result(needed: list[float], status: list[str]) -> SimpleNamespace:
     return SimpleNamespace(
         discovery=discovery,
         setup=SimpleNamespace(readout="area", columns=("area",)),
+        settings={},
         results={"contrast": contrast},
     )
 

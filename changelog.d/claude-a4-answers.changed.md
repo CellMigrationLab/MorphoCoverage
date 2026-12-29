@@ -1,0 +1,4 @@
+- Data with one value for each repeat (blots) say how many repeats are needed, from 3 repeats on: the spread of the ratios to the control gives the number, as for other data (80% power, p 0.05). The text was "not known".
+- "The repeats disagree" is said only when repeats go in opposite directions. When the size changes from repeat to repeat, the answer is "The size differs between repeats", with what to add.
+- The advice says what the data show and what you can do; it does not decide. "Nothing to add" is "Shown with the data you have", "Low priority" is "Almost no difference so far", and a ruled-out large difference says how to look for a smaller one.
+- "What to add" gives how many fields and repeats, and names the clearest results so far with one repeat too.

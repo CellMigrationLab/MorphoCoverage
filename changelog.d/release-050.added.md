@@ -13,7 +13,7 @@
     columns, features, rules and objective in one file for `live_session`;
   - `attach_feature_tables(..., one_field=True)` joins the tables of one field.
 - **"Before you compare".** When a feature output or a table passes on what preprocessing found (`report_findings.json`),
-  the report opens with what to solve first, and a condition named there reads "Differs, but check first". The report also
+  the report lists it in "Any issues with your images?" and counts it in "In short" ("To check first"). The report also
   names the images that failed and the cells left out before the analysis, with the reasons.
 - **Values marked as not measured are left out and counted.** `applicability.measured_only` does it for your own tables.
 - **A condition that shares no biological repeat with its control** is compared with it on the observations, labelled

@@ -1,6 +1,6 @@
 # What happens for what you provide
 
-> **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. With no real difference, about 1 test in 20 still gives p ≤ 0.05, and the report says so.
+> **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. Among many features some candidates therefore arise by chance, more when the averages change between repeats; reproducible is stricter, since the difference must also hold across the repeats. The report says so.
 
 This page is the map from what you declare to what the report runs: which analyses each
 input switches on, which values each analysis reads, how they are normalised, and which
@@ -155,7 +155,7 @@ the contrast table, or the one control.
 | Discovery and ranking | the screen as the gate, the paired t as the second gate, ranked by the largest \|d\|, those reproducible across repeats first | as above | fewer than 2 compared columns, the readout and the label share counted |
 | Ranking within repeats | field means within each repeat | wells, or fields with `fields_independent` | no well and fields not declared independent: no test |
 | Heatmap | the discovery's d and p | observation, repeat | no discovery |
-| SuperPlots and pairwise panels | divided by the own control with `normalize`, else raw; pairwise d with 1999 shuffles; panel B (paired test) shows the p of the report's table, against the control only (owner, 25 December 2026) | points per observation, their median and quartiles | normalised: pairs under different controls are not compared |
+| SuperPlots and pairwise panels | the points divided by the own control with `normalize`, else raw; the panels by the rule of the screen, on the repeats that hold both conditions; against the control, the d and p of the report's table (owner, 28 December 2026) | points per observation, their median and quartiles | no shared repeat: d alone, marked † |
 | "Did I image enough?" per feature | per repeat, the bootstrap interval of d over wells then fields, the exact noncentral t interval with one observation per field and no wells, "not assessable" below 5 fields a side (audit 10, owner, 2026-10-06); enough when the interval excludes 0 or lies between −0.2 and +0.2, else not settled (owner, 26 December 2026); the mean-precision rules on raw values | repeat and condition; each analysis group | fewer than 2 explainable columns: the readout's answer only; no control |
 | Mean-precision stopping rules | the raw readout, upper 95% bound at the first tolerance; per field from 6 fields with observations (owner, 26 December 2026); the count across groups says how many were judged, "0 of 27 judged; 12 too few fields; 1 undefined" (audit 10, owner, 2026-10-06) | analysis group, per object and per field | no readout |
 | Fingerprint | as declared, or on the first k principal components when wider than a fifth of the median judged group; divided by the own control with `normalize`, whatever the number of controls | analysis group of at least 4 fields | groups of fewer than 4 fields: not judged; on components, groups of fewer than 5 k observations: not assessable, named |
@@ -267,7 +267,7 @@ without explainable features the combined map has a centred view instead (owner,
 
 | Test | Unit of replication | Role |
 | --- | --- | --- |
-| Paired t on repeat means, main rows | biological repeat, from 3 | the verdict, "reproducible across repeats"; with exactly 3 repeats, each repeat's change and the 95% t interval beside it, "very limited biological replication" said once (plan v2, owner, 2026-10-06); ⚠️ "rests on 3 near-identical repeats" when its log ratios' SD across the 3 repeats is under a fifth of the median over its sub-experiment's features and conditions, ⚠️ for the question when every verdict does (audit 10, owner, 2026-10-06) |
+| Paired t on repeat means, main rows | biological repeat, from 3 | the verdict, "reproducible across repeats", for a candidate of the cell-level screen (or where the screen was not run); without it, "p ≤ 0.05, but not a candidate"; with exactly 3 repeats, each repeat's change and the 95% t interval beside it, "very limited biological replication" said once (plan v2, owner, 2026-10-06); ⚠️ "rests on 3 near-identical repeats" when its log ratios' SD across the 3 repeats is under a fifth of the median over its sub-experiment's features and conditions, ⚠️ for the question when every verdict does (audit 10, owner, 2026-10-06) |
 | Sign-flip test | biological repeat | in the full report, only where its smallest p can reach 0.05 |
 | `across_normalised`, `vs_master_raw` | biological repeat, from 3 | verdicts across experiments |
 | Whole-table test | biological repeat, from 3 | the verdict for a table |

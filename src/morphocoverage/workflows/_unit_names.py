@@ -30,6 +30,7 @@ _KEPT = (
     r"(?<!\w)(?:'|&#x27;)[\w.]+(?:'|&#x27;)",
     r"fields?\s+of\s+view",
     r"no\s+field\s+recorded",
+    r"no\s+fields\s+are\s+recorded",
     r"counts\s+as\s+one\s+field",
     r"names\s+the\s+field",
     r"a\s+field,\s+a\s+well\s+or\s+an\s+animal",  # the units a column can name

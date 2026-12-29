@@ -124,16 +124,12 @@
     "workflows.answers.fields = {'no features': 'Not known: there are no named features.', 'to check': 'To check",
     "workflows.answers.groups = {'few features': 'Not known: at least 2 features are needed.', 'few': 'Not known",
     "workflows.answers.images = {'not known': 'Not known: preprocessing was not run, or its results were not fou",
-    "workflows.answers.known = {'unnamed': 'Not known: no positive control was named.', 'yes': 'Yes: {n} of {of",
+    "workflows.answers.known = {'unnamed': 'Not known: no positive control was named. If one of your conditions",
     "workflows.answers.limits = {'unmeasured': 'Whether something changed that you did not measure.', 'staining'",
     "workflows.answers.overall = {'neighbours': \"{share} of {a} {one}'s closest neighbours are from its own condi",
     "workflows.answers.overview = {'images': '{n}.', 'rows': '{n}.', 'fields': '{n} in {fields}.', 'empty': '{n} i",
     "workflows.answers.plan = {rules.REPRODUCIBLE: 'Reproducible', rules.DISAGREE: 'The repeats disagree', rul",
     "workflows.answers.short = {'first': 'To check first: {things}.', 'next': 'Next experiment: {next}'}"
-   ],
-   "APART": [
-    "data.simulations.group_repeatability = 6.0",
-    "plots_pairwise = 'different references: not compared'"
    ],
    "ARCHIVE_MD5": [
     "data.lab.cct8_cdm_morphology.convert = 'b27b7c7ce0118f79e6b74b62955e0fe6'",
@@ -288,7 +284,7 @@
     "data.simulations.decisions.real_parameters = ('position_id', 'image_file')",
     "data.simulations.group_repeatability = (5, 10, 20)",
     "data.simulations.shapes = ('independent', 'fields differ', 'neighbours alike', 'uneven counts')",
-    "workflows.answers.next_time = {'precise': 'Fields: {n} in the well that needs most, for a precise mean of {fea"
+    "workflows.answers.next_time = {'precise': 'Fields: {n}{where}, for a precise mean of {feature}. You have {have"
    ],
    "FIELD_KEY": [
     "data.lab.cct7_cct8_glioma_cdm_tracks.convert = ['experiment', 'condition', 'biological_repeat', 'technical_repeat', 'position_i",
@@ -310,17 +306,17 @@
    ],
    "GENERAL": [
     "workflows.answers.conditions = 'Two questions for each feature. Do the {many} differ on average (candidate, exp",
-    "workflows.answers.enough = f'If you had imaged other fields in the same wells, would the result stay almost",
-    "workflows.answers.fields = 'The first table lists fields that differ from the other fields of the same cond",
-    "workflows.answers.groups = '{Many} that are alike are put in groups, whatever their condition. Each row of ",
+    "workflows.answers.enough = 'If you had {imaged} other fields of the same samples, would the result stay alm",
+    "workflows.answers.fields = 'Each field is compared with the other fields of the same condition and repeat. ",
+    "workflows.answers.groups = '{Many} that are alike are put in groups, whatever their condition. All groups a",
     "workflows.answers.images = 'The preprocessing program checks the images and the outlines drawn on them. A p",
     "workflows.answers.known = 'A positive control is a condition known to change the phenotype. If your featur",
     "workflows.answers.limits = 'What was not checked, or cannot be known from these data.'",
     "workflows.answers.next_time = 'Choose the row that fits your aim. The table gives what you need and what you h",
     "workflows.answers.overall = 'One dot is one {one}. Dots close together are similar in the two directions sho",
     "workflows.answers.overview = 'This card counts what is in your tables. Details give the numbers for each cond",
-    "workflows.answers.plan = 'One symbol for each repeat, then the result, then what to add. “Seen” counts fi",
-    "workflows.answers.short = 'Each answer is explained in its own section. “No” in the first column does not "
+    "workflows.answers.plan = 'The result, then what you can add. Before you add repeats, compare the repeats ",
+    "workflows.answers.short = 'Each answer is explained in its own section.'"
    ],
    "GROUPS": [
     "data.crick_idr.benchmark = ['condition', 'biological_repeat', 'technical_repeat']",
@@ -380,7 +376,7 @@
    ],
    "LINES": [
     "workflows.answers.enough = {'one yes': 'Yes.', 'one no': 'No.', 'all': 'Yes, for all {of}.', 'some': 'Yes, ",
-    "workflows.answers.plan = {'every': '{advice}.', 'some': '{advice} for {of}.{rest}', 'repeats': 'More repe"
+    "workflows.answers.plan = {'every': '{advice}.', 'some': '{advice} for {of}.{rest}', 'fields': 'More field"
    ],
    "MARKERS": [
     "_palette = ('o', 's', '^', 'D', 'v', 'P', 'X', '*')",
@@ -472,6 +468,7 @@
     "workflows._acquisition_gap = 'Controls apart in intensity'"
    ],
    "NAMED": [
+    "_unequal_words = 4",
     "workflows._said = 12",
     "workflows.answers.words = 3"
    ],
@@ -483,7 +480,7 @@
     "workflows.answers.overall = f\"The bar is the share of {{a}} {{one}}'s {K} closest neighbours that come from "
    ],
    "NOTHING": [
-    "sampling_unit.result_rules = 'nothing to add to show it'",
+    "sampling_unit.result_rules = 'shown with the data you have'",
     "workflows._html_tabs = 'Nothing to plan here: without explainable features the targets are the fingerpr"
    ],
    "NOT_ASSESSED": [
@@ -549,11 +546,12 @@
    ],
    "ONE_REPEAT": [
     "sampling_unit.reading_text = 'one repeat'",
-    "sampling_unit.result_rules = 'at least 2 repeats are needed'"
+    "sampling_unit.result_rules = 'an embedding is judged by comparing repeats, and there is only 1'",
+    "workflows.answers.groups = 'When nearly all of the {many} of a group come from one repeat, a technical diff"
    ],
    "ONE_VALUE": [
     "retrospective._value_checks = 0.9",
-    "sampling_unit.result_rules = 'nothing: this feature cannot differ'"
+    "sampling_unit.result_rules = 'the same value everywhere: this feature cannot show a difference'"
    ],
    "PERMUTATIONS": [
     "data.simulations.whole_table = 199",
@@ -614,7 +612,8 @@
     "data.simulations.unbalanced = 3",
     "data.simulations.whole_table = (3, 4, 6)",
     "data.synthetic.make_synthetic = ('2026_01_05', '2026_01_12', '2026_01_19')",
-    "workflows.answers.next_time = {'no control': 'Repeats: name a control to compare with.', 'enough': 'Repeats: e"
+    "workflows.answers.next_time = {'no control': 'Repeats: name a control to compare with.', 'one condition': 'Rep",
+    "workflows.answers.overall = 'Use “Highlight” to see the repeats: if they separate, staining or imaging can b"
    ],
    "REPEATS_VARY": [
     "sampling_unit.experiment_needs = 'the repeats vary too much'",
@@ -647,7 +646,7 @@
     "data.simulations.unbalanced = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unpaired_welch = Path(__file__).resolve().parent / 'results'",
     "data.simulations.unusual_calibration = Path(__file__).resolve().parent / 'results'",
-    "sampling_unit.result_rules = (REPRODUCIBLE, DISAGREE, SEEN, NOT_SEEN, NOT_REPRODUCIBLE, NOT_KNOWN)"
+    "sampling_unit.result_rules = (REPRODUCIBLE, DISAGREE, SIZE_DIFFERS, SEEN, NOT_SEEN, NOT_REPRODUCIBLE, NOT_KNO"
    ],
    "ROWS": [
     "workflows._entry_measured = 'applicability_rows'",
@@ -685,6 +684,10 @@
     "data.simulations.settings_search.run_simulations = 606",
     "data.synthetic.make_synthetic = 20260926",
     "order_check = 20260928"
+   ],
+   "SEVERAL": [
+    "data.scenarios.scenario_axes = ('cA', 'a1', 'cB', 'b1')",
+    "workflows.answers.groups = 'The groups are searched in each feature table, so one {one} can be in more than"
    ],
    "SHARE": [
     "data.simulations.shapes = 0.2",
@@ -738,6 +741,12 @@
     "data.simulations.decisions.populations = ('none', 'clear', 'weak', 'rare', 'split', 'batch')",
     "data.simulations.decisions.tissue = ('uniform', 'correlated', 'gradient', 'niche')"
    ],
+   "TABLE": [
+    "workflows.answers.enough = f'Stable: the result moves by {rules.STABLE_SD:g} SD or less, or by {rules.SHARE",
+    "workflows.answers.groups = 'Each row is one group: its size, the features that define it, where it is, and ",
+    "workflows.answers.images = 'What was found, where, and what to do.'",
+    "workflows.answers.short = '“No” in the first column does not show that there is no effect. “{Imaged} enoug"
+   ],
    "TABLE_COLUMNS": [
     "retrospective.effect_preservation = [REPEAT_COLUMN, 'condition', 'control_condition', 'fovs', 'share', 'same_directi",
     "workflows._result_answers = ['feature', 'kind', 'condition', 'control', 'compared', 'donors', 'control_donor"
@@ -775,6 +784,10 @@
     "data.simulations.decisions.p4_tissue = 0.1",
     "data.simulations.shapes = 0.15",
     "retrospective._feature_relations = 0.0001"
+   ],
+   "TOO_FEW": [
+    "_too_few = f'too few values for the exploratory test, which needs {ENOUGH_VALUES}'",
+    "workflows.answers.groups = '⚠️ “Too few {many}”: the condition has fewer than 5 {many} in the group, and fe"
    ],
    "UNDEFINED_TOLERANCE": [
     "strategies.fov_bootstrap = 0.1",
@@ -845,7 +858,6 @@
    ],
    "_NAMED": [
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
-    "sampling_unit._few_observations = 4",
     "sampling_unit.acquisition = 4",
     "workflows._missing_features = 12",
     "workflows._report_beside = 4"

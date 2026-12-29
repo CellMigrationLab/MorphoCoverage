@@ -68,6 +68,9 @@ if TYPE_CHECKING:
 LABELLED = 0.9
 # Where the label's share is compared, as the page titles it.
 COMPARED_IN = "“Do the conditions differ?”"
+# A condition that holds fewer of a group's observations than this, where fewer were expected too
+# (at its control's shares): its result is shown with a warning, never left out.
+MIN_EXPECTED = 5
 
 
 @dataclass(frozen=True)
@@ -207,16 +210,22 @@ def _side(row: Any) -> str:
     return f"{side} in {max(row['higher'], row['lower'])} of {int(row['repeats'])}"
 
 
+def _few(test: Any) -> bool:
+    """Whether a result rests on too few of the condition's observations (``MIN_EXPECTED``)."""
+    return max(test["found"], test["expected"]) < MIN_EXPECTED
+
+
 def _versus(row: Any) -> str:
-    """``6.6% vs 1.6%``: the condition's share and its own control's, over its repeats."""
+    """``6.6% vs 1.6%``: the shares of the condition and of its control, in the middle repeat."""
     if pd.isna(row["share"]) or pd.isna(row["control_share"]):
         return ""
     return f"{percent_fine(row['share'])} vs {percent_fine(row['control_share'])}"
 
 
-def enriched(result: PopulationsResult, name: str) -> str:
+def enriched(result: PopulationsResult, name: str, units: str = "cells") -> str:
     """``drugB: higher in 3 of 3, 7.1% vs 1.8%, p 0.040`` for its most different condition
-    (largest difference of shares, then evidence), ``, not tested`` below 3 repeats, or ``–``."""
+    (largest difference of shares, then evidence), ``, not tested`` below 3 repeats, ``, too few
+    cells`` when few are expected, or ``–``."""
     if not len(tests := _tests(result, name)):
         return "–"
     tests = by_evidence(tests).reset_index(drop=True)
@@ -225,7 +234,9 @@ def enriched(result: PopulationsResult, name: str) -> str:
     versus = _versus(best)
     p = f", p {p_value(best['p_paired'])}" if pd.notna(best["p_paired"]) else ""
     untested = ", not tested" if int(best["repeats"]) < MIN_REPEATS else ""
-    return f"{best['condition']}: {_side(best)}{', ' + versus if versus else ''}{p}{untested}"
+    few = f", too few {units}" if _few(best) else ""
+    versus = f", {versus}" if versus else ""
+    return f"{best['condition']}: {_side(best)}{versus}{p}{untested}{few}"
 
 
 def trends(tests: pd.DataFrame) -> pd.Series:
@@ -233,6 +244,13 @@ def trends(tests: pd.DataFrame) -> pd.Series:
     with fewer, every repeat goes one way without an effect too often (owner, 2026-10-06,
     audit 10, as the features' trend rule)."""
     return one_sided(tests) & (tests["repeats"] >= TREND_REPEATS)
+
+
+def _shares_words(t: Any, units: str) -> str:
+    """The shares, the p and the warning on few observations of one row of a group's tests."""
+    p = f"p {p_value(t['p_paired'])}" if pd.notna(t["p_paired"]) else ""
+    few = f"too few {units}" if _few(t) else ""
+    return ", ".join(x for x in (_versus(t), p, few) if x)
 
 
 def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
@@ -250,9 +268,7 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     trend = trends(tests)
     for index, t in tests.iterrows():
         side = "higher" if t["d"] > 0 else "lower"
-        versus = _versus(t)
-        p = f"p {p_value(t['p_paired'])}" if pd.notna(t["p_paired"]) else ""
-        inside = ", ".join(x for x in (versus, p) if x)
+        inside = _shares_words(t, units)
         if pd.notna(t["p_paired"]) and t["p_paired"] <= ALPHA:
             more = "more" if t["d"] > 0 else "less"
             parts.append(f"{more} common in {t['condition']} (exploratory; {inside})")
@@ -260,8 +276,8 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
             parts.append(f"{t['condition']} {side} in every repeat, not significant ({inside})")
         elif int(t["repeats"]) < MIN_REPEATS and bool(one_sided(tests).loc[index]):
             both = "both repeats" if int(t["repeats"]) == 2 else f"{int(t['repeats'])} repeats"
-            versus = f" ({versus})" if versus else ""
-            parts.append(f"{t['condition']} {side} in {both}{versus}, not tested")
+            inside = f" ({inside})" if inside else ""
+            parts.append(f"{t['condition']} {side} in {both}{inside}, not tested")
     return parts
 
 
@@ -288,13 +304,14 @@ _KIND_WORDS = {"main": "main (the rest)", "group": "group"}
 
 
 def one_image_groups(result: PopulationsResult) -> list[str]:
-    """The groups whose cells all lie in one image: not a result (owner, 26 December 2026)."""
+    """The groups whose cells all lie in one image, which can be the reason (owner,
+    26 December 2026)."""
     return [name for name, said in result.context.items() if said.get("one_image")]
 
 
 def _found_words(result: PopulationsResult) -> str:
     """``5 groups of cells (exploratory): 2 stand clearly apart, 1 less clearly, 2 all in one
-    image (not a result)``: the parts that hold a group."""
+    image``: the parts that hold a group."""
     pops, single = result.populations, one_image_groups(result)
     table = pops.table[pops.table["kind"].eq("group")]
     held = table[~table["population"].isin(single)]
@@ -304,7 +321,7 @@ def _found_words(result: PopulationsResult) -> str:
         none = f"{less} not clearly apart" if single or less == 1 else "none clearly apart"
         parts.append(f"{less} less clearly" if clear else none)
     if single:
-        parts.append(f"{len(single)} {'each ' * (len(single) > 1)}all in one image (not a result)")
+        parts.append(f"{len(single)} {'each ' * (len(single) > 1)}all in one image")
     found = f"{count(len(table), 'group')} of {observation_words(pops.settings)[1]}"
     if len(table) == 1:
         parts = [parts[0].removeprefix("1 ").removeprefix("stands ")]
@@ -315,7 +332,7 @@ def _shares_line(pops: Populations, units: str) -> str:
     """``P1 91%, P2 3.4%, G1 20%; 6% in none``: each one's share and the unassigned."""
     shares = ", ".join(f"{r.population} {percent_fine(r.share)}" for r in pops.table.itertuples())
     none = 1 - float(pops.table["share"].sum())
-    return f"{shares}; {percent_fine(max(none, 0.0))} of the {units} in none"
+    return f"{shares}; {percent_fine(max(round(none, 9), 0.0))} of the {units} in none"
 
 
 def populations_text(result: PopulationsResult, setup: Setup, unpaired: str | None = None) -> str:
@@ -356,7 +373,7 @@ def _groups_table(result: PopulationsResult, units: str, relative: bool = False)
     heading = f"most different (vs {control})" if control is not None else "most different"
     tested = set(tested_populations(pops))
     own = set(labelled_populations(result.label))
-    rows = [_group_row(result, r, tested, own) for r in pops.table.itertuples()]
+    rows = [_group_row(result, r, tested, own, units) for r in pops.table.itertuples()]
     columns = [
         "population",
         "kind",
@@ -376,7 +393,9 @@ def _groups_table(result: PopulationsResult, units: str, relative: bool = False)
     return table(rows, columns, indent=4)
 
 
-def _group_row(result: PopulationsResult, r: Any, tested: set[str], own: set[str]) -> list[Any]:
+def _group_row(
+    result: PopulationsResult, r: Any, tested: set[str], own: set[str], units: str
+) -> list[Any]:
     """One group's row of the table; the declared label's own and the main population are
     not tested."""
     return [
@@ -390,7 +409,7 @@ def _group_row(result: PopulationsResult, r: Any, tested: set[str], own: set[str
         r.fields,
         percent(r.largest_field),
         r.repeats,
-        enriched(result, r.population)
+        enriched(result, r.population, units)
         if r.population in tested and r.population not in own
         else "the declared label (not tested again)"
         if r.population in own

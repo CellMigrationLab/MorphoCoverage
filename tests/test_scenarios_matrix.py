@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib
+from _helpers_reports import across_of
 from _helpers_scenarios import NAMES, _page, _report
 
 matplotlib.use("Agg")
@@ -37,7 +38,6 @@ from morphocoverage.sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REP
 from morphocoverage.sampling_unit.contrast_text import ONE_UNIT
 from morphocoverage.sampling_unit.reading_text import CONFIRMED, CONSISTENT
 from morphocoverage.sampling_unit.repeat_plan import repeats_needed
-from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import Setup, optimise
 from morphocoverage.workflows._enough_targets import NO_TARGET
 from morphocoverage.workflows._html_map_text import NEIGHBOURS, ONE_CONDITION
@@ -108,7 +108,7 @@ def _words(result: Any) -> None:
     for raw in (result.summary(), result.summary("full")):  # A22: prose wrapped, tables apart
         assert all(width(line) <= 100 or "  " in line.strip() for line in raw.splitlines())
     assert full.count("Shown: the 95% interval") <= 1  # A22: said once, not per feature
-    across = across_frame(result)
+    across = across_of(result)
     if not across.empty and across["repeats"].max() != 3:  # C24: the 3-repeat clause only at 3
         assert "with 3 biological repeats only large" not in full
         assert "with 3 repeats only large" not in full
@@ -159,7 +159,7 @@ def _tolerance_counts(result: Any) -> None:
 
 def _tests(result: Any, truth: dict[str, Any]) -> None:
     """The tests across repeats: what is tested, what is found, what is not."""
-    across = across_frame(result)
+    across = across_of(result)
     whole = result.results.get("whole_table")
     if not across.empty:  # the trend line from 6 repeats only (owner, 2026-10-06)
         trend = across["verdict"] == CONSISTENT

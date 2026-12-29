@@ -9,9 +9,9 @@ from .words import Words
 TITLE = "Any issues with your images?"
 GENERAL = (
     "The preprocessing program checks the images and the outlines drawn on them. A problem here "
-    "can create a false difference or hide a real one. The table says what was found, where, and "
-    "what to do."
+    "can create a false difference or hide a real one."
 )
+TABLE = "What was found, where, and what to do."
 ASSUMES = "Only the listed signs were checked."
 ANSWERS = {
     "not known": (
