@@ -8,7 +8,7 @@ from ..._unpaired import UNPAIRED
 from ..._wording import count, listing
 from ...retrospective._feature_relations import NAME as DERIVED
 from ...retrospective._value_checks import FEW_VALUES
-from .bank import section
+from ...sampling_unit._text_bank import section
 from .words import Words
 
 TEXT = section("fields")

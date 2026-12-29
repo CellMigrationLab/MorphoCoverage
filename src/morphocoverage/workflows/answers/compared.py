@@ -10,7 +10,7 @@ from typing import Any
 import pandas as pd
 
 from ...sampling_unit import result_rules as rules
-from .bank import section
+from ...sampling_unit._text_bank import section
 from .words import Words, about
 
 TEXT = section("compared")

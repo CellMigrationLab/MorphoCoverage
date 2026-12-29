@@ -7,7 +7,7 @@ from typing import Any
 
 from ..._wording import count, percent
 from ...sampling_unit._condition_similarity import MIN_CONDITIONS
-from .bank import section
+from ...sampling_unit._text_bank import section
 from .words import Words
 
 TEXT = section("overall")

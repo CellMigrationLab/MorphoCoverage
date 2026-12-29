@@ -503,6 +503,7 @@ src/morphocoverage/
         sampling_plan.py   # SamplingPlan, sampling_plan: the frozen plan of a live session, saved as JSON and run by live_session (#83)
         _said.py           # private: each section's answer, made once from the results (Report.said), for the page and the text report
         _flagged_fields.py  # private: the fields to look at and why, and those with a new kind
+        # The text bank: report_text/*.toml (one file per section, every sentence of the page; places in capitals are rules, filled by sampling_unit/_text_bank.py) and report_text/examples/*.md (whole reports as text: `python tools/report_examples.py`). Write a sentence there, never in Python; keep its tests.
         answers/           # private: one module per section: its question, its general text, what it assumes, its rules and every answer it can give (overview.py, images.py, fields.py, groups.py, conditions.py, enough.py, known.py, overall.py, plan.py, next_time.py, limits.py; compared.py: can a condition be compared; short.py: "In short"); `words.py` names what was measured (cell, nucleus, track, lane), `sections.py` is the page's order
         open_entry.py      # open_folder: the tables and the Setup of a folder of features, as the entry route opens them
         scan.py            # scan_design, DesignScan: the design and how it was loaded, before any analysis

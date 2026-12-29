@@ -11,7 +11,7 @@ import pandas as pd
 from ..._style import Status
 from ..._wording import listing, p_value, percent_fine
 from ...sampling_unit import result_rules as rules
-from .bank import section
+from ...sampling_unit._text_bank import section
 from .compared import why_not
 from .words import Words, names, of
 

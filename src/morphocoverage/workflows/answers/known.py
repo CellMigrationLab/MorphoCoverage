@@ -8,7 +8,7 @@ import pandas as pd
 
 from ..._style import Status
 from ...sampling_unit import result_rules as rules
-from .bank import section
+from ...sampling_unit._text_bank import section
 from .compared import why_not
 from .words import Words, about, of
 

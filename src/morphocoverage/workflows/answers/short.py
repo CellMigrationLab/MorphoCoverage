@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from ..._wording import count, listing
+from ...sampling_unit._text_bank import section
 from . import conditions, enough, plan
-from .bank import section
 from .words import Words
 
 TEXT = section("short")

@@ -1,4 +1,4 @@
-"""The text of the report (private; ``answers``): ``report_text/`` holds one TOML file for each
+"""The text of the report (private): ``report_text/`` holds one TOML file for each
 section, with every sentence that it can show. Python decides which one is shown.
 
 A sentence has places in braces: in capitals a number or word of the rules (``RULES``, filled
@@ -15,11 +15,11 @@ from importlib.resources import files
 from types import SimpleNamespace
 from typing import Any
 
-from ..._wording import rate
-from ...sampling_unit import _condition_similarity
-from ...sampling_unit import result_rules as rules
-from ...separation import K
-from ...statistics import POWER
+from .._wording import rate
+from ..separation import K
+from ..statistics import POWER
+from . import _condition_similarity
+from . import result_rules as rules
 
 _POWER = Fraction(POWER).limit_denominator(100)
 # What a sentence takes from the rules: written once, where the rule is.

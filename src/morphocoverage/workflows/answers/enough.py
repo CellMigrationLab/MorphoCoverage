@@ -11,8 +11,8 @@ import pandas as pd
 from ..._style import Status
 from ..._wording import count
 from ...sampling_unit import result_rules as rules
+from ...sampling_unit._text_bank import section
 from ...sampling_unit.experiment_needs import MEANS
-from .bank import section
 from .next_time import most, unit, where
 from .words import Words, about, capital, held, of
 

@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import NamedTuple
 
 from ..._style import Status
-from .bank import section
+from ...sampling_unit._text_bank import section
 
 
 class Section(NamedTuple):

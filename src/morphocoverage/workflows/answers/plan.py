@@ -10,8 +10,8 @@ import pandas as pd
 
 from ..._wording import count
 from ...sampling_unit import result_rules as rules
+from ...sampling_unit._text_bank import section
 from ...sampling_unit.repeat_plan import MAX_REPEATS
-from .bank import section
 from .compared import why_not_result
 from .next_time import at_least, span
 from .words import Words, about, capital, held, names

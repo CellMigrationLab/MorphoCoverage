@@ -11,6 +11,7 @@ import pandas as pd
 
 from ..._wording import count, rate
 from ...sampling_unit import result_rules as rules
+from ...sampling_unit._text_bank import section
 from ...sampling_unit.experiment_needs import (
     MEANS,
     MOST_FIELDS,
@@ -20,7 +21,6 @@ from ...sampling_unit.experiment_needs import (
     REPRODUCIBLE,
 )
 from ...statistics import POWER
-from .bank import section
 from .words import Words, capital, held, names
 
 TEXT = section("next_time")

@@ -8,7 +8,7 @@ from typing import Any
 import pandas as pd
 
 from ..._wording import count, listing
-from .bank import section
+from ...sampling_unit._text_bank import section
 from .words import Words
 
 TEXT = section("overview")

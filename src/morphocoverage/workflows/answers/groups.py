@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..._wording import count
-from .bank import section
+from ...sampling_unit._text_bank import section
 from .words import Words
 
 TEXT = section("groups")
