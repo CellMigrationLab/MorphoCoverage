@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage import RareTarget, check_table, run_folder
+from morphocoverage import RareTarget, check_table, check_tables, run_folder
 from morphocoverage._single_values import averaged_readings
 from morphocoverage._style import Status
 from morphocoverage.retrospective import dataset_overview
@@ -25,6 +25,7 @@ from morphocoverage.workflows import (
 )
 from morphocoverage.workflows._declaration_rare import rare_line, rare_short
 from morphocoverage.workflows._sampling_unit import UNIT_KEY, rows_are_units, with_sampling_unit
+from morphocoverage.workflows.table_input import load_table
 
 CONTROL = {"condition": "ctrl"}
 
@@ -287,6 +288,30 @@ def test_the_entry_averages_the_readings_and_the_check_says_so(tmp_path):
     given = {"features": ["signal"], "observation_unit": "band", "control": CONTROL}
     said = " ".join(check_table(path, {"entry": given}).summary(detail="full").split())
     assert "8 observations (band)" in said and SAID in said
+
+
+def test_several_lanes_without_a_technical_repeat_and_unused_columns_are_said(tmp_path):
+    path = tmp_path / "blot.csv"
+    twice = _read_twice().drop(columns="technical_repeat")
+    twice.assign(saturated=False, gel="g1").to_csv(path, index=False)
+    given = {"features": ["signal", "loading"], "observation_unit": "lane", "control": CONTROL}
+    check = check_table(path, {"entry": given})
+    codes = [problem.code for problem in check.problems]
+    assert "several_rows" in codes and "no_fov_table" not in codes
+    said = " ".join(check.summary(detail="full").split())
+    assert "Several lanes for one condition and repeat." in said and "technical_repeat" in said
+    assert "Columns that are not used: saturated and gel." in said
+    # The report's own check, on the same rows, warns too.
+    unit = {"observation_unit": "lane"}
+    found = check_tables(
+        load_table(path, {"entry": given}).objects, feature_cols=["signal"], **unit
+    )
+    assert "several_rows" in [problem.code for problem in found.problems]
+    # Averaged readings and one lane for each give no such warning; neither do cells.
+    for table, unit in ((_read_twice(), "lane"), (_blot(), "lane"), (twice, "cell")):
+        table.to_csv(path, index=False)
+        check = check_table(path, {"entry": {**given, "observation_unit": unit}})
+        assert "several_rows" not in [problem.code for problem in check.problems]
 
 
 def test_a_test_across_repeats_of_uneven_readings_is_the_same():

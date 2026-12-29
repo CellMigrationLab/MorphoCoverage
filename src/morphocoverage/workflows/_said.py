@@ -224,6 +224,12 @@ def _imaged_enough(
     return Said(enough.precise(words, answers.needs), None)
 
 
+def _to_add(words: Words, answers: Any, held: Iterable[conditions.Group]) -> Lines:
+    """What to add for each condition, with the repeats that the next experiment is said for."""
+    planned = np.nan if answers is None else next_time.planned(answers.needs, answers.table)
+    return [(g.name, [plan.line(words, g.rows, g.word, planned)]) for g in held]
+
+
 def _positive(setup: Any) -> Any:
     """The condition named as the positive control; None without one."""
     selector = dict(setup.positive.selector) if setup.positive is not None else {}
@@ -247,7 +253,8 @@ def said(result: Any) -> Answered:
     answers, table, seen = results.get("answers"), table_of(results), results.get("overview")
     held = [] if table is None else conditions.groups(table)
     flags, tables, kinds = flagged_fields(results), in_tables(words, results), new_kinds(results)
-    odd = len({flag.field for flag in flags[0]})
+    copies = sum(bool(flag.same_as) for flag in flags[0])
+    odd = len({flag.field for flag in flags[0] if not flag.same_as})
     alike, lost = results.get("similarity"), lost_cells(results)
     found, anomalies = results.get("findings"), results.get("acquisition")
     checked = found is not None and found.unknown is None
@@ -265,8 +272,9 @@ def said(result: Any) -> Answered:
         features=bool(setup.columns),
         checked="none" if anomalies is None else anomalies.checked,
         tables=len(tables),
+        copies=copies,
     )
-    first = {"images": listed or 0, "fields": odd, "tables": len(tables)}
+    first = {"images": listed or 0, "copies": copies, "fields": odd, "tables": len(tables)}
     sections = {
         "overview": _imaged(words, results, setup),
         "glance": Said(
@@ -278,7 +286,7 @@ def said(result: Any) -> Answered:
         "populations": in_groups(words, results),
         "conditions": _differ(words, results, setup, held),
         "enough": _imaged_enough(words, results, held),
-        "plan": Said("", lines=[(g.name, [plan.line(words, g.rows, g.word)]) for g in held]),
+        "plan": Said("", lines=_to_add(words, answers, held)),
         "next": Said(following),
         "controls": _known_effect(words, results, setup),
         "similar": Said("" if alike is None else overall.similar(words, alike)),
@@ -298,6 +306,8 @@ def _first(result: Any, key: str) -> str:
     more, similar = "", result.said.sections["similar"].text
     if key == "enough":
         more = _enough_text(result.said, table_of(result.results))
+    elif key == "inspect":
+        more = _fields_text(result.said)
     elif key == "conditions" and similar:
         more = _block([f"{overall.SIMILAR_TITLE} {similar}"])
     return "\n".join(filter(None, (said, more)))
@@ -318,6 +328,28 @@ def enough_rows(words: Words, table: pd.DataFrame | None) -> str:
     left = len(rows) - LISTED
     more = words(enough.MORE_ROWS, n=left, file=ANSWERS_CSV) if left > 0 else ""
     return "\n".join(filter(None, (said, more and f"  {more}")))
+
+
+def _fields_text(made: Answered) -> str:
+    """The lists of “Any issues with your measurements?”, as on the page: the copies, the other
+    fields to look at, and those with a new kind."""
+    flags, kinds = made.fields[0], made.sections.get("new-states")
+    parts = []
+    for text, rows, heads in (
+        (
+            made.words(fields.COPIES_TABLE),
+            [(f.field, f.same_as) for f in flags if f.same_as],
+            fields.COPIES_HEADS,
+        ),
+        ("", [(f.field, f.why) for f in flags if not f.same_as], fields.FIELDS_HEADS),
+        (kinds.text if kinds else "", made.new_kinds or [], fields.FIELDS_HEADS),
+    ):
+        if rows:
+            left = len(rows) - LISTED
+            more = [fields.MORE_ROWS.format(n=left)] if left > 0 else []
+            listed = [text_table(rows[:LISTED], heads), _block(more)]
+            parts.append("\n".join(filter(None, (_block([text]) if text else "", *listed))))
+    return "\n\n".join(parts)
 
 
 def _enough_text(made: Answered, table: pd.DataFrame | None) -> str:

@@ -209,7 +209,8 @@ def test_the_screen_is_given_as_provided_and_balanced(screen):
     joined = " ".join(screen.summary().split())
     assert "Cell-level screen (exploratory, as in Plot&Stats)" in joined
     pooled = "the control as provided is pooled from 15 biological repeats the condition was"
-    assert f"{pooled} not imaged in" in joined
+    assert f"{pooled} not imaged in" in " ".join(screen.summary("full").split())
+    assert "raw: d, p" not in joined and "balanced, normalised" in joined
     assert "gives p ≤ 0.05 with no effect" in joined and "⚠️" not in screen.summary()
     status, headline = conditions_status(screen, None)
     assert status.name == "OK"

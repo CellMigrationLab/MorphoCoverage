@@ -22,7 +22,6 @@ With several controls the secondary rows of the contrast table run for every fea
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -30,12 +29,7 @@ import numpy as np
 import pandas as pd
 
 from .._control import comparison_pairs
-from .._identity import identity_key
-from .._too_few import TOO_FEW
-from ..plots_pairwise import NO_SPREAD
-from ..sampling_unit._few_observations import few_by_condition
 from ..sampling_unit._null_counts import UNRESOLVED
-from ..sampling_unit._reading_cells import _cell_version
 from ..sampling_unit.contrast_across import across_features
 from ..sampling_unit.discovery import FeatureDiscovery
 
@@ -112,16 +106,12 @@ def reported(
     ranking: Any, feature: str, control: Any = None
 ) -> dict[tuple[Any, Any], dict[str, Any]]:
     """The report's cell-level row of ``feature`` for each ``(condition, control)``, which the
-    pairs under its figure show (``plots_pairwise``): the discovery's or, with one feature, the
-    readout's ``contrast``; empty without either (the ranking over technical repeats has no
-    cell-level test). ``control``: the one control as the table holds it (a dose 0, which the
-    rows name ``"0"``)."""
-    if isinstance(ranking, FeatureDiscovery):
-        rows = ranking.tests[ranking.tests["feature"] == feature]
-    elif getattr(ranking, "cells", None) is not None and ranking.settings["feature"] == feature:
-        rows = readout_cells(ranking)
-    else:
+    pairs under its figure show (``plots_pairwise``): the discovery's; empty without it (the
+    ranking over technical repeats has no cell-level test). ``control``: the one control as the
+    table holds it (a dose 0, which the rows name ``"0"``)."""
+    if not isinstance(ranking, FeatureDiscovery):
         return {}
+    rows = ranking.tests[ranking.tests["feature"] == feature]
     pairs = comparison_pairs(ranking.settings.get("comparisons") or [])
     return {
         pairs.get(
@@ -133,44 +123,6 @@ def reported(
         }
         for row in rows.to_dict("records")
     }
-
-
-def _status(row: Mapping[str, Any], d: float, p: float) -> str:
-    """The state of one readout's test, in the discovery's words."""
-    if row["too_few_values"]:
-        return TOO_FEW
-    if pd.notna(p):
-        return "ok"
-    return UNRESOLVED if pd.notna(d) else NO_SPREAD
-
-
-def readout_cells(contrast: Any) -> pd.DataFrame:
-    """The cell-level rows of the readout alone (one feature), each in the version the readings
-    trust, in the discovery's columns."""
-    rows, few = [], few_by_condition(contrast)
-    for row in contrast.cells.to_dict("records"):
-        label, d, p, _, _ = _cell_version(row)
-        balanced = label.startswith("balanced")
-        # The balanced test draws as many from each repeat: its own counts.
-        repeats = row["balanced_repeats"]
-        sizes = {
-            "observations": row["balanced_cells"] * repeats,
-            "control_observations": row["balanced_control_cells"] * repeats,
-        }
-        rows.append(
-            {
-                "condition": row["condition"],
-                "control_condition": row["control_condition"],
-                **(sizes if balanced else {name: row[name] for name in sizes}),
-                "d": d,
-                "p_cells": p,
-                "normalised": label.endswith("normalised"),
-                "balanced": balanced,
-                "few_repeats": few.get(identity_key(row["condition"]), ""),
-                "status": _status(row, d, p),
-            }
-        )
-    return pd.DataFrame(rows)
 
 
 def shared_across(

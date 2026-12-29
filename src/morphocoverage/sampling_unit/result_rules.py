@@ -32,8 +32,10 @@ paired t-test says so. The repeats disagree: two repeats go in opposite directio
 that do not overlap. The size differs: one shows the difference and another almost none (owner,
 28 December 2026). Seen, in some repeats or all. Not seen.
 
-**What should I add?** (``advice_of``) From 3 repeats: nothing when reproducible; more fields when
-not stable; more repeats when all go in the same direction and the plan of the repeats
+**What should I add?** (``advice_of``) What comes first is said first: find out why the repeats
+differ, then the fields and the wells, then the repeats. From 3 repeats: nothing when
+reproducible; more fields when not stable; more repeats when all go in the same direction and the
+plan of the repeats
 (``repeat_plan``) asks for at most ``MANY_TIMES`` times the repeats of now in addition; more wells
 in the next repeats when the wells differ too much, or when the direction changes and
 ``LARGE_SD`` is not ruled out; else nothing, and why; with no well to add, that the repeats vary
@@ -110,18 +112,26 @@ CONTROL_TOO = "image the condition and its control in the same repeats"
 MORE_DONORS = "more donors. How many is not known"
 CHECK_GROUPS = "check the column repeat_group"
 ONE_VALUE = "the same value everywhere: this feature cannot show a difference"
-TWO_WELLS = "at least 2 wells for each condition, to see whether the well is the reason"
+TWO_WELLS = (
+    "at least 2 wells for each condition: with 1, a difference can come from the well, not from "
+    "the condition"
+)
+# Why more wells are advised (``_wells_wanted``).
+WELLS_DIFFER, DIRECTION_CHANGES = (
+    "the wells differ too much",
+    "the direction changes between repeats",
+)
 ADVICE = (
     NOTHING,
     CHECK_GROUPS,
     MORE_DONORS,
     CONTROL_TOO,
     ONE_VALUE,
+    CHECK_REPEATS,
     FIVE_FIELDS,
     MORE_FIELDS,
-    MORE_REPEATS,
     MORE_WELLS,
-    CHECK_REPEATS,
+    MORE_REPEATS,
     RULED_OUT,
     REPEATS_VARY,
     TOO_MANY,
@@ -331,16 +341,16 @@ def advice_of(
         return (ONE_VALUE,)
     few = len(repeats) < MIN_REPEATS
     wanted = {
+        CHECK_REPEATS: result in (DISAGREE, SIZE_DIFFERS),
         FIVE_FIELDS: bool(repeats["few_fields"].any()),
         MORE_FIELDS: imaged == NOT_ENOUGH,
+        MORE_WELLS: _wells_wanted(result, repeats, same, wells),
         # Fewer than 3 repeats are never enough, whatever these show.
         MORE_REPEATS: few or _repeats_wanted(result, repeats, same, needed),
-        MORE_WELLS: _wells_wanted(result, repeats, same, wells),
-        CHECK_REPEATS: result in (DISAGREE, SIZE_DIFFERS),
     }
     given = tuple(words for words, yes in wanted.items() if yes)
-    if given:
-        return (*given, *two)
+    if given:  # with one well, ``TWO_WELLS`` asks for more already
+        return (*(words for words in given if not (two and words == MORE_WELLS)), *two)
     if large_ruled_out(repeats):
         return (RULED_OUT, *two)
     # A large difference is still possible, but the direction changes, or nothing says how many.

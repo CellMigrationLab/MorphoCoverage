@@ -40,16 +40,18 @@ def controls_of(table: pd.DataFrame) -> str:
     return names[0] if len(names) == 1 else "its control"
 
 
-def glance_table(words: Words, held: Sequence[conditions.Group], control: str) -> str:
-    """ "In short": one row for each condition."""
+def glance_table(
+    words: Words, held: Sequence[conditions.Group], add: Sequence[str], control: str
+) -> str:
+    """ "In short": one row for each condition, with what to ``add`` for it."""
     said = [words(head, control=control) for head in short.HEADS]
     keys = ("conditions", "enough", "plan")
     head = "".join(f'<th><a href="#{k}">{_t(s)}</a></th>' for k, s in zip(keys, said, strict=True))
     body = [
         f"<tr><td>{_t(group.name)}</td>"
-        + "".join(f"<td>{_t(answer)}</td>" for answer in short.row(words, group))
+        + "".join(f"<td>{_t(answer)}</td>" for answer in short.row(words, group, more))
         + "</tr>"
-        for group in held
+        for group, more in zip(held, add, strict=True)
     ]
     inside = f"<thead><tr><th>condition</th>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
     return folded_rows(inside, len(body), "conditions", "even")

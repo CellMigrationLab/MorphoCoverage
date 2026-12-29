@@ -92,6 +92,15 @@ def single_values(objects: pd.DataFrame, unit: Any, fovs: pd.DataFrame | None = 
     return not objects.duplicated(_SAMPLE).any()
 
 
+def several_rows(objects: pd.DataFrame, unit: Any) -> int:
+    """For how many samples (a condition in a biological repeat) a table of ``SINGLE_UNITS`` that
+    names no image holds several rows: readings that ``averaged_readings`` could not average,
+    since no ``technical_repeat`` of their own says so, or samples."""
+    if not _single_unit(objects, unit) or not rows_are_units(objects):
+        return 0
+    return int((objects.groupby(_SAMPLE, observed=True).size() > 1).sum())
+
+
 def averaged_readings(
     objects: pd.DataFrame, unit: Any, groups: Sequence[str] | None = None
 ) -> pd.DataFrame:

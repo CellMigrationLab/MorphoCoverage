@@ -146,10 +146,14 @@ def test_more_repeats_up_to_three_times_those_of_now(needed, given):
 
 def test_advice_can_be_two_things():
     rows = repeats(UP, UP, UNSURE, wells_differ=True)
-    both = (rules.MORE_REPEATS, rules.MORE_WELLS)
+    both = (rules.MORE_WELLS, rules.MORE_REPEATS)
     assert advice(rows, rules.SEEN, needed=6) == both
     assert advice(rows, rules.SEEN, needed=6, imaged=rules.NOT_ENOUGH)[0] == rules.MORE_FIELDS
-    assert advice(rows, rules.SEEN, needed=6, wells=0) == both[:1]  # no well is named
+    assert advice(rows, rules.SEEN, needed=6, wells=0) == both[1:]  # no well is named
+    # With one well, a second one is asked for once.
+    assert advice(rows, rules.SEEN, needed=6, wells=1) == (rules.MORE_REPEATS, rules.TWO_WELLS)
+    apart = repeats(UNSURE, UNSURE, UNSURE, wells_differ=True)
+    assert advice(apart, rules.NOT_SEEN, needed=99, wells=1) == (rules.TWO_WELLS,)
 
 
 def test_advice_without_one_direction():
@@ -165,7 +169,7 @@ def test_advice_without_one_direction():
 def test_a_size_that_differs_keeps_the_advice_of_its_direction():
     rows = repeats(UP, NONE, UP)
     given = advice(rows, rules.SIZE_DIFFERS, needed=6)
-    assert given == (rules.MORE_REPEATS, rules.CHECK_REPEATS)
+    assert given == (rules.CHECK_REPEATS, rules.MORE_REPEATS)
     assert rules.follow_of(rules.SIZE_DIFFERS, repeats(UP, NONE), 0.3, 0.5) != ""
 
 

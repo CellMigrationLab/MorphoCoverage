@@ -29,7 +29,6 @@ from ..sampling_unit._groups import lacks_control
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, directions, with_both_means
 from ..sampling_unit.experiment_needs import experiment_needs
 from ..sampling_unit.repeats_verdict import CONFIRMED, across_frame
-from ..sampling_unit.repeats_verdict import candidate as screened
 from ._enough_features import feature_contrasts, in_order
 from ._result_answers import REPEAT_COLUMNS, TABLE_COLUMNS, ResultAnswers
 
@@ -56,6 +55,7 @@ class _Pair(NamedTuple):
     donors: tuple[int, int] | None = None  # on each side, when they are declared to be different
     refused: str = ""  # the code of the pairing or of the donors' test, when it was refused
     change: str = ""  # against the control, as the test across repeats compares it
+    d: float = np.nan  # over all observations, as the randomization test compares them
 
 
 def _contrasts_of(
@@ -94,21 +94,11 @@ def _donors(results: Mapping[str, Any]) -> dict[Any, Any]:
     return {(r.feature, identity_key(r.condition)): r for r in rows}
 
 
-def _candidate(row: Any, contrast: Any, condition: Any) -> bool | None:
-    """Whether the screen makes a feature a candidate for ``condition``: from its test ``row`` of
-    the discovery, else (one feature) from its ``contrast``; None when it was not run."""
-    if row is None:
-        return screened(getattr(contrast, "cells", None), condition)
-    return _true(row.passes) if pd.notna(row.p_cells) else None
-
-
-def _feature_pairs(
-    results: Mapping[str, Any], contrasts: Mapping[str, Any], readout: str
-) -> Iterator[_Pair]:
+def _feature_pairs(results: Mapping[str, Any], contrasts: Mapping[str, Any]) -> Iterator[_Pair]:
     """Every feature and condition with the verdict of the table across repeats, or of the test
     for different donors."""
     discovery, donors = results.get("discovery"), _donors(results)
-    frame = across_frame(discovery, results.get("contrast"), readout)
+    frame = across_frame(discovery)
     tests = getattr(discovery, "tests", pd.DataFrame())
     tested = {(r.feature, identity_key(r.condition)): r for r in tests.itertuples()}
     verdicts = {(r.feature, identity_key(r.condition)): r for r in frame.itertuples()}
@@ -121,14 +111,15 @@ def _feature_pairs(
             rows = with_both_means(rows[~rows["status"].map(lacks_control) & paired])
             key = (feature, identity_key(condition))
             row = tested.get(key)
-            candidate = _candidate(row, contrast if paired else None, condition)
+            ran = row is not None and pd.notna(row.p_cells)
+            candidate = _true(row.passes) if ran else None
             named = feature, FEATURE, condition, control
             test = verdicts.get(key)
             known = test is not None and pd.notna(test.change)
             moved = change(test.change, test.values) if known else ""
             if (own := donors.get(key)) is not None:
                 pair = _donor_pair(named, rows.iloc[:0], own, row, candidate)
-                yield pair._replace(change=moved)
+                yield pair._replace(change=moved, d=np.nan if test is None else test.d)
                 continue
             known = condition in plan.index
             needed = float(plan.at[condition, "repeats_needed"]) if known else np.nan
@@ -144,6 +135,7 @@ def _feature_pairs(
                 np.nan if test is None else test.p,
                 candidate,
                 change=moved,
+                d=np.nan if test is None else test.d,
             )
 
 
@@ -273,6 +265,7 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
         "repeats": pair.held,
         "repeats_judged": n,
         "difference": difference,
+        "d": pair.d,
         "p": pair.p,
         "candidate": pair.candidate,
         "moves_by": moves,
@@ -314,7 +307,7 @@ def answers_in_report(
     if refused == UNPAIRED:  # the repeats are known: none holds both
         refused = ""
     whole = _whole_pairs(results.get("whole_table"), setup.comparisons is not None)
-    for pair in [*_feature_pairs(results, contrasts, setup.readout), *whole]:
+    for pair in [*_feature_pairs(results, contrasts), *whole]:
         if not pair.held and pair.donors is None:
             pair = pair._replace(refused=refused)
         mine = _repeat_rows(pair, in_fields)

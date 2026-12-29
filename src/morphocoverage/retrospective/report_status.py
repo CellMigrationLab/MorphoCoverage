@@ -146,7 +146,7 @@ from typing import Any
 import pandas as pd
 
 from .._caveats import has_caution
-from .._integrity_text import rows_only
+from .._integrity_text import COPIES, rows_only
 from .._rule_tallies import rule_tallies
 from .._style import Status, among, worst
 from .._unpaired import influence_note
@@ -220,12 +220,8 @@ def integrity_status(integrity: Any) -> Answer:
     if integrity is None:
         return Status.NOT_ASSESSED, NO_COPY_CHECKS
     if not integrity.findings.empty:
-        fields = integrity.fields_involved()
-        found = count(len(integrity.findings), "finding")
-        return (
-            Status.PROBLEM,
-            f"integrity: {found} in {count(len(fields), 'field')}; check them first",
-        )
+        found = count(len(integrity.findings), *COPIES)
+        return Status.PROBLEM, f"integrity: {found}; check them first"
     if integrity.status is Status.NOT_ASSESSED:  # no check applied to these features
         return Status.NOT_ASSESSED, "integrity checks not applicable"
     if rows_only(integrity):

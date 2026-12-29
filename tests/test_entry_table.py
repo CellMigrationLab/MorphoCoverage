@@ -59,6 +59,8 @@ from morphocoverage.workflows.table_input import check_table, load_table
 REFUSALS = (EntryError, described.DescriptionRefused)
 COMMON = TABLE_RUN
 DROPPED_NOTE = f"Feature columns that hold no value in any row were dropped: {EMPTY_FEATURE}."
+UNUSED = "Columns that are not used: sample_id, image_id, channel_id and labels_file."
+UNUSED_NOTE = f"{UNUSED} The analysis does not look at them: every row counts, whatever they say."
 
 
 @pytest.fixture(autouse=True)
@@ -124,7 +126,7 @@ def test_a_fiberfeatures_table_run_equals_report_in_python(ran) -> None:
     result = report(scan.objects, scan.fovs, setup, integrity=True)
     result = with_findings(result, NOT_PASSED_ON)  # what the entry adds: no findings came
     for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
-        expected = f"{DROPPED_NOTE}\n\n{result.summary(detail=detail)}\n"
+        expected = f"{DROPPED_NOTE}\n{UNUSED_NOTE}\n\n{result.summary(detail=detail)}\n"
         assert (output / name).read_text(encoding="utf-8") == expected
 
 
@@ -340,7 +342,7 @@ def test_the_page_says_the_notes_the_text_reports_start_with(
     output = request.getfixturevalue(fixture)[1]
     page = (output / "report.html").read_text(encoding="utf-8")
     for name in ("report_short.txt", "report_full.txt"):
-        assert (output / name).read_text(encoding="utf-8").startswith(f"{said}\n\n")
+        assert (output / name).read_text(encoding="utf-8").startswith(f"{said}\n")
     assert _notes_card([said]) in page
     assert html.escape(not_said) not in page
     assert page.index('id="glance"') < page.index('id="input-notes"')
@@ -355,7 +357,7 @@ def test_both_notes_are_on_the_page_in_the_text_reports_order(tmp_path) -> None:
     source = entry.open_input(table)
     with pytest.warns(UserWarning, match="FOV table reconstructed from observations"):
         prepared = entry.prepare(source, entry.resolve_settings(source, settings))
-    assert prepared.notes == (REBUILT_NOTE, DROPPED_NOTE)
+    assert prepared.notes == (REBUILT_NOTE, DROPPED_NOTE, UNUSED_NOTE)
     markup, _ = page._notes_card(prepared.notes)
     assert 0 < markup.index(html.escape(REBUILT_NOTE)) < markup.index(html.escape(DROPPED_NOTE))
     assert page._notes_card(()) is None

@@ -4,6 +4,7 @@ rule, with several features or one, so they never contradict each other."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -54,7 +55,7 @@ def test_every_part_of_the_report_gives_the_same_verdict(result):
     assert "does not tell it from the spread between the cells" in readings.at["small", "reading"]
 
     found = result.results
-    frame = across_frame(found.get("discovery"), found["contrast"], "area")
+    frame = across_frame(found["discovery"])
     frame = frame.query("feature == 'area'").set_index("condition")
     assert (frame["p"] <= 0.05).all()  # the paired test alone would confirm both
     assert frame["confirmed"].to_dict() == {"small": False, "large": True}
@@ -76,15 +77,13 @@ def test_with_a_very_small_repeat_the_candidate_reads_the_p_that_is_shown(featur
     objects = pd.concat([objects[~small], objects[small].groupby("position_id").head(1)[:3]])
     setup = Setup(readout="area", features=features, control={"condition": "ctl"})
     found = report(objects.reset_index(drop=True), fovs, setup).results
-    ranking = found.get("discovery") or found["contrast"]
+    ranking = found["discovery"]
     shown = reported(ranking, "area")[("large", "ctl")]
-    assert not shown["balanced"] and "repeat r0 of large has only 3" in shown["few_repeats"]
+    assert not shown["balanced"] and "repeat r0 of large has only 3" in str(shown["few_repeats"])
     assert candidate(found["contrast"].cells, "large") == (shown["p"] <= 0.05)
     answers = found["answers"].table.query("feature == 'area'").set_index("condition")
     assert answers.at["large", "candidate"] == (shown["p"] <= 0.05)
-    frame = across_frame(found.get("discovery"), found["contrast"], "area").query(
-        "feature == 'area'"
-    )
+    frame = across_frame(found["discovery"]).query("feature == 'area'")
     assert frame.set_index("condition").at["large", "d"] == shown["d"]
 
 
@@ -97,17 +96,9 @@ def test_a_screen_that_was_not_run_holds_nothing_back():
 
 
 def test_the_plan_never_counts_a_change_that_is_no_candidate_as_done(result):
-    small = result.results["contrast"]
-    kept = small.repeats[small.repeats["condition"] == "small"]
-    cells = small.cells[small.cells["condition"] == "small"]
-    alone = SimpleNamespace(
-        table=small.table[small.table["condition"] == "small"],
-        settings=small.settings,
-        repeats=kept,
-        cells=cells,
-    )
-    only = SimpleNamespace(setup=result.setup, discovery=None, results={"contrast": alone})
-    assert not _done(only)
+    found = result.results["discovery"]
+    small = replace(found, tests=found.tests[found.tests["condition"] == "small"])
+    assert not _done(SimpleNamespace(setup=result.setup, discovery=small, results=result.results))
 
 
 @pytest.mark.parametrize("features", [["area", "length"], ["area"]], ids=["several", "one"])
@@ -120,7 +111,7 @@ def test_the_figure_of_doses_shows_the_numbers_of_the_table(features):
     objects = objects[kept].reset_index(drop=True)
     setup = Setup(readout="area", features=features, control={"condition": 0})
     found = report(objects, fovs, setup).results
-    ranking = found.get("discovery") or found["contrast"]
+    ranking = found["discovery"]
     pairs = plots(objects, fovs, setup, features=["area"], ranking=ranking)["area"][0].pairwise
     rows = reported(ranking, "area", 0)
     for dose in (1, 10):
@@ -138,6 +129,6 @@ def test_one_value_everywhere_is_said_with_one_feature_as_with_several():
             readout="area", features=features, control={"condition": "ctl"}, normalize=None
         )
         found = report(objects, fovs, setup).results
-        ranking = found.get("discovery") or found["contrast"]
+        ranking = found["discovery"]
         said.append(reported(ranking, "area")[("small", "ctl")]["status"])
     assert said == [NO_SPREAD, NO_SPREAD]

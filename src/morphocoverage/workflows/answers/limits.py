@@ -45,6 +45,10 @@ INPUT = {
         "Each row is one measurement: no fields are recorded. To use a field, a well or an animal "
         'instead, name its column in [entry.columns]: position_id = "...".'
     ),
+    "unused": (
+        "Columns that are not used: {names}. The analysis does not look at them: every row "
+        "counts, whatever they say."
+    ),
 }
 # The reasons of the feature extraction in plain words; any other is given as it is.
 REASONS = {"border": "cut by the image border"}

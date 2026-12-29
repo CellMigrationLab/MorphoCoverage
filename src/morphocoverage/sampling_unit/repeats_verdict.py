@@ -10,11 +10,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._identity import identity_key
 from .._too_few import not_run
 from ..statistics import ALPHA
-from ._few_observations import few_by_condition
-from ._reading_cells import _cell_version, trusted_d
+from ._reading_cells import _cell_version
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS, untested_reason
 
 CONFIRMED = "reproducible across repeats"
@@ -103,20 +101,17 @@ def _order(tests: pd.DataFrame, discovery: Any) -> pd.DataFrame:
     return keyed.sort_values(["_f", "_c"], kind="stable").drop(columns=["_f", "_c"])
 
 
-def across_frame(discovery: Any, contrast: Any, readout: str, one: str = "cell") -> pd.DataFrame:
-    """The table across repeats, one row per feature and condition of the ``discovery`` (without
-    one, the ``readout``'s conditions, from its ``contrast``), ``one`` naming an observation:
+def across_frame(discovery: Any, one: str = "cell") -> pd.DataFrame:
+    """The table across repeats, one row per feature and condition of the ``discovery``, ``one``
+    naming an observation:
     the direction in the repeats, the change, the mean and range of the per-repeat d, p,
     normalised and raw, the verdict; empty without a test across repeats. The figure legends
     read their numbers from it."""
-    if discovery is not None and len(discovery.tests):
-        frame = _tests_frame(discovery)
-    elif contrast is not None and len(contrast.repeats):
-        frame = _repeats_frame(contrast, readout)
-    else:
+    if discovery is None or not len(discovery.tests):
         return pd.DataFrame()
+    frame = _tests_frame(discovery)
     frame["verdict"] = [
-        verdict_said(r.p, r.lower, r.higher, r.repeats, getattr(r, "confirmed", None), one)
+        verdict_said(r.p, r.lower, r.higher, r.repeats, r.confirmed, one)
         for r in frame.itertuples()
     ]
     return frame
@@ -150,39 +145,5 @@ def _tests_frame(discovery: Any) -> pd.DataFrame:
             "repeat_contrasts": tests["repeat_contrasts"],
             "ci_low": tests["ci_low"],
             "ci_high": tests["ci_high"],
-        }
-    )
-
-
-def _repeats_frame(contrast: Any, readout: str) -> pd.DataFrame:
-    """The table's rows of the readout alone (one feature), from its contrast."""
-    rep = contrast.repeats
-    size = trusted_d(contrast)
-    few = few_by_condition(contrast)
-    # One mask for the values, the change and p: normalised on the feature's log scale.
-    normalised = rep["fold_change"].notna()
-    p = rep["p_paired_t_normalised"].where(normalised, rep["p_paired_t"])
-    both, cells = zip(p, rep["condition"], strict=True), getattr(contrast, "cells", None)
-    return pd.DataFrame(
-        {
-            "feature": readout,
-            "condition": rep["condition"],
-            "control": rep["control_condition"],
-            "repeats": rep["repeats"],
-            "lower": rep["lower"],
-            "higher": rep["higher"],
-            "values": np.where(normalised, "normalised", "raw"),
-            "change": rep["fold_change"].where(normalised, rep["mean_difference"]),
-            "p": p,
-            "p_raw": rep["p_paired_t"],
-            "d": rep["condition"].map(size),
-            "few_repeats": [few.get(identity_key(c), "") for c in rep["condition"]],
-            "confirmed": [reproducible(value, cells, name) for value, name in both],
-            "d_per_repeat_mean": rep["d_mean"],
-            "d_per_repeat_min": rep["d_min"],
-            "d_per_repeat_max": rep["d_max"],
-            "repeat_contrasts": rep["repeat_contrasts"],
-            "ci_low": rep["ci_low"],
-            "ci_high": rep["ci_high"],
         }
     )

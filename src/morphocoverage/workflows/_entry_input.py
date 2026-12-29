@@ -27,6 +27,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from .._described_shape import INPUT_MISSING, DescriptionRefused
+from .._wording import listing
 from ..settings import ENTRY
 from ._before_compare import NOT_PASSED_ON, Findings, findings_of
 from ._entry_export import (
@@ -40,7 +41,7 @@ from ._entry_export import (
 from ._sampling_unit import rows_are_units
 from ._snapshot import snapshot
 from .answers import limits
-from .table_input import OBSERVATIONS, TABLE_ABSENT, LoadedTable
+from .table_input import OBSERVATIONS, SHOWN_COLUMNS, TABLE_ABSENT, LoadedTable
 
 FEATURE_TABLE = "feature_table"
 # The settings of a feature table, refused with a feature output (T1).
@@ -141,4 +142,6 @@ def table_notes(loaded: LoadedTable) -> tuple[str, ...]:
             "Feature columns that hold no value in any row were dropped: "
             f"{', '.join(loaded.dropped)}."
         )
+    if loaded.unused:
+        notes.append(limits.INPUT["unused"].format(names=listing(loaded.unused, SHOWN_COLUMNS)))
     return tuple(notes)

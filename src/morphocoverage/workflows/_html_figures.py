@@ -119,10 +119,8 @@ def feature_figures(
     setup = result.setup
     if setup.embedding_only:  # no feature to plot one at a time (owner, 2026-10-06)
         return [], []
-    # The table across repeats the figures take p from: every feature's, or the
-    # readout's alone.
-    table = result.discovery if result.discovery is not None else result.results.get("contrast")
-    drawn = plots(objects, fovs, setup, ranking=table)
+    discovery = result.discovery
+    drawn = plots(objects, fovs, setup, ranking=discovery)
     # The views read the tables paired by repeat group, as ``plots`` does (#617).
     paired = figure_inputs(objects, fovs, setup)
     checked, checked_fovs, setup = paired.objects, paired.fovs, paired.setup
@@ -130,9 +128,8 @@ def feature_figures(
     figures_by_view = {views[0][0]: drawn}
     for key, view in views[1:]:
         figures_by_view[key] = plots(
-            objects, fovs, view, features=list(drawn), pairwise=drawn, ranking=table
+            objects, fovs, view, features=list(drawn), pairwise=drawn, ranking=discovery
         )
-    discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
     blocks: list[str] = []
@@ -169,7 +166,7 @@ def feature_figures(
             under = (panels, beside)
             blocks.append(_feature_block(name, label, switch, under, legend, uri, data, repeats))
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
-    colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
+    colours = condition_colours(objects, fovs, control, highlighted(discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
     for wait in saved:  # each figure on disk, or what went wrong raised
         wait()

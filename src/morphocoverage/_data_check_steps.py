@@ -36,7 +36,9 @@ from ._input_traps import (
     _check_well_names,
     _check_whites,
 )
+from ._observation_units import unit_words
 from ._plane_rules import PlanesAsFieldsWarning, _check_plane_file_names
+from ._single_values import several_rows
 from ._style import SINGLE_LEVEL
 from ._wording import count
 from .metadata import MORPHOBRICKS_GROUP_COLUMNS, column_names, empty_optional_columns
@@ -154,7 +156,8 @@ def _understand_sizes(
     rebuilt: bool = False,
 ) -> None:
     """The tables' sizes and the unit, understood first; no FOV table (none given, or one
-    ``rebuilt`` from the observations), no observation and no declared unit warned about."""
+    ``rebuilt`` from the observations), no observation and no declared unit warned about; for
+    lanes or animals, which have no field, several rows of one sample instead."""
     observation_unit = arguments.observation_unit
     unit = (
         normalize_observation_unit(observation_unit)
@@ -164,7 +167,16 @@ def _understand_sizes(
     rows = "" if fovs is None else f"; {count(len(fovs), 'row')} in the FOV table"
     said = "; no FOV table." if fovs is None else f"{rows}{REBUILT_ROWS * rebuilt}."
     c.understood.insert(0, f"{count(len(objects), 'observation')} ({unit}){said}")
-    if fovs is None or rebuilt:
+    if several := several_rows(objects, observation_unit):
+        one, many = unit_words(observation_unit)
+        c.warning(
+            f"Several {many} for one condition and repeat.",
+            f"observation table, {several} of the conditions and repeats.",
+            f"If they are readings of the same sample, number them (1, 2, ...) in a column "
+            f"technical_repeat: their mean is then used. Without it, each {one} counts.",
+            code="several_rows",
+        )
+    elif fovs is None or rebuilt:
         c.warning(
             "No FOV table was given.",
             "fovs_from_observations=True (the FOV table rebuilt from the observations)."

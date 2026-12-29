@@ -78,6 +78,12 @@ assessed: no field recorded". The page then plans biological repeats only, and `
 `benchmark` refuse the rows. `optimise`, `benchmark` and a live session, which plan or judge the acquisition of
 fields, still need the FOV table in Python.
 
+Several rows of one condition and repeat, of a unit such as `lane` or `animal`, give a warning:
+number the readings of one sample in a column `technical_repeat`, and their mean is used; without
+it each row counts on its own. The columns of a table that no setting names and nothing reads (a
+column `saturated`, for example) are named by `check` and at the top of the report: every row
+counts, whatever they say.
+
 ## A level with one member: `single`
 
 A hierarchy level that the experiment does not have is written as the value

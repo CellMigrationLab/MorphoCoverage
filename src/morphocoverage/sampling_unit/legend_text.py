@@ -35,10 +35,8 @@ from .._wording import (
 )
 from ..data_check import validate_input_tables
 from ..schema import observation_words
-from ..statistics import repeat_values
-from ._reading_cells import trusted_d
 from .contrast_cells import ALPHA
-from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason, with_both_means
+from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
 
 D_WORDS = "d: Cohen's d of the {many}. " + HOW_COUNTED
 _NO_VARIATION = "the repeat effects do not vary or a value is missing"
@@ -225,34 +223,6 @@ def _condition(row: Any) -> str:
     return f"{row.condition}: " + ", ".join(parts)
 
 
-def described_rows(contrast: Any) -> pd.DataFrame:
-    """Without a table across repeats (one repeat, one feature): the readout's rows for its
-    legend: the change as the paired test would read it, the d of the screen, no p."""
-    table = getattr(contrast, "table", pd.DataFrame())
-    if not len(table) or "mean" not in table:
-        return pd.DataFrame()
-    repeat_col = contrast.settings.get("repeat_col")
-    rows, size = [], trusted_d(contrast)
-    for condition, block in table.groupby("condition", sort=False):
-        block = with_both_means(block)
-        if not len(block):
-            continue
-        log = contrast.settings.get("log_scale")
-        values, _, fold = repeat_values(block["mean"], block["control_mean"], log)
-        rows.append(
-            {
-                "condition": condition,
-                "repeats": int(block[repeat_col].nunique()) if repeat_col in block else 1,
-                "values": values,
-                "change": fold,
-                "d": size.get(condition, np.nan),
-                "few_repeats": "",
-                "p": np.nan,
-            }
-        )
-    return pd.DataFrame(rows)
-
-
 def _size_words(rows: pd.DataFrame, observed: str) -> str:
     """What d is, with the warning on very small repeats; empty when no row has a d."""
     if rows["d"].isna().all():
@@ -383,7 +353,6 @@ def _untested_legend(
 
 __all__ = [
     "compared_pairs",
-    "described_rows",
     "feature_counts",
     "figure_legend",
     "n_sentence",

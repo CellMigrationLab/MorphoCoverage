@@ -14,16 +14,17 @@ from .._wording import count, percent
 from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..sampling_unit.acquisition import difference_words
 from ..schema import observation_words
-from .answers.fields import REASONS, unusual
+from .answers.fields import REASONS, TWICE, unusual
 
 
 class Flag(NamedTuple):
     """One field listed: its name, why and its identity, its values of the field key (None when it
-    must not be offered for removal)."""
+    must not be offered for removal). A copy has no ``why`` but the field it is the ``same_as``."""
 
     field: str
     why: str
     identity: tuple[Any, ...] | None
+    same_as: str = ""
 
 
 def flagged_fields(results: Mapping[str, Any]) -> tuple[list[Flag], list[str]]:
@@ -57,8 +58,8 @@ def _copies(integrity: Any) -> list[Flag]:
         field = labels.get(finding.field, finding.field)
         other = labels.get(finding.other_field, finding.other_field)
         same = isinstance(other, str) and other and other != field
-        why = REASONS["copied"].format(field=other if same else "the same field, twice")
-        flags.append(Flag(str(field), why, typed.get(str(finding.other_field))))
+        same_as = other if same else TWICE
+        flags.append(Flag(str(field), "", typed.get(str(finding.other_field)), same_as))
     return flags
 
 

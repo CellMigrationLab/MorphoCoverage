@@ -216,21 +216,37 @@ def _few(test: Any) -> bool:
 
 
 def _versus(row: Any) -> str:
-    """``6.6% vs 1.6%``: the shares of the condition and of its control, in the middle repeat."""
+    """``6.6% vs 1.6% in day2``: the shares of the condition and of its control, in the middle
+    repeat (``mean of day2 and day3``: of the two in the middle)."""
     if pd.isna(row["share"]) or pd.isna(row["control_share"]):
         return ""
-    return f"{percent_fine(row['share'])} vs {percent_fine(row['control_share'])}"
+    versus = f"{percent_fine(row['share'])} vs {percent_fine(row['control_share'])}"
+    if int(row["repeats"]) < 2 or not row["middle"]:
+        return versus
+    one = int(row["repeats"]) % 2
+    return f"{versus} in {row['middle']}" if one else f"{versus}, the mean of {row['middle']}"
+
+
+def _most_different(tests: pd.DataFrame) -> Any:
+    """The row of a group's ``tests`` with the largest difference of shares, then evidence."""
+    ranked = by_evidence(tests)
+    apart = (ranked["share"] - ranked["control_share"]).abs()
+    return apart.idxmax() if apart.notna().any() else ranked.index[0]
 
 
 def enriched(result: PopulationsResult, name: str, units: str = "cells") -> str:
-    """``drugB: higher in 3 of 3, 7.1% vs 1.8%, p 0.040`` for its most different condition
-    (largest difference of shares, then evidence), ``, not tested`` below 3 repeats, ``, too few
-    cells`` when few are expected, or ``–``."""
+    """``drugB: higher in 3 of 3, 7.1% vs 1.8% in day2, p 0.040`` for its most different condition
+    (``_most_different``) and every other one with p ≤ 0.05, as ``_group_parts`` names them;
+    ``, not tested`` below 3 repeats, ``, too few cells`` when few are expected, or ``–``."""
     if not len(tests := _tests(result, name)):
         return "–"
-    tests = by_evidence(tests).reset_index(drop=True)
-    apart = (tests["share"] - tests["control_share"]).abs()
-    best = tests.loc[apart.idxmax() if apart.notna().any() else 0]
+    first = _most_different(tests)
+    others = tests.index[(tests["p_paired"] <= ALPHA) & (tests.index != first)]
+    return "; ".join(_enriched_words(tests.loc[i], units) for i in [first, *others])
+
+
+def _enriched_words(best: Any, units: str) -> str:
+    """One condition of ``enriched``."""
     versus = _versus(best)
     p = f", p {p_value(best['p_paired'])}" if pd.notna(best["p_paired"]) else ""
     untested = ", not tested" if int(best["repeats"]) < MIN_REPEATS else ""
@@ -265,7 +281,7 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     tests = _tests(result, name)
     if not len(tests):
         return parts
-    trend = trends(tests)
+    trend, first = trends(tests), _most_different(tests)
     for index, t in tests.iterrows():
         side = "higher" if t["d"] > 0 else "lower"
         inside = _shares_words(t, units)
@@ -278,6 +294,8 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
             both = "both repeats" if int(t["repeats"]) == 2 else f"{int(t['repeats'])} repeats"
             inside = f" ({inside})" if inside else ""
             parts.append(f"{t['condition']} {side} in {both}{inside}, not tested")
+        elif index == first:
+            parts.append(f"most different share in {_enriched_words(t, units)}")
     return parts
 
 

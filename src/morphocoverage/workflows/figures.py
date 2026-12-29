@@ -19,7 +19,7 @@ from ..metadata import CONDITION_COLUMN
 from ..plots import plots_of_data
 from ..plots_embedding import embedding_figures
 from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
-from ..sampling_unit import ConditionContrast, FeatureDiscovery, FeatureRanking
+from ..sampling_unit import FeatureDiscovery, FeatureRanking
 from ..sampling_unit.ranking import TOP_FEATURES
 from ._families import reported
 from ._file_names import unique_name
@@ -41,7 +41,7 @@ def plots(
     *,
     features: Sequence[str] | None = None,
     folder: str | Path | None = None,
-    ranking: FeatureDiscovery | FeatureRanking | ConditionContrast | None = None,
+    ranking: FeatureDiscovery | FeatureRanking | None = None,
     top: int = TOP_FEATURES,
     pairwise: bool | Mapping[str, list[Figure]] = True,
     **settings: Any,
@@ -62,7 +62,7 @@ def plots(
     more conditions, every pair of the figure's conditions is drawn under it, as Plot&Stats
     does (``plots_pairwise``): Cohen's d, its randomization test and the paired test on the repeat
     means, whatever values are drawn; against the control, d and p are the report's
-    (``_families.reported``: ``ranking``, or with one feature the ``contrast``).
+    (``_families.reported``).
     ``figure.pairwise`` holds the table; figures already drawn of other values, given as
     ``pairwise``, lend theirs. With the report's discovery, its result for the feature is written
     beside them (``figure.report_result``).
@@ -75,7 +75,7 @@ def plots(
     objects, fovs, _ = check_workflow_inputs(objects, fovs, setup)
     if features is None:
         chosen = [setup.readout]
-        if ranking is not None and not isinstance(ranking, ConditionContrast):
+        if ranking is not None:
             if not isinstance(ranking, (FeatureDiscovery, FeatureRanking)):
                 raise TypeError("ranking must be the report's discovery or ranking")
             # The report is neutral (owner, 2026-10-02): the readout is plotted only when it
