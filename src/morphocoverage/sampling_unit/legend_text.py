@@ -288,9 +288,11 @@ def figure_legend(
     if 0 < len(known) <= NAMED:  # of more conditions, the panels hold the numbers
         control = _control(contrast)
         several = contrast.settings.get("comparisons") or control is None
-        readings = "; ".join(_condition(row) for row in known.itertuples())
+        readings = [_condition(row) for row in known.itertuples()]
+        folds = sum("-fold" in reading for reading in readings)
+        text = TEXT.against if folds == len(readings) else TEXT.both if folds else TEXT.difference
         against = "its control" if several else control
-        said.append(TEXT.against.format(control=against, readings=readings))
+        said.append(text.format(control=against, readings="; ".join(readings)))
     return " ".join(said)
 
 

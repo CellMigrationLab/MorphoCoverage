@@ -18,6 +18,8 @@ test = """
 ({panel}) P values of two-sided paired t-tests on the means of the biological repeats, compared as
 {values}."""
 against = "Mean relative to {control}: {readings}."
+difference = "Difference of the mean from {control}: {readings}."
+both = "Mean relative to {control} (fold), or difference from it (sign): {readings}."
 corrected = "P values were not corrected for multiple comparisons."
 
 [points]
@@ -47,7 +49,7 @@ mixed = "log ratios, or as differences where a mean is not positive"
 "no repeats" = "No test was performed across repeats, because no biological repeats were recorded."
 "not paired" = """
 No test was performed across repeats, because the biological repeats could not be paired with the
-control ({code})."""
+control."""
 unpaired = "No paired test was performed, because the design is unpaired."
 untested = "No test was performed across repeats ({why})."
 "few repeats" = "fewer than {MIN_REPEATS} repeats"

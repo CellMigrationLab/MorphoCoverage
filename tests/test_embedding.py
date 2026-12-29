@@ -55,7 +55,7 @@ def _pca_caption(objects, fovs, top=(), held=""):
 def test_75_each_axis_names_its_strongest_loadings_and_the_arrows_their_kind():
     caption, embedding = _pca_caption(*_shared_axis_tables())
     head, pc1, pc2 = caption.split("\n")
-    assert "arrows: the 4 largest loadings, as no feature ranks." in head
+    assert "arrows: the 4 largest loadings." in head
     assert pc1.startswith("PC1, strongest loadings: ") and pc2.startswith("PC2, strongest")
     assert pc1.endswith("a feature with + is higher to the right.")
     assert pc2.endswith("a feature with + is higher towards the top.")
