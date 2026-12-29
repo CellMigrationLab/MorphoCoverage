@@ -9,10 +9,6 @@
    "data.lab.cct8_filopodia_screen.convert:read_source"
   ],
   [
-   "data.simulations.decisions.p1_repeat_inference:simulate",
-   "data.simulations.decisions.p2_contrasts:simulate"
-  ],
-  [
    "data.simulations.settings_search.summarise:mixed.one",
    "data.simulations.settings_search.summarise:simple_regret.one"
   ],
@@ -48,11 +44,6 @@
    "data.simulations.decisions.embedding:embedding_from",
    "data.simulations.decisions.populations:population_from",
    "data.simulations.decisions.tissue:tissue_from"
-  ],
-  [
-   "data.simulations.decisions.p1_repeat_inference:paired_t_auto",
-   "data.simulations.decisions.p1_repeat_inference:paired_t_field",
-   "data.simulations.decisions.p1_repeat_inference:paired_t_well"
   ],
   [
    "data_check:DataCheck.errors",
@@ -365,12 +356,13 @@
    ],
    "METHODS": [
     "data.simulations.decisions.p1_few_values = (Method('raw', _pooled(False), intervals=False), Method('normalised', _pooled(Tr",
-    "data.simulations.decisions.p1_repeat_inference = (Method('paired_t_auto', paired_t_auto, role='ours', simplicity=1), Method('pair",
+    "data.simulations.decisions.p1_repeat_inference = tuple((Method(n, run, role, intervals=given) for n, run, role, given in TESTS))",
+    "data.simulations.decisions.p1_shuffles = tuple((Method(f\"{name}{('' if normalise else '_raw')}\", test(normalise), 'ours' ",
     "data.simulations.decisions.p2_contrasts = (Method('direct', direct, role='ours', simplicity=1), Method('fixed_block', mode",
     "data.simulations.decisions.p3_embedding = (*(Method(n, _with_invariance(f), role=r, question='mean', simplicity=s) for n, ",
-    "data.simulations.decisions.p4_sequential = tuple((Method(name, _process(function), role=role, simplicity=simplicity, primar",
+    "data.simulations.decisions.p4_sequential = (Method('live_per_field', _process(live, every=1, covers=False), 'ours', primary",
     "data.simulations.decisions.p4_tissue = (*(Method(name, _process(run), _ROLES[name][0], 'main', _ROLES[name][1], 'fields",
-    "data.simulations.decisions.p5_multiple_testing = (Method('bh_all', bh_all, role='ours', simplicity=1, primary='fdp'), Method('bh_",
+    "data.simulations.decisions.p5_multiple_testing = (Method('as_reported', as_reported, role='ours', primary='false_reproducible', i",
     "data.simulations.decisions.p6_rare_frequency = (*(Method(name, _share(run), role, 'share', simplicity, 'missed', intervals=Fals",
     "data.simulations.decisions.scout = tuple((Method(name, _scored(policy, part), role, 'main', rank, 'share_ratio', in",
     "normalize = (CONTROL_MEAN,)",
@@ -394,12 +386,13 @@
    ],
    "MODULE": [
     "data.simulations.decisions.p1_few_values = Module(name='p1_few_values', title='the fewest values the exploratory test shoul",
-    "data.simulations.decisions.p1_repeat_inference = Module(name='p1', title='core repeat inference', simulate=simulate, points=point",
+    "data.simulations.decisions.p1_repeat_inference = Module(name='p1', title='core repeat inference', simulate=compared, points=point",
+    "data.simulations.decisions.p1_shuffles = Module(name='p1_shuffles', title='what the exploratory test shuffles', simulate=",
     "data.simulations.decisions.p2_contrasts = Module(name='p2', title='incomplete and complex contrasts', simulate=simulate, p",
     "data.simulations.decisions.p3_embedding = Module(name='p3', title='whole-embedding inference', simulate=simulate, points=p",
     "data.simulations.decisions.p4_sequential = Module(name='p4', title='sequential mean sufficiency', simulate=simulate, points",
     "data.simulations.decisions.p4_tissue = Module(name='p4_tissue', title='sequential mean sufficiency in structured tissue",
-    "data.simulations.decisions.p5_multiple_testing = Module(name='p5', title='multiple testing', simulate=simulate, points=points(), ",
+    "data.simulations.decisions.p5_multiple_testing = Module(name='p5', title='false results of a report, by number of features', simu",
     "data.simulations.decisions.p6_rare_frequency = Module(name='p6', title='rare frequency', simulate=simulate, points=points(), me",
     "data.simulations.decisions.scout = Module(name='scout', title='fields chosen from an overview', simulate=simulate, "
    ],
@@ -537,7 +530,7 @@
     "strategies.support_novelty = 'lofo_novel_fraction'"
    ],
    "READERS": [
-    "data.simulations.decisions.manifest = frozenset({'summary.py', 'colab.py', 'manifest.py', 'real_parameters.py'})",
+    "data.simulations.decisions.manifest = frozenset({'summary.py', '__main__.py', 'manifest.py', 'real_parameters.py'})",
     "workflows._missing_features = TEXT.missing['readers']"
    ],
    "READOUT": [
@@ -595,6 +588,10 @@
     "data.simulations.unusual_calibration = Path(__file__).resolve().parent / 'results'",
     "sampling_unit.result_rules = (REPRODUCIBLE, DISAGREE, SIZE_DIFFERS, SEEN, NOT_SEEN, NOT_REPRODUCIBLE, NOT_KNO"
    ],
+   "ROOT": [
+    "data.simulations.cell_chance = Path(__file__).resolve().parents[2]",
+    "data.simulations.decisions.__main__ = Path(__file__).resolve().parents[3]"
+   ],
    "ROWS": [
     "workflows._entry_measured = 'applicability_rows'",
     "workflows._sampling_unit = TEXT.unit['rows']"
@@ -645,6 +642,10 @@
     "data.simulations.shapes = 0.2",
     "workflows._fingerprint_space = 5"
    ],
+   "SHARES": [
+    "data.simulations.decisions.p5_multiple_testing = {'repeat': 0.2, 'well': 0.05, 'field': 0.1}",
+    "data.simulations.label_errors = (0.4, 0.25, 0.15, 0.1, 0.06, 0.04)"
+   ],
    "SHARE_COLUMNS": [
     "sampling_unit.class_contrast = ['condition', REPEAT_COLUMN, 'class', 'observations', 'share', 'fields_with', 'f",
     "workflows.population_shares = ['group', CONDITION_COLUMN, REPEAT_COLUMN, 'observations', 'in_group', 'share']"
@@ -658,6 +659,10 @@
     "workflows._effect_plan = 12",
     "workflows._unshared_repeats = 12"
    ],
+   "SHUFFLES": [
+    "data.simulations.decisions.p1_repeat_inference = 999",
+    "data.simulations.does_the_advice_hold = 999"
+   ],
    "SINGLE_REPEAT": [
     "retrospective.effort_text = 'single repeat'",
     "sampling_unit.trial_score = TEXT['one repeat']"
@@ -668,6 +673,7 @@
    ],
    "SIZES": [
     "data.crick_idr.jcs_effect_fovs = list(range(10, 501, 10))",
+    "data.simulations.decisions.p1_shuffles = {'cells5': {'cells': 5.0}, 'cells80': {'cells': 80.0}, 'fields5': {'fields': 5},",
     "data.simulations.decisions.runner = ('smoke', 'pilot', 'full')"
    ],
    "SOURCE_COLUMNS": [
@@ -687,6 +693,7 @@
     "data.simulations.decisions.p1_repeat_inference = {'extreme_repeat': {'extreme_repeat': 2.0}, 'faulty_well': {'wells': 2, 'faulty_",
     "data.simulations.decisions.p2_contrasts = {'heteroscedastic': {'heteroscedastic': 2.0}, 'heterogeneous': {'effect_sd': 0.5",
     "data.simulations.decisions.p4_sequential = {'unrecorded_wells': {'wells': 2, 'wells_recorded': False, 'icc_well': 0.15}, 'a",
+    "data.simulations.decisions.p5_multiple_testing = {'three_conditions': {'conditions': 3}, 'ten_conditions': {'conditions': 10}, 'r",
     "data.simulations.decisions.p6_rare_frequency = {'raster': {'placement': 'raster'}, 'dispersed': {'placement': 'dispersed'}, 'sm"
    ],
    "STRUCTURES": [
@@ -698,6 +705,7 @@
     "workflows._result_answers = ['feature', 'kind', 'condition', 'control', 'compared', 'donors', 'control_donor"
    ],
    "TESTS": [
+    "data.simulations.decisions.p1_repeat_inference = (('exploratory', exploratory, 'ours', False), ('paired_t', paired, 'ours', True)",
     "data.simulations.unbalanced = ('pooled', 'pooled_norm', 'balanced', 'balanced_norm', 'paired_t', 'paired_t_rat",
     "workflows.measurements = {PAIRED: 'paired t-test', UNPAIRED_DESIGN: \"Welch's t-test\", INDEPENDENT: \"Welch"
    ],
@@ -981,7 +989,6 @@
     "workflows.notebook_figures: 1.02"
    ],
    "1.96": [
-    "data.simulations.decisions.p2_contrasts: 1.96",
     "data.simulations.does_the_advice_hold_table: 1.96",
     "data.simulations.shapes: 1.96",
     "data.synthetic.make_synthetic: 1.96",
@@ -994,6 +1001,7 @@
    "1024": [
     "_generator_match: 1024",
     "_machine: 1024",
+    "data.simulations.decisions.runner: 1024",
     "data.simulations.settings_search.run_simulations: 1024",
     "feature_tables: 1024",
     "strategies._averaging_cv: 1024",
@@ -1055,6 +1063,7 @@
    ],
    "999": [
     "_generator_match: 999",
+    "data.simulations.decisions.p1_repeat_inference: 999",
     "data.simulations.does_the_advice_hold: 999",
     "data.simulations.test_choice: 999",
     "order_check: 999",

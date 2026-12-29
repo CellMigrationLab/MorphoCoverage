@@ -30,7 +30,6 @@ replicates of every point: the method on the data rotated by a random orthogonal
 from __future__ import annotations
 
 import os
-import sys
 from functools import lru_cache
 from typing import Any
 
@@ -43,10 +42,11 @@ from morphocoverage.sampling_unit.whole_table import _table_rows, repeat_test
 from .candidates import centring, hd_tests
 from .design import FIELD_COLUMN, design_from
 from .embedding import EmbeddingData, embedding_from, generate, random_rotation, semi_synthetic
-from .runner import Method, Module, Point, Rule, main
+from .runner import Method, Module, Point, Rule
 
 TREATED, CONTROL = "treated", "control"
 INVARIANCE_CHECKS = 5
+HARMONY_REPLICATES = 1_000  # slow, and a reference only
 REAL = "DECISIONS_REAL_EMBEDDING"
 
 
@@ -233,7 +233,10 @@ METHODS = (
         for k, s in (("permanova", 1), ("energy", 2), ("mmd", 3))
     ),
     *(
-        Method(n, _centring(n), role=r, question="centring", simplicity=s, primary="biology_error")
+        Method(
+            n, _centring(n), r, "centring", s, "biology_error",
+            max_replicates=HARMONY_REPLICATES if n == "harmony" else None,
+        )
         for n, r, s in (
             ("coordinate_median", "ours", 1),
             ("centroid", "candidate", 1),
@@ -243,7 +246,7 @@ METHODS = (
             ("harmony", "reference", 4),
         )
     ),
-)
+)  # fmt: skip
 
 BASE: dict[str, Any] = {"dims": 32, "batch": "additive", "batch_size": 1.0}
 UNITS = {"cells": {"cells": 20.0}, "image": {"cells": 1.0, "fixed_cells": True, "fields": 6}}
@@ -276,7 +279,7 @@ def points() -> tuple[Point, ...]:
         **BASE,
         "repeats": 4,
         "conditions": ("control", "treated", "other"),
-        "presence": (("control", "treated", "other"),) * 3 + (("control", "treated"),),
+        "presence": (("control", "treated", "other"),) * 3 + (("control", "other"),),
         "shift": 0.6,
     }
     out.append(Point("core_batch_incomplete", "core", incomplete, False, "batch_incomplete"))
@@ -328,7 +331,5 @@ MODULE = Module(
             ),
         ),
     ),
+    shows=("reject", "biology_error", "batch_residual"),
 )
-
-if __name__ == "__main__":
-    main("decisions.p3_embedding", sys.argv[1:])

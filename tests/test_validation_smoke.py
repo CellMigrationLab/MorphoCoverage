@@ -1,13 +1,13 @@
 """The benchmark's code at a tiny size (docs/common/validation.md; data/simulations/decisions):
 the generators have the properties they claim, the runner is seeded, paired and resumable,
-each module script runs end to end with its summary, the real-data summaries and the Colab
-notebook's code path work. No result of the benchmark is computed here."""
+each module script runs end to end with its summary, and the real-data summaries and the command
+line work. No result of the benchmark is computed here."""
 
 from __future__ import annotations
 
 import dataclasses
 import importlib
-import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -19,8 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DECISIONS = ROOT / "data" / "simulations" / "decisions"
 sys.path.insert(0, str(ROOT / "data" / "simulations"))
 
-from decisions import colab, manifest, runner, summary
-from decisions.candidates import hd_tests, multiplicity, sequential_rules
+from decisions import __main__ as command
+from decisions import manifest, runner, summary
+from decisions.candidates import hd_tests, sequential_rules
 from decisions.design import Design, layout
 from decisions.embedding import EmbeddingSpec
 from decisions.embedding import generate as embed
@@ -30,7 +31,7 @@ from decisions.real_parameters import summarise as real_summary
 from decisions.scalar import Scalar, generate
 from decisions.sequential import schedule, sequence
 
-SCRIPTS = list(colab.MODULES.values())
+SCRIPTS = list(command.MODULES.values())
 
 # --- The generators -------------------------------------------------------------------------
 
@@ -117,21 +118,6 @@ def test_the_sign_flip_u_statistic_cannot_go_below_two_in_two_to_the_n():
     assert hd_tests.sign_flip_u(deltas) == pytest.approx(2 / 16)
 
 
-def test_the_multiplicity_procedures_reject_nothing_under_a_flat_null_and_nest():
-    p = np.linspace(0.2, 1, 30)
-    families = np.repeat(np.arange(3), 10)
-    for rejected in (
-        multiplicity.bh(p),
-        multiplicity.by(p),
-        multiplicity.hierarchical(p, families),
-    ):
-        assert not rejected.any()
-    strong = np.r_[np.full(5, 1e-6), p[5:]]
-    assert set(np.flatnonzero(multiplicity.by(strong))) <= set(
-        np.flatnonzero(multiplicity.bh(strong))
-    )
-
-
 def test_the_spending_levels_spend_at_most_alpha_over_the_looks():
     levels = sequential_rules.spending_levels([5, 10, 15, 20], 20, 0.05)
     assert sum(1 - level for level in levels) == pytest.approx(0.05, abs=1e-9)
@@ -160,21 +146,37 @@ def test_each_module_runs_at_smoke_size_resumes_and_summarises(script, tmp_path)
     assert not rows.empty and set(rows["method"]) == {m.name for m in module.methods}
     files = summary.summarise(script, tmp_path)
     assert all(f.exists() for f in files)
-    assert "Winner" in files[1].read_text()
+    said = files[1].read_text()
+    assert ("Winner" in said) == bool(module.rules)
+    assert ("What it measures" in said) != bool(module.rules)
+    assert "processor hours" in said
+    assert set(module.shows) <= set(pd.read_csv(files[0]).columns)
     assert (tmp_path / module.name / "points.csv").exists()
 
 
-def test_the_workers_give_the_rows_of_a_serial_run(tmp_path):
-    script = "decisions.p5_multiple_testing"
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_the_workers_give_the_rows_of_a_serial_run(script, tmp_path):
+    name = importlib.import_module(script).MODULE.name
     runner.run(script, tmp_path / "serial", "smoke", workers=1, progress=None)
-    runner.run(script, tmp_path / "pool", "smoke", workers=2, progress=None)
-    serial = summary.load(tmp_path / "serial", "p5").drop(columns="runtime")
-    pooled = summary.load(tmp_path / "pool", "p5").drop(columns="runtime")
+    runner.run(script, tmp_path / "pool", "smoke", workers=3, progress=None)
+    serial = summary.load(tmp_path / "serial", name).drop(columns="runtime")
+    pooled = summary.load(tmp_path / "pool", name).drop(columns="runtime")
     keys = ["point", "replicate", "method"]
     pd.testing.assert_frame_equal(
         serial.sort_values(keys).reset_index(drop=True),
         pooled.sort_values(keys).reset_index(drop=True),
     )
+
+
+def test_a_run_stopped_after_its_hours_goes_on_where_it_stopped(tmp_path):
+    script = "decisions.p6_rare_frequency"
+    first = runner.run(script, tmp_path, "smoke", workers=1, hours=0, progress=None)
+    assert first == 1
+    assert runner.run(script, tmp_path, "smoke", workers=1, progress=None) > 1
+    cost = pd.read_csv(tmp_path / "p6" / "cost.csv")
+    assert len(cost) == len(list((tmp_path / "p6" / "chunks").glob("*.csv")))
+    module = importlib.import_module(script).MODULE
+    assert np.isnan(runner.full_hours(module, tmp_path))  # not every point has run
 
 
 def test_the_selection_rule_gates_ranks_and_breaks_ties_by_simplicity():
@@ -272,11 +274,6 @@ def test_what_is_declared_not_to_apply_is_not_missing():
     assert _selected([*_evidence("tested", silent), *complete], rule)["eligible"]
 
 
-def test_a_mean_without_a_standard_error_has_no_upper_bound():
-    assert np.isnan(summary.upper_bound(0.0, 1, np.nan, "mean", 0.95))
-    assert summary.upper_bound(0.01, 100, 0.0, "mean", 0.95) == pytest.approx(0.01)
-
-
 @pytest.mark.parametrize(
     ("change", "said"), [({"seed": 7}, "seed"), ({"size": "pilot"}, "size"), ({}, "chunk")]
 )
@@ -313,9 +310,9 @@ def test_a_point_or_the_code_changed_is_another_run(tmp_path, monkeypatch):
 
 
 def test_a_folder_that_does_not_hold_one_whole_run_is_not_summarised(tmp_path):
-    script = "decisions.p5_multiple_testing"
+    script = "decisions.p6_rare_frequency"
     runner.run(script, tmp_path, "smoke", workers=1, progress=None)
-    folder = tmp_path / "p5" / "chunks"
+    folder = tmp_path / "p6" / "chunks"
     first = min(folder.iterdir())
     kept = first.read_text()
     first.write_text("\n".join(kept.splitlines()[:-1]) + "\n")  # one method lost
@@ -329,24 +326,24 @@ def test_a_folder_that_does_not_hold_one_whole_run_is_not_summarised(tmp_path):
         summary.summarise(script, tmp_path)
     twice.unlink()
     summary.summarise(script, tmp_path)
-    (tmp_path / "p5" / "run.json").unlink()
+    (tmp_path / "p6" / "run.json").unlink()
     with pytest.raises(ValueError, match="no run.json"):
         summary.summarise(script, tmp_path)
 
 
 def test_the_benchmark_methods_declare_the_evidence_they_give():
     """P2's ``direct`` said that a contrast is not estimable but never gave the diagnostics
-    its rule needs; P1's sign-flip test has no interval."""
+    its rule needs; a report's verdict on both tests has no interval."""
     p2 = importlib.import_module("decisions.p2_contrasts").MODULE
     point = next(p for p in p2.points if p.name == "core_disconnected_n6")
     rows = {r["method"]: r for r in runner.run_replicate(p2, point, 0, 0, True)}
     assert all(rows[m]["detected"] == 1 for m in ("direct", "fixed_block", "regime"))
     assert all(rows[m]["estimability_agrees"] == 1 for m in ("direct", "fixed_block", "regime"))
     p1 = importlib.import_module("decisions.p1_repeat_inference").MODULE
-    assert [m.name for m in p1.methods if not m.intervals] == ["sign_flip"]
+    assert [m.name for m in p1.methods if not m.intervals] == ["exploratory", "reproducible"]
 
 
-# --- Real-data summaries and the notebook ---------------------------------------------------
+# --- Real-data summaries and the command line -----------------------------------------------
 
 
 def test_the_real_data_summaries_cover_the_committed_datasets_and_never_the_held_out_one():
@@ -379,95 +376,29 @@ def test_the_real_data_summary_refuses_the_former_repeat_name():
         )
 
 
-def _cells() -> list[str]:
-    notebook = json.loads((DECISIONS / "benchmark_colab.ipynb").read_text())
-    for cell in notebook["cells"]:
-        if cell["cell_type"] == "code":
-            assert not cell["outputs"] and cell["execution_count"] is None
-    return ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"]
-
-
-def test_the_notebook_is_thin_guards_colab_and_runs_locally_at_smoke_size(tmp_path, monkeypatch):
-    cells = _cells()
-    for source in cells:
-        assert source.startswith("# @title") and "@param" not in source
-        for line in source.splitlines():
-            if "/content" in line or "google.colab import" in line:
-                assert "google.colab' in sys.modules" in source.replace('"', "'"), line
-    namespace: dict[str, object] = {}
-    monkeypatch.chdir(ROOT)
-    exec(cells[0], namespace)  # noqa: S102 - the notebook's own code, locally
-    monkeypatch.chdir(tmp_path)
-    for source in cells[1:3]:
-        exec(source, namespace)  # noqa: S102
-    namespace.update(MODULES=["P0", "P5"], SIZE="smoke", WORKERS=1)
-    monkeypatch.setattr(colab, "run_p0", lambda out: 0)  # P0 is this suite's own test file
-    for source in cells[3:]:
-        exec(source, namespace)  # noqa: S102
-    assert (tmp_path / "decisions_results" / "p5" / "summary.md").exists()
-    assert (tmp_path / "decisions_results.zip").exists()
-
-
-def _colab_clone(monkeypatch, tmp_path, clone_code: int) -> tuple[list, list, RuntimeError | None]:
-    """Run the notebook's first cell as on Colab with a fake token, ``subprocess.run`` only
-    recorded (the clone answering ``clone_code``); the commands, their environments and the
-    error raised, if any."""
-    import subprocess
-    import types
-
-    token = "ghp_FAKE0123456789"
-    userdata = types.SimpleNamespace(get=lambda name: token)
-    colab_module = types.ModuleType("google.colab")
-    colab_module.userdata = userdata
-    monkeypatch.setitem(sys.modules, "google", types.ModuleType("google"))
-    monkeypatch.setitem(sys.modules, "google.colab", colab_module)
-    monkeypatch.setattr(sys, "path", list(sys.path))
-    commands, environments = [], []
-
-    def run(command, **kwargs):
-        commands.append(list(map(str, command)))
-        environments.append(kwargs.get("env") or {})
-        if "clone" in command:
-            return subprocess.CompletedProcess(command, clone_code, "", "fatal: no access\n")
-        url = "https://github.com/CellMigrationLab/MorphoCoverage.git\n"
-        return subprocess.CompletedProcess(command, 0, url, "")
-
-    monkeypatch.setattr(subprocess, "run", run)
-    error = None
-    try:
-        exec(_cells()[0], {})  # noqa: S102 - the notebook's own code, its commands recorded
-    except RuntimeError as raised:  # fallback: the test inspects the error itself
-        error = raised
-    for text in [*map(" ".join, commands), str(error or "")]:
-        assert token not in text, text
-    return commands, environments, error
-
-
-def test_the_colab_clone_keeps_the_token_out_of_urls_commands_and_errors_591(monkeypatch, tmp_path):
-    # The token was in the clone URL: in the command, the clone's .git/config and the
-    # CalledProcessError of a failed clone.
-    commands, environments, error = _colab_clone(monkeypatch, tmp_path, 0)
-    assert error is None
-    clone = next(c for c in commands if "clone" in c)
-    assert "https://github.com/CellMigrationLab/MorphoCoverage.git" in clone
-    assert environments[commands.index(clone)]["GIT_ASKPASS"]
-    assert any("remote.origin.url" in c for c in commands)  # the clone's remote is checked
-    commands, _, error = _colab_clone(monkeypatch, tmp_path, 128)
-    assert isinstance(error, RuntimeError) and "git clone failed" in str(error)
-    assert not any("pip" in c for c in commands)
-
-
 def test_a_failed_p0_stops_the_run_before_any_other_module_520(tmp_path, monkeypatch):
     # run discarded P0's exit code and went on to P1-P5 as if the gate had passed.
     calls = []
-    monkeypatch.setattr(colab, "run_p0", lambda out: 1)
-    monkeypatch.setattr(runner, "run", lambda *args: calls.append(args))
+    monkeypatch.setattr(command, "run_p0", lambda out: 1)
+    monkeypatch.setattr(runner, "run", lambda *args, **settings: calls.append(args))
     with pytest.raises(RuntimeError, match="P0"):
-        colab.run(["P0", "P5"], "smoke", tmp_path)
+        command.run(["P0", "P5"], tmp_path)
     assert calls == []
-    monkeypatch.setattr(colab, "run_p0", lambda out: 0)
-    colab.run(["P0", "P5"], "smoke", tmp_path)
+    monkeypatch.setattr(command, "run_p0", lambda out: 0)
+    command.run(["P0", "P5"], tmp_path, hours=0)  # the night is over
+    assert calls == []
+    command.run(["P0", "P5"], tmp_path)
     assert len(calls) == 1
+
+
+def test_the_one_command_runs_and_summarises_from_the_repository_root(tmp_path):
+    def said(*words):
+        line = [sys.executable, "data/simulations/decisions", *words, "--out", str(tmp_path)]
+        return subprocess.run(line, cwd=ROOT, capture_output=True, text=True, check=True).stdout
+
+    assert "3/3 chunks" in said("run", "p5", "--workers", "2")
+    assert "0 to run" in said("run", "p5", "--workers", "2")
+    assert "# P5: false results of a report" in said("summarise", "p5")
 
 
 def _semi_inputs(fields_per_repeat: int = 4, values: np.ndarray | None = None):
