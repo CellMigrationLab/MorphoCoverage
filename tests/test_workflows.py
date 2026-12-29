@@ -208,8 +208,14 @@ def test_setup_refuses_declarations_the_workflows_would_skip():
     novelty = default_novelty(FEATURE_COLS)
     positive = PositiveControl({"condition": "drug"}, fovs_seen=4)
     control = {"condition": "control"}
-    with pytest.raises(ValueError, match="novelty"):
-        Setup(readout=READOUT, features=FEATURE_COLS, control=control, positive=positive)
+    # A positive control stands without a definition of new (owner, 2026-12-29); with one, it needs
+    # the fields that the definition judges after.
+    named = {"readout": READOUT, "features": FEATURE_COLS, "positive": positive}
+    assert Setup(**named, control=control).novelty is None
+    with pytest.raises(ValueError, match="fovs_seen"):
+        Setup(**named, control=control, novelty=novelty)
+    with pytest.raises(ValueError, match="declare both"):
+        Setup(**named)
     with pytest.raises(ValueError, match="features"):
         Setup(readout=READOUT, novelty=novelty)
 
