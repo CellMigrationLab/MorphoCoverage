@@ -269,8 +269,6 @@ _FIGURES = r"""
       { zmin: 0, zmax: 1, colorscale: scale(GREENS) };
     var traces = [merge(merge(merge({}, common), colours),
       { z: panel.z })];
-    traces.push(squareText(panel.z, panel.text, n > 3 ? 11 : 14, colours.colorscale,
-      colours.zmin, colours.zmax, t.text));
     // Each cell reads its row's condition against its column's: the axes say so.
     var cell = n > 8 ? 52 : n > 3 ? 44 : n > 2 ? 60 : 80;
     var left = Math.min(48 + 8.5 * longest, 250);
@@ -278,7 +276,8 @@ _FIGURES = r"""
     var row = node.parentNode.parentNode, each = row.children.length;
     var fits = Math.floor(((row.clientWidth - 22 * (each - 1)) / each - left - 13) / n);
     if (fits >= 44) cell = Math.min(cell, fits);
-    common.textfont.size = cell < 56 ? 11 : 14;
+    traces.push(squareText(panel.z, panel.text, cell < 56 ? 11 : 14, colours.colorscale,
+      colours.zmin, colours.zmax, t.text));
     var side = cell * n, below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {
