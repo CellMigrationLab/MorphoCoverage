@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import html
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -110,11 +110,14 @@ def _drawn(result: Any, feature: Any, by_field: bool) -> Drawn:
 
 
 def figure_legends(
-    result: Any, objects: pd.DataFrame | None = None, fovs: pd.DataFrame | None = None
+    result: Any,
+    objects: pd.DataFrame | None = None,
+    fovs: pd.DataFrame | None = None,
+    figures: Mapping[str, Sequence[Any]] | None = None,
 ) -> dict[str, str]:
     """Each feature's figure legend (``legend_text.figure_legend``): its rows of the table
     across repeats, its points shown from the tables given (a labelled state's share: the
-    fields, as its figure draws them, #556)."""
+    fields, as its figure draws them, #556); its panels from its ``figures``, when given."""
     contrast, setup = result.results.get("contrast"), result.setup
     frame = across_frame(result.discovery, setup.unit_word)
     if contrast is None or frame.empty:
@@ -129,13 +132,10 @@ def figure_legends(
         shown = feature_counts(objects, fovs, features, contrast, common, share)
     legends, unpaired = {}, result.results.get("unpaired")
     for feature, rows in frame.groupby("feature", sort=False):
-        text = figure_legend(
-            contrast,
-            rows,
-            setup.unit_words,
-            shown.get(feature),
-            _drawn(result, feature, feature == share and feature in shown),
-        )
+        drawn = _drawn(result, feature, feature == share and feature in shown)
+        if feature in (figures or {}):
+            drawn = drawn.of_figures(figures[feature])
+        text = figure_legend(contrast, rows, setup.unit_words, shown.get(feature), drawn)
         if text and unpaired is not None:
             text += unpaired_legend(unpaired, feature)
         if text:

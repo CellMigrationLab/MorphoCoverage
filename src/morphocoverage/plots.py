@@ -70,11 +70,19 @@ from ._palette import (
 )
 from ._plain_words import row_units
 from ._plots_clusters import _draw_cluster, _mask, _most_technical
-from ._plots_text import axis_name, condition_counts, in_lines, legend, title, without_objects
+from ._plots_text import (
+    axis_name,
+    condition_counts,
+    in_lines,
+    legend,
+    many_technical,
+    title,
+    without_objects,
+)
 from ._repeat_groups import declared_conditions, named_by_id, repeat_level
 from ._seeds import group_rng
 from ._single_values import single_values
-from ._style import low_to_high
+from ._style import condition_name, low_to_high
 from ._wording import shortened
 from .data_check import validate_input_tables
 from .metadata import (
@@ -98,8 +106,10 @@ NAME_CHARACTERS = 30
 # slot takes.
 GAP = 0.8
 INCHES_PER_SLOT = 0.45
-# Many conditions get narrower slots, so the figure fits a landscape page where it can.
-PAGE_INCHES, LEAST_SLOT = 11.0, 0.2
+# Many conditions get narrower slots, so the figure fits the width of a journal page where it can.
+PAGE_INCHES, LEAST_SLOT = 7.0, 0.2
+# The least height of the plot itself.
+LEAST_HEIGHT = 1.8
 
 
 @dataclass(frozen=True)
@@ -414,11 +424,12 @@ def _figure(
     single = single_values(plot.data.observations, plot.data.observation_unit)
     slot = INCHES_PER_SLOT / 2 if single else INCHES_PER_SLOT
     slot = min(slot, max(LEAST_SLOT, (PAGE_INCHES - 2.0) / slots.span))
-    figure = Figure(figsize=(max(7.4, slot * slots.span + 2.0), 3.6))
+    figure = Figure(figsize=(max(PAGE_INCHES, slot * slots.span + 2.0), 3.6))
     ax = figure.add_subplot(111)
+    beside = legend(ax, layout, plot.shapes, n_technical)
     summaries, repeat_labels = _draw_clusters(plot, ax, feature, values, slots, colours)
     counts = [condition_counts(plot, c, values) for c in chunk]
-    longest, slant = _label_axes(figure, ax, slots, repeat_labels, counts)
+    longest, slant = _label_axes(figure, slots, repeat_labels, counts, beside)
     rows = row_units(plot.data)
     ax.set_ylabel(in_lines(axis_name(feature, plot.value_note, plot.units.get(feature))))
     words = title(
@@ -429,14 +440,19 @@ def _figure(
         rows[1] if rows else None,
         spread=not single or layout.pooled_repeats,
     )
+    if n_technical > len(plot.shapes):
+        words += f"\n{many_technical(layout, n_technical, len(plot.shapes))}"
     # The feature on top; what the figure shows is its legend, at the bottom.
     pad = 20 + (3.0 * longest if slant else 0)  # above the slanted names
     ax.set_title(f"{feature}{part}", fontsize=11, weight="bold", loc="left", pad=pad)
-    legend(ax, layout, plot.shapes, n_technical)
     style_axes(ax)
     ax.tick_params(labelsize=FONT - 2)
     ax.yaxis.label.set_size(FONT - 1)
     figure.tight_layout()
+    # Long slanted names leave the plot its height.
+    if (short := LEAST_HEIGHT - ax.get_position().height * figure.get_size_inches()[1]) > 0:
+        figure.set_size_inches(figure.get_size_inches()[0], 3.6 + short)
+        figure.tight_layout()
     greyed = sum(colour == GREY for colour in colours.values())
     if greyed:
         words += (
@@ -446,6 +462,9 @@ def _figure(
     figure.cluster_summaries = pd.DataFrame(summaries)
     figure.caption = words
     figure.colours = colours
+    figure.wells = n_technical
+    held = layout.repeat_col is not None
+    figure.repeats = observed[layout.repeat_col].nunique() if held else 0
     set_legend(figure, [sentences(words)])
     return figure
 
@@ -508,20 +527,21 @@ def _draw_clusters(
 
 def _label_axes(
     figure: Figure,
-    ax: Axes,
     slots: _Slots,
     repeat_labels: list[tuple[float, str]],
     counts: list[list[str]],
+    beside: float,
 ) -> tuple[int, bool]:
     """The condition names under the axis, each with its n (``counts``: a line each, one line
-    under a slanted name), and the repeat names above it; the longest repeat
-    name, and whether the names are slanted."""
+    under a slanted name), and the repeat names above it (``beside``: the inches that the shapes'
+    legend takes); the longest repeat name, and whether the names are slanted."""
+    ax = figure.axes[0]
     chunk, present, starts, span = slots
-    slot = (figure.get_size_inches()[0] - 1.3) / (span + 0.8)
+    slot = (figure.get_size_inches()[0] - 1.3 - beside) / (span + 0.8)
     ax.set_xticks([b + max(len(p), 1) / 2 for b, p in zip(starts, present, strict=True)])
     ax.set_xlim(-0.4, span + 0.4)
     # A long name is cut (the figure's data holds it whole), so the plot keeps its room.
-    names = [None if c is None else shortened(c, NAME_CHARACTERS) for c in chunk]
+    names = [None if c is None else shortened(condition_name(c), NAME_CHARACTERS) for c in chunk]
     # Slanted when a line is wider than its condition; about 0.075 in a character at 9 pt.
     lines = [max(map(len, filter(None, (name, *n)))) for name, n in zip(names, counts, strict=True)]
     room = [(max(len(p), 1) + GAP) * slot for p in present]
@@ -529,7 +549,8 @@ def _label_axes(
     under = [", ".join(n) if many else "\n".join(n) for n in counts]
     ax.set_xticklabels(
         ["\n".join(filter(None, words)) for words in zip(names, under, strict=True)],
-        rotation=30 if many else 0,
+        # Steeper where the two lines of a name would run into the next name.
+        rotation=(30 if min(room) > 0.6 else 60) if many else 0,
         ha="right" if many else "center",
     )
     # Slanted when a repeat's name is wider than its slot, so neighbours never run

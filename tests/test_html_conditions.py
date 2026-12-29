@@ -196,10 +196,10 @@ def test_the_legend_counts_only_repeats_holding_the_condition_and_the_control():
     text, by_condition = n_sentence(counts, "ctrl", "cells")
     assert by_condition
     assert text == (
-        "295 cells in total. Biological repeats: a, n = 3 (93 cells, at least 30 per repeat; 33 "
-        "cells in repeats without the control, not compared); b, n = 3 (63 cells, at least 20 per "
-        "repeat); ctrl, n = 3 (78 cells, at least 25 per repeat; 28 cells in repeats without "
-        "another condition, not compared)"
+        "295 cells in total. Biological repeats: ctrl, n = 3 (78 cells, at least 25 per repeat; "
+        "28 cells in repeats without another condition, not compared); a, n = 3 (93 cells, at "
+        "least 30 per repeat; 33 cells in repeats without the control, not compared); b, n = 3 "
+        "(63 cells, at least 20 per repeat)"
     )
     table = pd.DataFrame(
         {
