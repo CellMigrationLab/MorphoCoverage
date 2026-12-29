@@ -45,7 +45,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 # The settings (Spec ADR 0011) and the entry's declaration (ADR 0007 R2), read at run time.
-"morphocoverage" = ["defaults.toml", "entry_settings.json", "_brick_settings.PIN"]
+"morphocoverage" = ["report_text/*.toml", "defaults.toml", "entry_settings.json", "_brick_settings.PIN"]
 # The plotly.js bundle the HTML report embeds (workflows/assets/README.md).
 "morphocoverage.workflows" = ["assets/*.js", "assets/PLOTLY_LICENSE", "assets/README.md"]
 
@@ -345,6 +345,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._html_groups" = "orchestration"
 "morphocoverage.workflows._said" = "orchestration"
 "morphocoverage.workflows.answers" = "orchestration"
+"morphocoverage.workflows.answers.bank" = "orchestration"
 "morphocoverage.workflows.answers.compared" = "orchestration"
 "morphocoverage.workflows.answers.conditions" = "orchestration"
 "morphocoverage.workflows.answers.enough" = "orchestration"

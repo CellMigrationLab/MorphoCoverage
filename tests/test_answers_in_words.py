@@ -243,8 +243,8 @@ def test_the_fields_there_are_never_the_number_that_is_asked():
 @pytest.mark.parametrize(
     ("condition", "given", "said"),
     [
-        (None, {}, known.ANSWERS["unnamed"]),
-        ("other", {}, known.ANSWERS["not compared"]),
+        (None, {}, known.TEXT.answers["unnamed"]),
+        ("other", {}, known.TEXT.answers["not compared"]),
         ("drug", {"result": [rules.REPRODUCIBLE, rules.NOT_SEEN]}, "Yes: 1 of 2 results is"),
         (
             "drug",
@@ -331,7 +331,7 @@ def test_what_to_check_in_the_tables_is_said_without_its_code_and_wraps():
     overview = SimpleNamespace(warnings=warnings, value_checks=[])
     first, second = in_tables(WORDS, {"overview": overview})
     assert first[0] == "The design pairs nothing" and "W_" not in " ".join(first)
-    assert second == ("4 fields hold nothing", fields.TABLES["empty"])
+    assert second == ("4 fields hold nothing", fields.TEXT.tables["empty"])
     assert ".findings td { white-space: normal" in CSS
 
 
@@ -390,7 +390,7 @@ def test_the_next_experiment_and_did_i_image_enough_give_the_same_condition():
     """3 repeats of which 2 can be judged: one said "if you image 3 repeats", the other not."""
     rows = _rows(repeats=3, repeats_judged=2)
     assert "if you image 3 repeats" in enough.line(WORDS, rows)
-    assert next_time._planned(rows) == next_time.PLANNED
+    assert next_time._planned(rows) == next_time.TEXT.planned
     assert next_time._planned(_rows()) == ""
 
 

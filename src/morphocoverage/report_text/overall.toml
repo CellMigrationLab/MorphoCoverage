@@ -1,0 +1,38 @@
+# “Your dataset at a glance”: the closest neighbours, the map and the
+
+title = "Your dataset at a glance"
+neighbours_title = "Do the conditions look different overall?"
+map_title = "Which {many} are alike?"
+map = """
+One dot is one {one}. Dots close together are similar in the two directions shown. A map is not
+a test."""
+repeats = """
+Use “Highlight” to see the repeats: if they separate, staining or imaging can be the reason."""
+neighbours = """
+The bar is the share of {a} {one}'s {NEIGHBOURS} closest neighbours that come from its own
+condition, in the same repeat. The line is the share that chance gives."""
+neighbours_read = """
+Compare a bar with its own line and with the bar of the control: a condition with few {many} has
+a shorter bar, and a bar can pass its line because another condition is far away."""
+similar_title = "Which conditions are more similar to each other?"
+distances = """
+How far apart two conditions are over all the features together. The distance says how much, p
+says how sure it is that they are apart."""
+distances_read = """
+A small distance can have a small p. A small p does not show that the difference is the same in
+each repeat: other features can differ each time. “Do the features differ between conditions?”
+looks at each feature alone, and at its direction, so its answer can differ."""
+assumes = "The measured features are enough to describe the {many}."
+
+[answers]
+neighbours = """
+{share} of {a} {one}'s closest neighbours are from its own condition. By chance: {chance}."""
+unshared = "Not known: the conditions share no repeats."
+"few fields" = """
+Not known: at least {SIMILARITY_FIELDS} fields for each condition in each repeat are needed."""
+distances = "{where}Closest: {close} ({near}). Furthest: {far} ({most})."
+pairs = """
+{n} of {of} with at least {MIN_REPEATS} repeats {are} further apart than chance across the
+repeats."""
+"no pairs" = "Reproducible: not known, at least {MIN_REPEATS} repeats are needed."
+"left out" = "{n} {what} {are} not on the map: {reason}."

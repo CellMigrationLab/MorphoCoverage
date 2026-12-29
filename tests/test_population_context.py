@@ -329,9 +329,14 @@ def test_the_table_of_groups_says_only_what_is_true_of_it():
         )
         return _about(found, Words(fields=fields), few)
 
-    assert about([1], [], False, False) == groups.TABLE
-    assert about([1], [], False, False, [1]) == groups.TABLE
+    assert about([1], [], False, False) == groups.TEXT.table
+    assert about([1], [], False, False, [1]) == groups.TEXT.table
     everything = about([1, 3], ["Explainable", "Combined"], True, True, [3], True)
-    for sentence in (groups.SEVERAL, groups.ONE_REPEAT, groups.ONE_IMAGE, groups.IMAGES):
+    for sentence in (
+        groups.TEXT.several,
+        groups.TEXT.one_repeat,
+        groups.TEXT.one_image,
+        groups.TEXT.images,
+    ):
         assert sentence in everything
-    assert groups.MIDDLE in everything and groups.TOO_FEW in everything
+    assert groups.TEXT.middle in everything and groups.TEXT.too_few in everything

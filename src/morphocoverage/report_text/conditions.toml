@@ -1,0 +1,61 @@
+# “Do the features differ between conditions?”.
+
+title = "Do the features differ between conditions?"
+general = """
+Two questions for each feature. Do the {many} differ on average (candidate, exploratory)? Is the
+difference reproducible? Reproducible does not mean large: read the size of the difference too.
+With few repeats, small differences are missed. No p is corrected for the number of tests: among
+many features, some candidates arise by chance, more when the averages change between repeats.
+Reproducible is stricter: the difference must also hold across the repeats. “Not reproducible”
+does not show that there is no difference. With several controls, also compare the controls with
+each other: a condition can differ from its control as much as two controls differ."""
+# In its place where no randomization test was run (one value for each repeat).
+paired_only = """
+For each feature: is the difference reproducible? Reproducible does not mean large: read the
+size of the difference too. With few repeats, small differences are missed. No p is corrected
+for the number of tests: among many features, some p of 0.05 or less arise by chance. “Not
+reproducible” does not show that there is no difference. With several controls, also compare the
+controls with each other: a condition can differ from its control as much as two controls
+differ."""
+assumes = "The repeats are independent experiments."
+lanes_assume = "Each gel has its own control lane."
+donors_assume = "No donor is in two conditions."
+across = """
+The controls are compared on the measured values. The conditions are compared after each is
+divided by its own control."""
+undeclared = "Not compared: it is under none of the controls that you named."
+more = "And {n} more."
+
+[answers]
+reproducible = "{n} of {of} {are} reproducible: {names}."
+none = "0 of {of} {are} reproducible."
+"whole yes" = "As a whole: reproducible{p}."
+"whole no" = "As a whole: not reproducible{p}."
+candidates = "Candidates: {n} of {of}."
+donors = "{donors} and {control} donors."
+"share yes" = "Share of {label}: {share} in {condition}, {other} in {control}. Reproducible."
+"share no" = """
+Share of {label}: {share} in {condition}, {other} in {control}. Not reproducible."""
+"per field" = """
+{Many} per field: {held}. The treatment itself can cause this, or missing or cut outlines: look
+at the images first."""
+gels = """
+In {repeats}, no gel holds both {condition} and its control, so the difference there can come
+from the gel."""
+each = "Reproducible: {each}."
+total = "{n} of {of} {are} reproducible. “In short” has the answer for each condition."
+"not known" = "Not known. “In short” has the reason for each condition."
+
+# The same, for "In short".
+[short]
+all = "Yes, for all {of}: {names}."
+some = "Yes, for {n} of {of}: {names}."
+count = "Yes, for {n} of {of}."
+none = "No (0 of {of})."
+yes = "Yes."
+no = "No."
+
+[words]
+ok = "Differs"
+caution = "Not reproducible"
+not_assessed = "Not known"

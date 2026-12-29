@@ -221,7 +221,7 @@ def specks_note(
     if small.mean() < SPECK_SHARE or 2 * specks <= int(small.sum()):
         return None
     said = Words(*unit_words(unit))
-    return said(limits.INPUT["small"], n=f"{specks:,}", total=f"{len(area):,}")
+    return said(limits.TEXT.input["small"], n=f"{specks:,}", total=f"{len(area):,}")
 
 
 def observations_note(record: Mapping[str, Any]) -> str | None:
@@ -234,12 +234,12 @@ def observations_note(record: Mapping[str, Any]) -> str | None:
     parts = []
     if dropped:
         grouped = _by_kind(record.get(DROPPED_BY, {}))
-        reasons = [f"{n:,} {limits.REASONS.get(reason, reason)}" for (reason, _), n in grouped]
+        reasons = [f"{n:,} {limits.TEXT.reasons.get(reason, reason)}" for (reason, _), n in grouped]
         numbers = {"n": f"{dropped:,}", "total": f"{kept + dropped:,}"}
         why = listing(reasons, _REASONS) or "no reason was recorded"
-        parts.append(said(limits.INPUT["left out"], reasons=why, **numbers))
+        parts.append(said(limits.TEXT.input["left out"], reasons=why, **numbers))
         if any(reason == "border" for (reason, _), _n in grouped):
-            parts.append(said(limits.INPUT["border"]))
+            parts.append(said(limits.TEXT.input["border"]))
     if lost:
         parts.append(
             f"{count(len(lost), 'more field')} held {said.many}, all of them left out by the "

@@ -8,24 +8,10 @@ from typing import Any
 import pandas as pd
 
 from ..._wording import count, listing
+from .bank import section
 from .words import Words
 
-TITLE = "What did I {image}?"
-GENERAL = (
-    "This card counts what is in your tables. Details give the numbers for each condition and "
-    "repeat."
-)
-ASSUMES = "The names of conditions, repeats and wells in your files are right."
-ANSWERS = {
-    "images": "{n}.",
-    "rows": "{n}.",
-    "fields": "{n} in {fields}.",
-    "empty": "{n} in {fields}, {empty} empty.",
-    "design": "{design}.",
-    "control": "Control: {controls}.",
-    "controls": "Controls: {controls}.",
-    "none": "No control named.",
-}
+TEXT = section("overview")
 
 
 def answer(
@@ -42,7 +28,7 @@ def answer(
         kind = "empty"
     said = [
         words(
-            ANSWERS[kind],
+            TEXT.answers[kind],
             n=n,
             fields=count(int(counts.get("fields") or 0), field),
             empty=f"{int(empty):,}" if counted and empty else "none",
@@ -51,7 +37,7 @@ def answer(
     parts = (("conditions", "condition"), ("repeats", "repeat"), ("technical_repeats", "well"))
     design = [count(int(counts[key]), word) for key, word in parts if counts.get(key)]
     if design:
-        said.append(words(ANSWERS["design"], design=", ".join(design)))
+        said.append(words(TEXT.answers["design"], design=", ".join(design)))
     kind = "none" if not controls else "control" if len(controls) == 1 else "controls"
-    said.append(words(ANSWERS[kind], controls=listing([str(c) for c in controls], 6)))
+    said.append(words(TEXT.answers[kind], controls=listing([str(c) for c in controls], 6)))
     return " ".join(said)

@@ -29,20 +29,20 @@ MODULES = (
     *(compared, conditions, enough, fields, groups, images, known, limits),
     *(next_time, overall, overview, plan, short),
 )
-NOT_COMPARED = compared.ANSWERS
+NOT_COMPARED = compared.TEXT.answers
 # The tables each section takes its answers from.
 TABLES: dict[str, tuple[Any, ...]] = {
-    "overview": (overview.ANSWERS,),
-    "before-compare": (images.ANSWERS,),
-    "inspect": (fields.ANSWERS,),
-    "dataset": (overall.ANSWERS, groups.ANSWERS, NOT_COMPARED),
-    "new-states": (groups.NEW_ANSWERS,),
-    "conditions": (conditions.ANSWERS, NOT_COMPARED),
-    "enough": (enough.ANSWERS, enough.LINES, enough.PRECISE, NOT_COMPARED),
-    "plan": (plan.LINES,),
-    "next": (next_time.FIELDS, next_time.REPEATS),
-    "controls": (known.ANSWERS, NOT_COMPARED),
-    "files": (limits.FILES,),
+    "overview": (overview.TEXT.answers,),
+    "before-compare": (images.TEXT.answers,),
+    "inspect": (fields.TEXT.answers,),
+    "dataset": (overall.TEXT.answers, groups.TEXT.answers, NOT_COMPARED),
+    "new-states": (groups.TEXT.new_answers,),
+    "conditions": (conditions.TEXT.answers, NOT_COMPARED),
+    "enough": (enough.TEXT.answers, enough.TEXT.lines, enough.TEXT.precise, NOT_COMPARED),
+    "plan": (plan.TEXT.lines,),
+    "next": (next_time.TEXT.fields, next_time.TEXT.repeats),
+    "controls": (known.TEXT.answers, NOT_COMPARED),
+    "files": (limits.TEXT.files,),
 }
 
 CARD = re.compile(r'<section class="card" id="([\w-]+)">(.*?)</section>', re.DOTALL)
@@ -64,9 +64,7 @@ def templates(module: ModuleType) -> Iterator[str]:
             for one in value:
                 yield from held(one)
 
-    for name, value in vars(module).items():
-        if name.isupper():
-            yield from held(value)
+    yield from held(vars(module.TEXT))
 
 
 def _pattern(key: str) -> re.Pattern[str]:

@@ -1,0 +1,72 @@
+# “How should I plan the next experiment?”.
+
+title = "How should I plan the next experiment?"
+general = """
+First correct what is listed under “To check first”. The numbers go together: image each new
+repeat, with its own control, in this number of wells and fields. Choose the row that fits your
+aim. The table gives what you need and what you have; the section above gives it for each
+result. Fewer fields can lower the number of reproducible differences. Choose the number of
+repeats before you test again: testing after each new repeat finds a few more differences that
+do not exist."""
+assumes = "The next experiment varies like this one."
+planned = " when you have {PLANNED_REPEATS} repeats like these"
+
+[fields]
+precise = "Fields: {n}{where}, for a precise mean of {feature}. You have {have}."
+"different donors" = "Fields: not known for different donors."
+"no repeat holds both the condition and its control" = """
+Fields: not known. {Image} the conditions and their control in the same repeats."""
+"one value for each repeat" = ""
+"at least 5 fields for each condition in each repeat are needed" = """
+Fields: not known. {Image} at least {MIN_FIELDS} for each condition in each repeat."""
+"not known" = "Fields: not known, {reason}."
+enough = "Fields: you have enough ({have} {place})."
+keep = " {n} keep all results stable{planned}."
+some = """
+Fields: about {n} {place} make {results} of {of} stable{planned}. You have {have}, for {now} of
+{total}."""
+many = "Fields: more than {PRACTICAL} times those you have ({have})."
+others = "Not known for {what}: {reason}."
+wells = "{advice}."
+
+[repeats]
+"no control" = "Repeats: name a control to compare with."
+"one condition" = """
+Repeats: not known with one condition. If your {many} come from different patients or animals,
+adding patients or animals shows more than adding fields."""
+enough = "Repeats: enough, all results are reproducible."
+three = "Repeats: at least {PLANNED_REPEATS} in all, each with its control."
+"three or more" = """
+Repeats: at least {PLANNED_REPEATS} in all, each with its control; {MANY_GUIDE} for {of}."""
+donors = "Repeats: not known for different donors."
+"not known" = "Repeats: how many is not known, {reason}."
+more = """
+Repeats: {n} for each condition (you have {have}). {now} of {of} are reproducible now, about
+{results} with {n}."""
+none = """
+Repeats: with up to {n} for each condition (you have {have}), no more results are expected to be
+reproducible than now ({now} of {of})."""
+
+[aims]
+"differences seen now" = [
+  "The differences that you see now",
+  "By {STABLE_SD} SD or {SHARE_WORDS} of the difference.",
+]
+"smaller differences" = [
+  "Smaller differences",
+  "By {FINE_SD} SD.",
+]
+"mean of each well" = [
+  "A precise mean{every}",
+  """
+Of {feature}. Error of {limit} or less, also at its upper limit. In simulated data, this number
+of fields was enough about 4 times in 10.""",
+]
+"reproducible differences" = [
+  "More reproducible differences",
+  "Each with about a {CHANCE} chance.",
+]
+"rare cells" = [
+  "Rare {many}, found in 1 of {RARE_FIELDS_IN} fields",
+  "Seen in {RARE_FIELDS} fields, with a {RARE_CHANCE} chance.",
+]

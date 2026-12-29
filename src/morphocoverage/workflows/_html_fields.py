@@ -56,7 +56,7 @@ def images_body(findings: Findings | None, words: Words) -> tuple[str, str]:
     ]
     view = ""
     if rows:
-        view = general(images.TABLE)
+        view = general(images.TEXT.table)
         view += todo_table(rows, "What may be wrong", "Where", "What to do")
     if rows and findings.page is not None:
         view += (
@@ -159,12 +159,12 @@ def fields_body(
     identities = given_identities(result, [f.identity for f in flags if f.identity], key)
     view = ""
     if copies := [(f.field, f.same_as) for f in flags if f.same_as]:
-        view = general(fields.COPIES_TABLE)
+        view = general(fields.TEXT.copies_table)
         view += fields_table(copies, str, fields.COPIES_HEADS)
     if others := [(f.field, f.why) for f in flags if not f.same_as]:
-        view += general(fields.FIELDS_TABLE) + fields_table(others, annotate)
+        view += general(fields.TEXT.fields_table) + fields_table(others, annotate)
     if tables:
         rows = [(html.escape(what), html.escape(todo)) for what, todo in tables]
-        view += general(fields.TABLES_TABLE) + todo_table(rows, "In the tables", "What to do")
+        view += general(fields.TEXT.tables_table) + todo_table(rows, "In the tables", "What to do")
     details = _unusual_words(results.get("acquisition")) + _not_judged(results.get("inspection"))
     return view + details + fields_next(identities, key, unnamed)

@@ -36,7 +36,7 @@ from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
 from ._file_names import names_in, unique_name
 from ._html_plotly import _observations
-from .answers.limits import FILES
+from .answers import limits
 
 # The columns of a feature's observations, named as the MorphoBricks tables name them.
 _NAMES = {"technical": "technical_repeat"}
@@ -143,11 +143,15 @@ result = report(objects, fovs, setup, integrity=True)</code></pre>
 
 def files_answer(files: dict[str, list[Any]], attach: Sequence[str | Path]) -> str:
     """How many files the page carries or links to, and the ``attach`` files not found."""
-    said = [FILES["files"].format(files=count(len(files), "file"))]
+    said = [limits.TEXT.files["files"].format(files=count(len(files), "file"))]
     if linked := [entry[2] for entry in files.values() if entry[1] == LINKED]:
-        said.append(FILES["linked"].format(n=len(linked), size=f"{sum(linked) / 1024**2:.0f} MB"))
+        said.append(
+            limits.TEXT.files["linked"].format(
+                n=len(linked), size=f"{sum(linked) / 1024**2:.0f} MB"
+            )
+        )
     if missing := dict.fromkeys(str(p) for p in attach if not Path(p).is_file()):
-        said.append(FILES["missing"].format(files=", ".join(missing)))
+        said.append(limits.TEXT.files["missing"].format(files=", ".join(missing)))
     return " ".join(said)
 
 

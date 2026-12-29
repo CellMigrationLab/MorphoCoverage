@@ -51,7 +51,7 @@ def glance_table(
 ) -> str:
     """ "In short": one row for each condition; ``planned``: the repeats of the next experiment;
     ``full``: every advice and the features' names, for Details."""
-    said = [words(head, control=control) for head in short.HEADS]
+    said = [words(head, control=control) for head in short.TEXT.heads]
     keys = ("conditions", "enough", "plan")
     head = "".join(f'<th><a href="#{k}">{_t(s)}</a></th>' for k, s in zip(keys, said, strict=True))
     body = []
@@ -127,13 +127,13 @@ def enough_view(words: Words, answers: Any, folder: Path) -> str:
 
     figures, drawn, under = moves_figures(answers, judged, words, folder)
     legend = legend_box(("", "".join(drawn))) if drawn else ""
-    curves = f"{general(enough.CURVES)}{figures}{legend}{under}" if figures else ""
-    return f"{curves}{_each(table)}{general(enough.TABLE)}{_matrix(table, cell)}"
+    curves = f"{general(enough.TEXT.curves)}{figures}{legend}{under}" if figures else ""
+    return f"{curves}{_each(table)}{general(enough.TEXT.table)}{_matrix(table, cell)}"
 
 
 def _symbol(row: Any, control: str) -> str:
     """One repeat's symbol, with its name and numbers on hover."""
-    mark, css = plan.SYMBOLS[row.shows][0], _CLASS.get(row.shows, "s0")
+    mark, css = plan.TEXT.symbols[row.shows][0], _CLASS.get(row.shows, "s0")
     if row.shows == rules.NOT_SURE and row.kind == "feature":  # an embedding has no direction
         mark += "↑" if row.difference > 0 else "↓" if row.difference < 0 else ""
     said = f"{row.repeat}: {row.shows}"
@@ -172,7 +172,7 @@ def plan_view(words: Words, answers: Any) -> tuple[str, str]:
         return f'{said.strip()}<br><span class="note">{add}</span>', _GREEN if good else ""
 
     legend = _plan_legend(drawn, table, control)
-    symbols = general(plan.EACH_REPEAT) if marks else ""
+    symbols = general(plan.TEXT.each_repeat) if marks else ""
     return f"{_each(table)}{symbols}{_matrix(table, cell)}{legend}", _plan_details(drawn)
 
 
@@ -189,21 +189,21 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str) -> str:
         if drawn.groupby("condition")["repeat"].nunique().min() < len(repeats):
             order += " Each condition shows only its own."
         shown.append(legend_line("", _t(order)))
-    for key, (mark, words) in plan.SYMBOLS.items():
+    for key, (mark, words) in plan.TEXT.symbols.items():
         kinds = drawn.loc[drawn["shows"].eq(key), "kind"].eq("feature")
         texts = [words] if kinds.any() else []
-        if not kinds.all() and (whole := plan.WHOLE_SYMBOLS.get(key, words)) not in texts:
+        if not kinds.all() and (whole := plan.TEXT.whole_symbols.get(key, words)) not in texts:
             texts.append(f"For an embedding: {whole}" if texts else whole)
         if texts:
             sign = f'<span class="{_CLASS.get(key, "s0")}">{mark}</span>'
             shown.append(legend_line(sign, _t(" ".join(texts).format(control=control))))
     changes = table.loc[table["result"].eq(rules.REPRODUCIBLE), "change"]
-    for start, sign, words in plan.CHANGES:
+    for start, sign, words in plan.TEXT.changes:
         if changes.str.startswith(start).any():
             shown.append(legend_line(sign, _t(words.format(control=control))))
     for column, notes, names in (
-        ("result", plan.RESULT_NOTES, plan.ANSWERS),
-        ("follow", plan.FOLLOW_NOTES, {}),
+        ("result", plan.TEXT.result_notes, plan.TEXT.answers),
+        ("follow", plan.TEXT.follow_notes, {}),
     ):
         for key in (key for key in notes if table[column].eq(key).any()):
             shown.append(legend_line("", _t(f"{names.get(key, capital(key))}: {notes[key]}")))
