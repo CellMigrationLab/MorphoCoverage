@@ -24,50 +24,39 @@ from .schema import fov_positions, observation_words
 TEXT = section("plots").split
 
 
-def legend(ax: Axes, layout: Any, shapes: Sequence[str], n_technical: int) -> None:
-    """The technical repeats' shapes, by rank, beside the plot; nothing when every biological
-    repeat has one, and a note when there are more than shapes."""
-    if layout.technical_col is None or n_technical < 2:
-        return
-    if n_technical <= len(shapes):
-        handles = [
-            ax.scatter(
-                [],
-                [],
-                color=MUTED,
-                marker=shapes[rank],
-                s=30,
-                label=f"{ordinal(rank + 1)}",
-            )
-            for rank in range(n_technical)
-        ]
-        ax.legend(
-            handles=handles,
-            frameon=False,
-            fontsize=9.5,
-            title=(
-                f"{_named('well', layout.technical_col, (TECHNICAL_REPEAT_COLUMN,))}"
-                ",\nin order within each\nbiological repeat"
-            ),
-            title_fontsize=9.5,
-            loc="upper left",
-            bbox_to_anchor=(1.01, 1.0),
-            alignment="left",
-        )
-    else:
-        ax.text(
-            0.01,
-            0.99,
-            TEXT["technical"].format(
-                n_technical=n_technical,
-                wells=_named("wells", layout.technical_col, (TECHNICAL_REPEAT_COLUMN,)),
-                shapes=len(shapes),
-            ),
-            transform=ax.transAxes,
-            va="top",
-            fontsize=9,
-            color=MUTED,
-        )
+# The inches the shapes' legend takes beside a plot.
+BESIDE = 1.7
+
+
+def legend(ax: Axes, layout: Any, shapes: Sequence[str], n_technical: int) -> float:
+    """The technical repeats' shapes, by rank, beside the plot, and the inches it takes; nothing
+    when every biological repeat has one, or more than shapes (``many_technical``)."""
+    if layout.technical_col is None or not 2 <= n_technical <= len(shapes):
+        return 0.0
+    handles = [
+        ax.scatter([], [], color=MUTED, marker=shapes[rank], s=30, label=f"{ordinal(rank + 1)}")
+        for rank in range(n_technical)
+    ]
+    ax.legend(
+        handles=handles,
+        frameon=False,
+        fontsize=9.5,
+        title=(
+            f"{_named('well', layout.technical_col, (TECHNICAL_REPEAT_COLUMN,))}"
+            ",\nin order within each\nbiological repeat"
+        ),
+        title_fontsize=9.5,
+        loc="upper left",
+        bbox_to_anchor=(1.01, 1.0),
+        alignment="left",
+    )
+    return BESIDE
+
+
+def many_technical(layout: Any, n_technical: int, shapes: int) -> str:
+    """How the technical repeats are drawn when they are more than the shapes."""
+    wells = _named("wells", layout.technical_col, (TECHNICAL_REPEAT_COLUMN,))
+    return TEXT["technical"].format(n_technical=n_technical, wells=wells, shapes=shapes)
 
 
 def _named(word: str, column: str | None, standard: Sequence[str]) -> str:

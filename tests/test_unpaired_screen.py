@@ -261,7 +261,7 @@ def test_the_folder_unit_is_called_a_repeat_folder_and_its_column_never_printed(
     assert "the fields of repeat folders drawn with replacement" in text
     assert "folder-to-folder variation" in text
     assert "No test over whole repeat folders in the contrast: too few repeat folders" in text
-    assert "3 repeat folders per condition" in page
+    assert "3 biological repeats per condition" in page
     # Nor is the whole table read "within each repeat" against "the control of the same repeat".
     assert "control of the same repeat" not in text and "enough in this repeat?" not in text
     assert "normalised to the control over the whole table" in text
@@ -465,7 +465,7 @@ def test_the_page_names_the_skipped_test_on_its_card_and_in_its_legends(tmp_path
     unpaired = "could not be paired with the control"
     assert "drug_a Not known: the repeats of drug_a and its control cannot be matched." in page
     assert f"{unpaired} ({rc.ABSENT}), so the test across repeats" in page
-    assert f"{unpaired}. Difference of the mean from" in page  # the legend: no code
+    assert f"{unpaired}. Difference of the mean of all cells from" in page  # the legend: no code
     assert "the mean of the control over the whole dataset" in page  # the legend
     # The heatmap's legend.
     assert "the mean of ctrl over the whole dataset (raw values for a feature with neg" in page

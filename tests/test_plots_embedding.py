@@ -15,7 +15,9 @@ from morphocoverage.plots_embedding import _spread_labels
 
 def test_labels_of_arrows_ending_together_are_moved_apart():
     """A7: arrows of duplicated features end at one point; their labels must not overprint."""
-    spots = _spread_labels([(1.0, 1.0), (1.0, 1.0), (1.0, 1.01), (-5.0, 3.0)], 20.0, 10.0)
+    spots = _spread_labels(
+        [(x, y, 4.0, 0.5) for x, y in ((1.0, 1.0), (1.0, 1.0), (1.0, 1.01), (-5.0, 3.0))]
+    )
     near = [s for s in spots if s[0] == 1.0]
     ys = sorted(y for _, y in near)
     assert all(b - a >= 0.05 * 10.0 - 1e-9 for a, b in pairwise(ys))
@@ -90,7 +92,7 @@ def test_labels_of_arrows_ending_together_keep_their_own_arrow():
     (x1, y1), _ = labels["dup1"]
     (x2, y2), _ = labels["dup2"]
     assert x1 == x2 == tip[0] * 1.06 and y1 != y2
-    assert tip[1] * 1.06 in (y1, y2)  # one stays at the tip, the other moves above it
+    assert math.isclose((y1 + y2) / 2, tip[1] * 1.06)  # above and below the tip
 
 
 def _by_group(names, index=None):

@@ -231,7 +231,8 @@ def _section(
     paired, found, column, label, top, tables, unnormalisable, maps, _ = ready
     objects, fovs, setup = paired.objects, paired.fovs, paired.setup
     populations = list(result.results["populations"].populations.names) if found is not None else []
-    control = setup.figure_control
+    # The control has its colour and place, as in the feature figures, also when no repeat pairs it.
+    control = result.setup.figure_control
     maps = _with_umaps(read_together(setup), maps, umaps)
     if not maps:
         return NO_MAPS
@@ -273,8 +274,8 @@ def _section(
         comparison_table(separations[declared]) if several else separation_table(separations)
     )
     static = _static(shown, spaces, control, legend, folder)
-    under = printed(static, folder)
-    paper = legend_text(*map(html.escape, _legends(result.said.words, shown, tables_named)))
+    said = _legends(result.said.words, shown, tables_named, [f for f, _ in static.values()])
+    under, paper = printed(static, folder), legend_text(*map(html.escape, said))
     shown_views = ("normalised" in maps, "centred" in maps)
     batch = batch_words(setup, fovs, unnormalisable, shown_views)
     notes = (neighbours, centring, batch)
@@ -468,17 +469,24 @@ def _static(
     return static
 
 
-def _legends(words: Words, shown: list[tuple[str, str, Embedding]], named: Sequence[str]) -> list:
-    """The text for a figure legend of each map ``shown``, in the order of the static figures;
+def _legends(
+    words: Words,
+    shown: list[tuple[str, str, Embedding]],
+    named: Sequence[str],
+    figures: Sequence[Any],
+) -> list[str]:
+    """The text for a figure legend of each map ``shown``, in the order of the static ``figures``;
     ``named``: the tables of explainable features."""
-    said = []
+    said, drawn = [], iter(figures)
     several = len({space for _, space, _ in shown}) > 1
     for values, name, embedding in shown:
         space = space_words(embedding.settings, named)
         values = f"{name}, {values}" if several else values
-        said.append(map_text(words, values, embedding, space, drawn_loadings(embedding)))
-        if "umap1" in embedding.points:
-            said.append(map_text(words, values, embedding, space, ""))
+        said.append(
+            map_text(words, values, embedding, space, drawn_loadings(embedding), next(drawn))
+        )
+        if embedding.points["umap1"].notna().any():
+            said.append(map_text(words, values, embedding, space, "", next(drawn)))
     return said
 
 

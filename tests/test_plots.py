@@ -137,7 +137,7 @@ def test_many_conditions_split_and_many_repeats_are_pooled():
     figures = plots_of_data(objects, fovs, features=["x"], group_cols=GROUPS, technical_col="well")
     ax = figures["x"][0].axes[0]
     assert ax.get_legend() is None
-    assert any("9 wells per biological repeat" in t.get_text() for t in ax.texts)
+    assert "9 wells per biological repeat" in figures["x"][0].caption
 
 
 def test_limits_and_declarations_are_enforced():
@@ -343,8 +343,9 @@ def test_h5_the_palette_note_and_limit_say_what_is_drawn():
     with pytest.raises(ValueError, match="max_technical can be at most 8"):
         plots_of_data(*_pooled_wells(), features=["x"], max_technical=9)
     figure = plots_of_data(*_pooled_wells(), features=["x"], max_technical=1)["x"][0]
-    texts = [t.get_text() for t in figure.axes[0].texts]
-    assert any("the first 1 shaped in order, the others small dots" in t for t in texts)
+    # In the figure's words, never over its points.
+    assert "the first 1 shaped in order, the others small dots" in figure.caption.lower()
+    assert not any("small dots" in t.get_text() for t in figure.axes[0].texts)
 
 
 def test_h10_df2_plots_give_the_top_places_to_the_best_ranked(monkeypatch):

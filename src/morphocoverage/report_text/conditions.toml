@@ -68,9 +68,13 @@ not_assessed = "Not known"
 # The text for a figure legend of the heatmap.
 [legends]
 heatmap = """
-Difference of each feature from {against}. Colours and numbers show Cohen's d of the {many}{divided}{same}
-(red, higher; blue, lower; full colour at |d| ≥ {cap}). Dots (●), p ≤ 0.05 in a randomization test
-on the {many} (exploratory). {across} P values were not corrected for multiple comparisons."""
+Difference of each feature from {against}. {shown} Cohen's d of the {many}{divided}{same}
+(red, higher; blue, lower; full colour at |d| ≥ {cap}). {marks}"""
+written = "Colours and numbers show"
+unwritten = "Colours show"
+marks = """
+Dots (●), p ≤ 0.05 in a randomization test on the {many} (exploratory). {across} P values were not
+corrected for multiple comparisons."""
 divided = ", calculated after dividing their values by the mean of {against} {where}"
 # After {where}, when some features are not divided.
 "raw for some" = " (raw values for a feature with negative values or a control mean of 0)"
@@ -81,6 +85,13 @@ clustered = """
 In the clustered version, features are ordered by {CLUSTERING}, with 1 − |Spearman's ρ| as the
 distance between two features."""
 "clustered conditions" = "Conditions are ordered by their distance over all features."
+"clustered lines" = """
+Black lines separate groups of features with a rank correlation of about {ALIKE} or more (blue
+branches)."""
+"conditions lines" = """
+Blue branches between conditions were recovered in at least {TRUSTED} of the trees when the data
+were resampled."""
+"grey" = "Grey column, the control."
 
 # The legend of the clustered order of the heatmap.
 [clustered]
