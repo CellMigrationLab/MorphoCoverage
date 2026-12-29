@@ -25,6 +25,7 @@ from .answers import limits
 from .answers.sections import SECTIONS
 from .answers.words import Words
 
+SAID = limits.TEXT.checked
 # The questions of the text report that the page answers inside another section.
 _INSIDE = {
     "unit": "enough",
@@ -101,37 +102,30 @@ def what_checked(
     ``imaged``: whether a microscope saw the observations."""
     unit = setup.unit_words
     lines = [
-        f"Readout: {setup.readout}; its mean over all {unit} is the summary compared."
-        if setup.readout is not None
-        else "Readout: none; the other feature tables are compared whole (no explainable "
-        "features, so the mean-precision rules are not applicable)."
+        SAID["no readout" if setup.readout is None else "readout"].format(
+            readout=setup.readout, many=unit
+        )
     ]
     features = tuple(setup.columns)
     if len(features) > 1:
-        lines.append(f"Features: {count(len(features), 'feature')} ({listing(list(features), 6)}).")
+        n, names = count(len(features), "feature"), listing(list(features), 6)
+        lines.append(SAID["features"].format(n=n, names=names))
     several = controls_sentence(setup)
     lines += _control_lines(setup, several, unpaired)
     tolerances = " and ".join(rate(t) for t in setup.tolerances)
     if setup.mean_target and in_fields:
-        lines.append(
-            f"Precision asked: the mean of {setup.readout} within {tolerances} of its value "
-            "(judged on held-back fields by optimise; the stopping rules stop when its standard "
-            "error is a set share of the mean)."
-        )
+        lines.append(SAID["precision"].format(readout=setup.readout, tolerances=tolerances))
     if setup.fingerprint:
         named = "; ".join(plain(c) for c in setup.fingerprint)
         lines.append(f"Fingerprint: {named}.")
     lines += _values_line(setup, several)
     if in_fields and (rules := _rules(setup, undefined)):
-        lines.append(f"Stopping rules checked: {rules}.")
+        lines.append(SAID["rules"].format(rules=rules))
     if undefined:
-        lines.append(
-            f"Not applicable to {unit}: {listing(list(undefined), 3)} (it counts objects such "
-            "as cells), so it was not used."
-        )
+        lines.append(SAID["not applicable"].format(many=unit, rules=listing(list(undefined), 3)))
     missing = not_declared(setup, imaged)
     if missing:
-        lines.append(f"Not declared, so not checked: {listing(missing, 6)}.")
+        lines.append(SAID["not declared"].format(what=listing(missing, 6)))
     return lines
 
 
@@ -143,40 +137,23 @@ def _control_lines(setup: Any, several: str, unpaired: str | None = None) -> lis
     if several:  # several controls, each with its conditions (owner, 2026-10-05)
         lines.append(f"{several}.")
     elif control is not None and unpaired is not None:
-        why = f"the biological repeats could not be paired with it ({unpaired})"
+        why = SAID["not paired"].format(code=unpaired)
         why = not_paired(unpaired) if declared_unpaired(unpaired) else why
-        lines.append(
-            f"Negative control: {control}; every condition is compared with it over the whole "
-            f"table: {why}."
-        )
+        lines.append(SAID["negative, unpaired"].format(control=control, why=why))
     elif control is not None:
-        lines.append(
-            f"Negative control: {control}; every condition is compared with it, within each "
-            "biological repeat."
-        )
+        lines.append(SAID["negative"].format(control=control))
     if setup.positive is not None:
-        lines.append(
-            f"Positive control: {dict(setup.positive.selector).get('condition', '')}; it checks "
-            "that the features see a change."
-        )
+        positive = dict(setup.positive.selector).get("condition", "")
+        lines.append(SAID["positive"].format(control=positive))
     return lines
 
 
 def _values_line(setup: Any, several: str) -> list[str]:
     """The values the figures and tests read, as a line; none without a readout."""
     if several and setup.normalize:
-        return [
-            (
-                "Values: each condition divided by its own control's mean in its repeat for the "
-                "figures; levels across experiments are read on the raw values."
-            )
-        ]
+        return [SAID["own controls"]]
     if setup.readout is not None:
-        return [
-            "Values: divided by each repeat's control mean."
-            if setup.normalize
-            else "Values: as measured (the tests between conditions also use them normalised)."
-        ]
+        return [SAID["normalised" if setup.normalize else "raw"]]
     return []
 
 

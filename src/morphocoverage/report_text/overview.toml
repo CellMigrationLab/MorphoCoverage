@@ -1,0 +1,16 @@
+# “What did I image?”.
+
+title = "What did I {image}?"
+general = """
+This card counts what is in your tables. Details give the numbers for each condition and repeat."""
+assumes = "The names of conditions, repeats and wells in your files are right."
+
+[answers]
+images = "{n}."
+rows = "{n}."
+fields = "{n} in {fields}."
+empty = "{n} in {fields}, {empty} empty."
+design = "{design}."
+control = "Control: {controls}."
+controls = "Controls: {controls}."
+none = "No control named."

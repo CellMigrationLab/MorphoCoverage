@@ -40,7 +40,7 @@ from morphocoverage.workflows.table_input import load_table
 
 MISSING = Listed("Many cells may have no outline in drug", where="drug")
 LIGHT = Listed("The light is uneven in DAPI")
-UNKNOWN = images.ANSWERS["not known"]
+UNKNOWN = images.TEXT.answers["not known"]
 NOT_CHECKED = "Not checked: whether the outlines fit the images."
 # How the page names the finding that the feature output passes on, after what was measured.
 NO_OUTLINE = "without an outline"

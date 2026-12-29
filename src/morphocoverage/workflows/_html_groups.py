@@ -68,14 +68,14 @@ def _about(found: Any, words: Words, few: bool) -> str:
     rests on too few observations)."""
     populations, tests = found.populations, found.enrichment
     said = {
-        groups.TABLE: True,
-        groups.NONE_APART: none_apart(found),
-        groups.SEVERAL: len(populations.settings.get("spaces") or ()) > 1,
-        groups.ONE_REPEAT: populations.table["repeats"].max() > 1,
-        groups.ONE_IMAGE: bool(one_image_groups(found)),
-        groups.IMAGES: words.fields,
-        groups.MIDDLE: tests is not None and bool((tests["repeats"] > 1).any()),
-        groups.TOO_FEW: few,
+        groups.TEXT.table: True,
+        groups.TEXT.none_apart: none_apart(found),
+        groups.TEXT.several: len(populations.settings.get("spaces") or ()) > 1,
+        groups.TEXT.one_repeat: populations.table["repeats"].max() > 1,
+        groups.TEXT.one_image: bool(one_image_groups(found)),
+        groups.TEXT.images: words.fields,
+        groups.TEXT.middle: tests is not None and bool((tests["repeats"] > 1).any()),
+        groups.TEXT.too_few: few,
     }
     return " ".join(text for text, true in said.items() if true)
 

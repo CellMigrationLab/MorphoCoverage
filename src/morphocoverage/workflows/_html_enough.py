@@ -11,14 +11,14 @@ from typing import Any
 import numpy as np
 
 from .._style import low_to_high
-from .._wording import percent, percent_fine, plural, rate
+from .._wording import percent_fine, plural, rate
 from ..retrospective.report_status import group_word
-from ..sampling_unit import result_rules as rules
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..sampling_unit.experiment_needs import PreciseWells, precise_wells
 from ..sampling_unit.repeat_plan_text import field_words
 from ._html_enough_targets import _targets
 from ._html_tabs import folded_rows, tabs_html
+from .answers.enough import TEXT
 from .answers.next_time import most
 from .answers.words import Words
 
@@ -58,36 +58,17 @@ def precise_table(now: Any, word: str, fields: str) -> str:
     return folded_rows(inside, len(body), "features")
 
 
-HOW = (
-    (
-        "In each draw, whole fields are taken at random inside each well. The same field can be "
-        "taken again. The difference from the control is calculated in each repeat, divided by the "
-        "SD of the {many} of both conditions (as in Cohen's d), and averaged over the repeats. The "
-        "number in the table is half the width of the middle 95% of these differences."
-    ),
-    (
-        f"The limits ({rules.STABLE_SD:g} SD, or {rules.SHARE_WORDS} of the difference) are a "
-        f"choice. “Close to the limit”: less than {percent(rules.NEAR)} away from it. A new "
-        "calculation could give the other answer."
-    ),
-    (
-        f"With fewer than {rules.PLANNED_REPEATS} repeats, the number is the one expected with "
-        f"{rules.PLANNED_REPEATS} repeats like yours."
-    ),
-)
-
-
 def enough_details(result: Any, words: Words) -> str:
     """The Details of the card: how it is calculated, the precise mean of each well (without a
     comparison the card's own table, ``precise_view``) and the declared targets."""
     answers = result.results.get("answers")
     word, parts = group_word(result.results.get("sufficiency")), []
     if words.fields and answers is not None and len(answers.table):
-        said = "".join(f"<p>{html.escape(words(line))}</p>" for line in HOW)
+        said = "".join(f"<p>{html.escape(words(line))}</p>" for line in TEXT.how)
         parts.append(f"<h3>How it is calculated</h3>{said}")
         if precise := precise_view(result, words):
-            question = "This is another question. You do not need it to see a difference."
-            parts.append(f"<h3>Precise mean of each {word}</h3><p>{question}</p>{precise}")
+            title = f"<h3>Precise mean of each {word}</h3>"
+            parts.append(f"{title}<p>{TEXT.precise_question}</p>{precise}")
     _, tabs = _targets(result, word, _field(result))
     if tabs:
         shown = tabs_html("enough", tabs, "Declared targets") if len(tabs) > 1 else tabs[0][2]
@@ -115,9 +96,5 @@ def precise_view(result: Any, words: Words) -> str:
     table = precise_table(now, word, "fields")
     if not table:
         return ""
-    said = (
-        f"A mean is precise when its error is at most {rate(now['target'].iloc[0])}, also at the "
-        "upper limit of that error, counting fields. The numbers of fields are a guide: they "
-        "assume that more fields vary as these do."
-    )
+    said = TEXT.precise_table.format(limit=rate(now["target"].iloc[0]))
     return f"<p>{html.escape(said)}</p>{table}"

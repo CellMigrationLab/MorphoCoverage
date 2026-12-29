@@ -1,0 +1,248 @@
+# “Do the features differ between conditions?”.
+
+title = "Do the features differ between conditions?"
+general = """
+Two questions for each feature. Do the {many} differ on average (candidate, exploratory)? Is the
+difference reproducible? Reproducible does not mean large: read the size of the difference too.
+With few repeats, small differences are missed. No p is corrected for the number of tests: among
+many features, some candidates arise by chance, more when the averages change between repeats.
+Reproducible is stricter: the difference must also hold across the repeats. “Not reproducible”
+does not show that there is no difference. With several controls, also compare the controls with
+each other: a condition can differ from its control as much as two controls differ."""
+# In its place where no randomization test was run (one value for each repeat).
+paired_only = """
+For each feature: is the difference reproducible? Reproducible does not mean large: read the
+size of the difference too. With few repeats, small differences are missed. No p is corrected
+for the number of tests: among many features, some p of 0.05 or less arise by chance. “Not
+reproducible” does not show that there is no difference. With several controls, also compare the
+controls with each other: a condition can differ from its control as much as two controls
+differ."""
+assumes = "The repeats are independent experiments."
+lanes_assume = "Each gel has its own control lane."
+donors_assume = "No donor is in two conditions."
+across = """
+The controls are compared on the measured values. The conditions are compared after each is
+divided by its own control."""
+undeclared = "Not compared: it is under none of the controls that you named."
+more = "And {n} more."
+
+[answers]
+reproducible = "{n} of {of} {are} reproducible: {names}."
+one = "Reproducible: {names}."
+none = "0 of {of} {are} reproducible."
+"whole yes" = "All the columns of this table together: reproducible{p}."
+"whole no" = "All the columns of this table together: not reproducible{p}."
+candidates = "Candidates: {n} of {of}."
+donors = "{donors} and {control} donors."
+"share yes" = "Share of {label}: {share} in {condition}, {other} in {control}. Reproducible."
+"share no" = """
+Share of {label}: {share} in {condition}, {other} in {control}. Not reproducible."""
+"per field" = """
+{Many} per field: {held}. The treatment itself can cause this, or missing or cut outlines: look
+at the images first."""
+gels = """
+In {repeats}, no gel holds both {condition} and its control, so the difference there can come
+from the gel."""
+each = "Reproducible: {each}."
+total = "{n} of {of} {are} reproducible. “In short” has the answer for each condition."
+"not known" = "Not known. “In short” has the reason for each condition."
+
+# The same, for "In short".
+[short]
+all = "Yes, for all {of}: {names}."
+one = "Yes: {names}."
+some = "Yes, for {n} of {of}: {names}."
+count = "Yes, for {n} of {of}."
+none = "No (0 of {of})."
+yes = "Yes."
+no = "No."
+
+[words]
+ok = "Differs"
+caution = "Not reproducible"
+not_assessed = "Not known"
+
+# The text for a figure legend of the heatmap.
+[legends]
+heatmap = """
+Difference of each feature from {against}. Colour and number: Cohen's d of the {many}{divided}.
+Blue: lower; red: higher; the colour is full from {cap}. ●: p ≤ 0.05 in a randomization test on
+the {many} (exploratory). {across} No p is corrected for the number of tests."""
+divided = ", on values divided by the mean of {against} {where}"
+tested = "✓: also p ≤ 0.05 in {test} on the means of n = {repeats}."
+"not tested" = "Not tested across repeats (fewer than {MIN_REPEATS})."
+clustered = """
+{CLUSTERING}. Distance between two features: 1 minus their Spearman rank correlation, whatever
+its sign."""
+"clustered conditions" = "Distance between two conditions: over all the features."
+
+# The legend of the clustered order of the heatmap.
+[clustered]
+Rows = """
+Features that rise and fall together in the {many} stand side by side: the shorter the branch
+that joins them, the closer they are."""
+Columns = """
+Similar conditions stand side by side, by their distance over all the features: see “Which
+conditions are more similar to each other?”. Grey: the control."""
+Lines = """
+Features between two lines (blue branches) say nearly the same: a correlation of about {ALIKE}
+or more ({features}, {groups})."""
+once = "Each such group counts once in the distance between conditions."
+order = """
+Only the order changes, not the values. It is not a test: a tree always draws groups."""
+
+# In Details, the tests: the table across repeats, or why there is none.
+[repeats]
+table = """
+Each condition against the control of the same biological repeats, on the repeat means divided
+by that control's mean. Change: the condition's mean over the control's, a fold change (the
+geometric mean over the repeats; the difference of the means for a feature with a value that is
+not positive, the same scale for every condition{declared}), so a significant change can be read
+for its size. Significant: p ≤ 0.05. d: Cohen's d of the {many}, as in the figures and the
+heatmap; the d of each repeat is calculated within that repeat."""
+median = """
+Change of the median: calculated in each repeat, then averaged. When it is far from the change,
+a few very high or very low values move the mean. The tests compare the means."""
+raw = """
+The same test on the raw differences between the repeat means (not divided by each repeat's
+control mean): a shift shared by a whole repeat, such as a staining batch, stays in it. Shown
+for comparison; the verdict uses the normalised values."""
+"declared unpaired" = """
+No paired test: the design is declared unpaired. The test across biological repeats, Welch's
+t-test on their means, is in “Unpaired design, declared”."""
+"not paired" = """
+No test across repeats: {why}, so the paired t-test on the repeat means, which
+{REPRODUCIBILITY_ROLE}, was skipped. The conditions were compared over the whole table: see the
+screen's tab."""
+
+# In Details, the tests: above the tables of the screen, of its other versions and beyond the
+# mean.
+[tests]
+screen = """
+The {many} against the control's, {versions}. A candidate: p ≤ 0.05."""
+chance = """
+How often this test gives p ≤ 0.05 when there is no effect at all, computed for the readout
+({readout}): {rates}: {not_counted}. It is at least 5% where the averages do not change between
+repeats; above it, more false positives."""
+withheld = """
+Not shown as provided for {conditions}: its control would include repeats the condition was not
+imaged in."""
+"other versions" = """
+As provided: the {many} pooled as imaged, so the repeat with most weighs most. Raw: not divided
+by each repeat's control mean."""
+"other versions, unpaired" = """
+As provided: the {many} pooled as imaged, so the repeat with most weighs most. Raw: not divided
+by the control's mean."""
+"beyond the mean" = """
+Per biological repeat against its own control: the spread (the condition's SD over the
+control's) and the 10%, 50% and 90% quantiles (their shift in control SDs), each tested across
+the repeats like a mean. Differs: p ≤ 0.05."""
+
+# “The tests, in short”: the name of each test and what it does.
+[explained]
+across = [
+  "Paired t-test on the biological repeat means: reproducibility",
+  """
+In each biological repeat, the mean of the condition's {many} is divided by the mean of the
+control of the same repeat; the repeats' ratios are tested against no change. Each repeat counts
+once, so it {REPRODUCIBILITY_ROLE}. It needs {MIN_REPEATS} repeats, and with {MIN_REPEATS} only
+large, consistent effects reach p ≤ 0.05. With {TREND_REPEATS} repeats or more that all
+go in the same direction but p above 0.05, there is a trend; with fewer it happens by chance too
+often (1 experiment in 4 with 3 repeats).""",
+]
+"across, unpaired" = [
+  "Welch's t-test on the biological repeat means: a difference",
+  """
+The mean of the {many} of each biological repeat counts once, and the means of the condition's
+biological repeats are compared with those of the control's, which are different ones: it
+{UNPAIRED_ROLE}. It needs {MIN_REPEATS} biological repeats on each side, and with so few only
+large, consistent changes reach p ≤ 0.05. Its results are in “Unpaired design, declared”.""",
+]
+screen = [
+  "{One}-level screen: exploratory",
+  """
+Cohen's d of the {many} against the control's, and a randomization test that shuffles the
+condition labels over them. It {compares}. It finds candidates, and runs with one or two
+repeats. {comparing} {versions} {evidence}""",
+]
+"Beyond the mean" = [
+  "Beyond the mean",
+  """
+The spread and 10%, 50% and 90% quantiles of each feature the fingerprint reads, per repeat on
+as many fields and observations a field on each side, tested like the means.""",
+]
+Reagents = [
+  "Reagents of one target",
+  """
+Whether independent reagents for one target go the same way in every repeat; described, not
+tested (they share the control).""",
+]
+d = [
+  "Cohen's d",
+  """
+The difference in means in units of the spread. ‘d’ is the one of the figures and the heatmap,
+over all the repeats; ‘mean of the d of each repeat’ is computed in each repeat and averaged.
+They differ when the repeats differ.""",
+]
+p = [
+  "p",
+  """
+Each test's own probability of a difference this large with no effect: read it against 0.05.
+{NOT_CORRECTED} A randomization p cannot fall below 1 in the number of shuffles.""",
+]
+
+# The versions of the screen.
+[versions]
+paired = """
+Balanced: as many from each repeat; normalised: divided by each repeat's control mean."""
+"not paired" = """
+Normalised: divided by the control's mean over the whole table; the repeats are not paired, so
+there is no repeat to balance over or to take a control from."""
+
+# The legend of the heatmap, and what is said in its place without any number.
+[heatmap]
+question = "Which features differ from the control, and how much?"
+squares = "Each square compares one condition with {against}. {how}"
+colours = """
+Cohen's d, the size of the difference. Blue: lower than {against}. Red: higher. The colour is
+full from {cap}. The grey middle: almost no difference. Point at a square for its numbers."""
+"●" = """
+Candidate: the randomization test gives p ≤ 0.05. Exploratory: risk of false positives when
+repeats are different."""
+"✓" = "also {test} on the means of {repeats} gives p ≤ 0.05{alone}."
+alone = ", or alone where there are too few values for d and its test (–)"
+none = """
+No heatmap: Cohen's d needs several values in each repeat. The figures below show the changes."""
+
+# The figure of a feature: what its dots are, by how the repeats are drawn, then its legend.
+[figures]
+question = "What do the data look like?"
+together = "One dot is one value."
+apart = "One dot is one value. The repeats are side by side."
+column = """
+One dot is one value. In each column, the repeats are in the same order."""
+"● one value" = "One {one}. Its repeat is above it."
+"●" = "One {one}. Hover for its repeat."
+"━" = """
+The median of all the repeats. The thin line: the middle half of the values."""
+raw = "Raw values without a unit are in the unit of your table."
+squares = """
+Each square compares its row with its column. Each pair is shown once."""
+higher = "The row is higher than the column."
+lower = "The row is lower. The colour is full from {cap}."
+p = "p of 0.05 or less, darker for a smaller p. Pale: above 0.05."
+parts = """
+{parts} figures, one legend: n and the tests are of all of them. {legend}"""
+
+# Why a square has a mark in place of a number.
+[marks]
+"unshared, d" = """
+imaged in different repeats: d also holds the difference between the repeats"""
+unshared = "no test: imaged in different repeats"
+unresolved = "no p: the values are too alike to order the shuffles"
+"too few" = """
+too few values for d and its test ({MIN_PER_REPEAT} in a typical repeat and {MIN_VALUES} in
+total, on both sides)"""
+"one value" = "no test: one value everywhere"
+"few repeats" = "not tested: fewer than {MIN_REPEATS} repeats imaged both"
+"same difference" = "not tested: the difference is the same in every repeat"

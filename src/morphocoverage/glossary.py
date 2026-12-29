@@ -1,15 +1,13 @@
-"""The glossary of the report: every test, rule and term it uses, in plain words, with the
-papers they come from.
+"""The glossary of the report: its tests, rules and terms in plain words, and their papers.
 
 ``GLOSSARY`` is a tuple of ``Term`` (``name``, ``meaning``, ``where`` in the report, the
 ``references``), grouped by ``section``. The HTML report prints it as its last section, and
 ``glossary_markdown()`` is ``docs/advanced/common/glossary.md`` (a test keeps the two the same). A
-reference links to its DOI only where the DOI is established; methods of the lab without a paper are
-named without a link.
-"""
+reference links to its DOI only where there is one."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 
 from ._statistics_roles import (
@@ -502,9 +500,11 @@ def glossary_terms(unpaired: bool = False, in_fields: bool = True) -> tuple[Term
     terms = GLOSSARY
     if not in_fields:
         said = comparing_observations_meaning(), comparing_observations_meaning(in_fields=False)
-        # Without a field there is no well either: the test asks about the rows' own things.
+        # No field: no well and no larger unit either (a lane in a lane); the rows' own things.
         asked = "whether these wells differ", "whether these cells differ"
-        terms = tuple(replace(t, meaning=t.meaning.replace(*said).replace(*asked)) for t in terms)
+        larger = r": the unit a microscopist .*", ". Most answers count these."
+        meant = [re.sub(*larger, t.meaning.replace(*said).replace(*asked)) for t in terms]
+        terms = tuple(replace(t, meaning=m) for t, m in zip(terms, meant, strict=True))
     if not unpaired:
         return terms
     return tuple(said for term in terms if (said := _under_unpaired(term)) is not None)

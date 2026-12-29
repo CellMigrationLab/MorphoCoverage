@@ -1,0 +1,38 @@
+# “In short”: one row for each condition, in the words of the sections.
+
+title = "In short"
+general = "Each answer is explained in its own section, the full table is in Details."
+table = """
+“No” in the first column does not show that there is no effect. {enough}A feature can be counted
+more than once in the last column."""
+# Where fields were recorded.
+enough = """
+“{Imaged} enough” is about fields: you can have enough fields and still need more repeats. """
+heads = [
+  "Reproducible difference from {control}?",
+  "{Imaged} enough?",
+  "What should I add?",
+]
+per_field = "the number of {many} per field in {conditions}"
+
+[answers]
+first = "To check first: {things}."
+next = "Next experiment: {next}"
+
+[things]
+images = [
+  "thing in the images",
+  "things in the images",
+]
+copies = [
+  "copy of a field",
+  "copies of fields",
+]
+fields = [
+  "field",
+  "fields",
+]
+tables = [
+  "thing in the tables",
+  "things in the tables",
+]

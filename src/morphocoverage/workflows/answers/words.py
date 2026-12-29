@@ -28,7 +28,8 @@ class Words:
 
     def __call__(self, text: str, **values: Any) -> str:
         """``text`` with its places filled: ``{one}``, ``{many}``, ``{image}`` (measure, without
-        fields), ``{place}`` (in each well, when wells were recorded), ``{compare}`` (where to
+        fields), ``{place}`` (in each well, when wells were recorded),
+        ``{number}`` (of what the next experiment images), ``{compare}`` (where to
         compare the repeats) and the ``values``."""
         one, many = (word.replace("_", " ") for word in (self.one, self.many))
         image = "image" if self.fields else "measure"
@@ -36,6 +37,9 @@ class Words:
         named = {"one": one, "many": many, "Many": capital(many), "a": _article(one)}
         named |= {"image": image, "Image": capital(image), "imaged": f"{image}d"}
         named |= {"Imaged": f"{capital(image)}d", "place": place}
+        named["number"] = (
+            "this number of wells and fields" if self.fields else "the number given below"
+        )
         plots, on_map = (
             "in the figures of “Do the features differ between conditions?”",
             "on the map (“Highlight”)",

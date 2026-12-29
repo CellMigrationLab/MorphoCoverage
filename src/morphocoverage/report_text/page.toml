@@ -1,0 +1,16 @@
+# The top of the page: under its title, and “How to read this report”.
+
+larger_files = "The larger files are in the figures folder beside it."
+
+# “How to read this report”, a line each.
+[how]
+card = """
+Each card has a question, the answer, how to read what is shown, and what it assumes. “Details”
+has the tests and the full tables. Underlined words open the glossary."""
+field = "A field (field of view, FOV) is one position that you imaged."
+repeat = "A repeat is one independent experiment."
+counted = """
+Each {one} is counted once, as its own measurement. A test on all {many} describes the {many}
+measured and finds candidates. To claim that a difference is reproducible, you need at least
+{MIN_REPEATS} biological repeats."""
+corrected = "{NOT_CORRECTED}"

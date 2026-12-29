@@ -1,0 +1,135 @@
+# “Is the difference seen, and what should I add?”.
+
+title = "Is the difference from the control seen, and what should I add?"
+general = """
+The result, then what you can add. Before you add repeats, compare the repeats {compare}: if one
+differs from the others, find out why first. The numbers are a guide: they assume that the next
+repeats are like these. Each new repeat needs its own control."""
+# Above the table, when it shows a symbol for each repeat.
+each_repeat = """
+One symbol for each repeat. “Seen” counts fields: one repeat shows the difference, also when
+other fields are drawn. A candidate counts {many}, so it can be “Not seen”. A result can be seen
+in every repeat and not be reproducible, when its size varies. It can also be reproducible when
+a repeat goes in the other direction: the test across the repeats decides."""
+assumes = """
+The repeats are independent experiments. “Not seen” and “Not reproducible” do not show that
+there is no effect."""
+# The size of a reproducible difference (``ResultAnswers.table``, ``change``): how it starts, its
+# sign in the legend and what it means.
+changes = [
+  [
+  "×",
+  "×",
+  "The mean of the condition, divided by the mean of {control}.",
+],
+  [
+  [
+  "+",
+  "-",
+],
+  "+ or -",
+  "The mean of the condition minus the mean of {control}, in the unit of the feature.",
+],
+]
+
+# What one repeat shows: its symbol and what it means.
+[symbols]
+higher = [
+  "▲",
+  "Higher than {control}: the likely range (95%) leaves out 0.",
+]
+lower = [
+  "▼",
+  "Lower than {control}: the likely range (95%) leaves out 0.",
+]
+"almost no difference" = [
+  "○",
+  "Almost no difference (below {SMALL_D} SD).",
+]
+"not sure" = [
+  "?",
+  """
+Not sure: the likely range holds 0 and larger differences. ↑: the mean is higher than that of
+{control}, ↓: lower. Repeats that agree can still be reproducible together.""",
+]
+"not judged" = [
+  "–",
+  "Fewer than {MIN_FIELDS} fields in this repeat.",
+]
+
+[whole_symbols]
+higher = "Shifted away from {control}, in the direction of the other repeats."
+lower = "Shifted away from {control}, in another direction than the other repeats."
+
+# Words of the table that need a line in its legend.
+[result_notes]
+"the repeats go in different directions" = """
+At least one repeat is higher than the control and another is lower. One of them can be unsure
+(“?”)."""
+"the size differs between repeats" = """
+One repeat shows the difference (▲ or ▼), another almost none (○)."""
+
+[follow_notes]
+"follow first" = """
+The clearest now: seen, {FOLLOW_SD} SD or more. With 2 repeats: seen in both."""
+follow = "Seen now, but smaller, or in one of 2 repeats."
+"look again" = "Not clear yet: one more repeat can change the answer."
+
+[answers]
+reproducible = "Reproducible"
+together = "Together, the repeats agree. Reproducible"
+most = "Reproducible, in {way} of {repeats}"
+"the repeats go in different directions" = "The repeats go in different directions"
+"the size differs between repeats" = "The size differs between repeats"
+seen = "Seen in {seen} of {judged}"
+"not seen" = "Not seen"
+"not reproducible" = "Not reproducible"
+"not known" = "Not known"
+"the same value everywhere: this feature cannot show a difference" = """
+Not known: the same value in every {one}"""
+
+# What to add: every other advice is said in the words of the rules.
+[add]
+"five fields" = "Fields: at least {MIN_FIELDS} for each condition in each repeat"
+fields = "Fields: about {n} {place} (you have {have})"
+"many fields" = "Fields: more than {PRACTICAL} times those you have"
+guide = "Repeats: {guide} in all"
+repeats = "Repeats: about {n} in all (you have {have})"
+"more repeats" = "More repeats. How many is not known"
+"many repeats" = "Very many repeats would be needed ({n} in all)"
+wells = "More wells in the next repeats (you have {have}): {reason}"
+
+# ``{of}``: how many results. " for 6 features" in a full line, ": 6 features" at the end of a brief
+# one (``{end}``), where the reasons are left out.
+[lines]
+every = "{advice}.{rest}"
+some = "{advice}{of}{end}.{rest}"
+fields = "More fields {place}{of} (about {numbers}){end}."
+"some fields" = """
+More fields {place}{of} (about {numbers}; more than {PRACTICAL} times for {left}){end}."""
+"many fields" = "More fields {place}{of} (more than {PRACTICAL} times){end}."
+wells = "More wells in the next repeats{of}{reason}{end}."
+planned = "More repeats{of} (with {n} in all, about {reached} reproducible){end}."
+"planned, all" = "More repeats{of} (about {n} in all){end}."
+"planned, none" = "More repeats{of} (more than {n} in all){end}."
+repeats = "More repeats{of} (about {numbers} in all){end}."
+"some repeats" = "More repeats{of} (about {numbers} in all; not known for {left}){end}."
+"more repeats" = "More repeats{of} (how many is not known){end}."
+"very many, every" = "Very many repeats would be needed ({numbers} in all)."
+"very many, some" = "Very many repeats would be needed{of} ({numbers} in all){end}."
+follow = "Clearest so far, to follow first: {names}."
+shown = "Shown with the data you have."
+
+# An advice whose first words are not enough for a brief line.
+[brief]
+"not known: the direction or the size changes between repeats" = """
+The number of repeats is not known"""
+
+# The text for a figure legend of the curves.
+[legends]
+moves = """
+How much each difference from the control moves when other fields are drawn, against the number
+of fields {place}. 100% is the most that a stable result may move: {STABLE_SD} SD, or
+{SHARE_WORDS} of the difference when that is more. Thin line: one result; thick line: their
+median; dashed line: the fields imaged ({have}). Calculated from how much the fields imaged
+differ."""

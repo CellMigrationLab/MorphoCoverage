@@ -10,114 +10,13 @@ import pandas as pd
 
 from ..._wording import count
 from ...sampling_unit import result_rules as rules
+from ...sampling_unit._text_bank import section
 from ...sampling_unit.repeat_plan import MAX_REPEATS
 from .compared import why_not_result
 from .next_time import at_least, span
 from .words import Words, about, capital, held, names
 
-TITLE = "Is the difference from the control seen, and what should I add?"
-GENERAL = (
-    "The result, then what you can add. Before you add repeats, compare the repeats {compare}: if "
-    "one differs from the others, find out why first. The numbers are a guide: they assume that "
-    "the next repeats are like these. Each new repeat needs its own control."
-)
-# Above the table, when it shows a symbol for each repeat.
-EACH_REPEAT = (
-    "One symbol for each repeat. “Seen” counts fields: one repeat shows the difference, also when "
-    "other fields are drawn. A candidate counts {many}, so it can be “Not seen”. A result can be "
-    "seen in every repeat and not be reproducible, when its size varies. It can also be "
-    "reproducible when a repeat goes in the other direction: the test across the repeats decides."
-)
-ASSUMES = (
-    "The repeats are independent experiments. “Not seen” and “Not reproducible” "
-    "do not show that there is no effect."
-)
-# What one repeat shows: its symbol and what it means.
-SYMBOLS = {
-    rules.HIGHER: ("▲", "Higher than {control}: the likely range (95%) leaves out 0."),
-    rules.LOWER: ("▼", "Lower than {control}: the likely range (95%) leaves out 0."),
-    rules.ALMOST_NONE: ("○", f"Almost no difference (below {rules.SMALL_D:g} SD)."),
-    rules.NOT_SURE: (
-        "?",
-        (
-            "Not sure: the likely range holds 0 and larger differences. ↑: the mean is higher than "
-            "that of {control}, ↓: lower. Repeats that agree can still be reproducible together."
-        ),
-    ),
-    rules.NOT_JUDGED: ("–", f"Fewer than {rules.MIN_FIELDS} fields in this repeat."),
-}
-WHOLE_SYMBOLS = {
-    rules.HIGHER: "Shifted away from {control}, in the direction of the other repeats.",
-    rules.LOWER: "Shifted away from {control}, in another direction than the other repeats.",
-}
-# The size of a reproducible difference (``ResultAnswers.table``, ``change``): how it starts, its
-# sign in the legend and what it means.
-CHANGES = (
-    ("×", "×", "The mean of the condition, divided by the mean of {control}."),
-    (
-        ("+", "-"),
-        "+ or -",
-        "The mean of the condition minus the mean of {control}, in the unit of the feature.",
-    ),
-)
-# Words of the table that need a line in its legend.
-RESULT_NOTES = {
-    rules.DISAGREE: "Two repeats go in opposite directions. One of them can be “?”.",
-    rules.SIZE_DIFFERS: "One repeat shows the difference (▲ or ▼), another almost none (○).",
-}
-FOLLOW_NOTES = {
-    rules.FOLLOW_FIRST: (
-        f"The clearest now: seen, {rules.FOLLOW_SD:g} SD or more. With 2 repeats: seen in both."
-    ),
-    rules.FOLLOW: "Seen now, but smaller, or in one of 2 repeats.",
-    rules.LOOK_AGAIN: "Not clear yet: one more repeat can change the answer.",
-}
-ANSWERS = {
-    rules.REPRODUCIBLE: "Reproducible",
-    "together": "Together, the repeats agree. Reproducible",
-    "most": "Reproducible, in {way} of {repeats}",
-    rules.DISAGREE: "The repeats go in different directions",
-    rules.SIZE_DIFFERS: "The size differs between repeats",
-    rules.SEEN: "Seen in {seen} of {judged}",
-    rules.NOT_SEEN: "Not seen",
-    rules.NOT_REPRODUCIBLE: "Not reproducible",
-    rules.NOT_KNOWN: "Not known",
-    rules.ONE_VALUE: "Not known: the same value in every {one}",
-}
-# What to add: every other advice is said in the words of the rules.
-ADD = {
-    "five fields": f"Fields: at least {rules.MIN_FIELDS} for each condition in each repeat",
-    "fields": "Fields: about {n} {place} (you have {have})",
-    "many fields": f"Fields: more than {rules.PRACTICAL} times those you have",
-    "guide": "Repeats: {guide} in all",
-    "repeats": "Repeats: about {n} in all (you have {have})",
-    "more repeats": "More repeats. How many is not known",
-    "many repeats": "Very many repeats would be needed ({n} in all)",
-    "wells": "More wells in the next repeats (you have {have}): {reason}",
-}
-# ``{of}``: how many results. " for 6 features" in a full line, ": 6 features" at the end of a brief
-# one (``{end}``), where the reasons are left out.
-LINES = {
-    "every": "{advice}.{rest}",
-    "some": "{advice}{of}{end}.{rest}",
-    "fields": "More fields {place}{of} (about {numbers}){end}.",
-    "some fields": f"More fields {{place}}{{of}} (about {{numbers}}; more than "
-    f"{rules.PRACTICAL} times for {{left}}){{end}}.",
-    "many fields": f"More fields {{place}}{{of}} (more than {rules.PRACTICAL} times){{end}}.",
-    "wells": "More wells in the next repeats{of}{reason}{end}.",
-    "planned": "More repeats{of} (with {n} in all, about {reached} reproducible){end}.",
-    "planned, all": "More repeats{of} (about {n} in all){end}.",
-    "planned, none": "More repeats{of} (more than {n} in all){end}.",
-    "repeats": "More repeats{of} (about {numbers} in all){end}.",
-    "some repeats": "More repeats{of} (about {numbers} in all; not known for {left}){end}.",
-    "more repeats": "More repeats{of} (how many is not known){end}.",
-    "very many, every": "Very many repeats would be needed ({numbers} in all).",
-    "very many, some": "Very many repeats would be needed{of} ({numbers} in all){end}.",
-    "follow": "Clearest so far, to follow first: {names}.",
-    "shown": f"{capital(rules.NOTHING)}.",
-}
-# An advice whose first words are not enough for a brief line.
-BRIEF = {rules.REPEATS_VARY: "The number of repeats is not known"}
+TEXT = section("plan")
 
 
 def result(words: Words, row: Any) -> str:
@@ -131,7 +30,7 @@ def result(words: Words, row: Any) -> str:
     elif kind == rules.REPRODUCIBLE and row.repeats_judged and not row.seen:
         kind = "together"
     held = count(int(row.repeats), "repeat")
-    return words(ANSWERS[kind], seen=row.seen, judged=judged, way=row.same_way, repeats=held)
+    return words(TEXT.answers[kind], seen=row.seen, judged=judged, way=row.same_way, repeats=held)
 
 
 def add(words: Words, row: Any) -> list[str]:
@@ -154,7 +53,9 @@ def add(words: Words, row: Any) -> list[str]:
             kind, values = "many repeats", {"n": _many(pd.Series([row.repeats_needed]))}
         elif what == rules.MORE_WELLS:
             kind, values = "wells", {"have": row.wells, "reason": _why_wells([row.same_direction])}
-        said.append(words(ADD[kind], **values) if kind else capital(about(what, row.condition)))
+        said.append(
+            words(TEXT.add[kind], **values) if kind else capital(about(what, row.condition))
+        )
     return [*said, capital(row.follow)] if row.follow else said
 
 
@@ -187,9 +88,9 @@ def lines(
     ]
     follow = rows[rows["follow_first"].astype(bool)]
     if len(follow) and word == "feature" and most is None:
-        said.append(words(LINES["follow"], names=names(follow["feature"])))
+        said.append(words(TEXT.lines["follow"], names=names(follow["feature"])))
     if given.map(lambda all_: all_[0] == rules.NOTHING).all():
-        said.insert(0, LINES["shown"])
+        said.insert(0, TEXT.lines["shown"])
     return said
 
 
@@ -242,8 +143,8 @@ def _advice(
     if what == rules.TOO_MANY:
         kind, values["numbers"] = f"very many, {kind}", _many(own["repeats_needed"])
     if brief:
-        values["advice"] = BRIEF.get(what) or advice.split(". ")[0].split(": ")[0]
+        values["advice"] = TEXT.brief.get(what) or advice.split(". ")[0].split(": ")[0]
     elif ". " in advice:  # the count stands before the note
         values["advice"], rest = advice.split(". ", 1)
         values["rest"] = f" {rest}."
-    return words(LINES[kind], **values)
+    return words(TEXT.lines[kind], **values)

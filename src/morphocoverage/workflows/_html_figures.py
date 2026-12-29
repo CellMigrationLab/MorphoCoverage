@@ -19,7 +19,7 @@ import pandas as pd
 from .._gels import APART_COLUMN, APART_MARK, APART_WHY
 from .._palette import condition_palette
 from .._parallel import at_once
-from .._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW
+from .._too_few import TOO_FEW
 from .._unequal_words import HOW_COUNTED, unequal_words
 from .._wording import listing
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
@@ -36,7 +36,6 @@ from ..plots_pairwise import (
     panel_letters,
     unpaired_words,
 )
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
 from ._html_data import data_buttons, download, feature_data
@@ -46,9 +45,12 @@ from ._html_static import figure_uri, legend_text, save, static_figure
 from ._pairing import figure_inputs
 from ._rare_share import with_share
 from ._report_beside import panel_words, result_markup
+from .answers import conditions
 from .answers.words import capital
 from .figures import highlighted, plots
 from .retrospective import Report
+
+SAID, MARKS = conditions.TEXT.figures, conditions.TEXT.marks
 
 # The interactive figures use the static figures' palette (``_palette.condition_palette``,
 # the control included); past its 12 colours the control and the hits keep theirs and the
@@ -183,7 +185,7 @@ def _legend_box(legend: str | None, parts: int) -> str | None:
         return None
     if parts == 1:
         return legend
-    return f"{parts} figures, one legend: n and the tests are of all of them. {legend}"
+    return SAID["parts"].format(parts=parts, legend=legend)
 
 
 # The symbol of each line of a plot's caption, by the word it opens with.
@@ -202,10 +204,10 @@ def _caption_lines(figure: Any) -> str:
 
 
 _PANEL_LINES = {
-    SIZE_PANEL: legend_line("🟥", "The row is higher than the column.")
-    + legend_line("🟦", f"The row is lower. The colour is full from {D_CAP:g}."),
-    CELL_PANEL: legend_line("🟩", "p of 0.05 or less, darker for a smaller p. Pale: above 0.05."),
-    PAIRED_PANEL: legend_line("🟩", "p of 0.05 or less, darker for a smaller p. Pale: above 0.05."),
+    SIZE_PANEL: legend_line("🟥", SAID["higher"])
+    + legend_line("🟦", SAID["lower"].format(cap=f"{D_CAP:g}")),
+    CELL_PANEL: legend_line("🟩", SAID["p"]),
+    PAIRED_PANEL: legend_line("🟩", SAID["p"]),
 }
 
 
@@ -220,7 +222,7 @@ def _legend(
     the panels under it show (``units``: the words for an observation and for several)."""
     one, many = units
     figure = figures[views[0][0]]
-    title = "What do the data look like?"
+    title = SAID["question"]
     few = one_column(figure)
     plot = "".join(
         f"<div {_of_view(views, key)}>{legend_line('', html.escape(caption_lines(own)[0]))}</div>"
@@ -228,13 +230,11 @@ def _legend(
         if caption_lines(own)
     )
     if few:  # drawn otherwise than the static figure, whose caption the lines above are
-        said = "Its repeat is above it." if one_value(figure) else "Hover for its repeat."
-        plot = legend_line("●", f"One {html.escape(one)}. {said}") + legend_line(
-            "━", "The median of all the repeats. The thin line: the middle half of the values."
-        )
+        dot = SAID["● one value" if one_value(figure) else "●"].format(one=html.escape(one))
+        plot = legend_line("●", dot) + legend_line("━", SAID["━"])
     else:
         plot += _caption_lines(figure)
-    plot += legend_line("", "Raw values without a unit are in the unit of your table.")
+    plot += legend_line("", SAID["raw"])
     plot += '<p class="note sampled"></p>'
     pairs = getattr(figure, "pairwise", None)
     if pairs is None or not len(pairs):
@@ -245,7 +245,7 @@ def _legend(
         for mark, meaning in _panel_marks(pairs, panel):
             lines[panel] += legend_line(html.escape(mark), html.escape(f"{meaning}."))
     how = f" {HOW_COUNTED.format(many=many, control='the column')}" if CELL_PANEL in letters else ""
-    squares = f"<p>Each square compares its row with its column. Each pair is shown once.{how}</p>"
+    squares = f"<p>{SAID['squares']}{how}</p>"
     alone = squares if len(letters) == 1 else ""  # one heatmap: under its own title
     whole = {
         SIZE_PANEL: "Cohen's d",
@@ -327,13 +327,8 @@ def _feature_block(
     """One figure's block: its interactive panels, what is ``under`` them (the pairwise panels
     and the report's result, each empty without), its legend, its
     downloads and its static figure folded."""
-    shown = {
-        "together": "One dot is one value.",
-        "apart": "One dot is one value. The repeats are side by side.",
-        "column": "One dot is one value. In each column, the repeats are in the same order.",
-    }[repeats]
     letter = "A" if under[0] else ""
-    title_a = _panel_title(letter, "What do the data look like?", shown) + "</p>"
+    title_a = _panel_title(letter, SAID["question"], SAID[repeats]) + "</p>"
     return (
         f'<div class="feature" data-spec="{html.escape(name)}">'
         f'<div class="feature-head"><h4>{html.escape(label)}</h4><span class="tools">'
@@ -402,26 +397,18 @@ def _panel_marks(table: pd.DataFrame, panel: str) -> list[tuple[str, str]]:
     if panel != PAIRED_PANEL:
         size = panel == SIZE_PANEL
         if (table["shared_repeats"].eq(0) & table["d"].notna()).any():
-            said = "imaged in different repeats"
-            marks.append(
-                ("†", f"{said}: d also holds the difference between the repeats")
-                if size
-                else ("–", f"no test: {said}")
-            )
+            marks.append(("†", MARKS["unshared, d"]) if size else ("–", MARKS["unshared"]))
         if UNRESOLVED in held and not size:
-            marks.append((UNRESOLVED_MARK, "no p: the values are too alike to order the shuffles"))
+            marks.append((UNRESOLVED_MARK, MARKS["unresolved"]))
         if TOO_FEW in held:
-            least = f"{MIN_PER_REPEAT} in a typical repeat and {MIN_VALUES} in total"
-            marks.append(("–", f"too few values for d and its test ({least}, on both sides)"))
+            marks.append(("–", MARKS["too few"]))
         elif NO_SPREAD in held and not size:
-            marks.append(("–", "no test: one value everywhere"))
+            marks.append(("–", MARKS["one value"]))
         return marks
     known: set[str] = set()
     for pair in table[table["p_paired"].isna()].itertuples():
         mark, _ = unpaired_words(pair)
         if mark not in known:
             known.add(mark)
-            few = f"not tested: fewer than {MIN_REPEATS} repeats imaged both"
-            same = "not tested: the difference is the same in every repeat"
-            marks.append((mark, few if mark == "–" else same))
+            marks.append((mark, MARKS["few repeats" if mark == "–" else "same difference"]))
     return [*marks, (APART_MARK, APART_WHY)] if APART_COLUMN in table else marks

@@ -47,6 +47,7 @@ _OWN_UNIT = "One {one}: the sampling unit chosen for this table"
 _REWRITTEN = (
     (r"\bField \(FOV\)", "{one} (sampling unit)"),
     (r"\bOne imaged position of the stage: the unit a microscopist acquires\b", _OWN_UNIT),
+    (r"\bOne imaged position of the stage\b", "One {one}"),
     (r"(?<=fields to )image\b", "sample"),
     (r"\bimage(?=\s+fields\s+in\b)", "take"),
     (r"(?<=should I )image\b", "sample"),

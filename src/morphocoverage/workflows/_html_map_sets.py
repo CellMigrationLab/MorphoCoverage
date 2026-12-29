@@ -149,7 +149,7 @@ def _set(
     fields = _fields(points, embedding.settings)
     named = [c for c in fields["field_cols"] if c != CONDITION_COLUMN]
     labels = [" · ".join(str(v) for v in row if pd.notna(v)) for row in points[named].values]
-    n = _space_words(embedding.settings, explainable)
+    n = space_words(embedding.settings, explainable)
     if method == "pc":
         arrows, caption, labels_xy = _pca(embedding, points, n, values)
     else:
@@ -182,7 +182,7 @@ def _drawing_order(points: pd.DataFrame, order: dict) -> tuple[pd.DataFrame, lis
     return points, points["_rank"].astype(int).tolist()
 
 
-def _space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> str:
+def space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> str:
     """What a map is of: its standardised features, or the feature tables combined
     (``explainable``: the names of those of explainable features)."""
     n = f"{len(settings['features'])} standardised features"
@@ -215,15 +215,25 @@ def _pca(
     return arrows, caption, (f"PC1 ({percent(first)})", f"PC2 ({percent(second)})")
 
 
+def _shown(loadings: pd.DataFrame) -> tuple[pd.DataFrame, str]:
+    """The loadings drawn as arrows, and what they are."""
+    shown = loadings[loadings["top"]]
+    if len(shown):
+        return shown, "the loadings of the best-ranked features"
+    size = np.hypot(loadings["pc1"], loadings["pc2"])
+    shown = loadings.loc[size.sort_values(ascending=False).index[:5]]
+    return shown, f"the {len(shown)} largest loadings, as no feature ranks"
+
+
+def drawn_loadings(embedding: Embedding) -> str:
+    """What the arrows of a PCA map are."""
+    return _shown(embedding.loadings)[1]
+
+
 def _arrows(loadings: pd.DataFrame, points: pd.DataFrame) -> tuple[list[list[Any]], str]:
     """The PCA's arrows, scaled to the points, and what they draw: the loadings of the
     best-ranked features, or the 5 largest when no feature ranks."""
-    shown = loadings[loadings["top"]]
-    drawn = "the loadings of the best-ranked features"
-    if shown.empty:
-        size = np.hypot(loadings["pc1"], loadings["pc2"])
-        shown = loadings.loc[size.sort_values(ascending=False).index[:5]]
-        drawn = f"the {len(shown)} largest loadings, as no feature ranks"
+    shown, drawn = _shown(loadings)
     reach = 0.8 * float(np.nanmax(np.hypot(points["pc1"], points["pc2"])) or 1.0)
     longest = float(np.hypot(shown["pc1"], shown["pc2"]).max()) or 1.0
     arrows = [

@@ -14,7 +14,7 @@ from morphocoverage.plots_pairwise import paired_square, pairwise_contrasts
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit.repeats_verdict import CONFIRMED, GELS_APART, across_frame
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows.answers.conditions import LANES_ASSUME
+from morphocoverage.workflows.answers.conditions import TEXT
 
 CONTROL = {"condition": "control"}
 # The gel of drugB was only exposed about 2.2 times longer: the drug does nothing.
@@ -132,7 +132,7 @@ def test_the_page_has_no_green_mark_and_says_what_is_assumed(tmp_path):
         table = _blot(gels)
         page = html_report(report(table, None, _setup()), table, None, tmp_path / name)
         text = page.read_text(encoding="utf-8")
-        assert (LANES_ASSUME in text) == (gels is None)
+        assert (TEXT.lanes_assume in text) == (gels is None)
         green = re.search(r'<td class="[^"]+">[^/]*<strong>Reproducible', text)
         assert (green is None) == (gels is not None)
         assert (APART_MARK in text) == (gels is not None)
