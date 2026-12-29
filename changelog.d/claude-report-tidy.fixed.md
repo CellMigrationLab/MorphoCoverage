@@ -7,3 +7,5 @@
   no result has enough fields, and says what could not be judged; designs with different donors
   are never called reproducible; advice shared by several results is said once; a table with one
   row per field is described in fields. No statistic changed.
+- With different donors in each condition, `results_and_advice.csv` no longer says `reproducible`: its `result` is
+  `differs between these biological repeats` or `not shown to differ`.

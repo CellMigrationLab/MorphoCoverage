@@ -19,6 +19,7 @@ from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_map_text import NO_NEIGHBOURS, neighbours_part, separation_table
 from morphocoverage.workflows._html_plotly import one_column
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
+from morphocoverage.workflows._result_answers import as_saved
 from morphocoverage.workflows.answers import enough
 from morphocoverage.workflows.answers.next_time import NOW, RARE, REPRODUCIBLE
 from morphocoverage.workflows.answers.words import Words
@@ -108,6 +109,15 @@ def test_the_text_report_says_the_same_and_the_numbers_are_a_file(three):
     assert result.document.headlines["enough"] == said
     assert f"{said}. To add: drug: " in " ".join(result.summary().split())
     assert "results_and_advice.csv" in page
+
+
+def test_the_file_never_calls_a_result_of_different_donors_reproducible():
+    compared = [rules.COMPARED, rules.DONORS, rules.DONORS]
+    result = [rules.REPRODUCIBLE, rules.REPRODUCIBLE, rules.NOT_REPRODUCIBLE]
+    saved = as_saved(pd.DataFrame({"compared": compared, "result": result, "difference": 1.0}))
+    apart = ["differs between these biological repeats", "not shown to differ"]
+    assert saved["result"].tolist() == ["reproducible", *apart]
+    assert "mean_of_the_d_of_each_repeat" in saved
 
 
 def test_without_a_control_the_card_gives_the_precise_means(tmp_path):

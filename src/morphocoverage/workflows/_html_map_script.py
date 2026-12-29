@@ -12,13 +12,7 @@ MAP_SCRIPT = r"""
   var data = source ? JSON.parse(source.textContent) : null;
   var RINGS = ['#111111', '#7a1fa2', '#b8860b', '#00695c', '#ad1457', '#37474f'];
   var GROUPS = ['#1b9e77', '#d95f02', '#7570b3', '#e7298a', '#66a61e', '#e6ab02', '#a6761d'];
-  function thousands(n) { return n.toLocaleString('en-US'); }
   function ringColour(k) { return RINGS[k % RINGS.length]; }
-  function quantile(sorted, q) {
-    if (!sorted.length) return 0;
-    var i = Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))));
-    return sorted[i];
-  }
   function popName(k) {
     var p = data.populations[k];
     // What defines a group is in the card on groups.
@@ -162,7 +156,7 @@ MAP_SCRIPT = r"""
           return map.concat([set.obs[i], set.lid ? set.lid[i] : ''], set.fields[set.fov[i]],
             [set.x[i], set.y[i]]);
         }));
-      var text = lines.map(function (line) { return line.map(cell).join(','); }).join('\n');
+      var text = lines.map(function (line) { return line.map(csvCell).join(','); }).join('\n');
       var url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/csv' }));
       var link = document.createElement('a');
       link.href = url;
@@ -170,10 +164,6 @@ MAP_SCRIPT = r"""
         .join('_').replace(/[^A-Za-z0-9_-]+/g, '-') + '.csv';
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    }
-    function cell(value) {
-      var text = value === null || value === undefined ? '' : String(value);
-      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
     }
     function points(index) {
       var set = current();

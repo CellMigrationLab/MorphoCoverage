@@ -91,7 +91,7 @@ from ._html_sections import limits_lines, what_checked
 from ._html_tests import page_assumptions, ranking_note, tests_section
 from ._pairing import paired_inputs
 from ._populations import groups_details
-from ._result_answers import ANSWERS_CSV, CSV_NAMES
+from ._result_answers import ANSWERS_CSV, as_saved
 from ._said import Said, conditions_of, without_answer
 from ._sampling_unit import UNIT_KEY, no_field, with_sampling_unit
 from ._source import verify_rows, verify_source, verify_tables
@@ -517,7 +517,7 @@ def _plan_card(built: _Built) -> Card:
     answers, result = built.answers, built.result
     if answers is None:
         return None
-    table = with_table(answers.table, result.setup).rename(columns=CSV_NAMES)
+    table = as_saved(with_table(answers.table, result.setup))
     saved = write_csv(table, built.figures, ANSWERS_CSV)
     view, details, texts = plan_view(built.words, answers)
     view = lines(built.said("plan").lines) + view
