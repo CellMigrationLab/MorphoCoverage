@@ -13,7 +13,7 @@ commoner in dense or bright fields therefore gains nothing from it. It answers t
 
 - **The cells imaged** (exploratory, with one or two biological repeats too): Cohen's d inside the
   fields, and a test that shuffles the classes inside each field only. The repeats count alike;
-  one too small to say much (``contrast_cells.sparse``) is left out of it.
+  one with very few observations (``contrast_cells.few_repeats``) stays in, with a warning.
 - **Across repeats**: in each biological repeat, the class against the reference, a fold change when
   every value of the feature is positive or it is declared a ratio, else a difference
   (``statistics.log_scale``); then the paired t-test on these (``statistics.paired_t``) with its
@@ -59,6 +59,7 @@ from .._statistics_roles import (
 from .._style import table as text_table
 from .._style import wrap
 from .._too_few import TOO_FEW, too_few_values
+from .._unequal_words import ALIKE, few_named, unequal_words
 from .._wording import change, change_range, count, listing, p_value, percent
 from ..metadata import (
     CONDITION_COLUMN,
@@ -82,7 +83,7 @@ from ..statistics import (
     repeat_values,
 )
 from ._within_fields import Pairs, field_means, field_test
-from .contrast_cells import sparse
+from .contrast_cells import few_repeats
 from .contrast_repeats import MIN_REPEATS, directions, untested_reason
 
 N_PERMUTATIONS = 9999  # the shuffles of the cell-level test, as in ``discovery``
@@ -116,6 +117,7 @@ TEST_COLUMNS = [
     "ci_high",
     "p",
     "status",
+    "few_repeats",
     EVIDENCE_COLUMN,
 ]
 REPEAT_COLUMNS = [
@@ -296,8 +298,10 @@ def _tested(block: pd.DataFrame, log: bool) -> dict[str, Any]:
     }
 
 
-def _cells(repeats: Mapping[Any, Pairs], log: bool, rng: np.random.Generator) -> dict[str, Any]:
-    """The exploratory comparison of the cells of one test. On the
+def _cells(
+    repeats: Mapping[Any, Pairs], log: bool, rng: np.random.Generator, who: tuple[Any, Any]
+) -> dict[str, Any]:
+    """The exploratory comparison of the cells of one test (``who``: the two classes). On the
     fold-change scale each value is divided by its repeat's mean of the reference."""
     found = {"d": np.nan, "p_cells": np.nan, "permutations": np.nan}
     if not repeats:
@@ -306,12 +310,12 @@ def _cells(repeats: Mapping[Any, Pairs], log: bool, rng: np.random.Generator) ->
     by_c = {r: pairs.values[~pairs.is_class] for r, pairs in repeats.items()}
     if too_few_values(by_t, by_c):
         return {**found, "cells_status": TOO_FEW}
-    small = {r for side in (by_t, by_c) for r in sparse({r: len(x) for r, x in side.items()})}
-    kept = {r: pairs for r, pairs in repeats.items() if r not in small} or dict(repeats)
+    few = few_repeats(*({r: len(x) for r, x in side.items()} for side in (by_t, by_c)))
     if log:
-        kept = {r: p._replace(values=p.values / field_means(p)[1]) for r, p in kept.items()}
-    d, p = field_test(kept, N_PERMUTATIONS, rng)
+        repeats = {r: p._replace(values=p.values / field_means(p)[1]) for r, p in repeats.items()}
+    d, p = field_test(repeats, N_PERMUTATIONS, rng)
     found |= {"d": d, "p_cells": p, "permutations": N_PERMUTATIONS}
+    found["few_repeats"] = few_named(who, few)
     return {**found, "cells_status": "ok" if np.isfinite(p) else NO_SPREAD}
 
 
@@ -371,7 +375,9 @@ def class_contrast(
     for key, block in by_repeat.groupby(keys, sort=False):
         named = dict(zip(keys, key, strict=True))
         log = logs[named["feature"]]
-        cells = _cells(sides[key], log, group_rng(random_state, named))
+        cells = _cells(
+            sides[key], log, group_rng(random_state, named), (named["class"], class_reference)
+        )
         across = _tested(block, log)
         rows.append({**named, "reference": class_reference, **across, **cells})
     tests = _judged(pd.DataFrame(rows), defined_by)
@@ -471,7 +477,8 @@ def _text(result: ClassContrast) -> str:
     if left := settings["without_class"]:
         lines.append(wrap(f"Left out, without a class: {count(left, one, units)}.", 2))
     lines += _test_lines(result)
-    notes = []
+    unequal = unequal_words(result.tests["few_repeats"], units, weigh=ALIKE)
+    notes = [unequal] if unequal else []
     if result.tests["repeats"].between(1, MIN_REPEATS - 1).any():
         notes.append(
             f"With 1 or 2 biological repeats, the comparison of the {units} imaged shows which "

@@ -125,19 +125,22 @@ def test_seed13_the_label_share_is_counted_apart_from_the_features():
     assert "of 3 (2 features and the mitotic share)" in text  # never "of 2 features and" (C20)
 
 
-def test_a_change_has_two_decimals():
+def test_a_change_has_two_decimals_or_three_beside_1():
     assert change(1.25) == "×1.25"
     assert change(0.987) == "×0.99"
-    assert change(1.002) == "×1.00"
+    assert change(1.002) == "×1.002"
+    assert change(1.0) == "×1.00"
     assert change(-3.21, "raw") == "-3.21"
     assert change(np.nan) == "–"
 
 
 def test_a_range_without_1_never_ends_in_100():
     assert change_range(1.1, 1.4) == "×1.10 to ×1.40"
-    assert change_range(1.002, 1.4) == "just above ×1.00 to ×1.40"
-    assert change_range(0.8, 0.998) == "×0.80 to just below ×1.00"
-    assert change_range(0.8, 1.004) == "×0.80 to ×1.00"
+    assert change_range(1.002, 1.4) == "×1.002 to ×1.40"
+    assert change_range(1.0002, 1.4) == "just above ×1.000 to ×1.40"
+    assert change_range(0.8, 0.998) == "×0.80 to ×0.998"
+    assert change_range(0.8, 0.9998) == "×0.80 to just below ×1.000"
+    assert change_range(0.8, 1.004) == "×0.80 to ×1.004"
 
 
 @pytest.mark.parametrize("share", [1 - 1e-8, 1 - 1e-10, 1 - 1e-12, float(np.nextafter(1.0, 0.0))])

@@ -13,7 +13,7 @@ from scipy import stats
 
 from morphocoverage._plain_words import MEASUREMENT_COLUMN, plain
 from morphocoverage.embedding import embed
-from morphocoverage.plots_pairwise import PAIR_NOTE, PAIR_NOTE_SEVERAL, PAIRED_NOTE
+from morphocoverage.plots_pairwise import PAIR_NOTE, PAIRED_NOTE
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.populations import find_populations
 from morphocoverage.workflows import Setup, report
@@ -258,11 +258,14 @@ def test_the_paired_matrix_shows_the_p_of_the_table():
     found = compare_measurements(measured, "vehicle")
     drawn = measurement_figures(measured, control="vehicle", discovery=found.discovery)
     for feature, (figure,) in drawn.items():
-        pairs = figure.pairwise.set_index(["first", "second"])["p_paired"]
+        pairs = figure.pairwise.set_index(["first", "second"])
         rows = found.tests[found.tests["feature"] == feature].set_index("condition")["p"]
+        screen = found.discovery.tests.query("feature == @feature").set_index("condition")
         for condition in ("drug", "dose"):
             pair = next(p for p in pairs.index if set(p) == {condition, "vehicle"})
-            assert pairs[pair] == pytest.approx(rows[condition])
+            assert pairs.at[pair, "p_paired"] == pytest.approx(rows[condition])
+            assert pairs.at[pair, "p"] == screen.at[condition, "p_cells"]
+            assert abs(pairs.at[pair, "d"]) == abs(screen.at[condition, "d"])
     with pytest.raises(TypeError, match=r"compare_measurements\(...\).discovery"):
         measurement_figures(measured, control="vehicle", discovery=found)
 
@@ -414,7 +417,7 @@ def test_no_figure_names_a_field_or_an_image(design, normalised):
 
 
 def test_the_notes_have_no_microscopy_words_left():
-    for note in (PAIR_NOTE, PAIR_NOTE_SEVERAL, PAIRED_NOTE):
+    for note in (PAIR_NOTE, PAIRED_NOTE):
         assert MICROSCOPY.findall(plain(note, "mice")) == []
         assert plain(note, None) == note
 

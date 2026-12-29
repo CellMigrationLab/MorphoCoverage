@@ -20,6 +20,7 @@ from .._progress import steps
 from .._seeds import group_rng
 from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
 from .._too_few import TOO_FEW
+from .._unequal_words import few_named
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change_range, contrasts_words, listing
 from ..statistics import (
@@ -36,11 +37,9 @@ from ._units import control_label, side_units, sides, values_per_repeat
 from .contrast_cells import trusted_test
 from .contrast_repeats import MIN_REPEATS
 
-# Why a condition was not tested, beyond one value everywhere: as provided its control would
-# pool other repeats and no balanced test could be formed (contrast_cells.trusted_test), or
-# there is no Cohen's d (each side holds one value of its own), or the test is numerically
-# unresolved (_null_counts.UNRESOLVED: a d, no p); UNTESTED for mixed reasons.
-POOLED_CONTROL = "its control would include repeats the condition was not imaged in"
+# Why a condition was not tested, beyond one value everywhere: there is no Cohen's d (each side
+# holds one value of its own), or the test is numerically unresolved (_null_counts.UNRESOLVED: a
+# d, no p); UNTESTED for mixed reasons.
 # TOO_FEW (contrast_cells): below the fewest values the test runs with, not the same as no
 # spread (ChatGPT review bs; owner, 2026-12-22, #788).
 NO_SPREAD = "no spread within the condition and the control"
@@ -89,6 +88,7 @@ def _pooled(
                 "error": {},
                 "control_condition": control_label(described, controls),
                 "reference": reference,
+                "who": pairs[condition][0] if pairs else condition,
                 "log": log,
             },
         )
@@ -269,14 +269,6 @@ def _per_repeat(by_t: dict, by_c: dict) -> dict[str, float]:
     }
 
 
-def _untested(test: dict[str, Any], pooled_control: bool) -> str:
-    """Why a test that is not unresolved has no p: a side holds too few values, its control
-    would pool other repeats, or there is no spread."""
-    if test["too_few"]:
-        return TOO_FEW
-    return POOLED_CONTROL if pooled_control else NO_SPREAD
-
-
 def _row(
     feature: str,
     condition: Any,
@@ -313,7 +305,7 @@ def _row(
         # d defined, p NaN: the arithmetic, not the data, leaves the test without a p.
         row["status"] = UNRESOLVED
     elif not np.isfinite(test["p"]):
-        row["status"] = _untested(test, len(side["every"]) > len(by_c))
+        row["status"] = TOO_FEW if test["too_few"] else NO_SPREAD
     return {
         **row,
         "observations": test["observations"],
@@ -323,6 +315,7 @@ def _row(
         "normalised": test["normalised"],
         "balanced": test["balanced"],
         "permutations": test["permutations"] if np.isfinite(test["p"]) else np.nan,
+        "few_repeats": few_named((side["who"], side["control_condition"]), test["few"]),
     }
 
 

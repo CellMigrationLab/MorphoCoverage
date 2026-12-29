@@ -16,7 +16,10 @@ from .words import Words, about
 ONE_CONDITION, NO_CONTROL = "one condition", "no control"
 ANSWERS = {
     ONE_CONDITION: "Only one condition: nothing to compare.",
-    NO_CONTROL: "Not known: name your control and run the report again.",
+    NO_CONTROL: (
+        "Not known: no control was named.{pairs} For one answer for each condition, name your "
+        "control and run the report again."
+    ),
     rules.FEW_DONORS: (
         f"Not known: {{donors}} and {{control}} donors, at least {MIN_REPEATS} each are needed."
     ),
@@ -38,7 +41,8 @@ ANSWERS = {
 
 def nothing_compared(words: Words, conditions: int) -> str:
     """Why a report compares nothing."""
-    return words(ANSWERS[ONE_CONDITION if conditions < 2 else NO_CONTROL])
+    pairs = " The figures of the features compare every two conditions." if words.plotted else ""
+    return words(ANSWERS[ONE_CONDITION if conditions < 2 else NO_CONTROL], pairs=pairs)
 
 
 def why_not(words: Words, rows: pd.DataFrame) -> str:

@@ -377,12 +377,18 @@ def test_other_values_held_in_a_condition_keep_the_warning(table):
     overview = _overview(table)
     said = " ".join(overview.summary(detail="full").split())
     assert "as after normalising" not in said and "as given (not normalised)" in said
-    assert any(check.startswith("Few distinct values: signal") for check in overview.value_checks)
+    assert ["Few distinct values"] == [name for name, _ in overview.value_checks]
 
 
 def test_cells_held_at_one_in_the_control_keep_the_warning():
-    [check] = _overview(_held(1), "cell").value_checks
-    assert check.startswith("Few distinct values: signal")
+    [(name, said)] = _overview(_held(1), "cell").value_checks
+    assert name == "Few distinct values" and said.startswith("signal")
+
+
+def test_values_that_all_differ_are_not_few():
+    table = _blot().assign(signal=[1.0 + n / 10 for n in range(8)])
+    assert _overview(table).value_checks == ()
+    assert _overview(table.iloc[:3]).value_checks == ()
 
 
 def test_a_chosen_column_is_the_unit():

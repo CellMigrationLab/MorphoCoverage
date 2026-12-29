@@ -29,8 +29,6 @@ from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from ..plots_pairwise import (
     ALPHA,
-    APART,
-    APART_MARK,
     CELL_PANEL,
     D_CAP,
     PAIRED_PANEL,
@@ -117,14 +115,8 @@ def _pairwise(table: pd.DataFrame, names: list[Any]) -> dict[str, Any] | None:
 _Cell = tuple[float, str, str]
 
 
-def _apart(row: Any, column: Any) -> _Cell:
-    return 0.0, APART_MARK, f"{row} and {column}: normalised to different controls, {APART}"
-
-
 def _d_cell(pair: Any, row: Any, column: Any) -> _Cell:
     """Cohen's d of ``row`` minus ``column``."""
-    if pair.status == APART:
-        return _apart(row, column)
     value = pair.d if pair.first == row else -pair.d
     d = _number(value, 3)
     batch = pair.shared_repeats == 0
@@ -140,8 +132,6 @@ def _d_cell(pair: Any, row: Any, column: Any) -> _Cell:
 
 def _p_cell(pair: Any, row: Any, column: Any) -> _Cell:
     """The randomization test's p."""
-    if pair.status == APART:
-        return _apart(row, column)
     p = float(pair.p)
     if pair.status == UNRESOLVED:
         # Tested, without a p: "unresolved", as its "?" says (review of #681).
@@ -254,7 +244,7 @@ def caption_lines(figure: Any) -> list[str]:
     """The clauses of the static figure's title, with what hovering a point gives."""
     lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
     if len(lines) > 1:
-        lines[1] += "; hover for its repeat, well and field"
+        lines[1] += "; hover for where it comes from"
     return lines
 
 

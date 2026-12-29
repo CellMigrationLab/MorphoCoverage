@@ -40,7 +40,7 @@ median; a field with no value of a feature is not judged on it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -59,6 +59,8 @@ from ._common import validated
 
 # SDs from the other fields of the group: the quality-control threshold (see module).
 ANOMALY_Z = 5.0
+# A value this share of the observations hold is one of the steps of the data (``_step``).
+COMMON_VALUE = 0.05
 # The other fields with a value a field is compared with, at least (groups of 8 fields).
 MIN_OTHER_FIELDS = 7
 # The share of fields and features at ANOMALY_Z or more by chance, were the differences
@@ -224,6 +226,25 @@ def _scale(residuals: np.ndarray) -> float:
     return float(robust_sd(residuals, "detector", MAD_TO_SD_ROUNDED))
 
 
+def _step(values: Any) -> float:
+    """The step between the values of a feature (one grey level, say): the smallest gap between
+    values that each hold ``COMMON_VALUE`` of the observations. 0 with fewer than three of them:
+    values that vary continuously are not repeated, so they have no step."""
+    held = np.asarray(values, float)
+    distinct, count = np.unique(held[np.isfinite(held)], return_counts=True)
+    common = distinct[count >= COMMON_VALUE * count.sum()]
+    return float(np.diff(common).min()) if len(common) > 2 else 0.0
+
+
+def _within_step(raw: np.ndarray, steps: np.ndarray) -> np.ndarray:
+    """The fields at most one step from the median of their group: as close as the values can be
+    told apart, however alike the other fields are."""
+    away = np.abs(
+        raw - np.array([np.nanmedian(c) if (~np.isnan(c)).any() else np.nan for c in raw.T])
+    )
+    return away <= steps * (1 + 1e-9)
+
+
 def _residuals(medians: np.ndarray) -> np.ndarray:
     """Each field's difference from the median of the group's other fields (NaN when the
     group has fewer than ``MIN_OTHER_FIELDS`` other fields with a value)."""
@@ -256,6 +277,21 @@ def _logged(data: Any, scales: Mapping[str, str | None] | None) -> np.ndarray:
     )
 
 
+def _scores(
+    medians: np.ndarray, groups: Iterable[np.ndarray]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Each field's distance from the other fields of its group, each feature's pooled spread of
+    these distances, and the distances in that spread."""
+    residuals = np.full(medians.shape, np.nan)
+    for members in groups:
+        for j in range(medians.shape[1]):
+            residuals[members, j] = _residuals(medians[members, j])
+    pooled = np.array([_scale(residuals[:, j]) for j in range(medians.shape[1])])
+    # fallback: a feature without spread (pooled scale 0): NaN, not scored
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return residuals, pooled, np.where(pooled > 0, residuals / pooled, np.nan)
+
+
 def acquisition_anomalies(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
@@ -284,20 +320,15 @@ def acquisition_anomalies(
         values: np.arange(len(data.fovs)) if members is None else np.asarray(members)
         for values, members in blocks.items()
     }
-    residuals = np.full(medians.shape, np.nan)
-    for members in members_of.values():
-        for j in range(medians.shape[1]):
-            residuals[members, j] = _residuals(medians[members, j])
-    pooled = np.array([_scale(residuals[:, j]) for j in range(medians.shape[1])])
-    # fallback: a feature without spread (pooled scale 0): NaN, not scored
-    with np.errstate(divide="ignore", invalid="ignore"):
-        z = np.where(pooled > 0, residuals / pooled, np.nan)
+    residuals, pooled, z = _scores(medians, members_of.values())
     identity = data.fovs[key].to_dict("records")
+    steps = np.array([_step(data.feature_values(f)) for f in data.feature_cols])
     found, rows = [], []
     for values, members in members_of.items():
         group = dict(zip(own, values if isinstance(values, tuple) else (values,), strict=True))
         mine = z[members]
         judged = ~np.isnan(mine).all(axis=1)
+        mine = np.where(_within_step(raw[members], steps), 0.0, mine)
         far = (np.nan_to_num(np.abs(mine)) >= ANOMALY_Z).any(axis=1)
         for i in np.flatnonzero(judged & far):
             j = int(np.nanargmax(np.abs(mine[i])))

@@ -316,7 +316,7 @@ def test_the_data_check_of_a_rebuilt_fov_table_warns_as_without_one(tmp_path) ->
 
 def test_without_a_control_the_comparison_is_not_applicable(other) -> None:
     text = (other[1] / "report_short.txt").read_text(encoding="utf-8")
-    assert "Do the conditions differ? — Not known: name your control" in text
+    assert "Do the conditions differ? — Not known: no control was named" in text
     assert "Not applicable: no control is declared" in text
 
 

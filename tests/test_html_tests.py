@@ -50,7 +50,7 @@ def test_the_readout_takes_the_discoverys_numbers(screen):
         assert cells.loc[condition, f"d_{version}"] == pytest.approx(test["d"])
     assert contrast.settings["family_features"] == len(set(tests["feature"]))
     short = " ".join(result.document.short["conditions"].split())
-    assert "corrected" not in short.replace("not corrected", "")
+    assert "No p is corrected for the number of tests" in short
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
@@ -125,7 +125,7 @@ def test_names_and_the_observed_unit_are_text_in_every_sentence():
     setup = Setup(readout="x", control=controls)
     words = batch_words(setup, fovs, None, (True, False))
     assert "&lt;b&gt;a in &lt;b&gt;r2" in words
-    assert "<b>" not in words + _legend("&lt;b&gt;a", "cell", ("3 repeats", False, ""), "●✓", "")
+    assert "<b>" not in words + _legend("&lt;b&gt;a", ("", ""), ("3 repeats", False, ""), "●✓", "")
 
 
 def test_the_page_table_and_its_csv_carry_each_repeats_change_and_the_interval(tmp_path):
@@ -141,9 +141,9 @@ def test_the_page_table_and_its_csv_carry_each_repeats_change_and_the_interval(t
     result = SimpleNamespace(
         discovery=discovery,
         results={"contrast": None},
-        setup=SimpleNamespace(readout="area", unit_word="cell"),
+        setup=SimpleNamespace(readout="area", unit_word="cell", unit_words="cells"),
     )
-    frame = across_frame(result)
+    frame = across_frame(discovery, None, "area")
     assert {"repeat_contrasts", "ci_low", "ci_high"} <= set(frame.columns)
     markup, _ = _across(result, tmp_path)
     assert "<th>change in each repeat</th><th>95% t interval</th>" in markup
@@ -179,6 +179,7 @@ class _Discovery:
             "d": [0.5],
             "normalised": [False],
             "balanced": [False],
+            "confirmed": [False],
         }
     )
     settings: ClassVar[dict] = {}
@@ -197,7 +198,7 @@ def test_shared_family_leaves_conditions_the_discovery_did_not_test():
         {"x": 1},
     )
     shared = shared_family(contrast, _Discovery(), "area")
-    assert shared.repeats.to_csv(index=False) == ("condition,p_paired_t\nA,0.02\nB,0.6\n")
+    assert shared.repeats.to_csv(index=False) == "condition,p_paired_t\nA,0.02\nB,0.6\n"
     assert shared.cells.to_csv(index=False) == (
         "condition,d_cells,p_cells\nA,0.5,0.04\nB,0.0,1.0\n"
     )

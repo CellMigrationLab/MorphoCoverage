@@ -131,6 +131,14 @@ def _cell_version(row: pd.Series) -> tuple[str, float, float, float, float]:
     return "", np.nan, np.nan, np.nan, np.nan
 
 
+def trusted_d(contrast: Any) -> dict[Any, float]:
+    """Each condition's Cohen's d in the version read (``_cell_version``)."""
+    cells = getattr(contrast, "cells", None)
+    if cells is None or not len(cells):
+        return {}
+    return {row["condition"]: _cell_version(row)[1] for _, row in cells.iterrows()}
+
+
 # What the chance of p <= 0.05 without an effect leaves out (owner, 25 December 2026).
 FIELDS_NOT_COUNTED = "differences between fields are not counted here"
 
@@ -283,7 +291,7 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
         head = (
             f"Reading, condition by condition, against {control}. Reproducible across repeats: "
             f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
-            "p ≤ 0.05: "
-            f"this is the result to report{few}. {trend}. Beside it, the {screen}"
+            f"p ≤ 0.05{few}, and so does the exploratory screen beside it, where it was run. "
+            f"{trend}. The {screen}"
         )
     return head

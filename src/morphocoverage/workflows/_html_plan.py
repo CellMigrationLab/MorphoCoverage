@@ -25,6 +25,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._condition_ids import PairingRefused
 from .._identity import IdentityKey, identity_key
 from .._stopping_settings import min_fovs_words
 from .._style import rule_label
@@ -196,15 +197,21 @@ def _confirmed_pairs(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
     return {(identity_key(f), identity_key(c)) for f, c in pairs}
 
 
+def _all_done(result: Any, already: list[str], few: bool) -> str:
+    """That every condition is reproducible, for the features of ``already`` only; ``few``: some
+    conditions have too few repeats to tell."""
+    of = " with 3 or more repeats" if few else ""
+    named = f" for {listing(already, 6)}" if already else ""  # never for every feature
+    done = f"Every condition{of} is reproducible across repeats{named}."
+    return done + not_everywhere(result, already)
+
+
 def _difference_goal(result: Any) -> tuple[str, str] | None:
     """The repeats each condition not yet reproducible across repeats would need, per
     feature; with too few repeats, how many to plan."""
     discovery = result.discovery
-    few = (
-        _repeats_line(discovery)
-        if discovery is not None and discovery.tests is not None and len(discovery.tests)
-        else ""
-    )
+    tested = discovery is not None and discovery.tests is not None and len(discovery.tests)
+    few = _repeats_line(discovery) if tested else ""
     option = "A difference from the control"
     pilots = pilot_conditions(discovery)
     plans = _plans(result)
@@ -215,18 +222,16 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     if not plans:
         return None
     rows, shown = _plan_rows(plans, pilots, _done(result))
-    already = list(dict.fromkeys(shown))
-    known = f" Reproducible across repeats already: {listing(already, 6)}." if already else ""
+    already = list(shown)
+    named = [f"{feature} ({listing(held, 3)})" for feature, held in shown.items()]
+    known = f" Reproducible across repeats already: {listing(named, 6)}." if named else ""
     pilot = f"<p>{html.escape(few)}</p>" if few else ""
     if not rows:
-        of = " with 3 or more repeats" if few else ""
-        named = f" for {listing(already, 6)}" if already else ""  # never for every feature
-        done_words = f"Every condition{of} is reproducible across repeats{named}."
-        return option, _panel(done_words + not_everywhere(result, already), extra=pilot)
-    sentence = (
-        "Optimise plans each well's own measurements, not a comparison: a difference from "
-        "the control is planned in biological repeats. For each condition not yet "
-        "reproducible across repeats, the repeats a paired t-test on the repeat means needs "
+        return option, _panel(_all_done(result, already, bool(few)), extra=pilot)
+    alone = "Optimise plans each well's own measurements, not a comparison. "
+    sentence = ("" if no_field((result.settings or {}).get(UNIT_KEY)) else alone) + (
+        "A difference from the control is planned in biological repeats. For each condition not "
+        "yet reproducible across repeats, the repeats a paired t-test on the repeat means needs "
         f"for {rate(POWER)} power, if the change and the variation seen here recur, each "
         f"repeat with its own control.{known}"
     )
@@ -252,8 +257,8 @@ def _group(result: Any) -> Any | None:
     """The group of "Are there distinct groups of cells?" to plan for, with a rule
     and not the declared rare label's; ``None`` otherwise."""
     populations = (getattr(result, "results", {}) or {}).get("populations")
-    row = _chosen_population(populations) if populations is not None else None
-    if row is None or not row["rule"]:
+    row = _chosen_population(populations, ruled=True) if populations is not None else None
+    if row is None:
         return None
     if _labelled(populations, str(row.name), result.setup.rare_label):
         return None
@@ -290,7 +295,10 @@ def _group_goals(
     if row is None or objects is None:
         return [], []
     name, terms = str(row.name), list(row["rule_terms"])
-    labelled = group_labels(result, objects, fovs, terms)
+    try:
+        labelled = group_labels(result, objects, fovs, terms)
+    except PairingRefused:  # fallback: no repeat to normalise by, so no cell can be labelled
+        return [], []
     found = _incidence(result, objects, fovs, labelled)
     if found is None:
         return [], []

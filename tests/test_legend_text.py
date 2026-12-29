@@ -28,7 +28,8 @@ def _paired(condition="drug", repeats=3, values="raw", p=0.01):
         "repeats": repeats,
         "values": values,
         "change": 4.0,
-        "d_per_repeat_mean": 1.0,
+        "d": 1.0,
+        "few_repeats": "",
         "p": p,
     }
 

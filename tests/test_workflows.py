@@ -468,10 +468,10 @@ def test_seed3_seed18_b12_embedding_only_gives_the_real_reason():
         )
     short = " ".join(alone.summary().split())
     # Plan v2 (owner, 2026-10-06): requested contrasts only, not yet supported by the report.
-    assert "Do the conditions differ? — Not known: name your control" in short
+    assert "Do the conditions differ? — Not known: no control was named" in short
     section = " ".join(alone.document.sections["conditions"].split())
     assert "not applicable: no control is declared" in section.lower()
-    assert "Did I image enough? — Not known: name your control" in short
+    assert "Did I image enough? — Not known: no control was named" in short
     enough = " ".join(alone.document.sections["enough"].split())
     assert "Not applicable: no target declared; declare the fingerprint of a table (" in enough
     assert "fingerprint) or a labelled phenotype (rare with rare_label)" in enough

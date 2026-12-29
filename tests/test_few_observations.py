@@ -51,7 +51,8 @@ def test_a_condition_with_few_observations_is_named_in_the_test_and_in_the_plan(
     says = "siCCT8#8 has 2 nuclei in biological repeat 3: its average there is uncertain"
     assert text.count(says) == 2
     # The one sentence on very small repeats, extended.
-    assert f"the other 2 biological repeats. {says}, {IN_FULL} the test across repeats." in text
+    assert "repeat 3 of siCCT8#8 has only 2. All nuclei are used" in text
+    assert f"{says}, {IN_FULL} the test across repeats." in text
     assert f"{says}, {IN_FULL} this plan." in text
 
 

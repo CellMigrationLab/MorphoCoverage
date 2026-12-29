@@ -388,6 +388,20 @@ def test_tied_field_medians_are_not_said_to_be_too_few_fields():
     assert "as no condition and repeat holds 8 fields" in few.line()
 
 
+def test_one_step_of_the_data_is_no_anomaly():
+    # Whole grey levels: most fields have the same median, one is a single level lower.
+    levels = {f"f{i:02d}": 3 for i in range(80)} | {"f00": 2, "f01": 1}
+    rows = [
+        {"condition": "ctrl", "position_id": field, "grey": level + shift}
+        for field, level in levels.items()
+        for shift in (-1, 0, 0, 0, 1)
+    ]
+    objects = pd.DataFrame(rows)
+    fovs = objects[["condition", "position_id"]].drop_duplicates(ignore_index=True)
+    found = acquisition_anomalies(objects, fovs, feature_cols=["grey"]).fields
+    assert list(found["field"]) == ["ctrl · f01"]
+
+
 def test_a_condition_named_by_a_number_is_centred_on_its_text_control():
     """Matched as text, condition ``5`` belonged to no control's experiment."""
     table = pd.DataFrame({"condition": pd.Series(["ctrl", 5, "b"], dtype=object)})

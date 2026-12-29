@@ -18,8 +18,10 @@ from ..retrospective.inspection_text import _elsewhere, _skipped
 from ..sampling_unit.acquisition import ANOMALY_Z
 from ._before_compare import Findings, finding_rows, unchecked_images
 from ._flagged_fields import Flag
+from ._html_card import general
 from ._html_next import fields_next
 from ._html_tabs import folded_rows
+from .answers import fields, images
 from .answers.words import Words
 
 # The fields shown first; the others behind a button.
@@ -52,7 +54,10 @@ def images_body(findings: Findings | None, words: Words) -> tuple[str, str]:
         (html.escape(what), "<br>".join(html.escape(s) for s in where) or "–", html.escape(todo))
         for what, where, todo in finding_rows(findings, words)
     ]
-    view = todo_table(rows, "What may be wrong", "Where", "What to do") if rows else ""
+    view = ""
+    if rows:
+        view = general(images.TABLE)
+        view += todo_table(rows, "What may be wrong", "Where", "What to do")
     if rows and findings.page is not None:
         view += (
             "<p>The images and their outlines are in the preprocessing report: "
@@ -147,9 +152,12 @@ def fields_body(
     flags, key = flagged
     results = result.results or {}
     identities = given_identities(result, [f.identity for f in flags if f.identity], key)
-    view = fields_table([(f.field, f.why) for f in flags], annotate) if flags else ""
+    view = ""
+    if flags:
+        view = general(fields.FIELDS_TABLE)
+        view += fields_table([(f.field, f.why) for f in flags], annotate)
     if tables:
         rows = [(html.escape(what), html.escape(todo)) for what, todo in tables]
-        view += todo_table(rows, "In the tables", "What to do")
+        view += general(fields.TABLES_TABLE) + todo_table(rows, "In the tables", "What to do")
     details = _unusual_words(results.get("acquisition")) + _not_judged(results.get("inspection"))
     return view, details + fields_next(identities, key, unnamed)

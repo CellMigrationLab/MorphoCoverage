@@ -58,9 +58,9 @@ def test_an_identical_column_is_a_copy():
     objects["copy"] = objects["base"]
     data = _data(objects, fovs, ["base", "other", "copy"])
     assert _kinds(data) == [("base", "copy", "copy")]
-    (sentence,) = relation_checks(data)
+    ((_, sentence),) = relation_checks(data)
     assert sentence == (
-        f"{NAME}: copy is a copy of base: one measurement counted twice among the features; "
+        "copy is a copy of base: one measurement counted twice among the features; "
         "keep one of them."
     )
 
@@ -69,7 +69,7 @@ def test_one_minus_a_feature_is_derived():
     objects, fovs = _tables()
     objects["share"] = objects["base"] / 20
     objects["rest"] = 1 - objects["share"]
-    (sentence,) = relation_checks(_data(objects, fovs, ["share", "other", "rest"]))
+    ((_, sentence),) = relation_checks(_data(objects, fovs, ["share", "other", "rest"]))
     assert "rest = 1 − share:" in sentence
 
 
@@ -79,7 +79,7 @@ def test_a_change_of_units_is_derived():
     data = _data(objects, fovs, ["base", "base_nm"])
     ((_, _, found),) = related_features(data)[0]["relations"]
     assert found["kind"] == "derived" and found["b"] == 0
-    assert "base_nm = 1000 × base:" in relation_checks(data)[0]
+    assert "base_nm = 1000 × base:" in relation_checks(data)[0][1]
 
 
 def test_a_near_copy_is_named_with_its_correlation():
@@ -89,7 +89,7 @@ def test_a_near_copy_is_named_with_its_correlation():
     data = _data(objects, fovs, ["base", "near"])
     ((_, _, found),) = related_features(data)[0]["relations"]
     assert found["kind"] == "near" and NEAR_R <= found["r"] < 1
-    (sentence,) = relation_checks(data)
+    ((_, sentence),) = relation_checks(data)
     assert "base and near correlate at r = 0.99" in sentence
     assert "close to one measurement, counted twice" in sentence
 
@@ -134,10 +134,10 @@ def test_a_group_of_four_is_said_once():
     assert group["features"] == [f for f in features if f != "other"]
     checked = check_tables(objects, fovs, feature_cols=features, observation_unit="cell")
     overview = dataset_overview(objects, fovs, feature_cols=features, data_check=checked)
-    named = [check for check in overview.value_checks if check.startswith(NAME)]
+    named = [said for name, said in overview.value_checks if name == NAME]
     assert named == [
         (
-            f"{NAME}: Porosity X (mean) and Porosity Y (mean) are copies of Porosity (mean), "
+            "Porosity X (mean) and Porosity Y (mean) are copies of Porosity (mean), "
             "and Porosity (mean) = 1 − HDM: one measurement counted 4 times among the "
             "features; keep one of them."
         )
@@ -154,7 +154,7 @@ def test_two_groups_are_two_sentences_named_once_at_a_glance():
     features = ["base", "other", "copy", "other_um"]
     checked = check_tables(objects, fovs, feature_cols=features, observation_unit="cell")
     overview = dataset_overview(objects, fovs, feature_cols=features, data_check=checked)
-    assert sum(check.startswith(NAME) for check in overview.value_checks) == 2
+    assert sum(name == NAME for name, _ in overview.value_checks) == 2
     _, glance = overview_status(overview)
     assert glance.count("duplicated or derived features") == 1
 
@@ -168,7 +168,7 @@ def test_hundreds_of_features_are_checked_at_once():
     objects = pd.concat([objects, extra], axis=1)
     data = _data(objects, fovs, list(extra.columns))
     assert _kinds(data) == [("f7", "f299", "derived")]
-    assert "f299 = 5 − 2 × f7:" in relation_checks(data)[0]
+    assert "f299 = 5 − 2 × f7:" in relation_checks(data)[0][1]
 
 
 # Several controls: the check also runs within each experiment (owner, 2026-10-05).
@@ -193,9 +193,9 @@ def test_a_relation_within_one_experiment_names_where_it_holds():
     objects["rest"] = np.where(first, 1 - objects["share"], objects["other"] / 10)
     data = _data(objects, fovs, ["share", "rest"])
     assert relation_checks(data) == ()
-    (sentence,) = relation_checks(data, _EXPERIMENTS)
+    ((_, sentence),) = relation_checks(data, _EXPERIMENTS)
     assert sentence == (
-        f"{NAME}: in ctrl and drug only, rest = 1 − share; elsewhere they are not one "
+        "in ctrl and drug only, rest = 1 − share; elsewhere they are not one "
         "measurement, so the experiments may have been processed differently."
     )
 
@@ -270,10 +270,10 @@ def test_with_one_control_the_overview_is_unchanged():
     objects["rest"] = np.where(first, 1 - objects["base"] / 20, objects["other"])
     features = ["base", "rest"]
     plain = dataset_overview(objects, fovs, feature_cols=features)
-    assert not any(check.startswith(NAME) for check in plain.value_checks)
+    assert not any(name == NAME for name, _ in plain.value_checks)
     split = dataset_overview(objects, fovs, feature_cols=features, control_experiments=_EXPERIMENTS)
-    (named,) = [check for check in split.value_checks if check.startswith(NAME)]
-    assert named.startswith(f"{NAME}: in ctrl and drug only, rest = 1 − 0.05 × base;")
+    (named,) = [said for name, said in split.value_checks if name == NAME]
+    assert named.startswith("in ctrl and drug only, rest = 1 − 0.05 × base;")
 
 
 def test_a_relation_in_every_experiment_with_other_coefficients_is_said_so():
@@ -282,8 +282,8 @@ def test_a_relation_in_every_experiment_with_other_coefficients_is_said_so():
     objects["scaled"] = objects["base"] * np.where(first, 1000.0, 10.0)
     data = _data(objects, fovs, ["base", "scaled"])
     assert relation_checks(data) == ()
-    (sentence,) = relation_checks(data, _EXPERIMENTS)
+    ((_, sentence),) = relation_checks(data, _EXPERIMENTS)
     assert sentence.startswith(
-        f"{NAME}: within each experiment, scaled = a × base + b, a and b differing between "
+        "within each experiment, scaled = a × base + b, a and b differing between "
         "experiments: one measurement counted twice among the features"
     )

@@ -64,7 +64,8 @@ def test_fields_normalised_per_image_are_more_alike_than_chance():
         x=objects["x"] / objects.groupby("position_id")["x"].transform("mean")
     )
     data = validate_input_tables(per_image, fovs=fovs, feature_cols=["x"])
-    assert "Fields more alike than chance: x (in 6 of 6 groups)" in alike_fields(data)
+    name, said = alike_fields(data)
+    assert name == "Fields more alike than chance" and said.startswith("x (in 6 of 6 groups)")
 
 
 def test_a_feature_of_few_values_is_named():
@@ -73,7 +74,8 @@ def test_a_feature_of_few_values_is_named():
     assert few_values(data) is None
     sparse = objects.assign(x=np.where(np.arange(len(objects)) % 10 == 0, 1e-5, 0.0))
     data = validate_input_tables(sparse, fovs=fovs, feature_cols=["x"], observation_unit="patch")
-    assert "Few distinct values: x (2 values, 0 in 90% of patches)" in few_values(data)
+    name, said = few_values(data)
+    assert name == "Few distinct values" and said.startswith("x (2 values, 0 in 90% of patches)")
 
 
 def test_overview_full_names_planes_and_a_missing_condition_or_repeat_column():

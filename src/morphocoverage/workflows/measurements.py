@@ -68,6 +68,7 @@ from ..sampling_unit.contrast_unpaired import unpaired_contrast
 from ..sampling_unit.discovery import FeatureDiscovery, feature_discovery
 from ..schema import feature_dtype_problem
 from ..statistics import cohen_d
+from ._families import reported
 from ._pairing import paired_inputs, screen_inputs, screen_recorded
 from ._sampling_unit import rows_screened
 from ._scan_fields import row_names
@@ -521,10 +522,10 @@ def measurement_figures(
     (``plots.plots_of_data``), one or more figures per feature. With ``pairwise``, the matrices
     of every pair of conditions under it (``plots_pairwise``), their table kept as the figure's
     ``pairwise``: with paired repeats the test on the repeat means, then the exploratory test on
-    the rows. p of the first is ``compare_measurements``': give its ``discovery``
-    (of the same ``measured``) to show it, else those squares are empty. An unpaired design has
-    no matrix, since no repeat holds two conditions, nor have rows declared independent, whose
-    legend says who declared it."""
+    the rows. Give ``compare_measurements``' ``discovery`` (of the same ``measured``) to show its d
+    and p for the pairs with the control: other shuffles give a slightly different p. An unpaired
+    design has no matrix, since no repeat holds two conditions, nor have rows declared
+    independent, whose legend says who declared it."""
     if discovery is not None and not isinstance(discovery, FeatureDiscovery):
         raise TypeError("discovery must be compare_measurements(...).discovery")
     chosen = list(column_names(features, "features") or measured.features)
@@ -559,6 +560,7 @@ def measurement_figures(
                 control=control,
                 random_state=random_state,
                 scale=measured.scales.get(feature),
+                reported=reported(discovery, feature, control),
                 **measured.common,
             )
             table = paired_only(table, control, None)  # as under the report's figures

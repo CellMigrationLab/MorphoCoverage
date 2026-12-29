@@ -374,7 +374,6 @@ def _population_rows(result: Report, found: Any) -> list[dict[str, Any]]:
         {
             "name": r.population,
             "share": round(float(r.share), 4),
-            "clear": bool(r.kind != "group" or (r.clear and r.fields > 1)),
             "defined": r.defined_by or found_words(r._asdict()),
             "kind": r.kind,
         }
@@ -504,7 +503,8 @@ def _group(name: str, label: str, buttons: str) -> str:
 def _body(data: dict[str, Any], note: str) -> str:
     """The map, the panel of the points drawn around beside it, the legend its script writes
     (``note``: how the conditions are coloured when they are many) and the data it reads."""
-    how = "Click a name under the map to hide it. Double-click to show it alone."
+    several = len(data["conditions"]) > 1
+    how = "Click a name under the map to hide it. Double-click to show it alone." if several else ""
     question = f"Which {html.escape(data['units'])} are alike?"
     said = f'<p class="note">{html.escape(note)}</p>' if note else ""
     lines = '<div class="map-legend" aria-live="polite"></div>'
@@ -550,9 +550,11 @@ def maps_body(setup: Any, maps: Maps) -> tuple[str, str]:
     setup = read_together(setup)
     intro = ""
     if setup.feature_tables and len(space_names(setup)) > 1:
+        tables = ", ".join(setup.feature_tables)
+        named = f" ({tables})" if len(setup.feature_tables) > 1 else ""
         intro = (
-            f"All {features_words(setup)} ({', '.join(setup.feature_tables)}) at once: the "
-            "weighted combined map first, then one per table."
+            f"“Combined” shows all {features_words(setup)}{named} at once, each table with the "
+            "same weight. The other buttons show one table alone."
         )
     said = "".join(f'<p class="note">{html.escape(line)}</p>' for line in (intro, left) if line)
     figures = f'<h3>Static PCA and UMAP</h3><div class="figures">{"".join(maps.static)}</div>'

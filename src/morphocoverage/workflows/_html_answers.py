@@ -15,8 +15,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._wording import change, listing
+from .._wording import listing
 from ..sampling_unit import result_rules as rules
+from ._html_card import general
 from ._html_curves import moves_figures
 from ._html_render import legend_box, legend_line
 from ._html_tabs import folded_rows, tabs_html
@@ -75,7 +76,9 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
     across = len(conditions) <= max(CONDITIONS_ACROSS, len(features))
     down, right = (features, conditions) if across else (conditions, features)
     held = {(r._f, r._c) if across else (r._c, r._f): cell(r) for r in _named(named)}
-    empty = ("–", "")
+    empty, kind = ("–", ""), _kind(named)
+    if len(held) > 1 and len(said := set(held.values())) == 1:
+        return f"<p>For every {kind} and condition: {said.pop()[0]}</p>"
     body = "".join(
         f"<tr><td>{_t(a)}</td>"
         + "".join(
@@ -86,7 +89,6 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
         for a in down
     )
     head = "".join(f"<th>{_t(b)}</th>" for b in right)
-    kind = _kind(named)
     name = kind if across else "condition"
     inside = f"<thead><tr><th>{name}</th>{head}</tr></thead><tbody>{body}</tbody>"
     return folded_rows(inside, len(down), f"{name}s", "answers")
@@ -116,7 +118,8 @@ def enough_view(words: Words, answers: Any) -> str:
 
     figures, drawn = moves_figures(answers, judged, words)
     legend = legend_box(("", "".join(drawn))) if drawn else ""
-    return figures + legend + _each(table) + _matrix(table, cell)
+    curves = f"{general(enough.CURVES)}{figures}{legend}" if figures else ""
+    return f"{curves}{_each(table)}{general(enough.TABLE)}{_matrix(table, cell)}"
 
 
 def _symbol(row: Any, control: str) -> str:
@@ -132,19 +135,7 @@ def _symbol(row: Any, control: str) -> str:
     return f'<span class="{css}" title="{_t(said)}">{mark}</span>'
 
 
-def fold_changes(discovery: Any) -> dict[tuple[str, str], str]:
-    """Each feature and condition's change against the control, as the paired test compares it."""
-    tests = getattr(discovery, "tests", None)
-    if tests is None or "change" not in tests:
-        return {}
-    return {
-        (str(r.feature), str(r.condition)): change(r.change, r.paired_values)
-        for r in tests.itertuples()
-        if pd.notna(r.change)
-    }
-
-
-def plan_view(words: Words, answers: Any, folds: dict[tuple[str, str], str]) -> tuple[str, str]:
+def plan_view(words: Words, answers: Any) -> tuple[str, str]:
     """The table and the Details of "Is the difference from the control seen, and what should I
     add?"."""
     table = answers.table
@@ -162,23 +153,24 @@ def plan_view(words: Words, answers: Any, folds: dict[tuple[str, str], str]) -> 
     def cell(row: Any) -> tuple[str, str]:
         key = (str(row.feature), str(row.condition))
         good = row.result == rules.REPRODUCIBLE
-        fold = f" {folds[key]}" if good and folds.get(key) else ""
+        fold = f" {row.change}" if good and row.change else ""
         said = (
             f"{' '.join(marks.get(key, []))} <strong>{_t(plan.result(words, row))}{fold}</strong>"
         )
         add = "<br>".join(_t(line) for line in plan.add(words, row))
         return f'{said.strip()}<br><span class="note">{add}</span>', _GREEN if good else ""
 
-    legend = _plan_legend(drawn, table, control, bool(folds))
-    return f"{_each(table)}{_matrix(table, cell)}{legend}", _plan_details(drawn)
+    legend = _plan_legend(drawn, table, control)
+    symbols = general(plan.EACH_REPEAT) if marks else ""
+    return f"{_each(table)}{symbols}{_matrix(table, cell)}{legend}", _plan_details(drawn)
 
 
 def _each(table: pd.DataFrame) -> str:
     return f"<h3>Each {_kind(table)}</h3>"
 
 
-def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: bool) -> str:
-    """The legend of the table: the order of the repeats and the symbols that it shows."""
+def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str) -> str:
+    """The legend of the table: the order of the repeats, and the symbols and words it shows."""
     repeats = list(dict.fromkeys(str(r) for r in drawn["repeat"]))
     shown = []
     if len(repeats) > 1:
@@ -194,8 +186,16 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str, folds: 
         if texts:
             sign = f'<span class="{_CLASS.get(key, "s0")}">{mark}</span>'
             shown.append(legend_line(sign, _t(" ".join(texts).format(control=control))))
-    if folds and table["result"].eq(rules.REPRODUCIBLE).any():
-        shown.append(legend_line("×", _t(f"The mean of the condition, divided by {control}'s.")))
+    changes = table.loc[table["result"].eq(rules.REPRODUCIBLE), "change"]
+    for start, sign, words in plan.CHANGES:
+        if changes.str.startswith(start).any():
+            shown.append(legend_line(sign, _t(words.format(control=control))))
+    for column, notes, names in (
+        ("result", plan.RESULT_NOTES, plan.ANSWERS),
+        ("follow", plan.FOLLOW_NOTES, {}),
+    ):
+        for key in (key for key in notes if table[column].eq(key).any()):
+            shown.append(legend_line("", _t(f"{names.get(key, capital(key))}: {notes[key]}")))
     return legend_box(("", "".join(shown))) if shown else ""
 
 

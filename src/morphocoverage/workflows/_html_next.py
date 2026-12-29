@@ -175,12 +175,16 @@ def pilot_conditions(discovery: Any) -> set[IdentityKey]:
     return {identity_key(c) for c, n in _repeat_counts(discovery).items() if n < MIN_REPEATS}
 
 
-def _chosen_population(populations: Any) -> Any | None:
+def _chosen_population(populations: Any, ruled: bool = False) -> Any | None:
     """The group to follow: the most consistently enriched, else the largest (never the main
-    population, nor a group all in one image: not a result); its row of the table."""
+    population, nor a group all in one image: not a result); its row of the table. ``ruled``:
+    among the groups with a rule, which the cells of other images can be labelled with."""
     table = populations.populations.table
     single = one_image_groups(populations)
     tested = [n for n in tested_populations(populations.populations) if n not in single]
+    if ruled:
+        rules = table.set_index("population")["rule"]
+        tested = [name for name in tested if rules[name]]
     if not tested:
         return None
     name = tested[0]
@@ -307,7 +311,7 @@ def fields_next(
         "from morphocoverage.workflows import report\n\n"
         f"key = {list(key)!r}\n"
         "# Every field flagged above (one copy of each pair), commented out: uncomment the\n"
-        "# line of each field the images show to be an artefact.\n"
+        "# line of each field that you want to leave out.\n"
         f"artefacts = [\n{listed}]\n"
         "# Matched on the typed values: 1 and '1' are two fields.\n"
         f"{kept}inside = pd.MultiIndex.from_frame(objects[key]).isin(artefacts)\n"
@@ -315,8 +319,8 @@ def fields_next(
         "result.setup, integrity=True)"
     )
     line = (
-        "To leave out fields that are artefacts: uncomment them in the code and run the report "
-        "again."
+        "The report without the fields that you choose: uncomment them in the code and run it. "
+        "Compare the two reports before you decide."
     )
     return _block([(line, code)])
 

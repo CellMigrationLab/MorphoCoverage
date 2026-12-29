@@ -367,6 +367,7 @@ def with_result_influence(
         **inspection.settings,
         "checked": checked,
         "influence_on": "result",
+        "influence_of": setup.readout,
         "influence_threshold": float(threshold),
         "influence_spread": None if spread is None else float(spread),
         "skipped_summaries": skipped,

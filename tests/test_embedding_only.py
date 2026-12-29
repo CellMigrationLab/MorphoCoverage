@@ -76,7 +76,9 @@ def test_the_whole_table_test_is_the_answer_to_do_the_conditions_differ(run):
     first = section.strip().splitlines()[0]
     assert first.startswith("a: As a whole: reproducible")
     assert "The whole tables, each condition against its own control" in " ".join(section.split())
-    assert "- a vs ctrl: shifted the same way in 3 of 3 repeats" in " ".join(section.split())
+    assert "- a vs ctrl: shifted the same way as the other repeats in 3 of 3 repeats" in " ".join(
+        section.split()
+    )
     assert result.results["whole_table"].tests["condition"].tolist() == ["a", "b"]
 
 

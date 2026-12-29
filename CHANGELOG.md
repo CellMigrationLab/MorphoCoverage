@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0a4 - 2026-12-29
+
+Fourth alpha of v0.5.0, for testing with the other MorphoBricks packages. New: one d and one p for
+each comparison, the same in the figure, the heatmap and the table; repeats with very few
+observations are used, with a warning; the number of repeats needed for blots; clearer answers.
+Known: the number of repeats advised is often too low to call a true difference reproducible
+(#947). Every change is listed one by one in [`changelog.d/`](changelog.d/); v0.5.0 lists them
+here. It requires preprocessing v0.12.0. The guide and the notebook keep pointing to v0.4.0, the
+current release. An output made with an earlier version is not reused: it is computed again by this
+alpha, and again by v0.5.0.
+
 ## 0.5.0a3 - 2026-12-28
 
 Third alpha of v0.5.0, for testing with the other MorphoBricks packages. New: the report in its

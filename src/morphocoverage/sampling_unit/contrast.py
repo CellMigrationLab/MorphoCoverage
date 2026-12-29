@@ -185,7 +185,8 @@ class ConditionContrast:
        p <= 0.05 without an effect given the variation between repeats
        (``chance_low``/``chance_high``, a range when one repeat cannot estimate it);
        the balance check (``unbalanced``, ``sparse_repeats``) and, when unbalanced,
-       the same test balanced over the repeats (``d_balanced``, ``p_balanced``).
+       the same test balanced over the repeats (``d_balanced``, ``p_balanced``), unless a
+       repeat is too small for it.
     """
 
     table: pd.DataFrame

@@ -153,6 +153,7 @@ _WRONG = {
     ),
 }
 _SEE = "The preprocessing report says what to do."
+_OPEN = "Open these images and compare them with the others. The preprocessing report says more."
 IMAGES_SHOWN = 6
 
 
@@ -165,7 +166,7 @@ def finding_rows(findings: Findings, words: Words) -> list[tuple[str, list[str],
         by_code.setdefault(found.code if known else found.title, []).append(found)
     rows = []
     for code, held in by_code.items():
-        what, todo = _WRONG.get(code, (held[0].title, _SEE))
+        what, todo = _WRONG.get(code, (held[0].title, _OPEN if held[0].images else _SEE))
         said = [_place(found) for found in held]
         if code not in _WRONG:
             said = [_place(found) if found.images else found.where for found in held]

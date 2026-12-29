@@ -5,7 +5,7 @@
   ``MOSTLY`` or more of the cells is that condition's shift, not a subpopulation (a condition
   94% in a group and its control 0% is the condition, seen as a group).
 - **In one image** (``group_words``): a group whose cells all lie in one field is that image,
-  not a result, whichever condition it is of (owner, 26 December 2026).
+  whichever condition it is of (owner, 26 December 2026): said, never left out.
 - **Against the compared control** (``against_controls``): a group's defining features are
   its cells' Cohen's d against the cells of the control its cells are compared with (each
   condition's own control; a control's parent, else itself), not against every cell pooled,
@@ -78,18 +78,21 @@ def composition(marked: pd.DataFrame, name: str) -> tuple[Any, float] | None:
 
 
 def group_words(context: Mapping[str, Any], units: str) -> str:
-    """What a group is when it is no subpopulation: ``all in one image: not a result`` (owner,
+    """What a group is when it is probably no subpopulation: all in one image (owner,
     26 December 2026), else mostly one condition (``mostly_words``), else empty."""
     if context.get("one_image"):
-        return "all in one image: not a result"
+        return "all in one image: the image can be the reason"
     mostly = context.get("mostly")
     return mostly_words(mostly, units) if mostly else ""
 
 
 def mostly_words(mostly: tuple[Any, float], units: str) -> str:
-    """``mostly a1, 94% of its cells: its shift, not a subpopulation``."""
+    """``mostly a1, 94% of its cells: the difference between the conditions can be the reason``."""
     condition, share = mostly
-    return f"mostly {condition}, {percent(share)} of its {units}: its shift, not a subpopulation"
+    return (
+        f"mostly {condition}, {percent(share)} of its {units}: the difference between the "
+        "conditions can be the reason"
+    )
 
 
 def _controls_of(setup: Setup, conditions: pd.Series) -> set[Any] | None:

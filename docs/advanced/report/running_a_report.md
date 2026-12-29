@@ -38,7 +38,7 @@ result = report(scan.objects, scan.fovs, setup)
   the balance over the biological repeats. Unbalanced repeats (more than 25%
   apart) are stated, since the report then tests the observations both as
   provided and balanced; a sparse repeat (under a quarter of the median
-  repeat, or under 5) is a caution, since the balanced test leaves it out.
+  repeat, or under 5) is a caution, since the test then uses every observation and the largest repeats count most.
   The usual design (three repeats, one well each) draws no caution.
 - **Columns that would say more**: an image identifier (`image_file` or
   `position_id`; without one each row is assumed to be its own image, and the
