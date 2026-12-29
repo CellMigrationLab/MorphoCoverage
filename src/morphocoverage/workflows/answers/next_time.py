@@ -29,7 +29,8 @@ GENERAL = (
     "repeat, with its own control, in this number of wells and fields. "
     "Choose the row that fits your aim. The table gives what you need and what you have; the "
     "section above gives it for each result. Fewer fields can lower the number of reproducible "
-    "differences."
+    "differences. Choose the number of repeats before you test again: testing after each new "
+    "repeat finds a few more differences that do not exist."
 )
 ASSUMES = "The next experiment varies like this one."
 _POWER = Fraction(POWER).limit_denominator(100)
@@ -88,11 +89,14 @@ AIMS = {
     SMALLER: ("Smaller differences", f"By {rules.FINE_SD:g} SD."),
     MEANS: (
         "A precise mean{every}",
-        "Of {feature}. Error of {limit} or less, also at its upper limit.",
+        (
+            "Of {feature}. Error of {limit} or less, also at its upper limit. In simulated data, "
+            "this number of fields was enough about 4 times in 10."
+        ),
     ),
     REPRODUCIBLE: (
         "More reproducible differences",
-        f"Each with at least a {CHANCE} chance.",
+        f"Each with about a {CHANCE} chance.",
     ),
     RARE: (
         f"Rare {{many}}, found in 1 of {1 / rules.RARE_SHARE:g} fields",

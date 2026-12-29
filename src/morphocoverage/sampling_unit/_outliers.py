@@ -84,16 +84,17 @@ def reference_sample(
     return np.concatenate(rows), np.concatenate(fov_ids), np.concatenate(group_ids)
 
 
-def _mean_distance(tree: cKDTree, points: np.ndarray, k: int) -> np.ndarray:
-    """The mean distance of each point to its ``k`` nearest objects of ``tree``."""
+def _mean_distance(tree: cKDTree, points: np.ndarray, k: int, workers: int) -> np.ndarray:
+    """The mean distance of each point to its ``k`` nearest objects of ``tree``, searched by so
+    many ``workers`` (threads; the distances are the same with any number)."""
     if not len(points):
         return np.empty(0)
-    distance, _ = tree.query(points, k=k)
+    distance, _ = tree.query(points, k=k, workers=workers)
     return np.asarray(distance).reshape(len(points), k).mean(axis=1)
 
 
 def _without_own(
-    ref: np.ndarray, ids: np.ndarray, points: np.ndarray, own: np.ndarray, k: int
+    ref: np.ndarray, ids: np.ndarray, points: np.ndarray, own: np.ndarray, k: int, workers: int
 ) -> np.ndarray:
     """The mean distance of each point to its ``k`` nearest objects of ``ref`` outside its ``own``
     unit (``ids``: the unit of each object of ``ref``).
@@ -104,7 +105,7 @@ def _without_own(
     scores, left = np.empty(len(points)), np.arange(len(points))
     more = min(4 * k, len(ref))
     if len(points) and len(np.unique(ids)) >= MANY_UNITS:
-        distance, index = cKDTree(ref).query(points, k=more)
+        distance, index = cKDTree(ref).query(points, k=more, workers=workers)
         other = ids[np.asarray(index).reshape(-1, more)] != own[:, None]
         nearest = other & (np.cumsum(other, axis=1) <= k)
         found = nearest.sum(axis=1) == k
@@ -112,7 +113,7 @@ def _without_own(
         scores[found], left = kept.reshape(-1, k).mean(axis=1), np.flatnonzero(~found)
     for unit in np.unique(own[left]):
         chosen = left[own[left] == unit]
-        scores[chosen] = _mean_distance(cKDTree(ref[ids != unit]), points[chosen], k)
+        scores[chosen] = _mean_distance(cKDTree(ref[ids != unit]), points[chosen], k, workers)
     return scores
 
 
@@ -123,6 +124,7 @@ def _leave_one_unit_out(
     k: int,
     rng: np.random.Generator,
     unit: str,
+    workers: int,
 ) -> tuple[np.ndarray, np.ndarray] | str:
     """Reference and tested scores, each against the reference with one ``unit`` left out: a
     reference group, or a field when there is a single group (``ids``: the unit of each object).
@@ -139,7 +141,8 @@ def _leave_one_unit_out(
     # identical observations share one draw, since their order is the row order.
     distinct, of_row = np.unique(tested, axis=0, return_inverse=True)
     own = units[rng.integers(0, len(units), size=len(distinct))[of_row.reshape(-1)]]
-    return _without_own(ref, ids, ref, ids, k), _without_own(ref, ids, tested, own, k)
+    reference_scores = _without_own(ref, ids, ref, ids, k, workers)
+    return reference_scores, _without_own(ref, ids, tested, own, k, workers)
 
 
 def _weighted_quantile(values: np.ndarray, weights: np.ndarray, q: float) -> float:
@@ -167,6 +170,7 @@ def score(
     rng: np.random.Generator,
     names: Sequence[str] | None = None,
     weights: np.ndarray | None = None,
+    workers: int = 1,
 ) -> tuple[np.ndarray, float, dict[str, Any], str] | str:
     """Scores of ``tested``, the threshold, the fitted state and how it was calibrated.
 
@@ -176,7 +180,7 @@ def score(
     uniformly (``_leave_one_unit_out``); with a single reference group, the
     same with its fields. ``names`` are the feature
     columns, so a reason (a constant feature) names them; ``weights`` multiply the standardised
-    features, a fixed weight per feature.
+    features, a fixed weight per feature; ``workers``: the threads of the search.
     """
     columns = tuple(names) if names is not None else tuple(map(str, range(reference.shape[1])))
     fitted = Standardize().fit_matrix(reference, columns)
@@ -190,7 +194,8 @@ def score(
         ref, points = ref * weights, points * weights
     several = len(np.unique(group_ids)) > 1
     unit_ids = group_ids if several else fov_ids
-    scored = _leave_one_unit_out(ref, unit_ids, points, k, rng, "group" if several else "FOV")
+    unit = "group" if several else "FOV"
+    scored = _leave_one_unit_out(ref, unit_ids, points, k, rng, unit, workers)
     if isinstance(scored, str):
         return scored
     reference_scores, tested_scores = scored

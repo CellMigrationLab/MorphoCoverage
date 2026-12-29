@@ -859,8 +859,11 @@ the mean d.
 The plan is made at the design the user ran (a dataset is one experiment, pooled as
 provided; a pilot of 1 or 2 repeats included): per condition, the fields a side each repeat
 needs to resolve the difference (projected from its interval: fewer than acquired where it
-is resolved), led by the repeats a paired test needs for 80% power at p 0.05, with the fields per
-repeat as now and twice as many (`sampling_unit.repeat_plan`). The count starts at 3, the
+is resolved), led by the repeats a paired test needs for 80% power at p 0.05, times 1.5, with the fields per
+repeat as now and twice as many (`sampling_unit.repeat_plan`). The factor (owner, 29 December 2026)
+is there because the change and the variation seen in a few repeats are uncertain: with the fewest
+repeats alone, a true difference was found in 70% of the simulated experiments; with the factor, in
+83%. The count starts at 3, the
 paired test's minimum, never 2 (audit 10, owner, 2026-10-06). No verdict on what limits it
 is printed (owner, 2026-10-02): from 3 repeats it contradicted the readings, and telling the
 variation between repeats from the sampling within them is P10's question, which needs 5 or

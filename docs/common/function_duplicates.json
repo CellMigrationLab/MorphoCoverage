@@ -158,6 +158,7 @@
    ],
    "CELLS": [
     "data.crick_idr.evidence_at_fixed_fields = 'number of cells'",
+    "data.simulations.group_free = 2500",
     "data.simulations.group_repeatability = 40",
     "data.simulations.label_errors = (10, 40, 200)",
     "data.simulations.settings_search.fetch = 40",
@@ -240,6 +241,7 @@
    ],
    "EFFECTS": [
     "data.simulations.decisions.p2_contrasts = {'complete': {'A': 1.0}, 'incomplete': {'A': 1.0}, 'missing_control': {'A': 1.0}",
+    "data.simulations.does_the_advice_hold = {'none': 0.0, 'small': 0.2, 'medium': 0.5, 'large': 0.8}",
     "data.simulations.whole_table = (0.0, 0.3, 0.6)"
    ],
    "EMPTY": [
@@ -282,6 +284,7 @@
    ],
    "FIELDS": [
     "data.simulations.decisions.real_parameters = ('position_id', 'image_file')",
+    "data.simulations.group_free = 60",
     "data.simulations.group_repeatability = (5, 10, 20)",
     "data.simulations.shapes = ('independent', 'fields differ', 'neighbours alike', 'uneven counts')",
     "workflows.answers.next_time = {'precise': 'Fields: {n}{where}, for a precise mean of {feature}. You have {have"
@@ -377,6 +380,10 @@
    "LINES": [
     "workflows.answers.enough = {'one yes': 'Yes.', 'one no': 'No.', 'all': 'Yes, for all {of}.', 'some': 'Yes, ",
     "workflows.answers.plan = {'every': '{advice}.', 'some': '{advice} for {of}.{rest}', 'fields': 'More field"
+   ],
+   "MARGIN": [
+    "_figure_layout = 0.18",
+    "sampling_unit.repeat_plan = 1.5"
    ],
    "MARKERS": [
     "_palette = ('o', 's', '^', 'D', 'v', 'P', 'X', '*')",
@@ -535,6 +542,7 @@
    ],
    "N_REPLICATES": [
     "data.simulations.beyond_the_mean = 400",
+    "data.simulations.group_free = 10",
     "data.simulations.group_repeatability = 30",
     "data.simulations.shapes = 400",
     "data.simulations.unusual_calibration = 400",
@@ -641,6 +649,8 @@
     "data.crick_idr.datasets = HERE / 'results'",
     "data.lab.catalog = HERE / 'results'",
     "data.simulations.cell_chance = Path(__file__).resolve().parent / 'results' / 'cell_chance.csv'",
+    "data.simulations.does_the_advice_hold = Path(__file__).resolve().parent / 'results'",
+    "data.simulations.group_free = Path(__file__).resolve().parent / 'results'",
     "data.simulations.group_repeatability = Path(__file__).resolve().parent / 'results'",
     "data.simulations.label_errors = Path(__file__).resolve().parent / 'results'",
     "data.simulations.settings_search.summarise = Path(__file__).resolve().parent / 'results'",
@@ -655,6 +665,10 @@
    "ROWS": [
     "workflows._entry_measured = 'applicability_rows'",
     "workflows._sampling_unit = 'Sampling unit: each row, as no column names a field of view and none was chosen"
+   ],
+   "SAME": [
+    "data.simulations.group_free = 0.5",
+    "data.simulations.group_repeatability = 0.5"
    ],
    "SCALES": [
     "_repeat_statistics = ('ratio', 'difference')",
@@ -682,6 +696,7 @@
     "data.crick_idr.positive_control = 0",
     "data.scenarios.make_scenarios = 20261006",
     "data.simulations.cell_chance = 20261225",
+    "data.simulations.does_the_advice_hold = 20261228",
     "data.simulations.label_errors = 195",
     "data.simulations.settings_search.real = 606",
     "data.simulations.settings_search.run_optuna = 606",
@@ -928,6 +943,7 @@
    ],
    "1.96": [
     "data.simulations.decisions.p2_contrasts: 1.96",
+    "data.simulations.does_the_advice_hold_table: 1.96",
     "data.simulations.shapes: 1.96",
     "data.synthetic.make_synthetic: 1.96",
     "sampling_unit.variability: 1.96"
@@ -1000,6 +1016,7 @@
    ],
    "999": [
     "_generator_match: 999",
+    "data.simulations.does_the_advice_hold: 999",
     "data.simulations.test_choice: 999",
     "order_check: 999",
     "retrospective.sampling_frame: 999",

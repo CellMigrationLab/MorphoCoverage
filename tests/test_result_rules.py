@@ -164,6 +164,9 @@ def test_advice_without_one_direction():
     unnamed = advice(repeats(wide, back, back), rules.NOT_SEEN, same=False, wells=0)
     assert unnamed == (rules.REPEATS_VARY,)
     assert advice(repeats(UP, DOWN, UP), rules.DISAGREE, same=False) == (rules.CHECK_REPEATS,)
+    # No repeat is apart from all the others: the usual variation, nothing to find out.
+    given = advice(repeats(UP, DOWN, wide), rules.DISAGREE, same=False)
+    assert given == (rules.REPEATS_VARY,)
 
 
 def test_a_size_that_differs_keeps_the_advice_of_its_direction():

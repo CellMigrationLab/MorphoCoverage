@@ -23,10 +23,11 @@ GENERAL = (
 CURVES = "Each curve shows how much a result would move with fewer or more fields."
 TABLE = (
     f"Stable: the result moves by {rules.STABLE_SD:g} SD or less, or by {rules.SHARE_WORDS} of the "
-    "difference or less (the limit). ± is how much it moves with the fields that you have; with 1 "
-    f"or 2 repeats, how much it would move with {rules.PLANNED_REPEATS} repeats like yours. “Close "
-    "to the limit”: another calculation could change the answer. The difference itself can change "
-    f"with more repeats, and then this answer too. Repeats with fewer than {rules.MIN_FIELDS} "
+    "difference or less (the limit). ± is how far it can be from what endless fields of these "
+    f"wells would give; with 1 or 2 repeats, how far with {rules.PLANNED_REPEATS} repeats like "
+    "yours. “Close to the limit”: another calculation could change the answer. The difference "
+    "itself can change with more repeats, and then this answer too. Repeats with fewer than "
+    f"{rules.MIN_FIELDS} "
     "fields are left out. SD: the spread of the {many} of both conditions."
 )
 ALONE = "Here one field holds one {one}: more fields means more {many}."

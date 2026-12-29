@@ -29,20 +29,19 @@ a gel that holds both in some repeat. Else why not.
 is never rounded first.
 
 **What do the repeats show together?** (``result_of``, the first that is true) Reproducible: the
-paired t-test says so. The repeats disagree: two repeats go in opposite directions with ranges
-that do not overlap. The size differs: one shows the difference and another almost none (owner,
+paired t-test says so. The repeats go in different directions: two of them do, with ranges that
+do not overlap. The size differs: one shows the difference and another almost none (owner,
 28 December 2026). Seen, in some repeats or all. Not seen.
 
 **What should I add?** (``advice_of``) What comes first is said first: find out why the repeats
-differ, then the fields and the wells, then the repeats. From 3 repeats: nothing when
-reproducible; more fields when not stable; more repeats when all go in the same direction and the
-plan of the repeats
-(``repeat_plan``) asks for at most ``MANY_TIMES`` times the repeats of now in addition; more wells
-in the next repeats when the wells differ too much, or when the direction changes and
-``LARGE_SD`` is not ruled out; else nothing, and why; with no well to add, that the repeats vary
-too much to know. With one value for each repeat the plan gives the repeats, whatever their
-directions: no repeat can be judged alone, so nothing else can be advised (owner, 28 December
-2026). With 1 or 2 repeats: at least 3
+differ, when one is apart from all the others (``one_apart``), then the fields and the wells,
+then the repeats. From 3 repeats: nothing when reproducible; more fields when not stable; more
+repeats when all go in the same direction and the plan of the repeats (``repeat_plan``) asks for
+at most ``MANY_TIMES`` times the repeats of now in addition; more wells in the next repeats when
+the wells differ too much, or when the direction changes and ``LARGE_SD`` is not ruled out; else
+nothing, and why; with no well to add, that the repeats vary too much to know. With one value for
+each repeat the plan gives the repeats, whatever their directions: no repeat can be judged alone,
+so nothing else can be advised (owner, 28 December 2026). With 1 or 2 repeats: at least 3
 repeats, and which results to follow first (``follow_of``). Different donors: more donors.
 
 The words of these answers are the words of the page, of its CSV file and of the text report.
@@ -86,7 +85,7 @@ SIZE_UNCERTAIN, NOT_ENOUGH = "exact size uncertain", "not enough"
 # Rare observations, in the plan of the next experiment and in the code offered: in 1 of 10
 # fields, seen in at least 2 of the fields imaged with a 95% chance (owner, 28 December 2026).
 RARE_SHARE, RARE_CHANCE, RARE_FIELDS = 0.1, 0.95, 2
-REPRODUCIBLE, DISAGREE = "reproducible", "the repeats disagree"
+REPRODUCIBLE, DISAGREE = "reproducible", "the repeats go in different directions"
 SIZE_DIFFERS = "the size differs between repeats"
 SEEN, NOT_SEEN = "seen", "not seen"
 NOT_REPRODUCIBLE = "not reproducible"  # tested, no repeat judged alone
@@ -260,6 +259,16 @@ def wells_differ(row: Any) -> bool:
     return bool(row["between_wells"]) or bool(np.isposinf(row["power_fields_low"]))
 
 
+def one_apart(repeats: pd.DataFrame) -> bool:
+    """Whether the range (``low`` to ``high``) of a repeat is apart from that of every other one.
+    Only then the advice is to find out why (owner, 29 December 2026): repeats go in different
+    directions in 40% of the simulated experiments without any difference, from the usual
+    variation between wells."""
+    known = repeats.loc[repeats["shows"] != NOT_JUDGED, ["low", "high"]].to_numpy(float)
+    apart = (known[:, None, 0] > known[None, :, 1]) | (known[:, None, 1] < known[None, :, 0])
+    return len(known) > 1 and bool((apart.sum(axis=1) == len(known) - 1).any())
+
+
 def disagree(repeats: pd.DataFrame) -> bool:
     """Whether two repeats go in opposite directions, their ranges apart (``difference``, ``low``,
     ``high``); a repeat with almost no difference has no direction."""
@@ -351,7 +360,7 @@ def advice_of(
         return (ONE_VALUE,)
     few = len(repeats) < MIN_REPEATS
     wanted = {
-        CHECK_REPEATS: result in (DISAGREE, SIZE_DIFFERS),
+        CHECK_REPEATS: result in (DISAGREE, SIZE_DIFFERS) and one_apart(repeats),
         FIVE_FIELDS: bool(repeats["few_fields"].any()),
         MORE_FIELDS: imaged == NOT_ENOUGH,
         MORE_WELLS: _wells_wanted(result, repeats, same, wells),

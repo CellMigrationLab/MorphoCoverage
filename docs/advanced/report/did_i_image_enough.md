@@ -108,7 +108,7 @@ same with other fields of the same wells, not whether there is a difference. The
   direction in which the other repeats moved, which gives one value for each cell. So it needs 2 repeats. The test
   of the whole table is unchanged.
 - **Each repeat** shows higher, lower, almost no difference (the 95% range lies inside -0.2 to +0.2 SD) or "not sure".
-  **Together**: reproducible (the test across repeats), the repeats disagree (they go in opposite directions), the size
+  **Together**: reproducible (the test across repeats), the repeats go in different directions, the size
   differs between repeats, seen in some, or not seen. **What to add** follows from both; after 1 or 2 repeats, what is
   clearest so far, to follow first.
 - **One value for each repeat** (a blot): from 3 repeats on, the number of repeats comes from the spread of the ratios

@@ -106,7 +106,8 @@ guide is the first run:
    - [Open work](../developer/common/open_work.md), in order.
 
 Records, kept as they were written: [preliminary findings](../developer/preliminary_findings.md),
-[audits](../developer/audit/README.md) and [proposals](../developer/proposals/candidate_estimators_roadmap.md).
+[audits](../developer/audit/README.md) and [proposals](../developer/proposals/candidate_estimators_roadmap.md), with
+[whether the advice of the report holds](../developer/proposals/does-the-advice-hold.md) against a known truth.
 
 ## Reading the question tables
 

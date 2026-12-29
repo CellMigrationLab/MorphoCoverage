@@ -26,7 +26,7 @@ from ..schema import observation_words, unit_plural
 from ._few_observations import few_in_plan
 from ._fields_text import fields_within_reach, rounded_fields, wells_a_side
 from .contrast_sampling import LESS_OFTEN, MORE_WELLS, PRACTICAL, WELLS_DIFFER, units_said
-from .repeat_plan import ALPHA, MAX_REPEATS, POWER
+from .repeat_plan import ALPHA, MARGIN, MAX_REPEATS, POWER
 
 
 def field_words(contrast: Any) -> tuple[str, str]:
@@ -139,7 +139,7 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
         f"Planning the next experiment on {feature} (for a new experiment, if the "
         "difference and the variation seen here recur; not what the current result "
         "needs): the biological repeats a paired t-test on the repeat means needs for "
-        f"{percent(POWER)} power, with the "
+        f"{percent(POWER)} power, times {MARGIN:g} because what was seen is uncertain, with the "
         f"{fields} per repeat as now and with twice as many; then the {fields} a side "
         f"{each} needs to show the difference on its own:",
         indent,

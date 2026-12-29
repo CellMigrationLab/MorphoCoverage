@@ -1,0 +1,21 @@
+scenario,groups,clear,one_cloud,none_apart,planted_listed
+"normal, 2 features",45.8,1.0,0.0,0.0,
+"normal, 3 features",41.9,0.0,1.0,0.2,
+"normal, 4 features",36.9,0.0,1.0,0.0,
+"normal, 5 features",31.3,0.0,1.0,0.3,
+"normal, 12 features",19.3,0.0,0.9,0.0,
+"normal, 30 features",9.8,0.0,0.1,0.1,
+"even, 3 features",43.0,0.7,0.3,0.0,
+"even, 4 features",38.6,0.0,1.0,0.4,
+"even, 5 features",37.2,0.0,1.0,0.0,
+"skewed, 12 features",17.2,0.0,1.0,0.3,
+"heavy tails, 12 features",17.2,0.0,0.7,0.5,
+"counts, 5 features",3.8,0.4,0.0,0.0,
+"line, 3 features",32.5,0.9,0.0,0.0,
+"curve, 12 features",11.9,0.0,1.0,0.4,
+two measures in 10 features,42.9,0.9,0.1,0.0,
+1% moved by 3 SD,1.0,0.0,0.2,0.2,1.0
+1% moved by 2 SD,22.2,0.0,1.0,0.3,0.2
+3% moved by 1.6 SD,20.4,0.0,1.0,0.4,0.0
+20% moved by 2 SD,2.5,0.0,0.6,0.4,1.0
+five states,4.6,1.0,0.0,0.0,0.8

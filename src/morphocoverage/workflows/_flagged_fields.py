@@ -64,7 +64,7 @@ def _copies(integrity: Any) -> list[Flag]:
 
 
 def _anomaly(row: dict[str, Any], key: list[str]) -> Flag:
-    why = unusual(row["feature"], row["z"], difference_words(row, fold=False))
+    why = unusual(row["feature"], row["z"], difference_words(row, fold=False), row["features"])
     return Flag(str(row["field"]), why, tuple(row[c] for c in key))
 
 

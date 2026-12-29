@@ -20,6 +20,7 @@ from .._acquisition_scope import REBUILT_LIMIT, with_scope
 from .._condition_ids import PairingRefused
 from .._parallel import one_beside
 from .._progress import stage
+from .._single_values import SINGLE_VALUES
 from .._too_few import none_run
 from .._unpaired_declared import UNPAIRED_DESIGN
 from ..metadata import CONDITION_COLUMN, MORPHOBRICKS_GROUP_COLUMNS, REPEAT_COLUMN
@@ -322,7 +323,8 @@ def report_document(
     if unlabelled:
         # Said once, where the label is used: the notes every answer is read with.
         document = replace(document, notes=(*document.notes, unlabelled))
-    return with_unit_note(document, tables.said)
+    single = bool(results["overview"].settings.get(SINGLE_VALUES))
+    return with_unit_note(document, tables.said, single)
 
 
 def check_criteria(space: Any) -> list[Any]:

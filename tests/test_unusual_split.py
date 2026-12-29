@@ -17,6 +17,8 @@ from morphocoverage.sampling_unit.acquisition import AcquisitionAnomalies, acqui
 from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._shared import control_checks
 from morphocoverage.workflows._unusual_values import _own_mask, centred_on_own_control, ratio_scale
+from morphocoverage.workflows.answers import fields
+from morphocoverage.workflows.answers.words import Words
 
 FEATURES = ("area", "intensity_mean", "ecc")
 # The share of the control's observations called unusual (``unusual_objects``' quantile):
@@ -214,6 +216,27 @@ def test_a_field_far_from_its_condition_and_repeat_is_an_acquisition_anomaly():
     assert "an engineering quality-control threshold, never a biological verdict" in line
     clean = acquisition_anomalies(*_tables(("ctrl",), fields=10), feature_cols=FEATURES)
     assert clean.found == 0 and clean.line().startswith("none: no field 5 SDs or more")
+
+
+def test_the_fields_far_on_most_features_come_first_and_none_is_left_out():
+    objects, fovs = _tables(("ctrl", "a"), repeats=2, fields=10, cells=5)
+    first = objects["condition"].eq("a") & objects["biological_repeat"].eq("R1")
+    objects.loc[first & objects["position_id"].eq(3), "intensity_mean"] *= 1000.0
+    objects.loc[first & objects["position_id"].eq(6), ["area", "intensity_mean"]] *= 10.0
+    found = acquisition_anomalies(objects, fovs, feature_cols=FEATURES)
+    assert found.fields["position_id"].tolist() == [6, 3]
+    assert found.fields["features"].tolist() == [2, 1]
+    assert (found.in_features(1), found.in_features(2), found.in_features(3)) == (2, 1, 0)
+
+
+def test_the_answer_counts_the_fields_that_differ_in_many_features():
+    said = fields.answer(Words(), 168, 7280, most=36)[1]
+    assert said == "To check: 168 of 7280 fields (36 of them in 10 features or more)."
+    # Said only when it sets some apart.
+    for most in (0, 5):
+        assert "features or more" not in fields.answer(Words(), 5, 40, most=most)[1]
+    assert fields.unusual("area", 6.0, "20% larger", 4).endswith("; and 3 other features")
+    assert fields.unusual("area", 6.0, "20% larger").endswith("(20% larger)")
 
 
 def _scenario(name: str):
