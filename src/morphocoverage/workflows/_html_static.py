@@ -12,12 +12,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from .._wording import count, listing, percent
+from .._wording import count, listing
 from ..plots_pairwise import D_CAP
-from ..sampling_unit import result_rules as rules
-from ..sampling_unit._condition_similarity import ALIKE, TRUSTED
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
-from ..separation import K
 from ._feature_space import ONE_SPACE
 from ._file_names import names_in, unique_name
 from ._html_data import download
@@ -29,7 +27,7 @@ _NAMED = 12
 # The widest a static PNG is drawn, in pixels: a split figure of 12 conditions is 27 inches
 # wide, which at 150 dpi made PNGs of 4113 pixels; past this width the dpi is lowered.
 PNG_PIXELS = 2400
-CLUSTERING = "agglomerative hierarchical clustering, average linkage"
+OVERALL, CONDITIONS = section("overall").legends, section("conditions").legends
 
 
 def figure_uri(name: str) -> str:
@@ -81,89 +79,56 @@ def printed(figures: Mapping[str, tuple[Any, str]], folder: Path, text: str) -> 
 
 def neighbours_text(words: Words, view: str, space: str, repeats: int) -> str:
     """Of the closest neighbours of each condition."""
-    over = "the median of the repeats; point: one repeat" if repeats > 1 else "the share"
-    field = ", never in the same field" if words.fields else ""
-    named = "" if space == ONE_SPACE else f"{space}, "
     return words(
-        f"Share of the {K} closest neighbours of {{a}} {{one}} that come from its own condition "
-        f"({named}{view} values), searched in the same biological repeat{field}. "
-        f"{count(repeats, 'repeat')}. Bar: {over}; black line: the share that chance gives. "
-        "A description, not a test."
+        OVERALL["neighbours"],
+        space="" if space == ONE_SPACE else f"{space}, ",
+        view=view,
+        field=", never in the same field" if words.fields else "",
+        repeats=count(repeats, "repeat"),
+        bar="the median of the repeats; point: one repeat" if repeats > 1 else "the share",
     )
 
 
 def maps_text(words: Words, captions: Sequence[str], conditions: Mapping[str, int]) -> str:
     """Of the maps: how each was made (``captions``), then how many observations it holds."""
-    total = f"{sum(conditions.values()):,} {words('{many}')}"
     held = listing([f"{name} {n:,}" for name, n in conditions.items()], _NAMED)
-    named = f": {held}" if len(conditions) > 1 else ""
+    held = f": {held}" if len(conditions) > 1 else ""
     said = " ".join(line if line.endswith(".") else f"{line}." for line in captions)
-    return f"{said} {words('One dot is one {one}')} ({total}{named}), coloured by condition."
+    return f"{said} {words(OVERALL['maps'], n=f'{sum(conditions.values()):,}', held=held)}"
 
 
 def similarity_text(words: Words, control: bool, tested: bool) -> str:
     """Of the three figures on how similar the conditions are.
     ``control``: they are on its scale; ``tested``: enough repeats for the last one."""
-    scale = "of the control of the same repeat" if control else "within the conditions"
-    reproducible = (
-        "p of a one-sided t-test on the repeats, that the distance is larger than chance"
-        if tested
-        else f"not tested, fewer than {MIN_REPEATS} repeats hold both conditions"
-    )
-    mixed = "fields" if words.fields else "{many}"
     return words(
-        "A: distance between the mean {one} of two conditions over all the features, each feature "
-        f"in SD {scale}, features that say nearly the same counted "
-        f"once (rank correlation of about {ALIKE:g} or more), minus the distance that chance "
-        f"gives; the mean of the repeats. Tree: {CLUSTERING} of these "
-        f"distances; blue: the branch comes back in {percent(TRUSTED)} or more of the trees when "
-        f"the {mixed} are drawn again. B: p of a randomization test, the {mixed} of both "
-        "conditions mixed within each repeat (exploratory). C: "
-        f"{reproducible}. Green: p ≤ 0.05. No p is corrected for "
-        "the number of tests."
+        OVERALL["similar"],
+        scale="of the control of the same repeat" if control else "within the conditions",
+        mixed="fields" if words.fields else words("{many}"),
+        across=OVERALL["similar, tested" if tested else "similar, not tested"],
     )
 
 
 def heatmap_text(many: str, against: str, repeats: int, test: str, clustered: str) -> str:
-    """Of every feature against the control."""
-    reproducible = f"✓: also p ≤ 0.05 in {test} on the means of {count(repeats, 'repeat')}."
-    if repeats < MIN_REPEATS:
-        reproducible = f"Across the repeats: not tested, fewer than {MIN_REPEATS}."
-    text = (
-        f"Cohen's d of each feature, each condition against {against}. Blue: lower; red: higher; "
-        f"the colour is full from {D_CAP:g}. ●: p ≤ 0.05 in a randomization test on the {many} "
-        f"(exploratory). {reproducible} No p is corrected for the number of tests."
-    )
-    if clustered:  # how (``clustering_words``)
-        text += f" Clustered: {clustered}"
-    return text
+    """Of every feature against the control; ``clustered``: how (``clustering_words``)."""
+    across = CONDITIONS["not tested" if repeats < MIN_REPEATS else "tested"]
+    across = across.format(test=test, repeats=count(repeats, "repeat"))
+    said = CONDITIONS["heatmap"].format(against=against, cap=f"{D_CAP:g}", many=many, across=across)
+    return f"{said} Clustered: {clustered}" if clustered else said
 
 
 def clustering_words(conditions: bool) -> str:
     """The type of clustering behind the clustered order, and its distances (``conditions``: they
     are clustered too)."""
-    text = (
-        f"{CLUSTERING}. Distance between two features: 1 minus their Spearman rank correlation, "
-        "whatever its sign."
-    )
-    if conditions:
-        text += " Distance between two conditions: over all the features."
-    return text
+    kinds = ("clustered", "clustered conditions")[: 1 + conditions]
+    return " ".join(CONDITIONS[kind] for kind in kinds)
 
 
 def moves_text(words: Words, have: str) -> str:
     """Of how much each result moves with the number of fields."""
-    return words(
-        "How much each difference from the control moves when other fields are drawn, against the "
-        f"number of fields {{place}}. 100% is the most that a stable result may move: "
-        f"{rules.STABLE_SD:g} SD, or {rules.SHARE_WORDS} of the difference when that is more. "
-        "Thin line: one result; thick line: their median; dashed line: the fields imaged "
-        f"({have}). Calculated from how much the fields imaged differ."
-    )
+    return words(section("plan").legends["moves"], have=have)
 
 
 __all__ = [
-    "CLUSTERING",
     "clustering_words",
     "figure_uri",
     "heatmap_text",

@@ -123,3 +123,12 @@ shown = "Shown with the data you have."
 [brief]
 "not known: the direction or the size changes between repeats" = """
 The number of repeats is not known"""
+
+# The text for a figure legend of the curves.
+[legends]
+moves = """
+How much each difference from the control moves when other fields are drawn, against the number
+of fields {place}. 100% is the most that a stable result may move: {STABLE_SD} SD, or
+{SHARE_WORDS} of the difference when that is more. Thin line: one result; thick line: their
+median; dashed line: the fields imaged ({have}). Calculated from how much the fields imaged
+differ."""

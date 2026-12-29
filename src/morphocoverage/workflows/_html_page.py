@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from .._style import Status
-from .._wording import NOT_CORRECTED
 from ..glossary import PHRASES, slug
+from ..sampling_unit._text_bank import section as texts
 from ._document import report_settings
 from ._html_data import LINKED, json_island
 from ._html_map_highlight import HIGHLIGHT_SCRIPT
@@ -26,6 +26,8 @@ from ._html_style import CSS
 from .answers.sections import SECTIONS
 from .answers.words import Words
 from .retrospective import Report
+
+TEXT = texts("page")
 
 
 def navigation(keys: Sequence[str], icons: Mapping[str, Status], words: Words) -> str:
@@ -113,25 +115,12 @@ def save_tables(result: Report, folder: Path) -> None:
             table.to_csv(folder / name, index=False, lineterminator="\n")
 
 
-HOW_TO_READ = (
-    "Each card has a question, the answer, how to read what is shown, and what it assumes. "
-    "“Details” has the tests and the full tables. Underlined words open the glossary."
-)
-FIELD = "A field (field of view, FOV) is one position that you imaged."
-REPEAT = "A repeat is one independent experiment."
-COUNTED = (
-    "Each {one} is counted once, as its own measurement. A test on all {many} describes the {many} "
-    "measured and finds candidates. To claim that a difference is reproducible, you need at least "
-    "3 biological repeats."
-)
-
-
 def how_to_read(words: Words, repeats: bool) -> str:
     """The fold-out under the page's title: what a card holds and how each thing is counted;
     ``repeats``: the tables name biological repeats."""
-    said = [HOW_TO_READ, FIELD if words.fields else "", REPEAT if repeats else "", COUNTED]
-    held = [*(words(line) for line in said if line), NOT_CORRECTED]
-    lines = "".join(f"<p>{html.escape(line)}</p>" for line in held)
+    left = {"" if words.fields else "field", "" if repeats else "repeat"}
+    said = [words(text) for key, text in TEXT.how.items() if key not in left]
+    lines = "".join(f"<p>{html.escape(line)}</p>" for line in said)
     return f"<details><summary>How to read this report</summary>{lines}</details>"
 
 
@@ -143,7 +132,7 @@ def page_markup(
     scripts and the version)."""
     drawer, plotly, version = ends
     linked = any(entry[1] == LINKED for entry in files.values())
-    beside = " The larger files are in the figures folder beside it." if linked else ""
+    beside = f" {TEXT.larger_files}" if linked else ""
     stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'

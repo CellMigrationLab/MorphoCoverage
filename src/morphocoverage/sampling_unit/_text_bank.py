@@ -15,24 +15,44 @@ from importlib.resources import files
 from types import SimpleNamespace
 from typing import Any
 
-from .._wording import rate
+from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
+from .._too_few import MIN_PER_REPEAT, MIN_VALUES
+from .._wording import NOT_CORRECTED, percent, rate
+from ..embedding import MIN_FEATURES
 from ..separation import K
 from ..statistics import POWER
+from ..strategies._averaging_cv import BOUND_FIELDS
 from . import _condition_similarity
 from . import result_rules as rules
+from .contrast_repeats import TREND_REPEATS
+from .repeat_plan import MARGIN
 
 _POWER = Fraction(POWER).limit_denominator(100)
 # What a sentence takes from the rules: written once, where the rule is.
 RULES = {
+    "ALIKE": f"{_condition_similarity.ALIKE:g}",
+    "BOUND_FIELDS": f"{BOUND_FIELDS}",
     "CHANCE": f"{_POWER.numerator} in {_POWER.denominator}",
+    "CLUSTERING": "agglomerative hierarchical clustering, average linkage",
     "FINE_SD": f"{rules.FINE_SD:g}",
     "FOLLOW_SD": f"{rules.FOLLOW_SD:g}",
+    "MARGIN": f"{MARGIN:g}",
+    "MIN_FEATURES": f"{MIN_FEATURES}",
+    "MIN_PER_REPEAT": f"{MIN_PER_REPEAT}",
+    "MIN_VALUES": f"{MIN_VALUES}",
+    "NEAR": percent(rules.NEAR),
     "NEIGHBOURS": f"{K}",
+    "NOT_CORRECTED": NOT_CORRECTED,
+    "POWER": rate(POWER),
     "RARE_CHANCE": rate(rules.RARE_CHANCE),
     "RARE_FIELDS_IN": f"{1 / rules.RARE_SHARE:g}",
+    "REPRODUCIBILITY_ROLE": REPRODUCIBILITY_ROLE,
     "SIMILARITY_FIELDS": f"{_condition_similarity.MIN_FIELDS}",
     "SMALL_D": f"{rules.SMALL_D:g}",
     "STABLE_SD": f"{rules.STABLE_SD:g}",
+    "TREND_REPEATS": f"{TREND_REPEATS}",
+    "TRUSTED": percent(_condition_similarity.TRUSTED),
+    "UNPAIRED_ROLE": UNPAIRED_ROLE,
     **{
         name: str(getattr(rules, name))
         for name in (

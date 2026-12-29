@@ -28,6 +28,7 @@ from .._unpaired_declared import declared_plan, declared_unpaired
 from .._wording import listing, unpaired_code
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS, REPEAT_GROUP_COLUMN
 from ..sampling_unit._discovery_ranking import none_screened
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.populations import traits
 from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
@@ -38,14 +39,10 @@ from ._population_spaces import described
 from ._populations import labelled_populations, one_image_groups, tested_populations
 from ._rule_values import group_labels, labels_code
 
+TEXT = section("next_time")
 # The reservoir optimise holds back to judge each stop, as in docs/advanced/report/questions.md (one
 # value with the fingerprint's answer, ``_enough_targets.HELD_BACK``).
 RESERVOIR = HELD_BACK
-# Above the code that declares a group.
-DECLARE = (
-    "Is {name} one real state on its images? Then declare it as your rare phenotype: the next "
-    "report says whether it was seen in enough fields."
-)
 _COUNTS = (2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96)
 
 
@@ -142,29 +139,17 @@ def _repeats_line(discovery: Any) -> str:
         return declared_plan(unit, screened)
     if code is not None:
         # The repeats are there, unpaired (owner decision 68): never "with 1 biological repeat".
-        return (
-            "The biological repeats could not be paired with the control "
-            f"({code}), so no difference can be called reproducible across repeats: the "
-            "paired t-test on the repeat means was skipped. Declare which folders are one "
-            f"biological repeat (a '{REPEAT_GROUP_COLUMN}' column in the FOV table, the same "
-            "value for a condition's folder and its control's) and run the report again."
-            + features_to_watch(unit, screened)
-        )
+        said = TEXT.too_few["unmatched"].format(code=code, column=REPEAT_GROUP_COLUMN)
+        return said + features_to_watch(unit, screened)
     counts = _repeat_counts(discovery)
     pilots = {c: n for c, n in counts.items() if n < MIN_REPEATS}
     if not pilots:
         return ""
     few = sorted(set(pilots.values()))
-    have = " or ".join(str(n) for n in few)
-    plural = "s" if few != [1] else ""
+    have = f"{' or '.join(map(str, few))} biological repeat{'' if few == [1] else 's'}"
     named = "" if len(pilots) == len(counts) else f" for {listing([str(c) for c in pilots], 6)}"
-    return (
-        f"With {have} biological repeat{plural}{named}, no difference can be assessed for "
-        "reproducibility across biological repeats: the test across repeats needs at least "
-        f"{MIN_REPEATS}. Plan at least "
-        f"{MIN_REPEATS} (more for small effects), each with its own control."
-        + features_to_watch(unit, screened)
-    )
+    said = TEXT.too_few["repeats"].format(have=have, named=named)
+    return said + features_to_watch(unit, screened)
 
 
 def pilot_conditions(discovery: Any) -> set[IdentityKey]:
@@ -230,7 +215,7 @@ def declare_group(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame) -> str
     else:
         labelled = _membership_code(name, bool(result.settings.get("rows_by_position")))
     code = _declare_code(labelled, name, share, phenotype)
-    return _block([(DECLARE.format(name=name), code.rstrip("\n"))])
+    return _block([(section("groups").declare.format(name=name), code.rstrip("\n"))])
 
 
 def _membership_code(name: str, by_position: bool) -> str:
@@ -317,11 +302,7 @@ def fields_next(
         f"result = report(objects[~inside], {fovs}, "
         "result.setup, integrity=True)"
     )
-    line = (
-        "The report without the fields that you choose: uncomment them in the code and run it. "
-        "Compare the two reports before you decide."
-    )
-    return _block([(line, code)])
+    return _block([(section("fields").without, code)])
 
 
 def list_fields(columns: Sequence[str]) -> str:
@@ -331,9 +312,4 @@ def list_fields(columns: Sequence[str]) -> str:
         "from morphocoverage.schema import fov_table_from_observations\n\n"
         f"fovs = fov_table_from_observations(objects, {list(columns)!r})"
     )
-    return (
-        "<p>The report was given no list of the fields, and the plan needs one: a table with a "
-        "row per field imaged, the empty ones too. If you have none, make it from the "
-        "observations first. The empty fields are then left out, so the plan counts too few.</p>"
-        f"<pre><code>{html.escape(code)}</code></pre>"
-    )
+    return f"<p>{TEXT.unlisted_fields}</p><pre><code>{html.escape(code)}</code></pre>"

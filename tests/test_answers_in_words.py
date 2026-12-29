@@ -20,7 +20,7 @@ from morphocoverage.sampling_unit._discovery_tests import NO_SPREAD
 from morphocoverage.workflows import _html_figures, _html_next, _html_plan
 from morphocoverage.workflows._html_answers import next_table
 from morphocoverage.workflows._html_figures import TOO_FEW
-from morphocoverage.workflows._html_heatmap import NO_SQUARE, heatmap
+from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_map_sets import only_features
 from morphocoverage.workflows._html_style import CSS
 from morphocoverage.workflows._populations import enriched
@@ -292,7 +292,7 @@ def test_the_heatmap_explains_a_square_without_a_test_and_is_left_out_when_all_a
     drawn = heatmap(SimpleNamespace(tests=both, ranking=ranking, settings={}), ["drug"])
     assert "<svg" in drawn and "Not tested." in drawn
     empty = heatmap(SimpleNamespace(tests=_tests(), ranking=ranking, settings={}), ["drug"])
-    assert "<svg" not in empty and NO_SQUARE in empty
+    assert "<svg" not in empty and conditions.TEXT.heatmap["none"] in empty
 
 
 @pytest.mark.parametrize(("repeats", "untested"), [(3, False), (2, True)])

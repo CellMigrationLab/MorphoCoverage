@@ -40,3 +40,32 @@ whatever they say."""
 # The reasons of the feature extraction in plain words; any other is given as it is.
 [reasons]
 border = "cut by the image border"
+
+# What the run checked, a line each, in the Details of “Where are my results?”.
+[checked]
+readout = """
+Readout: {readout}; its mean over all {many} is the summary compared."""
+"no readout" = """
+Readout: none; the other feature tables are compared whole (no explainable features, so the
+mean-precision rules are not applicable)."""
+features = "Features: {n} ({names})."
+negative = """
+Negative control: {control}; every condition is compared with it, within each biological repeat."""
+"negative, unpaired" = """
+Negative control: {control}; every condition is compared with it over the whole table: {why}."""
+"not paired" = "the biological repeats could not be paired with it ({code})"
+positive = """
+Positive control: {control}; it checks that the features see a change."""
+precision = """
+Precision asked: the mean of {readout} within {tolerances} of its value (judged on held-back
+fields by optimise; the stopping rules stop when its standard error is a set share of the mean)."""
+"own controls" = """
+Values: each condition divided by its own control's mean in its repeat for the figures; levels
+across experiments are read on the raw values."""
+normalised = "Values: divided by each repeat's control mean."
+raw = """
+Values: as measured (the tests between conditions also use them normalised)."""
+rules = "Stopping rules checked: {rules}."
+"not applicable" = """
+Not applicable to {many}: {rules} (it counts objects such as cells), so it was not used."""
+"not declared" = "Not declared, so not checked: {what}."

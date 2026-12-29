@@ -16,7 +16,7 @@ from .._wording import count, listing, percent
 from ..embedding import MIN_FEATURES, Embedding
 from ..feature_tables import EXPLAINABLE
 from ..plots_overview import Bar, neighbours_figure
-from ..separation import K, Separation, lift
+from ..separation import Separation, lift
 from ._contrasts import left_out_sentence
 from ._feature_space import space_names
 from ._html_render import legend_box, legend_line
@@ -36,57 +36,15 @@ METHOD_WORDS = {
 }
 # The button when a method is alone.
 METHOD_NAMES = {"normalised": "Normalised", "centred": "Centred per repeat"}
-# In the legend of the map, after what it is of.
-VIEW_WORDS = {
-    "raw": "Values as measured (raw).",
-    "normalised": "Each value divided by the control mean of the same repeat (normalised).",
-    "centred": "Each value minus the median of its repeat (centred).",
-}
+# In the legend of the map, after what it is of; in the menu and in Details.
+VIEW_WORDS, VALUE_HELP = overall.TEXT.views, overall.TEXT.view_help
 VIEW_ORDER = {"normalised": 0, "raw": 1, "centred": 2}
-VALUE_HELP = {
-    "raw": "The values as measured, no correction.",
-    "normalised": (
-        "Each explainable feature divided by the mean of its control in the same biological "
-        "repeat (a fold change); other feature tables are left as measured."
-    ),
-    "centred": (
-        "Each column of an other feature table (an embedding) minus a median of its biological "
-        "repeat, which removes a shift shared by the whole repeat; the explainable features are "
-        "not shown in this view."
-    ),
-}
-
-# What the line under each map says (``separation``), once under the maps.
-NEIGHBOURS = (
-    f"How it is counted: of each observation's {K} nearest neighbours among the other observations "
-    "of its biological repeat, never from its own field (nor its own well, when its condition "
-    "has another well in the repeat), the share that have its condition, against that "
-    "condition's share of those it could have, which is what chance gives; the median over "
-    "the repeats, so a batch between repeats cannot pass for a separation. Where a condition "
-    f"has fewer than {K} such observations in a repeat, the neighbours are as many as the "
-    "fewest it has, so a perfect separation reads 100%. Within a condition, the same with "
-    "the repeat, always on the raw values: how far the repeats separate, a batch effect. A "
-    "description, not a test."
-)
-
-# With one condition, instead of ``NEIGHBOURS``: no line under the maps (audit 10, C29).
-ONE_CONDITION = (
-    "The separation of the conditions is not calculated: the data hold one condition, so there "
-    "is nothing to separate."
-)
-
-# What the centred view removes, said once (owner, 2026-10-06).
-CENTRED = (
-    "Centred: each column of an other feature table minus a median of its biological repeat, "
-    "which removes a shift shared by a whole repeat, a batch, and keeps the differences "
-    "within it."
-)
 
 
 def centred_note(line: str = "") -> str:
-    """``CENTRED`` and the centring used (``_feature_space.centring_line``: which conditions
-    set the centre, the repeats left uncentred; owner, 2026-10-06, audit 8)."""
-    return " ".join(p for p in (CENTRED, line) if p)
+    """What the centred view removes, and the centring used (``_feature_space.centring_line``:
+    which conditions set the centre, the repeats left uncentred; owner, 2026-10-06, audit 8)."""
+    return " ".join(p for p in (overall.TEXT.centred, line) if p)
 
 
 def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
@@ -97,13 +55,10 @@ def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> 
     own = count(sum(c for n, c in columns.items() if n in named), "explainable feature")
     others = {n: c for n, c in columns.items() if n not in named}
     if not others:  # the explainable features alone, weighted across their tables
-        return f"{own} of {len(columns)} tables, standardised, each table given the same weight"
+        return overall.TEXT.combined["explainable"].format(own=own, n=len(columns))
     tables = f"{len(others)} other tables" if len(others) > 1 else f"the table {next(iter(others))}"
-    return (
-        f"{own} and "
-        f"{count(sum(others.values()), 'column')} of {tables}, standardised, each table "
-        "given the same weight"
-    )
+    held = count(sum(others.values()), "column")
+    return overall.TEXT.combined["others"].format(own=own, columns=held, tables=tables)
 
 
 def share_lines(shares: dict[str, list[float]], explained: tuple[float, float]) -> list[str]:
@@ -146,13 +101,8 @@ def comparison_table(found: Separation | None) -> str:
         _row(r, f"{r.space}: all the tables at once, not ranked") for r in apart.itertuples()
     )
     batch = [str(name) for name in found.spaces["space"] if found.repeats_first(str(name))]
-    said = (
-        "<p>The repeats separate more than the conditions in "
-        f"{html.escape(', '.join(batch))}: there, a batch between repeats is larger than the "
-        "difference between conditions.</p>"
-        if batch
-        else ""
-    )
+    said = html.escape(overall.TEXT.repeats_apart.format(tables=", ".join(batch)))
+    said = f"<p>{said}</p>" if batch else ""
     return (
         "<p><strong>How far the conditions and the repeats separate in each feature table"
         "</strong></p>"
@@ -273,12 +223,9 @@ def divided_words(setup: Any, fovs: pd.DataFrame) -> str:
     """How the normalised values are divided; with several controls, each condition by its
     own control, the conditions left out named once (owner, 2026-10-05)."""
     if setup.own_references is None:
-        return "each divided by its repeat's control mean"
+        return overall.TEXT.batch["one control"]
     left = left_out_sentence(setup, fovs)
-    return (
-        "each condition divided by its own control's mean in its repeat, the raw values being "
-        f"where levels across experiments are read{'; ' + left if left else ''}"
-    )
+    return overall.TEXT.batch["own controls"] + (f"; {left}" if left else "")
 
 
 def unmapped_note(setup: Any, mapped: dict[str, Embedding]) -> str:
@@ -291,34 +238,23 @@ def unmapped_note(setup: Any, mapped: dict[str, Embedding]) -> str:
     ]
     if not absent:
         return ""
-    why = f"No map of {listing(absent, 4)}: fewer than {MIN_FEATURES} features vary there."
+    why = overall.TEXT.no_map.format(names=listing(absent, 4))
     return f'<p class="note">{html.escape(why)}</p>'
 
 
 def batch_words(
     setup: Any, fovs: pd.DataFrame, unnormalisable: str | None, views: tuple[bool, bool]
 ) -> str:
-    """The end of the maps' note: which view takes a batch between repeats out, among the
+    """The maps' note, as markup: which view takes a batch between repeats out, among the
     ``views`` the page shows (the normalised one, the centred one); normalised values the
     page does not show are never said to take it out."""
     normalised, centred = views
+    said = overall.TEXT.batch
     if not setup.columns:  # an embedding-only report: the tables are never divided
         # The map's view; the separation by condition compares within each repeat already.
-        view = (
-            "the centred view takes out of the map"
-            if centred
-            else "a control would let the centred view take out of the map"
-        )
-        return f"repeats, which {view}."
-    if not normalised and unnormalisable is None:  # no control read: none declared or paired
-        return (
-            "repeats; values normalised to each repeat's control mean would take it out, "
-            "but the report reads no control, so none are shown."
-        )
-    if unnormalisable is None:
-        divided = html.escape(divided_words(setup, fovs), quote=False)
-        return f"repeats, which the normalised values ({divided}) take out."
-    return (
-        "repeats; values normalised to each repeat's control mean would take it out, "
-        f"but they are not shown: {html.escape(unnormalisable)}."
-    )
+        return said["centred" if centred else "not centred"]
+    if unnormalisable is not None:
+        return said["not normalised"].format(why=html.escape(unnormalisable))
+    if not normalised:  # no control read: none declared or paired
+        return said["no control"]
+    return said["normalised"].format(divided=html.escape(divided_words(setup, fovs), quote=False))

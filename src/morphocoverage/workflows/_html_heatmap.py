@@ -23,6 +23,8 @@ from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters
 from ._html_static import clustering_words, heatmap_text, printed
+from .answers.conditions import TEXT
+from .answers.words import capital
 
 
 def _colour(d: float) -> tuple[str, str]:
@@ -40,10 +42,6 @@ def _colour(d: float) -> tuple[str, str]:
 HEATMAP_NAME = 30
 # A row has more room than a slanted column.
 ROW_NAME = 60
-# Said in place of a heatmap without any number.
-NO_SQUARE = (
-    "No heatmap: Cohen's d needs several values in each repeat. The figures below show the changes."
-)
 
 
 def _label(x: float, y: float, name: Any, css: str, extra: str, most: int = HEATMAP_NAME) -> str:
@@ -75,7 +73,7 @@ def heatmap(
         return ""
     tests = discovery.tests
     if not np.isfinite(tests["d"].astype(float)).any():
-        return f'<p class="note">{NO_SQUARE}</p>'
+        return f'<p class="note">{TEXT.heatmap["none"]}</p>'
     features = list(discovery.ranking["feature"])
     present = set(tests["condition"])
     columns = [c for c in conditions if c in present] or sorted(present, key=str)
@@ -164,8 +162,7 @@ def _key(
     """The heatmap's legend, of the marks that ``svg`` holds, then the sections ``more``."""
     tests = discovery.tests
     unpaired = _unpaired(discovery)
-    few = ", or alone where there are too few values for d and its test (–)"
-    few = few if (tests["status"] == TOO_FEW).any() else ""
+    few = TEXT.heatmap["alone"] if (tests["status"] == TOO_FEW).any() else ""
     marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in svg)
     said = (count(int(tests["repeats"].max()), "repeat"), unpaired, few)
     warning = unequal_words(tests["few_repeats"], many) if "few_repeats" in tests else ""
@@ -303,34 +300,22 @@ def _legend(
     test = "Welch's t-test (unpaired design)" if unpaired else "the paired t-test"
     said = DIFFERS if unpaired else "reproducible"
     blue, red = (f'<span class="hm-key" style="background:{c}"></span>' for c in _POLES)
-    colours = (
-        f"Cohen's d, the size of the difference. Blue: lower than {against}. Red: higher. The "
-        f"colour is full from {D_CAP:g}. The grey middle: almost no difference. Point at a square "
-        "for its numbers."
-    )
-    lines = [
-        legend_line(blue + red, colours),
-    ]
+    colours = TEXT.heatmap["colours"].format(against=against, cap=f"{D_CAP:g}")
+    lines = [legend_line(blue + red, colours)]
+    passed = TEXT.heatmap["✓"].format(test=test, repeats=repeats, alone=few)
     explained = {
-        "●": (
-            "Candidate: the randomization test gives p ≤ 0.05. "
-            "Exploratory: risk of false positives when repeats are different."
-        ),
-        "✓": (
-            f"<strong>{said[:1].upper()}{said[1:]}:</strong> also {test} on the means of "
-            f"{repeats} gives p ≤ 0.05{few}."
-        ),
+        "●": TEXT.heatmap["●"],
+        "✓": f"<strong>{capital(said)}:</strong> {passed}",
         "–": "Not tested." if not few else "Too few values for d and its test.",
     }
     lines += [legend_line(mark, explained[mark]) for mark in marks]
     how, warning = counted
-    first = f"<p>Each square compares one condition with {against}. {how}</p>"
+    first = f"<p>{TEXT.heatmap['squares'].format(against=against, how=how)}</p>"
     first += f"<p>⚠️ {warning}</p>" if warning else ""
-    question = "Which features differ from the control, and how much?"
     # Said in sight, as the legend is closed at first (owner, 2026-12-29).
     named = {"●": "● candidate (exploratory)", "✓": f"✓ {said}", "–": "– not tested"}
     seen = " · ".join(["Number: Cohen's d", *(named[mark] for mark in marks)])
-    box = legend_box((question, first + "".join(lines)), *more, more=order)
+    box = legend_box((TEXT.heatmap["question"], first + "".join(lines)), *more, more=order)
     return f'<p class="note">{seen}</p>{box}'
 
 

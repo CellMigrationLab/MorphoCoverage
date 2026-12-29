@@ -22,6 +22,13 @@ listed: start at the top, with those that differ in most features. A feature tha
 {compare}."""
 tables_table = "Things to check in your files. Some can be normal for your data."
 values_assume = "The values are good measurements."
+# In Details: what “unusual values” means, and above the code.
+unusual = """
+Unusual values: {usual} SDs or more from the other fields of the same condition and repeat. SD
+is the usual spread between fields. {Chance}."""
+without = """
+The report without the fields that you choose: uncomment them in the code and run it. Compare
+the two reports before you decide."""
 
 [answers]
 "no features" = "Not known: there are no named features."
