@@ -6,8 +6,7 @@ listed in the [advanced documentation](advanced/README.md).
 
 ## Before you start
 
-You need Python 3.11 to 3.14 and Git. On Windows, use Python 3.11 with v0.4.0: with a newer Python it
-refuses unchanged tables (corrected in the next release). On a Mac, you need an Apple chip (M1 or later): a
+You need Python 3.11 to 3.14 and Git. On a Mac, you need an Apple chip (M1 or later): a
 package MorphoCoverage uses has no ready-made version for Intel Macs. MorphoCoverage does not read images or
 masks and does not measure features: it reads the features another tool measured (fiberfeatures,
 MorphoObjects, MorphoFeature, CellProfiler or any other), one row per observation, with the field of view
@@ -22,15 +21,11 @@ biological repeats: the paired test on the repeat means needs 3 repeats or more.
 
 ## Installation
 
-Install the latest release, v0.4.0, into a new virtual environment:
+Install the latest release, v0.5.0, into a new virtual environment:
 
 ```bash
-python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.4.0"
+python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.5.0"
 ```
-
-**Not in v0.4.0, but in the version after it:** tables without a field of view
-([Western blots and other single values](#western-blots-and-other-single-values)) and `features = "all"`. Your first
-analysis works with v0.4.0.
 
 ## Prepare your inputs
 
@@ -208,7 +203,7 @@ p-values only check the distribution of the data. Every answer is explained in
 
 ## If something does not work
 
-- **`ImportError: cannot import name 'check_table'`**: v0.2.0 or older is installed; install v0.4.0
+- **`ImportError: cannot import name 'check_table'`**: v0.2.0 or older is installed; install v0.5.0
   ([Installation](#installation)).
 - **The data check has errors** (`coverage_tables_refused`): each problem says where it is and how to fix it;
   `check.summary(detail="full")` shows example rows.
