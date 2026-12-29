@@ -216,7 +216,7 @@ def test_with_one_feature_the_readouts_own_verdicts_say_what_is_significant(plai
     contrast = result.results["contrast"]
     one = SimpleNamespace(
         setup=SimpleNamespace(readout=result.setup.readout, columns=(result.setup.readout,)),
-        discovery=None,
+        discovery=result.discovery,
         settings={},
         results={"contrast": contrast},
     )

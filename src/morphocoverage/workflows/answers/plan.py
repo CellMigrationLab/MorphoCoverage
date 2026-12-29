@@ -99,7 +99,7 @@ LINES = {
     f"{rules.PRACTICAL} times for {{left}}).",
     "many fields": f"More fields {{place}} for {{of}} (more than {rules.PRACTICAL} times).",
     "wells": "More wells in the next repeats for {of}: {reason}.",
-    "planned": "More repeats for {of}: with {n} in all, about {reached} of them are reproducible.",
+    "planned": "More repeats for {of}: with {n} in all, about {reached} reproducible.",
     "planned, all": "More repeats for {of} (about {n} in all).",
     "planned, none": "More repeats for {of} (more than {n} in all).",
     "repeats": "More repeats for {of} (about {numbers} in all).",

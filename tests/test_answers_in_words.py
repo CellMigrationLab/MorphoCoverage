@@ -162,7 +162,7 @@ def test_the_repeats_are_those_of_the_next_experiment():
         repeats_needed=needed
     )
     for planned, said in (
-        (6, "with 6 in all, about 2 of them are reproducible."),
+        (6, "with 6 in all, about 2 reproducible."),
         (12, "(about 12 in all)."),
         (3, "(more than 3 in all)."),
         (np.nan, "(about 4 to 11 in all)."),

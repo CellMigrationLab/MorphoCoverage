@@ -126,7 +126,7 @@ def test_a_fiberfeatures_table_run_equals_report_in_python(ran) -> None:
     result = report(scan.objects, scan.fovs, setup, integrity=True)
     result = with_findings(result, NOT_PASSED_ON)  # what the entry adds: no findings came
     for name, detail in (("report_short.txt", "short"), ("report_full.txt", "full")):
-        expected = f"{DROPPED_NOTE}\n{UNUSED_NOTE}\n\n{result.summary(detail=detail)}\n"
+        expected = f"{DROPPED_NOTE}\n\n{UNUSED_NOTE}\n\n{result.summary(detail=detail)}\n"
         assert (output / name).read_text(encoding="utf-8") == expected
 
 
@@ -343,7 +343,7 @@ def test_the_page_says_the_notes_the_text_reports_start_with(
     page = (output / "report.html").read_text(encoding="utf-8")
     for name in ("report_short.txt", "report_full.txt"):
         assert (output / name).read_text(encoding="utf-8").startswith(f"{said}\n")
-    assert _notes_card([said]) in page
+    assert _notes_card([said])[: -len("</section>")] in page  # first, others may follow
     assert html.escape(not_said) not in page
     assert page.index('id="glance"') < page.index('id="input-notes"')
 

@@ -6,4 +6,6 @@
   repeats. "More wells" gives its reason. "In short", the advice and "Next experiment" use the same number of repeats, with
   how many results are reproducible now and with that number.
 - **A report of one feature is made like every other one**: it has the heatmap and the tables across repeats too, and its
-  exploratory p comes from the same test, with more shuffles. The reproducible p is the same.
+  exploratory p comes from the same test, with other random draws: its d changes by 0.01 or less in the
+  example data. The reproducible p is the same. `workflows.plots` takes `ranking=result.discovery` for one feature too, no
+  longer the contrast.

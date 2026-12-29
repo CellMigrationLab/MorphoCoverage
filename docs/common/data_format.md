@@ -428,7 +428,7 @@ is reworded. These are the codes that the check gives itself:
 `no_feature`, `no_field_identifier`, `no_fov_table`, `no_observations`,
 `observation_unit_invalid`, `observation_unit_undeclared`, `observations_not_a_table`,
 `planes_as_fields`, `repeated_column`, `repeated_observations`, `repeated_rows`,
-`repeats_almost_alike`, `repeats_without_control`, `tables_refused`,
+`repeats_almost_alike`, `repeats_without_control`, `several_rows`, `tables_refused`,
 `stain_settings_mixed`, `technical_repeats_without_observations`, `unpaired_repeat_in_both_arms`,
 `W_REFERENCE_UNPAIRED`, `well_in_several_conditions`, `white_partly_missing`.
 
