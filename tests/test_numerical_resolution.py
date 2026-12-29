@@ -203,6 +203,7 @@ def test_discovery_says_unresolved_not_no_spread(monkeypatch):
         "who": "drug",
         "control_condition": "ctrl",
         "log": False,
+        "signed": False,
         "error": {},
     }
     row = _discovery_tests._row("x", "drug", side, 99, np.random.default_rng(0))
@@ -577,12 +578,12 @@ def test_too_few_observations_is_not_one_value_everywhere():
 
     a = pd.DataFrame({"repeat": ["r1"], "value": [1.0]})
     b = pd.DataFrame({"repeat": ["r1", "r1"], "value": [1.0, 2.0]})
-    row = plots_pairwise._pair("x", ("a", "b"), a, b, False, (99, 0, {}))
+    scales, settings = (False, False), (99, 0, {})
+    row = plots_pairwise._pair("x", ("a", "b"), a, b, scales, settings)
     assert row["status"] == plots_pairwise.TOO_FEW
     flat = pd.DataFrame({"repeat": ["r1"] * 5, "value": [1.0] * 5})
-    assert plots_pairwise._pair("x", ("a", "b"), flat, flat, False, (99, 0, {}))["status"] == (
-        plots_pairwise.NO_SPREAD
-    )
+    row = plots_pairwise._pair("x", ("a", "b"), flat, flat, scales, settings)
+    assert row["status"] == plots_pairwise.NO_SPREAD
 
 
 @pytest.mark.parametrize("bit_generator", ["PCG64", "PCG64DXSM", "MT19937", "Philox", "SFC64"])
