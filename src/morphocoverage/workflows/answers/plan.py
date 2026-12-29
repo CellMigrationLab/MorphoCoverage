@@ -37,8 +37,8 @@ SYMBOLS = {
     rules.NOT_SURE: (
         "?",
         (
-            "Not sure: the likely range holds 0 and larger differences. Repeats that agree can "
-            "still be reproducible together."
+            "Not sure: the likely range holds 0 and larger differences. ↑: the mean is higher than "
+            "that of {control}, ↓: lower. Repeats that agree can still be reproducible together."
         ),
     ),
     rules.NOT_JUDGED: ("–", f"Fewer than {rules.MIN_FIELDS} fields in this repeat."),
@@ -71,6 +71,7 @@ FOLLOW_NOTES = {
 }
 ANSWERS = {
     rules.REPRODUCIBLE: "Reproducible",
+    "together": "Together, the repeats agree. Reproducible",
     rules.DISAGREE: "The repeats disagree",
     rules.SIZE_DIFFERS: "The size differs between repeats",
     rules.SEEN: "Seen in {seen} of {judged}",
@@ -113,6 +114,8 @@ def result(words: Words, row: Any) -> str:
     if row.compared == rules.FEW_DONORS:
         return why_not_result(words, row).removesuffix(".")
     kind = rules.ONE_VALUE if row.advice == rules.ONE_VALUE else row.result
+    if kind == rules.REPRODUCIBLE and row.repeats_judged and not row.seen:
+        kind = "together"
     return words(ANSWERS[kind], seen=row.seen, judged=judged)
 
 

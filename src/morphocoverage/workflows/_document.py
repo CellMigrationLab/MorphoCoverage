@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._caveats import ASSUMPTIONS, assumption, caveat_lines, pool_assumptions
+from .._single_values import of_samples
 from .._style import CAUTION, Status, low_to_high, worst, wrap
 from .._wording import count, fields, listing, number, percent
 from ..retrospective import MicroscopistReport, SamplingHierarchy, microscopist_report
@@ -321,7 +322,7 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
     "Every question was assessed" is not "everything was checked" (audit 4,
     P1-9): the Foundation, the stopping rules and the inspection read the
     readout only, and without stage coordinates or an acquisition order some
-    checks cannot run at all."""
+    checks cannot run at all; samples of no image (``of_samples``) have neither."""
     notes = []
     others = [f for f in read_together(setup).features if f != setup.readout]
     if others and "variability" in results:
@@ -342,6 +343,8 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
                 f" is not judged by {'any stopping rule' if rules else 'them'}."
             )
         )
+    if of_samples(results):
+        return notes
     # Options left at their defaults: what they leave unassessed, as notes, not cautions.
     if setup.stage_cols is None:
         notes.append(

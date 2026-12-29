@@ -91,15 +91,14 @@ def cells():
     return report(_cells(), None, _setup(observation_unit="cell"))
 
 
-@pytest.mark.parametrize("key", ["enough", "unit"])
-def test_rows_never_answer_the_questions_on_fields(blot, cells, key):
+def test_rows_never_answer_the_questions_on_fields(blot, cells):
     """Each row counts as a field for comparing the conditions only (owner, 2026-12-23): the
-    report answered "Did I image enough?" and the Foundation was a green check."""
+    report answered "Did I image enough?". What limits the sampling is not asked."""
     for found in (blot, cells):
         document = found.document
-        assert document.statuses[key] is Status.NOT_ASSESSED
-        assert document.headlines[key] == (ONE_VALUE if key == "enough" else NO_FIELD)
-        for text in (document.short[key], document.sections[key]):
+        assert document.statuses["enough"] is Status.NOT_ASSESSED
+        assert document.headlines["enough"] == ONE_VALUE and "unit" not in document.sections
+        for text in (document.short["enough"], document.sections["enough"]):
             assert "Not assessed: no field recorded." in text and "coincide" not in text
     assert not {"variability", "object_rules", "sufficiency"} & set(cells.results)
 
@@ -121,6 +120,55 @@ def test_the_page_plans_repeats_only(cells, tmp_path):
     for offered in ("optimise(objects", "live_session", "Want to optimise your imaging?"):
         assert offered not in page
     assert "replays each rule" not in page and "replays each rule" not in cells.summary("full")
+
+
+def test_what_a_microscope_did_not_record_is_said_for_cells_and_not_for_blots(blot, cells):
+    said, short = (" ".join(r.summary("full").split()) for r in (cells, blot))
+    for note in (
+        "No stage coordinates:",
+        "No acquisition order:",
+        "unusual cells cluster in a few fields of view is not assessed: no field recorded",
+    ):
+        assert note in said and note.replace("cells", "bands") not in short
+
+
+@pytest.mark.parametrize(("lanes", "said"), [(1, "All conditions are"), (2, "Shared")])
+def test_a_blot_says_that_its_conditions_share_a_control(lanes, said):
+    """Provide and warn (owner, 28 December 2026): two conditions reproducible the same way."""
+    table = pd.concat([_blot(), _blot().query("condition == 'drug'").replace("drug", "other")])
+    table = pd.concat([table] * lanes, ignore_index=True)
+    table["signal"] *= np.linspace(1, 1.01, len(table))
+    found = " ".join(report(table, None, _setup()).summary("full").split())
+    assert f"⚠️ {said}" in found
+    if lanes == 1:
+        assert (
+            "the same control band of each repeat, so an unusual control band changes all "
+            "comparisons of that repeat." in found
+        )
+
+
+def test_the_check_of_a_blot_names_its_values_of_zero(tmp_path):
+    """Row numbers start at 1, as in a table opened in a spreadsheet without its names."""
+    given = {"features": ["signal", "loading"], "readout": "signal", "control": CONTROL}
+    given |= {"aim": "population", "observation_unit": "band"}
+    for zero in (0.0, 0.5):
+        table = _blot()
+        table.loc[1, "signal"] = zero
+        table.to_csv(tmp_path / "blot.csv", index=False)
+        said = run_folder(tmp_path / "blot.csv", settings={"entry": given}, check=True).check
+        lines = [line for line in said.understood if "exactly 0" in line]
+        assert len(lines) == (zero == 0)
+        assert not lines or "signal is exactly 0 in 1 row: row 2 (condition='drug'" in lines[0]
+
+
+def test_the_figures_of_a_blot_name_each_repeat_and_hold_no_empty_panel(blot, tmp_path):
+    figure = plots(_blot(), None, _setup(), features=["signal"])["signal"][0]
+    titles = [text.get_text() for ax in figure.axes for text in [*ax.texts, ax.title]]
+    assert "B" in titles + [t.get_text() for t in figure.texts] and "D" not in titles
+    page = html_report(blot, _blot(), None, tmp_path).read_text("utf-8")
+    assert "microscope should stop" not in page and "stage" not in html.unescape(page)
+    assert "Its repeat is above it." in page and "Hover for its repeat" not in page
+    assert '"named"' in page
 
 
 def test_planning_in_fields_is_refused_on_the_rows_the_scan_names():
@@ -430,7 +478,7 @@ def test_the_entry_reads_a_blot_row_by_row(tmp_path):
     done = run_folder(path, settings={"entry": given})
     said = (done.output / "report_short.txt").read_text("utf-8")
     assert "Each row is one measurement: no fields are recorded." in said
-    assert "undercounted" not in said and "8 bands in 8 rows" in said
+    assert "undercounted" not in said and "Report — 8 bands\n" in said and "stage" not in said
     assert json.loads((done.output / "morphobricks_entry.json").read_text("utf-8"))
 
 

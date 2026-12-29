@@ -256,7 +256,7 @@ def draw_beside(figure: Figure, words: dict[str, str], result: ReportResult | No
     ``result`` between the panels and the legend."""
     panels = figure.axes[1:]
     chars = int((figure.get_size_inches()[0] - 2 * MARGIN) * CHARS_PER_INCH)
-    letters = panel_letters()
+    letters = panel_letters(figure.pairwise)
     of: dict[str, list[str]] = {}  # the panels that share a sentence are named together
     for panel, text in words.items():
         if text:

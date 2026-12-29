@@ -581,7 +581,7 @@ def test_controls_status_not_judged_and_without_false_alarms():
 
 def test_the_control_short_is_one_table_and_the_caveat_once(controls):
     text = controls.summary()
-    assert "Can these features see the declared phenotype (KD against MOCK" in text
+    assert "would the fields with this phenotype be noticed as new (KD against MOCK" in text
     assert "KD fields (positive control)" in text and "MOCK fields (false alarms)" in text
     rates = controls.pooled.set_index("candidate")
     assert f"{percent(rates.loc['positive', 'rate'])} of" in text

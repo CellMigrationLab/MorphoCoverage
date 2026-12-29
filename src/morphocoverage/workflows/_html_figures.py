@@ -9,7 +9,7 @@ and embedded (``save``); the maps are in ``_html_maps``.
 from __future__ import annotations
 
 import html
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -39,7 +39,7 @@ from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
 from ._html_data import data_buttons, download, feature_data
-from ._html_plotly import caption_lines, feature_specs, one_column
+from ._html_plotly import caption_lines, feature_specs, one_column, one_value
 from ._html_render import legend_box, legend_line
 from ._pairing import figure_inputs
 from ._rare_share import with_share
@@ -252,7 +252,8 @@ def _legend(
         if caption_lines(own)
     )
     if few:  # drawn otherwise than the static figure, whose caption the lines above are
-        plot = legend_line("●", f"One {html.escape(one)}. Hover for its repeat.") + legend_line(
+        said = "Its repeat is above it." if one_value(figure) else "Hover for its repeat."
+        plot = legend_line("●", f"One {html.escape(one)}. {said}") + legend_line(
             "━", "The median of all the repeats. The thin line: the middle half of the values."
         )
     else:
@@ -267,7 +268,7 @@ def _legend(
     )
     if pairs is None or not len(pairs):
         return legend_box((title, plot), more=folded)
-    letters = _letters([pairs])
+    letters = panel_letters(pairs)
     lines = {panel: _PANEL_LINES[panel] for panel in letters}
     for panel in lines:
         for mark, meaning in _panel_marks(pairs, panel):
@@ -327,15 +328,6 @@ def _panel_title(letter: str, question: str, said: str) -> str:
     )
 
 
-def _letters(pairs: Sequence[pd.DataFrame]) -> dict[str, str]:
-    """The pairwise panels drawn and their letters: without those on every value when each of
-    their squares is a dash (one value for each repeat)."""
-    letters = panel_letters()
-    if all(table["status"].eq(TOO_FEW).all() for table in pairs):
-        letters = {PAIRED_PANEL: letters[SIZE_PANEL]}
-    return letters
-
-
 def _pair_row(feature: str, figure: Any, setup: Any) -> str:
     """The pairwise panels under a figure, each saying what its statistics use, and the warning of
     the repeats with very few observations."""
@@ -345,7 +337,7 @@ def _pair_row(feature: str, figure: Any, setup: Any) -> str:
         f'<div class="panel">{_panel_title(letter, PANEL_TITLES[panel], PANEL_TESTS[panel])}'
         f'<span class="panel-key"><strong>{html.escape(capital(words[panel]))}</strong></span></p>'
         f'<div class="pl-pair" data-panel="{panel}"></div></div>'
-        for panel, letter in _letters([pairs]).items()
+        for panel, letter in panel_letters(pairs).items()
     )
     said = unequal_words(pairs["few_repeats"], setup.unit_words)
     note = f'<p class="note">⚠️ {html.escape(said)}</p>' if said else ""

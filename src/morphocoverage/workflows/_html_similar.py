@@ -30,6 +30,7 @@ from ..sampling_unit._condition_similarity import (
     Tree,
     feature_groups,
 )
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._html_data import data_buttons, json_island, write_csv
 from ._html_render import legend_box, legend_line
 from .answers import overall
@@ -153,8 +154,9 @@ def _legend(found: Similarity, control: Any, tables: int) -> str:
         ),
         legend_line(
             "C",
-            "Reproducible: is the distance larger than chance in every repeat? A t-test on the "
-            "repeats. Green: p of 0.05 or less.",
+            "Reproducible: is the distance larger than chance across the repeats? A t-test on the "
+            "repeats. The features that differ can be others in each repeat. Green: p of 0.05 or "
+            "less.",
         ),
     ]
     if found.through.any():
@@ -166,6 +168,12 @@ def _legend(found: Similarity, control: Any, tables: int) -> str:
                 "difference between the repeats. No test.",
             )
         )
+    held = np.tril(~found.through, -1)  # each pair that a repeat holds, once
+    untested = {"B": found.p, "C": found.p_repeats}
+    why = {"B": "too few fields to mix", "C": f"fewer than {MIN_REPEATS} repeats hold both"}
+    dashes = [f"{key}: {why[key]}" for key, p in untested.items() if np.isnan(p[held]).any()]
+    if dashes:
+        lines.append(legend_line("–", f"Not tested. {'. '.join(dashes)}."))
     how = "<p>Point at a square for its numbers. Enlarge a figure to read them all.</p>"
     return legend_box(("", how + "".join(lines)))
 

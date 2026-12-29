@@ -138,12 +138,13 @@ _FIGURES = r"""
       });
       var xs = spec.clusters.map(function (k) { return k.x; });
       var span = Math.max.apply(null, xs) - Math.min.apply(null, xs) + 1.4;
-      var repeats = distinct(spec.clusters.map(function (k) {
-        return k.biological_repeat || '';
-      }), 12);
-      spec.clusters.forEach(function (k, i) { k.name = repeats[i]; });
+      // The repeats named above the plot: one for each cluster, or each point alone in its repeat.
+      var alone = spec.named && spec.named.length, named = alone ? spec.named : spec.clusters;
+      var repeats = distinct(named.map(function (k) { return k.biological_repeat || ''; }), 12);
+      named.forEach(function (k, i) { k.name = repeats[i]; });
       var longest = longestOf(repeats);
-      var slant = (plot.clientWidth || 900) / span < 8 * longest + 6;
+      var room = (plot.clientWidth || 900) / span * (alone ? 0.6 / new Set(repeats).size : 1);
+      var slant = room < 8 * longest + 6, upright = slant && room < 20;
       // The slanted condition names, cut at 30 characters, take this much room below.
       var names = Math.max.apply(null, spec.conditions.map(function (c) {
         return Math.min(c.name.length, 30);
@@ -162,13 +163,13 @@ _FIGURES = r"""
         yaxis: { title: { text: wrapName(spec.ylabel, 40).map(escape).join('<br>'),
           font: { size: 15 }, standoff: 12 }, gridcolor: t.grid, zeroline: false,
           automargin: true },
-        annotations: spec.clusters.filter(function (k) {
+        annotations: named.filter(function (k) {
           // 'single' is CellPatcher's word for no such level.
           return k.biological_repeat && k.biological_repeat !== 'single';
         }).map(function (k) {
           // Slanted when the slots are narrow, so neighbouring repeats' names never overlap.
-          return { x: k.x, y: 1, yref: 'paper', yanchor: 'bottom', xanchor: slant ? 'left' :
-            'center', showarrow: false, textangle: slant ? -40 : 0,
+          return { x: k.x, y: 1, yref: 'paper', yanchor: 'bottom', xanchor: slant && !upright ?
+            'left' : 'center', showarrow: false, textangle: upright ? -90 : slant ? -40 : 0,
             text: escape(k.name), hovertext: escape(k.biological_repeat),
             font: { size: 12, color: t.muted } };
         })

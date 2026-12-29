@@ -363,7 +363,7 @@ def test_the_heatmap_marks_the_gates():
     discovery.ranking = pd.DataFrame({"feature": ["a", "b"]})
     svg = heatmap(discovery, ["x", "y"])
     assert "+2.50 ✓" in svg and "+0.90 ●" in svg and "-0.40<" in svg and "–<" in svg
-    assert "p, randomization test 0.001" in svg
+    assert "p, randomization test ≤ 0.001" in svg
     assert heatmap(None, []) == ""
 
 

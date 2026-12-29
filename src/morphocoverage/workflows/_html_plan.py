@@ -27,6 +27,7 @@ import pandas as pd
 
 from .._condition_ids import PairingRefused
 from .._identity import IdentityKey, identity_key
+from .._single_values import of_samples
 from .._stopping_settings import min_fovs_words
 from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
@@ -519,10 +520,10 @@ def _live_mean(
 
 def _repeats_only(result: Any) -> str:
     """The body when no field was recorded: nothing planned in fields, only the repeats."""
-    said = (
-        f"<p>How many fields to image, and when the microscope should stop: {NO_FIELD}.</p>"
-        "<h3>What should the next experiment get right?</h3>"
-    )
+    said = "<h3>What should the next experiment get right?</h3>"
+    if not of_samples(result.results):
+        fields = "How many fields to image, and when the microscope should stop"
+        said = f"<p>{fields}: {NO_FIELD}.</p>{said}"
     difference = _difference_goal(result)
     if difference is None:
         return said + "<p>No number of repeats can be planned from these data.</p>"

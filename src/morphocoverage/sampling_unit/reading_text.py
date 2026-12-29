@@ -40,6 +40,7 @@ import numpy as np
 import pandas as pd
 
 from .._control import under_none
+from .._single_values import SINGLE_VALUES
 from .._statistics_roles import compares_the
 from .._style import wrap
 from .._too_few import none_run, not_run
@@ -382,6 +383,12 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
             parts.append(f"{on}{listing(names, 4)} against {control}, {held} in a repeat")
     if not parts:
         return None
+    if contrast.settings.get(SINGLE_VALUES):  # one control a repeat is the design of a blot
+        alike = " with the same control" if table["control_condition"].nunique() > 1 else ""
+        return (
+            f"All conditions{alike} are compared with the same control field of each repeat, so an "
+            "unusual control field changes all comparisons of that repeat."
+        )
     return (
         f"Shared small control: {'; '.join(parts)}. These conditions are significant the same "
         f"way against a control imaged in fewer than {FEW_CONTROL_FIELDS} fields in a repeat: "

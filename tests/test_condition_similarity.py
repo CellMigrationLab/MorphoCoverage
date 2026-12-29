@@ -208,7 +208,7 @@ def test_the_page_holds_the_question_its_figures_and_its_numbers(page):
     assert drawn == np.tri(4, k=-1, dtype=bool).tolist()  # each pair once
     table = pd.read_csv(next(page.parent.rglob(CSV)))
     assert len(table) == 6 and table["distance_sd"].is_monotonic_increasing
-    assert "Closest: " in text and "Furthest: " in text and "reproducibly different" in text
+    assert "Closest: " in text and "Furthest: " in text and "further apart than chance" in text
 
 
 def test_the_heatmap_can_be_ordered_by_similarity(page):

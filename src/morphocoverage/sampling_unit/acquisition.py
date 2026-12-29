@@ -50,6 +50,7 @@ from scipy import stats
 
 from .._frozen import owned
 from .._repeat_statistics import log_scale
+from .._single_values import rows_are_units
 from .._style import check_detail, group_label, table, wrap
 from .._wording import count, listing, number, percent_fine
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
@@ -358,7 +359,7 @@ def acquisition_anomalies(
         "compared": bool(np.isfinite(residuals).any()),
         "values_judged": judged_values,
         "expected_by_chance": EXPECTED_RATE * judged_values,
-        "one_per_field": one_per_field(data),
+        "one_per_field": one_per_field(data) and not rows_are_units(data.objects, data.fovs),
         "unit": observation_words(data),
     }
     return AcquisitionAnomalies(fields, pd.DataFrame(rows), tuple(own), settings)

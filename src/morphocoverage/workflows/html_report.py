@@ -31,6 +31,7 @@ import pandas as pd
 from .._brick_settings import write_atomic, write_via_temp
 from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
+from .._single_values import of_samples
 from .._style import Status
 from .._wording import unpaired_code
 from ..sampling_unit.across_text import across_parts
@@ -318,7 +319,8 @@ def _checked(built: _Built) -> str:
     """What was checked and the settings, for the card of the files."""
     result = built.result
     settings, document = result.settings or {}, result.document
-    design = unpaired_code(settings), not no_field(settings.get(UNIT_KEY))
+    imaged = not of_samples(built.results)
+    design = unpaired_code(settings), not no_field(settings.get(UNIT_KEY)), imaged
     undefined = undefined_rules(built.results.get("sufficiency"))
     said = "".join(
         f"<li>{TERMS.annotate(html.escape(line))}</li>"
@@ -407,8 +409,10 @@ def _conditions_card(built: _Built) -> Card:
         details += _conditions_details(result, rest, built.figures)
     answer, view = "" if each else said, lines(each) if each else ""
     view += _condition_extras(built)
-    assumes = conditions.assumes(None if built.answers is None else built.answers.table)
-    return card("conditions", answer, view, details, status=status, assumes=assumes), status
+    table = None if built.answers is None else built.answers.table
+    about = "" if table is None or table["candidate"].notna().any() else conditions.PAIRED_ONLY
+    texts = {"assumes": conditions.assumes(table), "about": about}
+    return card("conditions", answer, view, details, status=status, **texts), status
 
 
 def _answers(result: Report) -> Any:
@@ -461,7 +465,7 @@ def _next_card(built: _Built) -> Card:
 
 
 def _known_card(built: _Built) -> Card:
-    setup, held = built.result.setup, _inside(built.result, "controls", detail="full")
+    setup, held = built.result.setup, _inside(built.result, "controls", detail="full", said=False)
     code = CONTROL_CODE if setup.positive is None and built.words.fields else ""
     return card("controls", built.said("controls").text, details=code + held), None
 

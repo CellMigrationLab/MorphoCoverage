@@ -13,7 +13,7 @@ averaged first (``averaged_readings``; owner, 2026-12-25): never cells.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import pandas as pd
@@ -38,6 +38,8 @@ _ROW_NAME = re.compile("row [1-9][0-9]*")
 
 # The setting of a result that says its table holds single values (``single_values``).
 SINGLE_VALUES = "single_values"
+# The setting of an overview that says its rows are samples of no image (``samples``).
+SAMPLES = "samples"
 # The column of a table whose readings were averaged: how many each row is the mean of.
 READINGS_COLUMN = "readings_averaged"
 _SAMPLE = [CONDITION_COLUMN, REPEAT_COLUMN]
@@ -84,12 +86,22 @@ def _single_unit(objects: pd.DataFrame, unit: Any) -> bool:
     return set(_SAMPLE) <= set(objects.columns)
 
 
+def samples(objects: pd.DataFrame, unit: Any, fovs: pd.DataFrame | None = None) -> bool:
+    """Whether each row is a sample that no microscope imaged, however many a condition and repeat
+    hold: the declared ``unit`` is one of ``SINGLE_UNITS`` and no image is named."""
+    return _single_unit(objects, unit) and rows_are_units(objects, fovs)
+
+
+def of_samples(results: Mapping[str, Any]) -> bool:
+    """Whether the ``results`` of a report are of ``samples``, as its overview says."""
+    seen = results.get("overview")
+    return seen is not None and bool(seen.settings.get(SAMPLES))
+
+
 def single_values(objects: pd.DataFrame, unit: Any, fovs: pd.DataFrame | None = None) -> bool:
     """Whether the tables hold single values (see the module): the declared ``unit`` is one of
     ``SINGLE_UNITS``, no image is named, and each condition and repeat holds one row at most."""
-    if not _single_unit(objects, unit) or not rows_are_units(objects, fovs):
-        return False
-    return not objects.duplicated(_SAMPLE).any()
+    return samples(objects, unit, fovs) and not objects.duplicated(_SAMPLE).any()
 
 
 def averaged_readings(

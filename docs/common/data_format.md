@@ -314,7 +314,7 @@ What was understood
 
 Errors (must be fixed)
   ❌ 1. Feature 'intensity' is not numeric.
-       Where: observation table, 2 rows: row 0 (intensity='12,5'); row 3 (intensity='n/a').
+       Where: observation table, 2 rows: row 1 (intensity='12,5'); row 4 (intensity='n/a').
        Fix: Convert the column to numbers (a decimal point, not a comma; empty cells for missing
        values).
   ...

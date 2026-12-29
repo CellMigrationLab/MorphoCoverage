@@ -70,8 +70,8 @@ REPEATS = {
     "not known": "Repeats: how many is not known, {reason}.",
     "more": "Repeats: {n} for each condition (you have {have}), for about {results} of {of}.",
     "none": (
-        "Repeats: with {n} for each condition (you have {have}), about the same {now} of {of} are "
-        "expected to be reproducible."
+        "Repeats: with up to {n} for each condition (you have {have}), no more results are "
+        "expected to be reproducible than now ({now} of {of})."
     ),
 }
 PLANNED = f" when you have {rules.PLANNED_REPEATS} repeats like these"
@@ -228,7 +228,7 @@ def need(words: Words, row: Any) -> tuple[str, str]:
         if row.now == row.of:
             return "Enough", have
         if row.results <= row.now:
-            return f"{row.repeats:.0f} repeats: about the same {row.now} of {row.of}", have
+            return f"With {row.repeats:.0f} repeats, no more than now is expected", have
         return f"{row.repeats:.0f} repeats: about {row.results} of {row.of}", have
     if row.reason:
         return f"Not known: {row.reason}", held

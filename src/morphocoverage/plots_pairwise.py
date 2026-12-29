@@ -167,10 +167,13 @@ def paired_square(pair: Any) -> tuple[float, str, str]:
     return np.nan, *unpaired_words(pair)
 
 
-def panel_letters(across: bool = True) -> dict[str, str]:
-    """The letter of each panel under the plot (which is A), in the order they are drawn; the
-    randomization panel alone without ``across`` (no biological repeat declared)."""
-    shown = [p for p in PANEL_TITLES if across or p != PAIRED_PANEL]
+def panel_letters(table: pd.DataFrame, across: bool = True) -> dict[str, str]:
+    """The letter of each panel under the plot (which is A), in the order they are drawn: without
+    the paired test when no biological repeat is declared (``across``), and that test alone when
+    each square of the others is a dash (one value for each repeat)."""
+    alone = across and len(table) > 0 and table["status"].eq(TOO_FEW).all()
+    shown = [p for p in PANEL_TITLES if p == PAIRED_PANEL or not alone]
+    shown = shown if across else [p for p in shown if p != PAIRED_PANEL]
     return dict(zip(shown, "BCD", strict=False))
 
 
@@ -361,7 +364,7 @@ def p_colour(p: float) -> tuple[float, float, float]:
 
 
 def format_p(p: float) -> str:
-    """A p-value in a cell, written as in a sentence (``_wording.p_value``: ``< 0.001``, two
+    """A p-value in a cell, written as in a sentence (``_wording.p_value``: ``≤ 0.001``, two
     significant digits below 0.01, four decimals near 0.05; owner, 2026-10-12)."""
     return p_value(p)
 
@@ -486,7 +489,7 @@ def add_pairwise(
     slot = max(side, 2.6)  # room for a panel's title
     width = figure.get_size_inches()[0]
     # The cells, the slanted labels and the panel title (two lines, more when it wraps).
-    letters = panel_letters(across)
+    letters = panel_letters(table, across)
     beside = label_w + 0.3 + len(letters) * (slot + 0.4) <= width
     lines = max(_title(p, slot).count("\n") + 1 for p in letters)
     # Above the cells, the panel title (0.16 inch a wrapped line) and a gap that clears panel
