@@ -341,7 +341,7 @@ def _legend(
     first += f"<p>⚠️ {warning}</p>" if warning else ""
     # Said in sight, as the legend is closed at first (owner, 2026-12-29).
     named = {"●": "● candidate (exploratory)", "✓": f"✓ {said}", "–": "– not tested"}
-    seen = " · ".join(["Number: Cohen's d", *(named[mark] for mark in marks)])
+    seen = " · ".join([TEXT.heatmap["number"], *(named[mark] for mark in marks)])
     box = legend_box((TEXT.heatmap["question"], first + "".join(lines)), *more, more=order)
     return f'<p class="note">{seen}</p>{box}'
 

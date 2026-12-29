@@ -162,6 +162,11 @@ def _value(value: Any) -> str:
     return str(value)
 
 
+def condition_name(value: Any) -> str:
+    """A condition as the page names it; without one (``"single"``), what is drawn: all fields."""
+    return "all fields" if value is None or value == SINGLE_LEVEL else str(value)
+
+
 def group_label(group: Mapping[str, Any]) -> str:
     """``"MOCK · repeat 1A · B6"``: the group's values, the biological repeat named as one;
     a level the folders did not have (``"single"``, CellPatcher's word for it) is left out.

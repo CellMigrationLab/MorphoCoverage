@@ -121,6 +121,8 @@ def test_the_selection_table_is_beside_the_map_and_computes_no_effect_size():
     # Every d of the report is statistics.cohen_d's, in Python (owner, 2026-11-30).
     assert "/ sd" not in PLOTLY_SCRIPT and "Cohen" not in PLOTLY_SCRIPT
     assert "plotly_selected" in PLOTLY_SCRIPT
+    # An empty text loses its place for good: the heatmap lost marks when its order changed.
+    assert "if (!mark) return;" in PLOTLY_SCRIPT
 
 
 def test_open_folder_gives_the_tables_and_the_setup_of_the_report(tmp_path):

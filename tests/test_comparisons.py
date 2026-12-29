@@ -543,29 +543,30 @@ def _across_fallbacks(**settings):
 
 
 EXPECTED_ACROSS_FALLBACKS = (
-    "  Compared across experiments: a paired t-test on the means of the "
-    "biological repeats. The answers\n    above come first.\n    The same "
-    "treatment in two experiments, each condition normalised to its own "
-    "control: in every\n      biological repeat holding all four, the "
-    "difference of each from its control, the one minus the\n      other; the "
-    "larger difference is named.\n      comparison    larger difference, by "
-    "biological repeat  change  paired t: p  biological repeats\n      "
-    "B/cB vs D/cD  B/cB in 3 of 3                           +0.5    0.040 "
-    "       R1, R2 and R3\n    The master control M was imaged in 3 of "
-    "the 4 biological repeats, not in R4. The controls\n      against it "
-    "on the raw values, not normalised, in the biological repeats holding "
-    "both, on each\n      feature's scale: the log ratio of the control's "
-    "mean to the master's, else their difference;\n      raw comparisons "
-    "across experiments assume they were imaged and processed alike.\n     "
-    " comparison  by biological repeat  change  paired t: p  "
-    "biological repeats\n      cB vs M     1 lower, 2 higher     +0.5    "
-    "0.040        R1, R2 and R3\n      ⚠️ cB vs M: joins controls "
-    "apart in intensity (cB vs M), so it may show acquisition rather\n     "
-    "    than biology.\n    B/cB vs D/cD: a value is not positive, so the "
-    "differences of the raw differences are compared\n      instead of log "
-    "ratios.\n    cB vs M: a value is not positive, so the raw differences "
-    "are compared instead of log ratios.\n    Not compared: cD vs M: fewer "
-    "than 3 biological repeats hold every condition of the comparison."
+    "  Compared across experiments: a paired t-test on the means of the"
+    " biological repeats. Read the\n    answers above first.\n    The sam"
+    "e treatment in two experiments, each condition normalised to its o"
+    "wn control: in every\n      biological repeat holding all four, the"
+    " difference of each from its control, the one minus the\n      othe"
+    "r; the larger difference is named.\n      comparison    larger diff"
+    "erence, by biological repeat  change  paired t: p  biological repe"
+    "ats\n      B/cB vs D/cD  B/cB in 3 of 3                           +"
+    "0.5    0.040        R1, R2 and R3\n    The master control M was ima"
+    "ged in 3 of the 4 biological repeats, not in R4. The controls are\n"
+    "      compared on the raw values, not normalised, in the biologica"
+    "l repeats holding both, on each\n      feature's scale: the log rat"
+    "io of the control's mean to the master's, else their difference;\n "
+    "     raw comparisons across experiments assume they were imaged an"
+    "d processed alike.\n      comparison  by biological repeat  change "
+    " paired t: p  biological repeats\n      cB vs M     1 lower, 2 high"
+    "er     +0.5    0.040        R1, R2 and R3\n      ⚠️ cB vs M: compar"
+    "es controls that differ in intensity (cB vs M), so it may show acq"
+    "uisition\n         rather than biology.\n    B/cB vs D/cD: a value i"
+    "s not positive, so the differences of the raw differences are comp"
+    "ared\n      instead of log ratios.\n    cB vs M: a value is not posi"
+    "tive, so the raw differences are compared instead of log ratios.\n "
+    "   Not compared: cD vs M: fewer than 3 biological repeats hold eve"
+    "ry condition of the comparison."
 )
 
 
@@ -597,4 +598,4 @@ def test_a_comparison_of_controls_apart_is_named_once_for_all_the_features():
 
     row = {"kind": "vs_master_raw", "comparison": "cB vs M", "condition": "cB", "reference": "M"}
     [said] = _gap_note(pd.DataFrame([row] * 3), [{"controls": ["cB", "M"]}], 2)
-    assert said.count("cB vs M") == 2 and ": joins" in said  # the row, then its controls
+    assert said.count("cB vs M") == 2 and ": compares" in said  # the row, then its controls

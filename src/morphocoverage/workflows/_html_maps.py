@@ -24,6 +24,7 @@ import pandas as pd
 
 from .._palette import GREY, condition_palette
 from .._parallel import at_once
+from .._style import condition_name
 from .._wording import unpaired_code
 from ..embedding import Embedding, UmapPoints
 from ..metadata import CONDITION_COLUMN, sorted_labels
@@ -401,7 +402,7 @@ def _page_data(
 ) -> dict[str, Any]:
     """The maps' data for the page's script."""
     return {
-        "conditions": [str(n) for n in legend.names],
+        "conditions": [condition_name(n) for n in legend.names],
         "colours": legend.colours,
         "grey": GREY,
         "counts": legend.counts,

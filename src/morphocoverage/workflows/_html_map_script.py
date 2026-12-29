@@ -24,6 +24,7 @@ MAP_SCRIPT = r"""
     // What defines a group is in the card on groups.
     return escape(p.name + ' (' + Math.round(p.share * 1000) / 10 + '%)');
   }
+  function ringName(k) { return 'ring: group ' + popName(k); }
   document.querySelectorAll('.viz[data-viz]').forEach(function (viz) {
     if (!data) return;
     // With other feature tables, a map per table, the combined one first (data.tables).
@@ -206,7 +207,7 @@ MAP_SCRIPT = r"""
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
           if (!index.length || k >= NAMED) return;
-          traces.push(scatter(popName(k), index, { symbol: 'circle-open',
+          traces.push(scatter(ringName(k), index, { symbol: 'circle-open',
             size: 10, color: ringColour(k), line: { width: 1.6 } },
             { visible: 'legendonly' }));
         });
@@ -378,7 +379,7 @@ MAP_SCRIPT = r"""
         return data.colours[c] !== data.grey || c === state.pick;
       }).map(function (n) { return cutName(n, 40) + ' (00000)'; });
       if (greyed) names.push('the other ' + greyed + ' conditions, grey');
-      var groups = data.populations.slice(0, NAMED).map(function (p, k) { return popName(k); });
+      var groups = data.populations.slice(0, NAMED).map(function (p, k) { return ringName(k); });
       var wide = Math.max(200, node.clientWidth - 160);
       [names.concat(groups), groups.length ? groups.concat(['between groups (00000)']) : []
       ].forEach(function (list) {
@@ -432,12 +433,13 @@ MAP_SCRIPT = r"""
       if (!isFinite(fit)) fit = 1;
       var traces = base_traces(set).concat(rings(set));
       var annotations = [];
-      var short = distinct((set.arrows || []).map(function (a) { return a[0]; }), 24);
+      var short = distinct((set.arrows || []).map(function (a) { return a[0]; }), 24, '\u2026');
       (set.arrows || []).forEach(function (a, k) {
-        var x = a[1] * fit, y = a[2] * fit, name = cutName(short[k], 30);
+        var x = a[1] * fit, y = a[2] * fit, lines = wrapName(short[k], 30);
         annotations.push({ x: x, y: y, ax: 0, ay: 0, axref: 'x', ayref: 'y', text: '',
           showarrow: true, arrowhead: 2, arrowwidth: 1.8, arrowcolor: t.text });
-        annotations.push({ x: x, y: y, name: name, text: '<b>' + escape(name) + '</b>',
+        annotations.push({ x: x, y: y, lines: lines,
+          text: '<b>' + lines.map(escape).join('<br>') + '</b>',
           hovertext: escape(a[0]), showarrow: false, xanchor: x >= 0 ? 'left' : 'right',
           yanchor: 'bottom', font: { size: 13, color: t.text }, bgcolor: t.surface,
           opacity: 0.9 });
@@ -471,7 +473,8 @@ MAP_SCRIPT = r"""
       } else layout.selections = [];
       caption.textContent = set.caption;
       outside.textContent = !shown.out ? '' : thousands(shown.out) + ' of ' +
-        thousands(set.x.length) + ' points lie outside this view. Zoom out (\u2212) to see them.';
+        thousands(set.x.length) + ' points ' + (shown.out === 1 ? 'is' : 'are') +
+        ' outside this view. Zoom out (\u2212) to see them.';
       light.describe(set);
       Plotly.react(node, traces, layout, config);
       mapLegend(set);
@@ -487,27 +490,30 @@ MAP_SCRIPT = r"""
     // above one another, the lowest staying, so each can be read; whether one was moved.
     function spread(annotations) {
       var axes = node._fullLayout, pen = document.createElement('canvas').getContext('2d');
-      var tall = 20, placed = [], moved = false;
+      var placed = [], moved = false;
       pen.font = 'bold 13px ' + axes.font.family;
       annotations.filter(function (a) { return !a.showarrow; }).map(function (a) {
-        var wide = pen.measureText(a.name).width + 4, x = axes.xaxis.l2p(a.x);
+        var wide = 4 + Math.max.apply(null, a.lines.map(function (s) {
+          return pen.measureText(s).width;
+        })), x = axes.xaxis.l2p(a.x);
         var left = a.xanchor === 'left' ? x : x - wide;
         // A name that would leave the plot is moved back inside it, beyond its arrow's tip.
         var into = Math.max(0, -left) || Math.min(0, axes.xaxis._length - left - wide);
         var at = axes.yaxis.l2p(a.y), beyond = into ? (a.y > 0 ? -16 : 16) : 0;
         moved = moved || Math.abs((a.xshift || 0) - into) > 1;
         a.xshift = into; left += into;
-        return { label: a, left: left, right: left + wide, at: at, y: at + beyond };
+        return { label: a, left: left, right: left + wide, at: at, y: at + beyond,
+          tall: 3 + 17 * a.lines.length };
       }).sort(function (a, b) { return b.y - a.y; }).forEach(function (box) {
         var y = box.y;
         function covers(other) {
           return box.left < other.right && other.left < box.right &&
-            Math.abs(y - other.y) < tall - 0.5;
+            y - box.tall < other.y - 0.5 && other.y - other.tall < y - 0.5;
         }
         for (var under = placed.find(covers); under; under = placed.find(covers)) {
-          y = under.y - tall;
+          y = under.y - under.tall;
         }
-        placed.push({ left: box.left, right: box.right, y: y });
+        placed.push({ left: box.left, right: box.right, y: y, tall: box.tall });
         moved = moved || Math.abs((box.label.yshift || 0) - (box.at - y)) > 1;
         box.label.yshift = box.at - y;
       });

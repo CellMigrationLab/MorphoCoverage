@@ -9,6 +9,13 @@ many features, some candidates arise by chance, more when the averages change be
 Reproducible is stricter: the difference must also hold across the repeats. “Not reproducible”
 does not show that there is no difference. With several controls, also compare the controls with
 each other: a condition can differ from its control as much as two controls differ."""
+# In its place under a design declared unpaired, where no difference is called reproducible.
+"general, unpaired" = """
+Two questions for each feature. Do the {many} differ on average (candidate, exploratory)? Do the
+means of the repeats differ (a test on different repeats on each side)? A difference that is shown
+can still be small: read the size of the difference too. With few repeats, small differences are
+missed. No p is corrected for the number of tests: among many features, some candidates arise by
+chance. “Not shown” does not show that there is no difference."""
 # In its place where no randomization test was run (one value for each repeat).
 paired_only = """
 For each feature: is the difference reproducible? Reproducible does not mean large: read the
@@ -30,6 +37,10 @@ more = "And {n} more."
 reproducible = "{n} of {of} {are} reproducible: {names}."
 one = "Reproducible: {names}."
 none = "0 of {of} {are} reproducible."
+# The same under a design declared unpaired.
+"reproducible, unpaired" = "{n} of {of} {are} shown to differ: {names}."
+"one, unpaired" = "Shown to differ: {names}."
+"none, unpaired" = "0 of {of} {are} shown to differ."
 "whole yes" = "All the columns of this table together: reproducible{p}."
 "whole no" = "All the columns of this table together: not reproducible{p}."
 candidates = "Candidates: {n} of {of}."
@@ -44,10 +55,16 @@ gels = """
 In {repeats}, no gel holds both {condition} and its control, so the difference there can come
 from the gel."""
 each = "Reproducible: {each}."
-total = "{n} of {of} {are} reproducible. “In short” has the answer for each condition."
+"each, unpaired" = "Shown to differ from the control: {each}."
+total = """
+{n} of {of} {are} reproducible.{others} “In short” has the answer for each condition."""
+"total, unpaired" = """
+{n} of {of} {are} shown to differ from the control.{others} “In short” has the answer for each
+condition."""
+others = " {left} more cannot be tested."
 "fewer than 3 repeats" = """
-Not known: at least {MIN_REPEATS} repeats with the control are needed. The figures show the
-differences so far."""
+Not known: at least {MIN_REPEATS} repeats with the control are needed."""
+figures = "The figures show the differences so far."
 "not known" = "Not known. “In short” has the reason for each condition."
 
 # The same, for "In short".
@@ -64,6 +81,10 @@ no = "No."
 ok = "Differs"
 caution = "Not reproducible"
 not_assessed = "Not known"
+
+# The badge in place of “Not reproducible” under a design declared unpaired.
+[badge]
+unpaired = "Not shown"
 
 # The text for a figure legend of the heatmap.
 [legends]
@@ -221,6 +242,9 @@ repeats are different."""
 "✓" = "also {test} on the means of {repeats} gives p ≤ 0.05{alone}."
 alone = ", or alone where there are too few values for d and its test (–)"
 few = "Too few values for d and its test."
+number = "Colour, and number where it fits: Cohen's d"
+share = """
+The share of “{label}” has its own marks. It is not counted as a feature: Details give its answer."""
 none = """
 No heatmap: Cohen's d needs several values in each repeat. The figures below show the changes."""
 

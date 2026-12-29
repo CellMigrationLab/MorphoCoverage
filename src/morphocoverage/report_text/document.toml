@@ -137,6 +137,7 @@ calibration = "Would a simple rule have been sufficient, and how reliable is eac
 cells = "calculated on {values}, {number}in the repeats that hold both conditions"
 share = "the {many}, each 1 (in the state) or 0, as {values}"
 "same number" = "the same number of {many} from each repeat{where}, "
+divided = "normalised values (divided by the mean of the column's condition)"
 points = "; each point above is the share of a field"
 "log ratios" = "compares the log ratios of the repeat means"
 differences = "compares the differences between the repeat means, on raw values"
