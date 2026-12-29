@@ -70,7 +70,7 @@ from ._palette import (
 )
 from ._plain_words import row_units
 from ._plots_clusters import _draw_cluster, _mask, _most_technical
-from ._plots_text import axis_name, condition_counts, legend, title, without_objects
+from ._plots_text import axis_name, condition_counts, in_lines, legend, title, without_objects
 from ._repeat_groups import declared_conditions, named_by_id, repeat_level
 from ._seeds import group_rng
 from ._single_values import single_values
@@ -420,7 +420,7 @@ def _figure(
     counts = [condition_counts(plot, c, values) for c in chunk]
     longest, slant = _label_axes(figure, ax, slots, repeat_labels, counts)
     rows = row_units(plot.data)
-    ax.set_ylabel(axis_name(feature, plot.value_note, plot.units.get(feature)))
+    ax.set_ylabel(in_lines(axis_name(feature, plot.value_note, plot.units.get(feature))))
     words = title(
         feature,
         part,

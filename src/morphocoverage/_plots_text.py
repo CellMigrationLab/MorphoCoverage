@@ -5,6 +5,7 @@ any observation."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -130,6 +131,17 @@ def axis_name(feature: str, note: str | None, unit: str | None) -> str:
     if unit not in _AXIS_UNITS:
         return feature
     return f"{' '.join(feature.replace('_', ' ').split())} ({_AXIS_UNITS[unit]})"
+
+
+def in_lines(name: str, most: int = 28) -> str:
+    """A long axis name on lines of ``most`` characters, cut after its words (``_``, space);
+    words in brackets stay together."""
+    lines = [""]
+    for word in re.findall(r"\([^)]*\)|[^_ ]*[_ ]*", name):
+        if lines[-1] and len(lines[-1] + word.rstrip()) > most:
+            lines.append("")
+        lines[-1] += word
+    return "\n".join(line.rstrip(" ") for line in lines)
 
 
 def condition_counts(plot: Any, condition: Any, values: np.ndarray) -> list[str]:
