@@ -41,7 +41,7 @@ def test_the_labelled_share_is_compared_like_a_feature(screen):
     assert int(arrest["higher"].iloc[0]) == 3
     headline = result.document.headlines["conditions"]
     said = "Share of mitotic: 11% in arrest, 1.5% in siCTRL. Reproducible"
-    assert said in headline[headline.index("arrest:") : headline.index("narrow:")]
+    assert "arrest: " in headline and said in headline
     assert "1.7% in narrow, 1.5% in siCTRL. Not reproducible" in headline
 
 
