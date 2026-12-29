@@ -265,7 +265,8 @@ def _glance_card(built: _Built) -> Card:
         why += [short.TEXT.answers["next"].format(next=following)] if brief != following else []
     details += "".join(f"<p>{html.escape(line)}</p>" for line in why)
     said = "".join(f"<p>{html.escape(line)}</p>" for line in after if line)
-    return card("glance", view=table + said, details=details), None
+    about = "" if table else short.TEXT.general_alone
+    return card("glance", view=table + said, details=details, about=about), None
 
 
 def _notes_card(notes: Sequence[str]) -> Card:
@@ -507,7 +508,9 @@ def _next_card(built: _Built) -> Card:
     if built.unnamed is not None and result.settings.get("fovs_from_observations"):
         plan = list_fields([c for c in built.fovs.columns if c in built.objects.columns]) + plan
     view = "" if answers is None else next_table(built.words, answers.needs)
-    return card("next", built.said("next").text, view, plan), None
+    about = "" if built.words.fields else next_time.TEXT.general_no_fields
+    about = next_time.TEXT.general_alone if built.answers is None else about
+    return card("next", built.said("next").text, view, plan, about=about), None
 
 
 def _known_card(built: _Built) -> Card:

@@ -154,6 +154,7 @@ NO_SPREAD = "too few different values"
 NO_PLAN = TEXT["no plan"]
 
 # What 2 repeats say of the number needed (``repeats_guide``).
+FEW_PLANNED = 6
 FEW_GUIDE, MANY_GUIDE = "3 to 6", "more than 6"
 FOLLOW_FIRST, FOLLOW = "follow first", "follow"
 LOOK_AGAIN, LITTLE_SO_FAR = "look again", "almost no difference so far"
@@ -407,7 +408,7 @@ def repeats_guide(repeats: int, needed: float) -> str:
         return ""
     if repeats == 1 or np.isnan(needed):
         return f"at least {MIN_REPEATS}"
-    return FEW_GUIDE if needed <= 6 else MANY_GUIDE
+    return FEW_GUIDE if needed <= FEW_PLANNED else MANY_GUIDE
 
 
 __all__ = [

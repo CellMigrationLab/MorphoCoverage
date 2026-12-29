@@ -13,16 +13,12 @@ from ..._wording import count
 from ...sampling_unit import result_rules as rules
 from ...sampling_unit._text_bank import section
 from ...sampling_unit.experiment_needs import MEANS
-from .next_time import most, unit, where
+from .next_time import most, these, unit, where
 from .words import Words, about, capital, held, of
 
 TEXT = section("enough")
 
 YES = (rules.ENOUGH, rules.WELLS_UNKNOWN)
-
-
-def _these(judged: int) -> str:
-    return "this one" if judged == 1 else "these"
 
 
 def _unknown(words: Words, reason: str, condition: Any) -> str:
@@ -41,7 +37,7 @@ def answer(words: Words, row: Any) -> str:
     if row.imaged in YES:
         planned = row.repeats_judged < rules.PLANNED_REPEATS
         kind = "yes, planned" if planned else "yes"
-        said = words(TEXT.answers[kind], these=_these(row.repeats_judged))
+        said = words(TEXT.answers[kind], these=these(row.repeats, row.repeats_judged))
         extra += [_one_well(words, [row.one_well])] if row.one_well else []
     else:
         known = np.isfinite(row.fields_needed)
@@ -69,8 +65,12 @@ def line(words: Words, rows: pd.DataFrame, word: str = "feature") -> str:
         kind = "one yes" if yes.all() else "one no"
     if held < rules.PLANNED_REPEATS:
         kind += ", planned"
-    said = [words(TEXT.lines[kind], **of(int(yes.sum()), len(judged), word), these=_these(held))]
-    if unsure := int(judged["imaged"].eq(rules.SIZE_UNCERTAIN).sum()):
+    unsure = int(judged["imaged"].eq(rules.SIZE_UNCERTAIN).sum())
+    if unsure and len(judged) == 1:
+        kind, unsure = "one uncertain", 0
+    like = these(int(judged["repeats"].max()), held)
+    said = [words(TEXT.lines[kind], **of(int(yes.sum()), len(judged), word), these=like)]
+    if unsure:
         said.append(words(TEXT.lines["uncertain"], n=unsure))
         if others := len(judged) - int(yes.sum()) - unsure:
             said.append(words(TEXT.lines["others"], n=others))

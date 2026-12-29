@@ -32,15 +32,13 @@ class Words:
     def __call__(self, text: str, **values: Any) -> str:
         """``text`` with its places filled: ``{one}``, ``{many}``, ``{image}`` (measure, without
         fields), ``{place}`` (in each well, when wells were recorded),
-        ``{number}`` (of what the next experiment images), ``{compare}`` (where to
-        compare the repeats) and the ``values``."""
+        ``{compare}`` (where to compare the repeats) and the ``values``."""
         one, many = (word.replace("_", " ") for word in (self.one, self.many))
         image = "image" if self.fields else "measure"
         named = {"one": one, "many": many, "Many": capital(many), "a": _article(one)}
         named |= {"image": image, "Image": capital(image), "imaged": f"{image}d"}
         named["Imaged"] = f"{capital(image)}d"
         named["place"] = TEXT.place["wells" if self.wells else "no wells"]
-        named["number"] = TEXT.number["fields" if self.fields else "no fields"]
         named["compare"] = TEXT.compare["plotted" if self.plotted else "not plotted"]
         return text.format(**{**named, **values})
 

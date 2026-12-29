@@ -6,10 +6,10 @@
 explainable = """
 Explainable features by table: {tables}. The columns of an explainable table are explainable
 features, each tested one by one when declared in features, every column of these tables when
-none is declared; one correction family over them all{weighted}."""
+none is declared{weighted}."""
 weighted = """
-; novelty, unusual observations and the populations weigh each table by MFA, so a table of many
-columns does not outweigh one of few"""
+; novelty, unusual observations and the populations give each table the same weight, so a table of
+many columns does not outweigh one of few"""
 "no features" = """
 {tables}. With no explainable features, each table is tested whole (“Do the features differ
 between conditions?”) and read by the maps, the populations, {read} and its own fingerprint;
@@ -24,7 +24,7 @@ combined = """
 the weighted combined space of {tables} (each table given the same weight; there are no
 explainable features)"""
 "one table" = "the {columns} of {tables} (there are no explainable features)"
-"each weighted" = ", each of their {tables} tables weighted by MFA"
+"each weighted" = ", each of their {tables} tables given the same weight"
 
 # “Batch”: the values of the other tables centred per biological repeat.
 [batch]

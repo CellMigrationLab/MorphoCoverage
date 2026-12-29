@@ -77,7 +77,7 @@ def test_a_condition_more_common_in_a_population_is_said_with_its_shares(screen)
     # procedure is checked on held-out fields (#88, owner, 2026-10-05).
     flat = " ".join(short.split()).lower()
     assert "picked by dna >" in flat and "fitted on all the cells" in flat
-    assert "refitted with whole fields held out" in flat
+    assert "fitted again without some whole fields" in flat
     # Population enrichment is exploratory: ⚠️, never "Enriched" (audit 10).
     assert result.document.statuses["populations"] is Status.CAUTION
 

@@ -1,6 +1,6 @@
 # Why the plan gives no number of fields.
 [needs]
-"too many" = "more than {PRACTICAL} times the fields of now"
+"too many" = "more than {PRACTICAL} times the fields you have"
 "no precision rule" = "no precision rule for the mean"
 
 # What more fields can show, beside a result.

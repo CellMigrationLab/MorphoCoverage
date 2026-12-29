@@ -36,7 +36,7 @@ def result(words: Words, row: Any) -> str:
 def add(words: Words, row: Any) -> list[str]:
     """What to add for one result, a line each."""
     said = []
-    for what in row.advice.split("; "):
+    for what in _advices(row):
         kind, values = "", {}
         if what == rules.FIVE_FIELDS:
             kind = "five fields"
@@ -53,10 +53,16 @@ def add(words: Words, row: Any) -> list[str]:
             kind, values = "many repeats", {"n": _many(pd.Series([row.repeats_needed]))}
         elif what == rules.MORE_WELLS:
             kind, values = "wells", {"have": row.wells, "reason": _why_wells([row.same_direction])}
-        said.append(
-            words(TEXT.add[kind], **values) if kind else capital(about(what, row.condition))
-        )
+        other = capital(about(TEXT.in_words.get(what, what), row.condition))
+        said.append(words(TEXT.add[kind], **values) if kind else other)
     return [*said, capital(row.follow)] if row.follow else said
+
+
+def _advices(row: Any) -> list[str]:
+    """The advices of one result; a number of fields says more than the least that is needed."""
+    given = row.advice.split("; ")
+    more = rules.MORE_FIELDS in given and np.isfinite(row.fields_needed)
+    return [what for what in given if not (more and what == rules.FIVE_FIELDS)]
 
 
 def _why_wells(same: Iterable[Any]) -> str:
@@ -76,11 +82,12 @@ def lines(
     """What to add for the results ``rows`` of one condition: each advice once, in the order of
     the rules, and for how many of them; ``brief``: without the reasons. ``planned``: the repeats
     that the next experiment is said for (``next_time.planned``); NaN when it gives no number.
-    ``most``: only the so many advices that concern most results."""
-    given = rows["advice"].str.split("; ")
+    ``most``: only the so many advices that concern most results, and the repeats ``planned``."""
+    given = pd.Series([_advices(row) for row in rows.itertuples()], rows.index)
     held = {w: rows[given.map(lambda all_, w=w: w in all_).astype(bool)] for w in rules.ADVICE}
     held = {what: own for what, own in held.items() if what != rules.NOTHING and len(own)}
     first = sorted(held, key=lambda what: -len(held[what]))[:most]
+    first += [rules.MORE_REPEATS] if np.isfinite(planned) else []
     said = [
         _advice(words, what, own, rows, word, planned, brief)
         for what, own in held.items()
@@ -108,10 +115,9 @@ def _planned_numbers(what: str, own: pd.DataFrame, planned: float) -> tuple[str,
     needed = own["repeats"] + own["more_repeats"] if repeats else own["fields_needed"]
     known = needed[np.isfinite(needed)]
     values = {"numbers": span(known) if len(known) else "", "left": len(needed) - len(known)}
-    if repeats and len(known) and np.isfinite(planned):
-        reached = int((own["repeats_needed"] <= planned).sum())
-        kind = "planned" + {0: ", none", len(own): ", all"}.get(reached, "")
-        return kind, values | {"n": f"{planned:.0f}", "reached": reached}
+    reached = int((own["repeats_needed"] <= planned).sum()) if repeats else 0
+    if len(known) == len(needed) and 0 < reached < len(own):
+        return "planned", values | {"n": f"{planned:.0f}", "reached": reached}
     none = "more " if repeats else "many "
     kind = "" if len(known) == len(needed) else "some " if len(known) else none
     return kind + what.split()[1], values
@@ -127,7 +133,7 @@ def _advice(
     brief: bool,
 ) -> str:
     """The advice ``what`` for the results ``own``, of the condition's ``rows``."""
-    advice = capital(about(what, own["condition"].iloc[0]))
+    advice = capital(about(TEXT.in_words.get(what, what), own["condition"].iloc[0]))
     many = count(len(own), word)
     of, end = ("", f": {many}") if brief else (f" for {many}", "")
     values: dict[str, Any] = {"advice": advice, "of": of, "end": end, "rest": ""}

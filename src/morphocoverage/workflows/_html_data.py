@@ -133,7 +133,7 @@ def files_answer(files: dict[str, list[Any]], attach: Sequence[str | Path]) -> s
     said = [limits.TEXT.files["files"].format(files=count(len(files), "file"))]
     if linked := [entry[2] for entry in files.values() if entry[1] == LINKED]:
         said.append(
-            limits.TEXT.files["linked"].format(
+            limits.TEXT.files["linked" if len(linked) > 1 else "linked, one"].format(
                 n=len(linked), size=f"{sum(linked) / 1024**2:.0f} MB"
             )
         )

@@ -81,12 +81,13 @@ labelled = "The {many} labelled {label}: {held} of them in {group}, which they m
 # The rule that picks out a group: {held} is one of the two after it.
 [rule]
 text = """
-picked by {rule}, fitted on all the {many}; the procedure, {held}, {right} of those it picks
-being in it"""
+picked by {rule}, a rule fitted on all the {many}. {held}, and {right} of those it picks are in the
+group"""
 "one field" = """
-refitted with {many} held out (the group is in one field), finds {found} of its {many}"""
+Fitted again without some {many} (the group is in one field), such a rule finds {found} of the
+group's {many} among them"""
 "whole fields" = """
-refitted with whole fields held out, finds {found} of the group's {many} in them"""
+Fitted again without some whole fields, such a rule finds {found} of the group's {many} in them"""
 
 # The legend of the figure of population_shares.
 [figure]

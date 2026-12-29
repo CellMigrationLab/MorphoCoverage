@@ -45,6 +45,9 @@ In {repeats}, no gel holds both {condition} and its control, so the difference t
 from the gel."""
 each = "Reproducible: {each}."
 total = "{n} of {of} {are} reproducible. “In short” has the answer for each condition."
+"fewer than 3 repeats" = """
+Not known: at least {MIN_REPEATS} repeats with the control are needed. The figures show the
+differences so far."""
 "not known" = "Not known. “In short” has the reason for each condition."
 
 # The same, for "In short".

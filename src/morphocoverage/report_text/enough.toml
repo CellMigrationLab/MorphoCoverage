@@ -82,6 +82,7 @@ many = "more than {PRACTICAL} times the fields"
 [lines]
 "one yes" = "Yes."
 "one no" = "No."
+"one uncertain" = "Not yet: the difference is reproducible, but its size is uncertain."
 all = "Yes, for all {of}."
 some = "Yes, for {n} of {of}."
 none = "No (0 of {of})."

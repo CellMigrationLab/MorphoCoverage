@@ -6,18 +6,17 @@ this definition of new cannot see."""
 "not excluded" = ", so the answers below cannot exclude a phenotype like it."
 questions = "Every answer holds for the stated {stated}."
 "not experiments" = """
-Replays, draws and hold-outs describe these samples; they are not independent experiments.
+Drawing the fields again describes these samples; it does not replace new experiments.
 Statements across samples count samples or repeats."""
 protocol = """
-A field count that preserved this acquisition is not a protocol until it holds on samples it was
-not chosen on."""
+A number of fields that was enough here must be tested on new samples before you use it as a rule."""
 gate = "{gate}, so the answers on the number of fields {ending}"
 positions = """
 Whether these were the right positions needs every candidate position from an overview (not
 available: sampling-frame bias is not assessed)."""
 drift = """
-Technical drift between repeats, batches or plates is not assessed: groups are analysed apart, and
-a shift shared by all fields of a group is not new within it."""
+Slow technical changes between repeats, batches or plates is not checked: each group is analysed
+alone, so a shift shared by all its fields is not seen."""
 
 # The titles, the questions and the key of the report.
 [page]

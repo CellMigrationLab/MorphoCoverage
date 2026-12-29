@@ -237,7 +237,7 @@ _FIGURES = r"""
     var hovers = panel.hover.map(function (row) { return row.map(escape); });
     var common = { type: 'heatmap', x: at, y: at, showscale: false, xgap: 4,
       ygap: 4, hoverongaps: false, customdata: hovers, texttemplate: '%{text}',
-      textfont: { size: n > 3 ? 11 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
+      textfont: {}, hovertemplate: '%{customdata}<extra></extra>' };
     function scale(stops) { return stops.map(function (stop) { return stop.slice(); }); }
     var colours = panel.scale === 'd' ?
       { zmin: -pw.cap, zmax: pw.cap, colorscale: scale(DIVERGING) } :
@@ -247,6 +247,11 @@ _FIGURES = r"""
     // Each cell reads its row's condition against its column's: the axes say so.
     var cell = n > 8 ? 52 : n > 3 ? 44 : n > 2 ? 60 : 80;
     var left = Math.min(48 + 8.5 * longest, 250);
+    // Smaller cells when all the panels then stand in one row (the gap between two: 22).
+    var row = node.parentNode.parentNode, each = row.children.length;
+    var fits = Math.floor(((row.clientWidth - 22 * (each - 1)) / each - left - 13) / n);
+    if (fits >= 44) cell = Math.min(cell, fits);
+    common.textfont.size = cell < 56 ? 11 : 14;
     var side = cell * n, below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {

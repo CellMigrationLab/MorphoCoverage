@@ -326,7 +326,7 @@ def test_a_screen_that_was_not_run_is_never_said_to_run(tmp_path):
     # How to declare that each row is its own animal; nothing was declared.
     for shown in (_flat(result.summary()), full):
         assert DECLARE_UNPAIRED in shown and "You declared" not in shown
-    assert 'different patients or animals, declare design = "unpaired"' in page
+    assert 'different patients or animals, write design = "unpaired" under [entry]' in page
     # With enough values the screen runs, and its candidates are named.
     more = _blot(5, each=lambda c, r: 6, unpaired=True)
     result, page = _report(more, tmp_path / "enough")

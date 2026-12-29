@@ -26,6 +26,7 @@ from .words import Words, capital, held, names
 TEXT = section("next_time")
 
 _POWER = Fraction(POWER).limit_denominator(100)
+MANY = rules.MANY_GUIDE
 CHANCE = f"{_POWER.numerator} in {_POWER.denominator}"
 
 
@@ -47,14 +48,22 @@ def fields(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
     have, left = span(judged["fields_per_well"]), _not_judged(words, table)
     if row.reason or row.results <= row.now < row.of:
         return words(TEXT.fields["many"], have=have) + left
-    values = {"n": f"{row.fields_per_well:.0f}", "have": have, "planned": _planned(judged)}
+    planned = words(_planned(judged), these=these(*judged[["repeats", "repeats_judged"]].max()))
+    values = {"n": f"{row.fields_per_well:.0f}", "have": have, "planned": planned}
     if row.now == row.of:
         keep = (
             words(TEXT.fields["keep"], **values) if row.fields_per_well <= row.have_fields else ""
         )
         return words(TEXT.fields["enough"], **values) + keep + left
     total = {"of": count(row.of, "result"), "total": row.of}
+    rest = words(TEXT.fields["some, rest"], left=row.of - row.results)
+    total["rest"] = rest if row.results < row.of else ""
     return words(TEXT.fields["some"], results=row.results, now=row.now, **total, **values) + left
+
+
+def these(repeats: int, judged: int) -> str:
+    """How the repeats that can be ``judged``, of all the ``repeats``, are called."""
+    return TEXT.these["some" if repeats > judged else "one" if judged == 1 else "several"]
 
 
 def _precise(words: Words, needs: pd.DataFrame) -> str:
@@ -110,7 +119,7 @@ def _planned(judged: pd.DataFrame) -> str:
 
 def at_least(rows: pd.DataFrame, word: str) -> str:
     """The repeats needed where the results ``rows`` have fewer than 3: the same everywhere."""
-    many = int(rows["repeats_guide"].eq(rules.MANY_GUIDE).sum())
+    many = int(rows["repeats_guide"].eq(MANY).sum())
     kind = "three or more" if many else "three"
     return TEXT.repeats[kind].format(of=count(many, word))
 
@@ -149,7 +158,11 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: 
         return words(TEXT.repeats["not known"], reason=first.reason)
     values = {"have": span(table["repeats"]), "of": count(first.of, "result"), "now": first.now}
     if more := _more(rows):
-        numbers = {"n": f"{more.repeats:.0f}", "results": more.results}
+        numbers = {"n": f"{more.repeats:.0f}", "results": more.results, "few": ""}
+        few = table["repeats"].lt(rules.PLANNED_REPEATS) & table["repeats_guide"].eq(MANY)
+        if few.any() and more.repeats <= rules.FEW_PLANNED:
+            left = count(int(few.sum()), "result")
+            numbers["few"] = TEXT.repeats["more, few"].format(of=left)
         return words(TEXT.repeats["more"], **numbers, **values)
     planned = [row.repeats for row in rows if np.isfinite(row.repeats)]
     unsure = table["advice"].str.contains(rules.REPEATS_VARY, regex=False).any()
@@ -171,6 +184,8 @@ def answer(
     said = []
     if len(table) and table["advice"].str.contains(rules.TWO_WELLS, regex=False).any():
         said.append(words(TEXT.fields["wells"], advice=capital(rules.TWO_WELLS)))
+    if wells := int(table["advice"].str.contains(rules.MORE_WELLS).sum()) if len(table) else 0:
+        said.append(words(TEXT.fields["more wells"], of=count(wells, "result")))
     said += [fields(words, needs, table), repeats(words, needs, table, conditions)]
     if brief:
         said = [f"{part.split('. ')[0].removesuffix('.')}." for part in said if part]
@@ -179,13 +194,13 @@ def answer(
 
 def need(words: Words, row: Any) -> tuple[str, str]:
     """What one row of ``needs`` asks for, and what is there now."""
-    held = f"{row.have_fields:.0f}" if np.isfinite(row.have_fields) else "–"
+    held = count(round(row.have_fields), "field") if np.isfinite(row.have_fields) else "–"
     if row.about == REPRODUCIBLE:
         have = "–"
         if np.isfinite(row.have_repeats):
             tested = row.have_repeats >= rules.PLANNED_REPEATS
-            now = f"{row.now} of {row.of}" if tested else "not tested yet"
-            have = f"{count(int(row.have_repeats), 'repeat')}: {now}"
+            numbers = {"have": count(int(row.have_repeats), "repeat"), "now": row.now, "of": row.of}
+            have = TEXT.need["have, repeats" if tested else "have, not tested"].format(**numbers)
         if row.reason:
             return f"Not known: {row.reason}", have
         if row.now == row.of:
@@ -196,13 +211,14 @@ def need(words: Words, row: Any) -> tuple[str, str]:
     if row.reason:
         return f"Not known: {row.reason}", held
     if row.about == RARE:
-        return f"{row.fields_per_condition:.0f} fields for each condition", held
+        return TEXT.need["rare"].format(n=f"{row.fields_per_condition:.0f}"), held
     mean = row.about == MEANS
     place = where(words, row) if mean else words(" {place}")
     of = count(row.of, unit(words) if mean else "result")
     what = "" if row.results == row.of else f", for {row.results} of {of}"
     needed = most(row.fields_per_well).removeprefix("about ")
-    return f"{needed} fields{place}{what}", f"{held}: {row.now} of {row.of}"
+    have = TEXT.need["have, fields"].format(have=held, now=row.now, of=row.of)
+    return f"{needed} fields{place}{what}", have
 
 
 def aims(words: Words, needs: pd.DataFrame) -> Iterator[tuple[str, str, list[tuple[str, str]]]]:
@@ -216,7 +232,9 @@ def aims(words: Words, needs: pd.DataFrame) -> Iterator[tuple[str, str, list[tup
         if rows:
             limit = "" if np.isnan(rows[0].limit) else rate(rows[0].limit)
             every = f" in every {unit(words)}" if rows[0].of > 1 else ""
+            note = "" if rows[0].reason else f" {TEXT.need['number']}"
             values = {"limit": limit, "feature": rows[0].feature, "every": every}
+            values["number_note"] = note
             goal, meaning = (words(part, **values) for part in TEXT.aims[about])
             told = [need(words, row) for row in rows]
             # No more is expected with the most repeats: the fewer ones say nothing else.

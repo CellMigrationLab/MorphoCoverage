@@ -95,7 +95,10 @@ def total(words: Words, held: list[Group]) -> str:
     """The answer for all the conditions together: a count for each when they are few."""
     rows = [group.rows for group in held if not why_not(words, group.rows)]
     if not rows:
-        return why_not(words, held[0].rows) if len(held) == 1 else TEXT.answers["not known"]
+        if len(held) == 1:
+            return why_not(words, held[0].rows)
+        few = all(group.rows["compared"].eq(rules.FEW_REPEATS).all() for group in held)
+        return TEXT.answers[rules.FEW_REPEATS if few else "not known"]
     if len(held) <= FEW:
         return words(TEXT.answers["each"], each="; ".join(_count(words, group) for group in held))
     yes = sum(int(_reproducible(own).sum()) for own in rows)

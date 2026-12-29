@@ -205,7 +205,7 @@ def test_a_group_in_one_field_is_checked_on_held_out_cells_and_says_so():
     # The numbers are the procedure's, the rule shown fitted on every cell.
     words = rule_words(row, "cells")
     assert "fitted on all the cells" in words
-    assert "refitted with cells held out (the group is in one field)" in words
+    assert "Fitted again without some cells (the group is in one field)" in words
     assert "whole fields" in rule_words(row.replace("cells", "fields"), "cells")
 
 

@@ -545,7 +545,7 @@ def test_a_weakly_detected_control_prefixes_every_adequacy_answer():
     assert any(note.startswith(warning) for note in report.notes)
     relaxed = microscopist_report(controls=controls, sufficiency=sufficiency, minimum_detection=0.1)
     assert warning not in relaxed.summary()
-    assert any("Technical drift" in note for note in relaxed.notes)
+    assert any("Slow technical changes" in note for note in relaxed.notes)
 
 
 def test_the_unseen_state_bound_is_divided_by_the_controls_detection_rate():

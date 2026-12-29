@@ -291,7 +291,7 @@ def test_files_past_the_budget_are_linked_the_others_are_carried(tmp_path):
     assert files["figures/c.pdf"][1] == LINKED and files["figures/c.pdf"][2] == 5004
     assert files["report_short.txt"][1]
     said = files_answer(files, [])
-    assert "The 1 largest" in said and "open from the figures folder" in said
+    assert "The largest (" in said and "opens from the figures folder" in said
     everything = page_files(tmp_path, {}, [])
     assert all(entry[1] != LINKED for entry in everything.values())
     # Only what is true of every folder: no zip, and the tests' table is in the page alone.

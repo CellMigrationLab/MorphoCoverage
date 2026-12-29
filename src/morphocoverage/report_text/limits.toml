@@ -23,6 +23,9 @@ files = "In {files}. Open Details to save them."
 linked = """
 The {n} largest ({size}) open from the figures folder beside this page: keep the page with its
 folder."""
+"linked, one" = """
+The largest ({size}) opens from the figures folder beside this page: keep the page with its
+folder."""
 missing = "Not found, so not attached: {files}."
 
 [input]

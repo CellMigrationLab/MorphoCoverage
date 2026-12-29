@@ -106,7 +106,7 @@ fields = "Fields: about {n} {place} (you have {have})"
 guide = "Repeats: {guide} in all"
 repeats = "Repeats: about {n} in all (you have {have})"
 "more repeats" = "More repeats. How many is not known"
-"many repeats" = "Very many repeats would be needed ({n} in all)"
+"many repeats" = "Many more repeats than you have would be needed ({n} in all)"
 wells = "More wells in the next repeats (you have {have}): {reason}"
 
 # ``{of}``: how many results. " for 6 features" in a full line, ": 6 features" at the end of a brief
@@ -119,16 +119,21 @@ fields = "More fields {place}{of} (about {numbers}){end}."
 More fields {place}{of} (about {numbers}; more than {PRACTICAL} times for {left}){end}."""
 "many fields" = "More fields {place}{of} (more than {PRACTICAL} times){end}."
 wells = "More wells in the next repeats{of}{reason}{end}."
-planned = "More repeats{of} (with {n} in all, about {reached} reproducible){end}."
-"planned, all" = "More repeats{of} (about {n} in all){end}."
-"planned, none" = "More repeats{of} (more than {n} in all){end}."
+planned = """
+More repeats{of} (about {numbers} in all; with {n}, about {reached} of them reproducible){end}."""
 repeats = "More repeats{of} (about {numbers} in all){end}."
 "some repeats" = "More repeats{of} (about {numbers} in all; not known for {left}){end}."
 "more repeats" = "More repeats{of} (how many is not known){end}."
-"very many, every" = "Very many repeats would be needed ({numbers} in all)."
-"very many, some" = "Very many repeats would be needed{of} ({numbers} in all){end}."
+"very many, every" = "Many more repeats than you have would be needed ({numbers} in all)."
+"very many, some" = """
+Many more repeats than you have would be needed{of} ({numbers} in all){end}."""
 follow = "Clearest so far, to follow first: {names}."
 shown = "Shown with the data you have."
+
+# An advice in other words than those of the rules, which are also in the table of the results.
+[in_words]
+"not known: the direction or the size changes between repeats" = """
+the number of repeats is not known. The direction or the size changes between repeats"""
 
 # An advice whose first words are not enough for a brief line.
 [brief]
