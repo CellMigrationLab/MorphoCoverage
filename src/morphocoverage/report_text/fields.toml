@@ -39,6 +39,7 @@ some = "Not all repeats could be checked."
 alone = "With so few {many} for each condition and repeat, no {one} is compared with others."
 tables = "{things} to check in the tables."
 details = "See Details."
+many = " ({n} of them in {features} features or more)"
 
 # Why a field is listed.
 [reasons]

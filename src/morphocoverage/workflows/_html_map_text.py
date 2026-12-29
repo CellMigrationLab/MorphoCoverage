@@ -97,19 +97,16 @@ def comparison_table(found: Separation | None) -> str:
         return ""
     ranked, apart = found.ranked()
     rows = "".join(_row(r, str(r.space)) for r in ranked.itertuples())
-    rows += "".join(
-        _row(r, f"{r.space}: all the tables at once, not ranked") for r in apart.itertuples()
-    )
+    joined = overall.TEXT.combined_row
+    rows += "".join(_row(r, joined.format(space=r.space)) for r in apart.itertuples())
     batch = [str(name) for name in found.spaces["space"] if found.repeats_first(str(name))]
     said = html.escape(overall.TEXT.repeats_apart.format(tables=", ".join(batch)))
     said = f"<p>{said}</p>" if batch else ""
+    head = "".join(f"<th>{h}</th>" for h in overall.TEXT.spaces_heads)
     return (
-        "<p><strong>How far the conditions and the repeats separate in each feature table"
-        "</strong></p>"
-        '<div class="table-wrap"><table><thead><tr><th>feature table</th><th>columns</th>'
-        "<th>neighbours sharing the condition</th><th>by chance</th><th>repeats</th>"
-        "<th>sharing the repeat, within a condition</th><th>by chance</th></tr>"
-        f"</thead><tbody>{rows}</tbody></table></div>{said}"
+        f"<p><strong>{overall.TEXT.spaces_title}</strong></p>"
+        f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead>'
+        f"<tbody>{rows}</tbody></table></div>{said}"
     )
 
 
@@ -178,9 +175,9 @@ def neighbours_part(
     legend += legend_line("●", "One repeat.") if several else ""
     legend += legend_line("┃", "By chance.")
     paper = html.escape(neighbours_text(words, view, space, int(rows["group"].nunique())))
+    head = "".join(f"<th>{h}</th>" for h in overall.TEXT.alike_heads)
     figure = (
-        '<div class="table-wrap"><table class="alikes"><thead><tr><th>condition</th>'
-        "<th>neighbours from its own condition</th><th>share</th><th>by chance</th></tr></thead>"
+        f'<div class="table-wrap"><table class="alikes"><thead><tr>{head}</tr></thead>'
         f"<tbody>{lines}</tbody></table></div>{more}"
         + legend_box(("", legend), more=legend_text(paper))
     )
@@ -203,16 +200,7 @@ def separation_table(found: dict[str, Any]) -> str:
     ]
     if not rows:
         return ""
-    heads = (
-        "values",
-        "features",
-        "neighbours from the same condition",
-        "by chance",
-        "repeats",
-        "neighbours from the same repeat, within a condition",
-        "by chance",
-    )
-    head = "".join(f"<th>{h}</th>" for h in heads)
+    head = "".join(f"<th>{h}</th>" for h in overall.TEXT.neighbours_heads)
     return (
         f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}'
         "</tbody></table></div>"

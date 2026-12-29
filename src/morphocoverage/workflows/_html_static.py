@@ -124,7 +124,7 @@ def similarity_text(words: Words, control: bool, tested: bool, repeats: int) -> 
     return words(
         OVERALL["similar"],
         repeats=count(repeats, "biological repeat"),
-        scale="of the control of the same repeat" if control else "within the conditions",
+        scale=OVERALL["scale, control" if control else "scale"],
         mixed="fields" if words.fields else words("{many}"),
         across=OVERALL["similar, tested" if tested else "similar, not tested"],
     )

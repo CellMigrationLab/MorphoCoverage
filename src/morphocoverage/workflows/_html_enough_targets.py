@@ -17,6 +17,9 @@ from ._enough_targets import (
     rare_lines,
 )
 from ._html_render import text_html
+from .answers import enough
+
+TEXT = enough.TEXT.declared
 
 
 def _targets(result: Any, word: str, field: str) -> tuple[list[str], list[tuple[str, str, str]]]:
@@ -54,7 +57,7 @@ def _rare_target(
         else f"in {int(seen.sum())} of {count(len(rows), word)}"
         + _seen_by_condition(seen, rows, word)
     )
-    line = f"The rare phenotype, {name}, was seen in at least {count(k, field)} {where}."
+    line = TEXT["rare"].format(name=name, fields=count(k, field), where=where)
     text = "\n".join(rare_lines(clustering, setup, word, field))
     return line, ("rare phenotype", "✅" if seen.all() else "⚠️", text_html(text))
 
@@ -88,11 +91,11 @@ def _criterion_line(precision: pd.DataFrame, criterion: Any, criteria: int, word
         else ("" if criteria == 1 else f", {criterion},")
     )
     reason = assessable_reason(rows)
-    what = rows["noun"].iloc[0] if "noun" in rows else "fingerprint"
+    what = f"{rows['noun'].iloc[0] if 'noun' in rows else 'fingerprint'}{named}"
     if reason is not None:  # a wide table and small groups (owner, 2026-10-06)
-        return f"The {what}{named} is not assessable: {reason}."
+        return TEXT["not assessable"].format(what=what, reason=reason)
     if not len(own):
-        return f"The {what}{named} is not judged in any {word}."
+        return TEXT["not judged"].format(what=what, well=word)
     met = int(own["met"].sum())
     every = (precision["criterion"] == criterion).sum() == len(own)
     within = (
@@ -100,7 +103,7 @@ def _criterion_line(precision: pd.DataFrame, criterion: Any, criteria: int, word
         if met == len(own) and every
         else f"in {met} of {count(len(own), word)}" + ("" if every else " judged")
     )
-    return f"The {what}{named} is within its tolerance {within}."
+    return TEXT["within"].format(what=what, where=within)
 
 
 def _fingerprint_tab(

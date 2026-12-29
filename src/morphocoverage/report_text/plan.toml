@@ -11,6 +11,16 @@ One symbol for each repeat. “Seen” counts fields: one repeat shows the diffe
 other fields are drawn. A candidate counts {many}, so it can be “Not seen”. A result can be seen
 in every repeat and not be reproducible, when its size varies. It can also be reproducible when
 a repeat goes in the other direction: the test across the repeats decides."""
+order = "The repeats, in this order: {repeats}."
+order_own = "The repeats, in this order: {repeats}. Each condition shows only its own."
+# In Details, the comparisons of one feature.
+one_feature_heads = [
+  "condition",
+  "repeat",
+  "fields (condition vs control)",
+  "Cohen's d (95% range)",
+  "what this repeat shows",
+]
 assumes = """
 The repeats are independent experiments. “Not seen” and “Not reproducible” do not show that
 there is no effect."""

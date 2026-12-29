@@ -50,6 +50,34 @@ repeats_apart = """
 The repeats separate more than the conditions in {tables}: there, a batch between repeats is
 larger than the difference between conditions."""
 
+# The tables of the neighbours, the last two in Details, and the axes of the map.
+alike_heads = ["condition", "neighbours from its own condition", "share", "by chance"]
+spaces_title = "How far the conditions and the repeats separate in each feature table"
+spaces_heads = [
+  "feature table",
+  "columns",
+  "neighbours sharing the condition",
+  "by chance",
+  "repeats",
+  "sharing the repeat, within a condition",
+  "by chance",
+]
+combined_row = "{space}: all the tables at once, not ranked"
+neighbours_heads = [
+  "values",
+  "features",
+  "neighbours from the same condition",
+  "by chance",
+  "repeats",
+  "neighbours from the same repeat, within a condition",
+  "by chance",
+]
+neighbours_file = "Neighbours sharing the condition, per repeat (CSV)"
+axes_title = "The axes of the map shown above"
+# Beside the menus of the map.
+best_ranked = "Colour by and the selection use the {shown} best-ranked of {n} features."
+highlight = "Choose one or more. The other points are faded."
+
 [answers]
 neighbours = """
 All conditions together: {share} of {a} {one}'s closest neighbours are from its own condition. By
@@ -66,6 +94,8 @@ repeats."""
 
 # The texts for a figure legend.
 [legends]
+scale = "within the conditions"
+"scale, control" = "of the control of the same repeat"
 map = """
 {method} of {n} {many}{held}, based on {space} ({values} values). Each dot is one {one}, coloured by
 condition{sizes}. {axes}"""
@@ -114,6 +144,8 @@ The features that differ can be others in each repeat. Green: p of 0.05 or less.
 "†" = """
 Never in the same repeat: the distance goes through {control} and can hold a difference between
 the repeats. No test."""
+"† hover" = "never in one repeat: through {control}, no p"
+tables = " Each feature table counts the same."
 "not tested B" = "B: too few fields to mix."
 "not tested C" = "C: fewer than {MIN_REPEATS} repeats hold both."
 "furthest from the control" = """
@@ -121,6 +153,19 @@ the repeats. No test."""
 "furthest apart" = "{shown} of {every} conditions: the furthest apart."
 apart = """
 Not compared: {names} (fewer than {SIMILARITY_FIELDS} fields, or no repeat shared)."""
+
+# In Details: what the axes of the map shown are.
+[axes]
+groups = """
+The groups were judged on {n} PCs, which hold {share} of the variance of the robustly
+standardised values."""
+pca = "PCA of {n} ({values} values): PC1 {first} and PC2 {second} of the variance; arrows: {drawn}."
+loadings = "PC{axis}, strongest loadings: {named}; a feature with + is higher {side}."
+"arrows, ranked" = "the loadings of the best-ranked features"
+arrows = "the {n} largest loadings"
+umap = """
+UMAP of {n} ({values} values), {umap_points} observations (n_neighbors {n_neighbors}, min_dist
+{min_dist:g}); its axes have no units."""
 
 # The values that a map shows: in its legend, then in the menu and in Details.
 [views]

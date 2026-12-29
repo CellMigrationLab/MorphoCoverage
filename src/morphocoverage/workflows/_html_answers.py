@@ -193,10 +193,9 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str) -> str:
     repeats = list(dict.fromkeys(str(r) for r in drawn["repeat"]))
     shown = []
     if len(repeats) > 1:
-        order = f"The repeats, in this order: {listing(repeats, 8)}."
-        if drawn.groupby("condition")["repeat"].nunique().min() < len(repeats):
-            order += " Each condition shows only its own."
-        shown.append(legend_line("", _t(order)))
+        every = drawn.groupby("condition")["repeat"].nunique().min() == len(repeats)
+        order = plan.TEXT.order if every else plan.TEXT.order_own
+        shown.append(legend_line("", _t(order.format(repeats=listing(repeats, 8)))))
     for key, (mark, words) in plan.TEXT.symbols.items():
         kinds = drawn.loc[drawn["shows"].eq(key), "kind"].eq("feature")
         texts = [words] if kinds.any() else []
@@ -236,11 +235,8 @@ def _one_feature(rows: pd.DataFrame) -> str:
         "</td></tr>"
         for r in rows.itertuples()
     )
-    inside = (
-        "<thead><tr><th>condition</th><th>repeat</th><th>fields (condition vs control)</th>"
-        f"<th>Cohen's d (95% range)</th><th>what this repeat shows</th></tr></thead><tbody>{body}"
-        "</tbody>"
-    )
+    head = "".join(f"<th>{title}</th>" for title in plan.TEXT.one_feature_heads)
+    inside = f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody>"
     return folded_rows(inside, len(rows), "rows", "")
 
 
@@ -262,8 +258,8 @@ def next_table(words: Words, needs: pd.DataFrame) -> str:
         )
     if not body:
         return ""
+    head = "".join(f"<th>{title}</th>" for title in next_time.TEXT.aim_heads)
     return (
-        '<div class="table-wrap"><table class="care"><thead><tr><th>Your aim</th>'
-        f"<th>you need</th><th>you have</th></tr></thead><tbody>{''.join(body)}</tbody></table>"
-        "</div>"
+        f'<div class="table-wrap"><table class="care"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{''.join(body)}</tbody></table></div>"
     )

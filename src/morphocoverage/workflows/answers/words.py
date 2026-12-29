@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..._wording import count, listing
+from ...sampling_unit._text_bank import section
+
+TEXT = section("words")
 
 # Names written out before "and N more".
 NAMED = 3
@@ -33,18 +36,12 @@ class Words:
         compare the repeats) and the ``values``."""
         one, many = (word.replace("_", " ") for word in (self.one, self.many))
         image = "image" if self.fields else "measure"
-        place = "in each well" if self.wells else "for each condition in each repeat"
         named = {"one": one, "many": many, "Many": capital(many), "a": _article(one)}
         named |= {"image": image, "Image": capital(image), "imaged": f"{image}d"}
-        named |= {"Imaged": f"{capital(image)}d", "place": place}
-        named["number"] = (
-            "this number of wells and fields" if self.fields else "the number given below"
-        )
-        plots, on_map = (
-            "in the figures of “Do the features differ between conditions?”",
-            "on the map (“Highlight”)",
-        )
-        named["compare"] = plots if self.plotted else on_map
+        named["Imaged"] = f"{capital(image)}d"
+        named["place"] = TEXT.place["wells" if self.wells else "no wells"]
+        named["number"] = TEXT.number["fields" if self.fields else "no fields"]
+        named["compare"] = TEXT.compare["plotted" if self.plotted else "not plotted"]
         return text.format(**{**named, **values})
 
 

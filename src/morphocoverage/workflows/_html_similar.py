@@ -103,7 +103,7 @@ class Clusters:
         if self.similar is not None:
             lines["Columns"], near = said["Columns"], f"{near} {said['once']}"
         lines |= {"Lines": near, "": said["order"]}
-        return "“Clustered”: how the order is made", _lines(lines)
+        return said["title"], _lines(lines)
 
 
 def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
@@ -145,7 +145,7 @@ def _legend(found: Similarity, control: Any, tables: int, paper: str) -> str:
         scale="the control's SD" if control is not None else "the SD within the conditions",
         features=count(found.features, "feature"),
         groups=count(found.groups, "group"),
-        tables=" Each feature table counts the same." if tables > 1 else "",
+        tables=said["tables"] if tables > 1 else "",
     )
     if found.through.any():
         lines["†"] = said["†"].format(control=html.escape(str(control)))
@@ -221,7 +221,7 @@ def _figure_data(found: Similarity, control: Any) -> dict[str, Any]:
                 data[key]["text"][a][b] = said[key]
             first, second = (str(found.conditions[i]) for i in pair)
             tests = (
-                f"never in one repeat: through {control}, no p"
+                TEXT.similar["† hover"].format(control=control)
                 if through
                 else f"exploratory p {said['p']}\nreproducible p {said['p_repeats']}"
             )

@@ -1,0 +1,15 @@
+# What a sentence takes from what was recorded: {place}, {number} and {compare}.
+
+[place]
+wells = "in each well"
+"no wells" = "for each condition in each repeat"
+
+# Of what the next experiment images.
+[number]
+fields = "this number of wells and fields"
+"no fields" = "the number given below"
+
+# Where to compare the repeats.
+[compare]
+plotted = "in the figures of “Do the features differ between conditions?”"
+"not plotted" = "on the map (“Highlight”)"

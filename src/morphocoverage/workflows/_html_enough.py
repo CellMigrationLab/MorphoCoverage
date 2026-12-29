@@ -47,13 +47,8 @@ def precise_table(now: Any, word: str, fields: str) -> str:
             _needed(wells, fields),
         )
         body.append(f"<tr>{''.join(f'<td>{html.escape(c)}</td>' for c in cells)}</tr>")
-    heads = (
-        "feature",
-        f"{plural(word)} with a precise mean",
-        "error of the mean now",
-        f"{fields} needed in the {word} that needs most",
-    )
-    head = "".join(f"<th>{html.escape(h)}</th>" for h in heads)
+    named = {"wells": plural(word), "well": word, "fields": fields}
+    head = "".join(f"<th>{html.escape(h.format(**named))}</th>" for h in TEXT.precise_heads)
     inside = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
     return folded_rows(inside, len(body), "features")
 
@@ -72,7 +67,7 @@ def enough_details(result: Any, words: Words) -> str:
     _, tabs = _targets(result, word, _field(result))
     if tabs:
         shown = tabs_html("enough", tabs, "Declared targets") if len(tabs) > 1 else tabs[0][2]
-        parts.append(f"<h3>What you declared to look for</h3>{shown}")
+        parts.append(f"<h3>{TEXT.declared_title}</h3>{shown}")
     return "".join(parts)
 
 

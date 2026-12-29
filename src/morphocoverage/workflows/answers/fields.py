@@ -44,7 +44,8 @@ def _things(copies: int, listed: int, fields: int, most: int) -> str:
     in ``MANY_FEATURES`` features or more, said when they are not all."""
     things = [count(copies, *COPIES)] if copies else []
     if listed:
-        many = f" ({most} of them in {MANY_FEATURES} features or more)" if 0 < most < listed else ""
+        many = TEXT.answers["many"].format(n=most, features=MANY_FEATURES)
+        many = many if 0 < most < listed else ""
         things.append(f"{listed} of {count(fields, 'field')}{many}")
     return listing(things)
 
