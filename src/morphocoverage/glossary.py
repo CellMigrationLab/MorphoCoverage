@@ -14,9 +14,7 @@ from typing import Any
 
 from ._report_text import section
 from ._statistics_roles import (
-    EVIDENCE_NOTE,
     REPRODUCIBILITY_ROLE,
-    UNPAIRED_EVIDENCE_NOTE,
     UNPAIRED_ROLE,
     comparing_observations_meaning,
 )
@@ -46,9 +44,7 @@ class Term:
 _PLACES = {
     "ALPHA": f"{ALPHA:g}",
     "COMPARING": comparing_observations_meaning(),
-    "EVIDENCE_NOTE": EVIDENCE_NOTE,
     "REPRODUCIBILITY_ROLE": REPRODUCIBILITY_ROLE,
-    "UNPAIRED_EVIDENCE_NOTE": UNPAIRED_EVIDENCE_NOTE,
     "UNPAIRED_ROLE": UNPAIRED_ROLE,
 }
 _BANK = vars(section("glossary", _PLACES))

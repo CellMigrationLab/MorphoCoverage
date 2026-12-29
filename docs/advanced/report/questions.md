@@ -84,7 +84,7 @@ cannot reach 0.05 is left out and named, and a state not found clustered reads "
 shown", never "spread like random"; a group where none was found reads "15 cells scored in
 3 fields, none unusual", a technical repeat holds a state when one of its fields holds at
 least the minimum count of it, and a group whose repeat holds no own control is "not
-assessed: its repeat holds no own control", never said to lack values; owner, 2026-10-06,
+assessed: its own control is missing from the repeat", never said to lack values; owner, 2026-10-06,
 audit 10); and, where stage
 coordinates exist, the distance over which neighbouring fields are alike
 (`redundancy_distance`, reported under P7; not yet run by the `report`

@@ -27,5 +27,7 @@ Representation sensitivity: not assessed: {why}. A 'nothing new' answer says not
 phenotypes these features and this definition of new cannot see."""
 question = "Another question: would the fields with this phenotype be noticed as new{declared}?"
 method = """
-After {fields} reference fields with {cells}: as a stopping rule judges the next field. As
-inspect_fovs judges: each field against the other reference fields of {within}."""
+After {fields} reference fields with {cells}: as a stopping rule judges the next field. Against all
+the others: each field against every other reference field of {within}."""
+heads = ["recognized as different", "after {seen} reference fields", "{others}"]
+others = "against all the others"

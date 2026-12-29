@@ -99,14 +99,14 @@ class Terms:
                     in_link += 1
                 elif piece.startswith("</a"):
                     in_link = max(0, in_link - 1)
-                elif re.match(r"<(table|pre|select|svg)[\s>]", piece):
+                elif re.match(r"<(table|pre|select|svg|button)[\s>]", piece):
                     in_table += 1
-                elif re.match(r"</(table|pre|select|svg)>", piece):
+                elif re.match(r"</(table|pre|select|svg|button)>", piece):
                     in_table = max(0, in_table - 1)
                 in_paper = piece == PAPER or (in_paper and piece != "</p>")
                 out.append(piece)
             # A table scrolls sideways, which would clip a tooltip, and a figure has no room for
-            # one: their words are explained around them. Code and options are never linked, nor
+            # one: their words are explained around them. Code, options and tabs are not linked, nor
             # the text for a figure legend, which is copied.
             elif in_link or in_table or in_paper or not piece.strip():
                 out.append(piece)

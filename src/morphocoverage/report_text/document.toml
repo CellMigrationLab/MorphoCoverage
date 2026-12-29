@@ -28,8 +28,8 @@ between = """
 Between technical repeats ({feature}): in {groups} with 2 or more technical repeats, their means
 spread {ratio} times (median; {ratio_range}) as much as their fields alone predict, and the mean over
 them has a relative standard error of about {error} (median; {error_range}) from that spread. Each
-well's own 'enough' says nothing about this variation, which only more technical repeats reduce
-(workflows.optimise){uncertain}.{left_out}"""
+well's own 'enough' says nothing about this variation, which only more technical repeats
+reduce{uncertain}.{left_out}"""
 uncertain = "; with {few} technical repeats the spread itself is uncertain"
 "one field" = "{named}, with one field{each}, whose field variance cannot be estimated"
 "too few" = "{groups}, with fewer than 2 technical repeats of 2 or more fields"

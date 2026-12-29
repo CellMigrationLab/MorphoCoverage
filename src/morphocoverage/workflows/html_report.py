@@ -470,7 +470,7 @@ def _enough_card(built: _Built) -> Card:
     """ "Did I image enough?" of every result; without a comparison with a control, how precise
     each mean is."""
     result, words, answers = built.result, built.words, built.answers
-    said, status, each = built.said("enough")
+    (said, status, each), about = built.said("enough"), ""
     alone = general(enough.TEXT.alone) if words.alone else ""
     details = enough_details(result, words)
     if wells := _inside(result, "unit", "profile"):
@@ -478,12 +478,14 @@ def _enough_card(built: _Built) -> Card:
     if answers is None:
         view, more = precise_view(result, words), _inside(result, "enough", said=False)
         details = more + details
+        about = enough.TEXT.precise["general"].format(well=next_time.unit(words)) if view else ""
     else:
         said, view = "", lines(each) + enough_view(words, answers, built.figures)
-    view = f"{alone}{view}{declared_targets(result)}"
+    view = f"{alone}{view}{declared_targets(result, words)}"
     assumes = None if words.wells else enough.TEXT.samples_assume
     details = TERMS.annotate(details)
-    return card("enough", said, view, details, status=status, assumes=assumes), status
+    made = card("enough", said, view, details, status=status, assumes=assumes, about=about)
+    return made, status
 
 
 def _plan_card(built: _Built) -> Card:

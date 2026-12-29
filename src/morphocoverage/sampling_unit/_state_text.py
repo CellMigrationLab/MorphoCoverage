@@ -179,7 +179,8 @@ def _unusual_cautions(result: Any, words: str) -> list[str]:
     reasons: dict[str, list[str]] = {}
     for row in rows:
         if row["status"] != "ok":
-            reasons.setdefault(str(row["status"]), []).append(row_label(row, keys))
+            reason = str(row["status"]).removeprefix("not assessed: ")
+            reasons.setdefault(reason, []).append(row_label(row, keys))
     for reason, groups in reasons.items():
         named = listing(groups, limit=3)
         text = UNUSUAL["group not scored"].format(words=words, groups=named, reason=reason)
@@ -208,7 +209,9 @@ def _unusual_cautions(result: Any, words: str) -> list[str]:
         refs = [g for r in single for g in r.get("reference_groups") or []]
         named = listing(distinct_labels(refs, list(refs[0]))) if refs else "the reference"
         groups = listing([row_label(r, keys) for r in single])
-        cautions.append(UNUSUAL["one reference"].format(reference=named, groups=groups))
+        cautions.append(
+            UNUSUAL["one reference"].format(reference=named, groups=groups, words=words)
+        )
     return cautions
 
 

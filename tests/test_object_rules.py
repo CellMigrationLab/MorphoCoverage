@@ -170,7 +170,7 @@ def test_p5_6_a_unit_change_in_one_repeat_is_flagged_and_a_repeat_without_contro
     keep = ~((objects["biological_repeat"] == "r2") & (objects["condition"] == "ctrl"))
     result = object_rule_check(objects[keep], fovs, feature="x", control=CONTROL, n_draws=50)
     r2 = result.table[result.table["biological_repeat"] == "r2"]
-    assert (r2["status"].str.contains("no control object in this group's repeat")).all()
+    assert (r2["status"].str.contains("no control in this repeat")).all()
     assert (result.table[result.table["biological_repeat"] == "r1"]["status"] == "ok").all()
 
 

@@ -68,10 +68,10 @@ text = """
 Can the features see the labelled state? {labels} {many}, {name}: {labelled} of {observations}.
 For {recognized} of {assessed}, the nearest {one} of another field and the same condition on the
 {features} (robustly standardized) is labelled too, against {chance} labelled within their
-conditions; {minimum} is asked (minimum_detection): {verdict}. The features that separate it
+conditions; {minimum} is asked: {verdict}. The features that separate it
 most within its conditions: {best}. No other positive control was declared, so this is the check
 of the representation.{left_out}"""
-"in part" = "the features see this state only in part: a phenotype like it may be missed"
+"in part" = "a phenotype like it may be missed"
 "not checked" = """
 Can the features see the labelled state? {labels} {many}, {name}: declared, but not assessable:
 {reason}. Assessed: {assessed} of {labelled}, among {observations} with a label. No other
