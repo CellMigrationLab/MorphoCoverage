@@ -40,6 +40,7 @@ import numpy as np
 import pandas as pd
 
 from .._control import under_none
+from .._single_values import SINGLE_VALUES
 from .._statistics_roles import compares_the
 from .._style import wrap
 from .._too_few import none_run, not_run
@@ -369,6 +370,8 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
     confirmations; ``None`` otherwise."""
     table = getattr(contrast, "table", None)
     if table is None or "control_fields" not in table or not len(table):
+        return None
+    if contrast.settings.get(SINGLE_VALUES):  # one control a repeat is the design of a blot
         return None
     fields = table.groupby("control_condition")["control_fields"].agg(["min", "max"])
     parts = []

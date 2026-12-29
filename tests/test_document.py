@@ -103,7 +103,7 @@ def test_p1_9_the_limits_say_what_was_not_read_or_not_recorded():
     kinds = {n.split(" ")[0]: is_assumption(n) for n in notes}
     assert kinds == {"How": True, "No": True}
     # Nothing left unassessed still reads as "on the assumptions stated", never "everything".
-    assessed = MicroscopistReport({}, pd.DataFrame(), inputs={})
+    assessed = MicroscopistReport({"enough": "Enough."}, pd.DataFrame(), inputs={})
     closing = assessed.limits()
     assert "Every question could be answered; the assumptions each answer rests on" in closing
     assert "everything" not in closing

@@ -254,7 +254,9 @@ every two conditions over all the features at once; "Enlarge" shows every name a
 - **B, exploratory p:** the fields of the two conditions are mixed at random within each repeat
   (1,999 times).
 - **C, reproducible p:** a one-sided t-test over the biological repeats that the distance is
-  larger than chance (on the log of their ratio), from 3 repeats.
+  larger than chance (on the log of their ratio), from 3 repeats. A small p says that the two are
+  apart, not that the difference is the same in each repeat: other features can differ each time.
+- **–** marks a square that was not tested; the legend says why.
 - **†** marks two conditions that were never in the same repeat. Their distance goes through the
   control, can hold a difference between the repeats, and has no p.
 

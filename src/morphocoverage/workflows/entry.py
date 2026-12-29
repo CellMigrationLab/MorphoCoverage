@@ -131,7 +131,7 @@ from ._entry_settings import (
 )
 from ._guided_tables import entries, tagged
 from ._pairing import paired_inputs
-from ._scan_fields import few_fields_line
+from ._scan_fields import check_lines
 from ._setup_checks import live_only
 from ._setup_parts import own_workers, workers_for
 from .guided import Answers, save_answers
@@ -421,7 +421,8 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
     scan = scan_declared(loaded.objects, given_fovs, told)
     setup = _setup(values, answers, scan, table.path, {"unnamed_features": ()})
     run_folder, source, findings = table_parts(table, loaded)
-    return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded), findings)
+    notes = table_notes(loaded, setup.observation_unit)
+    return Prepared(values, answers, scan, setup, run_folder, source, notes, findings)
 
 
 def _record(
@@ -490,9 +491,10 @@ def run_folder(
     if reused is not None:
         return reused
     if check:
-        scan = prepared.scan
-        few = few_fields_line(scan.objects, scan.settings["fov_col"], prepared.setup.control)
-        return EntryResult(target, False, planned, notes=(*prepared.notes, *few))
+        scan, setup = prepared.scan, prepared.setup
+        told = setup.control, setup.features or (), setup.observation_unit
+        lines = check_lines(scan.objects, scan.settings["fov_col"], *told)
+        return EntryResult(target, False, planned, notes=(*prepared.notes, *lines))
     return _compute(prepared, target)
 
 

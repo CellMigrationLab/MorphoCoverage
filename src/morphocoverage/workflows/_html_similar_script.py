@@ -73,9 +73,14 @@ SIMILAR_SCRIPT = r"""
       var most = Math.max.apply(null, panel.z.map(function (row) {
         return Math.max.apply(null, row.map(function (v) { return v === null ? 0 : v; }));
       }));
-      var traces = [{ type: 'heatmap', x: at, y: at, z: panel.z, text: panel.text,
+      // Too small for the numbers: only the squares without a test keep their sign.
+      var numbered = large ? cell > 40 : n <= 5;
+      var texts = panel.text.map(function (row) {
+        return row.map(function (s) { return numbered || s === '\u2013' ? s : ''; });
+      });
+      var traces = [{ type: 'heatmap', x: at, y: at, z: panel.z, text: texts,
         customdata: similar.hover.map(function (row) { return row.map(lines); }),
-        texttemplate: large ? cell > 40 ? '%{text}' : '' : n <= 5 ? '%{text}' : '',
+        texttemplate: '%{text}',
         textfont: { size: large ? 13 : 11 }, xaxis: 'x2', yaxis: 'y', xgap: large ? 4 : 2,
         ygap: large ? 4 : 2, showscale: false, hoverongaps: false,
         zmin: 0, zmax: far ? most || 1 : 1,

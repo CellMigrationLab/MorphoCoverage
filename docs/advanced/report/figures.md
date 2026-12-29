@@ -28,7 +28,7 @@ the bottom. Under the plot (panel A), with two or more conditions, the matrices 
 every pair of conditions, as Plot&Stats draws them (`plots(..., pairwise=False)`
 leaves them out), side by side when the figure is wide enough, else one under the
 other, the legend then lettered (A) to (D) (owner, 28 December 2026: one heatmap for each
-number, and one d and one p for each comparison). Each pair is drawn once, its row's condition against its column's. Panel B: Cohen's d
+number, and one d and one p for each comparison). With one value for each repeat (a blot), only the paired t-test is drawn, as panel B. Each pair is drawn once, its row's condition against its column's. Panel B: Cohen's d
 on the observations, the row's condition minus the column's (blue lower, red higher). Panel C:
 the p of the randomization test on d, not
 corrected for the number of tests, green at 0.05 or less. Both follow the rule of the report's

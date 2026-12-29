@@ -15,16 +15,25 @@ from .compared import why_not
 from .words import Words, names, of
 
 TITLE = "Do the conditions differ?"
+_SIZE = (
+    "Reproducible does not mean large: read the size of the difference too. With few repeats, "
+    "small differences are missed. No p is corrected for the number of tests: among many features, "
+)
+_ABSENT = (
+    "“Not reproducible” does not show that there is no difference. With several controls, also "
+    "compare the controls with each other: a condition can differ from its control as much as two "
+    "controls differ."
+)
 GENERAL = (
-    "Two questions for each feature. Do the {many} differ on average (candidate, "
-    "exploratory)? Is the difference reproducible? Reproducible does not mean large: read the "
-    "size of the difference too. With few repeats, small differences are missed. "
-    "No p is corrected for the number of tests: among many features, some candidates arise by "
-    "chance, more when the averages change between repeats. Reproducible is stricter: the "
-    "difference must also hold across the repeats. “Not reproducible” does not show "
-    "that there is no difference. With several controls, also compare "
-    "the controls with each other: a condition can differ from its control as much as two controls "
-    "differ."
+    "Two questions for each feature. Do the {many} differ on average (candidate, exploratory)? Is "
+    f"the difference reproducible? {_SIZE}some candidates arise by chance, more when the averages "
+    "change between repeats. Reproducible is stricter: the difference must also hold across the "
+    f"repeats. {_ABSENT}"
+)
+# In its place where no randomization test was run (one value for each repeat).
+PAIRED_ONLY = (
+    f"For each feature: is the difference reproducible? {_SIZE}some p of 0.05 or less arise by "
+    f"chance. {_ABSENT}"
 )
 ASSUMES = "The repeats are independent experiments."
 DONORS_ASSUME = "No donor is in two conditions."

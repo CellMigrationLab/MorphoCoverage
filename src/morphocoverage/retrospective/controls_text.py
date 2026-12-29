@@ -270,7 +270,7 @@ def _lead(result: ControlResult) -> str:
     words = " · ".join(column_word(c) for c in result.pair_cols)
     paired = f", within each {words}" if result.pair_cols else ""
     declared = f" ({against}{paired})" if against else ""
-    return f"Can these features see the declared phenotype{declared}?"
+    return f"Another question: would the fields with this phenotype be noticed as new{declared}?"
 
 
 def _columns(result: ControlResult) -> list[str]:
@@ -360,7 +360,7 @@ def control_full(result: ControlResult, indent: int = 0) -> str:
 
 
 def control_summary(result: ControlResult, detail: str = "short") -> str:
-    """ "Can these features see the declared phenotype?" in words, short or full."""
+    """ "Would the fields with this phenotype be noticed as new?" in words, short or full."""
     if check_detail(detail) == "full":
         return control_full(result)
     lines, cautions = control_parts(result)

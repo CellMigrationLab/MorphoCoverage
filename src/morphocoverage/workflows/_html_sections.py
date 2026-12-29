@@ -123,7 +123,7 @@ def what_checked(
             f"Not applicable to {unit}: {listing(list(undefined), 3)} (it counts objects such "
             "as cells), so it was not used."
         )
-    missing = not_declared(setup)
+    missing = not_declared(setup, in_fields)
     if missing:
         lines.append(f"Not declared, so not checked: {listing(missing, 6)}.")
     return lines
@@ -174,7 +174,7 @@ def _values_line(setup: Any, several: str) -> list[str]:
     return []
 
 
-def not_declared(setup: Any) -> list[str]:
+def not_declared(setup: Any, in_fields: bool = True) -> list[str]:
     """What the setup does not declare, so the report does not check."""
     missing = []
     if setup.positive is None:
@@ -183,7 +183,7 @@ def not_declared(setup: Any) -> list[str]:
         missing.append("a phenotypic fingerprint")
     if setup.rare is None:
         missing.append("a rare population")
-    if setup.acquisition_order_col is None and setup.stage_cols is None:
+    if in_fields and setup.acquisition_order_col is None and setup.stage_cols is None:
         missing.append("the acquisition order and stage positions")
     return missing
 

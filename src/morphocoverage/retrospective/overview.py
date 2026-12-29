@@ -28,10 +28,10 @@ from .._control import control_name
 from .._data_rules import _loose
 from .._frozen import owned
 from .._repeat_groups import declared_conditions, named_by_id
-from .._single_values import SINGLE_VALUES, single_values
+from .._single_values import SINGLE_VALUES, rows_are_units, single_values
 from .._style import Status, check_detail, group_columns, low_to_high, wrap
 from .._style import table as style_table
-from .._wording import column_word, count, listing
+from .._wording import NO_FIELD_KEY, column_word, count, listing
 from ..data_check import DataCheck, Problem, validate_input_tables
 from ..metadata import (
     CONDITION_COLUMN,
@@ -161,7 +161,8 @@ class DatasetOverview:
         standard = set(settings["fov_key"]) <= {*MORPHOBRICKS_GROUP_COLUMNS, "position_id"}
         key = "" if standard else f"; a field is {group_columns(settings['fov_key'])}"
         each = f" (one {unit} per field)" if one else ""
-        lines = [f"{objects} in {count(c['fields'], 'field')}{each}{empty}{key}."]
+        fields = f" in {count(c['fields'], 'field')}{each}{empty}{key}"
+        lines = [f"{objects}{'' if settings.get(NO_FIELD_KEY) else fields}."]
         normalized = settings.get("normalized")
         values = f": {normalized}" if normalized else f" {settings.get('given', AS_GIVEN)}"
         lines.append(
@@ -491,6 +492,7 @@ def dataset_overview(
     held = normalised_features(data, condition_col or CONDITION_COLUMN, settings["control"])
     checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN, held)
     settings["given"] = given_text(held, settings["control"])
+    settings[NO_FIELD_KEY] = rows_are_units(data.observations, data.fovs)
     settings[SINGLE_VALUES] = single_values(data.observations, data.observation_unit)
     found = DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)
     return with_unknown_empty(found) if data.fovs_from_observations else found  # #688

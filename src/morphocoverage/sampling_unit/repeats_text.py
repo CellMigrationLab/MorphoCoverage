@@ -174,9 +174,9 @@ def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
     used = (
         f"the raw values: {why}"
         if raw[repeats["p_paired_t"].notna()].all()
-        else "the normalised values"
+        else "the normalised values, or the raw values for a feature with zero or negative values"
         + (
-            f", the raw values for {listing([str(c) for c in repeats.loc[raw, 'condition']], 3)}"
+            f"; here for {listing([str(c) for c in repeats.loc[raw, 'condition']], 3)},"
             " where a repeat mean is not positive"
             if raw.any()
             else ""

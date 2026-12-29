@@ -43,8 +43,7 @@ if TYPE_CHECKING:
 
 UNIT_KEY = "sampling_unit"  # the setting that says it
 ROWS = "Sampling unit: each row, as no column names a field of view and none was chosen."
-# The answers on the fields themselves, by question, and what the report says in their place.
-FIELD_ANSWERS = ("unit", "enough")
+# What was measured on the fields themselves, and what the report says in its place.
 FIELD_RESULTS = ("variability", "object_rules", "sufficiency")
 NO_FIELD_TEXT = (
     "Not assessed: no field recorded. Each row counts as one field for comparing the conditions "
@@ -155,22 +154,26 @@ def with_unit_note(document: MicroscopistReport, said: str | None) -> Microscopi
     """``document`` with what its sampling unit is, first among the notes every answer is read
     with; unchanged when its fields are fields of view (``said`` is ``None``). When each row is
     the unit, no field was recorded: it stands in for one where the conditions are compared, and
-    the answers on the fields themselves are not assessed (owner, 2026-12-23)."""
+    "Did I image enough?" is not assessed (owner, 2026-12-23), and why fields are counted is
+    not asked."""
     if said is None:
         return document
     document = replace(document, notes=(said, *document.notes))
     if not no_field(said):
         return document
     text = wrap(NO_FIELD_TEXT, 2, hang=2)
-    return replace(
-        document,
-        title=document.title.replace(REPORT_TITLE, "Report", 1),
-        sections=document.sections | dict.fromkeys(FIELD_ANSWERS, text),
-        short=document.short | dict.fromkeys(FIELD_ANSWERS, text),
-        headlines=document.headlines | dict.fromkeys(FIELD_ANSWERS, NO_FIELD),
-        statuses=document.statuses | dict.fromkeys(FIELD_ANSWERS, Status.NOT_ASSESSED),
-        inputs=document.inputs | dict.fromkeys(FIELD_ANSWERS, "not assessed"),
-    )
+    said_of = {
+        "sections": text,
+        "short": text,
+        "headlines": NO_FIELD,
+        "statuses": Status.NOT_ASSESSED,
+        "inputs": "not assessed",
+    }
+    parts: dict[str, Any] = {
+        name: {k: v for k, v in getattr(document, name).items() if k != "unit"} | {"enough": value}
+        for name, value in said_of.items()
+    }
+    return replace(document, title=document.title.replace(REPORT_TITLE, "Report", 1), **parts)
 
 
 def with_sampling_unit(

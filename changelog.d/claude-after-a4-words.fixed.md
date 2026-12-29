@@ -1,0 +1,7 @@
+- Blots and other tables without fields: the report no longer speaks of a microscope, stage positions, an acquisition order or "one lane per lane", and does not warn of a control with one lane in each repeat. The PDF and PNG figures leave out the two empty heatmaps, so their letters are those of the page. The page writes the name of the repeat above each point.
+- "Which conditions are more similar to each other?" says that a small p does not show the same difference in each repeat. A square without a test has a "–", and "closest" and "furthest" name the pairs that share a repeat.
+- "?" for a repeat has the direction of its difference (?↑, ?↓), and a reproducible result that no repeat shows alone says "Together, the repeats agree".
+- When more repeats are not expected to add a reproducible result, "Next experiment" says so.
+- p-values of 0.001 or less are always written "≤ 0.001": 0.001 is the smallest that 999 shuffles can give, and "< 0.001" beside it read as a stronger result.
+- The Details of "Would I see a known effect?" say that the check of new kinds asks another question.
+- `check` counts the rows from 1, and names the values of exactly 0 in a table of blots.

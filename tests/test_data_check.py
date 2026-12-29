@@ -111,10 +111,10 @@ def test_every_problem_is_reported_at_once_with_where_and_how_to_fix():
     # Where each problem is: in the full form (the short one gives the title and the fix).
     text = " ".join(check.summary(detail="full").split())
     assert (
-        "Where: observation table, 2 rows: row 0 (intensity='12,5'); row 3 (intensity='n/a')"
+        "Where: observation table, 2 rows: row 1 (intensity='12,5'); row 4 (intensity='n/a')"
         in (text)
     )
-    assert "Where: observation table, 1 row: row 2 (area=inf)." in text
+    assert "Where: observation table, 1 row: row 3 (area=inf)." in text
     short = " ".join(check.summary().split())
     assert "Feature 'intensity' is not numeric." in short and "Where:" not in short
     assert "np.float64" not in text and "nan" not in text.lower().replace("nan)", "")
@@ -136,7 +136,7 @@ def test_fields_missing_from_the_fov_table_are_named():
     )
     check = check_tables(objects, fovs, feature_cols=["x"], observation_unit="cell")
     problem = next(p for p in check.errors if "not in the FOV table" in p.title)
-    assert problem.where == "observation table, 1 row: row 1 (image_file='z')."
+    assert problem.where == "observation table, 1 row: row 2 (image_file='z')."
 
 
 def test_warnings_for_a_missing_fov_table_unit_and_control():

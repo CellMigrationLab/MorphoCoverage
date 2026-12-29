@@ -28,7 +28,7 @@ FIELDS_TABLE = (
     "easily."
 )
 TABLES_TABLE = "Things to check in your files. Some can be normal for your data."
-VALUES_ASSUME = "The other values are good measurements."
+VALUES_ASSUME = "The values are good measurements."
 ANSWERS = {
     "no features": "Not known: there are no named features.",
     "to check": "To check: {n} of {fields}.",

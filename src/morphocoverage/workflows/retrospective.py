@@ -106,7 +106,7 @@ from ._results import (
     Report,
 )
 from ._said import with_said
-from ._sampling_unit import refuse_rows, with_sampling_unit
+from ._sampling_unit import no_field, refuse_rows, with_sampling_unit
 from ._setup_parts import planning_jobs, report_jobs, with_own_workers
 from ._shared import (
     check_workflow_inputs,
@@ -210,7 +210,8 @@ def report(
         return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source, rows=rows)
     # One observation per field: the rows are read as fields, new judged across fields (plan v2).
     per_field = not one_per_field(objects, fovs, setup)
-    reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
+    in_fields = not no_field(sampled.said)
+    reasons = {} if per_field else one_per_field_reasons(setup, in_fields)
     declared, setup = setup, setup if per_field else field_setup(setup)
     seen = overview(objects, fovs, setup, data_check, tables, **rebuilt)
     results: dict[str, Any] = {"overview": seen}

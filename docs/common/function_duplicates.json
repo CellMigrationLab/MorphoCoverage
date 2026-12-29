@@ -128,7 +128,7 @@
     "workflows.answers.limits = {'unmeasured': 'Whether something changed that you did not measure.', 'staining'",
     "workflows.answers.overall = {'neighbours': \"{share} of {a} {one}'s closest neighbours are from its own condi",
     "workflows.answers.overview = {'images': '{n}.', 'rows': '{n}.', 'fields': '{n} in {fields}.', 'empty': '{n} i",
-    "workflows.answers.plan = {rules.REPRODUCIBLE: 'Reproducible', rules.DISAGREE: 'The repeats disagree', rul",
+    "workflows.answers.plan = {rules.REPRODUCIBLE: 'Reproducible', 'together': 'Together, the repeats agree. R",
     "workflows.answers.short = {'first': 'To check first: {things}.', 'next': 'Next experiment: {next}'}"
    ],
    "ARCHIVE_MD5": [
@@ -305,7 +305,7 @@
     "data.crick_idr.positive_control = (5, 10, 20)"
    ],
    "GENERAL": [
-    "workflows.answers.conditions = 'Two questions for each feature. Do the {many} differ on average (candidate, exp",
+    "workflows.answers.conditions = f'Two questions for each feature. Do the {{many}} differ on average (candidate, ",
     "workflows.answers.enough = 'If you had {imaged} other fields of the same samples, would the result stay alm",
     "workflows.answers.fields = 'Each field is compared with the other fields of the same condition and repeat. ",
     "workflows.answers.groups = '{Many} that are alike are put in groups, whatever their condition. All groups a",

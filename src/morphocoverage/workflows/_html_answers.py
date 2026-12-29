@@ -125,6 +125,8 @@ def enough_view(words: Words, answers: Any) -> str:
 def _symbol(row: Any, control: str) -> str:
     """One repeat's symbol, with its name and numbers on hover."""
     mark, css = plan.SYMBOLS[row.shows][0], _CLASS.get(row.shows, "s0")
+    if row.shows == rules.NOT_SURE and row.kind == "feature":  # an embedding has no direction
+        mark += "↑" if row.difference > 0 else "↓" if row.difference < 0 else ""
     said = f"{row.repeat}: {row.shows}"
     if row.shows in (rules.HIGHER, rules.LOWER):
         said += f" than {control}"

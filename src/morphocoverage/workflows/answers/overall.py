@@ -28,8 +28,10 @@ NEIGHBOURS = (
 SIMILAR_TITLE = "Which conditions are more similar to each other?"
 DISTANCES = (
     "How far apart two conditions are over all the features together. The distance says how much, "
-    "p says how reproducible: a small distance can have a small p. “Do the conditions differ?” "
-    "looks at each feature alone, so its answer can differ."
+    "p says how sure it is that they are apart: a small distance can have a small p. A small p "
+    "does not show that the difference is the same in each repeat: other features can differ each "
+    "time. “Do the conditions differ?” looks at each feature alone, and at its direction, so its "
+    "answer can differ."
 )
 ASSUMES = "The measured features describe the {many} well."
 ANSWERS = {
@@ -40,8 +42,11 @@ ANSWERS = {
     "few fields": (
         f"Not known: at least {MIN_FIELDS} fields for each condition in each repeat are needed."
     ),
-    "distances": "Closest: {close} ({near}). Furthest: {far} ({most}).",
-    "pairs": f"{{n}} of {{of}} with at least {MIN_REPEATS} repeats {{are}} reproducibly different.",
+    "distances": "{where}Closest: {close} ({near}). Furthest: {far} ({most}).",
+    "pairs": (
+        f"{{n}} of {{of}} with at least {MIN_REPEATS} repeats {{are}} further apart than chance "
+        "across the repeats."
+    ),
     "no pairs": f"Reproducible: not known, at least {MIN_REPEATS} repeats are needed.",
     "left out": "{n} {what} {are} not on the map: {reason}.",
 }
@@ -71,7 +76,10 @@ def similar(words: Words, alike: Any) -> str:
         return ANSWERS["few fields"]
     named = [" and ".join(str(found.conditions[i]) for i in pair) for pair in (pairs[0], pairs[-1])]
     far = [f"{found.distance[pair]:.2f}" for pair in (pairs[0], pairs[-1])]
-    said = words(ANSWERS["distances"], close=named[0], near=far[0], far=named[1], most=far[1])
+    where = "In the same repeats. " if found.through.any() else ""
+    said = words(
+        ANSWERS["distances"], where=where, close=named[0], near=far[0], far=named[1], most=far[1]
+    )
     n, tested = found.reproducible()
     if not tested:
         return f"{said} {ANSWERS['no pairs']}"

@@ -93,9 +93,12 @@ def field_setup(setup: Setup) -> Setup:
         return replace(setup, **fields)
 
 
-def one_per_field_reasons(setup: Setup) -> dict[str, str]:
+def one_per_field_reasons(setup: Setup, in_fields: bool = True) -> dict[str, str]:
     """By question, what stays not applicable with one observation per field: the ideas
-    within a field (see the module), each with its reason (``with_reasons``)."""
+    within a field (see the module), each with its reason (``with_reasons``). None without
+    fields (``in_fields``: whether they were recorded)."""
+    if not in_fields:
+        return {}
     unit, words = setup.unit_word, setup.unit_words
     reasons: dict[str, str] = {}
     if setup.mean_target and setup.reference_control is not None:

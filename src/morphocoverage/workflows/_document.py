@@ -166,7 +166,9 @@ def assemble(
     if results.get("effect") is not None:
         document = with_text(document, "next_time", effect_text(results["effect"]))
     document = _technical_repeats(document, results)
-    document = replace(document, notes=(*document.notes, *coverage_notes(results, setup)))
+    document = replace(
+        document, notes=(*document.notes, *coverage_notes(results, setup, in_fields))
+    )
     contrast, word = results.get("contrast"), group_word(results.get("sufficiency"))
     words = field_words(contrast)[1] if contrast is not None else "fields"
     document = with_precision_now(document, results.get("precision_now"), setup, word, words)
@@ -315,13 +317,13 @@ def _left_out(left: Mapping[str, list[str]]) -> str:
     return f" Left out: {'; '.join(parts)}." if parts else ""
 
 
-def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
+def coverage_notes(results: Mapping[str, Any], setup: Setup, in_fields: bool = True) -> list[str]:
     """What the assessed questions did not read: columns, stage positions, acquisition order.
 
     "Every question was assessed" is not "everything was checked" (audit 4,
     P1-9): the Foundation, the stopping rules and the inspection read the
     readout only, and without stage coordinates or an acquisition order some
-    checks cannot run at all."""
+    checks cannot run at all; without a field (``in_fields``), nothing was imaged."""
     notes = []
     others = [f for f in read_together(setup).features if f != setup.readout]
     if others and "variability" in results:
@@ -342,6 +344,8 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
                 f" is not judged by {'any stopping rule' if rules else 'them'}."
             )
         )
+    if not in_fields:
+        return notes
     # Options left at their defaults: what they leave unassessed, as notes, not cautions.
     if setup.stage_cols is None:
         notes.append(

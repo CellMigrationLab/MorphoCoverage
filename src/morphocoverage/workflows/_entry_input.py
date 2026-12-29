@@ -27,6 +27,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from .._described_shape import INPUT_MISSING, DescriptionRefused
+from .._single_values import rows_are_units, single_values
 from ..settings import ENTRY
 from ._before_compare import NOT_PASSED_ON, Findings, findings_of
 from ._entry_export import (
@@ -37,7 +38,6 @@ from ._entry_export import (
     exported_sets,
     open_feature_output,
 )
-from ._sampling_unit import rows_are_units
 from ._snapshot import snapshot
 from .answers import limits
 from .table_input import OBSERVATIONS, TABLE_ABSENT, LoadedTable
@@ -131,11 +131,15 @@ def table_findings(table: FeatureTable, loaded: LoadedTable) -> tuple[Findings, 
     return findings_of(found, record.run_folder), {FINDINGS_FILE: digest}
 
 
-def table_notes(loaded: LoadedTable) -> tuple[str, ...]:
-    """What the report says the table could not give (T5, T7), first."""
+def table_notes(loaded: LoadedTable, unit: str | None) -> tuple[str, ...]:
+    """What the report says the table could not give (T5, T7), first; ``unit``: what one row
+    is."""
     notes = []
     if loaded.fovs_from_observations:
-        notes.append(limits.INPUT["rows"] if rows_are_units(loaded.objects) else REBUILT_NOTE)
+        rows = rows_are_units(loaded.objects)
+        notes.append(limits.INPUT["rows"] if rows else REBUILT_NOTE)
+        if rows and not single_values(loaded.objects, unit):  # no blot
+            notes[0] += f" {limits.INPUT['name fields']}"
     if loaded.dropped:
         notes.append(
             "Feature columns that hold no value in any row were dropped: "

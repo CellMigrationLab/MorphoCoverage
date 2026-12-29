@@ -66,7 +66,7 @@ from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._entry_settings import given_checked
 from ._guided_tables import TEXT_IDENTITY, text_identity
 from ._sampling_unit import each_row
-from ._scan_fields import few_fields_line, fov_column
+from ._scan_fields import check_lines, fov_column
 from ._scan_parts import groups_with_values
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import MalformedTable, read_delimited, unique_header
@@ -423,8 +423,11 @@ def check_table(
     """
     read = _read(path, settings, fovs)
     check = _checked(read)
-    few = few_fields_line(read.objects, None, read.given.get("entry.control")) if check.ok else ()
-    return replace(check, understood=(*check.understood, *few)) if few else check
+    if not check.ok:
+        return check
+    control, unit = (read.given.get(f"entry.{key}") for key in ("control", "observation_unit"))
+    lines = check_lines(read.objects, None, control, read.features, unit)
+    return replace(check, understood=(*check.understood, *lines))
 
 
 def _rebuilt_fovs(read: _Read) -> pd.DataFrame:

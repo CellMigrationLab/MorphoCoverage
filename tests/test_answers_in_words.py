@@ -273,7 +273,7 @@ def test_the_plan_names_no_repeats_that_bring_nothing():
     row |= dict.fromkeys(
         ("limit", "fields_per_well", "fields_per_condition", "have_fields"), np.nan
     )
-    for now, said in ((3, ">Enough<"), (2, "6 repeats: about the same 2 of 3")):
+    for now, said in ((3, ">Enough<"), (2, "With 6 repeats, no more than now is expected")):
         needs = pd.DataFrame([row | {"repeats": 6.0, "now": now, "results": now}])
         assert said in next_table(WORDS, needs)
 
