@@ -77,8 +77,6 @@ should not also prove it.
 
 ## The live stop
 
-**DRAFT: the live part with `v0.5.0a5` is still running. The numbers below are those of `v0.5.0a3`.**
-
 4,200 wells, one at a time, their fields in random order; every rule read the same fields. The limit is
 the default, 5% of the mean. "Too early": the mean was still more than 5% from the truth. The rules are
 the same in both versions, and so is every number.
