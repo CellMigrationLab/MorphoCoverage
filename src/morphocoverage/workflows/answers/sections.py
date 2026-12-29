@@ -6,20 +6,7 @@ from collections.abc import Mapping
 from typing import NamedTuple
 
 from ..._style import Status
-from . import (
-    conditions,
-    enough,
-    fields,
-    groups,
-    images,
-    known,
-    limits,
-    next_time,
-    overall,
-    overview,
-    plan,
-    short,
-)
+from ...sampling_unit._text_bank import section
 
 
 class Section(NamedTuple):
@@ -31,25 +18,35 @@ class Section(NamedTuple):
     badges: Mapping[Status, str] = {}
 
 
+def _section(name: str, part: str = "", badges: str = "", general: bool = True) -> Section:
+    """The card of the file ``name``; ``part``: its texts that start so (``files_title``);
+    ``badges``: the file with the words of its badge; not ``general``: it is in Details."""
+    text = vars(section(name))
+    words = section(badges).words if badges else {}
+    said = text.get(f"{part}general", "") if general else ""
+    assumes = "" if part else text.get("assumes", "")
+    return Section(
+        text[f"{part}title"],
+        said,
+        assumes,
+        {Status[key.upper()]: word for key, word in words.items()},
+    )
+
+
 SECTIONS = {
-    "overview": Section(overview.TITLE, overview.GENERAL, overview.ASSUMES),
-    "glance": Section(short.TITLE, short.GENERAL),
-    "input-notes": Section(limits.INPUT_TITLE, limits.INPUT_GENERAL),
-    "before-compare": Section(images.TITLE, images.GENERAL, images.ASSUMES, images.WORDS),
-    "inspect": Section(fields.TITLE, fields.GENERAL, fields.ASSUMES, images.WORDS),
-    "dataset": Section(overall.TITLE, "", overall.ASSUMES),
-    "populations": Section(groups.TITLE),
-    "new-states": Section(groups.NEW_TITLE, groups.NEW_GENERAL),
-    "conditions": Section(
-        conditions.TITLE,
-        "",
-        conditions.ASSUMES,
-        conditions.WORDS,  # GENERAL: in Details
-    ),
-    "enough": Section(enough.TITLE, enough.GENERAL, enough.ASSUMES, enough.WORDS),
-    "plan": Section(plan.TITLE, plan.GENERAL, plan.ASSUMES),
-    "next": Section(next_time.TITLE, next_time.GENERAL, next_time.ASSUMES),
-    "controls": Section(known.TITLE, known.GENERAL, known.ASSUMES),
-    "limits": Section(limits.TITLE, limits.GENERAL),
-    "files": Section(limits.FILES_TITLE),
+    "overview": _section("overview"),
+    "glance": _section("short"),
+    "input-notes": _section("limits", "input_"),
+    "before-compare": _section("images", badges="images"),
+    "inspect": _section("fields", badges="images"),
+    "dataset": _section("overall"),
+    "populations": _section("groups", general=False),
+    "new-states": _section("groups", "new_"),
+    "conditions": _section("conditions", badges="conditions", general=False),
+    "enough": _section("enough", badges="enough"),
+    "plan": _section("plan"),
+    "next": _section("next_time"),
+    "controls": _section("known"),
+    "limits": _section("limits"),
+    "files": _section("limits", "files_"),
 }

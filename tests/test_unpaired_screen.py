@@ -464,7 +464,7 @@ def test_the_page_names_the_skipped_test_on_its_card_and_in_its_legends(tmp_path
     unpaired = "could not be paired with the control"
     assert "drug_a Not known: the repeats of drug_a and its control cannot be matched." in page
     assert f"{unpaired} ({rc.ABSENT}), so the test across repeats" in page
-    assert f"{unpaired}, {rc.ABSENT}: the paired test" in page
+    assert f"{unpaired} ({rc.ABSENT}). Against" in page
     assert "compared over the whole table" in page  # the legend's n: no repeat counted
     assert "from 1 biological repeat" not in page and "in repeats without the control" not in page
     assert "its one None" not in page and "in one None" not in page
@@ -563,7 +563,7 @@ def test_the_figure_legends_count_the_tables_the_comparison_read(tmp_path):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         page = _page_text(html_report(result, objects, fovs, tmp_path))
-    assert "n = 128 cells shown, from 2 biological repeat" in page
+    assert "128 cells from n = 2 biological repeat" in page
     assert "in repeats without the control" not in page
 
 

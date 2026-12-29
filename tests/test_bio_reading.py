@@ -86,14 +86,13 @@ def test_the_legend_gives_n_the_test_the_family_and_the_change(glioma):
     box = _legends(contrast, discovery, "Mean Speed", "tracks")["Mean Speed"]
     # n is the tracks shown, given per condition when the conditions are not compared in the
     # same repeats (owner, 2026-10-02); the control counted in the 6 repeats it pairs with.
-    assert box.startswith(
-        "n = 590 tracks shown. siCCT7#3: n = 92 tracks from 3 repeats, at least 28 per repeat; "
-    )
-    assert "siCTRL: n = 184 tracks from 6 repeats, at least 22 per repeat. Paired t-test" in box
+    assert "590 tracks. siCCT7#3: 92 tracks from n = 3 repeats, at least 28 per repeat; " in box
+    assert "siCTRL: 184 tracks from n = 6 repeats, at least 22 per repeat. " in box
+    assert "two-sided paired t-test" in box
     assert "per sub-experiment" not in box and "one well" not in box
     # The numbers of the table across repeats: the change, the d and the p.
-    assert "siCCT8#5: change ×0.65, d -1.00, p 0.0494" in box
-    assert "p ≤ 0.05" in box and " q " not in box
+    assert "siCCT8#5, ×0.65, d -1.00, p = 0.0494" in box
+    assert " q " not in box
 
 
 def test_one_repeat_gets_a_descriptive_legend_and_no_test():
@@ -102,12 +101,9 @@ def test_one_repeat_gets_a_descriptive_legend_and_no_test():
     pilot = [table[table["biological_repeat"] == "1"] for table in (objects, fovs)]
     one = condition_contrast(*pilot, feature="Area", control=data.control, observation_unit="cell")
     box = _legends(one, _alone(data, *pilot, "Area", "cell"), "Area", "cells")["Area"]
-    assert box.startswith(
-        "n = 70 cells shown, from 1 biological repeat, at least 18 per condition; no test "
-        "across repeats (it needs 3)."
-    )
-    assert "Described as one experiment: " in box
-    assert "siCCT8#5: change ×0.82, d -0.48" in box
+    assert "70 cells from n = 1 biological repeat, at least 18 per condition." in box
+    assert "Not tested across repeats (fewer than 3)." in box
+    assert "siCCT8#5, ×0.82, d -0.48" in box
 
 
 def test_the_markers_say_what_was_found():

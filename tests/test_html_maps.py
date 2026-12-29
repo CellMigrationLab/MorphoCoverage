@@ -357,7 +357,7 @@ def _few_vary(columns: dict[str, np.ndarray | float], table_columns: tuple[str, 
     return objects.assign(**columns), fovs, table.assign(**dict.fromkeys(table_columns, 1.0)), setup
 
 
-NO_MAP = limits.ANSWERS["overall"]
+NO_MAP = limits.TEXT.answers["overall"]
 
 
 def _cannot_tell(page: str) -> str:

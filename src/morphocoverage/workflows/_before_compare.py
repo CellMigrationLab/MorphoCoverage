@@ -21,7 +21,7 @@ from typing import Any, NamedTuple
 from .._style import wrap
 from .._wording import count, listing
 from ._sampling_unit import UNIT_KEY, no_field
-from .answers.images import TITLE, answer
+from .answers.images import TEXT, answer
 from .answers.words import Words
 
 OUTLINES = (
@@ -97,7 +97,7 @@ def findings_text(findings: Findings | None, words: Words) -> list[str]:
         return []
     rows, unchecked = finding_rows(findings, words), unchecked_images(findings)
     status, said = answer(words, len(rows), bool(unchecked))
-    lines = [f"{status.marker} {TITLE}", wrap(said, "  ")]
+    lines = [f"{status.marker} {TEXT.title}", wrap(said, "  ")]
     for what, where, todo in rows:
         place = f" ({'; '.join(where)})" if where else ""
         lines.append(wrap(f"- {what}{place}. {todo}", "  ", hang=4))

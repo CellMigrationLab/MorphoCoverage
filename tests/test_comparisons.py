@@ -10,6 +10,7 @@ One control behaves exactly as before.
 
 from __future__ import annotations
 
+import re
 import warnings
 from types import SimpleNamespace
 
@@ -433,7 +434,7 @@ def test_the_figure_legend_pairs_each_condition_with_its_own_control(ecm, ecm_re
     legends = figure_legends(ecm_report, objects, fovs)
     # A condition is "not compared" only in repeats without its own reference.
     assert legends and all(", in repeats without" not in text for text in legends.values())
-    assert "VEC_SiCol6a1: n = " in legends["area"]
+    assert re.search(r"VEC_SiCol6a1: [\d,]+ cells from n = ", legends["area"])
 
 
 def test_seed7_the_overview_and_the_declaration_print_the_one_list():

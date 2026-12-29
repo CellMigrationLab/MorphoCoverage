@@ -788,7 +788,7 @@ statistics below.
 The text reads, per table and comparison: "DINO (384 columns): - THBS5_SiCol6a1 vs
 THBS5_SiNC: shifted the same way in 4 of 5 repeats, p 0.03 across repeats; the
 centres 0.41 within-group SDs apart." The answer of each condition
-says it ("As a whole: reproducible"), and so does "In short". When none is, a comparison shifted the same way in every repeat
+says it ("All the columns of this table together: reproducible"), and so does "In short". When none is, a comparison shifted the same way in every repeat
 is named as a trend from 6 repeats only (owner, 2026-10-06): with fewer, the projections are
 all positive without an effect too often (25% of null datasets with 3 repeats, 13-15% with
 4, 7-9% with 5, 3-5% with 6; audit 8). The page shows the block under "Do the features differ between conditions?" and

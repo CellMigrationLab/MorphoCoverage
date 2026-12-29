@@ -21,12 +21,15 @@ from .._caveats import assumption
 from .._control import versus
 from .._single_values import SINGLE_VALUES
 from .._style import table, wrap
-from .._wording import change, count, listing, percent
+from .._wording import change, count, listing
 from ..schema import observation_words, unit_plural
 from ._few_observations import few_in_plan
 from ._fields_text import fields_within_reach, rounded_fields, wells_a_side
+from ._text_bank import section
 from .contrast_sampling import LESS_OFTEN, MORE_WELLS, PRACTICAL, WELLS_DIFFER, units_said
-from .repeat_plan import ALPHA, MARGIN, MAX_REPEATS, POWER
+from .repeat_plan import MAX_REPEATS
+
+TEXT = section("tests").plan
 
 
 def field_words(contrast: Any) -> tuple[str, str]:
@@ -128,23 +131,10 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
     feature = contrast.settings.get("feature", "the readout")
     held = sorted({int(n) for n in plan["repeats"]})
     # Each condition's own repeats: "each of 3 repeats", "the one repeat", or "each repeat".
-    each = (
-        "the one repeat"
-        if held == [1]
-        else f"each of {count(held[0], 'repeat')}"
-        if len(held) == 1
-        else "each repeat"
-    )
-    return wrap(
-        f"Planning the next experiment on {feature} (for a new experiment, if the "
-        "difference and the variation seen here recur; not what the current result "
-        "needs): the biological repeats a paired t-test on the repeat means needs for "
-        f"{percent(POWER)} power, times {MARGIN:g} because what was seen is uncertain, with the "
-        f"{fields} per repeat as now and with twice as many; then the {fields} a side "
-        f"{each} needs to show the difference on its own:",
-        indent,
-        hang=indent + 2,
-    )
+    each = f"each of {count(held[0], 'repeat')}" if len(held) == 1 else "each repeat"
+    each = "the one repeat" if held == [1] else each
+    text = TEXT["head"].format(feature=feature, fields=fields, each=each)
+    return wrap(text, indent, hang=indent + 2)
 
 
 def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int, full: bool) -> str:
@@ -186,30 +176,15 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int, ful
 def _unplanned(plan: pd.DataFrame, fields: str, indent: int) -> list[str]:
     """The conditions whose variation between repeats is not estimated, and those imaged in
     one biological repeat (empty without)."""
-    lines = []
-    single = plan[plan["status"].str.startswith("one biological repeat")]
+    single = plan["status"].str.startswith("one biological repeat")
     # Imaged in several repeats, but fewer than two with an interval of d (``repeat_plan``).
-    unestimated = plan[(plan["status"] != "ok") & ~plan.index.isin(single.index)]
-    if len(unestimated):
-        lines.append(
-            wrap(
-                f"{listing(list(unestimated['condition']), 3)}: fewer than two of the repeats "
-                f"have two {fields} a side or more, so the variation between repeats is not "
-                "estimated.",
-                indent,
-                hang=indent + 2,
-            )
-        )
-    if len(single):
-        lines.append(
-            wrap(
-                f"{listing(list(single['condition']), 3)} "
-                f"{'was' if len(single) == 1 else 'were'} imaged in one biological repeat: a "
-                "second repeat shows how much the difference varies between repeats.",
-                indent,
-                hang=indent + 2,
-            )
-        )
+    unestimated = (plan["status"] != "ok") & ~single
+    lines = []
+    for key, rows in (("not estimated", plan[unestimated]), ("one repeat", plan[single])):
+        if len(rows):
+            was, named = "was" if len(rows) == 1 else "were", listing(rows["condition"], 3)
+            text = TEXT[key].format(conditions=named, fields=fields, was=was)
+            lines.append(wrap(text, indent, hang=indent + 2))
     return lines
 
 
@@ -217,58 +192,23 @@ def _planned_change(plan: pd.DataFrame) -> str:
     """What the plan powers, in words, as its rows say (``planned_on``): the fold changes, the
     differences of the means, or Cohen's d where a condition has neither (#565)."""
     on = plan["planned_on"].fillna("d")
-    words = [
-        text
-        for kind, text in (
-            (
-                "log ratio",
-                "each repeat's change (its mean over its control's, a fold change; "
-                + "the table gives their geometric mean, as the verdict does)",
-            ),
-            (
-                "difference",
-                "each repeat's difference of its mean from its control's "
-                + "(the table gives the mean of these differences, as the verdict does)",
-            ),
-        )
-        if on.eq(kind).any()
-    ]
-    on_d = [str(c) for c in plan.loc[on.eq("d") & plan["status"].eq("ok"), "condition"]]
-    if on_d:
-        why = "the change or its sampling error being undefined"
-        words.append(f"each repeat's Cohen's d for {listing(on_d, 3)}, {why}")
+    words = [TEXT["change"][kind] for kind in ("log ratio", "difference") if on.eq(kind).any()]
+    on_d = plan.loc[on.eq("d") & plan["status"].eq("ok"), "condition"]
+    if len(on_d):
+        words.append(TEXT["change"]["d"].format(conditions=listing(on_d, 3)))
     return "; ".join(words) or "each repeat's change"
 
 
 def _plan_notes(contrast: Any, fields: str, full: bool) -> list[str]:
     """The plan's assumptions; the full form adds how the fields are projected and the most
     repeats searched."""
-    notes = [
-        assumption(
-            f"Repeats needed: for a paired t-test at p ≤ {ALPHA:g}, on the values that test "
-            f"compares: {_planned_change(contrast.plan)}, its spread "
-            "between the repeats and its sampling error within one. All projected from the "
-            "repeats here, so the plan is a guide."
-        )
-    ]
-    if full and not contrast.settings.get("unit"):  # no wells recorded (audit 8B)
-        notes.append(
-            assumption(
-                f"The {fields} a side per repeat are the most any repeat needs, projected from "
-                "its interval of d (narrowing as 1/sqrt of the number)."
-            )
-        )
-    elif full:
-        notes.append(
-            assumption(
-                f"The {fields} a side per repeat are the most any repeat needs, projected from "
-                "the part of its interval of d within wells (narrowing as 1/sqrt of the number); "
-                f"the part between wells stays, and when it alone is as wide as the difference, "
-                f"{WELLS_DIFFER}: {MORE_WELLS} would help."
-            )
-        )
-        notes.append(assumption(f"Most repeats searched: {MAX_REPEATS}."))
-    return notes
+    notes = ["repeats needed"]
+    if full:  # without wells recorded, nothing is said of them (audit 8B)
+        wells = contrast.settings.get("unit")
+        notes += ["fields needed, wells", "most repeats"] if wells else ["fields needed"]
+    said = {"change": _planned_change(contrast.plan), "fields": fields}
+    said |= {"differ": WELLS_DIFFER, "more": MORE_WELLS}
+    return [assumption(TEXT[note].format(**said)) for note in notes]
 
 
 __all__ = ["change_cell", "field_words", "plan_parts"]

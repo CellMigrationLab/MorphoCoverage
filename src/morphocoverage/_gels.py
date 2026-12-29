@@ -42,7 +42,7 @@ APART_MARK = "‡"
 APART_WHY = "no gel holds both conditions, so the difference can come from the gel"
 APART_COLUMN = "gels_apart"
 APART_NOTE = "test across repeats not read: no shared gel"
-_BLOTS = frozenset(("blot", "western_blot", "band", "lane", "gel"))
+BLOTS = frozenset(("blot", "western_blot", "band", "lane", "gel"))
 
 
 class Apart(NamedTuple):
@@ -97,7 +97,7 @@ def gel_settings(objects: pd.DataFrame, unit: Any, *compared: Any) -> dict[str, 
     table that is not of blots."""
     if reads_gels(objects, unit):
         return {GELS: apart(objects, unit, *compared)}
-    blots = isinstance(unit, str) and normalize_observation_unit(unit).removesuffix("s") in _BLOTS
+    blots = isinstance(unit, str) and normalize_observation_unit(unit).removesuffix("s") in BLOTS
     return {GELS: None} if blots else {}
 
 

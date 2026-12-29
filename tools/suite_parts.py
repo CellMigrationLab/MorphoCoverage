@@ -15,8 +15,8 @@ the ADR 0014 gates never read a report with a part missing as the whole suite.
 from __future__ import annotations
 
 import sys
-import xml.etree.ElementTree as ElementTree
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 # Seconds the slowest test files took on GitHub's machines (their JUnit reports, 22 December

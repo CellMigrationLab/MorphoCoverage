@@ -127,15 +127,17 @@ def in_tables(words: Words, results: Mapping[str, Any]) -> list[tuple[str, str]]
     seen = results.get("overview")
     if seen is None:
         return []
-    found = [(p.title, fields.TABLES[fields.CODES.get(p.code, "other")]) for p in seen.warnings]
+    found = [
+        (p.title, fields.TEXT.tables[fields.CODES.get(p.code, "other")]) for p in seen.warnings
+    ]
     for name, said in seen.value_checks:
-        todo = fields.TABLES[fields.CHECKS.get(name, "other")]
+        todo = fields.TEXT.tables[fields.CHECKS.get(name, "other")]
         found.append((f"{name}: {said.split('; ')[0]}", todo))
     contrast = results.get("contrast")
     for gap in contrast.settings.get("acquisition_gaps", []) if contrast is not None else []:
         pair = listing([str(c) for c in gap["controls"]])
         said = f"{GAP}: {pair}, {gap['fold']:.3g} times in {gap['feature']}"
-        found.append((said, fields.TABLES["controls"]))
+        found.append((said, fields.TEXT.tables["controls"]))
     return [(said, words(todo)) for said, todo in found]
 
 
@@ -199,7 +201,7 @@ def _by_condition(
                 lines.append(conditions.gels(words, group.condition, gels[group.condition]))
         seen.add(group.condition)
         said.append((group.name, [line for line in lines if line]))
-    return [*said, *((name, [conditions.UNDECLARED]) for name in _undeclared(results))]
+    return [*said, *((name, [conditions.TEXT.undeclared]) for name in _undeclared(results))]
 
 
 def _undeclared(results: Mapping[str, Any]) -> list[str]:
@@ -216,11 +218,11 @@ def _differ(
     if table is None:
         return Said(nothing_compared(words, conditions_of(results)), Status.NOT_ASSESSED)
     lines, parts = _by_condition(words, results, setup, held), conditions.together(words, held)
-    more = [words(conditions.MORE, n=len(parts) - NAMED)] if len(parts) > NAMED else []
+    more = [words(conditions.TEXT.more, n=len(parts) - NAMED)] if len(parts) > NAMED else []
     shares = [_share(words, results, setup, name) for name in {g.condition: 0 for g in held}]
     lost, left = lost_cells(results), _undeclared(results)
     each = [conditions.per_field(words, *lost.values())] if lost else []
-    each += [f"{listing(left, conditions.MANY)}: {conditions.UNDECLARED}"] if left else []
+    each += [f"{listing(left, conditions.MANY)}: {conditions.TEXT.undeclared}"] if left else []
     gels = partly_apart(getattr(results.get("discovery"), "settings", None))
     each += [conditions.gels(words, name, repeats) for name, repeats in gels.items()]
     text = " ".join([*parts[:NAMED], *more, *filter(None, shares), *each])
@@ -236,7 +238,7 @@ def _imaged_enough(
         lines = [(g.name, [enough.line(words, g.rows, g.word)]) for g in held]
         return Said(enough.line(words, table, "result"), enough.status(table), lines)
     if answers is None:
-        return Said(enough.ANSWERS["no control"], Status.NOT_ASSESSED)
+        return Said(enough.TEXT.answers["no control"], Status.NOT_ASSESSED)
     return Said(enough.precise(words, answers.needs), None)
 
 
@@ -258,7 +260,7 @@ def _known_effect(words: Words, results: Mapping[str, Any], setup: Any) -> Said:
     """“Would I see a known effect?”."""
     positive = _positive(setup)
     if setup.positive is not None and positive is None:
-        return Said(known.ANSWERS["not compared"], Status.NOT_ASSESSED)
+        return Said(known.TEXT.answers["not compared"], Status.NOT_ASSESSED)
     return Said(*reversed(known.answer(words, table_of(results), positive)))
 
 
@@ -326,7 +328,7 @@ def _first(result: Any, key: str) -> str:
     elif key == "inspect":
         more = _fields_text(result.said)
     elif key == "conditions" and similar:
-        more = _block([f"{overall.SIMILAR_TITLE} {similar}"])
+        more = _block([f"{overall.TEXT.similar_title} {similar}"])
     return "\n".join(filter(None, (said, more)))
 
 
@@ -341,9 +343,9 @@ def enough_rows(words: Words, table: pd.DataFrame | None) -> str:
     if table is None:
         return ""
     rows = [(r.feature, r.condition, enough.answer(words, r)) for r in table.itertuples()]
-    said = text_table(rows[:LISTED], ("feature", "condition", words(short.HEADS[1])))
+    said = text_table(rows[:LISTED], ("feature", "condition", words(short.TEXT.heads[1])))
     left = len(rows) - LISTED
-    more = words(enough.MORE_ROWS, n=left, file=ANSWERS_CSV) if left > 0 else ""
+    more = words(enough.TEXT.more_rows, n=left, file=ANSWERS_CSV) if left > 0 else ""
     return "\n".join(filter(None, (said, more and f"  {more}")))
 
 
@@ -354,7 +356,7 @@ def _fields_text(made: Answered) -> str:
     parts = []
     for text, rows, heads in (
         (
-            made.words(fields.COPIES_TABLE),
+            made.words(fields.TEXT.copies_table),
             [(f.field, f.same_as) for f in flags if f.same_as],
             fields.COPIES_HEADS,
         ),
@@ -363,7 +365,7 @@ def _fields_text(made: Answered) -> str:
     ):
         if rows:
             left = len(rows) - LISTED
-            more = [fields.MORE_ROWS.format(n=left)] if left > 0 else []
+            more = [fields.TEXT.more_rows.format(n=left)] if left > 0 else []
             listed = [text_table(rows[:LISTED], heads), _block(more)]
             parts.append("\n".join(filter(None, (_block([text]) if text else "", *listed))))
     return "\n\n".join(parts)
@@ -374,7 +376,7 @@ def _enough_text(made: Answered, table: pd.DataFrame | None) -> str:
     experiment and the answer of each result."""
     lines = [f"To add: {name}: {line}" for name, (line,) in made.sections["plan"].lines[:NAMED]]
     if following := made.sections["next"].text:
-        lines.append(short.ANSWERS["next"].format(next=following))
+        lines.append(short.TEXT.answers["next"].format(next=following))
     return "\n\n".join(filter(None, (_block(lines), enough_rows(made.words, table))))
 
 

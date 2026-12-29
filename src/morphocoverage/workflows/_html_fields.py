@@ -22,26 +22,21 @@ from ._html_card import general
 from ._html_next import fields_next
 from ._html_tabs import folded_rows
 from .answers import fields, images
-from .answers.words import Words
+from .answers.words import Words, capital
 
 # The fields shown first; the others behind a button.
 FIRST_FIELDS = 10
 
 
-_RUN_IT = (
-    "Run morphobricks-preprocessing on the images before you measure them:",
-    "morphobricks-preprocessing run EXPERIMENT --output OUTPUT",
-    "EXPERIMENT is your image folder, OUTPUT a new one. Measure OUTPUT, then make a new report.",
-    "https://github.com/CellMigrationLab/morphobricks-preprocessing",
-)
-
-
 def _run_it() -> str:
     """How to run preprocessing, for the Details of a card without its results."""
-    why, command, then, link = (html.escape(part) for part in _RUN_IT)
+    said = images.TEXT.run_it
+    guide = "https://github.com/CellMigrationLab/morphobricks-preprocessing"
     return (
-        f"<h3>How to check the images</h3><p>{why}</p><pre>{command}</pre><p>{then}</p>"
-        f'<p><a href="{link}">Guide of morphobricks-preprocessing</a></p>'
+        f"<h3>How to check the images</h3><p>{html.escape(said['why'])}</p>"
+        "<pre>morphobricks-preprocessing run EXPERIMENT --output OUTPUT</pre>"
+        f"<p>{html.escape(said['then'])}</p>"
+        f'<p><a href="{guide}">Guide of morphobricks-preprocessing</a></p>'
     )
 
 
@@ -56,13 +51,10 @@ def images_body(findings: Findings | None, words: Words) -> tuple[str, str]:
     ]
     view = ""
     if rows:
-        view = general(images.TABLE)
+        view = general(images.TEXT.table)
         view += todo_table(rows, "What may be wrong", "Where", "What to do")
     if rows and findings.page is not None:
-        view += (
-            "<p>The images and their outlines are in the preprocessing report: "
-            f"{html.escape(findings.page)}</p>"
-        )
+        view += f"<p>{html.escape(images.TEXT.outlines.format(page=findings.page))}</p>"
     return view, not_checked(unchecked_images(findings))
 
 
@@ -128,12 +120,9 @@ def _unusual_words(anomalies: Any) -> str:
     """What "unusual values" means and how many chance gives, in Details."""
     if anomalies is None or not anomalies.found:
         return ""
-    chance = anomalies.chance()
-    return (
-        f'<p class="note">Unusual values: {ANOMALY_Z:g} SDs or more from the other fields of the '
-        "same condition and repeat. SD is the usual spread between fields. "
-        f"{html.escape(chance[:1].upper() + chance[1:])}.</p>"
-    )
+    chance = capital(anomalies.chance())
+    said = fields.TEXT.unusual.format(usual=f"{ANOMALY_Z:g}", Chance=chance)
+    return f'<p class="note">{html.escape(said)}</p>'
 
 
 def _not_judged(inspection: Any) -> str:
@@ -159,12 +148,12 @@ def fields_body(
     identities = given_identities(result, [f.identity for f in flags if f.identity], key)
     view = ""
     if copies := [(f.field, f.same_as) for f in flags if f.same_as]:
-        view = general(fields.COPIES_TABLE)
+        view = general(fields.TEXT.copies_table)
         view += fields_table(copies, str, fields.COPIES_HEADS)
     if others := [(f.field, f.why) for f in flags if not f.same_as]:
-        view += general(fields.FIELDS_TABLE) + fields_table(others, annotate)
+        view += general(fields.TEXT.fields_table) + fields_table(others, annotate)
     if tables:
         rows = [(html.escape(what), html.escape(todo)) for what, todo in tables]
-        view += general(fields.TABLES_TABLE) + todo_table(rows, "In the tables", "What to do")
+        view += general(fields.TEXT.tables_table) + todo_table(rows, "In the tables", "What to do")
     details = _unusual_words(results.get("acquisition")) + _not_judged(results.get("inspection"))
     return view + details + fields_next(identities, key, unnamed)

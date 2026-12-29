@@ -49,12 +49,17 @@ def few_named(who: tuple[Any, Any], few: tuple[Mapping[Any, int], Mapping[Any, i
     )
 
 
+def sparse(named: Iterable[Any]) -> list[str]:
+    """Each sparse repeat of some tests once, in words (``named``: ``few_named`` of each)."""
+    found = [str(few) for held in named if isinstance(held, FewRepeats) for few in held]
+    return list(dict.fromkeys(found))
+
+
 def unequal_words(named: Iterable[Any], many: str, weigh: str = LARGEST_COUNT) -> str:
     """The warning beside a result that uses repeats with very few observations (``named``:
     ``few_named`` of each test; ``many``: the observations), and what can be done; empty
     without."""
-    found = [str(few) for held in named if isinstance(held, FewRepeats) for few in held]
-    found = list(dict.fromkeys(found))
+    found = sparse(named)
     if not found:
         return ""
     these = "this repeat" if len(found) == 1 else "these repeats"

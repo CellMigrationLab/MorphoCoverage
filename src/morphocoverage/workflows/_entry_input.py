@@ -142,14 +142,16 @@ def table_notes(loaded: LoadedTable, unit: str | None) -> tuple[str, ...]:
     notes = []
     if loaded.fovs_from_observations:
         rows = rows_are_units(loaded.objects)
-        notes.append(limits.INPUT["rows"] if rows else REBUILT_NOTE)
+        notes.append(limits.TEXT.input["rows"] if rows else REBUILT_NOTE)
         if rows and not single_values(loaded.objects, unit):  # no blot
-            notes[0] += f" {limits.INPUT['name fields']}"
+            notes[0] += f" {limits.TEXT.input['name fields']}"
     if loaded.dropped:
         notes.append(
             "Feature columns that hold no value in any row were dropped: "
             f"{', '.join(loaded.dropped)}."
         )
     if loaded.unused:
-        notes.append(limits.INPUT["unused"].format(names=listing(loaded.unused, SHOWN_COLUMNS)))
+        notes.append(
+            limits.TEXT.input["unused"].format(names=listing(loaded.unused, SHOWN_COLUMNS))
+        )
     return tuple(notes)

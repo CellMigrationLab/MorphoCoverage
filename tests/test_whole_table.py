@@ -188,11 +188,18 @@ def test_the_page_carries_the_tests_as_csv(tmp_path):
     assert list(saved["condition"]) == ["a", "b"] and "p_repeats" in saved
 
 
+WHOLE = "All the columns of this table together:"
+
+
 @pytest.mark.parametrize(
     ("result", "p", "answer"),
     [
-        (rules.REPRODUCIBLE, 0.009, "As a whole: reproducible (p 0.009)."),
-        (rules.NOT_SEEN, np.nan, "As a whole: not reproducible."),
+        (
+            rules.REPRODUCIBLE,
+            0.009,
+            f"{WHOLE} reproducible (p 0.009).",
+        ),
+        (rules.NOT_SEEN, np.nan, f"{WHOLE} not reproducible."),
     ],
 )
 def test_the_answer_of_a_whole_table(result, p, answer):

@@ -11,73 +11,14 @@ import pandas as pd
 from ..._style import Status
 from ..._wording import listing, p_value, percent_fine
 from ...sampling_unit import result_rules as rules
+from ...sampling_unit._text_bank import section
 from .compared import why_not
 from .words import Words, names, of
 
-TITLE = "Do the features differ between conditions?"
-_SIZE = (
-    "Reproducible does not mean large: read the size of the difference too. With few repeats, "
-    "small differences are missed. No p is corrected for the number of tests: among many features, "
-)
-_ABSENT = (
-    "“Not reproducible” does not show that there is no difference. With several controls, also "
-    "compare the controls with each other: a condition can differ from its control as much as two "
-    "controls differ."
-)
-GENERAL = (
-    "Two questions for each feature. Do the {many} differ on average (candidate, exploratory)? Is "
-    f"the difference reproducible? {_SIZE}some candidates arise by chance, more when the averages "
-    "change between repeats. Reproducible is stricter: the difference must also hold across the "
-    f"repeats. {_ABSENT}"
-)
-# In its place where no randomization test was run (one value for each repeat).
-PAIRED_ONLY = (
-    f"For each feature: is the difference reproducible? {_SIZE}some p of 0.05 or less arise by "
-    f"chance. {_ABSENT}"
-)
-ASSUMES = "The repeats are independent experiments."
-LANES_ASSUME = "Each gel has its own control lane."
-DONORS_ASSUME = "No donor is in two conditions."
-ACROSS = (
-    "The controls are compared on the measured values. The conditions are compared after each is "
-    "divided by its own control."
-)
-ANSWERS = {
-    "reproducible": "{n} of {of} {are} reproducible: {names}.",
-    "none": "0 of {of} {are} reproducible.",
-    "whole yes": "As a whole: reproducible{p}.",
-    "whole no": "As a whole: not reproducible{p}.",
-    "candidates": "Candidates: {n} of {of}.",
-    "donors": "{donors} and {control} donors.",
-    "share yes": "Share of {label}: {share} in {condition}, {other} in {control}. Reproducible.",
-    "share no": "Share of {label}: {share} in {condition}, {other} in {control}. Not reproducible.",
-    "per field": (
-        "{Many} per field: {held}. The treatment itself can cause this, or missing or cut "
-        "outlines: look at the images first."
-    ),
-    "gels": (
-        "In {repeats}, no gel holds both {condition} and its control, so the difference there can "
-        "come from the gel."
-    ),
-    # Of the page; the line of each condition is in "In short" and in Details.
-    "each": "Reproducible: {each}.",
-    "total": "{n} of {of} {are} reproducible. “In short” has the answer for each condition.",
-    "not known": "Not known. “In short” has the reason for each condition.",
-}
-UNDECLARED = "Not compared: it is under none of the controls that you named."
+TEXT = section("conditions")
+
 FEW = 5  # conditions with their own count in the answer of the page
-MORE = "And {n} more."
 MANY = 12  # conditions named in one text
-# The same, for "In short".
-SHORT = {
-    "all": "Yes, for all {of}: {names}.",
-    "some": "Yes, for {n} of {of}: {names}.",
-    "count": "Yes, for {n} of {of}.",
-    "none": "No (0 of {of}).",
-    "yes": "Yes.",
-    "no": "No.",
-}
-WORDS = {Status.OK: "Differs", Status.CAUTION: "Not reproducible", Status.NOT_ASSESSED: "Not known"}
 
 
 class Group(NamedTuple):
@@ -143,21 +84,22 @@ def short(words: Words, group: Group, named: bool = True) -> str:
         return said
     yes = _reproducible(group.rows)
     if group.whole:
-        return words(SHORT["yes" if yes.all() else "no"])
+        return words(TEXT.short["yes" if yes.all() else "no"])
     kind = "all" if yes.all() and len(yes) > 1 else "some" if yes.any() else "none"
     kind = "count" if kind == "some" and not named else kind
-    return words(SHORT[kind], **counted(group.rows))
+    kind = "one" if len(yes) == 1 and yes.all() else kind
+    return words(TEXT.short[kind], **counted(group.rows))
 
 
 def total(words: Words, held: list[Group]) -> str:
     """The answer for all the conditions together: a count for each when they are few."""
     rows = [group.rows for group in held if not why_not(words, group.rows)]
     if not rows:
-        return why_not(words, held[0].rows) if len(held) == 1 else ANSWERS["not known"]
+        return why_not(words, held[0].rows) if len(held) == 1 else TEXT.answers["not known"]
     if len(held) <= FEW:
-        return words(ANSWERS["each"], each="; ".join(_count(words, group) for group in held))
+        return words(TEXT.answers["each"], each="; ".join(_count(words, group) for group in held))
     yes = sum(int(_reproducible(own).sum()) for own in rows)
-    return words(ANSWERS["total"], **of(yes, sum(map(len, rows)), "result"))
+    return words(TEXT.answers["total"], **of(yes, sum(map(len, rows)), "result"))
 
 
 def _count(words: Words, group: Group) -> str:
@@ -176,17 +118,18 @@ def answer(words: Words, group: Group) -> str:
     if said := why_not(words, group.rows):
         run = group.rows["candidate"].dropna()
         counts = of(int(run.sum()), len(run), "feature")
-        found = words(ANSWERS["candidates"], **counts) if len(run) else ""
+        found = words(TEXT.answers["candidates"], **counts) if len(run) else ""
         return f"{said} {found}".strip()
     yes = _reproducible(group.rows)
     if group.whole:
         p = group.rows["p"].iloc[0]
         shown = f" (p {p_value(p)})" if np.isfinite(p) else ""
-        return words(ANSWERS["whole yes" if yes.all() else "whole no"], p=shown)
-    said = words(ANSWERS["reproducible" if yes.any() else "none"], **counted(group.rows))
+        return words(TEXT.answers["whole yes" if yes.all() else "whole no"], p=shown)
+    kind = "one" if len(yes) == 1 else "reproducible"
+    said = words(TEXT.answers[kind if yes.any() else "none"], **counted(group.rows))
     row: Any = next(group.rows.itertuples())
     if row.compared == rules.DONORS:
-        said += " " + words(ANSWERS["donors"], donors=row.donors, control=row.control_donors)
+        said += " " + words(TEXT.answers["donors"], donors=row.donors, control=row.control_donors)
     return said
 
 
@@ -196,7 +139,7 @@ def share(
     """The share of the declared rare observations in a condition and its control (``named``)."""
     values = dict(zip(("condition", "control"), named, strict=True))
     values |= dict(zip(("share", "other"), map(percent_fine, shares), strict=True))
-    return words(ANSWERS["share yes" if good else "share no"], label=label, **values)
+    return words(TEXT.answers["share yes" if good else "share no"], label=label, **values)
 
 
 def per_field(words: Words, *lost: tuple[Any, Any, float, float]) -> str:
@@ -208,13 +151,13 @@ def per_field(words: Words, *lost: tuple[Any, Any, float, float]) -> str:
             f"{_a_field(cells)} in {condition}"
         )
     held = "; ".join(f"{listing(own, MANY)}, {other}" for other, own in against.items())
-    return words(ANSWERS["per field"], held=held)
+    return words(TEXT.answers["per field"], held=held)
 
 
 def gels(words: Words, condition: Any, repeats: list[Any]) -> str:
     """What is said of a condition without a shared gel in ``repeats`` only."""
     named = f"repeat{'s' * (len(repeats) > 1)} {listing([str(r) for r in repeats], 6)}"
-    return words(ANSWERS["gels"], repeats=named, condition=condition)
+    return words(TEXT.answers["gels"], repeats=named, condition=condition)
 
 
 def _a_field(cells: float) -> str:
@@ -247,5 +190,5 @@ def assumes(table: pd.DataFrame | None, lanes: bool = False) -> str:
     """What the answers assume, by what is compared; ``lanes``: of blots whose gels are not
     known."""
     donors = table is not None and len(table) and table["compared"].eq(rules.DONORS).any()
-    also = [DONORS_ASSUME] * bool(donors) + [LANES_ASSUME] * lanes
-    return " ".join([ASSUMES, *also])
+    also = [TEXT.donors_assume] * bool(donors) + [TEXT.lanes_assume] * lanes
+    return " ".join([TEXT.assumes, *also])

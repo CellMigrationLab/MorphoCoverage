@@ -1,0 +1,50 @@
+# The figure legend of a plotted feature (sampling_unit/legend_text), as a paper gives it: a title,
+# then each panel. No advice, no interpretation.
+
+title = "{feature} in {conditions}."
+plot = "(A) Dots: {points}, {values}, coloured by condition{apart}.{lines} {n}."
+lines = " Thick line: median; thin line: quartiles."
+lines_repeats = " Thick line: median; thin line: quartiles of each repeat."
+apart = ", the repeats side by side"
+size = """
+(B) Cohen's d of the {many}{divided}{same}. (C) p of a randomization test on the {many}
+(exploratory)."""
+divided = ", on values divided by the mean of the control {where}"
+same = ", with the same number of {many} from each repeat"
+one_each = "One {one} per condition in each of n = {repeats}"
+few = "Repeats with few {many}, all used: {named}."
+test = "({panel}) p of a two-sided paired t-test on the means of the repeats, {values}."
+against = "Against {control}: {readings}."
+corrected = "No p is corrected for the number of tests."
+
+[points]
+many = "{many}"
+share = "fields, each its share of labelled {many}"
+
+# Where the mean of the control is taken.
+[where]
+repeat = "in the same repeat"
+whole = "over the whole table"
+
+# The values that the figure draws. The gap is for the user: the report cannot know it.
+[drawn]
+raw = "values as measured"
+normalised = "values divided by the mean of the control {where}"
+blot = "values as measured [divided by: loading control]"
+
+# What the paired test compares.
+[values]
+normalised = "as log ratios to the control"
+declared = "as differences, the scale declared"
+raw = "as differences (a value is not positive)"
+mixed = "as log ratios to the control, or as differences where a mean is not positive"
+
+# Why there is no test.
+[absent]
+"no repeats" = "Not tested across repeats: the table holds no biological repeats to pair."
+"not paired" = """
+Not tested across repeats: the biological repeats could not be paired with the control ({code})."""
+unpaired = "No paired test: the design is declared unpaired."
+untested = "Not tested across repeats ({why})."
+"few repeats" = "fewer than {MIN_REPEATS}"
+"no variation" = "the repeat effects do not vary or a value is missing"

@@ -14,7 +14,7 @@ from .._wording import count, percent
 from ..retrospective.inspection_text import _fields, _keys, field_group
 from ..sampling_unit.acquisition import difference_words
 from ..schema import observation_words
-from .answers.fields import REASONS, TWICE, unusual
+from .answers.fields import TEXT, unusual
 
 
 class Flag(NamedTuple):
@@ -58,7 +58,7 @@ def _copies(integrity: Any) -> list[Flag]:
         field = labels.get(finding.field, finding.field)
         other = labels.get(finding.other_field, finding.other_field)
         same = isinstance(other, str) and other and other != field
-        same_as = other if same else TWICE
+        same_as = other if same else TEXT.twice
         flags.append(Flag(str(field), "", typed.get(str(finding.other_field)), same_as))
     return flags
 
@@ -73,10 +73,10 @@ def _inspected_words(row: dict[str, Any], settings: Mapping[str, Any]) -> str:
     if row["reason"] == "count":
         held, (unit, words) = row["observations"], observation_words(settings)
         cells = count(held, unit, words) if held else f"no {words}"
-        return REASONS["number"].format(cells=cells, others=f"{row['median_observations']:g}")
+        return TEXT.reasons["number"].format(cells=cells, others=f"{row['median_observations']:g}")
     if row["reason"] == "influence":
         feature = settings.get("influence_of") or settings["summaries"][0]["feature"]
-        return REASONS["moves"].format(feature=feature, percent=percent(abs(row["value"])))
+        return TEXT.reasons["moves"].format(feature=feature, percent=percent(abs(row["value"])))
     return str(row["detail"])
 
 
