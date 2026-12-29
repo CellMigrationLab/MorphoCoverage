@@ -88,14 +88,13 @@ def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_t
         repeats = int(rows["repeats"].max())
         least = int(rows["repeat_observations_min"].min())
         words = re.sub(r" ([,;.])", r"\1", words)  # the tags' spaces before punctuation
-        head = f"n = {shown} cells shown, from {repeats} biological repeats, 2 wells per "
-        assert words.startswith(head + "condition in each repeat, "), words[:120]
-        assert f"at least {least} per condition and repeat; paired t-test" in words
+        assert words.startswith(f"{feature} in "), words[:120]
+        head = f"{shown} cells from n = {repeats} biological repeats, 2 wells per "
+        assert f"{head}condition in each repeat, at least {least} per condition and repeat" in words
+        assert "p of a two-sided paired t-test on the means of the repeats" in words
         for r in rows.itertuples():
-            clause = (
-                f"{r.condition}: change {change(r.change, r.values)}, "
-                f"d {r.d_per_repeat_mean:+.2f}, p {p_value(r.p)}"
-            )
+            p = f"= {p_value(r.p)}".replace("= ≤", "≤")
+            clause = f"{r.condition}, {change(r.change, r.values)}, d {r.d:+.2f}, p {p}"
             assert clause in words
 
 
@@ -170,7 +169,7 @@ def test_wells_and_the_correction_family_are_said_as_the_legend_says_them():
     )
     assert n_sentence(counts, "ctrl", "cells", _wells(contrast)) == (
         (
-            "n = 315 cells shown, from 3 biological repeats, 3 wells per condition in each "
+            "315 cells from n = 3 biological repeats, 3 wells per condition in each "
             "repeat, at least 40 per condition and repeat"
         ),
         False,
@@ -191,9 +190,9 @@ def test_the_legend_counts_only_repeats_holding_the_condition_and_the_control():
     text, by_condition = n_sentence(counts, "ctrl", "cells")
     assert by_condition
     assert text == (
-        "n = 295 cells shown. a: n = 93 cells from 3 repeats, at least 30 per repeat, and 33 "
-        "in repeats without the control, not compared; b: n = 63 cells from 3 repeats, at "
-        "least 20 per repeat; ctrl: n = 78 cells from 3 repeats, at least 25 per repeat, and "
+        "295 cells. a: 93 cells from n = 3 repeats, at least 30 per repeat, and 33 "
+        "in repeats without the control, not compared; b: 63 cells from n = 3 repeats, at "
+        "least 20 per repeat; ctrl: 78 cells from n = 3 repeats, at least 25 per repeat, and "
         "28 in repeats without another condition, not compared"
     )
     table = pd.DataFrame(

@@ -2,8 +2,8 @@
 
 title = "How should I plan the next experiment?"
 general = """
-First correct what is listed under “To check first”. The numbers go together: image each new
-repeat, with its own control, in this number of wells and fields. Choose the row that fits your
+First correct what is listed under “To check first”. The numbers go together: {image} each new
+repeat, with its own control, in {number}. Choose the row that fits your
 aim. The table gives what you need and what you have; the section above gives it for each
 result. Fewer fields can lower the number of reproducible differences. Choose the number of
 repeats before you test again: testing after each new repeat finds a few more differences that
@@ -51,6 +51,7 @@ Repeats: {n} for each condition (you have {have}). {now} of {of} are reproducibl
 none = """
 Repeats: with up to {n} for each condition (you have {have}), no more results are expected to be
 reproducible than now ({now} of {of})."""
+even = "Even with {n} repeats, no more reproducible results are expected."
 
 [aims]
 "differences seen now" = [
@@ -65,7 +66,7 @@ reproducible than now ({now} of {of})."""
   "A precise mean{every}",
   """
 Of {feature}. Error of {limit} or less, also at its upper limit. In simulated data, this number
-of fields was enough about 4 times in 10.""",
+of fields was enough about 4 times in 10. This number is a minimum. Image more if you can.""",
 ]
 "reproducible differences" = [
   "More reproducible differences",

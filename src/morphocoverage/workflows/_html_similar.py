@@ -124,7 +124,10 @@ def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
         left = TEXT.similar[which].format(shown=shown, every=held.conditions)
     markup = _markup(found, held.control, left, folder, held.tables)
     text = similarity_text(
-        result.said.words, held.control is not None, bool(found.reproducible()[1])
+        result.said.words,
+        held.control is not None,
+        bool(found.reproducible()[1]),
+        int(found.repeats.max()),
     )
     return markup + printed(_static(found), folder, text), clusters
 

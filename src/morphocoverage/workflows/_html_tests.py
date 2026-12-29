@@ -32,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 from .._caveats import _SENTENCE_END, _assumption_block, assumption, assumption_lines
+from .._gels import BLOTS
 from .._statistics_roles import (
     EVIDENCE_NOTE,
     UNPAIRED_EVIDENCE_NOTE,
@@ -58,7 +59,8 @@ from ..sampling_unit.cells_text import (
     still_run,
 )
 from ..sampling_unit.distribution import shift_words, spread_words
-from ..sampling_unit.legend_text import feature_counts, figure_legend
+from ..sampling_unit.legend_text import TEXT as LEGEND
+from ..sampling_unit.legend_text import Drawn, feature_counts, figure_legend
 from ..sampling_unit.reading_text import one_repeat
 from ..sampling_unit.repeat_plan_text import plan_parts
 from ..sampling_unit.repeats_verdict import _order, across_frame
@@ -110,19 +112,24 @@ def figure_legends(
         features = [f for f in dict.fromkeys(frame["feature"]) if f in objects.columns]
         shown = feature_counts(objects, fovs, features, contrast, common, share)
     legends, unpaired = {}, result.results.get("unpaired")
+    tests, blot = result.discovery.tests, setup.observation_unit in BLOTS
     for feature, rows in frame.groupby("feature", sort=False):
         text = figure_legend(
             contrast,
             rows,
             setup.unit_words,
             shown.get(feature),
-            scale=setup.scale_of(feature),
-            by_field=feature == share and feature in shown,
+            Drawn(
+                setup.scale_of(feature),
+                feature == share and feature in shown,
+                "normalised" if setup.normalize else "blot" if blot else "raw",
+                *(tests.loc[tests["feature"].eq(feature), ["normalised", "balanced"]].all()),
+            ),
         )
         if text and unpaired is not None:
             text += unpaired_legend(unpaired, feature)
         if text:
-            legends[feature] = text
+            legends[feature] = f"{text} {LEGEND.corrected}"
     return legends
 
 

@@ -191,7 +191,7 @@ def need(words: Words, row: Any) -> tuple[str, str]:
         if row.now == row.of:
             return "Enough", have
         if row.results <= row.now:
-            return f"With {row.repeats:.0f} repeats, no more than now is expected", have
+            return words(TEXT.repeats["even"], n=f"{row.repeats:.0f}"), have
         return f"{row.repeats:.0f} repeats: about {row.results} of {row.of}", have
     if row.reason:
         return f"Not known: {row.reason}", held
@@ -218,4 +218,8 @@ def aims(words: Words, needs: pd.DataFrame) -> Iterator[tuple[str, str, list[tup
             every = f" in every {unit(words)}" if rows[0].of > 1 else ""
             values = {"limit": limit, "feature": rows[0].feature, "every": every}
             goal, meaning = (words(part, **values) for part in TEXT.aims[about])
-            yield goal, meaning, [need(words, row) for row in rows]
+            told = [need(words, row) for row in rows]
+            # No more is expected with the most repeats: the fewer ones say nothing else.
+            if about == REPRODUCIBLE and not _more(rows):
+                told = told[-1:]
+            yield goal, meaning, told

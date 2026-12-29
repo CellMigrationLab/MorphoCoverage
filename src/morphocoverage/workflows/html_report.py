@@ -255,7 +255,8 @@ def _glance_card(built: _Built) -> Card:
         planned = next_time.planned(answers.needs, answers.table)
         given = words, held, planned, controls_of(answers.table)
         table, full = glance_table(*given), glance_table(*given, full=True)
-        details = general(short.TEXT.table) + (full if full != table else "")
+        enough = words(short.TEXT.enough) if words.fields else ""
+        details = general(words(short.TEXT.table, enough=enough)) + (full if full != table else "")
     why = [f"{name}: {' '.join(said)}" for name, said in first.lines]
     if following := built.said("next").text:
         held = built.results["answers"]
@@ -279,7 +280,8 @@ def _images_card(built: _Built) -> Card:
         return None
     said, status, _ = built.said("before-compare")
     view, details = images_body(built.results.get("findings"), built.words)
-    return card("before-compare", said, view, details, status=status), status
+    assumes = "" if status is Status.NOT_ASSESSED else None  # nothing was checked
+    return card("before-compare", said, view, details, status=status, assumes=assumes), status
 
 
 def _fields_card(built: _Built) -> Card:
@@ -339,7 +341,8 @@ def _groups_part(built: _Built, level: int) -> str:
     result = built.result
     view = groups_table(result, *built.named, built.words)
     said, found = result.document.sections.get("populations", ""), built.results.get("populations")
-    details = without_answer(result, "populations", said)
+    # What is missing is in the answer.
+    details = "" if found is None else without_answer(result, "populations", said)
     if found is not None:
         details = groups_details(found, result.setup, details)
     details = f"{general(groups.TEXT.assumes) if view else ''}{text_markup(details)}"

@@ -118,9 +118,11 @@ def _against(tests: Any) -> str:
 
 def _legend_text(discovery: Any, against: str, many: str, clusters: Clusters | None) -> str:
     """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn."""
-    test = "Welch's t-test" if _unpaired(discovery) else "the paired t-test"
+    test = "Welch's t-test" if _unpaired(discovery) else "paired t-test"
     clustered = "" if clusters is None else clustering_words(clusters.similar is not None)
-    return heatmap_text(many, against, int(discovery.tests["repeats"].max()), test, clustered)
+    tests = discovery.tests
+    divided, repeats = bool(tests["normalised"].all()), int(tests["repeats"].max())
+    return heatmap_text(many, against, divided, repeats, f"a two-sided {test}", clustered)
 
 
 def _static(

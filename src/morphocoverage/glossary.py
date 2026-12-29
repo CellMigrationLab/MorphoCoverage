@@ -70,6 +70,12 @@ LAB_PAPER = Reference(
     "https://doi.org/10.1242/jcs.265278",
 )
 
+# Why the field is what most answers count.
+FIELD_COUNTED = (
+    "the unit a microscopist acquires, and the unit most answers count, because cells of one "
+    "field are not independent of each other."
+)
+
 GLOSSARY: tuple[Term, ...] = (
     Term(
         "Reading the report",
@@ -91,8 +97,7 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "The design",
         "Field (FOV)",
-        "One imaged position of the stage: the unit a microscopist acquires, and the unit most "
-        "answers count, because cells of one field are not independent of each other.",
+        f"One imaged position of the stage: {FIELD_COUNTED}",
         "Everywhere",
     ),
     Term(
@@ -503,8 +508,13 @@ def glossary_terms(unpaired: bool = False, in_fields: bool = True) -> tuple[Term
     if not in_fields:
         said = comparing_observations_meaning(), comparing_observations_meaning(in_fields=False)
         # Without a field there is no well either: the test asks about the rows' own things.
+        # And the unit is not in a larger one (a lane in a lane).
+        unit = f": {FIELD_COUNTED}", ". Most answers count these."
         asked = "whether these wells differ", "whether these cells differ"
-        terms = tuple(replace(t, meaning=t.meaning.replace(*said).replace(*asked)) for t in terms)
+        terms = tuple(
+            replace(t, meaning=t.meaning.replace(*said).replace(*asked).replace(*unit))
+            for t in terms
+        )
     if not unpaired:
         return terms
     return tuple(said for term in terms if (said := _under_unpaired(term)) is not None)

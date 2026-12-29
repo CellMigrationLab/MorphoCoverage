@@ -3,9 +3,11 @@
 title = "In short"
 general = "Each answer is explained in its own section, the full table is in Details."
 table = """
-“No” in the first column does not show that there is no effect. “{Imaged} enough” is about
-fields: you can have enough fields and still need more repeats. A feature can be counted more
-than once in the last column."""
+“No” in the first column does not show that there is no effect. {enough}A feature can be counted
+more than once in the last column."""
+# Where fields were recorded.
+enough = """
+“{Imaged} enough” is about fields: you can have enough fields and still need more repeats. """
 heads = [
   "Reproducible difference from {control}?",
   "{Imaged} enough?",

@@ -7,7 +7,7 @@ If you had {imaged} other fields of the same samples, would the result stay almo
 curves = "Each curve shows how much a result would move with fewer or more fields."
 table = """
 Stable: the result moves by {STABLE_SD} SD or less, or by {SHARE_WORDS} of the difference or
-less (the limit). ± is how far it can be from what endless fields of these wells would give;
+less (the limit). ±: how much the result would change with other fields of these wells;
 with 1 or 2 repeats, how far with {PLANNED_REPEATS} repeats like yours. “Close to the limit”:
 another calculation could change the answer. The difference itself can change with more repeats,
 and then this answer too. Repeats with fewer than {MIN_FIELDS} fields are left out. SD: the

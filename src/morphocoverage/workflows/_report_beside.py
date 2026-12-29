@@ -249,7 +249,7 @@ def _role_notes(
         whole = settings.get("repeat_col") is None
         notes.append(
             "Fold change: the condition divided by the control"
-            + ("." if whole else " of the same repeat, then averaged over the repeats.")
+            + ("." if whole else " of the same repeat; the geometric mean of the repeats.")
         )
     return [*notes, *([across[2]] if across[2] else [])]
 

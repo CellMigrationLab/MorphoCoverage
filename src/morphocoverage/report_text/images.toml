@@ -5,7 +5,7 @@ general = """
 The preprocessing program checks the images and the outlines drawn on them. A problem here can
 create a false difference or hide a real one."""
 table = "What was found, where, and what to do."
-assumes = "Only the listed signs were checked."
+assumes = "The program finds only the problems that it looks for."
 # Under the table.
 outlines = """
 The images and their outlines are in the preprocessing report: {page}"""

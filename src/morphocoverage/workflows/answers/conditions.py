@@ -87,6 +87,7 @@ def short(words: Words, group: Group, named: bool = True) -> str:
         return words(TEXT.short["yes" if yes.all() else "no"])
     kind = "all" if yes.all() and len(yes) > 1 else "some" if yes.any() else "none"
     kind = "count" if kind == "some" and not named else kind
+    kind = "one" if len(yes) == 1 and yes.all() else kind
     return words(TEXT.short[kind], **counted(group.rows))
 
 
@@ -124,7 +125,8 @@ def answer(words: Words, group: Group) -> str:
         p = group.rows["p"].iloc[0]
         shown = f" (p {p_value(p)})" if np.isfinite(p) else ""
         return words(TEXT.answers["whole yes" if yes.all() else "whole no"], p=shown)
-    said = words(TEXT.answers["reproducible" if yes.any() else "none"], **counted(group.rows))
+    kind = "one" if len(yes) == 1 else "reproducible"
+    said = words(TEXT.answers[kind if yes.any() else "none"], **counted(group.rows))
     row: Any = next(group.rows.itertuples())
     if row.compared == rules.DONORS:
         said += " " + words(TEXT.answers["donors"], donors=row.donors, control=row.control_donors)

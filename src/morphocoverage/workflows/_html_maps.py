@@ -45,7 +45,16 @@ from ._html_data import data_buttons, embedding_data, json_island, write_csv
 from ._html_figures import file_stem
 from ._html_map_controls import colour_menu, find_box, values_controls
 from ._html_map_highlight import HIGHLIGHT_CONTROL, highlight_columns
-from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, Extras, _held, _set, only_features
+from ._html_map_sets import (
+    GROUPS_BESIDE,
+    GROUPS_FOUND,
+    Extras,
+    _held,
+    _set,
+    drawn_loadings,
+    only_features,
+    space_words,
+)
 from ._html_map_spaces import Placed, _maps, _with_umaps, started_umaps
 from ._html_map_text import (
     METHOD_WORDS,
@@ -62,7 +71,7 @@ from ._html_map_text import (
     unmapped_note,
 )
 from ._html_render import legend_box
-from ._html_static import maps_text, printed
+from ._html_static import map_text, printed
 from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
@@ -264,7 +273,7 @@ def _section(
         comparison_table(separations[declared]) if several else separation_table(separations)
     )
     static = _static(shown, spaces, control, legend, folder)
-    under = printed(static, folder, _maps_text(result.said.words, sets, legend))
+    under = printed(static, folder, *_legends(result.said.words, shown, tables_named))
     shown_views = ("normalised" in maps, "centred" in maps)
     batch = batch_words(setup, fovs, unnormalisable, shown_views)
     notes = (neighbours, centring, batch)
@@ -459,14 +468,16 @@ def _static(
     return static
 
 
-def _maps_text(words: Words, sets: dict[str, Any], legend: _Legend) -> str:
-    """The text for a figure legend of the maps, of the first feature table."""
-    captions = []
-    for held in sets.values():
-        first = held if "PCA" in held else next(iter(held.values()), {})
-        captions += [one["caption"].split("\n")[0] for one in first.values() if one]
-    counted = dict(zip(map(str, legend.names), legend.counts, strict=True))
-    return maps_text(words, captions, counted)
+def _legends(words: Words, shown: list[tuple[str, str, Embedding]], named: Sequence[str]) -> list:
+    """The text for a figure legend of each map ``shown``, in the order of the static figures;
+    ``named``: the tables of explainable features."""
+    said = []
+    for values, _, embedding in shown:
+        space = space_words(embedding.settings, named)
+        said.append(map_text(words, values, embedding, space, drawn_loadings(embedding)))
+        if "umap1" in embedding.points:
+            said.append(map_text(words, values, embedding, space, ""))
+    return said
 
 
 def _controls(data: dict[str, Any], spaces: list[str], n_features: int) -> str:

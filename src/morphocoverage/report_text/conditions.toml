@@ -28,9 +28,10 @@ more = "And {n} more."
 
 [answers]
 reproducible = "{n} of {of} {are} reproducible: {names}."
+one = "Reproducible: {names}."
 none = "0 of {of} {are} reproducible."
-"whole yes" = "As a whole: reproducible{p}."
-"whole no" = "As a whole: not reproducible{p}."
+"whole yes" = "All the columns of this table together: reproducible{p}."
+"whole no" = "All the columns of this table together: not reproducible{p}."
 candidates = "Candidates: {n} of {of}."
 donors = "{donors} and {control} donors."
 "share yes" = "Share of {label}: {share} in {condition}, {other} in {control}. Reproducible."
@@ -49,6 +50,7 @@ total = "{n} of {of} {are} reproducible. “In short” has the answer for each 
 # The same, for "In short".
 [short]
 all = "Yes, for all {of}: {names}."
+one = "Yes: {names}."
 some = "Yes, for {n} of {of}: {names}."
 count = "Yes, for {n} of {of}."
 none = "No (0 of {of})."
@@ -63,11 +65,12 @@ not_assessed = "Not known"
 # The text for a figure legend of the heatmap.
 [legends]
 heatmap = """
-Cohen's d of each feature, each condition against {against}. Blue: lower; red: higher; the
-colour is full from {cap}. ●: p ≤ 0.05 in a randomization test on the {many} (exploratory).
-{across} No p is corrected for the number of tests."""
-tested = "✓: also p ≤ 0.05 in {test} on the means of {repeats}."
-"not tested" = "Across the repeats: not tested, fewer than {MIN_REPEATS}."
+Difference of each feature from {against}. Colour and number: Cohen's d of the {many}{divided}.
+Blue: lower; red: higher; the colour is full from {cap}. ●: p ≤ 0.05 in a randomization test on
+the {many} (exploratory). {across} No p is corrected for the number of tests."""
+divided = ", on values divided by the mean of {against} in the same repeat"
+tested = "✓: also p ≤ 0.05 in {test} on the means of n = {repeats}."
+"not tested" = "Not tested across repeats (fewer than {MIN_REPEATS})."
 clustered = """
 {CLUSTERING}. Distance between two features: 1 minus their Spearman rank correlation, whatever
 its sign."""
@@ -143,9 +146,9 @@ across = [
 In each biological repeat, the mean of the condition's {many} is divided by the mean of the
 control of the same repeat; the repeats' ratios are tested against no change. Each repeat counts
 once, so it {REPRODUCIBILITY_ROLE}. It needs {MIN_REPEATS} repeats, and with {MIN_REPEATS} only
-large, consistent effects reach p ≤ 0.05: from {TREND_REPEATS} repeats, the same direction in
-every repeat without it is a trend, not evidence of no effect; with fewer it happens by chance
-too often (1 experiment in 4 with 3 repeats).""",
+large, consistent effects reach p ≤ 0.05. With {TREND_REPEATS} repeats or more that all
+go in the same direction but p above 0.05, there is a trend; with fewer it happens by chance too
+often (1 experiment in 4 with 3 repeats).""",
 ]
 "across, unpaired" = [
   "Welch's t-test on the biological repeat means: a difference",

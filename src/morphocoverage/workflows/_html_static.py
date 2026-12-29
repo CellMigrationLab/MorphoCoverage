@@ -12,7 +12,9 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from .._wording import count, listing
+from .._wording import count, listing, percent
+from ..embedding import Embedding
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..plots_pairwise import D_CAP
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
@@ -44,11 +46,10 @@ def save(figure: Any, folder: Path, name: str) -> str:
     return figure_uri(name)
 
 
-def legend_text(markup: str | None) -> str:
-    """The text for a figure legend, folded; empty without one."""
-    if not markup:
-        return ""
-    return f'<details><summary>{FOR_LEGEND}</summary><p class="legend-box">{markup}</p></details>'
+def legend_text(*markup: str | None) -> str:
+    """The text for a figure legend (one for each figure), folded; empty without one."""
+    said = "".join(f'<p class="legend-box">{text}</p>' for text in markup if text)
+    return f"<details><summary>{FOR_LEGEND}</summary>{said}</details>" if said else ""
 
 
 def static_figure(uris: Sequence[tuple[str, str]], tools: str = "") -> str:
@@ -63,9 +64,10 @@ def static_figure(uris: Sequence[tuple[str, str]], tools: str = "") -> str:
     return f"<details><summary>{STATIC}</summary>{tools}{drawn}</details>"
 
 
-def printed(figures: Mapping[str, tuple[Any, str]], folder: Path, text: str) -> str:
-    """Under a figure of the page: its ``text`` for a figure legend, and its static ``figures``
-    (by file name, each with what it shows), saved in ``folder``."""
+def printed(figures: Mapping[str, tuple[Any, str]], folder: Path, *text: str) -> str:
+    """Under a figure of the page: its ``text`` for a figure legend (one for each
+    figure), and its static ``figures`` (by file name, each with what it shows), saved in
+    ``folder``."""
     taken, uris, tools = names_in(folder, ".png"), [], []
     for stem, (figure, label) in figures.items():
         name = unique_name(stem, taken)
@@ -74,45 +76,69 @@ def printed(figures: Mapping[str, tuple[Any, str]], folder: Path, text: str) -> 
         links = f"{download(f'figures/{name}.pdf', 'PDF')} {download(f'figures/{name}.png', 'PNG')}"
         tools.append(f"{html.escape(label)}: {links}" if len(figures) > 1 else links)
     buttons = f'<p class="tools">{" · ".join(tools)}</p>'
-    return legend_text(html.escape(text)) + static_figure(uris, buttons)
+    return legend_text(*map(html.escape, text)) + static_figure(uris, buttons)
 
 
 def neighbours_text(words: Words, view: str, space: str, repeats: int) -> str:
     """Of the closest neighbours of each condition."""
+    bar = OVERALL["bar" if repeats > 1 else "bar, one"]
     return words(
         OVERALL["neighbours"],
         space="" if space == ONE_SPACE else f"{space}, ",
         view=view,
         field=", never in the same field" if words.fields else "",
-        repeats=count(repeats, "repeat"),
-        bar="the median of the repeats; point: one repeat" if repeats > 1 else "the share",
+        bar=bar.format(repeats=count(repeats, "biological repeat")),
     )
 
 
-def maps_text(words: Words, captions: Sequence[str], conditions: Mapping[str, int]) -> str:
-    """Of the maps: how each was made (``captions``), then how many observations it holds."""
-    held = listing([f"{name} {n:,}" for name, n in conditions.items()], _NAMED)
-    held = f": {held}" if len(conditions) > 1 else ""
-    said = " ".join(line if line.endswith(".") else f"{line}." for line in captions)
-    return f"{said} {words(OVERALL['maps'], n=f'{sum(conditions.values()):,}', held=held)}"
+def map_text(words: Words, values: str, embedding: Embedding, space: str, drawn: str) -> str:
+    """Of one map: how many observations it holds and how it was made, from ``space`` (its
+    features, in words); ``drawn``: what the arrows of a PCA are, empty for a UMAP."""
+    points, settings = embedding.points, embedding.settings
+    x = "pc1" if drawn else "umap1"
+    points = points[points[x].notna()]
+    held = ""
+    if CONDITION_COLUMN in points and points[CONDITION_COLUMN].nunique() > 1:
+        sizes = points[CONDITION_COLUMN].value_counts(sort=False)
+        held = listing([f"{name} {n:,}" for name, n in sizes.items()], _NAMED)
+        if REPEAT_COLUMN in points:
+            held += f"; {count(points[REPEAT_COLUMN].nunique(), 'biological repeat')}"
+        held = f" ({held})"
+    if drawn:
+        first, second = map(percent, embedding.explained)
+        axes = OVERALL["pca"].format(first=first, second=second, drawn=drawn)
+    else:
+        neighbors, distance = settings["n_neighbors"], f"{settings['min_dist']:g}"
+        axes = OVERALL["umap"].format(neighbors=neighbors, distance=distance)
+    said = {"method": "PCA" if drawn else "UMAP", "n": f"{len(points):,}", "held": held}
+    return words(OVERALL["map"], space=space, values=values, axes=axes, **said)
 
 
-def similarity_text(words: Words, control: bool, tested: bool) -> str:
+def similarity_text(words: Words, control: bool, tested: bool, repeats: int) -> str:
     """Of the three figures on how similar the conditions are.
     ``control``: they are on its scale; ``tested``: enough repeats for the last one."""
     return words(
         OVERALL["similar"],
+        repeats=count(repeats, "biological repeat"),
         scale="of the control of the same repeat" if control else "within the conditions",
         mixed="fields" if words.fields else words("{many}"),
         across=OVERALL["similar, tested" if tested else "similar, not tested"],
     )
 
 
-def heatmap_text(many: str, against: str, repeats: int, test: str, clustered: str) -> str:
-    """Of every feature against the control; ``clustered``: how (``clustering_words``)."""
+def heatmap_text(
+    many: str, against: str, divided: bool, repeats: int, test: str, clustered: str
+) -> str:
+    """Of every feature against the control, its values ``divided`` by it or not; ``clustered``:
+    how (``clustering_words``)."""
     across = CONDITIONS["not tested" if repeats < MIN_REPEATS else "tested"]
-    across = across.format(test=test, repeats=count(repeats, "repeat"))
-    said = CONDITIONS["heatmap"].format(against=against, cap=f"{D_CAP:g}", many=many, across=across)
+    said = CONDITIONS["heatmap"].format(
+        against=against,
+        cap=f"{D_CAP:g}",
+        many=many,
+        divided=CONDITIONS["divided"].format(against=against) if divided else "",
+        across=across.format(test=test, repeats=count(repeats, "biological repeat")),
+    )
     return f"{said} Clustered: {clustered}" if clustered else said
 
 
@@ -133,7 +159,7 @@ __all__ = [
     "figure_uri",
     "heatmap_text",
     "legend_text",
-    "maps_text",
+    "map_text",
     "moves_text",
     "neighbours_text",
     "printed",
