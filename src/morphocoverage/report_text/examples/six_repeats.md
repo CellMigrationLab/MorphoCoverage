@@ -312,7 +312,7 @@ Number: Cohen's d · ✓ reproducible
 
 Which features differ from the control, and how much?
 
-Each square compares one condition with ctrl. The values are divided by the mean of the control in the same repeat when possible. When the repeats hold different numbers of cells, the same number is taken from each. When a repeat has very few, all cells are used and a warning says so.
+Each square compares one condition with ctrl. The values are divided by the mean of the control in the same repeat. For a feature with negative values this has no meaning: its raw values are used. When the repeats hold different numbers of cells, the same number is taken from each. When a repeat has very few, all cells are used and a warning says so.
 
 Cohen's d, the size of the difference. Blue: lower than ctrl. Red: higher. The colour is full from 2. The grey middle: almost no difference. Point at a square for its numbers.
 
@@ -370,7 +370,7 @@ Raw values without a unit are in the unit of your table.
 
 B, C and D
 
-Each square compares its row with its column. Each pair is shown once. The values are divided by the mean of the column in the same repeat when possible. When the repeats hold different numbers of cells, the same number is taken from each. When a repeat has very few, all cells are used and a warning says so.
+Each square compares its row with its column. Each pair is shown once. The values are divided by the mean of the column in the same repeat. For a feature with negative values this has no meaning: its raw values are used. When the repeats hold different numbers of cells, the same number is taken from each. When a repeat has very few, all cells are used and a warning says so.
 
 B How large is the difference? (Cohen's d)
 
@@ -430,7 +430,7 @@ Raw values without a unit are in the unit of your table.
 
 B, C and D
 
-Each square compares its row with its column. Each pair is shown once. The values are divided by the mean of the column in the same repeat when possible. When the repeats hold different numbers of cells, the same number is taken from each. When a repeat has very few, all cells are used and a warning says so.
+Each square compares its row with its column. Each pair is shown once. The values are divided by the mean of the column in the same repeat. For a feature with negative values this has no meaning: its raw values are used. When the repeats hold different numbers of cells, the same number is taken from each. When a repeat has very few, all cells are used and a warning says so.
 
 B How large is the difference? (Cohen's d)
 
@@ -556,7 +556,7 @@ Across biological repeats, the paired t-test on the repeat means (as in SuperPlo
 
 Cell-level test (Cohen's d, randomization over the cells): it compares the cells themselves; it does not show that the difference is reproducible, and it responds with one or two repeats. Limitation: when the difference varies between repeats it gives p ≤ 0.05 without an effect in at least 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n cells per well, each repeat weighted by its share when they differ; s the SD between repeats in observation SDs; in simulated data), the 'with no effect' column; differences between fields are not counted here; more cells per well raise it, and a stricter cutoff does not remove it (22% at p ≤ 0.01 with 30 per well and s = 0.5).
 
-Normalised: each value divided by the mean of its own repeat's control, which removes a scale both wells of a repeat share (staining, imaging) and pairs every condition with its own repeat's control. It assumes a positive feature on a ratio scale (not computed when a control mean is 0 or below); it does not remove the part of the effect that varies between repeats, so the cell-level chance still applies.
+Normalised: each value divided by the mean of its own repeat's control, which removes a scale both wells of a repeat share (staining, imaging) and pairs every condition with its own repeat's control. It assumes a feature without negative values (not computed for one with them, or when a control mean is 0 or below: the raw values are read); it does not remove the part of the effect that varies between repeats, so the cell-level chance still applies.
 
 The test and the effect sizes compare means: a difference confined to a subpopulation of cells or to the shape of the distribution is not tested (see the unusual cells).
 
@@ -1018,7 +1018,7 @@ AssumptionsWhat an answer rests on that these data cannot check (that the fields
 
 ### The design
 
-Field (FOV)One imaged position of the stage: the unit a microscopist acquires, and the unit most answers count, because cells of one field are not independent of each other.Where: Everywhere.Biological repeatAn independent experiment (often its date). The replicate that a conclusion about the conditions must hold across.Where: Do the features differ between conditions?.Well (technical repeat)A well, dish or coverslip within a biological repeat (the data's technical_repeat column); never a biological repeat. Cells of one well share its conditions, so one well per condition in each repeat gives no within-repeat technical replication. 'single' in the data when there is one.Where: The data, the plots (point shapes).Normalised valuesEach value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero.Where: Do the features differ between conditions?, the plots, the PCA and UMAP.
+Field (FOV)One imaged position of the stage: the unit a microscopist acquires, and the unit most answers count, because cells of one field are not independent of each other.Where: Everywhere.Biological repeatAn independent experiment (often its date). The replicate that a conclusion about the conditions must hold across.Where: Do the features differ between conditions?.Well (technical repeat)A well, dish or coverslip within a biological repeat (the data's technical_repeat column); never a biological repeat. Cells of one well share its conditions, so one well per condition in each repeat gives no within-repeat technical replication. 'single' in the data when there is one.Where: The data, the plots (point shapes).Normalised valuesEach value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero. For a feature with negative values, Cohen's d and the p-values are calculated on its raw values.Where: Do the features differ between conditions?, the plots, the PCA and UMAP.
 
 ### Did I image enough?
 

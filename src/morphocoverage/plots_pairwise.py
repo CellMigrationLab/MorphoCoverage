@@ -41,6 +41,7 @@ from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences,
 from ._gels import APART_COLUMN, APART_MARK, APART_WHY, with_apart
 from ._palette import INK, MUTED
 from ._repeat_groups import named_by_id, repeat_level
+from ._repeat_statistics import has_negative
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
 from ._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW, too_few_values
@@ -279,14 +280,15 @@ def pairwise_contrasts(
         list(conditions) if conditions is not None else sorted_labels(frame["condition"], control)
     )
     by_condition = {c: block for c, block in frame.groupby("condition", sort=False)}
-    log = log_scale(frame["value"].to_numpy(), scale, repr(feature))
+    every = frame["value"].to_numpy()
+    scales = log_scale(every, scale, repr(feature)), has_negative(every)
     rows = []
     for first, second in combinations(order, 2):
         a, b = by_condition.get(first), by_condition.get(second)
         if a is None or b is None:
             continue
         settings = n_permutations, random_state, reported or {}
-        rows.append(_pair(feature, (first, second), a, b, log, settings))
+        rows.append(_pair(feature, (first, second), a, b, scales, settings))
     table = pd.DataFrame(rows, columns=PAIR_COLUMNS)
     within = repeat if repeat in data.observations else None
     return with_apart(table, data.observations, data.observation_unit, within)
@@ -297,17 +299,18 @@ def _pair(
     pair: tuple[Any, Any],
     a: pd.DataFrame,
     b: pd.DataFrame,
-    log: bool,
+    scales: tuple[bool, bool],
     settings: tuple[int, int, Mapping[tuple[Any, Any], Mapping[str, Any]]],
 ) -> dict:
-    """One pair of conditions compared (``settings``: the shuffles, the random state and the
+    """One pair of conditions compared (``scales``: whether the feature is read as log ratios
+    and whether it has negative values; ``settings``: the shuffles, the random state and the
     report's rows), on the repeats that imaged both: pooling a repeat that one side was not imaged
     in reads a batch as an effect. Without such a repeat (two sub-experiments), d alone (†)."""
     n_permutations, random_state, reported = settings
     first, second = pair
     repeats_a = {r: g.to_numpy() for r, g in a.groupby("repeat", sort=False)["value"]}
     repeats_b = {r: g.to_numpy() for r, g in b.groupby("repeat", sort=False)["value"]}
-    p_paired, paired_values, shared = _paired(repeats_a, repeats_b, log)
+    p_paired, paired_values, shared = _paired(repeats_a, repeats_b, scales[0])
     row = {"feature": feature, "first": first, "second": second, "shared_repeats": shared}
     row |= {"p_paired": p_paired, "paired_values": paired_values}
     common = [r for r in repeats_a if r in repeats_b]
@@ -325,7 +328,7 @@ def _pair(
         row |= _as_row(reported[(second, first)], turned=True)
     else:  # the row of the figure, later in the order, against its column
         rng = group_rng(random_state, seed)
-        test = trusted_test(by_b, by_a, by_a, n_permutations, rng)
+        test = trusted_test(by_b, by_a, by_a, n_permutations, rng, signed=scales[1])
         status = TOO_FEW if test["too_few"] else UNRESOLVED if test["unresolved"] else "ok"
         few = few_named((second, first), test["few"])
         row |= _as_row({**test, "status": status, "few_repeats": few}, turned=True)

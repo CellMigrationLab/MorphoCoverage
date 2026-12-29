@@ -457,6 +457,7 @@ def test_the_report_says_the_folder_names_were_read_as_the_repeat_identity(tmp_p
 
 def test_the_page_names_the_skipped_test_on_its_card_and_in_its_legends(tmp_path):
     objects, fovs = _unpaired()
+    objects["a"] += 10  # no negative value, so it is divided; "e" has some, so it is not
     result = _report(objects, fovs)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -466,6 +467,8 @@ def test_the_page_names_the_skipped_test_on_its_card_and_in_its_legends(tmp_path
     assert f"{unpaired} ({rc.ABSENT}), so the test across repeats" in page
     assert f"{unpaired}. Difference of the mean from" in page  # the legend: no code
     assert "the mean of the control over the whole dataset" in page  # the legend
+    # The heatmap's legend.
+    assert "the mean of ctrl over the whole dataset (raw values for a feature with neg" in page
     assert "from 1 biological repeat" not in page and "in repeats without the control" not in page
     assert "its one None" not in page and "in one None" not in page
     # The screen's versions as the unpaired screen runs them: normalised to the control over

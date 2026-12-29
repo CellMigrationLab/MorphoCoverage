@@ -53,7 +53,8 @@ for its control"""
 # Repeats with very different numbers of cells.
 [unequal]
 "how counted" = """
-The values are divided by the mean of {control} in the same repeat when possible. When the repeats
+The values are divided by the mean of {control} in the same repeat. For a feature with negative
+values this has no meaning: its raw values are used. When the repeats
 hold different numbers of {many}, the same number is taken from each. When a repeat has very few,
 all {many} are used and a warning says so."""
 unequal = """

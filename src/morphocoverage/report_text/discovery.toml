@@ -36,7 +36,8 @@ if they came from a few wells or dishes, those tests test the wells, not the con
 head = """
 Which features separate the conditions? {passing} of {features} {are} in the exploratory
 {unit}-level screen: they differ for at least one condition (each condition against {against}:
-Cohen's d on the observations normalised to {scale}randomization test, p ≤ {alpha:g}:
+Cohen's d on the observations normalised to {scale}raw for a feature with negative values,
+randomization test, p ≤ {alpha:g}:
 {tests}).{partly}{unpaired} {ranked}; change: the condition's mean over the control's, {compared}
 (the difference of the means for a feature with a value that is not positive, the same scale for
 every condition{declared}); a {reproducible}"""

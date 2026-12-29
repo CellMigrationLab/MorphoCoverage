@@ -127,7 +127,9 @@ def _legend_text(
     clustered = "" if clusters is None else clustering_words(clusters.ordered(conditions))
     test = "Welch's t-test" if _unpaired(discovery) else "paired t-test"
     tests = discovery.tests
-    divided = where(discovery.settings) if tests["normalised"].all() else ""
+    kinds = tests.loc[tests["d"].notna(), "normalised"].astype(bool)
+    divided = where(discovery.settings) if kinds.any() else ""
+    divided += TEXT.legends["raw for some"] if divided and not kinds.all() else ""
     repeats = int(tests["repeats"].max())
     same = same_text(same_number(tests["balanced"].astype(bool)), many)
     return heatmap_text(many, against, divided, repeats, f"a two-sided {test}", clustered, same)

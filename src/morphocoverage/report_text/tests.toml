@@ -72,8 +72,8 @@ typical = " (with one repeat s is unknown and taken as {TYPICAL_BETWEEN})"
 normalised = """
 Normalised: each value divided by the mean of its own repeat's control, which removes a scale both
 wells of a repeat share (staining, imaging) and pairs every condition with its own repeat's
-control. It assumes a positive feature on a ratio scale (not computed when a control mean is 0 or
-below); it does not remove the part of the effect that varies between repeats, so the {unit}-level
+control. It assumes a feature without negative values (not computed for one with them, or when a
+control mean is 0 or below: the raw values are read); it does not remove the part of the effect that varies between repeats, so the {unit}-level
 chance still applies."""
 balancing = """
 Balanced: one permutation test against the control of the condition's own repeats, d the median

@@ -17,6 +17,7 @@ import pandas as pd
 from .._identity import identity_key
 from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
 from .._progress import steps
+from .._repeat_statistics import has_negative
 from .._seeds import group_rng
 from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
 from .._too_few import TOO_FEW
@@ -93,6 +94,7 @@ def _pooled(
                 "reference": reference,
                 "who": pairs[condition][0] if pairs else condition,
                 "log": log,
+                "signed": has_negative(values),
             },
         )
         side["by_t"][repeat] = t_values
@@ -279,7 +281,9 @@ def _row(
     values = np.concatenate([*by_t.values(), *side["every"].values()])
     if np.ptp(values) == 0:
         return {**row, "d": np.nan, "p_cells": np.nan, "status": "one value everywhere"}
-    test = trusted_test(by_t, by_c, side["every"], n_permutations, rng, side.get("held"))
+    test = trusted_test(
+        by_t, by_c, side["every"], n_permutations, rng, side.get("held"), side["signed"]
+    )
     if test["too_few"]:  # no exploratory d, in one repeat either
         row.update(dict.fromkeys(("d_repeat_mean", "d_repeat_min", "d_repeat_max"), np.nan))
     if test["unresolved"]:

@@ -91,6 +91,7 @@ from .._control import (
 from .._frozen import owned
 from .._gels import gel_settings
 from .._repeat_groups import declared_conditions, pair_by_repeat_group, with_folders
+from .._repeat_statistics import has_negative
 from .._seeds import group_rng
 from .._single_values import SINGLE_VALUES, single_values
 from .._too_few import not_run
@@ -416,6 +417,7 @@ def _settings(
         "observation_unit_declared": data.observation_unit_declared,
         SINGLE_VALUES: single_values(data.observations, data.observation_unit),
         "log_scale": log_scale(data.feature_values(run.feature), scale, repr(run.feature)),
+        "negative_values": has_negative(data.feature_values(run.feature)),
         "scale": scale,  # declared in the Setup, else None (the automatic rule)
     }
     own = comparison_pairs(run.comparisons) if run.comparisons else None
@@ -465,6 +467,7 @@ def _compared(
             lambda condition, values: group_rng(
                 random_state, {"condition": condition, "test": "cells", "values": values}
             ),
+            signed=settings["negative_values"],
         )
         if pooled and cell_test
         else pd.DataFrame(columns=CELL_COLUMNS)

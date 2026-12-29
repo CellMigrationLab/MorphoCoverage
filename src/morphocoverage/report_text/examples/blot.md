@@ -348,7 +348,7 @@ AssumptionsWhat an answer rests on that these data cannot check (that the lanes 
 
 ### The design
 
-Lane (sampling unit)One lane. Most answers count these.Where: Everywhere.Biological repeatAn independent experiment (often its date). The replicate that a conclusion about the conditions must hold across.Where: Do the features differ between conditions?.Normalised valuesEach value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero.Where: Do the features differ between conditions?, the plots, the PCA and UMAP.
+Lane (sampling unit)One lane. Most answers count these.Where: Everywhere.Biological repeatAn independent experiment (often its date). The replicate that a conclusion about the conditions must hold across.Where: Do the features differ between conditions?.Normalised valuesEach value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero. For a feature with negative values, Cohen's d and the p-values are calculated on its raw values.Where: Do the features differ between conditions?, the plots, the PCA and UMAP.
 
 ### Did I measure enough?
 

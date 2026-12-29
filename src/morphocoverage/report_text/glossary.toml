@@ -76,7 +76,8 @@ where = "Do the features differ between conditions?, How should I plan the next 
 [terms."The design"."Normalised values"]
 meaning = """
 Each value divided by the mean of the control of its own biological repeat, so a scale shared by
-a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero."""
+a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero. For a
+feature with negative values, Cohen's d and the p-values are calculated on its raw values."""
 where = "Do the features differ between conditions?, the plots, the PCA and UMAP"
 
 [terms."Did I image enough?"."Mean-precision rule"]

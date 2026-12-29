@@ -193,7 +193,9 @@ what to do, "remove 'velocity' from the features, or set normalize=None to compa
 feature raw" (audit 10, owner, 2026-10-06). When
 the control objects hold negative values but their mean is positive, the
 values are still divided, with a warning that they are then not multiples of
-the control, and the sentence on normalised values says so (`Caution: ...`). What reads
+the control, and the sentence on normalised values says so (`Caution: ...`). Cohen's d and the
+exploratory p are calculated on the raw values of a feature with negative values, as the paired
+test is (owner, 2026-12-29). What reads
 the normalised values is listed once, in `_contrasts.normalised_readers`, which the
 overview and the declaration print (audit 8B). With one control, the figures, the
 normalised maps, the populations, the separation, unusual observations, new states for the positive control and the fields to check, the

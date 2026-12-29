@@ -15,7 +15,9 @@ values by their own repeat's mean too), so a scale that both wells of a repeat
 share (a staining or imaging batch) is removed. Cohen's d within one repeat is
 unchanged by it; pooled over repeats it is not. The normalised version needs a
 control mean ``normalize`` accepts in every repeat (defined, positive and not zero up to
-rounding, ``normalize.control_mean_refusal``; NaN otherwise).
+rounding, ``normalize.control_mean_refusal``) and a feature without negative values
+(``_repeat_statistics.has_negative``: the raw values are read then; owner, 29 December 2026); NaN
+otherwise.
 
 **The balance check.** A condition is *unbalanced* when, on its side or the
 control's, the repeat with the most observations holds more than
@@ -294,9 +296,11 @@ def trusted_test(
     n_permutations: int,
     rng: np.random.Generator,
     held: tuple[list[int], list[int]] | None = None,
+    signed: bool = False,
 ) -> dict[str, Any]:
     """The cell-level test in the version the readings trust most (``reading_text``): on
-    values normalised to each repeat's control when every control mean is positive, and
+    values normalised to each repeat's control when every control mean is positive and the
+    feature has no negative value (``signed``: ``_repeat_statistics.has_negative``), and
     balanced over the repeats when the condition is unbalanced and none is sparse (``_balance``,
     as ``cell_table``); otherwise as provided, against the control of its own repeats. ``d``,
     ``p``, whether the values were ``normalised`` and the test ``balanced``, whether it is
@@ -308,7 +312,7 @@ def trusted_test(
     check = _balance(by_t, by_c, every)
     every, kept = check.every, check.kept
     scaled = normalised(by_t, every), normalised(by_c, every), normalised(every, every)
-    scale = all(x is not None for x in scaled)
+    scale = not signed and all(x is not None for x in scaled)
     d, p, d_bal, p_bal, per_t, per_c, unresolved = _tests(
         by_t, by_c, every, kept, scale, n_permutations, rng, balanced_first=True
     )
@@ -413,6 +417,7 @@ def _cell_row(
     between: pd.Series,
     n_permutations: int,
     rng_for: Any,
+    signed: bool = False,
 ) -> dict[str, Any]:
     """One condition's row of ``cell_table``."""
     by_t, by_c = side["treated_by_repeat"], side["control_by_repeat"]
@@ -428,7 +433,7 @@ def _cell_row(
     scaled = normalised(by_t, every), normalised(by_c, every), normalised(every, every)
     d_n = p_n = d_bal_n = p_bal_n = np.nan
     scaled_unresolved = False
-    if all(x is not None for x in scaled):
+    if not signed and all(x is not None for x in scaled):
         d_n, p_n, d_bal_n, p_bal_n, _, _, scaled_unresolved = _tests(
             by_t, by_c, every, check.kept, True, n_permutations, rng_for(condition, "normalised")
         )
@@ -463,6 +468,7 @@ def cell_table(
     plan: pd.DataFrame,
     n_permutations: int,
     rng_for: Any,
+    signed: bool = False,
 ) -> pd.DataFrame:
     """One row per condition: the cell-level test pooled as provided, the balance check and,
     when unbalanced and no repeat is sparse, the balanced test, each on raw and
@@ -472,11 +478,12 @@ def cell_table(
     ``control_by_repeat``: repeat -> values), every control observation of the dataset by
     repeat (``control_all``) and the control label; ``plan`` gives the variation between
     repeats. ``rng_for(condition, values)`` gives the generator of each set of values
-    (``"raw"`` or ``"normalised"``). A condition below the limits (``too_few_values``)
-    has no test, no d and no chance."""
+    (``"raw"`` or ``"normalised"``); a feature with negative values (``signed``,
+    ``_repeat_statistics.has_negative``) has the raw ones only. A condition below the limits
+    (``too_few_values``) has no test, no d and no chance."""
     between = plan.set_index("condition")["between_sd"] if len(plan) else pd.Series(dtype=float)
     rows = [
-        _cell_row(condition, side, between, n_permutations, rng_for)
+        _cell_row(condition, side, between, n_permutations, rng_for, signed)
         for condition, side in pooled.items()
     ]
     table = pd.DataFrame(rows, columns=CELL_COLUMNS)

@@ -42,7 +42,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the features differ between conditions?, How should I plan the next experiment?.
 
-**Normalised values.** Each value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero.
+**Normalised values.** Each value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero. For a feature with negative values, Cohen's d and the p-values are calculated on its raw values.
 
 *Where:* Do the features differ between conditions?, the plots, the PCA and UMAP.
 
