@@ -838,7 +838,7 @@ Live decision: a stop needs every declared target (population summary); a target
 
 Assumptions No phenotypic fingerprint declared (fingerprint), so the answers speak of the mean, not of the distribution of phenotypes. No rare phenotype declared (rare), so no answer says whether a rare state was sampled enough. The mean-precision rules stop when the upper limit of the standard error of the mean is 5% of the mean, not on a ±5% bound on its error; whether the mean is within 5% and 2.5% is judged on held-back fields by optimise. No acquisition order or stage coordinates, so the order is not checked: every stop treats the fields as a random sample of the well's positions; a raster over a spatial trend can stop early; image fields in a random or dispersed order.
 
-Settings: 'Did I image enough?' replays each rule in 5 random orders (seeded from random_state); random_state 0.
+Settings: “Did I image enough?” replays each rule in 5 random orders (seeded from random_state); random_state 0.
 
 ## Glossary
 

@@ -102,7 +102,7 @@ p: {tests} (exploratory: paired t-test on the log odds of the share in each repe
 "no pair" = "no biological repeat holds it and its control"
 "few repeats" = "fewer than {MIN_REPEATS} biological repeats hold it and its control"
 "same change" = "the change is the same in every repeat"
-"the label" = "its cells carry the declared label, whose share the report compares"
+"the label" = "this group is the declared label, whose share the report compares"
 unpaired = "the biological repeats could not be paired with the control ({code})"
 "one condition" = "the table holds one condition only"
 "other control" = "the declared control does not compare single conditions"

@@ -26,8 +26,8 @@ beyond = "fewer fields left to draw than the numbers asked for"
 [technical]
 between = """
 Between technical repeats ({feature}): in {groups} with 2 or more technical repeats, their means
-spread {ratio} times (median; {ratios}) as much as their fields alone predict, and the mean over
-them has a relative standard error of about {error} (median; {errors}) from that spread. Each
+spread {ratio} times (median; {ratio_range}) as much as their fields alone predict, and the mean over
+them has a relative standard error of about {error} (median; {error_range}) from that spread. Each
 well's own 'enough' says nothing about this variation, which only more technical repeats reduce
 (workflows.optimise){uncertain}.{left_out}"""
 uncertain = "; with {few} technical repeats the spread itself is uncertain"
@@ -104,7 +104,7 @@ plan = """
 Settings: a sample counts as adequately represented at k fields when {threshold} of random
 acquisitions of k fields preserved the criterion (protocol_threshold, a provisional preset);
 {held_back}, {splits} hold-outs, {draws} draws per field count, {orders}; random_state {seed}."""
-orders = "'Did I image enough?' replays each rule in {orders} (seeded from random_state)"
+orders = "“Did I image enough?” replays each rule in {orders} (seeded from random_state)"
 "none held back" = "no field held back (reservoir_fraction {asked}: no group had enough fields)"
 "held back" = """
 {held} of each group held back (reservoir_fraction {asked}, rounded up to whole fields)"""

@@ -22,7 +22,7 @@ is the guide."""
 # Why a group was not judged.
 [unjudged]
 "no control" = "no own control in its repeat"
-"too few" = "too few observations for the common k"
+"too few" = "too few observations"
 undefined = "no defined error on {share} of the random halves, more than {most}"
 
 # Whether the rare phenotype was seen in enough fields.

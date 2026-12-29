@@ -269,14 +269,13 @@ def _found(
         )
         if getattr(setup, "comparisons", None):  # the row names the comparison
             side, whose = f"{condition}'s mean", f"the change of {named}"
-        way = "lowers" if moved < 0 else "raises"
         found.append(
             {
                 "position": int(position),
                 "reason": "influence",
                 "value": float(moved),
                 "detail": TEXT.influence["text"].format(
-                    way=way,
+                    way="lowers" if moved < 0 else "raises",
                     side=side,
                     readout=readout,
                     one=unit,

@@ -250,9 +250,9 @@ def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any])
             feature=feature,
             groups=groups,
             ratio=number(ratio),
-            ratios=low_to_high(number(ratios[0]), number(ratios[-1])),
+            ratio_range=low_to_high(number(ratios[0]), number(ratios[-1])),
             error=percent(error),
-            errors=low_to_high(percent(errors[0]), percent(errors[-1])),
+            error_range=low_to_high(percent(errors[0]), percent(errors[-1])),
             uncertain=uncertain,
             left_out=_left_out(left),
         )

@@ -102,7 +102,7 @@ def test_the_reason_without_a_test_is_the_true_one():
     # The only group is the declared rare label's: the report compares the label's share.
     labelled = population_shares(objects, fovs, _setup(fingerprint=()))
     assert labelled.groups == ["G1"] and not len(labelled.tests)
-    assert "Not tested: its cells carry the declared label" in _legend(labelled)
+    assert "Not tested: this group is the declared label" in _legend(labelled)
     # One condition only.
     one = [t[t["condition"].eq("arrest")] for t in (objects, fovs)]
     alone = population_shares(*one, _setup(**PLAIN, control=None))

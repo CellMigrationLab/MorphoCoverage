@@ -207,7 +207,7 @@ def test_a_small_pilot_group_is_not_assessable_and_named_never_lowering_k():
     assert others["met"].tolist() == alone["met"].tolist()
     text = " ".join(" ".join(fingerprint_lines(with_pilot, "group", "fields", unit="cell")).split())
     assert "not assessable in pilot · repeat R1, holding fewer than 5 k, 150 cells)" in text
-    assert "Not judged in 1 group: too few observations for the common k." in text
+    assert "Not judged in 1 group: too few observations." in text
 
 
 def test_a_fingerprint_criterion_is_judged_alike_wherever_it_is_listed():

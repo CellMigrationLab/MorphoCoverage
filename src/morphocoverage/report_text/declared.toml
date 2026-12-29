@@ -213,8 +213,8 @@ the contrasts are listed in contrasts.csv"""
 few = """
 A state that fewer than {few} other fields show is counted as seen in few fields (few_fovs)."""
 "no target" = """
-Novelty: 'Would one more field show something new?' is answered without a target
-(novelty_target=None), and no novelty rule is added to 'Did I sample enough?'. {few}"""
+Novelty: “Would one more field show something new?” is answered without a target
+(novelty_target=None), and no novelty rule is added to “Did I image enough?”. {few}"""
 rule = """
 Novelty rule: the upper bound of the chance that one more field shows something new at most
 {target} (novelty_target) is one of the stopping rules (rules): run live, calibrated by optimise
@@ -223,7 +223,7 @@ and benchmark, and {judged}. {few}"""
 judged in the report on the readout and the features, as live, so the next-field answer states
 no target"""
 "report only" = """
-Report-only rule: with this definition of new, 'Did I image enough?' also judges whether the
+Report-only rule: with this definition of new, “Did I image enough?” also judges whether the
 chance that one more field shows something new is at most {target} (its upper bound;
 novelty_target). It is not one of the stopping rules (rules): the live decision does not run it,
 and optimise and benchmark do not calibrate it. {few}"""
