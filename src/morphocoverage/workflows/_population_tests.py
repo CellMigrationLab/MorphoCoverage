@@ -83,6 +83,9 @@ def enrichment_tests(marked: pd.DataFrame, names: list[str], control: Any) -> pd
         tests["experiment"] = tests["condition"].map(experiments(held))
     # The conditions imaged in no biological repeat of the control: not compared, and said.
     tests.attrs["unpaired"] = unpaired
+    compared = {c for _, *pair in _pairs(marked, control) for c in pair}
+    others = [c for c in pd.unique(marked[CONDITION_COLUMN]) if c not in compared]
+    tests.attrs["undeclared"] = others  # under none of several controls
     return tests
 
 

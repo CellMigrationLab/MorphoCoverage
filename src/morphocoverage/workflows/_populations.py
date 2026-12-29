@@ -198,6 +198,23 @@ def _tests(result: PopulationsResult, name: str) -> pd.DataFrame:
     return tests[tests["feature"] == name]
 
 
+def none_apart(result: PopulationsResult) -> bool:
+    """Whether the answer is that no group stands clearly apart (owner, 29 December 2026): the
+    observations may be one cloud (``one_cloud``), and no group's share differs from the
+    control's (p ≤ 0.05). A share that was not tested (no control, fewer than ``MIN_REPEATS``
+    repeats, a condition not compared, the declared label's own group) can differ, so the
+    groups are then only counted."""
+    tests = result.enrichment
+    if tests is None or not result.populations.settings.get("one_cloud"):
+        return False
+    names = tested_populations(result.populations)
+    if not names or set(names) - set(tests["feature"]):
+        return False
+    if tests.attrs["unpaired"] or tests.attrs["undeclared"]:
+        return False
+    return bool((tests["p_paired"] > ALPHA).all())  # missing: not tested
+
+
 def _side(row: Any) -> str:
     """``higher in 3 of 3``, ``lower in 2 of 3``, ``no change in 3 of 3``, or ``mixed (1
     higher, 1 lower, of 3)``."""

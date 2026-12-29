@@ -136,6 +136,8 @@ def _merged(results: dict[str, Populations], index: pd.Index) -> Populations:
         for name, p in results.items()
     }
     settings["same_group"] = SAME_GROUP
+    searched = [p.settings for p in results.values() if p.settings["clustered"]]
+    settings["one_cloud"] = bool(searched) and all(s["one_cloud"] for s in searched)
     settings["clustered"] = any(p.settings["clustered"] for p in results.values())
     return Populations(labels, table, settings, members)
 

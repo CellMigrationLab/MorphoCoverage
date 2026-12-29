@@ -20,6 +20,10 @@ TABLE = (
 )
 IMAGES = "Open the images of a group before you use it."
 ONE_IMAGE = "“All in one image”: the image can be the reason. Look at it first."
+NONE_APART = (
+    "“No group stands clearly apart”: the groups pass into one another, and the share of no group "
+    "differs from the control with p ≤ 0.05. A small or weak group can still be in the table."
+)
 ONE_REPEAT = (
     "When nearly all of the {many} of a group come from one repeat, a technical difference can be "
     "the reason: choose the repeat in “Highlight”, above the map."
@@ -43,6 +47,7 @@ ANSWERS = {
     "missing": "Not known: every {one} misses a value.",
     "none": "No group found.",
     "found": "{groups} (exploratory).",
+    "none apart": "No group stands clearly apart ({groups} listed, exploratory).",
 }
 
 NEW_TITLE = "Do some fields hold a new kind of {one}?"

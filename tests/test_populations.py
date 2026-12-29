@@ -303,6 +303,7 @@ def _found(index: pd.Index, members: dict[str, tuple[range, str]]) -> Population
         "observations": len(index),
         "incomplete_observations": 0,
         "clustered": True,
+        "one_cloud": False,
         "purity": 0.91,
         "sampled": len(index),
     }
