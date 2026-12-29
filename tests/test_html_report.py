@@ -300,7 +300,9 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     # best-ranked features (not the readout first), each with its legend, then the tests; the
     # readings are not repeated on the card (owner, 2026-10-02).
     conditions = body[body.index('id="conditions"') : body.index('id="enough"')]
-    assert conditions.index("<td><strong>drug</strong></td>") < conditions.index('class="heatmap"')
+    assert conditions.index('<p class="answer">') < conditions.index('class="heatmap"')
+    folded = conditions.index("<details><summary>Details")
+    assert folded < conditions.index("<td><strong>drug</strong></td>")
     assert conditions.index('class="heatmap"') < conditions.index("<h3>The tests</h3>")
     tests = conditions.index("<h3>The tests</h3>")
     assert conditions.index("For a figure legend") < tests

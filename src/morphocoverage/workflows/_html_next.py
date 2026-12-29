@@ -83,11 +83,10 @@ def _block(steps: Sequence[tuple[str, str]]) -> str:
 
 CONTROL_CODE = """<p>Write the name of your condition and run:</p><pre><code>\
 from dataclasses import replace
-from morphocoverage.workflows import PositiveControl, default_novelty, html_report, report
+from morphocoverage.workflows import PositiveControl, html_report, report
 
 known = {"condition": "NAME OF YOUR CONDITION"}
-setup = replace(result.setup, novelty=default_novelty(result.setup.features),
-                positive=PositiveControl(known, fovs_seen=10))
+setup = replace(result.setup, positive=PositiveControl(known, fovs_seen=10))
 result = report(objects, fovs, setup, integrity=True)
 html_report(result, objects, fovs, "report_with_positive_control")</code></pre>"""
 

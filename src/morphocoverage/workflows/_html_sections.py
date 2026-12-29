@@ -38,7 +38,7 @@ _NEW_KINDS = """<h3>Check for new kinds of {many}</h3><pre><code>\
 from dataclasses import replace
 from morphocoverage.workflows import default_novelty, html_report, report
 
-setup = replace(result.setup, novelty=default_novelty(result.setup.features), new_kinds=True)
+setup = replace(result.setup, novelty=default_novelty(result.setup.features))
 result = report(objects, fovs, setup, integrity=True)
 html_report(result, objects, fovs, "report_with_new_kinds")</code></pre>
 <p>With a settings file: write <code>new_kinds = true</code> under <code>[entry]</code>.</p>
@@ -60,7 +60,7 @@ def limits_lines(
 ) -> tuple[list[str], str]:
     """What the report cannot tell (``answers.limits``), and the code that asks for new kinds
     when they were not looked for; ``mapped``: the page has the maps."""
-    asked, named = setup.novelty is not None and setup.new_kinds, bool(setup.features)
+    asked, named = setup.novelty is not None, bool(setup.features)
     lines = limits.lines(
         words,
         same_wells=words.wells and same_wells(fovs),

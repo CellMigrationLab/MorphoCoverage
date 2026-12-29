@@ -10,4 +10,10 @@
   example data. The reproducible p is the same. `workflows.plots` takes `ranking=result.discovery` for one feature too, no
   longer the contrast.
 - "In short": "What should I add?" gives a short line for each advice, with its number of features. The reasons are in "Is the difference from the control seen, and what should I add?".
-- "Do some fields hold a new kind of cell?" is in the report only when asked for: `new_kinds = true` under `[entry]`, or `Setup(new_kinds=True)`. A positive control no longer adds it.
+- **"New" kinds are looked for only when asked for**: `new_kinds = true` under `[entry]`, or `Setup(novelty=...)`. A positive
+  control or the whole distribution no longer turns it on, and a positive control no longer needs `novelty`: without it, "Would
+  I see a known effect?" is answered from its own results, and the check of how often its fields are named new is not run.
+- **The legends of the page are closed at first**, with one line in sight under the heatmap on its marks. The legend of the
+  heatmap says how the clustered order is made.
+- "Do the conditions differ?" starts with a count for each condition; how to read it and the line of each condition are in
+  Details. The Details of the groups and of the maps no longer repeat what the page shows above them.

@@ -268,9 +268,7 @@ def said(result: Any) -> Answered:
     words = words_of(results, setup, result.settings or {})
     answers, table, seen = results.get("answers"), table_of(results), results.get("overview")
     held = [] if table is None else conditions.groups(table)
-    flags, tables, kinds = flagged_fields(results), in_tables(words, results), None
-    if setup.new_kinds:  # listed only when asked for
-        kinds = new_kinds(results)
+    flags, tables, kinds = flagged_fields(results), in_tables(words, results), new_kinds(results)
     copies = sum(bool(flag.same_as) for flag in flags[0])
     odd = len({flag.field for flag in flags[0] if not flag.same_as})
     alike, lost = results.get("similarity"), lost_cells(results)

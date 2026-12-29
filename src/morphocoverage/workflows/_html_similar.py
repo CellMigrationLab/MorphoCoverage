@@ -90,21 +90,33 @@ class Clusters:
             "cuts": cuts,
         }
 
-    @property
-    def legend(self) -> str:
-        """The legend of the clustered order, shown with it."""
+    def legend(self, many: str) -> tuple[str, str]:
+        """How the clustered order of the heatmap is made, for its legend."""
         groups = len(set(feature_groups(self.tree)))
         once = " Each such group counts once in the distance between conditions."
         lines = legend_line(
+            "Rows",
+            f"Features that rise and fall together in the {html.escape(many)} stand side by side: "
+            "the shorter the branch that joins them, the closer they are (rank correlation, "
+            "whatever its sign; average linkage).",
+        )
+        if self.similar is not None:
+            lines += legend_line(
+                "Columns",
+                "Similar conditions stand side by side, by their distance over all the features: "
+                "see “Which conditions are more similar to each other?”. Grey: the control.",
+            )
+        lines += legend_line(
             "Lines",
             "Features between two lines (blue branches) say nearly the same: a correlation of "
             f"about {ALIKE:g} or more ({count(len(self.features), 'feature')}, "
             f"{count(groups, 'group')}).{once if self.similar is not None else ''}",
         )
-        lines += legend_line("Trees", "Similar features stand together, and so do conditions.")
-        if self.similar is not None:
-            lines += legend_line("Grey", "The control: every condition is compared with it.")
-        return f'<div class="hm-clustered" hidden>{legend_box(("", lines))}</div>'
+        lines += legend_line(
+            "",
+            "Only the order changes, not the values. It is not a test: a tree always draws groups.",
+        )
+        return "“Clustered”: how the order is made", lines
 
 
 def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:

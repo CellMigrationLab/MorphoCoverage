@@ -124,13 +124,12 @@ def test_a_phenotype_column_is_offered_and_declared(tmp_path):
 
 
 def test_new_kinds_are_listed_only_when_asked(tmp_path):
-    """The whole distribution needs the definition of new, and does not ask for the list."""
+    """The whole distribution does not ask for the definition of new (owner, 2026-12-29)."""
     answers = ["y", "", "", "", "", "2", "all", "", ""]
     result, _ = _guide(_cells(), None, tmp_path, answers)
-    assert result.setup.novelty is not None and not result.setup.new_kinds
+    assert result.setup.novelty is None
     asked = replace(result.answers, new_kinds=True, aim="population", fingerprint_tolerance=None)
-    setup = asked.setup(result.scan)
-    assert setup.novelty is not None and setup.new_kinds
+    assert asked.setup(result.scan).novelty is not None
 
 
 def test_the_session_can_stop_before_the_report(tmp_path):

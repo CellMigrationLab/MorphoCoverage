@@ -215,11 +215,9 @@ class Answers:
             values["fingerprint"] = self.fingerprint(scan.settings.get("feature_tables"))
         if self.aim == "fingerprint":  # the whole distribution: no mean target (owner, 2026-10-06)
             values["tolerances"] = ()
-        needed = self.new_kinds or goal == "fingerprint"
-        if (needed and self.features) or self.positive is not None:
-            # A positive control is judged by the definition of new.
+        # Only when asked for (owner, 2026-12-29); a calibration checks this definition.
+        if self.features and (self.new_kinds or fields.get("calibration") is not None):
             values["novelty"] = default_novelty(tuple(self.features))
-            values["new_kinds"] = self.new_kinds
         if self.positive is not None:
             values["positive"] = PositiveControl(dict(self.positive), fovs_seen=POSITIVE_FIELDS)
         if self.rare_label is not None:

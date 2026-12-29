@@ -116,7 +116,6 @@ SIMILAR_SCRIPT = r"""
   document.querySelectorAll('.hm-viz').forEach(function (block) {
     var all = JSON.parse(block.querySelector('.hm-data').textContent);
     var node = block.querySelector('.hm-plot'), clustered = false;
-    var key = block.parentNode.querySelector('.hm-clustered');
     block.querySelector('.static').hidden = true;
     block.querySelector('.controls').hidden = false;
     // What is drawn: the rows and columns in the order asked; a null column is the control.
@@ -206,7 +205,6 @@ SIMILAR_SCRIPT = r"""
         block.querySelectorAll('.seg button').forEach(function (other) {
           other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
         });
-        if (key) key.hidden = !clustered;
         again();
       });
     });

@@ -59,8 +59,13 @@ ANSWERS = {
         "In {repeats}, no gel holds both {condition} and its control, so the difference there can "
         "come from the gel."
     ),
+    # Of the page; the line of each condition is in "In short" and in Details.
+    "each": "Reproducible: {each}.",
+    "total": "{n} of {of} {are} reproducible. “In short” has the answer for each condition.",
+    "not known": "Not known. “In short” has the reason for each condition.",
 }
 UNDECLARED = "Not compared: it is under none of the controls that you named."
+FEW = 5  # conditions with their own count in the answer of the page
 MORE = "And {n} more."
 MANY = 12  # conditions named in one text
 # The same, for "In short".
@@ -129,6 +134,27 @@ def short(words: Words, group: Group) -> str:
         return words(SHORT["yes" if yes.all() else "no"])
     kind = "all" if yes.all() and len(yes) > 1 else "some" if yes.any() else "none"
     return words(SHORT[kind], **counted(group.rows))
+
+
+def total(words: Words, held: list[Group]) -> str:
+    """The answer for all the conditions together: a count for each when they are few."""
+    rows = [group.rows for group in held if not why_not(words, group.rows)]
+    if not rows:
+        return why_not(words, held[0].rows) if len(held) == 1 else ANSWERS["not known"]
+    if len(held) <= FEW:
+        return words(ANSWERS["each"], each="; ".join(_count(words, group) for group in held))
+    yes = sum(int(_reproducible(own).sum()) for own in rows)
+    return words(ANSWERS["total"], **of(yes, sum(map(len, rows)), "result"))
+
+
+def _count(words: Words, group: Group) -> str:
+    """``BI-2536 9 of 14 features``; an image embedding: yes or no."""
+    if why_not(words, group.rows):
+        return f"{group.name} not known"
+    yes = _reproducible(group.rows)
+    if group.whole:
+        return f"{group.name} {'yes' if yes.all() else 'no'}"
+    return f"{group.name} {yes.sum()} of {words('{of}', **of(1, len(yes), group.word))}"
 
 
 def answer(words: Words, group: Group) -> str:

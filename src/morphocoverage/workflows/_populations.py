@@ -428,6 +428,26 @@ def _groups_table(result: PopulationsResult, units: str, relative: bool = False)
     return table(rows, columns, indent=4)
 
 
+def groups_details(result: PopulationsResult, setup: Setup, said: str) -> str:
+    """``said``, the text report's answer, without what the page's table shows already
+    (``_html_groups``): how many groups there are, their size, definition, fields and shares."""
+    pops, relative = result.populations, relative_rules(result, setup)
+    full = _groups_table(result, setup.unit_words, relative)
+    if not pops.names or full not in said:
+        return said
+    columns, spaces = ["population", "neighbours inside", "in largest field"], []
+    if pops.settings.get("spaces"):
+        columns, spaces = [*columns, "found in"], [r.found_in for r in pops.table.itertuples()]
+    rows = [
+        [r.population, percent(r.purity) if pd.notna(r.purity) else "–", percent(r.largest_field)]
+        for r in pops.table.itertuples()
+    ]
+    for row, found in zip(rows, spaces, strict=False):
+        row.append(listing([space_words(x) for x in found], 8))
+    method = wrap(f"{population_method(result, setup)}.", 2, hang=4)
+    return "\n".join([method, table(rows, columns, indent=4)]) + said.partition(full)[2]
+
+
 def _group_row(
     result: PopulationsResult, r: Any, tested: set[str], own: set[str], units: str
 ) -> list[Any]:

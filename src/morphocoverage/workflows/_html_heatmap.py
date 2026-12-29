@@ -94,17 +94,20 @@ def heatmap(
             parts.append(_square(row, feature, condition, (left + j * _CELL_W, y)))
     parts.append("</svg>")
     svg = "".join(parts)
-    key = _key(discovery, svg, html.escape(against), many, order)
+    clusters = None if transposed else clusters
+    parts_of_key = () if clusters is None else (clusters.legend(many),)
+    key = _key(discovery, svg, html.escape(against), many, order, *parts_of_key)
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     drawn = f'<div class="heatmap-scroll">{svg}</div>'
-    if clusters is not None and not transposed:
+    if clusters is not None:
         drawn = _switched(drawn, lookup, features, columns, clusters)
-        key += clusters.legend
     return drawn + key
 
 
-def _key(discovery: Any, svg: str, against: str, many: str, order: str) -> str:
-    """The heatmap's legend, of the marks that ``svg`` holds."""
+def _key(
+    discovery: Any, svg: str, against: str, many: str, order: str, *more: tuple[str, str]
+) -> str:
+    """The heatmap's legend, of the marks that ``svg`` holds, then the sections ``more``."""
     tests = discovery.tests
     unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
     few = ", or alone where there are too few values for d and its test (–)"
@@ -119,7 +122,7 @@ def _key(discovery: Any, svg: str, against: str, many: str, order: str) -> str:
         else html.escape(HOW_COUNTED.format(many=many, control="the control")),
         html.escape(warning),
     )
-    return _legend(against, counted, said, marks, order)
+    return _legend(against, counted, said, (marks, order), more)
 
 
 # A heatmap square's width and height.
@@ -226,13 +229,19 @@ def _switched(
 
 
 def _legend(
-    against: str, counted: tuple[str, str], paired: tuple[str, bool, str], marks: str, order: str
+    against: str,
+    counted: tuple[str, str],
+    paired: tuple[str, bool, str],
+    drawn: tuple[str, str],
+    more: tuple[tuple[str, str], ...] = (),
 ) -> str:
     """The heatmap's legend: which test each value and mark comes from (owner, 2026-10-02).
     ``against``: the control; ``counted``: how the {many} count and the warning of very small
     repeats; ``paired``: ``3 repeats``, whether the design is declared unpaired,
-    so ✓ reads Welch's t-test, and when ✓ stands without the screen (too few values); ``marks``:
-    those drawn, the only ones explained; ``order``: how the features are ranked."""
+    so ✓ reads Welch's t-test, and when ✓ stands without the screen (too few values); ``drawn``:
+    the marks drawn, the only ones explained, and how the features are ranked; ``more``: the
+    sections after it."""
+    marks, order = drawn
     repeats, unpaired, few = paired
     test = "Welch's t-test (unpaired design)" if unpaired else "the paired t-test"
     said = DIFFERS if unpaired else "reproducible"
@@ -261,7 +270,11 @@ def _legend(
     first = f"<p>Each square compares one condition with {against}. {how}</p>"
     first += f"<p>⚠️ {warning}</p>" if warning else ""
     question = "Which features differ from the control, and how much?"
-    return legend_box((question, first + "".join(lines)), more=order)
+    # Said in sight, as the legend is closed at first (owner, 2026-12-29).
+    named = {"●": "● candidate (exploratory)", "✓": f"✓ {said}", "–": "– not tested"}
+    seen = " · ".join(["Number: Cohen's d", *(named[mark] for mark in marks)])
+    box = legend_box((question, first + "".join(lines)), *more, more=order)
+    return f'<p class="note">{seen}</p>{box}'
 
 
 _POLES = tuple(f"rgb{pole}" for pole in (LOWER, HIGHER))

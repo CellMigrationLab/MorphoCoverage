@@ -342,7 +342,7 @@ def _declared(setup: Any, maps: dict[str, dict[str, Embedding]]) -> str:
 def _built(maps: dict[str, dict[str, Embedding]], shared: _Sets, values: str, space: str) -> dict:
     """The PCA's and the UMAP's data of one space in one values."""
     scored = shared.separations[values]
-    line = scored.line(space) if scored is not None else ""
+    line = scored.notes(space) if scored is not None else ""
     here = shared.held if values == shared.declared and space == shared.first_space else ""
     given = (shared.order, values, shared.extras, here, line, shared.explainable)
     return {

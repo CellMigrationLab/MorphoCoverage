@@ -41,7 +41,10 @@ SECTIONS = {
     "populations": Section(groups.TITLE, groups.GENERAL, groups.ASSUMES),
     "new-states": Section(groups.NEW_TITLE, groups.NEW_GENERAL),
     "conditions": Section(
-        conditions.TITLE, conditions.GENERAL, conditions.ASSUMES, conditions.WORDS
+        conditions.TITLE,
+        "",
+        conditions.ASSUMES,
+        conditions.WORDS,  # GENERAL: in Details
     ),
     "enough": Section(enough.TITLE, enough.GENERAL, enough.ASSUMES, enough.WORDS),
     "plan": Section(plan.TITLE, plan.GENERAL, plan.ASSUMES),

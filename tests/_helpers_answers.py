@@ -96,6 +96,7 @@ def answers_of(page: str) -> Iterator[tuple[str, str]]:
             for said in re.findall(r'<p class="answer">(.*?)</p>', shown, re.DOTALL)
         )
         if key in ("conditions", "enough", "plan"):
+            shown = body if key == "conditions" else shown  # its lines are in Details
             for said in re.findall(
                 r"<tr[^>]*><td><strong>.*?</strong></td><td>(.*?)</td></tr>", shown, re.DOTALL
             ):

@@ -266,10 +266,10 @@ def legend_line(symbol: str, text: str) -> str:
 
 
 def legend_box(*sections: tuple[str, str], more: str = "") -> str:
-    """The legend of a figure or a table as a box: for each of ``sections`` its question and its
-    lines (``legend_line``), then ``more`` (markup)."""
+    """The legend of a figure or a table as a box, closed at first: for each of ``sections`` its
+    question and its lines (``legend_line``), then ``more`` (markup)."""
     body = "".join(
         (f'<p class="vh"><strong>{question}</strong></p>' if question else "") + lines
         for question, lines in sections
     )
-    return f'<div class="vignette"><p class="vt">Legend</p>{body}{more}</div>'
+    return f'<details class="vignette"><summary>Legend</summary>{body}{more}</details>'

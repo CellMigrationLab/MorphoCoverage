@@ -973,6 +973,7 @@ def test_each_key_given_in_entry_is_read_from_there(tmp_path) -> None:
         "positive": {"condition": "drug"},
         "fingerprint_tolerance": 0.2,
         "rare_label": "mitotic",
+        "new_kinds": True,
         "scales": {"x": "ratio"},
         "design": "unpaired",
         "targets": {"drug": ["t1"]},

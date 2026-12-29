@@ -380,6 +380,7 @@ pre.code { overflow-x: auto; padding: 10px 12px; border: 1px solid var(--border)
     border: 0; width: auto; display: block; }
   .layout { display: block; }
   details { display: block; }
+  details::details-content { content-visibility: visible; display: block; }
   section.card { break-inside: avoid-page; }
 }
 """

@@ -81,6 +81,7 @@ from ._html_render import screen_named, text_html
 from ._html_sections import limits_lines, what_checked
 from ._html_tests import page_assumptions, ranking_note, tests_section
 from ._pairing import paired_inputs
+from ._populations import groups_details
 from ._result_answers import ANSWERS_CSV, CSV_NAMES
 from ._said import Said, conditions_of, without_answer
 from ._sampling_unit import UNIT_KEY, no_field, with_sampling_unit
@@ -304,7 +305,11 @@ def _groups_card(built: _Built) -> Card:
     Details."""
     result = built.result
     view = groups_table(result, *built.named, built.words)
-    details = _inside(result, "populations", detail="full")
+    said, found = result.document.sections.get("populations", ""), built.results.get("populations")
+    details = without_answer(result, "populations", said)
+    if found is not None:
+        details = groups_details(found, result.setup, details)
+    details = text_markup(details)
     details += declare_group(result, built.fovs, built.objects) if view else ""
     return card("populations", built.said("populations").text, view, details), None
 
@@ -395,7 +400,8 @@ def _conditions_details(result: Report, rest: str, folder: Path) -> str:
 
 
 def _conditions_card(built: _Built) -> Card:
-    """The conditions, a line each, and the figures; the tests behind them in Details."""
+    """The answer for all the conditions and the figures; in Details how to read them, a line
+    for each condition and the tests."""
     result, results = built.result, built.results
     said, status, each = built.said("conditions")
     contrast, unpaired = results.get("contrast"), results.get("unpaired")
@@ -406,17 +412,19 @@ def _conditions_card(built: _Built) -> Card:
     if unpaired is not None:  # its own block, first (Spec ADR 0017)
         rest = rest.removeprefix(unpaired_parts(unpaired)).lstrip("\n")
     rest = rest.removeprefix(reading).lstrip("\n")
-    details = unpaired_html(unpaired, built.figures) + split_folders_html(contrast)
+    table = None if built.answers is None else built.answers.table
+    paired = table is not None and not table["candidate"].notna().any()
+    details = general(conditions.PAIRED_ONLY if paired else conditions.GENERAL)
+    details += lines(each) if each else ""
+    details += unpaired_html(unpaired, built.figures) + split_folders_html(contrast)
     details += unshared_html(results.get("unshared"), built.figures)
     if "conditions" in held.sections:
         details += _conditions_details(result, rest, built.figures)
-    answer, view = "" if each else said, lines(each) if each else ""
-    view += _condition_extras(built)
-    table = None if built.answers is None else built.answers.table
-    about = "" if table is None or table["candidate"].notna().any() else conditions.PAIRED_ONLY
+    answer = conditions.total(built.words, result.said.groups) if each else said
     lanes = lanes_assumed(getattr(contrast, "settings", None))
-    texts = {"assumes": conditions.assumes(table, lanes), "about": about}
-    return card("conditions", answer, view, details, status=status, **texts), status
+    assumes = conditions.assumes(table, lanes)
+    view = _condition_extras(built)
+    return card("conditions", answer, view, details, status=status, assumes=assumes), status
 
 
 def _answers(result: Report) -> Any:

@@ -169,9 +169,6 @@ class Setup:
       without it the target is stated and planned for, not judged.
     - ``novelty``: the definition of "new" (``default_novelty(features)`` or your own); ``None``
       leaves the novelty questions not assessed.
-    - ``new_kinds``: with ``novelty``, the report lists the fields that hold a new kind of
-      observation. The settings file asks for it (``entry.new_kinds``): a positive control or a
-      fingerprint also needs ``novelty``, and does not ask for the list (owner, 2026-12-29).
     - ``novelty_target``: with ``novelty``, the chance that one more field shows something new that
       the report asks to rule out (default 5%). The report then also judges a report-only rule, "the
       upper bound of that chance is at most ``novelty_target``" (``novelty_rule()``), beside
@@ -257,7 +254,6 @@ class Setup:
     rare: RareTarget | None = None
     rare_label: str | None = None
     novelty: SupportNoveltyEstimator | None = None
-    new_kinds: bool = True
     novelty_target: float | None = 0.05
     few_fovs: int | None = None
     hierarchy: SamplingHierarchy | None = None

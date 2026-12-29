@@ -124,7 +124,7 @@ none (rebuilt by hand or edited), alone or beside others; it is never assembled 
 on first.
 
 Every section has one question as its title, then the answer, a general text (what is shown and how
-to read it), a figure or a table, its legend and "This assumes". The rest is under **Details**.
+to read it), a figure or a table, its legend (closed at first) and "This assumes". The rest is under **Details**.
 Every answer is one of a fixed list: `workflows/answers` holds one module per section, with its
 rules and all its possible answers. No answer interprets one case. The words follow what you
 measured: cells, nuclei, tracks, patches or lanes. A section without content is left out,
