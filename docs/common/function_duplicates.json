@@ -593,7 +593,7 @@
    ],
    "RULES": [
     "_packaged_rules = {name: kind for name, kind in PACKAGED.items() if isinstance(kind, type) and iss",
-    "sampling_unit._text_bank = {'CHANCE': f'{_POWER.numerator} in {_POWER.denominator}', 'FINE_SD': f'{rules.FI"
+    "sampling_unit._text_bank = {'ALPHA': f'{ALPHA:g}', 'BALANCED_DRAWS': f'{contrast_cells.BALANCED_DRAWS}', 'C"
    ],
    "SAME": [
     "data.simulations.group_free = 0.5",
@@ -700,6 +700,15 @@
     "workflows.measurements = ['feature', 'condition', 'control', 'test', 'replicate', 'n', 'control_n', 'valu"
    ],
    "TEXT": [
+    "sampling_unit.across_text = section('tests').across",
+    "sampling_unit.cells_text = section('tests').cells",
+    "sampling_unit.contrast_text = section('tests').contrast",
+    "sampling_unit.legend_text = section('feature_legend')",
+    "sampling_unit.reading_text = section('tests').reading",
+    "sampling_unit.reagents_text = section('tests').reagents",
+    "sampling_unit.repeat_plan_text = section('tests').plan",
+    "sampling_unit.repeats_text = section('tests').repeats",
+    "sampling_unit.unpaired_text = section('tests').unpaired",
     "workflows.answers.compared = section('compared')",
     "workflows.answers.conditions = section('conditions')",
     "workflows.answers.enough = section('enough')",

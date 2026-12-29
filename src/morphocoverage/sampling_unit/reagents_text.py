@@ -17,6 +17,9 @@ import pandas as pd
 from .._caveats import assumption
 from .._style import table, wrap
 from .._wording import count
+from ._text_bank import section
+
+TEXT = section("tests").reagents
 
 
 def _targets(contrast: Any) -> pd.DataFrame:
@@ -41,26 +44,16 @@ def reagents_parts(contrast: Any, indent: int = 2) -> tuple[list[str], list[str]
         return [], []
     column = contrast.settings.get("target_col") or "target"
     feature = contrast.settings.get("feature")
-    on = f", on {feature}" if feature else ""
+    head = TEXT["head"].format(column=column, on=f", on {feature}" if feature else "")
     rows = [
         [str(row["target"]), ", ".join(map(str, row["reagents"])), _agree(row)]
         for row in targets.to_dict("records")
     ]
     lines = [
-        wrap(
-            f"Independent reagents for one target ({column}){on}, "
-            "against the control in each repeat:",
-            indent,
-            hang=indent + 2,
-        ),
+        wrap(head, indent, hang=indent + 2),
         table(rows, ["target", "reagents", "repeats"], indent=indent + 2),
     ]
-    note = assumption(
-        "Reagents of one target that go the same way in every repeat speak against an "
-        "off-target effect of one of them; this is described, not tested, since they share the "
-        "control."
-    )
-    return lines, [note]
+    return lines, [assumption(TEXT["note"])]
 
 
 def reagents_headline(contrast: Any) -> str | None:
@@ -68,21 +61,14 @@ def reagents_headline(contrast: Any) -> str | None:
     (described, not tested)``, or ``None`` without targets."""
     targets = _targets(contrast)
     # A target whose reagents share no repeat is not compared, so not counted against them.
-    unassessed = int((targets["repeats"] == 0).sum()) if len(targets) else 0
+    left = int((targets["repeats"] == 0).sum()) if len(targets) else 0
     targets = targets[targets["repeats"] > 0] if len(targets) else targets
     if targets.empty:
         return None
-    every = int(
-        (
-            (targets["agree"] == targets["repeats"])
-            & targets["direction"].isin(["lower", "higher"])
-        ).sum()
-    )
-    return (
-        f"the reagents of a target go the same way in every repeat for {every} of "
-        f"{count(len(targets), 'target')} (described, not tested"
-        + (f"; {unassessed} more with no repeat holding all its reagents)" if unassessed else ")")
-    )
+    same = targets["direction"].isin(["lower", "higher"])
+    every = int(((targets["agree"] == targets["repeats"]) & same).sum())
+    text = TEXT["headline, some left" if left else "headline"]
+    return text.format(every=every, targets=count(len(targets), "target"), left=left)
 
 
 __all__ = ["reagents_headline", "reagents_parts"]

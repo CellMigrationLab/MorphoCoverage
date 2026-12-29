@@ -23,9 +23,11 @@ from .._control import ACROSS, MASTER_RAW, OWN, comparison_label
 from .._style import CAUTION, table, wrap
 from .._wording import change, column_word, count, listing, p_value
 from ..statistics import ALPHA
+from ._text_bank import section
 from .contrast_across import NORMALISED, RAW
-from .contrast_repeats import MIN_REPEATS
 from .repeats_text import _direction
+
+TEXT = section("tests").across
 
 # Every secondary row of every feature, saved by the HTML report (owner, 2026-10-05).
 ACROSS_CSV = "tests_across_experiments.csv"
@@ -92,21 +94,16 @@ def _gap_note(block: pd.DataFrame, gaps: list[dict], indent: int) -> list[str]:
                 joined += found
         if not named:
             continue
-        one = len(named) == 1
-        joins = (
-            f"{listing(named, 3)}: {'joins' if one else 'join'} controls apart in intensity "
-            f"({listing(list(dict.fromkeys(joined)), 3)})"
+        joins, they = ("joins", "it") if len(named) == 1 else ("join", "they")
+        text = TEXT["gap, normalised" if normalised else "gap, raw"].format(
+            joins=f"{listing(named, 3)}: {joins}",
+            controls=listing(list(dict.fromkeys(joined)), 3),
+            they=they,
         )
         if normalised:
-            text = (
-                f"{joins}; each side is normalised to its own control, which takes out a gap "
-                "that scales every value of an experiment alike, not one that differs between "
-                "conditions."
-            )
             lines.append(wrap(text, indent, hang=indent + 2))
-            continue
-        text = f"{joins}, so {'it' if one else 'they'} may show acquisition rather than biology."
-        lines.append(wrap(text, f"{' ' * indent}{CAUTION} ", hang=" " * (indent + 3)))
+        else:
+            lines.append(wrap(text, f"{' ' * indent}{CAUTION} ", hang=" " * (indent + 3)))
     return lines
 
 
@@ -129,13 +126,16 @@ def _master(contrast: Any, word: str) -> str:
     if not found:
         return ""
     master, held, every = found
-    if len(held) == len(every):
-        return f"The master control {master} was imaged in every {word}."
-    missing = listing([str(r) for r in every if r not in held], 6)
-    return (
-        f"The master control {master} was imaged in {len(held)} of the {len(every)} {word}s, "
-        f"not in {missing}."
+    missing = [r for r in every if r not in held]
+    return TEXT["master in every" if len(held) == len(every) else "master in some"].format(
+        master=master, held=len(held), every=len(every), word=word, missing=listing(missing, 6)
     )
+
+
+def _features(contrast: Any) -> int:
+    """How many features the secondary rows were tested on."""
+    every = contrast.settings.get("across_features")
+    return every["feature"].nunique() if every is not None and len(every) else 1
 
 
 def contrast_lines(contrast: Any, indent: int = 2) -> list[str]:
@@ -144,15 +144,9 @@ def contrast_lines(contrast: Any, indent: int = 2) -> list[str]:
     rows = contrast.settings.get("contrasts")
     if rows is None or rows["kind"].eq(OWN).all():
         return []
-    every = contrast.settings.get("across_features")
-    features = every["feature"].nunique() if every is not None and len(every) else 1
+    features = _features(contrast)
     over = f" over the {features} features" if features > 1 else ""
-    head = wrap(
-        "The contrasts tested, one row per test (contrasts.csv): the main verdicts, "
-        f"own_control, then the secondary ones{over}:",
-        indent,
-        hang=indent + 2,
-    )
+    head = wrap(TEXT["contrasts"].format(over=over), indent, hang=indent + 2)
     cells = [[r["kind"], r["label"]] for r in rows.to_dict("records")]
     return [head, table(cells, ["kind", "contrast"], indent=indent + 2)]
 
@@ -168,26 +162,20 @@ def _others(contrast: Any, word: str, indent: int) -> list[str]:
     hits = others[others["p_paired_t"] <= ALPHA]
     lines = []
     if len(hits):
-        lines.append(wrap(f"The other features' rows at p ≤ {ALPHA:g}:", indent, hang=indent + 2))
+        lines.append(wrap(TEXT["others"], indent, hang=indent + 2))
         columns = ["feature", "comparison", f"by {word}", "change", "paired t: p", f"{word}s"]
         lines.append(table(_rows(hits, feature=True), columns, indent=indent + 2))
         lines += _gap_note(hits, contrast.settings.get("acquisition_gaps", []), indent + 2)
     if not len(others):
-        fewest = f"Not compared: fewer than {MIN_REPEATS} {word}s hold all the conditions."
-        return [wrap(f"The other features: {fewest[0].lower()}{fewest[1:]}", indent)]
+        return [wrap(TEXT["others not compared"].format(word=word), indent)]
     n_features = every["feature"].nunique() - 1
-    owner = f"other {n_features} features'" if n_features > 1 else "other feature's"
-    found = "none is" if not len(hits) else "1 is" if len(hits) == 1 else f"{len(hits)} are"
-    lines.append(
-        wrap(
-            f"Of the {owner} {count(len(others), 'row')} "
-            f"compared, {found} significant at p ≤ {ALPHA:g}; every row is in "
-            f"{ACROSS_CSV}.",
-            indent,
-            hang=indent + 2,
-        )
+    text = TEXT["others counted"].format(
+        owner=f"other {n_features} features'" if n_features > 1 else "other feature's",
+        rows=count(len(others), "row"),
+        found="none is" if not len(hits) else "1 is" if len(hits) == 1 else f"{len(hits)} are",
+        file=ACROSS_CSV,
     )
-    return lines
+    return [*lines, wrap(text, indent, hang=indent + 2)]
 
 
 def secondary_headline(contrast: Any) -> str:
@@ -206,16 +194,9 @@ def secondary_headline(contrast: Any) -> str:
 def _across_head(contrast: Any, word: str, indent: int) -> str:
     """The lead line of ``Compared across experiments``, naming the readout first when there
     are several features."""
-    every = contrast.settings.get("across_features")
-    features = every["feature"].nunique() if every is not None and len(every) else 1
-    readout = contrast.settings["feature"]
-    lead = f"; first {readout}, the readout:" if features > 1 else ":"
-    return wrap(
-        "Compared across experiments, secondary to the verdicts above: the paired t-test on "
-        f"the {word} means, one value per {word}{lead}",
-        indent,
-        hang=indent + 2,
-    )
+    first = TEXT["the readout"].format(feature=contrast.settings["feature"])
+    first = first if _features(contrast) > 1 else ""
+    return wrap(TEXT["head"].format(word=word, first=first), indent, hang=indent + 2)
 
 
 def _normalised_lines(
@@ -230,14 +211,9 @@ def _normalised_lines(
     if normalised["values"].eq(RAW).all():
         what, change_of = "difference", "difference of each from"
     columns = ["comparison", f"larger {what}, by {word}", "change", "paired t: p", f"{word}s"]
+    text = TEXT["normalised"].format(word=word, what=what, change=change_of)
     return [
-        wrap(
-            "The same treatment in two experiments, each condition normalised to its own "
-            f"control: in every {word} holding all four, the {change_of} its "
-            f"control, the one minus the other; the larger {what} is named.",
-            indent,
-            hang=indent + 2,
-        ),
+        wrap(text, indent, hang=indent + 2),
         table(_rows(normalised), columns, indent=indent + 2),
         *_gap_note(normalised, gaps, indent + 2),
     ]
@@ -249,16 +225,8 @@ def _raw_lines(contrast: Any, across: pd.DataFrame, word: str, indent: int) -> l
     if not (across["kind"] == MASTER_RAW).any():
         return []
     raw = across[(across["status"] == "ok") & (across["kind"] == MASTER_RAW)]
-    lines = [
-        wrap(
-            f"{_master(contrast, word)} The controls against it on the raw values, not "
-            f"normalised, in the {word}s holding both, on each feature's scale: the log "
-            "ratio of the control's mean to the master's, else their difference; raw "
-            "comparisons across experiments assume they were imaged and processed alike.",
-            indent,
-            hang=indent + 2,
-        )
-    ]
+    text = f"{_master(contrast, word)} {TEXT['raw'].format(word=word)}"
+    lines = [wrap(text, indent, hang=indent + 2)]
     if len(raw):
         columns = ["comparison", f"by {word}", "change", "paired t: p", f"{word}s"]
         lines.append(table(_rows(raw), columns, indent=indent + 2))
@@ -272,20 +240,15 @@ def _fallback_lines(compared: pd.DataFrame, scale: str | None, indent: int) -> l
     declared = scale == "difference"
     why = "declared on the difference scale" if declared else "a value is not positive"
     lines = []
-    for kind, compared_values in (
+    for kind, values in (
         (ACROSS, "differences of the raw differences"),
         (MASTER_RAW, "raw differences"),
     ):
         fell = compared[(compared["kind"] == kind) & (compared["values"] == RAW)]
         if len(fell):
-            lines.append(
-                wrap(
-                    f"{listing(list(fell['comparison']), 3)}: {why}, so the "
-                    f"{compared_values} are compared instead of log ratios.",
-                    indent,
-                    hang=indent + 2,
-                )
-            )
+            named = listing(fell["comparison"], 3)
+            text = TEXT["fallback"].format(comparisons=named, why=why, values=values)
+            lines.append(wrap(text, indent, hang=indent + 2))
     return lines
 
 
@@ -294,14 +257,8 @@ def _not_compared(across: pd.DataFrame, word: str, indent: int) -> list[str]:
     left = across[across["status"] != "ok"]
     if not len(left):
         return []
-    return [
-        wrap(
-            f"Not compared: {listing(list(left['comparison']), 4)}: fewer than "
-            f"{MIN_REPEATS} {word}s hold every condition of the comparison.",
-            indent,
-            hang=indent + 2,
-        )
-    ]
+    text = TEXT["not compared"].format(comparisons=listing(left["comparison"], 4), word=word)
+    return [wrap(text, indent, hang=indent + 2)]
 
 
 def across_parts(contrast: Any, indent: int = 2) -> list[str]:
