@@ -94,6 +94,14 @@ def _donors(results: Mapping[str, Any]) -> dict[Any, Any]:
     return {(r.feature, identity_key(r.condition)): r for r in rows}
 
 
+def _tested(test: Any) -> dict[str, Any]:
+    """The change, d and p of a row of the table across repeats; not known without a row."""
+    if test is None:
+        return {"change": "", "d": np.nan, "p": np.nan}
+    moved = change(test.change, test.values) if pd.notna(test.change) else ""
+    return {"change": moved, "d": test.d, "p": test.p}
+
+
 def _feature_pairs(results: Mapping[str, Any], contrasts: Mapping[str, Any]) -> Iterator[_Pair]:
     """Every feature and condition with the verdict of the table across repeats, or of the test
     for different donors."""
@@ -115,11 +123,10 @@ def _feature_pairs(results: Mapping[str, Any], contrasts: Mapping[str, Any]) -> 
             candidate = _true(row.passes) if ran else None
             named = feature, FEATURE, condition, control
             test = verdicts.get(key)
-            known = test is not None and pd.notna(test.change)
-            moved = change(test.change, test.values) if known else ""
+            shown = _tested(test)
             if (own := donors.get(key)) is not None:
                 pair = _donor_pair(named, rows.iloc[:0], own, row, candidate)
-                yield pair._replace(change=moved, d=np.nan if test is None else test.d)
+                yield pair._replace(change=shown["change"], d=shown["d"])
                 continue
             known = condition in plan.index
             needed = float(plan.at[condition, "repeats_needed"]) if known else np.nan
@@ -129,13 +136,13 @@ def _feature_pairs(results: Mapping[str, Any], contrasts: Mapping[str, Any]) -> 
                 rows,
                 len(rows),
                 paired and test is not None and test.verdict == CONFIRMED,
-                paired and test is not None and pd.notna(test.p),
+                paired and pd.notna(shown["p"]),
                 bool(len(rows)) and len(rows) in ways,
                 needed,
-                np.nan if test is None else test.p,
+                shown["p"],
                 candidate,
-                change=moved,
-                d=np.nan if test is None else test.d,
+                change=shown["change"],
+                d=shown["d"],
             )
 
 

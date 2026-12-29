@@ -80,6 +80,21 @@ CODES = {
 CHECKS = {FEW_VALUES: "few values", DERIVED: "computed"}
 
 
+def _kind(features: bool, found: bool, compared: bool) -> str:
+    """Which of ``ANSWERS`` is given first."""
+    if not features:
+        return "no features"
+    if found:
+        return "to check"
+    return "nothing" if compared else "too few"
+
+
+def _things(copies: int, listed: int, fields: int) -> str:
+    """The copies and the other fields to check, counted apart."""
+    things = [count(copies, *COPIES)] if copies else []
+    return listing([*things, *([f"{listed} of {count(fields, 'field')}"] if listed else [])])
+
+
 def answer(
     words: Words,
     listed: int,
@@ -94,15 +109,8 @@ def answer(
     ``fields``; ``checked``: ``"all"``,
     ``"some"`` or ``"none"`` of the repeats have enough fields to compare; ``tables``: how many
     things there are to check in the tables."""
-    if not features:
-        kind = "no features"
-    elif listed or copies:
-        kind = "to check"
-    else:
-        kind = "too few" if checked == "none" and words.fields else "nothing"
-    things = [count(copies, *COPIES)] if copies else []
-    things += [f"{listed} of {count(fields, 'field')}"] if listed else []
-    said = [words(ANSWERS[kind], things=listing(things))]
+    kind = _kind(features, bool(listed or copies), checked != "none" or not words.fields)
+    said = [words(ANSWERS[kind], things=_things(copies, listed, fields))]
     if features and checked == "some":
         said.append(ANSWERS["some"])
     if features and checked == "none" and not words.fields:

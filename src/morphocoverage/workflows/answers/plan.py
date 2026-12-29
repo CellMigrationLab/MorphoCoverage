@@ -180,6 +180,21 @@ def _many(needed: pd.Series) -> str:
     return f"{least:.0f} or more" if np.isfinite(least) else f"more than {MAX_REPEATS}"
 
 
+def _planned_numbers(what: str, own: pd.DataFrame, planned: float) -> tuple[str, dict[str, Any]]:
+    """The line and the numbers for more repeats, or more fields, for the results ``own``."""
+    repeats = what == rules.MORE_REPEATS
+    needed = own["repeats"] + own["more_repeats"] if repeats else own["fields_needed"]
+    known = needed[np.isfinite(needed)]
+    values = {"numbers": span(known) if len(known) else "", "left": len(needed) - len(known)}
+    if repeats and len(known) and np.isfinite(planned):
+        reached = int((own["repeats_needed"] <= planned).sum())
+        kind = "planned" + {0: ", none", len(own): ", all"}.get(reached, "")
+        return kind, values | {"n": f"{planned:.0f}", "reached": reached}
+    none = "more " if repeats else "many "
+    kind = "" if len(known) == len(needed) else "some " if len(known) else none
+    return kind + what.split()[1], values
+
+
 def _advice(
     words: Words, what: str, own: pd.DataFrame, rows: pd.DataFrame, word: str, planned: float
 ) -> str:
@@ -190,18 +205,8 @@ def _advice(
     if what == rules.MORE_REPEATS and rows["repeats"].max() < rules.PLANNED_REPEATS:
         return at_least(rows, word)
     if what in (rules.MORE_REPEATS, rules.MORE_FIELDS):
-        repeats = what == rules.MORE_REPEATS
-        needed = own["repeats"] + own["more_repeats"] if repeats else own["fields_needed"]
-        known = needed[np.isfinite(needed)]
-        none = "more " if repeats else "many "
-        kind = "" if len(known) == len(needed) else "some " if len(known) else none
-        kind += what.split()[1]
-        values["numbers"] = span(known) if len(known) else ""
-        values["left"] = len(needed) - len(known)
-        if repeats and len(known) and np.isfinite(planned):
-            reached = int((own["repeats_needed"] <= planned).sum())
-            values |= {"n": f"{planned:.0f}", "reached": reached}
-            kind = "planned" + {0: ", none", len(own): ", all"}.get(reached, "")
+        kind, numbers = _planned_numbers(what, own, planned)
+        values |= numbers
     if what == rules.MORE_WELLS:
         kind, values["reason"] = "wells", _why_wells(own["same_direction"])
     if what == rules.TOO_MANY:
