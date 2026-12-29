@@ -33,6 +33,7 @@ from ..transforms import Standardize
 
 LEAVE_ONE_GROUP_OUT = "leave-one-group-out"
 LEAVE_ONE_FIELD_OUT = "leave-one-field-out (a single reference group)"
+MANY_UNITS = 20  # from this many groups (fields), one tree for all of them is faster
 
 
 def _by_values(matrix: np.ndarray) -> np.ndarray:
@@ -84,60 +85,54 @@ def _mean_distance(tree: cKDTree, points: np.ndarray, k: int) -> np.ndarray:
     return np.asarray(distance).reshape(len(points), k).mean(axis=1)
 
 
-def _leave_one_group_out(
-    ref: np.ndarray, group_ids: np.ndarray, tested: np.ndarray, k: int, rng: np.random.Generator
-) -> tuple[np.ndarray, np.ndarray] | str:
-    """Reference and tested scores, each against the reference with one group left out.
+def _without_own(
+    ref: np.ndarray, ids: np.ndarray, points: np.ndarray, own: np.ndarray, k: int
+) -> np.ndarray:
+    """The mean distance of each point to its ``k`` nearest objects of ``ref`` outside its ``own``
+    unit (``ids``: the unit of each object of ``ref``).
 
-    A reference object is scored against the other reference groups; a tested
-    object against the reference without one group, drawn uniformly, so both
-    see as many reference groups (as dense a reference) and their scores are
+    With many units, one tree and a few more neighbours answer nearly every point; the points left
+    get a tree without their unit, one at a time, so a million cells fit in memory.
+    """
+    scores, left = np.empty(len(points)), np.arange(len(points))
+    more = min(4 * k, len(ref))
+    if len(points) and len(np.unique(ids)) >= MANY_UNITS:
+        distance, index = cKDTree(ref).query(points, k=more)
+        other = ids[np.asarray(index).reshape(-1, more)] != own[:, None]
+        nearest = other & (np.cumsum(other, axis=1) <= k)
+        found = nearest.sum(axis=1) == k
+        kept = np.asarray(distance).reshape(-1, more)[found][nearest[found]]
+        scores[found], left = kept.reshape(-1, k).mean(axis=1), np.flatnonzero(~found)
+    for unit in np.unique(own[left]):
+        chosen = left[own[left] == unit]
+        scores[chosen] = _mean_distance(cKDTree(ref[ids != unit]), points[chosen], k)
+    return scores
+
+
+def _leave_one_unit_out(
+    ref: np.ndarray,
+    ids: np.ndarray,
+    tested: np.ndarray,
+    k: int,
+    rng: np.random.Generator,
+    unit: str,
+) -> tuple[np.ndarray, np.ndarray] | str:
+    """Reference and tested scores, each against the reference with one ``unit`` left out: a
+    reference group, or a field when there is a single group (``ids``: the unit of each object).
+
+    A reference object is scored against the other units; a tested object
+    against the reference without one unit, drawn uniformly, so both
+    see as many units (as dense a reference) and their scores are
     alike when the tested group is like a reference group.
     """
-    groups, sizes = np.unique(group_ids, return_counts=True)
+    units, sizes = np.unique(ids, return_counts=True)
     if len(ref) - int(sizes.max()) < k:
-        return f"fewer than {k} reference observations outside some reference group"
-    # Assigned in the order of the tested values, so the row order never changes them;
+        return f"fewer than {k} reference observations outside some reference {unit}"
+    # Drawn in the order of the tested values, so the row order never changes them;
     # identical observations share one draw, since their order is the row order.
     distinct, of_row = np.unique(tested, axis=0, return_inverse=True)
-    left_out = rng.integers(0, len(groups), size=len(distinct))[of_row.reshape(-1)]
-    reference_scores, scores = np.empty(len(ref)), np.empty(len(tested))
-    for index, group in enumerate(groups):  # one tree at a time: a million cells fit in memory
-        inside, chosen = group_ids == group, left_out == index
-        tree = cKDTree(ref[~inside])
-        reference_scores[inside] = _mean_distance(tree, ref[inside], k)
-        scores[chosen] = _mean_distance(tree, tested[chosen], k)
-    return reference_scores, scores
-
-
-def _leave_one_field_out(
-    ref: np.ndarray, fov_ids: np.ndarray, tested: np.ndarray, k: int, rng: np.random.Generator
-) -> tuple[np.ndarray, np.ndarray] | str:
-    """Reference and tested scores, each against the reference with one field left out.
-
-    A reference object is scored against the other fields; a tested object
-    against the reference without one field with observations, drawn at
-    random (uniformly), so both see an equally dense reference.
-    """
-    tree = cKDTree(ref)
-    largest = int(np.bincount(fov_ids).max())
-    if len(ref) - largest < k:
-        return f"fewer than {k} reference observations outside some reference FOV"
-    neighbours = min(len(ref), k + largest)
-    distance, index = tree.query(ref, k=neighbours)
-    other = fov_ids[index] != fov_ids[:, None]
-    reference_scores = np.array([d[o][:k].mean() for d, o in zip(distance, other, strict=True)])
-    if not len(tested):
-        return reference_scores, np.empty(0)
-    # Drawn in the order of the tested values, as in _leave_one_group_out.
-    distinct, of_row = np.unique(tested, axis=0, return_inverse=True)
-    fields = np.unique(fov_ids)
-    left_out = fields[rng.integers(0, len(fields), size=len(distinct))][of_row.reshape(-1)]
-    distance, index = tree.query(tested, k=neighbours)
-    distance = np.asarray(distance).reshape(len(tested), neighbours)
-    other = fov_ids[np.asarray(index).reshape(len(tested), neighbours)] != left_out[:, None]
-    tested_scores = np.array([d[o][:k].mean() for d, o in zip(distance, other, strict=True)])
-    return reference_scores, tested_scores
+    own = units[rng.integers(0, len(units), size=len(distinct))[of_row.reshape(-1)]]
+    return _without_own(ref, ids, ref, ids, k), _without_own(ref, ids, tested, own, k)
 
 
 def _weighted_quantile(values: np.ndarray, weights: np.ndarray, q: float) -> float:
@@ -171,8 +166,8 @@ def score(
     The threshold is the ``1 - quantile`` quantile of reference objects scored
     against the other reference groups, each group's scores weighing the same,
     the tested objects being scored against all reference groups but one, drawn
-    uniformly (``_leave_one_group_out``); with a single reference group, the
-    same with its fields (``_leave_one_field_out``). ``names`` are the feature
+    uniformly (``_leave_one_unit_out``); with a single reference group, the
+    same with its fields. ``names`` are the feature
     columns, so a reason (a constant feature) names them; ``weights`` multiply the standardised
     features, a fixed weight per feature.
     """
@@ -187,16 +182,13 @@ def score(
     if weights is not None:
         ref, points = ref * weights, points * weights
     several = len(np.unique(group_ids)) > 1
-    scored = (
-        _leave_one_group_out(ref, group_ids, points, k, rng)
-        if several
-        else _leave_one_field_out(ref, fov_ids, points, k, rng)
-    )
+    unit_ids = group_ids if several else fov_ids
+    scored = _leave_one_unit_out(ref, unit_ids, points, k, rng, "group" if several else "FOV")
     if isinstance(scored, str):
         return scored
     reference_scores, tested_scores = scored
     # Every left-out group (field) weighs the same in the calibration, as in the tested draw.
-    units = np.unique(group_ids if several else fov_ids, return_inverse=True)[1].reshape(-1)
+    units = np.unique(unit_ids, return_inverse=True)[1].reshape(-1)
     weights = 1.0 / np.bincount(units)[units]
     threshold = _weighted_quantile(reference_scores, weights, 1 - quantile)
     scores = np.full(len(tested), np.nan)
