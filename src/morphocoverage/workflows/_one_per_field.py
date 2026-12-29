@@ -6,8 +6,8 @@ coincide, and the questions about fields are asked of the rows as fields:
 
 - the Foundation's spread over fields (``fov_variability``: the SD over fields, a design
   effect of 1 by construction);
-- unusual fields, worded "unusual images" when no unit is declared (``field_unit``), against the
-  control as any unusual observations;
+- unusual fields, worded "unusual images" (``field_unit``), against the control as any
+  unusual observations;
 - novelty across fields and the positive control judged by it: the definition of new needs
   ``m`` similar observations in one field, which a field of one cannot hold, so its field
   version (``support_novelty.per_field``, which the estimator itself applies on such data,
@@ -45,7 +45,7 @@ from .._single_values import SAMPLES
 from .._wording import NO_FIELD_KEY, count
 from ..data_check import validate_input_tables
 from ..sampling_unit._text_bank import section
-from ..schema import resolve_observation_unit
+from ..schema import OBJECT_LIKE_UNITS, resolve_observation_unit
 from ..strategies.support_novelty import (
     SupportNoveltyStrategy,
     per_field,
@@ -73,10 +73,11 @@ def one_per_field(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> bo
 
 
 def field_unit(setup: Setup) -> str | None:
-    """The unit unusual observations are worded in with one per field: the declared one, else
-    ``image``."""
-    declared = resolve_observation_unit(setup.observation_unit)[1]
-    return setup.unit_word if declared else FIELD_UNIT
+    """The unit unusual observations are worded in with one per field: ``image`` for cells,
+    nuclei or undeclared objects (an unusual cell is an unusual image), else the declared
+    unit (a patch, a field summary)."""
+    unit, declared = resolve_observation_unit(setup.observation_unit)
+    return FIELD_UNIT if not declared or unit in OBJECT_LIKE_UNITS else setup.unit_word
 
 
 def field_setup(setup: Setup) -> Setup:

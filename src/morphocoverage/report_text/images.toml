@@ -66,7 +66,9 @@ different_sizes = [
 ]
 different_pixel_sizes = [
   "The images do not all have the same pixel size",
-  "Check the magnification. Sizes in pixels cannot be compared between these images.",
+  """
+Check the magnification and the pixel size of each image. If a pixel size is wrong, the sizes in µm
+are wrong too. If they are right, do not compare sizes in pixels between these images.""",
 ]
 missing_pixel_size = [
   "Images without a pixel size",

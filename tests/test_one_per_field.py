@@ -50,10 +50,10 @@ def test_one_cell_per_field_is_recognized(cdm):
 
 def test_the_field_questions_run_on_the_rows_as_fields(cdm):
     _, _, result = cdm
-    # The spread over fields and the unusual cells run; the clustering within fields and
+    # The spread over fields and the unusual images run; the clustering within fields and
     # the count rule with whole fields (the same draws as random cells) do not.
     assert set(result.results["variability"].groups["status"]) == {ONE_PER_FIELD}
-    assert result.results["unusual"].settings["words"] == "cells"
+    assert result.results["unusual"].settings["words"] == "images"
     for name in ("object_rules", "clustering"):
         assert name not in result.results
     short = result.summary()
@@ -68,7 +68,7 @@ def test_the_field_questions_run_on_the_rows_as_fields(cdm):
     assert CAUTION not in foundation
     profile = short.split("What limits my sampling?")[2].split("Any issues with your")[0]
     profile = " ".join(profile.split())
-    assert "Unusual cells (exploratory, farther from the siCTRL reference" in profile
+    assert "Unusual images (exploratory, farther from the siCTRL reference" in profile
     assert "cluster in a few fields is not applicable: each field holds one cell" in profile
 
 
@@ -84,12 +84,12 @@ def test_new_is_judged_across_fields(cdm):
     assert "nothing new (≤5%)" in enough
     assert "'New': a cell that no other field shows" in enough
     declaration = " ".join(result.summary().split("What this acquisition was asked")[1].split())
-    # Unusual cells and novelty labelled once, together (plan v2: one label a section).
+    # Unusual images and novelty labelled once, together (plan v2: one label a section).
     assert "new phenotypes (new: a cell that no other field shows), both exploratory" in (
         declaration
     )
     assert "exploratory) and new phenotypes" not in declaration
-    assert "unusual cells (against the control" in declaration
+    assert "unusual images (against the control" in declaration
 
 
 def test_the_contrast_shows_one_d_when_fields_and_cells_coincide(cdm):
