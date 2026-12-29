@@ -9,3 +9,4 @@
   exploratory p comes from the same test, with other random draws: its d changes by about 0.01 at most in the
   example data. The reproducible p is the same. `workflows.plots` takes `ranking=result.discovery` for one feature too, no
   longer the contrast.
+- "In short": "What should I add?" gives a short line for each advice, with its number of features. The reasons are in "Is the difference from the control seen, and what should I add?".

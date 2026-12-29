@@ -81,7 +81,7 @@ def test_the_number_of_features_stands_with_the_advice() -> None:
     small = next(advice for advice in rules.ADVICE if ". " in advice)
     rows = pd.DataFrame({"advice": [small, small, rules.MORE_WELLS], "condition": "drug"})
     rows["same_direction"] = True
-    said = plan.line(Words(), rows.assign(follow_first=False))
+    said = " ".join(plan.lines(Words(), rows.assign(follow_first=False)))
     first, rest = small.split(". ")
     assert f"{first[:1].upper()}{first[1:]} for 2 features. {rest}." in said
 

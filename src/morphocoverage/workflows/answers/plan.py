@@ -95,25 +95,29 @@ ADD = {
     "many repeats": "Very many repeats would be needed ({n} in all)",
     "wells": "More wells in the next repeats (you have {have}): {reason}",
 }
+# ``{of}``: how many results. " for 6 features" in a full line, ": 6 features" at the end of a brief
+# one (``{end}``), where the reasons are left out.
 LINES = {
-    "every": "{advice}.",
-    "some": "{advice} for {of}.{rest}",
-    "fields": "More fields {place} for {of} (about {numbers}).",
-    "some fields": f"More fields {{place}} for {{of}} (about {{numbers}}; more than "
-    f"{rules.PRACTICAL} times for {{left}}).",
-    "many fields": f"More fields {{place}} for {{of}} (more than {rules.PRACTICAL} times).",
-    "wells": "More wells in the next repeats for {of}: {reason}.",
-    "planned": "More repeats for {of}: with {n} in all, about {reached} reproducible.",
-    "planned, all": "More repeats for {of} (about {n} in all).",
-    "planned, none": "More repeats for {of} (more than {n} in all).",
-    "repeats": "More repeats for {of} (about {numbers} in all).",
-    "some repeats": "More repeats for {of} (about {numbers} in all; not known for {left}).",
-    "more repeats": "More repeats for {of}. How many is not known.",
+    "every": "{advice}.{rest}",
+    "some": "{advice}{of}{end}.{rest}",
+    "fields": "More fields {place}{of} (about {numbers}){end}.",
+    "some fields": f"More fields {{place}}{{of}} (about {{numbers}}; more than "
+    f"{rules.PRACTICAL} times for {{left}}){{end}}.",
+    "many fields": f"More fields {{place}}{{of}} (more than {rules.PRACTICAL} times){{end}}.",
+    "wells": "More wells in the next repeats{of}{reason}{end}.",
+    "planned": "More repeats{of} (with {n} in all, about {reached} reproducible){end}.",
+    "planned, all": "More repeats{of} (about {n} in all){end}.",
+    "planned, none": "More repeats{of} (more than {n} in all){end}.",
+    "repeats": "More repeats{of} (about {numbers} in all){end}.",
+    "some repeats": "More repeats{of} (about {numbers} in all; not known for {left}){end}.",
+    "more repeats": "More repeats{of} (how many is not known){end}.",
     "very many, every": "Very many repeats would be needed ({numbers} in all).",
-    "very many, some": "Very many repeats would be needed for {of} ({numbers} in all).",
+    "very many, some": "Very many repeats would be needed{of} ({numbers} in all){end}.",
     "follow": "Clearest so far, to follow first: {names}.",
     "shown": f"{capital(rules.NOTHING)}.",
 }
+# An advice whose first words are not enough for a brief line.
+BRIEF = {rules.REPEATS_VARY: "The number of repeats is not known"}
 
 
 def result(words: Words, row: Any) -> str:
@@ -160,21 +164,27 @@ def _why_wells(same: Iterable[Any]) -> str:
     return " or ".join(dict.fromkeys(reasons))
 
 
-def line(words: Words, rows: pd.DataFrame, word: str = "feature", planned: float = np.nan) -> str:
+def lines(
+    words: Words,
+    rows: pd.DataFrame,
+    word: str = "feature",
+    planned: float = np.nan,
+    brief: bool = False,
+) -> list[str]:
     """What to add for the results ``rows`` of one condition: each advice once, in the order of
-    the rules, and for how many of them. ``planned``: the repeats that the next experiment is
-    said for (``next_time.planned``); NaN when it gives no number."""
+    the rules, and for how many of them; ``brief``: without the reasons. ``planned``: the repeats
+    that the next experiment is said for (``next_time.planned``); NaN when it gives no number."""
     given = rows["advice"].str.split("; ")
     said = []
     for what in rules.ADVICE:
         own = rows[given.map(lambda all_, w=what: w in all_).astype(bool)]
         if what != rules.NOTHING and len(own):
-            said.append(_advice(words, what, own, rows, word, planned))
+            said.append(_advice(words, what, own, rows, word, planned, brief))
     if len(follow := rows[rows["follow_first"].astype(bool)]) and word == "feature":
         said.append(words(LINES["follow"], names=names(follow["feature"])))
     if given.map(lambda all_: all_[0] == rules.NOTHING).all():
         said.insert(0, LINES["shown"])
-    return " ".join(said)
+    return said
 
 
 def _many(needed: pd.Series) -> str:
@@ -201,11 +211,19 @@ def _planned_numbers(what: str, own: pd.DataFrame, planned: float) -> tuple[str,
 
 
 def _advice(
-    words: Words, what: str, own: pd.DataFrame, rows: pd.DataFrame, word: str, planned: float
+    words: Words,
+    what: str,
+    own: pd.DataFrame,
+    rows: pd.DataFrame,
+    word: str,
+    planned: float,
+    brief: bool,
 ) -> str:
     """The advice ``what`` for the results ``own``, of the condition's ``rows``."""
     advice = capital(about(what, own["condition"].iloc[0]))
-    values: dict[str, Any] = {"advice": advice, "of": count(len(own), word), "rest": ""}
+    many = count(len(own), word)
+    of, end = ("", f": {many}") if brief else (f" for {many}", "")
+    values: dict[str, Any] = {"advice": advice, "of": of, "end": end, "rest": ""}
     kind = "every" if len(own) == len(rows) or what == rules.TWO_WELLS else "some"
     if what == rules.MORE_REPEATS and rows["repeats"].max() < rules.PLANNED_REPEATS:
         return at_least(rows, word)
@@ -213,10 +231,13 @@ def _advice(
         kind, numbers = _planned_numbers(what, own, planned)
         values |= numbers
     if what == rules.MORE_WELLS:
-        kind, values["reason"] = "wells", _why_wells(own["same_direction"])
+        kind = "wells"
+        values["reason"] = "" if brief else f": {_why_wells(own['same_direction'])}"
     if what == rules.TOO_MANY:
         kind, values["numbers"] = f"very many, {kind}", _many(own["repeats_needed"])
-    if kind == "some" and ". " in advice:  # the count stands with the advice, not after its note
+    if brief:
+        values["advice"] = BRIEF.get(what) or advice.split(". ")[0].split(": ")[0]
+    elif ". " in advice:  # the count stands before the note
         values["advice"], rest = advice.split(". ", 1)
         values["rest"] = f" {rest}."
     return words(LINES[kind], **values)

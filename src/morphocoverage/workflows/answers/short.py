@@ -6,14 +6,15 @@ from collections.abc import Mapping
 
 from ..._integrity_text import COPIES
 from ..._wording import count, listing
-from . import conditions, enough
+from . import conditions, enough, plan
 from .words import Words
 
 TITLE = "In short"
 GENERAL = "Each answer is explained in its own section."
 TABLE = (
     "“No” in the first column does not show that there is no effect. “{Imaged} enough” is about "
-    "fields: you can have enough fields and still need more repeats."
+    "fields: you can have enough fields and still need more repeats. A feature can be counted more "
+    "than once in the last column."
 )
 HEADS = ("Reproducible difference from {control}?", "{Imaged} enough?", "What should I add?")
 ANSWERS = {"first": "To check first: {things}.", "next": "Next experiment: {next}"}
@@ -25,12 +26,12 @@ THINGS = {
 }
 
 
-def row(words: Words, group: conditions.Group, add: str) -> tuple[str, str, str]:
-    """The three answers of one condition; ``add``: what to add (``plan.line``)."""
+def row(words: Words, group: conditions.Group, planned: float) -> tuple[str, str, list[str]]:
+    """The three answers of one condition; ``planned``: the repeats of the next experiment."""
     return (
         conditions.short(words, group),
         enough.line(words, group.rows, group.word),
-        add,
+        plan.lines(words, group.rows, group.word, planned, brief=True),
     )
 
 

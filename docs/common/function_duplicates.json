@@ -379,7 +379,7 @@
    ],
    "LINES": [
     "workflows.answers.enough = {'one yes': 'Yes.', 'one no': 'No.', 'all': 'Yes, for all {of}.', 'some': 'Yes, ",
-    "workflows.answers.plan = {'every': '{advice}.', 'some': '{advice} for {of}.{rest}', 'fields': 'More field"
+    "workflows.answers.plan = {'every': '{advice}.{rest}', 'some': '{advice}{of}{end}.{rest}', 'fields': 'More"
    ],
    "MARGIN": [
     "_figure_layout = 0.18",

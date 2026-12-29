@@ -89,7 +89,7 @@ from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
-from .answers import conditions, enough, fields, overall, short
+from .answers import conditions, enough, fields, next_time, overall, short
 from .answers.conditions import ACROSS
 from .answers.sections import SECTIONS
 from .answers.words import Words
@@ -253,8 +253,9 @@ def _glance_card(built: _Built) -> Card:
         checks = [built.said("conditions").text, *checks, built.said("enough").text]
     else:
         held = built.result.said.groups
-        add = [line for _, (line,) in built.said("plan").lines]
-        table = glance_table(built.words, held, add, controls_of(built.answers.table))
+        answers = built.answers
+        planned = next_time.planned(answers.needs, answers.table)
+        table = glance_table(built.words, held, planned, controls_of(answers.table))
         table = general(short.TABLE) + table if held else ""
     if following := built.said("next").text:
         checks.append(short.ANSWERS["next"].format(next=following))

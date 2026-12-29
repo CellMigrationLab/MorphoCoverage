@@ -41,18 +41,17 @@ def controls_of(table: pd.DataFrame) -> str:
 
 
 def glance_table(
-    words: Words, held: Sequence[conditions.Group], add: Sequence[str], control: str
+    words: Words, held: Sequence[conditions.Group], planned: float, control: str
 ) -> str:
-    """ "In short": one row for each condition, with what to ``add`` for it."""
+    """ "In short": one row for each condition; ``planned``: the repeats of the next experiment."""
     said = [words(head, control=control) for head in short.HEADS]
     keys = ("conditions", "enough", "plan")
     head = "".join(f'<th><a href="#{k}">{_t(s)}</a></th>' for k, s in zip(keys, said, strict=True))
-    body = [
-        f"<tr><td>{_t(group.name)}</td>"
-        + "".join(f"<td>{_t(answer)}</td>" for answer in short.row(words, group, more))
-        + "</tr>"
-        for group, more in zip(held, add, strict=True)
-    ]
+    body = []
+    for group in held:
+        differs, imaged, add = short.row(words, group, planned)
+        cells = (_t(group.name), _t(differs), _t(imaged), "<br>".join(map(_t, add)))
+        body.append(f"<tr>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>")
     inside = f"<thead><tr><th>condition</th>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
     return folded_rows(inside, len(body), "conditions", "even")
 

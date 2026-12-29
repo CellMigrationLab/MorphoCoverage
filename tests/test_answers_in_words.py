@@ -152,7 +152,7 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
     ],
 )
 def test_what_to_add_is_asked_for_together(given, said):
-    assert plan.line(WORDS, _rows(**given)) == said
+    assert " ".join(plan.lines(WORDS, _rows(**given))) == said
 
 
 def test_the_repeats_are_those_of_the_next_experiment():
@@ -162,12 +162,12 @@ def test_the_repeats_are_those_of_the_next_experiment():
         repeats_needed=needed
     )
     for planned, said in (
-        (6, "with 6 in all, about 2 reproducible."),
+        (6, "(with 6 in all, about 2 reproducible)."),
         (12, "(about 12 in all)."),
         (3, "(more than 3 in all)."),
         (np.nan, "(about 4 to 11 in all)."),
     ):
-        line = plan.line(WORDS, rows, planned=planned)
+        [line] = plan.lines(WORDS, rows, planned=planned)
         assert line.startswith("More repeats for 3 features") and line.endswith(said)
 
 
@@ -175,12 +175,27 @@ def test_more_wells_have_their_reason():
     rows = _rows(repeats=3, advice=rules.MORE_WELLS, wells=2)
     rows["same_direction"], rows["follow"] = [True, False, False], ""
     wells = "More wells in the next repeats"
-    assert plan.line(WORDS, rows) == (
-        f"{wells} for 3 features: the wells differ too much or the direction changes between "
-        "repeats."
-    )
+    said = "the wells differ too much or the direction changes between repeats"
+    assert plan.lines(WORDS, rows) == [f"{wells} for 3 features: {said}."]
     first = plan.add(WORDS, next(rows.itertuples()))[0]
     assert first == f"{wells} (you have 2): the wells differ too much"
+
+
+def test_in_short_gives_each_advice_a_line_without_its_reasons():
+    rows = _rows(repeats=3, advice=rules.MORE_WELLS, wells=2)
+    rows["same_direction"], rows["more_repeats"] = [True, False, False], 6.0
+    rows["advice"] = [
+        f"{rules.CHECK_REPEATS}; {rules.MORE_WELLS}",
+        f"{rules.MORE_WELLS}; {rules.MORE_REPEATS}",
+        rules.REPEATS_VARY,
+    ]
+    said = plan.lines(WORDS, rows, brief=True)
+    assert sorted(said) == [
+        "Find out why the repeats differ: 1 feature.",
+        "More repeats (about 9 in all): 1 feature.",
+        "More wells in the next repeats: 2 features.",
+        "The number of repeats is not known: 1 feature.",
+    ]
 
 
 def test_the_copies_and_the_other_fields_have_a_count_each():

@@ -243,7 +243,7 @@ def _imaged_enough(
 def _to_add(words: Words, answers: Any, held: Iterable[conditions.Group]) -> Lines:
     """What to add for each condition, with the repeats that the next experiment is said for."""
     planned = np.nan if answers is None else next_time.planned(answers.needs, answers.table)
-    return [(g.name, [plan.line(words, g.rows, g.word, planned)]) for g in held]
+    return [(g.name, [" ".join(plan.lines(words, g.rows, g.word, planned))]) for g in held]
 
 
 def _positive(setup: Any) -> Any:
