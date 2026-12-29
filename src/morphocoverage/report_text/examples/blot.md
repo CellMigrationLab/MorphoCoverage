@@ -40,7 +40,7 @@ Each answer is explained in its own section, the full table is in Details.
 
 condition | Reproducible difference from control? | Measured enough? | What should I add?
 
-drug_A | Yes, for 1 of 1 feature. | Not known: one value for each repeat.
+drug_A | Yes: band. | Not known: one value for each repeat.
 
 - Shown with the data you have.
 
@@ -52,17 +52,7 @@ Next experiment: Repeats: with up to 12 for each condition (you have 5), no more
 
 **Details**
 
-“No” in the first column does not show that there is no effect. “Measured enough” is about lanes: you can have enough lanes and still need more repeats. A feature can be counted more than once in the last column.
-
-condition | Reproducible difference from control? | Measured enough? | What should I add?
-
-drug_A | Yes, for 1 of 1 feature: band. | Not known: one value for each repeat.
-
-- Shown with the data you have.
-
-drug_B | No (0 of 1 feature). | Not known: one value for each repeat.
-
-- Very many repeats would be needed (more than 30 in all).
+“No” in the first column does not show that there is no effect. A feature can be counted more than once in the last column.
 
 ## ✅ Nothing to check Any issues with your measurements?
 
@@ -81,10 +71,6 @@ Influence not judged: fewer than 4 lanes in 15 groups (control · repeat blot_1,
 ### Are there distinct groups of lanes?
 
 Not known: at least 2 features are needed.
-
-**Details**
-
-Not assessed: declare at least two features: the populations are found on all of them.
 
 This assumes: The measured features are enough to describe the lanes.
 
@@ -122,7 +108,7 @@ Each square compares its row with its column. Each pair is shown once.
 
 **For a figure legend**
 
-n = 15 lanes shown, from 5 biological repeats, at least 1 per condition and repeat; paired t-test on the repeat means (normalised to each repeat's control, as log ratios); significant at p ≤ 0.05. Points: lanes, coloured by condition; the tests use means. drug_A: change ×0.52, p ≤ 0.001; drug_B: change ×0.998, p 0.95. Report the change and p; the lane-level screen is exploratory.
+band in control, drug_A and drug_B. (A) Dots: lanes, values as measured [divided by: loading control], coloured by condition, the repeats side by side. One lane per condition in each of n = 5 biological repeats. (B) p of a two-sided paired t-test on the means of the repeats, as log ratios to the control. Against control: drug_A, ×0.52, p ≤ 0.001; drug_B, ×0.998, p = 0.95. No p is corrected for the number of tests.
 
 Results for this feature, compared with control
 
@@ -132,7 +118,7 @@ drug_A | ×0.52 | ≤ 0.001
 
 drug_B | ×0.998 | 0.95
 
-No lane-level test for drug_A and drug_B: too few values for the exploratory test, which needs 2 in a typical repeat (the median) and 5 in total, for the condition and for its control. Fold change: the condition divided by the control of the same repeat, then averaged over the repeats.
+No lane-level test for drug_A and drug_B: too few values for the exploratory test, which needs 2 in a typical repeat (the median) and 5 in total, for the condition and for its control. Fold change: the condition divided by the control of the same repeat; the geometric mean of the repeats.
 
 **The static figure (as in the PDF)**
 
@@ -142,7 +128,7 @@ This assumes: The repeats are independent experiments. Each gel has its own cont
 
 For each feature: is the difference reproducible? Reproducible does not mean large: read the size of the difference too. With few repeats, small differences are missed. No p is corrected for the number of tests: among many features, some p of 0.05 or less arise by chance. “Not reproducible” does not show that there is no difference. With several controls, also compare the controls with each other: a condition can differ from its control as much as two controls differ.
 
-drug_A | 1 of 1 feature is reproducible: band.
+drug_A | Reproducible: band.
 
 drug_B | 0 of 1 feature is reproducible.
 
@@ -150,7 +136,7 @@ drug_B | 0 of 1 feature is reproducible.
 
 #### The tests, in short
 
-Paired t-test on the biological repeat means: reproducibilityIn each biological repeat, the mean of the condition's lanes is divided by the mean of the control of the same repeat; the repeats' ratios are tested against no change. Each repeat counts once, so it assesses whether the difference is reproducible across biological repeats. It needs 3 repeats, and with 3 only large, consistent effects reach p ≤ 0.05: from 6 repeats, the same direction in every repeat without it is a trend, not evidence of no effect; with fewer it happens by chance too often (1 experiment in 4 with 3 repeats).Lane-level screen: exploratoryCohen's d of the lanes against the control's, and a randomization test that shuffles the condition labels over them. It compares the lanes themselves; it does not show that the difference is reproducible. It finds candidates, and runs with one or two repeats. Comparing lanes: each of the lanes is counted once, as its own measurement, but the lanes of one repeat share that repeat's conditions, so they are not biological repeats. A test on the lanes is exploratory: it describes the lanes measured and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p are a check of the data's distribution, not of reproducibility. Balanced: as many from each repeat; normalised: divided by each repeat's control mean. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass; the paired t-test alone where too few values left the screen not run), exploratory (the screen only) or not a candidate; where too few values left the screen not run, a feature that is not reproducible is "not reproducible (exploratory test not run)" from 3 biological repeats that hold both sides, "described only" with fewer; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats or has the screen and the repeat means in opposite directions.Cohen's dThe difference in means in units of the spread. ‘d’ is the one of the figures and the heatmap, over all the repeats; ‘mean of the d of each repeat’ is computed in each repeat and averaged. They differ when the repeats differ.pEach test's own probability of a difference this large with no effect: read it against 0.05. No p is corrected for the number of tests: among many tests, some p ≤ 0.05 arise by chance. A randomization p cannot fall below 1 in the number of shuffles.
+Paired t-test on the biological repeat means: reproducibilityIn each biological repeat, the mean of the condition's lanes is divided by the mean of the control of the same repeat; the repeats' ratios are tested against no change. Each repeat counts once, so it assesses whether the difference is reproducible across biological repeats. It needs 3 repeats, and with 3 only large, consistent effects reach p ≤ 0.05. With 6 repeats or more that all go in the same direction but p above 0.05, there is a trend; with fewer it happens by chance too often (1 experiment in 4 with 3 repeats).Lane-level screen: exploratoryCohen's d of the lanes against the control's, and a randomization test that shuffles the condition labels over them. It compares the lanes themselves; it does not show that the difference is reproducible. It finds candidates, and runs with one or two repeats. Comparing lanes: each of the lanes is counted once, as its own measurement, but the lanes of one repeat share that repeat's conditions, so they are not biological repeats. A test on the lanes is exploratory: it describes the lanes measured and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p are a check of the data's distribution, not of reproducibility. Balanced: as many from each repeat; normalised: divided by each repeat's control mean. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass; the paired t-test alone where too few values left the screen not run), exploratory (the screen only) or not a candidate; where too few values left the screen not run, a feature that is not reproducible is "not reproducible (exploratory test not run)" from 3 biological repeats that hold both sides, "described only" with fewer; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats or has the screen and the repeat means in opposite directions.Cohen's dThe difference in means in units of the spread. ‘d’ is the one of the figures and the heatmap, over all the repeats; ‘mean of the d of each repeat’ is computed in each repeat and averaged. They differ when the repeats differ.pEach test's own probability of a difference this large with no effect: read it against 0.05. No p is corrected for the number of tests: among many tests, some p ≤ 0.05 arise by chance. A randomization p cannot fall below 1 in the number of shuffles.
 
 Each condition against the control of the same biological repeats, on the repeat means divided by that control's mean. Change: the condition's mean over the control's, a fold change (the geometric mean over the repeats; the difference of the means for a feature with a value that is not positive, the same scale for every condition), so a significant change can be read for its size. Significant: p ≤ 0.05. d: Cohen's d of the lanes, as in the figures and the heatmap; the d of each repeat is calculated within that repeat.
 
@@ -222,11 +208,11 @@ This assumes: The repeats are independent experiments. “Not seen” and “Not
 
 Repeats: with up to 12 for each condition (you have 5), no more results are expected to be reproducible than now (1 of 2 results).
 
-First correct what is listed under “To check first”. The numbers go together: image each new repeat, with its own control, in this number of technical repeats and lanes. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer lanes can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist.
+First correct what is listed under “To check first”. The numbers go together: measure each new repeat, with its own control, in the number given below. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer lanes can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist.
 
 Your aim | you need | you have
 
-More reproducible differencesEach with about a 4 in 5 chance. | With 10 repeats, no more than now is expectedWith 12 repeats, no more than now is expected | 5 repeats: 1 of 2
+More reproducible differencesEach with about a 4 in 5 chance. | Even with 12 repeats, no more reproducible results are expected. | 5 repeats: 1 of 2
 
 This assumes: The next experiment varies like this one.
 
@@ -294,7 +280,7 @@ file | size
 
 figures/band.pdf | 38 kB
 
-figures/band.png | 254 kB
+figures/band.png | 255 kB
 
 figures/band_data.csv | 1 kB
 
@@ -360,7 +346,7 @@ AssumptionsWhat an answer rests on that these data cannot check (that the lanes 
 
 ### The design
 
-Lane (sampling unit)One lane: the sampling unit chosen for this table, and the unit most answers count, because lanes of one lane are not independent of each other.Where: Everywhere.Biological repeatAn independent experiment (often its date). The replicate that a conclusion about the conditions must hold across.Where: Do the features differ between conditions?, the design scan.Technical repeatA well, dish or coverslip within a biological repeat (the data's technical_repeat column); never a biological repeat. Lanes of one technical repeat share its conditions, so one technical repeat per condition in each repeat gives no within-repeat technical replication. 'single' in the data when there is one.Where: The data, the plots (point shapes).Normalised valuesEach value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero.Where: Do the features differ between conditions?, the plots, the PCA and UMAP.
+Lane (sampling unit)One lane. Most answers count these.Where: Everywhere.Biological repeatAn independent experiment (often its date). The replicate that a conclusion about the conditions must hold across.Where: Do the features differ between conditions?, the design scan.Technical repeatA well, dish or coverslip within a biological repeat (the data's technical_repeat column); never a biological repeat. Lanes of one technical repeat share its conditions, so one technical repeat per condition in each repeat gives no within-repeat technical replication. 'single' in the data when there is one.Where: The data, the plots (point shapes).Normalised valuesEach value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero.Where: Do the features differ between conditions?, the plots, the PCA and UMAP.
 
 ### Do the features differ between conditions?
 

@@ -410,6 +410,7 @@
    ],
    "NAMED": [
     "_unequal_words = 4",
+    "sampling_unit.legend_text = 6",
     "workflows._said = 12",
     "workflows.answers.words = 3"
    ],
