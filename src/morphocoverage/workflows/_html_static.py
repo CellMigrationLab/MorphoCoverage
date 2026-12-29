@@ -37,9 +37,11 @@ OVERALL, CONDITIONS = section("overall").legends, section("conditions").legends
 def save(figure: Any, folder: Path, name: str) -> None:
     """``name``.png and .pdf in ``folder``, without words under the figure: the page has them."""
     remove_legend(figure)
-    dpi = min(PNG_DPI, PNG_PIXELS / max(figure.get_size_inches()))
     # As large as what is drawn: no long name is cut, no empty margin is left.
     room = {"bbox_inches": "tight", "pad_inches": 0.08}
+    if figure.get_layout_engine():
+        figure.draw_without_rendering()  # its panels take their final places
+    dpi = min(PNG_DPI, PNG_PIXELS / (max(figure.get_tightbbox().size) + 0.2))
     figure.savefig(folder / f"{name}.png", dpi=dpi, **room)
     figure.savefig(folder / f"{name}.pdf", **room)
 
