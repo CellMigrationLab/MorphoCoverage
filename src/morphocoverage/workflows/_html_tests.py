@@ -129,7 +129,8 @@ def figure_legends(
         if text and unpaired is not None:
             text += unpaired_legend(unpaired, feature)
         if text:
-            legends[feature] = f"{text} {LEGEND.corrected}"
+            tested = rows["p"].notna().any() or "(C) P" in text or unpaired is not None
+            legends[feature] = f"{text} {LEGEND.corrected}" if tested else text
     return legends
 
 

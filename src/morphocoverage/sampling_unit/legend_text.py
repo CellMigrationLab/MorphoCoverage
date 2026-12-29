@@ -304,9 +304,9 @@ def _read_changes(contrast: Any, rows: pd.DataFrame) -> list[str]:
     several = contrast.settings.get("comparisons") or control is None
     readings = [_condition(row) for row in known.itertuples()]
     folds = sum("-fold" in reading for reading in readings)
-    text = TEXT.against if folds == len(readings) else TEXT.both if folds else TEXT.difference
-    against = "its control" if several else control
-    return [text.format(control=against, readings="; ".join(readings))]
+    kind = "against" if folds == len(readings) else "both" if folds else "difference"
+    text = TEXT.changes[f"several, {kind}" if several else kind]
+    return [text.format(control=control, readings="; ".join(readings))]
 
 
 def where(settings: Any) -> str:

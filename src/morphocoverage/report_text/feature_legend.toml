@@ -17,9 +17,6 @@ few = "All {many} were used, also those of repeats with few {many} ({named})."
 test = """
 ({panel}) P values of two-sided paired t-tests on the means of the biological repeats, compared as
 {values}."""
-against = "Mean relative to {control}: {readings}."
-difference = "Difference of the mean from {control}: {readings}."
-both = "Mean relative to {control} (fold), or difference from it (sign): {readings}."
 corrected = "P values were not corrected for multiple comparisons."
 
 [points]
@@ -54,3 +51,13 @@ unpaired = "No paired test was performed, because the design is unpaired."
 untested = "No test was performed across repeats ({why})."
 "few repeats" = "fewer than {MIN_REPEATS} repeats"
 "no variation" = "the difference does not vary between repeats, or a value is missing"
+
+# The change of each condition; "several": each condition against its own control.
+[changes]
+against = "Mean relative to {control}: {readings}."
+"several, against" = "Means relative to their controls: {readings}."
+difference = "Difference of the mean from {control}: {readings}."
+"several, difference" = "Differences of the means from their controls: {readings}."
+both = "Mean relative to {control} (fold), or difference from it (sign): {readings}."
+"several, both" = """
+Means relative to their controls (fold), or differences from them (sign): {readings}."""

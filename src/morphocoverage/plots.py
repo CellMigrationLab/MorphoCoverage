@@ -98,6 +98,8 @@ NAME_CHARACTERS = 30
 # slot takes.
 GAP = 0.8
 INCHES_PER_SLOT = 0.45
+# Many conditions get narrower slots, so the figure fits a landscape page where it can.
+PAGE_INCHES, LEAST_SLOT = 11.0, 0.2
 
 
 @dataclass(frozen=True)
@@ -411,6 +413,7 @@ def _figure(
     slots = _slots(observed, layout, chunk)
     single = single_values(plot.data.observations, plot.data.observation_unit)
     slot = INCHES_PER_SLOT / 2 if single else INCHES_PER_SLOT
+    slot = min(slot, max(LEAST_SLOT, (PAGE_INCHES - 2.0) / slots.span))
     figure = Figure(figsize=(max(7.4, slot * slots.span + 2.0), 3.6))
     ax = figure.add_subplot(111)
     summaries, repeat_labels = _draw_clusters(plot, ax, feature, values, slots, colours)
@@ -514,11 +517,15 @@ def _label_axes(
     under a slanted name), and the repeat names above it; the longest repeat
     name, and whether the names are slanted."""
     chunk, present, starts, span = slots
-    many = len(chunk) > 4
+    slot = (figure.get_size_inches()[0] - 1.3) / (span + 0.8)
     ax.set_xticks([b + max(len(p), 1) / 2 for b, p in zip(starts, present, strict=True)])
     ax.set_xlim(-0.4, span + 0.4)
     # A long name is cut (the figure's data holds it whole), so the plot keeps its room.
     names = [None if c is None else shortened(c, NAME_CHARACTERS) for c in chunk]
+    # Slanted when a line is wider than its condition; about 0.075 in a character at 9 pt.
+    lines = [max(map(len, filter(None, (name, *n)))) for name, n in zip(names, counts, strict=True)]
+    room = [(max(len(p), 1) + GAP) * slot for p in present]
+    many = any(0.075 * line > inches for line, inches in zip(lines, room, strict=True))
     under = [", ".join(n) if many else "\n".join(n) for n in counts]
     ax.set_xticklabels(
         ["\n".join(filter(None, words)) for words in zip(names, under, strict=True)],
@@ -528,7 +535,6 @@ def _label_axes(
     # Slanted when a repeat's name is wider than its slot, so neighbours never run
     # into each other ("2026_03_022026_03_09"); about 0.063 in a character at 8 pt.
     longest = max((len(label) for _, label in repeat_labels), default=0)
-    slot = (figure.get_size_inches()[0] - 1.3) / (span + 0.8)
     slant = 0.063 * longest > 0.9 * slot
     for x, label in repeat_labels:
         ax.annotate(

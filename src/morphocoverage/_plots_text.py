@@ -145,6 +145,12 @@ def condition_counts(plot: Any, condition: Any, values: np.ndarray) -> list[str]
     ]
     one, several = observation_words(plot.data)
     drawn = [count(int((masks[0] & ~np.isnan(values)).sum()), one, several)]
+    # A repeat whose values are all missing (no control to divide by) is not drawn, nor counted.
+    if layout.repeat_col is not None:
+        names = [table[layout.repeat_col].astype(str) for table in (plot.observed, plot.meta)]
+        held = names[0][masks[0]]
+        empty = set(held) - set(held[~np.isnan(values[masks[0]])])
+        masks[1] = masks[1] & ~names[1].isin(empty).to_numpy()
     placed = fov_positions(plot.data, plot.data.fovs)
     if one != "field" and len(np.unique(placed)) < len(placed):
         drawn.append(fields(int(masks[1].sum())))
