@@ -1,0 +1,70 @@
+# Tables where no repeat holds both a condition and its control.
+[unpaired]
+"nothing compared" = """
+nothing compared: no biological repeat holds both a condition and its control, an unpaired design
+({code}); a condition is tested only against the control of its own repeat, so the values per
+repeat are descriptive only"""
+group = "no condition and its control together in this biological repeat"
+influence = "influence not assessed: no biological repeat holds both a condition and its control"
+"one repeat, group" = """
+only one biological repeat holds both a condition and its control, so there is no result across
+repeats to sway"""
+"influence, one repeat" = "influence not assessed: one paired biological repeat"
+zero = "is 0 here, so a relative change is undefined"
+"not weighed" = "no group could be tested by leaving one field out"
+"one repeat, conditions" = """
+one paired biological repeat only for {conditions}, so there is no result across repeats to sway"""
+negative = "has negative values, so a relative change is undefined"
+missing = "has no value on one side of this repeat's comparison, so there is no result to sway"
+"no value" = "no value on one side of the comparison"
+"no pair" = "no condition and its control together in the same repeat"
+"influence, conditions" = "influence not assessed for {conditions}: one paired biological repeat"
+design = """
+Unpaired design ({code}): no {word} holds both a condition and its control, as when each condition
+comes from different patients. A condition is tested only against the control of the same {word}
+(the paired t-test on the repeat means), so nothing is tested here. What may be reported: the
+values per {word}, descriptive only (with the HTML page, panel A of the figure of {readout} and its
+table figures/{readout}_repeats.csv). No Cohen's d between conditions imaged in different {word}s
+is given, in the figure or in its tables: the difference between the {word}s would be in it, so it
+is not a comparison."""
+screen = "each condition against the control over the whole table; {role}"
+why = "no biological repeat holds both a condition and its control, {code}"
+"screen reason" = """
+no {word} holds both a condition and its control, as when each condition comes from different
+patients (an unpaired design). A condition is tested across {word}s only against the control of the
+same {word}, so the paired t-test cannot run on these tables. Beside these tests, the values per
+{word} may be reported, descriptive only (with the HTML page, panel A of the figure of {readout}
+and its table figures/{readout}_repeats.csv)"""
+watch = """
+The candidates of the {unit}-level screen, in “Do the features differ between conditions?”, are
+exploratory: they say which features to watch."""
+plan = """
+No biological repeat holds both a condition and its control ({code}, an unpaired design), so no
+difference can be called reproducible across repeats: the paired t-test on the repeat means needs a
+condition and its control in the same biological repeat.{watch}"""
+
+# The design declared unpaired in the Setup.
+[declared]
+design = """
+Design: unpaired, declared (design = "unpaired"): each condition comes from different biological
+repeats than its control, so their biological-repeat means are compared by Welch's t-test."""
+"no control" = """
+Design: unpaired, declared (design = "unpaired"); no control is declared, so no condition is
+compared and no test is run."""
+"one test" = """
+the unpaired design has one test across biological repeats, Welch's t-test on their means"""
+"needs pairs" = """
+not assessed under the unpaired design ({code}): it reads the control of the same biological
+repeat, which an unpaired design does not have"""
+"split folders" = """
+The repeat folders are not independent ({code}): one biological repeat holds several folders of a
+condition, so what counts, averages or resamples repeat folders here (Cohen's d on the folder
+means, the intervals, the fields a side projected from them) counts it once per folder. Read these
+as a description of the images, never as n."""
+"split folders, short" = """
+The repeat folders are not biological repeats: one biological repeat is in several of them."""
+"not paired" = "the biological repeats could not be paired with the control ({code})"
+plan = """
+Unpaired design, declared: each comparison needs at least 3 biological repeats of the condition and
+3 of its control, and more for smaller changes; more fields or observations of the same repeats do
+not replace them.{watch}"""

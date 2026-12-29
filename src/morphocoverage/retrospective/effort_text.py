@@ -24,10 +24,13 @@ from .._style import (
     wrap,
 )
 from .._wording import count, listing, percent
+from ..sampling_unit._text_bank import section
 from ..schema import observation_words
 from ._text import column_word, sample_word, unit_word
 from .effort_design import MIN_BOOT_SUCCESS
 from .protocol import FEW_UNITS
+
+TEXT = section("effort").effort
 
 if TYPE_CHECKING:
     from .effort import EffortResult
@@ -56,7 +59,7 @@ def _no_interval(component: Mapping[str, Any]) -> str:
     failed, n_boot = component.get("boot_failed"), component.get("n_boot")
     if failed is None or n_boot is None or pd.isna(failed) or pd.isna(n_boot):
         return "no interval"
-    return f"no interval, as {int(failed)} of {int(n_boot)} resamples could not be estimated"
+    return TEXT["failed"].format(failed=int(failed), resamples=int(n_boot))
 
 
 def _no_ratio(first: Mapping[str, Any], compared: pd.DataFrame) -> str:
@@ -68,10 +71,7 @@ def _no_ratio(first: Mapping[str, Any], compared: pd.DataFrame) -> str:
         return _no_interval(first)
     if have.max() >= MIN_BOOT_SUCCESS * n_boot:
         return "no interval"
-    return (
-        f"no interval, as {int(n_boot - have.max())} of {int(n_boot)} resamples gave no "
-        "standard error to compare with"
-    )
+    return TEXT["no ratio"].format(failed=int(n_boot - have.max()), resamples=int(n_boot))
 
 
 def share_caveat(component: Mapping[str, Any], units: int, unit_word: str) -> str:
@@ -107,22 +107,12 @@ def _repeat_line(first: Mapping[str, Any], repeat: str, samples: str, observatio
         return ""
     acquired = first.get("repeats_acquired")
     if reason == ONE_SAMPLE_PER_REPEAT:
-        return (
-            f"  Every {repeat} holds a single {samples} here, so "
-            f"the repeat is not a variance level in this stratum (its variance is counted "
-            f"with the {samples}'s) and the {samples} is the independent unit."
-        )
+        return "  " + TEXT["one sample"].format(repeat=repeat, sample=samples)
     if acquired is not None and not pd.isna(acquired) and int(acquired) > 1:
-        return (
-            f"  Only one of the {int(acquired)} {repeat}s here holds {observations}, so the "
-            f"variance between repeats cannot be estimated: the components describe that "
-            f"{repeat} only, and the {samples} is the independent unit."
+        return "  " + TEXT["one repeat read"].format(
+            repeats=int(acquired), repeat=repeat, observations=observations, sample=samples
         )
-    return (
-        f"  There is a single {repeat} here, so the variance between repeats cannot be "
-        f"estimated: the components describe this {repeat} only, and the {samples} is "
-        "the independent unit."
-    )
+    return "  " + TEXT["one repeat"].format(repeat=repeat, sample=samples)
 
 
 def _unequal(first: Mapping[str, Any], samples: str) -> str:
@@ -161,11 +151,14 @@ def _imbalance_line(
         return ""
     direction = "larger" if acquired > balanced else "smaller"
     unequal = _unequal(first, samples)
-    return (
-        f"  The acquired {unequal} differ in size: the standard error of the mean is "
-        f"{acquired:.3g} as acquired and would be {balanced:.3g} with the same {samples}s, "
-        f"fields and {observations} spread evenly ({percent(abs(acquired / balanced - 1))} "
-        f"{direction} as acquired); the comparisons below are with the balanced version."
+    return "  " + TEXT["imbalance"].format(
+        unequal=unequal,
+        acquired=acquired,
+        balanced=balanced,
+        sample=samples,
+        observations=observations,
+        share=percent(abs(acquired / balanced - 1)),
+        direction=direction,
     )
 
 
@@ -180,24 +173,26 @@ def _allocation_line(
         best = resolved.sort_values("ratio").iloc[0]
         change = 1 - best["ratio"]
         direction = "smaller" if change > 0 else "larger"
-        return (
-            f"  At the same total number of fields, the smallest standard error that resolved "
-            f"here is with {best['samples']} {samples}s of about {best['fovs_per_sample']:.3g} "
-            f"fields: {percent(abs(change))} {direction} than the acquired "
-            f"{best['current_samples']} {samples}s of about "
-            f"{best['current_fovs_per_sample']:.3g}, made balanced."
+        return "  " + TEXT["smallest"].format(
+            samples=best["samples"],
+            sample=samples,
+            fields=best["fovs_per_sample"],
+            share=percent(abs(change)),
+            direction=direction,
+            current_samples=best["current_samples"],
+            current_fields=best["current_fovs_per_sample"],
         )
     if units < FEW_UNITS:
         reason = f"only {count(units, unit)}"
     elif not len(compared):
         reason = "no other allocation was compared"
     elif not compared["same_total"].any():
-        reason = "no allocation compared has the acquired total of fields"
+        reason = TEXT["no such total"]
     elif compared.loc[compared["same_total"], "ratio_low"].isna().all():
         reason = _no_ratio(first, compared[compared["same_total"]])
     else:
-        reason = "the intervals of the alternatives at the same total include no change"
-    return f"  More fields or more {samples}s: cannot tell from these data ({reason})."
+        reason = TEXT["no change"]
+    return "  " + TEXT["cannot tell"].format(sample=samples, reason=reason)
 
 
 def _counts_lines(first: Mapping[str, Any], samples: str, observations: str) -> list[str]:
@@ -210,21 +205,24 @@ def _counts_lines(first: Mapping[str, Any], samples: str, observations: str) -> 
     empty = fovs - int(first["fovs_with_observations"])
     if empty:
         lines.append(
-            f"  {empty} of {fovs} acquired fields had no {observations}; projections assume "
-            "the same share would be empty again."
+            "  " + TEXT["empty fields"].format(empty=empty, fields=fovs, observations=observations)
         )
     acquired = first.get("samples_acquired")
     if acquired is not None and not pd.isna(acquired) and int(acquired) > int(first["samples"]):
         without = int(acquired) - int(first["samples"])
         lines.append(
-            f"  {without} of {int(acquired)} {samples}s held no {observations} with a value: "
-            f"their fields count as acquired effort, not as {samples}s."
+            "  "
+            + TEXT["empty samples"].format(
+                without=without, samples=int(acquired), sample=samples, observations=observations
+            )
         )
     failed = first.get("boot_failed")
     if failed and not pd.isna(failed) and not pd.isna(first.get("low")):
         lines.append(
-            f"  {count(int(failed), 'resample')} of {int(first['n_boot'])} could not be "
-            "estimated (their levels could not be separated) and are left out of the intervals."
+            "  "
+            + TEXT["failed resamples"].format(
+                failed=count(int(failed), "resample"), resamples=int(first["n_boot"])
+            )
         )
     return lines
 
@@ -260,7 +258,7 @@ def _stratum_lines(result: EffortResult, stratum: str, rows: pd.DataFrame) -> li
     w = _words(result)
     samples = w["samples"]
     lines = [
-        f"{_label(result, rows)}: more fields or more {samples}s, for the mean {w['feature']}?"
+        TEXT["question"].format(group=_label(result, rows), sample=samples, feature=w["feature"])
     ]
     first = rows.iloc[0]
     shares = rows.dropna(subset=["share"]).sort_values("share", ascending=False)
@@ -274,9 +272,13 @@ def _stratum_lines(result: EffortResult, stratum: str, rows: pd.DataFrame) -> li
         # "Most" only for more than half: the largest of three shares can be 40%.
         lead = "Most of" if top["share"] > 0.5 else "The largest part of"
         lines.append(
-            f"  {lead} the uncertainty of the mean is "
-            f"{w['levels'].get(top['level'], top['level'])} ({percent(top['share'])} of its "
-            f"variance with the acquired design{share_caveat(top, units, unit)})."
+            "  "
+            + TEXT["largest"].format(
+                lead=lead,
+                level=w["levels"].get(top["level"], top["level"]),
+                share=percent(top["share"]),
+                caveat=share_caveat(top, units, unit),
+            )
         )
     projections = result.projections[result.projections["stratum"] == stratum]
     imbalance = _imbalance_line(projections, first, samples, w["observations"])
@@ -332,10 +334,7 @@ def effort_full_parts(result: EffortResult, indent: int = 0) -> tuple[list[str],
         compared = result.comparisons[result.comparisons["stratum"] == stratum]
         shown = _comparison_table(compared, samples)
         if shown:
-            lines.append(
-                "  Allocations compared: the standard error against the acquired design made "
-                "balanced (resolved: its 95% interval excludes no change)."
-            )
+            lines.append("  " + TEXT["compared"])
             lines.append(shown)
         blocks.append(lines)
     for row in result.skipped.itertuples(index=False):
@@ -363,20 +362,15 @@ def _skipped_label(result: EffortResult, row: Any) -> str:
 
 def _not_estimable(result: EffortResult, row: Any) -> str:
     w = _words(result)
-    return (
-        f"more fields or more {w['samples']}s, for the mean {w['feature']}? "
-        f"Not estimable: {row.reason}."
+    return TEXT["not estimable"].format(
+        sample=w["samples"], feature=w["feature"], reason=row.reason
     )
 
 
 # A level holding at least this share of the variance of the mean makes the estimates lean to
 # more of that level (more samples) or more fields, before the split can be established.
 LEANING_SHARE = 0.75
-FEW_NOTE = (
-    "with few independent units the shares are point estimates (in a simulation with 3 "
-    "samples and no variance between them, most variance was put between samples in 4 of 20 "
-    "runs), so a leaning is a reading, not a result"
-)
+FEW_NOTE = TEXT["few units"]
 
 
 def _leaning(top: Mapping[str, Any], hierarchy: Mapping[str, Any], samples: str) -> str:
@@ -387,7 +381,7 @@ def _leaning(top: Mapping[str, Any], hierarchy: Mapping[str, Any], samples: str)
     if top["level"] == hierarchy.get("sample"):
         return f"leans to more {samples}s (not established)"
     if top["level"] == hierarchy.get("fov"):
-        return "leans to more fields (not established)"
+        return TEXT["leans to fields"]
     return ""
 
 
@@ -401,9 +395,12 @@ def _allocation_cell(
         change = 1 - best["ratio"]
         direction = "smaller" if change > 0 else "larger"
         # Described, not tested as the best: see ``_allocation_line``.
-        answer = (
-            f"{best['samples']} {samples}s of about {best['fovs_per_sample']:.3g} fields: "
-            f"{percent(abs(change))} {direction} SE, the smallest that resolved here"
+        answer = TEXT["smallest, short"].format(
+            samples=best["samples"],
+            sample=samples,
+            fields=best["fovs_per_sample"],
+            share=percent(abs(change)),
+            direction=direction,
         )
         return answer, None
     reason = _allocation_line(compared, first, units, unit, samples)
@@ -446,9 +443,7 @@ def _short_table(
     columns = [head, "independent units", "largest share", f"more fields or {samples}s?"]
     return [
         wrap(
-            f"For the mean {w['feature']}: where most of the uncertainty of the mean sits "
-            f"(its share of the variance with the acquired design), and whether more fields "
-            f"or more {samples}s would help at the same total of fields:",
+            TEXT["question, short"].format(feature=w["feature"], sample=samples),
             indent,
             hang=indent + 2,
         ),
@@ -467,8 +462,8 @@ def _short_cautions(
     data cannot tell, and the strata's sentences (alike ones merged)."""
     cautions = []
     for reasons_of, lead in (
-        (shares, "the largest share is not established"),
-        (reasons, f"cannot tell whether more fields or more {samples}s would help"),
+        (shares, TEXT["no largest"]),
+        (reasons, TEXT["cannot tell, short"].format(sample=samples)),
     ):
         for reason, where in reasons_of.items():
             text = f"{lead}{_where(where, total)}: {reason}"
@@ -495,9 +490,7 @@ def _short_skipped(result: EffortResult, samples: str, indent: int) -> list[str]
         if "single" in text and "unit holds observations" in text:
             lines.append(
                 wrap(
-                    f"To answer it next time, image at least 2 {samples}s of each condition in "
-                    "one biological repeat: the variance between them is what this experiment "
-                    "cannot measure.",
+                    TEXT["next time"].format(sample=samples),
                     pad,
                     hang=indent + 2,
                 )

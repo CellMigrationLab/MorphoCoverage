@@ -107,6 +107,7 @@ from ..statistics import log_scale
 from ._common import groups, validated
 from ._contrast_rows import _contrast_rows, _ContrastRun
 from ._reach import UNREACHABLE, reachable, with_test
+from ._text_bank import section
 from ._units import (
     check_arguments,
     contrasts_of,
@@ -120,6 +121,8 @@ from .contrast_repeats import REPEAT_COLUMNS, TARGET_COLUMNS, across_repeats, re
 from .contrast_sampling import SAMPLING_COLUMNS
 from .contrast_text import contrast_summary
 from .repeat_plan import PLAN_COLUMNS, repeat_plan
+
+NONE = section("discovery").nothing
 
 DEFAULT_OBJECT_COUNTS = (50, 100, 200, 500)
 
@@ -300,10 +303,7 @@ def _contrasts(
         settings = _settings(run, data, unit_note, scale)
         settings["undeclared"] = list(undeclared)
         if not compared:
-            settings["reason"] = (
-                f"Every analysis group is the control, {control_name(run.control)}: no other "
-                "condition to compare."
-            )
+            settings["reason"] = NONE["only the control"].format(control=control_name(run.control))
             yield ConditionContrast(pd.DataFrame(), pd.DataFrame(), settings)
             continue
         judged = given.target_col, given.cell_test

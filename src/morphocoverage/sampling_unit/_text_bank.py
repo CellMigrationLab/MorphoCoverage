@@ -8,14 +8,11 @@ here), else the words of what was measured (``words``) and what the caller gives
 
 from __future__ import annotations
 
-import re
-import tomllib
 from fractions import Fraction
 from functools import cache
-from importlib.resources import files
 from types import SimpleNamespace
-from typing import Any
 
+from .. import _report_text
 from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES
 from .._wording import NOT_CORRECTED, percent, rate
@@ -67,24 +64,10 @@ RULES = {
 }
 
 
-def _filled(value: Any) -> Any:
-    """``value`` with the places of the rules filled, tables and lists included."""
-    if isinstance(value, dict):
-        return {key: _filled(held) for key, held in value.items()}
-    if isinstance(value, list):
-        return tuple(map(_filled, value))
-    if not isinstance(value, str):
-        return value
-    # A long sentence is on several lines of its file.
-    text = value.replace("\n", " ").strip() if "\n" in value else value
-    return re.sub(r"\{([A-Z_]{2,})\}", lambda place: RULES[place[1]], text)
-
-
 @cache
 def section(name: str) -> SimpleNamespace:
-    """The texts of the section ``name``: each key of its file is an attribute."""
-    text = files("morphocoverage").joinpath("report_text", f"{name}.toml").read_text("utf-8")
-    return SimpleNamespace(**_filled(tomllib.loads(text)))
+    """The texts of the section ``name``, with the places of the rules filled."""
+    return _report_text.section(name, RULES)
 
 
 __all__ = ["RULES", "section"]

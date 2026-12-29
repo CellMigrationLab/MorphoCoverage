@@ -77,6 +77,7 @@ from ..statistics import (
 )
 from ._common import groups, validated
 from ._experiments import experiments
+from ._text_bank import section
 from ._units import (
     contrasts_of,
     control_label,
@@ -86,6 +87,8 @@ from ._units import (
     sides,
 )
 from .contrast_repeats import MIN_REPEATS, directions
+
+TEXT = section("tests").distribution
 
 QUANTILES = (0.1, 0.5, 0.9)
 # The field-balanced draws whose statistics are averaged, and the most cells kept a field.
@@ -453,7 +456,7 @@ def spread_words(row: Mapping[str, Any]) -> str:
     1 of 3 repeats, not tested`` when the condition's values do not vary there."""
     flat = int(np.isnan(row["values"]).sum()) if "values" in row else 0
     if flat:
-        return f"no spread in {flat} of {len(row['values'])} repeats, not tested"
+        return TEXT["no spread"].format(flat=flat, repeats=len(row["values"]))
     mean, low, high = (float(np.exp(row[k])) for k in ("mean", "low", "high"))
     return f"SD {mean:.2f}x the control ({low_to_high(f'{low:.2f}', f'{high:.2f}')})"
 

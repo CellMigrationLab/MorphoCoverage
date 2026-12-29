@@ -1,0 +1,28 @@
+# Whether the order of the fields matters, beside each stop.
+[check]
+"random sample" = """
+treats the fields as a random sample of the well's positions; a raster over a spatial trend can
+stop early"""
+exchangeable = """
+treats the fields as exchangeable: a rare state confined to positions not yet visited cannot have
+been seen"""
+"not checked" = "the acquisition order was not checked"
+trend = "the field means of {readout} trend with acquisition order (Spearman rho {rho:.2f}, p {p})"
+alike = "neighbouring fields have alike means of {readout} (Moran's I {i:.2f}, permutation p {p})"
+ties = """
+{not_enough} a trend with acquisition order (with the ties here p cannot be below {p}, and the
+threshold is {alpha:g})"""
+"at random" = "unless the positions were chosen at random, "
+caution = """
+caution: {found} over {fields}, so {condition}the fields may not represent the well and this stop
+can be early (a flag, not a veto; image fields in a random or dispersed order)"""
+covered = """
+the {fields} up to the recorded stop covered {share} of the stage extent of the acquired fields; it
+{assumes}"""
+stage = "the fields so far cover the stage at {span}; it {assumes}"
+"no variation" = "the field means do not vary"
+"no order" = "some fields have no acquisition order"
+"one order" = "the acquisition order does not vary"
+few = "{n} with a mean and a stage position, {least} needed"
+"no neighbours" = "no two fields are stage neighbours"
+"no stage columns" = "the stage columns are not in the FOV table"

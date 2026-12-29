@@ -1,0 +1,59 @@
+# What each test is for: the exploratory one on every cell, and the one across repeats.
+[roles]
+"levels not run" = """
+where too few values left the screen not run, a feature that is not {reproducible} is
+"{not_reproducible}" from {{repeats}}, "{described_only}" with fewer"""
+evidence = """
+feature_discovery.csv labels each test in its column {column}: {reproducible} (the screen and the
+paired t-test both pass; the paired t-test alone where too few values left the screen not run),
+{exploratory_screen} (the screen only) or {not_a_candidate}; {not_run}; its column evidence_note
+says why a candidate is not reproducible (the t test not assessed, with a reason code, or not
+significant) or that a reproducible one rests on near-identical repeats or has the screen and the
+repeat means in opposite directions."""
+"evidence, unpaired" = """
+feature_discovery.csv labels each test in its column {column}: {reproducible} (the screen and the
+unpaired test both pass, or the unpaired test alone where too few values left the screen not run:
+the feature differs between these biological repeats), {exploratory_screen} (the screen only) or
+{not_a_candidate}; {not_run}; its column evidence_note says why a candidate does not reach it, or
+that the screen and the repeat means are in opposite directions."""
+describes = "it describes the {units} {seen} and is good for finding candidates"
+"false positives" = "it gives more false positives when the averages change between repeats"
+"tested on repeats" = "whether a difference is reproducible is tested on the biological repeats"
+individuals = "Each of the {units} is counted once, as its own measurement, but the"
+pieces = "{units} are pieces of the images, not individuals; comparing them is exploratory. The"
+shared = """
+{units} of one field, and the fields of one well or repeat, share that repeat's culture, staining
+and imaging"""
+"shared, no fields" = "{units} of one repeat share that repeat's conditions"
+comparing = """
+{individuals} {shared}, so they are not biological repeats. A test on the {units} is {first}{rest}
+Its p are a check of the data's distribution, not of reproducibility."""
+"across repeats" = "assesses whether the difference is reproducible across biological repeats"
+"within repeats" = """
+{exploratory_screen}: the wells, technical repeats or fields of one repeat are compared within one
+repeat: this describes that repeat"""
+ranking = "Ranking within repeats ({units} as the unit, {exploratory_screen})"
+compares = "compares the {units} themselves; it does not show that the difference is reproducible"
+paired = "The paired t-test on the repeat means"
+unpaired = "Welch's t-test on the biological-repeat means"
+candidates = """
+Candidates come from the {unit}-level screen, which is {exploratory_screen}: it {compares}.
+{comparing} {decides}"""
+
+# Too few values for the exploratory test.
+[too_few]
+enough = """
+{MIN_PER_REPEAT} in a typical repeat (the median) and {MIN_VALUES} in total, for the condition and
+for its control"""
+"too few" = "too few values for the exploratory test, which needs {enough}"
+"where enough" = "for the features with enough values ({enough})"
+
+# Repeats with very different numbers of cells.
+[unequal]
+"how counted" = """
+The values are divided by the mean of {control} in the same repeat when possible. When the repeats
+hold different numbers of {many}, the same number is taken from each. When a repeat has very few,
+all {many} are used and a warning says so."""
+unequal = """
+Very unequal numbers of {many}: {named}. All {many} are used, so {weigh}. You can image more fields
+of {these}, or compare the repeats in the figure."""

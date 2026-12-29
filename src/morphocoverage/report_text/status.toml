@@ -1,0 +1,75 @@
+# “In short”: each answer in a line.
+[status]
+"no copy checks" = "copy checks not run (report(..., integrity=True) runs them)"
+"no data checks" = "data checks not run (report() runs them)"
+"partly checked" = """
+integrity: nothing found, but copies can only be partly checked here (fields too small or too few
+features to compare)"""
+"no checks" = "data checks and copy checks not run ({run_both}"
+"whole fields" = """
+the error of a mean from whole fields is {times:.1f}x that from as many random {words} (median)"""
+"one per field" = "each field holds one of the {words}, so fields and {words} coincide"
+"rule not applicable" = "mean-precision count rule not applicable{reason}"
+"rule held" = "the mean-precision count rule still held with whole fields in {held}{apart}"
+"rule missed" = "the mean-precision count rule missed with whole fields in {missed}{apart}"
+"stopped early" = """
+{rule}: in some group up to {share} of its stops came before the held-back fields confirmed every
+target ({order})"""
+"stops confirmed" = """
+at most {share} of any rule's stops came before the held-back fields confirmed every target"""
+"stops not confirmed" = """
+held-back fields: some rules stopped before the target was confirmed {stops}"""
+"only effort" = "only fixed amounts of effort, which say nothing about the data"
+"none too early" = "held-back fields: no rule stopped too early"
+"misses control" = "{headline}; the check for new kinds misses the positive control"
+"no reason judged" = "no reason could be judged in any group"
+"none stands out" = "no field stands out; some reasons not judged in some groups"
+"another order" = "another order needed fewer fields in {groups}{up_to}"
+"no better order" = "no order beat the recorded one by more than one field"
+"orders differ" = "the orders differ by more than one field in {groups}"
+"no better order at all" = "no order better by more than one field"
+
+# “Do the features differ between conditions?”, in a line.
+[conditions]
+"same direction" = "{conditions} across {repeats}: {n} in the same direction in every repeat"
+"paired t" = """
+; paired t on the repeat means, raw / normalised: {differ} / {normalised} of {tested} at p ≤
+0.05"""
+"not run" = "the paired test across repeats was not run: {why}"
+"not paired" = """
+the paired test across repeats was skipped: the repeats could not be paired, {code}"""
+"one repeat" = """
+one biological repeat: reproducibility across independent experiments needs biological repeats
+({no_test}); the {word}-level screen of {what} ({passing} at p ≤ 0.05) describes the {words}
+imaged, its p {its_p}"""
+"no screen" = "the exploratory {one}-level screen not run (too few values)"
+reproducible = """
+{reproducible} of {what} reproducible across repeats{named}; {candidates} in the exploratory
+{one}-level screen"""
+candidates = "{candidates} of {what} candidates in the exploratory {one}-level screen"
+hypotheses = """
+{candidates} of {what} candidates in the exploratory {one}-level screen, hypotheses for another
+repeat ({no_test})"""
+"not run for" = ", not run for {comparisons} (too few values)"
+"not ranked" = "{n_features} not ranked (no contrast could be tested)"
+"no condition" = "no condition to compare with the control"
+
+# “Would I see a known effect?”, in a line.
+[controls]
+"not judged" = "a control was declared, but could not be judged"
+recognized = "fields of {name} recognized in {share} of checks"
+"cannot tell" = "cannot tell the positive control from the reference with this definition of new"
+"not tested" = "the {planted} planted {words} could not be tested"
+
+# The fields of next time, in a line.
+[plan]
+skipped = "; {skipped} more not assessed (too few fields)"
+"no target" = "{share} of acquisitions enough {where} for no target{apart}"
+capped = "not shown (held-back fields cap it)"
+"never confirmed" = "held-back fields never reliably confirmed everything wanted"
+confirmed = "held-back fields confirmed everything wanted from field {field} (median)"
+"one sample" = """
+not estimable with one {sample} per condition; image at least 2 per condition next time to answer
+it"""
+"better split" = "a better split of the same fields found in {groups}"
+leaning = "; the estimates lean to more {samples} in {groups}"

@@ -30,6 +30,9 @@ from scipy.spatial import cKDTree
 from .._identity import row_keys
 from ..schema import ValidatedInput, canonical_fields, fov_positions
 from ..transforms import Standardize
+from ._text_bank import section
+
+TEXT = section("states").outliers
 
 LEAVE_ONE_GROUP_OUT = "leave-one-group-out"
 LEAVE_ONE_FIELD_OUT = "leave-one-field-out (a single reference group)"
@@ -136,7 +139,7 @@ def _leave_one_unit_out(
     """
     units, sizes = np.unique(ids, return_counts=True)
     if len(ref) - int(sizes.max()) < k:
-        return f"fewer than {k} reference observations outside some reference {unit}"
+        return TEXT["few reference"].format(k=k, unit=unit)
     # Drawn in the order of the tested values, so the row order never changes them;
     # identical observations share one draw, since their order is the row order.
     distinct, of_row = np.unique(tested, axis=0, return_inverse=True)

@@ -34,6 +34,7 @@ from .._style import (
     wrap,
 )
 from .._wording import count, number
+from ..sampling_unit._text_bank import section
 from ._text import (
     column_word,
     fields,
@@ -44,6 +45,8 @@ from ._text import (
     sample_word,
     skipped_labels,
 )
+
+TEXT = section("replay").protocol
 
 if TYPE_CHECKING:
     from .protocol import ProtocolResult
@@ -120,10 +123,7 @@ def protocol_answers(result: ProtocolResult) -> list[dict[str, Any]]:
         }
         partly = int(rows["partly_judged"].max()) if "partly_judged" in rows else 0
         if partly:
-            block["short_notes"].append(
-                f"at some field counts {partly} judged on only some of the hold-outs (the others "
-                "could not judge it)"
-            )
+            block["short_notes"].append(TEXT["judged in part"].format(samples=partly))
         _difficulty(block, rows_of(result.difficulty, where), result.sample_cols, w)
         block["never_units"] = _never_units(rows_of(result.difficulty, where))
         _validation(block, rows_of(result.validation, where), n_units, w)
@@ -156,13 +156,10 @@ def _cells(rows: pd.DataFrame, units: pd.DataFrame, w: Mapping[str, str]) -> lis
         if beyond:
             notes.append(f"{beyond} had fewer fields than that")
         if undefined:
-            notes.append(f"{undefined} could not be judged at this depth")
+            notes.append(TEXT["not judged"].format(samples=undefined))
         partly = getattr(row, "partly_judged", 0)
         if partly:
-            notes.append(
-                f"{partly} judged on only some of the hold-outs (the others could not judge the "
-                "criterion)"
-            )
+            notes.append(TEXT["judged in part, depth"].format(samples=partly))
         interval = (
             "–"
             if row.share_low is None or pd.isna(row.share_low)
@@ -197,10 +194,11 @@ def _difficulty(
     block["needed"] = cell
     if len(short):
         named = _named(short, sample_cols, lambda r: f" (more than {r['max_fovs']})")
-        block["notes"].append(f"Needs more fields than could be judged: {named}.")
+        block["notes"].append(TEXT["needs more"].format(named=named))
         block["short_notes"].append(
-            f"{count(len(short), w['sample'], w['samples'])} needed more fields than could be "
-            f"judged ({named})"
+            TEXT["needs more, short"].format(
+                samples=count(len(short), w["sample"], w["samples"]), named=named
+            )
         )
     reference_capped = hard[capped]
     if len(reference_capped):
@@ -208,27 +206,28 @@ def _difficulty(
         named = _named(
             reference_capped,
             sample_cols,
-            lambda r: f" (all fields enough in {percent(float(r['ceiling']))} of hold-outs)",
+            lambda r: TEXT["all fields"].format(share=percent(float(r["ceiling"]))),
         )
-        why = (
-            f"even every available field together was enough in fewer than {w['threshold']} of "
-            "hold-outs: the held-back fields are themselves a sample and cap what can be shown, "
-            "so these are not counted as needing more fields"
-        )
+        why = TEXT["capped"].format(threshold=w["threshold"])
         block["notes"].append(
             f"For {len(reference_capped)} of {len(hard)} {w['samples']} {why}: {named}."
         )
         reached = span(ceilings, "percent")
         # The reason is said once under the table (protocol_short_parts).
         block["short_notes"].append(
-            f"for {len(reference_capped)} of {len(hard)} {w['samples']} every available field "
-            f"together was enough in fewer than {w['threshold']} of hold-outs ({reached})"
+            TEXT["capped, short"].format(
+                capped=len(reference_capped),
+                hard=len(hard),
+                samples=w["samples"],
+                threshold=w["threshold"],
+                shares=reached,
+            )
         )
         block["capped"] = len(reference_capped)
     if len(never):
         named = _named(never, sample_cols)
-        block["notes"].append(f"Could not be judged at any depth: {named}.")
-        block["short_notes"].append(f"could not be judged at any depth: {named}")
+        block["notes"].append(TEXT["never judged"].format(named=named))
+        block["short_notes"].append(TEXT["never judged, short"].format(named=named))
     block["unreached"] = len(short) + len(reference_capped) + len(never)
     block["never"] = len(never)
     block["short_of_fields"] = len(short)
@@ -245,12 +244,9 @@ def _too_few_fields(
         f"{r['left_out']} (chosen {int(r['chosen_fovs'])})" for _, r in unchecked.iterrows()
     )
     block["notes"].append(
-        f"Not checked on {units} whose {w['samples']} had fewer fields than the number chosen on "
-        f"the others: {named}."
+        TEXT["not checked"].format(units=units, samples=w["samples"], named=named)
     )
-    block["short_notes"].append(
-        f"not checked on {units} with fewer fields than the number chosen on the others ({named})"
-    )
+    block["short_notes"].append(TEXT["not checked, short"].format(units=units, named=named))
     return [f"{units} not checked"]
 
 
@@ -293,24 +289,21 @@ def _validation(
             else f"{span(counts)} fields, by the {w['unit']} left out"
         )
         block["notes"].append(
-            f"Choosing the number on the other {w['units']} ({chosen_at}) and checking it on "
-            f"the one left out: enough for {served} of {total} {w['samples']}."
+            TEXT["left out"].format(
+                units=w["units"], fields=chosen_at, served=served, total=total, samples=w["samples"]
+            )
         )
         cell.append(f"{served} of {total}" + ("" if same else f" (at {span(counts)} fields)"))
     cell += _too_few_fields(block, unchecked, w)
     cell += _never_checked(block, never, w)
     unchosen = len(check) - len(chosen)
     if unchosen and n_units < 2:
-        text = (
-            f"With a single {w['unit']}, no number can be chosen on other {w['units']} and "
-            "checked on it."
-        )
+        text = TEXT["one unit"].format(unit=w["unit"], units=w["units"])
         block["notes"].append(text)
         block["short_notes"].append(text[:1].lower() + text[1:-1])
     elif unchosen:
-        text = (
-            f"For {count(unchosen, w['unit'], w['units'])}, the others reached no number "
-            f"that served enough {w['samples']}, so nothing was checked there."
+        text = TEXT["no number"].format(
+            unchosen=count(unchosen, w["unit"], w["units"]), samples=w["samples"]
         )
         block["notes"].append(text)
         # The reason is said once under the table (protocol_short_parts).
@@ -326,16 +319,10 @@ def _few(blocks: Sequence[Mapping[str, Any]], w: Mapping[str, str]) -> list[str]
     repeats is a usual design, so it is a standing note on how to read the count, not a
     caution about these data."""
     texts = [
-        (
-            f"With 1 {w['unit']} the field count rests on that {w['unit']} alone: it covers the "
-            f"variation between its fields, not how other {w['units']} or {w['samples']} "
-            "differ, so check it on the next experiment before fixing a protocol."
-        )
+        TEXT["rests on one"].format(unit=w["unit"], units=w["units"], samples=w["samples"])
         if b["units"] == 1
-        else (
-            f"With {count(b['units'], w['unit'], w['units'])} the field count is a guide: it "
-            f"rests on these {w['units']}, so check it on the next experiment before fixing a "
-            "protocol."
+        else TEXT["rests on few"].format(
+            counted=count(b["units"], w["unit"], w["units"]), units=w["units"]
         )
         for b in blocks
         if b["units"] < FEW_UNITS
@@ -372,10 +359,15 @@ def protocol_short_parts(result: ProtocolResult, indent: int = 2) -> tuple[list[
     pooled = "" if result.strata else ", over all samples"
     lines = [
         wrap(
-            f"Fields per {w['sample']}, for experiments like this one{pooled} ({samples} "
-            f"{sample_words} "
-            f"in {units} {unit_words}; a {w['sample']} counts when at least {w['threshold']} of "
-            "random acquisitions were enough):",
+            TEXT["head"].format(
+                sample=w["sample"],
+                pooled=pooled,
+                n_samples=samples,
+                sample_words=sample_words,
+                n_units=units,
+                unit_words=unit_words,
+                threshold=w["threshold"],
+            ),
             indent,
             hang=indent + 2,
         )
@@ -401,10 +393,7 @@ def protocol_short_parts(result: ProtocolResult, indent: int = 2) -> tuple[list[
     lines.append(table(rows, columns, indent=indent + 2))
     lines.append(
         wrap(
-            f"All served from: every {w['sample']} that could be judged was served at that count "
-            f"and every larger one. Needed: the median (range) of the fields each needed. "
-            f"Left-out check: the number chosen on the other {w['units']}, tried on the one left "
-            "out.",
+            TEXT["columns"].format(sample=w["sample"], units=w["units"]),
             indent,
             hang=indent + 2,
         )
@@ -437,15 +426,10 @@ def _short_reasons(blocks: Sequence[Mapping[str, Any]], w: Mapping[str, str]) ->
     reasons = []
     if any(block.get("capped") for block in blocks):
         reasons.append(
-            f"Every available field enough in fewer than {w['threshold']} of hold-outs: the "
-            f"held-back fields are themselves a sample and cap what can be shown, so those "
-            f"{w['samples']} are not counted as needing more fields."
+            TEXT["capped, reason"].format(threshold=w["threshold"], samples=w["samples"])
         )
     if any(block.get("unchosen") for block in blocks):
-        reasons.append(
-            f"Not checked: on the other {w['units']} no number of fields served enough "
-            f"{w['samples']} to be tried on the one left out."
-        )
+        reasons.append(TEXT["not checked, reason"].format(units=w["units"], samples=w["samples"]))
     return reasons
 
 
@@ -456,11 +440,13 @@ def protocol_full_parts(result: ProtocolResult, indent: int = 0) -> tuple[list[s
     lines: list[str] = []
     for block in blocks:
         stratum = group_label(block["stratum"]) if block["stratum"] else "all samples"
-        header = (
-            f"{stratum}: fields per {w['sample']} for {block['label']} "
-            f"({count(block['samples'], w['sample'], w['samples'])} in "
-            f"{count(block['units'], w['unit'], w['units'])}; a {w['sample']} counts when at "
-            f"least {w['threshold']} of random acquisitions were enough)"
+        header = TEXT["head, full"].format(
+            stratum=stratum,
+            sample=w["sample"],
+            label=block["label"],
+            samples=count(block["samples"], w["sample"], w["samples"]),
+            units=count(block["units"], w["unit"], w["units"]),
+            threshold=w["threshold"],
         )
         if lines:
             lines.append("")
@@ -484,7 +470,7 @@ def protocol_summary(result: ProtocolResult, detail: str = "short") -> str:
         lines, cautions = protocol_short_parts(result, indent=0)
     if not lines:
         # Every sample skipped upstream (or none given): say so, never an empty answer.
-        return "Not assessed: no sample had a reliability curve to count."
+        return TEXT["not assessed"]
     lines += [wrap(line, 0, hang=2) for line in _left_out(result)]
     return "\n".join([*lines, *caveat_lines(cautions, indent=0, detail=detail)])
 
@@ -499,16 +485,10 @@ def _left_out(result: ProtocolResult) -> list[str]:
 def _none_judged(sample: str, beyond: int, undefined: int) -> str:
     """Why no sample could be judged at one depth: too few fields, or an undefined criterion."""
     if not undefined:
-        return f"no {sample} had that many fields to judge"
+        return TEXT["too few fields"].format(sample=sample)
     if not beyond:
-        return (
-            f"no {sample} could be judged at this depth (the criterion could not be judged "
-            "against their held-back fields)"
-        )
-    return (
-        f"no {sample} could be judged at this depth ({beyond} had fewer fields than that; "
-        f"for {undefined} the criterion could not be judged against their held-back fields)"
-    )
+        return TEXT["not judged here"].format(sample=sample)
+    return TEXT["too few or not judged"].format(sample=sample, beyond=beyond, undefined=undefined)
 
 
 def _needed(
@@ -531,9 +511,8 @@ def _needed(
     spread = f"range {low_to_high(known.min(), known.max())}" if len(known) else ""
     if median is None:
         reached = f"{len(known)} of {count(len(pool), sample, samples_word)}"
-        line = (
-            f"Fields needed per {sample}: median not reached within the listed counts "
-            f"(only {reached} got there{'; ' + spread if spread else ''})."
+        line = TEXT["median not reached"].format(
+            sample=sample, reached=reached, spread="; " + spread if spread else ""
         )
         return [line], f"not reached ({len(known)} of {len(pool)} got there)"
     others = f"; {len(short)} needing more counted as more" if len(short) else ""

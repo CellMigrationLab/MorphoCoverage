@@ -88,6 +88,7 @@ import numpy as np
 import pandas as pd
 
 from .._binary_scale import stable_mean
+from .._report_text import section
 from .._too_few import repeats_compared, too_few_values, untested
 from ..normalize import control_mean_refusal
 from ..statistics import ALPHA, cohen_d, scaled_by_power_of_two
@@ -101,6 +102,8 @@ from ._cell_chance import (
 from ._cell_sums import CellTest, cell_test, skip_doubles
 from ._experiments import experiments
 from ._null_counts import UNRESOLVED
+
+TEXT = section("tests").normalised
 
 # Balanced resamples per condition, and the shuffles of the randomization test in each.
 BALANCED_DRAWS = 100
@@ -220,12 +223,12 @@ def normalisation_refusal(
     for repeat in values:
         reason = control_mean_refusal(means[repeat], controls[repeat])
         if reason:
-            return f"the control mean of repeat {repeat!r} is {reason}"
+            return TEXT["control mean"].format(repeat=repeat, reason=reason)
     for repeat, x in values.items():
         # fallback: an overflowing quotient is reported as the reason, never a fold change
         with np.errstate(over="ignore"):
             if not np.isfinite(x / means[repeat]).all():
-                return f"a value of repeat {repeat!r} over its control mean exceeds float64"
+                return TEXT["too large"].format(repeat=repeat)
     return None
 
 

@@ -15,45 +15,29 @@ from contextlib import contextmanager
 
 from ._condition_ids import PairingRefused
 from ._repeat_checks import ABSENT, MERGED, ONE_FOLDER
+from ._report_text import section
 from ._unpaired import UNPAIRED, features_to_watch
 from ._wording import NEEDS_PAIRED_DESIGN, count, listing
 from .metadata import REPEAT_COLUMN, REPEAT_GROUP_COLUMN
+
+TEXT = section("unpaired").declared
 
 PAIRED, UNPAIRED_DESIGN = "paired", "unpaired"
 DESIGNS = (PAIRED, UNPAIRED_DESIGN)
 REPEAT_IN_BOTH_ARMS = "unpaired_repeat_in_both_arms"
 WITHOUT_REPEAT_GROUP = "unpaired_without_repeat_group"
 
-DESIGN_LINE = (
-    'Design: unpaired, declared (design = "unpaired"): each condition comes from different '
-    "biological repeats than its control, so their biological-repeat means are compared by "
-    "Welch's t-test."
-)
+DESIGN_LINE = TEXT["design"]
 # The same when no control is declared: nothing is compared, so no test is promised.
-DESIGN_WITHOUT_CONTROL = (
-    'Design: unpaired, declared (design = "unpaired"); no control is declared, so no condition '
-    "is compared and no test is run."
-)
+DESIGN_WITHOUT_CONTROL = TEXT["no control"]
 # The design's one test across biological repeats (Spec ADR 0017, owner): the
 # status of the randomization over whole repeats, wells or fields, which is left out.
-ONE_TEST = (
-    "the unpaired design has one test across biological repeats, Welch's t-test on their means"
-)
+ONE_TEST = TEXT["one test"]
 # What reads "the control of the same biological repeat" under the declared design (UD7).
-NOT_UNDER_UNPAIRED = (
-    f"not assessed under the unpaired design ({NEEDS_PAIRED_DESIGN}): it reads the control of "
-    "the same biological repeat, which an unpaired design does not have"
-)
+NOT_UNDER_UNPAIRED = TEXT["needs pairs"].format(code=NEEDS_PAIRED_DESIGN)
 # One biological repeat in several folders (``MERGED``), wherever folders are counted (#737).
-SPLIT_FOLDERS = (
-    f"The repeat folders are not independent ({MERGED}): one biological repeat holds several "
-    "folders of a condition, so what counts, averages or resamples repeat folders here (Cohen's "
-    "d on the folder means, the intervals, the fields a side projected from them) counts it "
-    "once per folder. Read these as a description of the images, never as n."
-)
-SPLIT_FOLDERS_SHORT = (
-    "The repeat folders are not biological repeats: one biological repeat is in several of them."
-)
+SPLIT_FOLDERS = TEXT["split folders"].format(code=MERGED)
+SPLIT_FOLDERS_SHORT = TEXT["split folders, short"]
 INFLUENCE_UNDER_UNPAIRED = f"influence {NOT_UNDER_UNPAIRED}"
 INFLUENCE_KEY = "influence_unpaired"  # an inspection's setting: influence not assessed, why
 # Added to the check of a paired run whose data pair nothing (UD2).
@@ -129,17 +113,13 @@ def not_paired(code: str) -> str:
     the paired t-test was not run: as declared, or the refusal's ``code``."""
     if declared_unpaired(code):
         return "the design is declared unpaired"
-    return f"the biological repeats could not be paired with the control ({code})"
+    return TEXT["not paired"].format(code=code)
 
 
 def declared_plan(unit: str, screened: bool = True) -> str:
     """The plan's line on repeats under the declared design (``unit``: one observation;
     ``screened``: the screen was run)."""
-    return (
-        "Unpaired design, declared: each comparison needs at least 3 biological repeats of the "
-        "condition and 3 of its control, and more for smaller changes; more fields or "
-        f"observations of the same repeats do not replace them.{features_to_watch(unit, screened)}"
-    )
+    return TEXT["plan"].format(watch=features_to_watch(unit, screened))
 
 
 def understood_design(evidence: bool, compares: bool = True, refused: str = "") -> str:

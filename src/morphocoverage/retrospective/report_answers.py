@@ -25,10 +25,11 @@ from typing import Any
 
 from .._caveats import caveat_lines, once
 from .._style import NOT_ASSESSED, PROBLEM, Status, check_detail, headline, wrap
+from ..sampling_unit._text_bank import section
 
-ASSESSED = (
-    "Every question could be answered; the assumptions each answer rests on are listed with it."
-)
+TEXT = section("report").answered
+
+ASSESSED = TEXT["all"]
 # Notes that change how every answer is read: fields that the integrity checks name.
 _PROBLEMS = ("Data integrity",)
 
@@ -89,7 +90,7 @@ def _pointer(headline_text: str, assessed: bool) -> str:
         state = "not applicable"
     else:
         state = "no conclusion possible here"
-    return f"{state} (the reason is in that section)"
+    return TEXT["reason"].format(state=state)
 
 
 def _pointed(notes: Sequence[str], titles: Sequence[tuple[str, str]]) -> list[str]:
@@ -99,9 +100,7 @@ def _pointed(notes: Sequence[str], titles: Sequence[tuple[str, str]]) -> list[st
     out = []
     for note in notes:
         title = next((t for t in named if note.startswith(f"{t} ")), None)
-        out.append(
-            note if title is None else f"{title} Answered in part: the reason is in that section."
-        )
+        out.append(note if title is None else TEXT["in part"].format(title=title))
     return out
 
 

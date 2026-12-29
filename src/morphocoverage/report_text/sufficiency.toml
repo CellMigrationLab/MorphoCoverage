@@ -1,0 +1,160 @@
+# The short form: the rules, the next field, and what they assume.
+[short]
+never = "never in {missed} of {orders} orders; {text} in {met} that met it"
+"not judged" = "could not be judged: too few fields for this rule in {groups}{also}"
+"met, observations" = "met with the fields that hold observations"
+"random orders" = "fields needed in random orders: median (10 to 90%)"
+rules = "Each rule by its own threshold (not a held-out check), in {where}:"
+"random spread" = """
+random: the median of the groups' medians, 10 to 90% from the lowest to the highest group"""
+recorded = "Fields when first met: in the order acquired, when it first said enough"
+random = "Fields when first met in random orders"
+unseen = """
+Not yet seen: a state no field has shown is in at most {share} of fields ({confidence} confidence);
+rarer states can remain."""
+"still needed" = """
+How many more fields would rule out unseen states, or bring the next-field bound below {target}, is
+in the full report (report_full.txt)."""
+"nothing new" = """
+One more field: no field showed a state counted as new{where}; nominal {confidence} bound for the
+next field {bound}."""
+"new, one group" = """
+One more field: {shown} showed a state counted as new; chance {chance}, nominal {confidence} bound
+{bound}."""
+new = """
+One more field: fields with a state counted as new in {groups}: {named}; chance up to {chance},
+nominal {confidence} bound {bound}."""
+technical = """
+Pooled technical repeats ({groups}): a state none of them showed is in at most {share} of technical
+repeats ({confidence} confidence)."""
+approximate = """
+the next-field bound is approximate: the leave-one-field-out outcomes share their reference
+fields"""
+independent = """
+the novelty bounds treat fields as independent, representative draws: neighbouring fields acquired
+in a raster over patchy states make them too low"""
+"technical fields" = """
+fields of one technical repeat are not independent of each other: where a group pools technical
+repeats, the field bound is optimistic"""
+"fixed in advance" = """
+every novelty bound holds at a number of fields fixed in advance, not at the first field where it
+passes: stopping there is premature more often than {share} of the time"""
+"few cells" = """
+a state carried by fewer than {fewest} similar {words} per field is never counted, however many
+fields hold it"""
+"empty fields" = """
+in {groups} the field counts include fields without observations, which cannot show a state"""
+"few fields, not estimable" = "Seen in few fields: not estimable in {groups}."
+"few fields, none" = "Seen in few fields: {who} a state seen in only {fields} fields."
+"few fields" = """
+Seen in few fields: {who} a state seen in only {fields} fields{where}; look at those fields before
+calling the sample settled."""
+uniform = "{label} treats {units} as independent: it assumes a spatially uniform sample"
+"field bound" = """
+{label}: in simulations its upper bound, a bootstrap of whole fields, covered the true averaging
+error about 85 to 95% of the time with uneven field sizes and 93 to 99% with Poisson sizes"""
+effort = """
+{label}: a fixed amount of effort reaching its target says nothing about what the data show"""
+lost = "{label} was met and then lost as more fields arrived, in {groups}"
+"new means" = "'New': {least} that {shown}; the exact definition is in the full report."
+
+# The answer of each rule and group, a sentence of its own.
+[answers]
+"name the repeat" = """
+If the images come from different patients, name the patient as the repeat: then image more
+patients, not more fields."""
+"not met" = "not met at any point in {orders}"
+"effort reached" = "{criterion}: its target was reached by the {acquired}"
+met = "{criterion}: yes, its threshold was met by the {acquired}"
+uniform = " (treats observations as independent: assumes a spatially uniform sample)"
+lost = "; it was met and then lost as more FOVs arrived"
+cluster = """
+a cluster of at least {m} similar observations (each linked to another by a step within the
+distance, so a more spread-out state is not counted)"""
+apart = """
+; two observations of a state that varies by one SD per feature sit about {distance:.1f} apart"""
+"several states" = "They may hold several different states, each rarer: one seen in only {fewest} FOVs needs about {fields}."
+check = """
+Check on this dataset: predicting from {fields} random FOVs, predicted {predicted}, actual
+{actual}; the bound held in {held} of {draws} draws (random subsets break the acquisition order and
+the neighbours, so this check cannot reveal neighbour correlation)."""
+chance = """
+Chance: {chance} (nominal {confidence} upper bound {bound}, approximate: the leave-one-FOV-out
+outcomes share their reference FOVs, and it treats FOVs as independent, representative draws, so
+neighbouring fields acquired in a raster over patchy states make it too low); {new} of {fields}
+FOVs showed a state that {others} {shows}."""
+"empty fields" = " The count includes {fields} without observations, which cannot show a state."
+"few cells" = "A state carried by fewer than {fewest} similar observations per FOV is never counted, however many FOVs hold it."
+unseen = """
+Not yet seen: a state this definition detects but no FOV has shown is in at most {share} of FOVs
+({confidence} confidence, about {successes:.2g} / {fields}), if FOVs are independent,
+representative draws. Rarer states can remain.{sparse}{counted}"""
+"few fields, not estimable" = "Seen in few FOVs: not estimable ({reason})."
+"few fields" = """
+Seen in few FOVs: {held} of {fields} FOVs hold a state that other FOVs show too, but fewer than
+{few} of them (a state seen in {span}; FOVs counted as new above are not included). Such a state is
+not new to the next FOV but is not established either; it counts as recurrent above, so look at
+those FOVs before calling the sample settled."""
+planning = """
+Planning for such a state: these FOVs together are {share} of FOVs ({confidence} interval
+{interval}); to see a state that common at least once with {confidence} probability, image about
+{fields} independent representative FOVs, up to {most} at the low end of the interval.{more} Fields
+that cluster the state need more."""
+"fixed in advance" = """
+The bound holds at a number of FOVs fixed in advance, not at the first FOV where it passes:
+stopping there is premature more often than {share} of the time."""
+technical = """
+Fields of one technical repeat are not independent of each other: this group pools {n} technical
+repeats, so the FOV bound above is optimistic; a state none of them showed is in at most {share} of
+technical repeats ({confidence} confidence, {n} independent technical repeats)."""
+"rule out" = "To rule out unseen states in more than {target} of FOVs"
+goal = "To bring the nominal {confidence} bound for the next FOV below {target}"
+never = "never at the current rate of new FOVs"
+"at this rate" = "{fields} if new FOVs keep appearing at the current rate"
+
+# The full form: every number, group by group.
+[full]
+chance = """
+One more field: chance {chance} (nominal {confidence} bound {bound}); {new} of {fields}{without}
+showed a state counted as new."""
+unseen = """
+Not yet seen: at most {share} of fields ({confidence} confidence, about {successes:.2g} /
+{fields})"""
+technical = """
+; over its {technical} technical repeats, at most {share} of them ({technical} independent
+technical repeats)"""
+"few fields, not estimable" = "Seen in few fields: not estimable ({reason})."
+"few fields" = "Seen in few fields: {held} of {fields} hold a state seen in {few} fields"
+planning = """
+; together {share} of fields ({confidence} interval {interval}): to see it once with {confidence}
+probability, about {fields} independent representative fields, up to {most} at the low end of the
+interval"""
+"several states" = """
+; they may hold several states, each rarer: one seen in only {fewest} fields needs about
+{fields}"""
+"ruled out" = "unseen states in more than {goal} of fields already ruled out"
+"rule out" = """
+at least {fields} with nothing new to rule out unseen states in more than {goal} of fields"""
+"rule out more" = """
+more than {fields} with nothing new to rule out unseen states in more than {goal} of fields"""
+below = "the next-field bound is already below {goal}"
+"at this rate" = "{rate} at the current rate of new fields"
+never = "never, at the current rate of new fields"
+bound = """
+to bring the next-field bound below {goal}, {least} if none shows anything new ({at_rate})"""
+check = """
+Check on this dataset: from {fields} random fields, predicted {predicted}, actual {actual}; the
+bound held in {bound_held} of {draws} draws."""
+rarer = "a state below the not-yet-seen bound can remain: rarer states can remain"
+"seen in few" = """
+a state seen in few fields (fields counted as new are not among them) is not new to the next field
+but is not established either: it counts as recurrent, so look at those fields before calling the
+sample settled"""
+clustered = "fields that cluster a state need more fields than the planning numbers"
+shuffled = """
+the check on this dataset draws random subsets, which break the acquisition order and the
+neighbours, so it cannot reveal neighbour correlation"""
+"per group" = """
+Per group below: whether each rule was met by its own threshold, where it was first met, and the
+fields imaged beyond that point (beyond: a median over the random orders, or the recorded one
+without them; only where the acquired fields are enough)."""

@@ -74,6 +74,9 @@ from ._null_counts import (
     undecided,
 )
 from ._reach import UNREACHABLE
+from ._text_bank import section
+
+TEXT = section("tests").units
 
 FIELD = "field"
 # Assignments enumerated exactly, whatever n_permutations asks for: below this many the
@@ -83,18 +86,9 @@ _CHUNK = 4096  # assignments scored at once
 
 
 # Why a contrast without a unit that fields share gets no test (``untested_reason``).
-NOT_INDEPENDENT = (
-    "fields of one dish or well are not independent of each other: no technical-repeat column and "
-    "no group column nested within condition x repeat says which fields share a well, so "
-    "shuffling fields would let a well-to-well shift pass for a condition effect"
-)
+NOT_INDEPENDENT = TEXT["not independent"]
 # What to do about it, said once by the contrast and the ranking alike.
-UNKNOWN_WELLS_ADVICE = (
-    "No test where the fields' wells or dishes are unknown (fields of one dish or well are not "
-    "independent of each other): record the technical_repeat column (or name the well column in "
-    "group_cols) to test over wells, or pass fields_independent=True (Setup.fields_independent) "
-    "if the fields are independent samples of the condition."
-)
+UNKNOWN_WELLS_ADVICE = TEXT["unknown wells"]
 
 
 def check_arguments(
@@ -200,10 +194,7 @@ def resolve_unit(
         side = (identity_key(d["repeat"]), identity_key(d["condition"]))
         per_side[side] = per_side.get(side, 0) + 1
     if max(per_side.values()) < 2:
-        return None, (
-            f"the group column {name} holds one value per condition and repeat, so it "
-            "cannot serve as a unit to shuffle"
-        )
+        return None, TEXT["not a unit"].format(name=name)
     return name, None
 
 
@@ -309,9 +300,9 @@ def opposite_signs(
             ]
         )
         lines.append(
-            f"{what(key if isinstance(key, tuple) else (key,))} in opposite "
-            f"directions in {listed}: that reads as a shift between repeats, wells or dishes, "
-            "not as a consistent effect of the condition."
+            TEXT["opposite"].format(
+                what=what(key if isinstance(key, tuple) else (key,)), listed=listed
+            )
         )
     return lines
 
@@ -342,14 +333,10 @@ def untested_reason(
     (``fields_independent``); otherwise there is no test (``NOT_INDEPENDENT``).
     """
     if min(n_fields) < 2:
-        return "fewer than 2 fields with observations on one side"
+        return TEXT["few fields"]
     if unit and min(n_technical) == 1:
         named = "" if unit == "technical_repeat" else f" ({unit})"
-        return (
-            f"only one technical repeat{named} (well) with observations on one side, no "
-            "within-repeat technical replication: the fields of one well "
-            "share its conditions, so there is no test"
-        )
+        return TEXT["one well"].format(named=named)
     if not unit and not fields_independent:
         return NOT_INDEPENDENT
     return None
@@ -541,7 +528,7 @@ def randomization_test(
         return row
     if exact and np.isnan(row["d_fields"]):
         # Every field mean equal on both sides (up to rounding): nothing to test.
-        row["status"] = "the field means do not vary, so there is nothing to test"
+        row["status"] = TEXT["no variation"]
         return row
     shuffled = n_technical if by_unit else (len(t_means), len(c_means))
     row["p_floor"] = smallest_p(*shuffled)

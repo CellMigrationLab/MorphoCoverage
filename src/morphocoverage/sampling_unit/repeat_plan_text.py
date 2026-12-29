@@ -165,10 +165,10 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int, ful
     columns = [
         "condition",
         "change across repeats",
-        *([f"mean of the d of each repeat ({words})"] if full else []),
+        *([TEXT["column, d"].format(words=words)] if full else []),
         "repeats needed",
         f"with twice the {fields}",
-        f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5{less})",
+        TEXT["column, fields"].format(fields=fields, less=less),
     ]
     return table(rows, columns, indent=indent)
 

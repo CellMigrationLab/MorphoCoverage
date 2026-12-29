@@ -55,10 +55,13 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
+from .._report_text import section
 from .._unpaired_declared import REPEAT_IN_BOTH_ARMS
 from ..bounds import normal_quantile
 from .contrast_repeats import MIN_REPEATS
 from .contrast_sampling import LEVEL, MIN_FIELDS, PRACTICAL, SMALL_D
+
+TEXT = section("results").rules
 
 # A result is stable when it moves by this many SD or less, or by this share of the difference.
 STABLE_SD, STABLE_SHARE = 0.2, 0.2
@@ -85,7 +88,7 @@ SIZE_UNCERTAIN, NOT_ENOUGH = "exact size uncertain", "not enough"
 # Rare observations, in the plan of the next experiment and in the code offered: in 1 of 10
 # fields, seen in at least 2 of the fields imaged with a 95% chance (owner, 28 December 2026).
 RARE_SHARE, RARE_CHANCE, RARE_FIELDS = 0.1, 0.95, 2
-REPRODUCIBLE, DISAGREE = "reproducible", "the repeats go in different directions"
+REPRODUCIBLE, DISAGREE = "reproducible", TEXT["disagree"]
 SIZE_DIFFERS = "the size differs between repeats"
 SEEN, NOT_SEEN = "seen", "not seen"
 NOT_REPRODUCIBLE = "not reproducible"  # tested, no repeat judged alone
@@ -100,24 +103,21 @@ UNSHARED = "no shared repeat"
 NO_GEL = "no shared gel"  # on different gels in every repeat (``_gels``)
 DECLARED_DONORS = (DONORS, FEW_DONORS, SHARED_DONOR)
 
-NOTHING = "shown with the data you have"
+NOTHING = TEXT["nothing"]
 MORE_FIELDS = "more fields in each well"
 MORE_REPEATS = "more repeats"
-MORE_WELLS = "more wells in the next repeats"
-CHECK_REPEATS = "find out why the repeats differ. Compare their figures and how they were prepared"
-RULED_OUT = f"no large difference ({LARGE_SD:g} SD or more). To look for a smaller one, add repeats"
-TOO_MANY = "very many repeats would be needed"
-REPEATS_VARY = "not known: the direction or the size changes between repeats"
-FIVE_FIELDS = f"at least {MIN_FIELDS} fields for each condition in each repeat"
-CONTROL_TOO = "image the condition and its control in the same repeats"
-MORE_DONORS = "more donors. How many is not known"
-SAME_GEL = "put the condition and its control on the same gel"
+MORE_WELLS = TEXT["more wells"]
+CHECK_REPEATS = TEXT["check repeats"]
+RULED_OUT = TEXT["ruled out"].format(large_sd=LARGE_SD)
+TOO_MANY = TEXT["too many"]
+REPEATS_VARY = TEXT["repeats vary"]
+FIVE_FIELDS = TEXT["five fields"].format(MIN_FIELDS=MIN_FIELDS)
+CONTROL_TOO = TEXT["control too"]
+MORE_DONORS = TEXT["more donors"]
+SAME_GEL = TEXT["same gel"]
 CHECK_GROUPS = "check the column repeat_group"
-ONE_VALUE = "the same value everywhere: this feature cannot show a difference"
-TWO_WELLS = (
-    "at least 2 wells for each condition: with 1, a difference can come from the well, not from "
-    "the condition"
-)
+ONE_VALUE = TEXT["one value"]
+TWO_WELLS = TEXT["two wells"]
 # Why more wells are advised (``_wells_wanted``).
 WELLS_DIFFER, DIRECTION_CHANGES = (
     "the wells differ too much",
@@ -143,15 +143,15 @@ ADVICE = (
 
 # Why the fields of a result cannot be judged.
 DIFFERENT_DONORS = "different donors"
-NO_SHARED = "no repeat holds both the condition and its control"
-NOT_MATCHED = "the repeats of the condition and its control cannot be matched"
-OTHER_GELS = "no gel holds both the condition and its control"
+NO_SHARED = TEXT["no shared"]
+NOT_MATCHED = TEXT["not matched"]
+OTHER_GELS = TEXT["other gels"]
 SINGLE_VALUES = "one value for each repeat"
 FEW_FIELDS = f"{FIVE_FIELDS} are needed"
-ONE_FIELD = "at least 2 fields in each well are needed"
-ONE_REPEAT = "an embedding is judged by comparing repeats, and there is only 1"
+ONE_FIELD = TEXT["one field"]
+ONE_REPEAT = TEXT["one repeat"]
 NO_SPREAD = "too few different values"
-NO_PLAN = "no number is calculated for an embedding"
+NO_PLAN = TEXT["no plan"]
 
 # What 2 repeats say of the number needed (``repeats_guide``).
 FEW_GUIDE, MANY_GUIDE = "3 to 6", "more than 6"

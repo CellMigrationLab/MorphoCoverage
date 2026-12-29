@@ -1,0 +1,92 @@
+# The sampling profile: each measured quantity as a statement.
+[profile]
+"detection planted" = """
+for {planted} planted positive-control {words}: {share} of ordinary reference fields with them
+recognized against the other reference fields of their analysis group"""
+detection = "{share} of its fields recognized against the reference fields of an analysis group"
+"whole fields" = """
+This holds for whole-field phenotypes like the control only: a small state in an ordinary field is
+recognized less often (declare planted_objects to measure it)."""
+adjusted = """
+{group}: up to {most} of FOVs (the {bound} bound above divided by {low}), if detection is
+independent between fields."""
+"not adjusted" = "The unseen-state bound is not adjusted for detection: {different}."
+"not judged" = """
+The unseen-state bound is not adjusted for detection: the declared positive control could not be
+judged against the reference fields of an analysis group."""
+"never recognized" = """
+The declared positive control was never recognized against the reference fields of an analysis
+group, so the unseen-state bound says nothing about a phenotype seen like it."""
+"adjusted head" = """
+Adjusted for the declared control's detection rate ({what}; at least {low} at {confidence}
+confidence, of {checks} checks{comma}{pooled}): a phenotype seen as well as the control, and shown
+by no FOV yet, could still be in"""
+"fields that differ" = """
+; {share} of fields differ more than random {observations} would (5% expected)"""
+level = "between the fields of each group ({groups})"
+"whole fields against random" = """
+the error of a mean from whole fields is {times:.1f} times that from as many random {observations}
+(its variance {variance:.1f} times, the design effect, {level}, range {range}){unusual}"""
+clustered = """
+{state}: clustered in a few fields (p <= {alpha:g}) in {clustered} of {the}{run} where it could be
+tested, of {seen} where it was seen"""
+"clustered fields" = """
+; there, seeing it takes about {times:.1f} times the fields that a count of {observations}
+predicts"""
+positive = "declared positive-control fields recognized as different{after}"
+planted = "fields with planted positive-control {observations} recognized{after}"
+reference = "reference fields called different{after} (false alarms)"
+"reference, one out" = """
+reference fields called different against the other reference fields of their analysis
+group{within} (the false-alarm rate of inspect_fovs)"""
+"positive, one out" = """
+checks of a positive-control field against the reference fields of an analysis group{within}
+recognized as different"""
+"planted, one out" = """
+reference fields with planted positive-control {observations} recognized against the other
+reference fields of their analysis group{within}"""
+"whole fields against random, pooled" = """
+the error of a mean from whole fields is {times:.1f} times that from as many random {observations}
+(its variance {variance:.1f} times, the design effect, {level})"""
+"largest share" = "{share} of the variance of the mean is {level}{caveat}"
+pairs = ", from {span} pairs of fields closer than that per group"
+"no pair" = "no pair of fields in the distance bins"
+"no variation" = "the field means do not vary"
+tested = "beyond what shuffling the positions within each group gives"
+alike = """
+in {n} {of}, fields closer than about {distance:.0f} {unit} (the median of point estimates,
+{tested}{pairs}) are more alike than random pairs"""
+"always alike" = """
+in {n} {of}, fields are more alike than random pairs at every distance measured{reach}"""
+"by chance" = """
+in {n} {of} the point estimate suggested that closer fields are more alike, but shuffling their
+positions within the group gave as large a distance in a median of {share} of shuffles, so no
+spatial redundancy is shown there"""
+"none alike" = """
+{among}no group shows neighbouring fields more alike than random pairs, down to the closest spacing
+measured ({smallest:.0f} {unit}){apart}"""
+
+# “What limits my sampling?”, in lines.
+[sampling]
+"never settled" = "descriptors from whole fields never settled in {groups}{apart}"
+"not established" = "the largest share of the variance of the mean is {reason}"
+"largest share" = "Largest share of the variance of the mean: {levels}."
+"fields that differ" = """
+; {share} of fields differ more than random {observations} would (5% expected)"""
+fields = """
+Fields: the error of a mean from whole fields is {times:.1f} times that from as many random
+{observations} (median; {spread}){differ}."""
+"one feature" = " (on one feature: not informative beyond the difference of the means)"
+"own control" = "each against its own control, farther from it"
+unusual = """
+({exploratory}{reference} than all but {share} of its {words}; {shares} of {groups}{controls})"""
+clustered = """
+clustered in a few fields (p ≤ {alpha:g}) in {clustered} of the {groups} where tested{where}"""
+"not tested" = "not tested: too few in any group for a p that can reach 0.05"
+"too few seen" = ", {groups} more where seen too few to reach 0.05"
+"clustered fields" = """
+; there, seeing them takes about {times:.1f} times the fields a count of {words} predicts"""
+control = "How well the declared control is seen: “Would I see a known effect?”."
+measured = "Measured quantities (the sampling profile), each with where it holds:"
+"whole fields" = """
+the error of a mean from whole fields is {times:.1f}x that from as many random {words}"""
