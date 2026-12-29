@@ -247,6 +247,16 @@ _FIGURES = r"""
         (b ? mark : '');
     });
   }
+  function thousands(n) { return n.toLocaleString('en-US'); }
+  function quantile(sorted, q) {
+    if (!sorted.length) return 0;
+    var i = Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))));
+    return sorted[i];
+  }
+  function csvCell(value) {
+    var text = value === null || value === undefined ? '' : String(value);
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
   // A long name on several lines, broken after a "_" or a space.
   function wrapName(s, most) {
     if (s.length <= most) return [s];

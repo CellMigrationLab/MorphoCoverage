@@ -587,8 +587,7 @@ def test_a_declared_difference_is_never_called_a_ratio_nor_a_value_not_positive(
 def test_a_bridging_condition_is_said_in_the_design_sentence(designs):
     assert bridges({"a": [1, 2], "b": [3, 4], "x": [1, 3]}) == {"x": 2}
     assert bridges({"a": [1, 2], "b": [1]}) == {}
-    contrast, _ = designs["E6"]
-    reading = _flat(readings_parts(contrast))
+    reading = _flat(readings_parts(designs["E6"][0]))
     assert reading.count("bridge, imaged in both sets of biological repeats, joins them") == 1
     assert "into one sub-experiment of 3 tests" in reading
 
