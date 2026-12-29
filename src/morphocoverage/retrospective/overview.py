@@ -28,7 +28,7 @@ from .._control import control_name
 from .._data_rules import _loose
 from .._frozen import owned
 from .._repeat_groups import declared_conditions, named_by_id
-from .._single_values import SINGLE_VALUES, rows_are_units, single_values
+from .._single_values import SAMPLES, SINGLE_VALUES, rows_are_units, samples, single_values
 from .._style import Status, check_detail, group_columns, low_to_high, wrap
 from .._style import table as style_table
 from .._wording import NO_FIELD_KEY, column_word, count, listing
@@ -493,6 +493,7 @@ def dataset_overview(
     checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN, held)
     settings["given"] = given_text(held, settings["control"])
     settings[NO_FIELD_KEY] = rows_are_units(data.observations, data.fovs)
+    settings[SAMPLES] = samples(data.observations, data.observation_unit, data.fovs)
     settings[SINGLE_VALUES] = single_values(data.observations, data.observation_unit)
     found = DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)
     return with_unknown_empty(found) if data.fovs_from_observations else found  # #688

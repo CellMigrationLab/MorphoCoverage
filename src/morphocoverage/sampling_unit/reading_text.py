@@ -371,8 +371,6 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
     table = getattr(contrast, "table", None)
     if table is None or "control_fields" not in table or not len(table):
         return None
-    if contrast.settings.get(SINGLE_VALUES):  # one control a repeat is the design of a blot
-        return None
     fields = table.groupby("control_condition")["control_fields"].agg(["min", "max"])
     parts = []
     for control, by_feature in _together(contrast, discovery).items():
@@ -385,6 +383,12 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
             parts.append(f"{on}{listing(names, 4)} against {control}, {held} in a repeat")
     if not parts:
         return None
+    if contrast.settings.get(SINGLE_VALUES):  # one control a repeat is the design of a blot
+        alike = " with the same control" if table["control_condition"].nunique() > 1 else ""
+        return (
+            f"All conditions{alike} are compared with the same control field of each repeat, so an "
+            "unusual control field changes all comparisons of that repeat."
+        )
     return (
         f"Shared small control: {'; '.join(parts)}. These conditions are significant the same "
         f"way against a control imaged in fewer than {FEW_CONTROL_FIELDS} fields in a repeat: "

@@ -115,11 +115,36 @@ def test_the_page_says_no_field_was_recorded_too(cells, tmp_path):
 def test_the_page_plans_repeats_only(cells, tmp_path):
     """No number of fields and no rule to stop on is offered where no field was recorded."""
     page = html_report(cells, _cells(), None, tmp_path).read_text("utf-8")
-    assert "microscope should stop" not in page and "stage" not in html.unescape(page)
+    assert f"when the microscope should stop: {NO_FIELD}" in page
     assert "A difference from the control" in page
     for offered in ("optimise(objects", "live_session", "Want to optimise your imaging?"):
         assert offered not in page
     assert "replays each rule" not in page and "replays each rule" not in cells.summary("full")
+
+
+def test_what_a_microscope_did_not_record_is_said_for_cells_and_not_for_blots(blot, cells):
+    said, short = (" ".join(r.summary("full").split()) for r in (cells, blot))
+    for note in (
+        "No stage coordinates:",
+        "No acquisition order:",
+        "unusual cells cluster in a few fields of view is not assessed: no field recorded",
+    ):
+        assert note in said and note.replace("cells", "bands") not in short
+
+
+@pytest.mark.parametrize(("lanes", "said"), [(1, "All conditions are"), (2, "Shared")])
+def test_a_blot_says_that_its_conditions_share_a_control(lanes, said):
+    """Provide and warn (owner, 28 December 2026): two conditions reproducible the same way."""
+    table = pd.concat([_blot(), _blot().query("condition == 'drug'").replace("drug", "other")])
+    table = pd.concat([table] * lanes, ignore_index=True)
+    table["signal"] *= np.linspace(1, 1.01, len(table))
+    found = " ".join(report(table, None, _setup()).summary("full").split())
+    assert f"⚠️ {said}" in found
+    if lanes == 1:
+        assert (
+            "the same control band of each repeat, so an unusual control band changes all "
+            "comparisons of that repeat." in found
+        )
 
 
 def test_the_check_of_a_blot_names_its_values_of_zero(tmp_path):
@@ -141,6 +166,7 @@ def test_the_figures_of_a_blot_name_each_repeat_and_hold_no_empty_panel(blot, tm
     titles = [text.get_text() for ax in figure.axes for text in [*ax.texts, ax.title]]
     assert "B" in titles + [t.get_text() for t in figure.texts] and "D" not in titles
     page = html_report(blot, _blot(), None, tmp_path).read_text("utf-8")
+    assert "microscope should stop" not in page and "stage" not in html.unescape(page)
     assert "Its repeat is above it." in page and "Hover for its repeat" not in page
     assert '"named"' in page
 

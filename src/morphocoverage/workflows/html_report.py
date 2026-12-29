@@ -31,6 +31,7 @@ import pandas as pd
 from .._brick_settings import write_atomic, write_via_temp
 from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
+from .._single_values import of_samples
 from .._style import Status
 from .._wording import unpaired_code
 from ..sampling_unit.across_text import across_parts
@@ -318,7 +319,8 @@ def _checked(built: _Built) -> str:
     """What was checked and the settings, for the card of the files."""
     result = built.result
     settings, document = result.settings or {}, result.document
-    design = unpaired_code(settings), not no_field(settings.get(UNIT_KEY))
+    imaged = not of_samples(built.results)
+    design = unpaired_code(settings), not no_field(settings.get(UNIT_KEY)), imaged
     undefined = undefined_rules(built.results.get("sufficiency"))
     said = "".join(
         f"<li>{TERMS.annotate(html.escape(line))}</li>"

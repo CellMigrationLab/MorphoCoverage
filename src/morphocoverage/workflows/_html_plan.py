@@ -27,6 +27,7 @@ import pandas as pd
 
 from .._condition_ids import PairingRefused
 from .._identity import IdentityKey, identity_key
+from .._single_values import of_samples
 from .._stopping_settings import min_fovs_words
 from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
@@ -60,7 +61,7 @@ from ._html_render import text_html
 from ._html_tabs import NOTHING_LIVE, choose
 from ._population_rule_words import relative_rules, rule_words
 from ._rule_values import group_labels, labels_code, live_labels_code, live_labels_words
-from ._sampling_unit import UNIT_KEY, no_field
+from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
 
 # Seeing a phenotype: the chance asked (a rule's risk is its complement) and the fields.
 DETECTION, OCCURRENCES = RARE_CHANCE, RARE_FIELDS
@@ -520,6 +521,9 @@ def _live_mean(
 def _repeats_only(result: Any) -> str:
     """The body when no field was recorded: nothing planned in fields, only the repeats."""
     said = "<h3>What should the next experiment get right?</h3>"
+    if not of_samples(result.results):
+        fields = "How many fields to image, and when the microscope should stop"
+        said = f"<p>{fields}: {NO_FIELD}.</p>{said}"
     difference = _difference_goal(result)
     if difference is None:
         return said + "<p>No number of repeats can be planned from these data.</p>"
