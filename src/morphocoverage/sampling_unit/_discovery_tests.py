@@ -199,8 +199,13 @@ def paired_test_note(tests: pd.DataFrame, code: str | None = None) -> str | None
         return TEXT["not paired"].format(why=not_paired(code))
     if not len(tests) or tests["p_paired"].notna().any():
         return None
-    if bool((tests["repeats"] < MIN_REPEATS).all()):
+    enough = tests["repeats"] >= MIN_REPEATS
+    if not enough.any():
         return TEXT["few repeats"]
+    flat = list(dict.fromkeys(tests.loc[enough, "condition"].astype(str)))
+    few = [c for c in dict.fromkeys(tests["condition"].astype(str)) if c not in flat]
+    if few:  # each condition with its own reason
+        return TEXT["few and flat"].format(few=listing(few, 4), flat=listing(flat, 4))
     return TEXT["no variance"]
 
 

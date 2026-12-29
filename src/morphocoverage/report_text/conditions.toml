@@ -93,14 +93,17 @@ Difference of each feature from {against}. {shown} Cohen's d of the {many}{divid
 (red, higher; blue, lower; full colour at |d| ≥ {cap}). {marks}"""
 written = "Colours and numbers show"
 unwritten = "Colours show"
-marks = """
-Dots (●), p ≤ 0.05 in a randomization test on the {many} (exploratory). {across} P values were not
-corrected for multiple comparisons."""
+# The marks, only those that the figure draws: {dots}, then the ticks, then why there is no test.
+dots = "Dots (●), p ≤ 0.05 in a randomization test on the {many} (exploratory)."
+corrected = "P values were not corrected for multiple comparisons."
 divided = ", calculated after dividing their values by the mean of {against} {where}"
 # After {where}, when some features are not divided.
 "raw for some" = " (raw values for a feature with negative values or a control mean of 0)"
 "each control" = "the control of each condition"
-tested = "Ticks (✓), p ≤ 0.05 also in {test} on the means of {repeats}."
+ticks = "Ticks (✓), p ≤ 0.05 also in {test} on the means of {repeats}."
+"ticks, no dots" = """
+Ticks (✓), p ≤ 0.05 in a randomization test on the {many} (exploratory) and in {test} on the means
+of {repeats}."""
 "not tested" = "No test was performed across repeats (fewer than {MIN_REPEATS} repeats)."
 clustered = """
 In the clustered version, features are ordered by {CLUSTERING}, with 1 − |Spearman's ρ| as the
@@ -257,7 +260,7 @@ number = "Colour, and number where it fits: Cohen's d"
 share = """
 The share of “{label}” has its own marks. It is not counted as a feature: Details give its answer."""
 none = """
-No heatmap: Cohen's d needs several values in each repeat. The figures below show the changes."""
+No heatmap: too few values for Cohen's d. The figures below show the changes."""
 
 # The figure of a feature: what its dots are, by how the repeats are drawn, then its legend.
 [figures]
@@ -271,6 +274,8 @@ One dot is one value. In each column, the repeats are in the same order."""
 "━" = """
 The median of all the repeats. The thin line: the middle half of the values."""
 raw = "Raw values without a unit are in the unit of your table."
+# Beside a text for a figure legend that leaves a gap for the user.
+gap = "Replace the words in brackets with your own."
 squares = """
 Each square compares its row with its column. Each pair is shown once."""
 higher = "The row is higher than the column."

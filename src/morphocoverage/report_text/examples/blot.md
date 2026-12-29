@@ -82,7 +82,7 @@ Reproducible: drug_A: 1 of 1 feature; drug_B: 0 of 1 feature.
 
 ### Every feature against the control
 
-No heatmap: Cohen's d needs several values in each repeat. The figures below show the changes.
+No heatmap: too few values for Cohen's d. The figures below show the changes.
 
 ### The feature
 
@@ -110,7 +110,9 @@ Each square compares its row with its column. Each pair is shown once.
 
 For a figure legend
 
-band in control, drug_A and drug_B. (A) Dots show individual lanes (band intensity divided by [loading control or total protein]), coloured by condition, with the biological repeats side by side. n = 5 biological repeats, with one lane per condition in each. (B) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Means relative to control: drug_A, 0.52-fold (p ≤ 0.001); drug_B, 0.998-fold (p = 0.95). P values were not corrected for multiple comparisons.
+band in control, drug_A and drug_B. (A) Dots show individual lanes (band intensity divided by [loading control or total protein]), coloured by condition, with the biological repeats side by side. n = 5 biological repeats, with one lane per condition in each. (B) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Green, p ≤ 0.05. Means relative to control: drug_A, 0.52-fold (p ≤ 0.001); drug_B, 0.998-fold (p = 0.95). P values were not corrected for multiple comparisons.
+
+Replace the words in brackets with your own.
 
 **Details**
 
@@ -224,7 +226,7 @@ This assumes: The next experiment varies like this one.
 
 A difference from the control
 
-A difference from the control is planned in biological repeats. The number, for each difference not yet reproducible, is the repeats that a paired t-test on the repeat means needs for 80% power, times 1.5 because the difference seen is uncertain. It assumes that the difference and the variation seen here come back. Each repeat needs its own control. Reproducible across repeats already: band (drug_A).
+A difference from the control is planned in biological repeats. The number, for each difference of band not yet reproducible, is the repeats that a paired t-test on the repeat means needs for 80% power, times 1.5 because the difference seen is uncertain. It assumes that the difference and the variation seen here come back. Each repeat needs its own control. Reproducible across repeats already: band (drug_A).
 
 feature | condition | change seen | repeats needed
 

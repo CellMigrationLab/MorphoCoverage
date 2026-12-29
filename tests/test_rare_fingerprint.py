@@ -22,6 +22,7 @@ from morphocoverage.multivariate_outcomes import QuantileError
 from morphocoverage.retrospective import OutcomeCriterion
 from morphocoverage.sampling_unit.distribution import distribution_contrast
 from morphocoverage.workflows import Setup, html_report
+from morphocoverage.workflows._html_enough import without_rare
 from morphocoverage.workflows._label_control import _robust, label_control, label_text
 from morphocoverage.workflows._rare_share import share_by_field, with_share
 
@@ -147,6 +148,11 @@ def test_the_targets_have_their_own_tabs_after_the_features(screen, tmp_path):
         re.sub(r"<[^>]+>", "", fingerprint)
     )
     assert "Optimise judges it" not in card and "held-back" not in card
+    # The labelled share is not counted as a feature: it has no rank.
+    assert "<h4>mitotic share</h4>" in page
+    # The text report's sentence is left out where the targets give it.
+    said = "<p>The rare phenotype, mitotic (pH3), to be seen in at least 3 fields: x.</p>"
+    assert without_rare(result, f"{said}\n<p>Other.</p>") == "<p>Other.</p>"
 
 
 def test_issue_145_a_comparison_not_tested_is_not_called_not_significant():

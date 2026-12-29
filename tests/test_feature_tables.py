@@ -99,6 +99,9 @@ def test_missing_values_are_counted_and_kept():
     assert "3 missing values in 2 rows, which every analysis reading DINO leaves out" in (
         result.summary()
     )
+    # The rows stay when the columns with the gaps are left out instead.
+    (line,) = result.lines(left_out=("e0", "e2"))
+    assert line.endswith("; 3 missing values in 2 rows.")
 
 
 @pytest.mark.parametrize(

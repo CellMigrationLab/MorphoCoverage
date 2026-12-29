@@ -364,11 +364,11 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
     assert panel == (
         "<p>Optimise plans each well&#x27;s own measurements, not a comparison. A difference "
         "from the control is planned in biological repeats. The number, for each "
-        "difference not yet reproducible, is the repeats that a paired t-test on the repeat means "
-        "needs for 80% power, times 1.5 because the difference seen is uncertain. It assumes that "
-        "the difference and the variation seen here come back. Each repeat needs its own control. "
-        "Reproducible across repeats already: area (a). Not assessable: these data give "
-        "no plan, for the reason in its row.</p>"
+        "difference of area not yet reproducible, is the repeats that a paired t-test on the "
+        "repeat means needs for 80% power, times 1.5 because the difference seen is uncertain. It "
+        "assumes that the difference and the variation seen here come back. Each repeat needs "
+        "its own control. Reproducible across repeats already: area (a). Not assessable: these "
+        "data give no plan, for the reason in its row.</p>"
         '<div class="table-wrap"><table class="sortable"><thead><tr><th>feature</th>'
         "<th>condition</th><th>change seen</th><th>repeats needed</th><th>with twice "
         "the fields per repeat</th></tr></thead><tbody><tr><td>area</td>"

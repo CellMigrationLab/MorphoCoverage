@@ -465,7 +465,9 @@ def test_the_page_names_the_skipped_test_on_its_card_and_in_its_legends(tmp_path
     unpaired = "could not be paired with the control"
     assert "drug_a Not known: the repeats of drug_a and its control cannot be matched." in page
     assert f"{unpaired} ({rc.ABSENT}), so the test across repeats" in page
-    assert f"{unpaired}. Difference of the mean of all cells from" in page  # the legend: no code
+    assert (
+        f"{unpaired}. Green, p ≤ 0.05. Difference of the mean of all cells from" in page
+    )  # the legend: no code
     assert "the mean of the control over the whole dataset" in page  # the legend
     # The heatmap's legend.
     assert "the mean of ctrl over the whole dataset (raw values for a feature with neg" in page

@@ -13,6 +13,7 @@ import pandas as pd
 
 from .._style import low_to_high
 from .._wording import percent_fine, plural, rate
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..sampling_unit.experiment_needs import PreciseWells, precise_wells
 from ..sampling_unit.repeat_plan_text import field_words
@@ -79,6 +80,16 @@ def enough_details(result: Any, words: Words) -> str:
         shown = tabs_html("enough", tabs, "Declared targets") if len(tabs) > 1 else tabs[0][2]
         parts.append(f"<h3>{TEXT.declared_title}</h3>{shown}")
     return "".join(parts)
+
+
+def without_rare(result: Any, markup: str) -> str:
+    """``markup`` (the text report's section) without the sentence on the declared rare phenotype,
+    which the declared targets of ``enough_details`` hold."""
+    if result.setup.rare is None:
+        return markup
+    head = section("targets").rare["text"].partition("{least}")[0]
+    head = f"<p>{html.escape(head.format(name=result.setup.rare.phenotype))}"
+    return "\n".join(line for line in markup.split("\n") if not line.startswith(head))
 
 
 def _field(result: Any) -> str:

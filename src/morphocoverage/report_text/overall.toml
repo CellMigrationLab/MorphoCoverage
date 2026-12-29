@@ -21,7 +21,7 @@ says how often chance alone would give a distance this large."""
 distances_read = """
 A small distance can have a small p. A small p does not show that the difference is the same in
 each repeat: other features can differ each time. “Do the features differ between conditions?”
-looks at each feature alone, and at its direction, so its answer can differ."""
+looks at each feature or embedding alone, and at its direction, so its answer can differ."""
 assumes = "The measured features are enough to describe the {many}."
 # Above the maps with other feature tables, under a map, and for a table without one.
 tables = """
@@ -119,7 +119,7 @@ condition (one biological repeat)."""
 similar = """
 Pairwise distances between conditions over all features (n = {repeats}). (A) Distance between the
 means of two conditions, in units of the standard deviation {scale}, after subtracting the
-distance expected by chance{mean}. Features with a rank correlation of about {ALIKE}
+distance expected by chance{mean}. Darker blue, more similar.{through} Features with a rank correlation of about {ALIKE}
 or more were counted once. The tree was built by {CLUSTERING}; blue branches were recovered in at
 least {TRUSTED} of the trees when the {mixed} were resampled. (B) {within}. (C) {across}.{key}"""
 "similar, mean" = "; mean of the repeats"
@@ -127,6 +127,9 @@ least {TRUSTED} of the trees when the {mixed} were resampled. (B) {within}. (C) 
 P values of randomization tests that shuffle the {mixed} of the two conditions{each} (exploratory)"""
 "similar, each" = " within each repeat"
 "similar, too few" = "Not tested, because there are too few {mixed} to mix"
+"similar, †" = """
+†, the two conditions were never imaged in the same repeat; the distance was calculated through
+{control} and can include a difference between the repeats."""
 "similar, dashes" = " –, not tested."
 "similar, green" = " Green, p ≤ 0.05. P values were not corrected for multiple comparisons."
 "similar, tested" = "P values of one-sided t-tests across the biological repeats"
@@ -167,7 +170,7 @@ Not compared: {names} (fewer than {SIMILARITY_FIELDS} fields, or no repeat share
 # In Details: what the axes of the map shown are.
 [axes]
 groups = """
-The groups were judged on {n} PCs, which hold {share} of the variance of the robustly
+The groups were judged on {pcs}, which {hold} {share} of the variance of the robustly
 standardised values."""
 pca = "PCA of {n} ({values} values): PC1 {first} and PC2 {second} of the variance; arrows: {drawn}."
 loadings = "PC{axis}, strongest loadings: {named}; a feature with + is higher {side}."

@@ -319,6 +319,9 @@
   row per field is described in fields. No statistic changed.
 - With different donors in each condition, `results_and_advice.csv` no longer says `reproducible`: its `result` is
   `differs between these biological repeats` or `not shown to differ`.
+- The figures and their legends say all that they show: a distance calculated through the control has its † in the PNG, the PDF and
+  the figure legend, green is explained, and a heatmap legend names only the marks drawn and gives the right reason when
+  no test was made across repeats.
 
 ### Removed
 

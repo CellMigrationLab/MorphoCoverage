@@ -310,7 +310,7 @@ D Is the difference reproducible? (p, each repeat counts once)
 
 For a figure legend
 
-area in ctrl and a. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 2 biological repeats (60 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the control in the same repeat. (C) P values of randomization tests on the cells (exploratory). No test was performed across repeats (fewer than 3 repeats). Mean relative to ctrl: a, 2.26-fold (d = +2.81). P values were not corrected for multiple comparisons.
+area in ctrl and a. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 2 biological repeats (60 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the control in the same repeat. (C) P values of randomization tests on the cells (exploratory). No test was performed across repeats (fewer than 3 repeats). Green, p ≤ 0.05. Mean relative to ctrl: a, 2.26-fold (d = +2.81). P values were not corrected for multiple comparisons.
 
 **Details**
 
@@ -370,7 +370,7 @@ D Is the difference reproducible? (p, each repeat counts once)
 
 For a figure legend
 
-length in ctrl and a. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 2 biological repeats (60 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the control in the same repeat. (C) P values of randomization tests on the cells (exploratory). No test was performed across repeats (fewer than 3 repeats). Mean relative to ctrl: a, 1.15-fold (d = +1.53). P values were not corrected for multiple comparisons.
+length in ctrl and a. (A) Dots show individual cells (values as measured), coloured by condition, with the biological repeats side by side. Thick lines, medians; thin lines, interquartile ranges. n = 2 biological repeats (60 cells in total, at least 15 per condition and repeat). (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated on the cells after dividing their values by the mean of the control in the same repeat. (C) P values of randomization tests on the cells (exploratory). No test was performed across repeats (fewer than 3 repeats). Green, p ≤ 0.05. Mean relative to ctrl: a, 1.15-fold (d = +1.53). P values were not corrected for multiple comparisons.
 
 **Details**
 

@@ -49,7 +49,9 @@ def neighbours_figure(bars: Sequence[Bar]) -> Figure:
         ax.barh(y, bar.share, height=0.6, color=bar.colour, alpha=0.8)
         ax.plot([bar.chance] * 2, [y - 0.4, y + 0.4], color=INK, linewidth=2)
         if len(bar.repeats) > 1:
-            ax.plot(bar.repeats, [y] * len(bar.repeats), "o", color=INK, markersize=3.5)
+            ax.plot(
+                bar.repeats, [y] * len(bar.repeats), "o", color=INK, markersize=3.5, clip_on=False
+            )
     style_axes(ax, grid="x")
     ax.tick_params(labelsize=9)
     ax.xaxis.label.set_size(9)
@@ -110,8 +112,9 @@ def similarity_figure(
     names: Sequence[str], panels: Mapping[str, np.ndarray], tree: Branches
 ) -> Figure:
     """The distance between every two conditions with their tree, its exploratory p and its
-    reproducible p (``panels``: ``distance``, ``p`` and ``p_repeats``, NaN where not drawn), the
-    conditions in the order of the tree."""
+    reproducible p (``panels``: ``distance``, ``p`` and ``p_repeats``, NaN where not drawn;
+    ``through``: the distances through the control, marked †), the conditions in the order of the
+    tree."""
     n = len(names)
     # The width of a journal page where the squares can still be read.
     named = 0.075 * max(map(len, names)) + 0.9
@@ -138,7 +141,8 @@ def similarity_figure(
                 if key == "distance":
                     share = value / most if most and np.isfinite(value) else 1.0
                     colours[i, j] = [a + (b - a) * share for a, b in zip(_NEAR, _FAR, strict=True)]
-                    text[i][j] = f"{value:.2f}" if np.isfinite(value) else "–"
+                    mark = "†" if panels["through"][i, j] else ""
+                    text[i][j] = f"{value:.2f}{mark}" if np.isfinite(value) else "–"
                 else:
                     colours[i, j] = p_colour(value)
                     text[i][j] = format_p(value) if np.isfinite(value) else "–"
