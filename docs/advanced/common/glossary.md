@@ -1,6 +1,6 @@
 # Glossary
 
-Every test, rule and term the report uses, in plain words, with where it appears and the papers it comes from. Generated from `morphocoverage.glossary` (the HTML report prints the same entries); edit them there.
+Every test, rule and term the report uses, in plain words, with where it appears and the papers it comes from. Generated from `report_text/glossary.toml` (the HTML report prints the same entries); edit them there.
 
 ## Reading the report
 
@@ -26,7 +26,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Do the features differ between conditions?.
 
-**Unpaired design.** No biological repeat holds both a condition and its control, as when each condition comes from different patients (each patient a biological repeat, its cores the fields). A condition is tested across repeats only against the control of the same biological repeat, so the paired t-test cannot run: the answer names the design (W_REFERENCE_UNPAIRED) and gives the exploratory screen, each condition against the control over the whole table, which describes these data and confirms nothing. The setting design = "unpaired" declares such a design. The values per repeat may be reported, descriptive only. The cells and fields are never counted as replicates to confirm a difference.
+**Unpaired design.** No biological repeat holds both a condition and its control, as when each condition comes from different patients (each patient a biological repeat, its cores the fields). A condition is tested across repeats only against the control of the same biological repeat, so the paired t-test cannot run: the answer names the design and gives the exploratory screen, each condition against the control over the whole table, which describes these data and confirms nothing. The setting design = "unpaired" declares such a design. The values per repeat may be reported, descriptive only. The cells and fields are never counted as replicates to confirm a difference.
 
 *Where:* Do the features differ between conditions?, Any issues with your measurements?, the data check.
 

@@ -724,7 +724,7 @@ docs/                      # Spec ADR 0016: usage.md, the entry guide; advanced/
                            # integrity.md, objects_or_fields.md
         optimise/          # OPTIMISE: optimise.md (P1-P10, held-back outcomes), benchmarking.md, sampling_objectives.md
         live/              # LIVE: live_session.md (O1-O9), stopping_rules.md, online_acquisition.md
-        common/            # what_happens.md, glossary.md (generated from glossary.py), project_aim.md,
+        common/            # what_happens.md, glossary.md (from report_text/glossary.toml), project_aim.md,
                            # scientific_contract.md, morphobricks_fov_contract.md (a stub: moved to MorphoFeature)
     developer/             # common/ (architecture.md; roadmap.md, a stub: moved to MorphoFeature; open_work.md);
                            # audit/, proposals/, preliminary_findings.md: records, kept as written
