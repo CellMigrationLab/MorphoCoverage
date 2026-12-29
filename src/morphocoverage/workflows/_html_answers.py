@@ -19,8 +19,11 @@ import pandas as pd
 from .._style import Status
 from .._wording import listing
 from ..sampling_unit import result_rules as rules
-from ._html_card import general
+from ..sampling_unit.across_text import TEXT as ACROSS
+from ..sampling_unit.across_text import across_parts
+from ._html_card import general, text_markup
 from ._html_curves import moves_figures
+from ._html_data import across_data, data_buttons
 from ._html_render import legend_box, legend_line
 from ._html_tabs import folded_rows, tabs_html
 from .answers import conditions, enough, next_time, plan, short
@@ -264,3 +267,18 @@ def next_table(words: Words, needs: pd.DataFrame, table: pd.DataFrame | None = N
         f'<div class="table-wrap"><table class="care"><thead><tr>{head}</tr></thead>'
         f"<tbody>{''.join(body)}</tbody></table></div>"
     )
+
+
+def across_block(contrast: Any, figures: Path, setup: Any) -> tuple[str, bool]:
+    """The comparisons across experiments of several controls and the ``contrast`` table (owner,
+    2026-10-05), its CSV files in ``figures``, and whether any could be tested."""
+    across = across_parts(contrast, indent=0) if contrast is not None else []
+    if not across:
+        return "", False
+    held = [contrast.across, contrast.settings.get("across_features")]
+    tested = any(rows["status"].eq("ok").any() for rows in held if rows is not None and len(rows))
+    buttons = data_buttons(across_data(contrast, figures, setup))
+    title = ACROSS["title"]
+    said = f"<h3>{title}</h3>{general(conditions.TEXT.across)}"
+    said += text_markup(capital("\n".join(across).removeprefix(f"{title}: ")))
+    return said + (f'<p class="tools">{buttons}</p>' if buttons else ""), tested

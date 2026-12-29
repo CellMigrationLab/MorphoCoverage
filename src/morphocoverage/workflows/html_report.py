@@ -36,12 +36,11 @@ from .._single_levels import with_single_levels
 from .._single_values import of_samples
 from .._style import Status
 from .._wording import unpaired_code
-from ..sampling_unit.across_text import TEXT as ACROSS
-from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ._feature_space import attached, with_table
 from ._html_answers import (
+    across_block,
     controls_of,
     enough_view,
     glance_table,
@@ -60,7 +59,6 @@ from ._html_card import (
     without_code,
 )
 from ._html_data import (
-    across_data,
     data_buttons,
     files_answer,
     files_body,
@@ -102,7 +100,7 @@ from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
 from .answers import conditions, enough, fields, groups, limits, next_time, overall, overview, short
 from .answers.sections import SECTIONS
-from .answers.words import Words, capital
+from .answers.words import Words
 from .retrospective import Report
 
 REPORT_FILE = "report.html"
@@ -395,22 +393,6 @@ def _checked(built: _Built) -> str:
     )
 
 
-def _across_block(built: _Built) -> tuple[str, bool]:
-    """The comparisons across experiments of several controls and the contrast table (owner,
-    2026-10-05), and whether any could be tested."""
-    contrast, setup = built.results.get("contrast"), built.result.setup
-    across = across_parts(contrast, indent=0) if contrast is not None else []
-    if not across:
-        return "", False
-    rows = [getattr(contrast, "across", None), contrast.settings.get("across_features")]
-    tested = any(held is not None and held["status"].eq("ok").any() for held in rows if len(held))
-    buttons = data_buttons(across_data(contrast, built.figures, setup))
-    title = ACROSS["title"]
-    said = f"<h3>{title}</h3>{general(conditions.TEXT.across)}"
-    said += text_markup(capital("\n".join(across).removeprefix(f"{title}: ")))
-    return said + (f'<p class="tools">{buttons}</p>' if buttons else ""), tested
-
-
 def _condition_extras(built: _Built, across: str) -> str:
     """“Do the features differ between conditions?” figures: the heatmap (its numbers as CSV), the
     best-ranked features; ``across``: what stands between them."""
@@ -484,7 +466,7 @@ def _conditions_card(built: _Built) -> Card:
     answer = conditions.total(built.words, result.said.groups) if each else said
     lanes = lanes_assumed(getattr(contrast, "settings", None))
     assumes = conditions.assumes(table, lanes)
-    across, tested = _across_block(built)
+    across, tested = across_block(results.get("contrast"), built.figures, built.result.setup)
     details += "" if tested else across
     view = _condition_extras(built, across if tested else "")
     return card("conditions", answer, view, details, status=status, assumes=assumes), status
