@@ -273,10 +273,10 @@ def test_findings_that_are_not_the_tables_own_are_not_known_and_nothing_is_refus
 @pytest.mark.parametrize(
     ("harm", "said"),
     [
-        ("another version", "beside the table cannot be read (it is of version '0'"),
-        ("damaged", "beside the table cannot be read (it is not UTF-8 JSON)"),
-        ("cut off", "beside the table cannot be read (it is not UTF-8 JSON)"),
-        ("deleted", "beside the table is no longer there"),
+        ("another version", "of the table's output cannot be read (it is of version '0'"),
+        ("damaged", "of the table's output cannot be read (it is not UTF-8 JSON)"),
+        ("cut off", "of the table's output cannot be read (it is not UTF-8 JSON)"),
+        ("deleted", "of the table's output is no longer there"),
     ],
 )
 def test_a_findings_file_that_cannot_be_read_is_said_so_never_another_ones(
@@ -317,8 +317,22 @@ def test_a_findings_file_not_opened_is_named_without_its_whole_path(
 
         monkeypatch.setattr(_entry_input, "snapshot", refused)
     found, digests = table_findings(FeatureTable(table), loaded)
-    assert "beside the table cannot be read (" in found.unknown and digests == {}
+    assert "of the table's output cannot be read (" in found.unknown and digests == {}
     assert str(tmp_path) not in found.unknown and FINDINGS_FILE in found.unknown
+
+
+def test_a_table_in_a_folder_of_its_own_brings_the_findings_of_the_output_above(tmp_path) -> None:
+    table = _table_beside(tmp_path)
+    record = table.parent / ENTRY_FILENAME
+    beside = table_findings(FeatureTable(table), load_table(table, TABLE_SETTINGS))
+    below = table.parent / "objects" / table.name
+    below.parent.mkdir()
+    table.rename(below)
+    listed = json.loads(record.read_text(encoding="utf-8"))
+    listed["outputs"][f"objects/{below.name}"] = listed["outputs"].pop(table.name)
+    record.write_text(json.dumps(listed), encoding="utf-8")
+    found = table_findings(FeatureTable(below), load_table(below, TABLE_SETTINGS))
+    assert found == beside and found[1]
 
 
 def test_a_table_moved_away_from_its_record_brings_no_findings(tmp_path) -> None:
