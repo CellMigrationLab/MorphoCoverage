@@ -31,7 +31,10 @@ from .._unpaired_declared import INFLUENCE_KEY
 from .._wording import count, listing
 from .._wording import fields as fields_text
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
+from ..sampling_unit._text_bank import section
 from ..strategies.novelty_null import uninformative_line
+
+TEXT = section("inspection").inspection
 
 # Fields listed in the short form; the full form lists every one.
 SHORT_FIELDS = 8
@@ -41,8 +44,8 @@ def _not_an_error(result: Any) -> str:
     """None of these is an error; "a large field" only where a count or an influence is a
     reason, never for a new state in one observation per field (audit 10, A22)."""
     large = bool({reason for reason, _ in reason_counts(result)} & {"count", "influence"})
-    what = "biology, technique or simply a large field" if large else "biology or technique"
-    return f"None of these is called an error: look at the images to see whether it is {what}."
+    what = TEXT["a large field"] if large else "biology or technique"
+    return TEXT["not an error"].format(what=what)
 
 
 # Each reason in a few words, for the short form's first line.
@@ -55,13 +58,13 @@ _REASON_WORDS = {
 _SKIPPED = (
     (
         "skipped_summaries",
-        "The influence on the {summary} was not checked in {groups}: it {reason}",
+        TEXT["influence not checked"],
     ),
-    ("skipped_neighbours", "Stage neighbours were not compared in {groups}: {reason}"),
-    ("skipped_novelty", "New states were not looked for in {groups}: {reason}"),
-    ("skipped_small", "Influence not judged: {reason} in {groups}"),
-    ("skipped_unpaired", "Influence on the result not judged in {groups}: {reason}"),
-    ("skipped_one_repeat", "Influence on the result not judged in {groups}: {reason}"),
+    ("skipped_neighbours", TEXT["neighbours not compared"]),
+    ("skipped_novelty", TEXT["new states not looked for"]),
+    ("skipped_small", TEXT["influence not judged"]),
+    ("skipped_unpaired", TEXT["result not judged"]),
+    ("skipped_one_repeat", TEXT["result not judged"]),
 )
 
 
@@ -133,17 +136,14 @@ def _empty(result: Any) -> str:
     checked = result.settings.get("checked")
     why = influence_unweighed(result.settings)
     declared = result.settings.get(INFLUENCE_KEY)  # the unpaired design (Spec ADR 0017)
-    unchecked = f" Influence on the result was not checked: {why}." if why else ""
+    unchecked = TEXT["result not checked"].format(why=why) if why else ""
     if declared:
         unchecked = f" {declared[0].upper()}{declared[1:]}."
     if checked is not None and not checked:
         # Nothing was judged: saying that no field stands out would read as a clean bill.
-        return (
-            "No field was checked: no reason was turned on (summaries, novelty, "
-            "count_ratio or stage_cols), or none could be judged in any group." + unchecked
-        )
+        return TEXT["no field checked"] + unchecked
     which = f" ({', '.join(checked)} checked)" if checked else ""
-    return f"No field stands out under the declared thresholds{which}.{unchecked}"
+    return TEXT["none stands out"].format(which=which, unchecked=unchecked)
 
 
 def reason_counts(result: Any) -> list[tuple[str, int]]:
@@ -166,7 +166,7 @@ def _reason_words(result: Any, reason: str) -> str:
         return "sways the result"
     others = int((result.settings.get("novelty") or {}).get("min_other_fovs", 1))
     if reason == "new state" and others > 1:  # one observation per field (plan v2)
-        return f"a state fewer than {others} other fields show"
+        return TEXT["new state"].format(others=others)
     return _REASON_WORDS.get(reason, reason)
 
 
@@ -246,7 +246,7 @@ def _full(result: Any) -> str:
             label = field_group(result, group) if groups else "All fields"
             if label != current:
                 current = label
-                lines.append(f"{label}: fields to reopen before trusting the result")
+                lines.append(TEXT["reopen"].format(label=label))
             first = own.iloc[0]
             extra = ", ".join(f"{c} {first[c]}" for c in trace)
             reasons = "; ".join(own["detail"])

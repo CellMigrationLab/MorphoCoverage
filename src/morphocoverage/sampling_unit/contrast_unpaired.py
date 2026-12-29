@@ -63,7 +63,10 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, REPEAT_GROUP_COLUMN, col
 from ..schema import ValidatedInput, fov_positions, validate_input_tables
 from ..statistics import log_scale, stable_mean, welch_t
 from ._experiments import experiments
+from ._text_bank import section
 from .contrast_repeats import MIN_REPEATS
+
+TEXT = section("tests").unpaired
 
 FEW_REPEATS_PER_ARM = "few_repeats_per_arm"
 NO_VARIANCE = "no_variance"
@@ -156,17 +159,16 @@ def _refused(entry: Mapping[str, Any], shared: list[Any]) -> tuple[str, str]:
     """Why the design itself refuses a comparison (``shared``: the biological repeats holding
     both sides), as ``(code, status)``; ``("", "ok")`` when it does not."""
     if entry["kind"] == ACROSS:
-        return NEEDS_PAIRED_DESIGN, (
-            "not assessed: it divides each condition by the control of the same biological "
-            "repeat, which an unpaired design does not have"
-        )
+        return NEEDS_PAIRED_DESIGN, TEXT["needs pairs"]
     if shared:
         hold = "holds" if len(shared) == 1 else "hold"
-        return REPEAT_IN_BOTH_ARMS, (
-            f"refused: {count(len(shared), 'biological repeat')} {hold} both "
-            f"{entry['condition']} and {entry['reference']} ({listing(shared, len(shared))}), "
-            "so the two sides are not independent; declare the paired design if the repeats "
-            f"are paired, or correct {REPEAT_GROUP_COLUMN}"
+        return REPEAT_IN_BOTH_ARMS, TEXT["refused"].format(
+            repeats=count(len(shared), "biological repeat"),
+            hold=hold,
+            condition=entry["condition"],
+            reference=entry["reference"],
+            named=listing(shared, len(shared)),
+            column=REPEAT_GROUP_COLUMN,
         )
     return "", "ok"
 
@@ -179,18 +181,17 @@ def _tested(entry: Mapping[str, Any], sides: list[pd.DataFrame], log: bool) -> d
     found = dict(_UNTESTED)
     if not code and min(n, m) < MIN_REPEATS:
         code = FEW_REPEATS_PER_ARM
-        status = (
-            f"not assessed: {count(n, 'biological repeat')} of {entry['condition']} and {m} of "
-            f"{entry['reference']}; the test needs at least {MIN_REPEATS} on each side"
+        status = TEXT["few repeats"].format(
+            n=count(n, "biological repeat"),
+            condition=entry["condition"],
+            m=m,
+            reference=entry["reference"],
         )
     elif not code:
         found = welch_t(*(side["mean"].to_numpy(float) for side in sides), log)
         if np.isnan(found["p"]):
             code = NO_VARIANCE
-            status = (
-                "not assessed across repeats: the means of the biological repeats do not vary "
-                "on either side, so the test has no variance to test with"
-            )
+            status = TEXT["no variance"]
     return {
         "comparison": entry["label"],
         "kind": entry["kind"],

@@ -17,6 +17,7 @@ import pandas as pd
 from .._caveats import assumption, caveat_lines, pool_assumptions
 from .._style import Status, indented, wrap
 from .._wording import listing
+from ..sampling_unit._text_bank import section
 from .controls import ControlResult
 from .controls_text import NOT_JUDGED, representation_gate
 from .inspection_text import inspection_parts
@@ -36,11 +37,10 @@ from .report_sampling import (
 )
 from .report_status import caveat_status, question_statuses, weak_status
 
+TEXT = section("report").limits
+
 # Said only where a definition of new ran (audit 10, C24).
-_NO_CONTROL_NOTE = (
-    "No representation control: a 'nothing new' answer says nothing about phenotypes these "
-    "features and this definition of new cannot see."
-)
+_NO_CONTROL_NOTE = TEXT["no control"]
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,7 @@ class AdequacyGate:
     @property
     def text(self) -> str:
         """The sentence as it opens an answer's full text."""
-        after = ", so the answers below cannot exclude a phenotype like it." if self.weak else "."
+        after = TEXT["not excluded"] if self.weak else "."
         return f"{self.sentence}{after}"
 
     @property
@@ -188,15 +188,9 @@ def _first_notes(given: Mapping[str, Any]) -> tuple[list[str], bool]:
     stated += ["tolerances"] if sufficiency is not None and len(sufficiency.enough) else []
     stated += ["definition of new"] if novel else []
     notes = [
-        assumption(f"Every answer holds for the stated {listing(stated)}."),
-        assumption(
-            "Replays, draws and hold-outs describe these samples; they are not independent "
-            "experiments. Statements across samples count samples or repeats."
-        ),
-        assumption(
-            "A field count that preserved this acquisition is not a protocol until it holds on "
-            "samples it was not chosen on."
-        ),
+        assumption(TEXT["questions"].format(stated=listing(stated))),
+        assumption(TEXT["not experiments"]),
+        assumption(TEXT["protocol"]),
     ]
     return notes, novel
 
@@ -226,8 +220,12 @@ def _gate(
                 short[key] = f"{gate.line}\n{short[key]}"
     # The notes close the report: the adequacy answers are above them.
     notes.append(
-        f"{gate.sentence}, so the answers on the number of fields "
-        + ("cannot exclude a phenotype like it." if gate.weak else "are not checked for it.")
+        TEXT["gate"].format(
+            gate=gate.sentence,
+            ending="cannot exclude a phenotype like it."
+            if gate.weak
+            else "are not checked for it.",
+        )
     )
     return _Gate(weakened, gate)
 
@@ -243,16 +241,8 @@ def _closing_notes(
     sampling?” (else None)."""
     # Redundancy alone feeds the profile; “Could I have sampled more efficiently?” is answered by
     # an order replay.
-    frame = assumption(
-        "Whether these were the right positions needs every candidate position from an "
-        "overview (not available: sampling-frame bias is not assessed)."
-    )
-    notes.append(
-        assumption(
-            "Technical drift between repeats, batches or plates is not assessed: groups are "
-            "analysed apart, and a shift shared by all fields of a group is not new within it."
-        )
-    )
+    frame = assumption(TEXT["positions"])
+    notes.append(assumption(TEXT["drift"]))
     efficiency, redundancy = given["efficiency"], given["redundancy"]
     if efficiency is not None:
         parts["order"].append("\n".join(caveat_lines([frame], 0, detail="full")))

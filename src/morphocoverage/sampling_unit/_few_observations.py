@@ -22,8 +22,11 @@ from .._identity import IdentityKey, identity_key
 from .._unequal_words import NAMED, FewRepeat, FewRepeats
 from .._wording import column_word, count, listing
 from ..schema import observation_words
+from ._text_bank import section
 from .contrast_cells import few_repeats
 from .contrast_repeats import MIN_REPEATS
+
+TEXT = section("tests").few_observations
 
 
 class FewObservations(NamedTuple):
@@ -98,9 +101,7 @@ def few_in_test(contrast: Any, conditions: Collection[IdentityKey]) -> str:
         return ""
     tested = any(f.repeats >= MIN_REPEATS for f in few)
     where = "test across repeats" if tested else "change across repeats"
-    return (
-        f"{_who_has(contrast, few)}, but counted in full, like every other repeat, in the {where}."
-    )
+    return TEXT["in the test"].format(who=_who_has(contrast, few), where=where)
 
 
 def few_in_plan(contrast: Any, conditions: Collection[IdentityKey] | None = None) -> str:
@@ -117,13 +118,10 @@ def few_in_plan(contrast: Any, conditions: Collection[IdentityKey] | None = None
     few = [f for f in few_observations(contrast) if f.condition in planned]
     if not few:
         return ""
-    counted = "but counted in full, like every other repeat, in this plan"
+    counted = TEXT["in the plan"]
     if not all(f.has_interval for f in few):
         # The plan takes its effect and its variation from the repeats with an interval.
         small = len({(f.who, f.repeat) for f in few}) == 1
-        which = "this repeat" if small else "a repeat too small to give an interval"
-        counted = (
-            f"but counted in full in the change shown; {which} does not count in the number of "
-            "repeats needed"
-        )
+        which = "this repeat" if small else TEXT["small"]
+        counted = TEXT["in the plan, small"].format(which=which)
     return f"{_who_has(contrast, few)}, {counted}."

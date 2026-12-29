@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pandas as pd
 
+from .._report_text import section
 from ..statistics import ALPHA
 
+TEXT = section("tests").shuffles
+
 # Why a test is not run when the design cannot make it informative.
-UNREACHABLE = (
-    "too few technical repeats on a side for the randomization test to reach p ≤ 0.05, "
-    "so it is not run"
-)
+UNREACHABLE = TEXT["too few wells"]
 
 
 def with_test(table: pd.DataFrame) -> pd.Series:

@@ -16,18 +16,19 @@ from typing import Any
 
 import numpy as np
 
+from ._report_text import section
+
+TEXT = section("roles").too_few
+
 # The fewest values the test runs with, on the condition's side and on the control's (owner,
 # 2026-12-22, #788): in a typical repeat (the median over the repeats compared) and in total.
 MIN_PER_REPEAT = 2
 MIN_VALUES = 5
-ENOUGH_VALUES = (
-    f"{MIN_PER_REPEAT} in a typical repeat (the median) and {MIN_VALUES} in total, for the "
-    "condition and for its control"
-)
+ENOUGH_VALUES = TEXT["enough"].format(MIN_PER_REPEAT=MIN_PER_REPEAT, MIN_VALUES=MIN_VALUES)
 # The status of a test not run below either limit (``too_few_values``).
-TOO_FEW = f"too few values for the exploratory test, which needs {ENOUGH_VALUES}"
+TOO_FEW = TEXT["too few"].format(enough=ENOUGH_VALUES)
 # What the data check says of the screen, before it is known whether the values allow it.
-WHERE_ENOUGH = f"for the features with enough values ({ENOUGH_VALUES})"
+WHERE_ENOUGH = TEXT["where enough"].format(enough=ENOUGH_VALUES)
 
 
 def repeats_compared(by_t: Mapping[Any, Any], by_c: Mapping[Any, Any]) -> list[Any]:

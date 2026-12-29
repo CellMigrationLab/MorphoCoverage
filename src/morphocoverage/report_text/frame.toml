@@ -1,0 +1,15 @@
+# “Were the imaged positions a fair choice?”: the imaged fields against every position of the overview.
+[frame]
+question = "Were the imaged positions a fair choice?"
+distance = """
+Half of the positions are within {distance} of an imaged field (random choices of as many:
+{random})."""
+higher = """
+{name}: an imaged field scores above one left out in {share} of pairs (random choices: 50% on
+average)."""
+empty = "{name} is empty at {empty} of {label}: not compared there."
+columns = "'as far' and 'as uneven': the share of random choices at least as far or as uneven. "
+"many groups" = "Among many groups, some are low by chance."
+assumes = """
+Averages and shares over these fields describe the choice as well as the sample; nothing is
+corrected for it. Finding a phenotype in them is still a finding."""

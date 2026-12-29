@@ -124,7 +124,7 @@ def scored_label(result: Any) -> str:
     is a control (then the shares are theirs)."""
     ok = result.groups[result.groups["status"] == "ok"]
     if "reference_group" in ok and (~ok["reference_group"].astype(bool)).any():
-        return "each group that is not a control"
+        return UNUSUAL["scored groups"]
     return "each scored group"
 
 
@@ -353,8 +353,11 @@ def _state_answer(result: Any, state: Any, block: pd.DataFrame, words: str) -> s
     unlooked = [r for r in block.to_dict("records") if not r["labelled"]]
     if unlooked:
         where = [
-            f"{row_label(r, keys)} (none of the {words} of its "
-            f"{count(int(r['fovs_acquired']), 'field')} scored)"
+            SPREAD["none scored"].format(
+                group=row_label(r, keys),
+                words=words,
+                fields=count(int(r["fovs_acquired"]), "field"),
+            )
             for r in unlooked
         ]
         text += f" Not looked for in {listing(where, 3)}."
@@ -435,7 +438,7 @@ def _technical_lines(result: Any, indent: int, full: bool) -> list[str]:
     keys = [c for c in result.group_cols if c != TECHNICAL_REPEAT_COLUMN]
     # Holding: a field of the technical repeat with at least m of the state (audit 10, C10).
     m = int(result.settings.get("min_objects_per_fov", 1))
-    holds = f"a field with at least {m} of it" if m > 1 else "a field with one of it"
+    holds = SPREAD["holds several"].format(m=m) if m > 1 else "a field with one of it"
     if not full and all(f["held"] == f["total"] for f in found):
         one = len({f["state"] for f in found}) == 1
         groups = among(len(found), len(found), group_columns(keys) or "group")

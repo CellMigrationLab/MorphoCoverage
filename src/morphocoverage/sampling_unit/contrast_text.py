@@ -159,7 +159,7 @@ def _contrast_rows(contrast: Any, full: bool) -> tuple[list[list[str]], list[str
         if lacks_control(row["status"]):
             # Nothing was counted without a control: never "0 vs 0" (audit 10, B6 and C7).
             blank = ["–"] * (len(columns) - 2)
-            rows.append([_name(row, repeat_col), "no own control in this repeat", *blank])
+            rows.append([_name(row, repeat_col), TEXT["no own control"], *blank])
             continue
         cells = [
             _name(row, repeat_col),
@@ -311,7 +311,7 @@ def _no_within_test(contrast: Any) -> str:
     elif len(one):
         lone = tuple(bool((one[c] == 1).all()) for c in ("technical", "control_technical"))
         who = {
-            (True, True): "each condition and its control have",
+            (True, True): TEXT["one well on both"],
             (True, False): "each condition has",
             (False, True): "the control has",
         }.get(lone, "one side has")
@@ -387,7 +387,7 @@ def _tests_short(contrast: Any) -> str | None:
     exact = (
         "every assignment enumerated"
         if tested["p_exact"].all()
-        else (f"{contrast.settings['n_permutations']} shuffles where the assignments are more")
+        else TEXT["shuffles"].format(shuffles=contrast.settings["n_permutations"])
     )
     comparisons = count(int(counted_tests(contrast.table, "p_value").sum()), "comparison")
     said = {"fewest": fewest, "exact": exact, "comparisons": comparisons}

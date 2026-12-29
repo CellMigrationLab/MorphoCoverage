@@ -85,10 +85,13 @@ from ._experiments import control_only, left_out, not_compared
 from ._null_counts import counted_tests
 from ._reading_cells import decided_for, too_few_words
 from ._screen_opening import ScreenRequest, screen_opening
+from ._text_bank import section
 from ._units import contrasts_of
 from ._whole_discovery import as_unpaired, nothing_paired, whole_table
 from .contrast_repeats import MIN_REPEATS
 from .ranking import GATE_ALPHA, MAX_ROWS_LISTED, TOP_FEATURES
+
+TEXT, NONE = section("discovery").discovery, section("discovery").nothing
 
 N_PERMUTATIONS = 9999
 # Why no condition of a feature was tested when their reasons differ (each condition's
@@ -199,7 +202,7 @@ class FeatureDiscovery:
         if none_screened(self.tests):
             return self._head_not_run()
         if not n_tests:
-            return f"Which features separate the conditions? None of the {n} could be tested."
+            return TEXT["none tested"].format(n=n)
         passing = int(self.ranking["score"].notna().sum())
         whole = self.settings.get("repeat_col") is None
         against = (
@@ -213,23 +216,25 @@ class FeatureDiscovery:
         family = (
             f"{count(int(sizes.iloc[0]), 'test')} in each of {len(sizes)} sub-experiments"
             if len(sizes) > 1 and sizes.nunique() == 1
-            else f"{span(list(sizes))} tests in each of {len(sizes)} sub-experiments"
+            else TEXT["tests in each"].format(tests=span(list(sizes)), experiments=len(sizes))
             if len(sizes) > 1
             else count(n_tests, "test")
         )
-        return (
-            f"Which features separate the conditions? {passing} of {self._of(n)} "
-            f"{'is a candidate' if passing == 1 else 'are candidates'} in the exploratory "
-            f"{self._unit()}-level screen: they differ for at least one condition (each "
-            f"condition against {against}: Cohen's d on the observations normalised to "
-            + ("the control over the whole table, " if whole else "each repeat's control, ")
-            + f"randomization test, p ≤ {alpha:g}: {family})."
-            f"{self._partly()}{self._unpaired()} "
-            f"{self._ranked_by()}; "
-            f"change: the condition's mean over the control's, {self._compared_by()} "
-            "(the difference of the means for a feature with a value "
-            f"that is not positive, the same scale for every condition{self._declared()}); a "
-            + self._reproducible_when(alpha)
+        return TEXT["head"].format(
+            passing=passing,
+            features=self._of(n),
+            are="is a candidate" if passing == 1 else "are candidates",
+            unit=self._unit(),
+            against=against,
+            scale=TEXT["whole table"] if whole else "each repeat's control, ",
+            alpha=alpha,
+            tests=family,
+            partly=self._partly(),
+            unpaired=self._unpaired(),
+            ranked=self._ranked_by(),
+            compared=self._compared_by(),
+            declared=self._declared(),
+            reproducible=self._reproducible_when(alpha),
         )
 
     def _ranked_by(self) -> str:
@@ -237,14 +242,11 @@ class FeatureDiscovery:
         when others are ranked too, and where those without a d come."""
         size, mine = "by the largest difference (|d|)", self._ranked()
         test = "Welch's t-test" if self._declared_unpaired() else "the paired t-test"
-        without = f", then the features without a d, by the p of {test} on the repeat means"
+        without = TEXT["without d"].format(test=test)
         without = "" if mine["score"].notna().all() else without
         if mine["confirmed"].astype(bool).nunique() < 2:
             return f"Ranked {size}{without}"
-        return (
-            f"Ranked with the features {self._across_word()} first, {size}{without}; then the "
-            "other candidates, by |d|"
-        )
+        return TEXT["across first"].format(across=self._across_word(), size=size, without=without)
 
     def _partly(self) -> str:
         """The tests not run for too few values beside others that were; empty without."""
@@ -259,12 +261,7 @@ class FeatureDiscovery:
         """The opening when no cell-level test was run and too few values are why: what is
         missing, and the ranking left."""
         words = observation_words(self.settings)
-        ranks = (
-            " Ranked by the p of that test; change: the condition's mean over the control's (the "
-            "difference of the means for a feature with a value that is not positive):"
-            if self.top()
-            else ""
-        )
+        ranks = " " + TEXT["by the p"] if self.top() else ""
         decided = decided_for(self.tests[self._not_run()], unpaired_code(self.settings))
         return (
             f"Which features separate the conditions? {too_few_words(words)}. "
@@ -273,8 +270,8 @@ class FeatureDiscovery:
 
     def _reproducible_when(self, alpha: float) -> str:
         """What makes a candidate reproducible: the paired t-test, or the unpaired one."""
-        test = "is reproducible across repeats when the paired t-test on the repeat means"
-        unpaired = "differs between these biological repeats when the unpaired test"  # owner
+        test = TEXT["when reproducible"]
+        unpaired = TEXT["when different"]  # owner
         test = unpaired if self._declared_unpaired() else test
         return f"candidate {test} also gives p ≤ {alpha:g}:"
 
@@ -286,8 +283,8 @@ class FeatureDiscovery:
     def _compared_by(self) -> str:
         """What the change is: the paired t-test's, or over every observation of the table."""
         if self._declared_unpaired():
-            return f"over every {self._unit()}, so not the unpaired test's own change"
-        return "the fold change the paired t-test compares"
+            return TEXT["over all"].format(unit=self._unit())
+        return TEXT["fold change"]
 
     def _declared_unpaired(self) -> bool:
         return declared_unpaired(unpaired_code(self.settings))
@@ -377,11 +374,10 @@ class FeatureDiscovery:
         confirmed = self.confirmed()
         lines.append(
             " " * indent
-            + (
-                "Reproducible across repeats (paired t-test on the repeat means, p ≤ "
-                f"{self.settings['alpha']:g}): "
-                f"{self._counted(confirmed)}"
-                + (f" ({self._confirmed_where(confirmed)})." if confirmed else ".")
+            + TEXT["reproducible"].format(
+                alpha=self.settings["alpha"],
+                counted=self._counted(confirmed),
+                where=f" ({self._confirmed_where(confirmed)})." if confirmed else ".",
             )
         )
         return lines
@@ -426,10 +422,7 @@ class FeatureDiscovery:
         mixed = mixed[mixed["higher"] > 0]
         if len(mixed):
             names = listing([f"{r.feature} ({r.condition})" for r in mixed.itertuples()], 4)
-            cautions.append(
-                f"Candidates, but lower in some repeats and higher in others: {names}; a shift "
-                "between repeats, not a consistent effect."
-            )
+            cautions.append(TEXT["mixed"].format(named=names))
         return cautions + resting_words(self.resting()) + opposite_words(self.tests, words[0])
 
     def short_parts(
@@ -441,17 +434,12 @@ class FeatureDiscovery:
         if self.tests.empty:
             if self.settings.get("unpaired"):  # named once, "Not compared" (audit 10, C8)
                 return lines, []
-            reason = self.settings.get("reason", "No condition to compare with the control.")
+            reason = self.settings.get("reason", NONE["no condition"])
             return [*lines, wrap(reason, indent, hang=indent + 2)], []
         lines += self._table(max_rows, indent + 2)
         lines += [wrap(line, indent, hang=indent + 2) for line in self._unranked(limit)]
         if self.top():
-            lines.append(
-                " "
-                * indent
-                + f"Plotted by default: up to {TOP_FEATURES} best-ranked features (the readout "
-                "when none ranks)."
-            )
+            lines.append(" " * indent + TEXT["plotted"].format(most=TOP_FEATURES))
         return lines, self._cautions()
 
     def summary(self, max_rows: int = MAX_ROWS_LISTED, detail: str = "short") -> str:
@@ -547,7 +535,7 @@ def _discovered(
     settings["uncompared_repeats"] = uncompared_repeats(contrasts, held, repeat_col)
     settings["control_only_repeats"] = control_only_repeats(described, repeat_col)
     if not rows:
-        settings["reason"] = f"No condition to compare with the control, {control_name(control)}."
+        settings["reason"] = NONE["no condition, named"].format(control=control_name(control))
         empty = pd.DataFrame(columns=RANKING_COLUMNS)  # its columns, for top and the page
         return FeatureDiscovery(pd.DataFrame(columns=TEST_COLUMNS), empty, settings), data
     tests = pd.DataFrame(rows).reindex(columns=TEST_COLUMNS)

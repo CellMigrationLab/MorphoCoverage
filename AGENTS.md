@@ -294,6 +294,7 @@ src/morphocoverage/
     _parallel.py           # private: worker pools behind n_jobs (map_units, worker_pool)
     _progress.py           # private: what a long run is doing, on the error output, when the entry asks (stage, steps)
     _wording.py            # private: the one way to write percentages, rates, counts, fields, durations, groups
+    _report_text.py        # private: the reader of the text bank (report_text/*.toml), for the modules below sampling_unit/_text_bank.py
     _style.py              # private: the one text style: markers and Status, rule and group labels, tables, wrapping
     _statistics_roles.py   # private: the roles of the two testing levels in words (exploratory screen, reproducibility test, evidence_level; decision 69)
     _rule_names.py         # private: the readable names of the known stopping-rule families, for rule_label
@@ -895,11 +896,12 @@ If acquisition becomes targeted, do not treat targeted FOVs as an unbiased popul
 
 ### The text bank (owner, 29 December 2026)
 
-The sentences of the report live in `src/morphocoverage/report_text/`, one TOML file for each section, not in Python (`tests.toml`, `sampling.toml` and `feature_legend.toml` serve the `sampling_unit/*_text.py` modules). The aim is less code, and text that a person or an agent can read and judge directly.
+The sentences of the report live in `src/morphocoverage/report_text/`, one TOML file for each section, not in Python (`tests.toml`, `sampling.toml` and `feature_legend.toml` serve the `sampling_unit/*_text.py` modules, `sufficiency.toml`, `replay.toml`, `report.toml` and others the text report). The aim is less code, and text that a person or an agent can read and judge directly.
 
 - **To change a sentence**, edit its TOML file, then run `python tools/report_examples.py`. To find it, search the folder for its words.
 - **Python only chooses** which sentence is shown (`workflows/answers/`, `section("overall").answers["pairs"]`). A new sentence goes into the bank; short labels of a few words may stay in Python.
 - **To find text that is still in Python**, run `python tools/text_outside_bank.py` (with a name, it prints the sentences of those modules). Docstrings, errors, warnings and code examples are left out. The number of each module can only fall: `tests/test_text_outside_bank.py`, and `--tighten` after moving some.
+- **The loader:** `section(name)` of `sampling_unit/_text_bank.py`. The core modules and those `_text_bank` imports for its rules use `section` of `_report_text.py` instead (no import cycle) and give every place themselves, those in capitals included.
 - **Places in braces:** in capitals, a number of the rules (`{MIN_REPEATS}`), filled by `RULES` in `sampling_unit/_text_bank.py`, never typed by hand; in lower case, what the caller or the data give (`{many}`: cells, nuclei, lanes).
 - **To judge the text, read `report_text/examples/*.md`:** whole reports of made-up data (six repeats, two repeats, a blot) with every sentence filled in and in its place, figure legends included. Compare those with published legends. Never edit the examples by hand: `tests/test_report_examples.py` checks them against the pages.
 - **Style:** say what is shown, how to read it and what is assumed; do not interpret the result of a case. Short, plain sentences. A new meaning in statistics, cells or repeats needs the owner.

@@ -55,22 +55,19 @@ from scipy import sparse, spatial
 
 from ._caveats import assumption
 from ._rank_correlation import smallest_spearman_p, spearman
+from ._report_text import section
 from ._stage_coordinates import stage_matrix
 from ._style import low_to_high
 from ._wording import count, p_value, percent
 from .schema import ValidatedInput, fov_values
 from .statistics import ALPHA, monte_carlo_p, spread_is_zero
 
-RANDOM_SAMPLE_ASSUMPTION = (
-    "treats the fields as a random sample of the well's positions; a raster over a "
-    "spatial trend can stop early"
-)
-RARE_ASSUMPTION = (
-    "treats the fields as exchangeable: a rare state confined to positions not yet "
-    "visited cannot have been seen"
-)
+TEXT = section("order").check
+
+RANDOM_SAMPLE_ASSUMPTION = TEXT["random sample"]
+RARE_ASSUMPTION = TEXT["exchangeable"]
 # A stop's caveat when no order check ran: a missing check is a caution about these data.
-NOT_CHECKED = "the acquisition order was not checked"
+NOT_CHECKED = TEXT["not checked"]
 NOT_ENOUGH = "not enough fields to assess"
 PERMUTATIONS = 999
 # The fewest fields that can be flagged, by either test: a perfect order of
@@ -165,13 +162,13 @@ class OrderCheck:
         found = []
         if self.trend:
             found.append(
-                f"the field means of {self.readout} trend with acquisition order (Spearman rho "
-                f"{self.spearman_rho:.2f}, p {p_value(self.spearman_p)})"
+                TEXT["trend"].format(
+                    readout=self.readout, rho=self.spearman_rho, p=p_value(self.spearman_p)
+                )
             )
         if self.autocorrelated:
             found.append(
-                f"neighbouring fields have alike means of {self.readout} (Moran's I "
-                f"{self.moran_i:.2f}, permutation p {p_value(self.moran_p)})"
+                TEXT["alike"].format(readout=self.readout, i=self.moran_i, p=p_value(self.moran_p))
             )
         return found
 
@@ -194,10 +191,8 @@ class OrderCheck:
         """Why a test was not run, or could not have flagged these fields."""
         if self.spearman_p is None or self.trend_assessable:
             return list(self.reasons)
-        ties = (
-            f"{NOT_ENOUGH} a trend with acquisition order (with the ties here p "
-            f"cannot be below {p_value(self.spearman_smallest_p)}, and "
-            f"the threshold is {self.alpha:g})"
+        ties = TEXT["ties"].format(
+            not_enough=NOT_ENOUGH, p=p_value(self.spearman_smallest_p), alpha=self.alpha
         )
         return [ties, *self.reasons]
 
@@ -212,11 +207,9 @@ class OrderCheck:
         if self.flagged:
             # Alike neighbours bias a mean only when the positions were not drawn at
             # random (a raster, a region); a trend with the order biases it as acquired.
-            condition = "" if self.trend else "unless the positions were chosen at random, "
-            text = (
-                f"caution: {' and '.join(self._found())} over {fields}, so {condition}the "
-                "fields may not represent the well and this stop can be early (a flag, not a "
-                "veto; image fields in a random or dispersed order)"
+            condition = "" if self.trend else TEXT["at random"]
+            text = TEXT["caution"].format(
+                found=" and ".join(self._found()), fields=fields, condition=condition
             )
         else:
             tested = self._clear()
@@ -233,14 +226,12 @@ class OrderCheck:
         if stop_after is not None:
             share = self.extent_share(stop_after)
             if share is not None:
-                return (
-                    f"the {count(stop_after, 'field')} up to the recorded stop covered "
-                    f"{percent(share)} of the stage extent of the acquired fields; it "
-                    f"{RARE_ASSUMPTION}"
+                return TEXT["covered"].format(
+                    fields=count(stop_after, "field"), share=percent(share), assumes=RARE_ASSUMPTION
                 )
         span = self.span()
         if span is not None:
-            return f"the fields so far cover the stage at {span}; it {RARE_ASSUMPTION}"
+            return TEXT["stage"].format(span=span, assumes=RARE_ASSUMPTION)
         return f"it {RARE_ASSUMPTION}"
 
 
@@ -293,11 +284,11 @@ def _trend(means: np.ndarray, ranks: np.ndarray) -> tuple[dict[str, float], str]
         return {}, few
     means, ranks = means[keep], ranks[keep]
     if _alike(means):
-        return {}, "the field means do not vary"
+        return {}, TEXT["no variation"]
     if np.isnan(ranks).any():
-        return {}, "some fields have no acquisition order"
+        return {}, TEXT["no order"]
     if np.ptp(ranks) == 0:
-        return {}, "the acquisition order does not vary"
+        return {}, TEXT["one order"]
     rho, p = spearman(ranks, means)
     smallest = smallest_spearman_p(ranks, means)
     return {"spearman_rho": rho, "spearman_p": p, "spearman_smallest_p": smallest}, ""
@@ -321,20 +312,20 @@ def _moran(means: np.ndarray, positions: np.ndarray) -> tuple[float | None, floa
     if few := _too_few(means):
         return None, None, few
     if keep.sum() < MIN_FIELDS:
-        located = f"{keep.sum()} with a mean and a stage position, {MIN_FIELDS} needed"
+        located = TEXT["few"].format(n=keep.sum(), least=MIN_FIELDS)
         return None, None, f"{NOT_ENOUGH} spatial autocorrelation ({located})"
     values, where = means[keep], positions[keep]
     canonical = np.lexsort((values, where[:, 1], where[:, 0]))
     values, where = values[canonical], where[canonical]
     z = values - values.mean()
     if _alike(values):
-        return None, None, "the field means do not vary"
+        return None, None, TEXT["no variation"]
     tree = spatial.cKDTree(where)
     nearest = tree.query(where, k=2)[0][:, 1]
     reach = NEIGHBOUR_FACTOR * float(np.median(nearest))
     pairs = tree.query_pairs(reach, output_type="ndarray")
     if not len(pairs):
-        return None, None, "no two fields are stage neighbours"
+        return None, None, TEXT["no neighbours"]
     n = len(z)
     weights = sparse.coo_matrix(
         (
@@ -389,7 +380,7 @@ def check_acquisition_order(
     if stage_cols is not None:
         where = _positions(data.fovs, stage_cols)
         if where is None:
-            reasons.append("the stage columns are not in the FOV table")
+            reasons.append(TEXT["no stage columns"])
         else:
             known = np.isfinite(where).all(axis=1)
             positions = tuple(

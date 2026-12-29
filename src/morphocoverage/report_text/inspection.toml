@@ -1,0 +1,17 @@
+# “Which fields should I look at again?”: the fields that stand out and what was not checked.
+[inspection]
+"a large field" = "biology, technique or simply a large field"
+"not an error" = """
+None of these is called an error: look at the images to see whether it is {what}."""
+"influence not checked" = "The influence on the {summary} was not checked in {groups}: it {reason}"
+"neighbours not compared" = "Stage neighbours were not compared in {groups}: {reason}"
+"new states not looked for" = "New states were not looked for in {groups}: {reason}"
+"influence not judged" = "Influence not judged: {reason} in {groups}"
+"result not judged" = "Influence on the result not judged in {groups}: {reason}"
+"result not checked" = " Influence on the result was not checked: {why}."
+"no field checked" = """
+No field was checked: no reason was turned on (summaries, novelty, count_ratio or stage_cols), or
+none could be judged in any group."""
+"none stands out" = "No field stands out under the declared thresholds{which}.{unchecked}"
+"new state" = "a state fewer than {others} other fields show"
+reopen = "{label}: fields to reopen before trusting the result"

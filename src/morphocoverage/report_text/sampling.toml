@@ -99,6 +99,7 @@ failed = """
 "one reference" = """
 against a single reference group, {reference}, the threshold comes from its fields scored against
 its other fields, so a shift between it and {groups} raises the share"""
+"scored groups" = "each group that is not a control"
 
 # How a state is spread over the fields.
 [spread]
@@ -126,3 +127,42 @@ interval), against the fields a count of random {words} asks for."""
 Technical repeats: every technical repeat holds it ({holds}), in {among}."""
 "every one holds each" = "Technical repeats: every technical repeat holds each state ({holds})."
 "held by" = "Technical repeats holding each state ({holds}):"
+"none scored" = "{group} (none of the {words} of its {fields} scored)"
+"holds several" = "a field with at least {m} of it"
+
+# The fields unlike the others of their condition and repeat.
+[acquisition]
+"too few fields" = "; {fields} in {groups} of fewer than {least} fields counted, not judged"
+tied = "the field medians do not vary within a condition and repeat"
+"none judged" = "no field judged, as no condition and repeat holds {fields} fields{held}"
+"log scale" = "on the log scale for {features}, else on the values"
+"one per field" = "; each field holds one {unit}, so this reads single {units}"
+chance = """
+about {expected:.2g} expected by chance in the {values} values of a field and feature judged, were
+the differences Gaussian on these scales"""
+far = "{sds} SDs or more from the other fields of"
+none = "none: no field {far} its condition and repeat{how}, {scope}"
+found = """
+{fields} {far} {its} condition and repeat{how}: {listed}; {chance}; an engineering quality-control
+threshold, never a biological verdict: open {images}, {scope}"""
+
+# Whole fields drawn for a rule.
+[draws]
+"not assessable" = """
+not assessable: the rule asks for {n} {words}, {times} times the {acquired} acquired (more than
+{rule_draw_limit} times), so whole fields were not drawn"""
+
+# Why the count rule was not applied.
+[not_applicable]
+negative = """
+not applicable: the feature takes negative values here or in the control, and an error relative
+to the mean depends on where zero lies; the mean-precision rule applies to non-negative
+measurements"""
+zero = "not applicable: the reference mean is 0, so an error relative to it is undefined"
+"no control" = """
+not applicable: no control object in this group's repeat, so there is no reference mean of the same
+repeat"""
+"no variation" = """
+the feature does not vary, so the mean of any objects is exact and the rule has nothing to
+average"""
+reference = "mean of all objects of the control groups, {control}{within}"

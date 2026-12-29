@@ -27,8 +27,11 @@ from .._caveats import assumption, caveat_lines
 from .._style import check_detail, group_columns, group_label, table, wrap
 from .._wording import column_word, count, plural
 from ..sampling_unit._group_text import present, selector_values
+from ..sampling_unit._text_bank import section
 from ..schema import observation_words
 from ._text import percent
+
+TEXT = section("controls").recognized
 
 if TYPE_CHECKING:
     from .controls import ControlResult
@@ -41,12 +44,12 @@ _KINDS = (
 )
 # The gate of “Did I image enough?”, “How many fields should I image next time?” and “What did the
 # extra fields buy?” when the declared planted check could not run (#270).
-NOT_PLANTED = "Small-state representation not assessed: the planted check could not run"
+NOT_PLANTED = TEXT["not planted"]
 # A control declared, but no stratum of it judged: the same, whatever it would have shown.
-NOT_JUDGED = "Small-state representation not assessed: the declared control could not be judged"
+NOT_JUDGED = TEXT["not judged"]
 # The positive control's fields recognized as new too rarely.
-MISSED = "The check for new kinds of {} misses the positive control"
-_UNJUDGED = "some fields could not be judged (missing feature values or too few fields)"
+MISSED = TEXT["missed kinds"]
+_UNJUDGED = TEXT["unjudged fields"]
 
 
 def _stratum(entry: Mapping[str, Any], pair_cols: tuple[str, ...]) -> str:
@@ -107,7 +110,7 @@ def _rows(result: ControlResult, full: bool) -> tuple[list[list[str | None]], bo
         after = _rate(seen, full)
         if kind == "reference" and (seen is None or not int(seen["candidates"])):
             why = (
-                "no reference field could be judged"
+                TEXT["no reference"]
                 if result.status == "positive only" and seen is not None
                 else "no reference control was declared"
             )
@@ -130,15 +133,15 @@ def _cautions(result: ControlResult, cells: str, unjudged: bool) -> list[str]:
         )
     for skipped in result.settings.get("skipped_strata", []):
         cautions.append(
-            f"not judged after {seen} reference fields in {named_stratum(skipped, pair_cols)}: "
-            f"{skipped['reason']}"
+            TEXT["unjudged stratum"].format(
+                seen=seen, stratum=named_stratum(skipped, pair_cols), reason=skipped["reason"]
+            )
         )
     cautions.append(
         assumption(
-            "this holds for this definition of new and these features, on these controls; "
-            "a phenotype unlike the control may be seen better or worse: a whole-field "
-            "phenotype says little about a small or sparse state in an ordinary field"
-            + (" (the planted rates measure that)" if "planted" in rates.index else "")
+            TEXT["assumes"].format(
+                planted=" (the planted rates measure that)" if "planted" in rates.index else ""
+            )
         )
     )
     return cautions
@@ -148,10 +151,10 @@ def _empty_line(result: ControlResult, cells: str) -> str | None:
     empty = int(result.settings.get("positive_empty", 0) or 0)
     if not empty:
         return None
-    return (
-        f"{count(empty, 'positive-control field')} without {cells} "
-        f"{'was' if empty == 1 else 'were'} not judged: an empty field cannot show the "
-        "phenotype, so it is not a miss."
+    return TEXT["empty fields"].format(
+        fields=count(empty, "positive-control field"),
+        cells=cells,
+        were="was" if empty == 1 else "were",
     )
 
 
@@ -187,11 +190,7 @@ def cannot_tell(rate: float, alarms: float) -> str:
     """The positive control recognized no more often than the reference's false alarms: the
     definition of new tells them apart nowhere, so nothing is judged (owner, 2026-10-06,
     audit 10; before, a weak representation of features that may show the phenotype)."""
-    return (
-        "Cannot tell the positive control from the reference with this definition of new: "
-        f"recognized in {percent(rate)} of checks, no more often than the false alarms "
-        f"({percent(alarms)}), so it is not judged. The comparison with the control is another test"
-    )
+    return TEXT["cannot tell"].format(rate=percent(rate), alarms=percent(alarms))
 
 
 def _cannot_tell_line(result: ControlResult) -> str | None:
@@ -228,16 +227,15 @@ def _weak(result: ControlResult, rate: float, planted: Any, minimum_detection: f
     """``The check for new kinds of cells misses the positive control: ...``: the fields that
     gate, recognized below the minimum. It says nothing of the features themselves (owner, 26
     December 2026; before, "Weak representation", in red)."""
-    seen = (
-        f"ordinary fields with {planted} planted positive-control objects"
-        if planted
-        else "fields of the declared positive control"
-    )
+    seen = TEXT["planted fields"].format(planted=planted) if planted else TEXT["control fields"]
     pooled = f", {pooled_over(result)}" if pooled_over(result) else ""
-    missed = MISSED.format(observation_words(result.settings)[1])
-    return (
-        f"{missed}: {seen} were recognized in only {percent(rate)} of checks{pooled} "
-        f"(below {percent(minimum_detection)})"
+    missed = MISSED.format(words=observation_words(result.settings)[1])
+    return TEXT["missed"].format(
+        missed=missed,
+        seen=seen,
+        rate=percent(rate),
+        pooled=pooled,
+        least=percent(minimum_detection),
     )
 
 
@@ -246,18 +244,15 @@ def _not_assessed(result: ControlResult) -> str:
     declared = result.settings.get("reason") != "none"
     pair_cols = tuple(result.pair_cols)
     why = (
-        "a control was declared, but no stratum could be judged ("
-        + "; ".join(f"{named_stratum(s, pair_cols)}: {s['reason']}" for s in skipped)
-        + ")"
+        TEXT["no stratum"].format(
+            strata="; ".join(f"{named_stratum(s, pair_cols)}: {s['reason']}" for s in skipped)
+        )
         if declared and skipped
-        else "a control was declared, but no check could be made (missing values?)"
+        else TEXT["no check"]
         if declared
         else "no control was declared"
     )
-    return (
-        f"Representation sensitivity: not assessed: {why}. A 'nothing new' answer says "
-        "nothing about phenotypes these features and this definition of new cannot see."
-    )
+    return TEXT["not assessed"].format(why=why)
 
 
 def _lead(result: ControlResult) -> str:
@@ -270,7 +265,7 @@ def _lead(result: ControlResult) -> str:
     words = " · ".join(column_word(c) for c in result.pair_cols)
     paired = f", within each {words}" if result.pair_cols else ""
     declared = f" ({against}{paired})" if against else ""
-    return f"Another question: would the fields with this phenotype be noticed as new{declared}?"
+    return TEXT["question"].format(declared=declared)
 
 
 def _columns(result: ControlResult) -> list[str]:
@@ -281,11 +276,7 @@ def _columns(result: ControlResult) -> list[str]:
 def _method_line(result: ControlResult, cells: str) -> str:
     groups = result.settings.get("lofo_group_cols")
     within = f"its analysis group ({group_columns(groups)})" if groups else "its stratum"
-    return (
-        f"After {result.settings['fovs_seen']} reference fields with {cells}: as a stopping "
-        "rule judges the next field. As inspect_fovs judges: each field against the other "
-        f"reference fields of {within}."
-    )
+    return TEXT["method"].format(fields=result.settings["fovs_seen"], cells=cells, within=within)
 
 
 def control_parts(result: ControlResult, indent: int = 0) -> tuple[list[str], list[str]]:

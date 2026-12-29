@@ -113,7 +113,7 @@ def _test(d: float, p: float, unresolved: bool = False) -> str:
     if pd.isna(d):
         return "–"
     if unresolved:
-        return f"{d:+.2f}, p unresolved (beyond the precision of the values)"
+        return TEXT["unresolved"].format(d=d)
     return f"{d:+.2f}" if pd.isna(p) else f"{d:+.2f}, {p_value(p)}"
 
 

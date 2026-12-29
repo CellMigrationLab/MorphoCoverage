@@ -14,6 +14,9 @@ import math
 import numpy as np
 
 from .._wording import number
+from ._text_bank import section
+
+TEXT = section("sampling").draws
 
 # The rule's objects, as a multiple of the objects acquired, beyond which whole fields are not
 # drawn (issue 646; set by the owner, 2026-11-28). At the limit itself the draws still run.
@@ -26,10 +29,12 @@ def beyond_draw_limit(n: int, acquired: int, words: str) -> str | None:
     if n <= RULE_DRAW_LIMIT * acquired:
         return None
     times = number(math.ceil(n / acquired * 10) / 10)  # rounded up: never reads as the limit
-    return (
-        f"not assessable: the rule asks for {number(n)} {words}, {times} times the "
-        f"{number(acquired)} acquired (more than {RULE_DRAW_LIMIT} times), so whole fields "
-        "were not drawn"
+    return TEXT["not assessable"].format(
+        n=number(n),
+        words=words,
+        times=times,
+        acquired=number(acquired),
+        rule_draw_limit=RULE_DRAW_LIMIT,
     )
 
 

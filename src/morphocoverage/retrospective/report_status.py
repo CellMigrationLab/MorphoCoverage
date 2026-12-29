@@ -152,6 +152,7 @@ from .._style import Status, among, worst
 from .._unpaired import influence_note
 from .._wording import count, listing, percent
 from ..metadata import TECHNICAL_REPEAT_COLUMN
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.variability import ONE_PER_FIELD
 from ..schema import observation_words
 from ..sufficiency_short import met_where
@@ -180,12 +181,14 @@ from .report_status_plan import (
     next_time_status,
 )
 
+TEXT = section("status").status
+
 # The reasons of “Any issues with your measurements?” in a word or two, for its headline.
 _REASONS = {"count": "unusual count", "neighbours": "unlike neighbours"}
 
 Answer = tuple[Status, str]
 # How a microscopist gets the checks the opening reports as not run.
-NO_COPY_CHECKS = "copy checks not run (report(..., integrity=True) runs them)"
+NO_COPY_CHECKS = TEXT["no copy checks"]
 _BOTH_RUN = "report(..., integrity=True) runs both)"
 
 
@@ -207,7 +210,7 @@ def caveat_status(status: Status, text: str, key: str = "") -> Status:
 def data_check_status(overview: Any) -> Answer:
     """The data checks of the overview: none run, no warning, or the warnings' titles."""
     if overview is None or overview.settings.get("data_checked") is False:
-        return Status.NOT_ASSESSED, "data checks not run (report() runs them)"
+        return Status.NOT_ASSESSED, TEXT["no data checks"]
     warnings = list(overview.warnings)
     if not warnings:
         return Status.OK, "data checks: no warning"
@@ -228,10 +231,7 @@ def integrity_status(integrity: Any) -> Answer:
         # Only the row checks ran: "nothing found" would claim more than was looked at.
         return (
             Status.NOT_ASSESSED,
-            (
-                "integrity: nothing found, but copies can only be partly checked here (fields too "
-                "small or too few features to compare)"
-            ),
+            TEXT["partly checked"],
         )
     return Status.OK, "integrity: nothing found"
 
@@ -240,7 +240,7 @@ def overview_status(overview: Any, integrity: Any = None) -> Answer:
     """The opening: the worse of the data checks and the integrity checks."""
     parts = [data_check_status(overview), integrity_status(integrity)]
     if all(status is Status.NOT_ASSESSED for status, _ in parts) and integrity is None:
-        return Status.NOT_ASSESSED, "data checks and copy checks not run (" + _BOTH_RUN
+        return Status.NOT_ASSESSED, TEXT["no checks"].format(run_both=_BOTH_RUN)
     # The checks of the values themselves (fields more alike than chance, one value).
     checks = getattr(overview, "value_checks", ())
     if checks:
@@ -257,12 +257,9 @@ def _variability_parts(variability: Any) -> tuple[bool, list[str]]:
     parts = []
     if len(ok):
         effect = statistics.median(ok["design_effect"].astype(float) ** 0.5)
-        parts.append(
-            f"the error of a mean from whole fields is {effect:.1f}x that from as many random "
-            f"{words} (median)"
-        )
+        parts.append(TEXT["whole fields"].format(times=effect, words=words))
     elif len(single):  # one observation per field: the fields are the observations
-        parts.append(f"each field holds one of the {words}, so fields and {words} coincide")
+        parts.append(TEXT["one per field"].format(words=words))
     if len(ok) + len(single) >= len(groups):
         return False, parts
     missing = among(len(groups) - len(ok) - len(single), len(groups), group_word(variability))
@@ -280,15 +277,15 @@ def _count_rule_part(object_rules: Any) -> tuple[bool, str]:
     if not total:
         known = [r for r in why.split("; ") if r and r != "not applicable"]
         reason = f" ({'; '.join(known)})" if known else ""
-        return False, f"mean-precision count rule not applicable{reason}"
+        return False, TEXT["rule not applicable"].format(reason=reason)
     if kept == total:
         held = f"the {count(total, word)} assessed" if apart else among(kept, total, word)
-        return False, f"the mean-precision count rule still held with whole fields in {held}{apart}"
+        return False, TEXT["rule held"].format(held=held, apart=apart)
     missed = total - kept
     missed = (
         f"{missed} of the {count(total, word)} assessed" if apart else among(missed, total, word)
     )
-    return True, f"the mean-precision count rule missed with whole fields in {missed}{apart}"
+    return True, TEXT["rule missed"].format(missed=missed, apart=apart)
 
 
 def _any_judged(rules: Any, spread: Any) -> bool:
@@ -345,22 +342,16 @@ def calibration_status(calibration: Any) -> Answer:
     kinds = {"recorded": "the recorded order", "permuted": "random orders"}
     kind = kinds.get(worst_row["order"], f"{worst_row['order']} orders")
     if premature > PREMATURE_CAUTION:
-        text = (
-            f"{rule}: in some group up to {percent(premature)} of its stops came before the "
-            f"held-back fields confirmed every target ({kind})"
-        )
+        text = TEXT["stopped early"].format(rule=rule, share=percent(premature), order=kind)
         return Status.CAUTION, text
-    text = (
-        f"at most {percent(premature)} of any rule's stops came before the held-back fields "
-        "confirmed every target"
-    )
+    text = TEXT["stops confirmed"].format(share=percent(premature))
     return Status.OK, text
 
 
 def _unconfirmed(share: float) -> str:
     """The stops the held-back fields did not confirm (too early, or not judged later, #455)."""
     stops = f"(up to {percent(share)} of their stops)"
-    return f"held-back fields: some rules stopped before the target was confirmed {stops}"
+    return TEXT["stops not confirmed"].format(stops=stops)
 
 
 def _rules_said(tallies: list[dict[str, Any]], word: str, groups: int) -> list[str]:
@@ -394,7 +385,7 @@ def enough_status(sufficiency: Any, calibration: Any = None) -> Answer:
     if not data:
         if not tallies:
             return (Status.CAUTION if late else Status.OK), held
-        return Status.CAUTION, "only fixed amounts of effort, which say nothing about the data"
+        return Status.CAUTION, TEXT["only effort"]
     return _data_rules_status(tallies, data, group_word(sufficiency), late, held)
 
 
@@ -403,7 +394,7 @@ def _held_words(premature: float | None) -> str:
     return (
         ""
         if premature is None
-        else "held-back fields: no rule stopped too early"
+        else TEXT["none too early"]
         if premature == 0
         else _unconfirmed(premature)
     )
@@ -446,7 +437,7 @@ def weak_status(answer: Answer) -> Answer:
     control: never ✅, never ❌ for it, the headline saying it last (owner, 26 December 2026)."""
     status, headline = answer
     raised = Status.CAUTION if status is Status.OK else status
-    return raised, f"{headline}; the check for new kinds misses the positive control"
+    return raised, TEXT["misses control"].format(headline=headline)
 
 
 def profile_status(
@@ -479,13 +470,13 @@ def inspect_status(inspection: Any) -> Answer:
         return Status.CAUTION, f"no field stands out; {unpaired}"
     if inspection.fovs.empty:
         if settings.get("checked") == []:
-            return Status.NOT_ASSESSED, "no reason could be judged in any group"
+            return Status.NOT_ASSESSED, TEXT["no reason judged"]
         if small and not skipped:
             where = count(len(small), group_word(inspection))
             words = f"influence not judged in {where} ({SMALL_GROUP})"
             return Status.CAUTION, f"no field stands out; {words}"
         if skipped or small:
-            return Status.CAUTION, "no field stands out; some reasons not judged in some groups"
+            return Status.CAUTION, TEXT["none stands out"]
         return Status.OK, "no field stands out"
     fields, groups = tally(inspection)
     reasons = ", ".join(
@@ -509,15 +500,15 @@ def order_status(efficiency: Any) -> Answer:
     if slower:
         gaps = [c["recorded_gap"] for c in slower if c["recorded_gap"] is not None]
         up_to = f" (up to {count(max(gaps), 'field')})" if gaps else ""
-        text = f"another order needed fewer fields in {among(len(slower), n, word)}{up_to}"
+        text = TEXT["another order"].format(groups=among(len(slower), n, word), up_to=up_to)
     elif recorded:
-        text = "no order beat the recorded one by more than one field"
+        text = TEXT["no better order"]
         if differ:
             text += f"; orders differ in {among(len(differ), n, word)}"
     elif differ:
-        text = f"the orders differ by more than one field in {among(len(differ), n, word)}"
+        text = TEXT["orders differ"].format(groups=among(len(differ), n, word))
     else:
-        text = "no order better by more than one field"
+        text = TEXT["no better order at all"]
         if same < n:
             text += f" in {among(same, n, word)}"
     unreached = bool((efficiency.table["reached"].fillna(0) < 1).any())

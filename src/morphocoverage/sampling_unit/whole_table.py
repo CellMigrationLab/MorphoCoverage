@@ -82,12 +82,15 @@ from ..statistics import ALPHA, monte_carlo_p
 from ._experiments import experiments
 from ._label_shuffles import MIN_ASSIGNMENTS, assignments, count_at_least, permuted_within
 from ._shift_rows import shift_rows
+from ._text_bank import section
 from .contrast_repeats import MIN_REPEATS, sign_flip_floor
+
+TEXT = section("tests").whole_table
 
 PERMUTATIONS = 999
 # A comparison whose sides hold one observation in every repeat: no within-group residual.
-ONE_EACH = "not tested: one observation a side and repeat"
-NO_VARIATION = "not tested: the shifts do not vary between repeats"
+ONE_EACH = TEXT["one a side"]
+NO_VARIATION = TEXT["no variation"]
 COLUMNS = (
     "table",
     "condition",
@@ -278,7 +281,7 @@ def _pair_row(
         "repeats": len(both),
     }
     if not both:
-        return {**row, "status": "not tested: no repeat holds both"}
+        return {**row, "status": TEXT["no shared repeat"]}
     observed = is_among(meta[REPEAT_COLUMN].to_numpy(), both) & is_among(
         meta[CONDITION_COLUMN].to_numpy(), [treated, control]
     )

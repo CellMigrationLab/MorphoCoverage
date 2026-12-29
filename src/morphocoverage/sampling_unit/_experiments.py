@@ -13,8 +13,11 @@ from typing import Any
 
 from .._connected import connected_groups
 from .._control import VS
+from .._report_text import section
 from .._seeds import group_key
 from .._wording import listing
+
+TEXT = section("tests").experiments
 
 
 def experiments(repeats: Mapping[Any, Iterable[Any]]) -> dict[Any, int]:
@@ -89,7 +92,7 @@ def control_only(repeats: list[str], control: str, word: str) -> str:
     holds no other condition, is in no comparison.``"""
     which = f"{word} {repeats[0]}" if len(repeats) == 1 else f"{word}s {listing(repeats, 3)}"
     holds = "holds" if len(repeats) == 1 else "hold"
-    return f"The {control} of {which}, which {holds} no other condition, is in no comparison."
+    return TEXT["control only"].format(control=control, which=which, holds=holds)
 
 
 def bridges(repeats: Mapping[Any, Iterable[Any]]) -> dict[Any, int]:
