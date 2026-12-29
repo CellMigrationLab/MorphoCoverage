@@ -68,7 +68,7 @@ def test_75_each_axis_names_its_strongest_loadings_and_the_arrows_their_kind():
     ranked, _ = _pca_caption(
         *_shared_axis_tables(), top=("e",), held="The groups were judged on 3 PCs."
     )
-    assert "of the variance; arrows: the loadings of the best-ranked" in ranked
+    assert "of the variance; arrows: the loadings of the features ranked first" in ranked
     assert ranked.split("\n")[1:] == [
         pc1,
         pc2,

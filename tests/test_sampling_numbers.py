@@ -126,7 +126,7 @@ def test_how_precise_the_mean_is_now_is_said_with_the_fields_in_all():
     wells = _now(fields=[7, 9], error=[0.012, 0.087], needs=[np.nan, 37.0])
     said = now_line(wells, "area", "well", "fields")
     assert "each well’s mean is now 1.2% to 8.7% of the mean, with 7 to 9 fields per well" in said
-    assert "about 40 fields per well in all in the 1 well not there yet" in said
+    assert "about 37 fields per well in all in the 1 well not there yet" in said
     assert "upper limit" not in said  # the well below 5% meets the rule
     met = now_line(_now(fields=[7], error=[0.01], needs=[np.nan]), "area", "well", "fields")
     assert met.endswith("with 7 fields.")
