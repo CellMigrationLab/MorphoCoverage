@@ -194,10 +194,17 @@ def n_sentence(
         held = [len(repeats) for repeats in paired]
         span = f"{min(held)} to " if min(held) < max(held) else ""
         return f"n = {span}{count(max(held), REPEAT)} per condition ({shown}{wells})", True
+    entries = _per_condition(sides, units, None if several else control)
+    return f"{shown}{wells}. Biological repeats: {entries}", True
+
+
+def _per_condition(sides: dict[Any, tuple[dict, int]], units: str, control: Any) -> str:
+    """The n of each condition (``_sides``), with what is shown and not compared; ``control``:
+    the one control, ``None`` with several."""
     entries = []
     for condition, (held, unpaired) in sides.items():
         without = "another condition" if condition == control else "the control"
-        if several:
+        if control is None:
             without = "a condition it is compared with"
         entry = f"{unpaired:,} {units} in repeats without {without}, not compared"
         if held:
@@ -205,7 +212,7 @@ def n_sentence(
             entry = f"; {entry}" if unpaired else ""
             entry = f"n = {len(held)} ({sum(held.values()):,} {units}{more}{entry})"
         entries.append(f"{condition}, {entry}")
-    return f"{shown}{wells}. Biological repeats: {'; '.join(entries)}", True
+    return "; ".join(entries)
 
 
 def _values(rows: pd.DataFrame, scale: str | None = None) -> str:

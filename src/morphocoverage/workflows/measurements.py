@@ -33,6 +33,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -566,7 +567,8 @@ def measurement_figures(
             table = paired_only(table, control, None)  # as under the report's figures
             figure.pairwise = table.assign(status=[plain(s, many) for s in table["status"]])
             across = measured.design == PAIRED
-            add_pairwise(figure, table, conditions, rows=(one, many), across=across)
+            wording = partial(plain, units=many)
+            add_pairwise(figure, table, conditions, across=across, many=many, wording=wording)
     return figures
 
 

@@ -28,7 +28,7 @@ repeats.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from itertools import combinations
 from typing import TYPE_CHECKING, Any
 
@@ -40,7 +40,6 @@ from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
 from ._gels import APART_COLUMN, APART_MARK, APART_WHY, with_apart
 from ._palette import INK, MUTED
-from ._plain_words import held, plain
 from ._repeat_groups import named_by_id, repeat_level
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
@@ -468,20 +467,18 @@ def add_pairwise(
     table: pd.DataFrame,
     conditions: Sequence[Any],
     several: bool = False,
-    rows: tuple[str, str] | None = None,
     across: bool = True,
-    imaged: bool = True,
     many: str = "observations",
     uses: Mapping[str, str] | None = None,
+    wording: Callable[[str], str] = str,
 ) -> None:
     """The panels under the figure's plot (``panel_letters``: B Cohen's d, C the randomization test,
     D the paired t-test on the repeats' means), as many side by side as the width of the figure
     holds; the legend says what each shows (``several`` controls:
-    ``SIZE_NOTE_SEVERAL``). ``rows``, the unit in words, singular and plural, when each row is its
-    own sampling unit (``_plain_words``): the legend then names no image. Without ``across`` (no
-    biological repeat is declared), no paired test is drawn; ``imaged`` is false for a
-    table without images; ``many``: the word for the observations; ``uses``: what
-    each panel reads, for the legend. Nothing with fewer than two conditions."""
+    ``SIZE_NOTE_SEVERAL``). Without ``across`` (no biological repeat is declared), no paired test
+    is drawn; ``many``: the word for the observations; ``uses``: what each panel reads, for the
+    legend; ``wording``: the legend's words of a table without images (``_plain_words``). Nothing
+    with fewer than two conditions."""
     conditions = list(conditions)
     n = len(conditions)
     if n < 2 or table.empty:
@@ -515,15 +512,13 @@ def add_pairwise(
         ax = figure.add_axes([x / width, y / total, side / width, side / total])
         _matrix(ax, conditions, table, panel, ylabels=over == 0, inches=cell)
         panel_letter(ax, letter, pad=6)
-    units = rows[1] if rows else None
-    notes = {PAIRED_PANEL: PAIRED_NOTE, CELL_PANEL: pair_note(table, units or many)}
+    notes = {PAIRED_PANEL: PAIRED_NOTE, CELL_PANEL: pair_note(table, many)}
     notes[PAIRED_PANEL] += f" {APART_MARK}: {APART_WHY}." * (APART_COLUMN in table)
     notes[SIZE_PANEL] = SIZE_NOTE_SEVERAL if several else SIZE_NOTE
     for panel, said in (uses or {}).items():
         if said and panel in letters:
             notes[panel] += f" This panel: {said}."
-    legend = [sentences(caption), *(plain(notes[panel], units) for panel in letters)]
-    set_legend(figure, legend if imaged else [held(text) for text in legend])
+    set_legend(figure, [wording(t) for t in (sentences(caption), *map(notes.get, letters))])
 
 
 # The square of a condition against itself.

@@ -11,6 +11,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from .._palette import COLOURS, GREY
+from .._plain_words import held
 from .._repeat_groups import pairs_nothing_declared
 from .._single_values import rows_are_units
 from .._unpaired_declared import UNPAIRED_DESIGN
@@ -195,9 +196,9 @@ def _add_pairwise(
                 figure.pairwise,
                 conditions,
                 several=own is not None,
-                imaged=not rows_are_units(prepared),
                 many=setup.unit_words,
                 uses=panel_words(setup, feature, figure.pairwise),
+                wording=held if rows_are_units(prepared) else str,
             )
             figure.report_result = report_result(
                 ranking, feature, conditions, tables, setup, len(figure.axes) > 1

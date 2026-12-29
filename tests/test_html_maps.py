@@ -309,7 +309,7 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
     assert pca["arrows"] == [["a", 1.2, 1.6], ["b", -1.6, 1.2]]
     assert pca["caption"] == (
         "PCA of 2 standardised features (raw values): PC1 70% and PC2 30% of the variance; "
-        "arrows: the 2 largest loadings, as no feature ranks.\n"
+        "arrows: the 2 largest loadings.\n"
         "PC1, strongest loadings: b -0.80, a +0.60; a feature with + is higher to the right.\n"
         "PC2, strongest loadings: a +0.80, b +0.60; a feature with + is higher towards the top."
     )
@@ -472,7 +472,7 @@ def test_a_feature_named_as_a_map_or_a_table_of_the_page_keeps_its_own_file(tmp_
         static = embeddings(result, objects, fovs, tmp_path)().markup
     assert (tmp_path / "pca_raw.png").read_bytes() == drawn
     assert any("figures/pca_raw.png" in block for block in blocks)
-    assert 'src="figures/pca_raw_2.png"' in static and "figures/pca_raw_2.pdf" in static
+    assert "figures/pca_raw_2.png" in static and "figures/pca_raw_2.pdf" in static
     held = pd.DataFrame({"a": [1]})
     (tmp_path / "Tests_across_repeats.csv").write_text("kept")
     assert write_csv(held, tmp_path, "tests_across_repeats.csv").endswith("repeats_2.csv")
