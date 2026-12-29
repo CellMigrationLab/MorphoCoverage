@@ -1,4 +1,5 @@
-"""“Do the conditions differ?” in a sentence per condition: the tests (``condition_readings``).
+"""“Do the features differ between conditions?” in a sentence per condition: the tests
+(``condition_readings``).
 
 The contrast gives several answers (the direction in every repeat, the paired t-test across
 repeats, the cell-level test, raw and normalised, balanced when the repeats are not, and the

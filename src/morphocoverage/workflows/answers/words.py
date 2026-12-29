@@ -36,7 +36,10 @@ class Words:
         named = {"one": one, "many": many, "Many": capital(many), "a": _article(one)}
         named |= {"image": image, "Image": capital(image), "imaged": f"{image}d"}
         named |= {"Imaged": f"{capital(image)}d", "place": place}
-        plots, on_map = "in the figures of “Do the conditions differ?”", "on the map (“Highlight”)"
+        plots, on_map = (
+            "in the figures of “Do the features differ between conditions?”",
+            "on the map (“Highlight”)",
+        )
         named["compare"] = plots if self.plotted else on_map
         return text.format(**{**named, **values})
 

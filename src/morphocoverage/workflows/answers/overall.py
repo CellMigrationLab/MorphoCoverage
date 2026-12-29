@@ -1,5 +1,5 @@
-"""“Do the conditions look different overall?” (private; ``answers``): the map, the neighbours and
-the distances between conditions."""
+"""“Your dataset at a glance” (private; ``answers``): the closest neighbours, the map and the
+distances between conditions, a question each."""
 
 from __future__ import annotations
 
@@ -11,8 +11,10 @@ from ...sampling_unit.contrast_repeats import MIN_REPEATS
 from ...separation import K
 from .words import Words
 
-TITLE = "Do the conditions look different overall?"
-GENERAL = (
+TITLE = "Your dataset at a glance"
+NEIGHBOURS_TITLE = "Do the conditions look different overall?"
+MAP_TITLE = "Which {many} are alike?"
+MAP = (
     "One dot is one {one}. Dots close together are similar in the two directions shown. A map is "
     "not a test."
 )
@@ -21,16 +23,23 @@ REPEATS = (
 )
 NEIGHBOURS = (
     f"The bar is the share of {{a}} {{one}}'s {K} closest neighbours that come from its own "
-    "condition, in the same repeat. The line is the share that chance gives. Compare a bar with "
-    "its own line and with the bar of the control: a condition with few {many} has a shorter bar, "
-    "and a bar can pass its line because another condition is far away."
+    "condition, in the same repeat. The line is the share that chance gives."
+)
+NEIGHBOURS_READ = (
+    "Compare a bar with its own line "
+    "and with the bar of the control: a condition with few {many} has a shorter bar, and a bar "
+    "can pass its line because another condition is far away."
 )
 SIMILAR_TITLE = "Which conditions are more similar to each other?"
 DISTANCES = (
     "How far apart two conditions are over all the features together. The distance says how much, "
-    "p says how sure it is that they are apart: a small distance can have a small p. A small p "
-    "does not show that the difference is the same in each repeat: other features can differ each "
-    "time. “Do the conditions differ?” looks at each feature alone, and at its direction, so its "
+    "p says how sure it is that they are apart."
+)
+DISTANCES_READ = (
+    "A small distance can have a small p. A small p does not show that the difference is the "
+    "same in each repeat: other features can differ each "
+    "time. “Do the features differ between conditions?” looks at each feature alone, and at its "
+    "direction, so its "
     "answer can differ."
 )
 ASSUMES = "The measured features describe the {many} well."

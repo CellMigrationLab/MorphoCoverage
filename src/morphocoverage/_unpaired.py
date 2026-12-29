@@ -6,10 +6,10 @@ experiment-v1 section 3.4). When no repeat holds both, as when each condition co
 different patients, nothing is compared. The Spec names this warning ``W_REFERENCE_UNPAIRED``
 (experiment-v1 sections 5 and 6): the condition and its control are not paired, and the report
 says so (coverage-experiment-block section 4). This module holds those words once, for the
-check, the answer at a glance and “Do the conditions differ?”: they name the design and what may
-still be reported, the values per repeat, descriptive only. No unpaired test is offered: the cells
-and the fields stay out of the unit of inference, and a test between repeats of different conditions
-is not part of the contract."""
+check, the answer at a glance and “Do the features differ between conditions?”: they name the design
+and what may still be reported, the values per repeat, descriptive only. No unpaired test is
+offered: the cells and the fields stay out of the unit of inference, and a test between repeats of
+different conditions is not part of the contract."""
 
 from __future__ import annotations
 
@@ -23,8 +23,9 @@ from ._wording import count, listing
 # The Spec's warning code (``described`` reads it from here for the described export).
 UNPAIRED = "W_REFERENCE_UNPAIRED"
 
-# “Do the conditions differ?” at a glance when no repeat holds a condition and its control (➖,
-# never "no consistent difference"; its first words are the chip's, "Nothing compared").
+# “Do the features differ between conditions?” at a glance when no repeat holds a condition and its
+# control (➖, never "no consistent difference"; its first words are the chip's, "Nothing
+# compared").
 NOTHING_COMPARED = (
     "nothing compared: no biological repeat holds both a condition and its control, an "
     f"unpaired design ({UNPAIRED}); a condition is tested only against the control of its own "
@@ -127,8 +128,8 @@ def influence_note(settings: Mapping[str, Any]) -> str:
 
 
 def unpaired_design(readout: Any, word: str = "biological repeat") -> str:
-    """“Do the conditions differ?” paragraph when nothing is compared: the design named, why
-    nothing is
+    """“Do the features differ between conditions?” paragraph when nothing is compared: the design
+    named, why nothing is
     tested, and what may be reported (``word``: what a repeat is called, ``readout``: the
     feature whose per-repeat values the page writes). Only what holds no difference
     between conditions is pointed to: panel A of the readout's figure and its per-repeat
@@ -180,7 +181,7 @@ def unpaired_check(lacking: int, several: bool = False) -> tuple[str, str]:
 SCREEN_WORDS = (
     f"each condition against the control over the whole table; {screen_role('observation')}"
 )
-# “Do the conditions differ?” headline, why the paired test was not run
+# “Do the features differ between conditions?” headline, why the paired test was not run
 # (``report_status_conditions``).
 UNPAIRED_WHY = f"no biological repeat holds both a condition and its control, {UNPAIRED}"
 
@@ -205,7 +206,8 @@ def features_to_watch(unit: str, screened: bool) -> str:
     if not screened:
         return ""
     return (
-        f" The candidates of the {unit}-level screen, in “Do the conditions differ?”, are "
+        f" The candidates of the {unit}-level screen, in “Do the features differ between "
+        f"conditions?”, are "
         "exploratory: they say which features to watch."
     )
 

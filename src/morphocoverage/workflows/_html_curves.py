@@ -8,14 +8,17 @@ The curves are ``ResultAnswers.curve``: calculated from the fields imaged (the v
 from __future__ import annotations
 
 import html
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from .._wording import percent
+from ..plots_overview import moves_figure
 from ..sampling_unit import result_rules as rules
 from ._html_render import legend_line
+from ._html_static import moves_text, printed
 from .answers.words import Words
 
 # With more conditions than this, one figure for all: the thin lines are then all the results.
@@ -107,12 +110,14 @@ def _have(fields: float) -> str:
     return f"{fields:.0f}" if float(fields).is_integer() else f"about {fields:.0f}"
 
 
-def moves_figures(answers: Any, judged: pd.DataFrame, words: Words) -> tuple[str, list[str]]:
-    """The figures of the results ``judged`` and the lines of their legend; empty when no
-    result has a number to draw."""
+def moves_figures(
+    answers: Any, judged: pd.DataFrame, words: Words, folder: Path
+) -> tuple[str, list[str], str]:
+    """The figures of the results ``judged``, the lines of their legend and what is under them
+    (``printed``, in ``folder``); empty when no result has a number to draw."""
     drawn = judged[np.isfinite(judged["moves_by_expected"]) & (judged["fields_per_well"] > 0)]
     if drawn.empty:
-        return "", []
+        return "", [], ""
     have = float(drawn["fields_per_well"].median())
     curve = answers.curve(_steps(have, drawn["fields_needed"])).merge(
         drawn[["feature", "kind", "condition", "stable_limit"]],
@@ -126,18 +131,19 @@ def moves_figures(answers: Any, judged: pd.DataFrame, words: Words) -> tuple[str
             condition="All conditions",
         )
     top = float(np.clip(1.05 * curve["moves_by_expected"].max(), 1.5, 50))
-    figures = [
-        _figure(
+    panels = [
+        (
             str(name),
             rows.pivot_table(
                 index="fields", columns=["kind", "feature"], values="moves_by_expected"
             ),
-            have,
-            top,
-            words("{place}"),
         )
         for name, rows in curve.groupby("condition", sort=False)
     ]
+    figures = [_figure(name, lines, have, top, words("{place}")) for name, lines in panels]
+    static = moves_figure(panels, have, top, (words("fields {place}"), percent))
+    named = {"movement_with_fields": (static, "How much each result moves")}
+    under = printed(named, folder, moves_text(words, _have(have)))
     line = '<svg viewBox="0 0 22 10" aria-hidden="true">{}</svg>'
     thin = line.format('<path d="M1 5H21" stroke="var(--text-2)" stroke-width="1"/>')
     thick = line.format('<path d="M1 5H21" stroke="var(--link)" stroke-width="2.5"/>')
@@ -162,7 +168,7 @@ def moves_figures(answers: Any, judged: pd.DataFrame, words: Words) -> tuple[str
             dashed, "The fields that you have now. Right of it: what more fields would bring."
         ),
     ]
-    return f'<div class="reps">{"".join(figures)}</div>', legend
+    return f'<div class="reps">{"".join(figures)}</div>', legend, under
 
 
 __all__ = ["moves_figures"]

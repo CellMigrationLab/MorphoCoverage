@@ -20,7 +20,7 @@ What did the extra fields buy? (``adequacy_points``)
 More fields or more samples? (``effort_projection``)
 8. Could the same positions have been visited in a better order?
    (``order_efficiency``, ``redundancy_distance``)
-Do the conditions differ? (``sampling_unit.condition_contrast``
+Do the features differ between conditions? (``sampling_unit.condition_contrast``
    and, with several features, ``sampling_unit.feature_ranking``:
    each condition against the control, with objects and with fields as the unit)
 
@@ -48,8 +48,8 @@ short form where it has one (the opening, ``opening``; the Foundation and
 “Would I see a known effect?” and “What limits my sampling?”, ``report_sampling``; “Did I image
 enough?”, ``report_enough``; “How many fields should I image next time?”, “What did the extra fields
 buy?” and “More fields or more samples?”, ``report_plan``; “Any issues with your
-measurements?”, “Could I have sampled more efficiently?” and “Do the conditions differ?” and the
-closing, ``report_answers``; the declaration, ``workflows``), each caveat once;
+measurements?”, “Could I have sampled more efficiently?” and “Do the features differ between
+conditions?” and the closing, ``report_answers``; the declaration, ``workflows``), each caveat once;
 ``summary(detail="full")`` gives every sentence, each section's header with its marker."""
 
 from __future__ import annotations
@@ -128,7 +128,7 @@ def questions_for(units: str = "cells") -> tuple[tuple[str, str], ...]:
         ("inspect", "Any issues with your measurements?"),
         ("effort", "More fields or more samples?"),
         ("order", "Could I have sampled more efficiently?"),
-        ("conditions", "Do the conditions differ?"),
+        ("conditions", "Do the features differ between conditions?"),
         ("populations", f"Are there distinct groups of {units}?"),
     )
 

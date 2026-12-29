@@ -67,7 +67,7 @@ if TYPE_CHECKING:
 # label's own: compared as the label's share, never tested as a group too.
 LABELLED = 0.9
 # Where the label's share is compared, as the page titles it.
-COMPARED_IN = "“Do the conditions differ?”"
+COMPARED_IN = "“Do the features differ between conditions?”"
 # A condition that holds fewer of a group's observations than this, where fewer were expected too
 # (at its control's shares): its result is shown with a warning, never left out.
 MIN_EXPECTED = 5
@@ -178,8 +178,8 @@ def populations_in_report(
 
 def labelled_populations(label: pd.DataFrame | None) -> list[str]:
     """The groups most of whose cells carry the declared rare label (``LABELLED``): the
-    label's own, whose share “Do the conditions differ?” compares, so not tested again (owner,
-    2026-10-02)."""
+    label's own, whose share “Do the features differ between conditions?” compares, so not tested
+    again (owner, 2026-10-02)."""
     if label is None or not len(label):
         return []
     return [str(r.population) for r in label.itertuples() if r.purity >= LABELLED]

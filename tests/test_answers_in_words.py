@@ -212,11 +212,13 @@ def test_in_short_gives_each_advice_a_line_without_its_reasons():
 
 def test_the_copies_and_the_other_fields_have_a_count_each():
     status, said = fields.answer(WORDS, 4, 133, copies=6)
-    assert said == "To check: 6 copies of fields and 4 of 133 fields."
+    assert said == "6 copies of fields and 4 of 133 fields to check."
     assert status is Status.PROBLEM
-    assert fields.answer(WORDS, 0, 133, copies=1)[1] == "To check: 1 copy of a field."
+    assert fields.answer(WORDS, 0, 133, copies=1)[1] == "1 copy of a field to check."
     found = {"images": 0, "copies": 6, "fields": 4, "tables": 0}
-    assert short.first_line(found) == "To check first: 6 copies of fields and 4 fields."
+    assert short.first_line(WORDS, found) == "To check first: 6 copies of fields and 4 fields."
+    said = short.first_line(WORDS, {"fields": 1}, per_field=2)
+    assert said == "To check first: 1 field and the number of cells per field in 2 conditions."
 
 
 def test_one_value_for_each_repeat_has_the_repeats_of_the_plan():

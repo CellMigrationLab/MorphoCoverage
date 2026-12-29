@@ -209,13 +209,13 @@ def paired_only(
 ) -> pd.DataFrame:
     """The pairs ``table`` without its pairs imaged in different repeats when nothing is
     paired: no condition shares a biological repeat with its control (``own``: each
-    condition's own control, else ``control``), the design “Do the conditions differ?” reads
-    "nothing compared". A d between conditions of different repeats holds the difference between
-    the repeats, so it is no comparison and is not shown (owner, 2026-12-12); the figure then has
-    no panels under it, and no pairs CSV is written, when no pair is left. ``unpaired``: the whole
-    declared design pairs nothing (``pairs_nothing_declared``), so a part of a split figure that
-    shows no condition beside its own control drops them too. Unchanged when some condition
-    shares a repeat with its control: there such a pair keeps its d, marked †."""
+    condition's own control, else ``control``), the design “Do the features differ between
+    conditions?” reads "nothing compared". A d between conditions of different repeats holds the
+    difference between the repeats, so it is no comparison and is not shown (owner, 2026-12-12); the
+    figure then has no panels under it, and no pairs CSV is written, when no pair is left.
+    ``unpaired``: the whole declared design pairs nothing (``pairs_nothing_declared``), so a part of
+    a split figure that shows no condition beside its own control drops them too. Unchanged when
+    some condition shares a repeat with its control: there such a pair keeps its d, marked †."""
     if unpaired:
         return table[table["status"] != DIFFERENT_REPEATS]
     own = own or {}

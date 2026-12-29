@@ -100,8 +100,8 @@ def test_groups_are_found_on_normalised_values_and_described_against_their_contr
     assert populations.normalised and populations.against
     table = populations.populations.table.set_index("population")
     group = table.loc["G1"]
-    # a1's cells against cA's: higher, as “Do the conditions differ?” reads them (before: "low
-    # area" against every cell of two experiments pooled).
+    # a1's cells against cA's: higher, as “Do the features differ between conditions?” reads them
+    # (before: "low area" against every cell of two experiments pooled).
     assert all(d > 0 for _, d in group["defining"])
     assert "mostly a1" in text
     assert "Defined by: each group's cells against those of the control they are compared" in text

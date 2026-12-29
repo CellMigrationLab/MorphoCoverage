@@ -126,5 +126,5 @@ def test_question_6_new_states_are_exploratory(a02):
     exploratory once."""
     full = a02.summary(detail="full")
     section = full[full.index("Any issues with your measurements?") :]
-    section = section[: section.index("Do the conditions differ")]
+    section = section[: section.index("Do the features differ between conditions")]
     assert _flat(section).count("Novelty is exploratory") == 1

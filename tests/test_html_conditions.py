@@ -1,6 +1,6 @@
-"""The "Do the conditions differ?" card (owner decisions of 2026-10-02): no planning tab and
-no plan on the page, no readout block repeating the readings, "Show more" holding the
-assumptions only, each figure with its legend whose numbers are its Across repeats rows,
+"""The "Do the features differ between conditions?" card (owner decisions of 2026-10-02): no
+planning tab and no plan on the page, no readout block repeating the readings, "Show more" holding
+the assumptions only, each figure with its legend whose numbers are its Across repeats rows,
 the per-repeat d as a column of that tab, no "limited by" verdict and no q on the page."""
 
 import html

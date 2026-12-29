@@ -130,7 +130,7 @@ def test_a_clear_difference_with_no_repeat_paired_is_no_conclusion(features, cel
     setup = Setup("area", features=features, observation_unit="cell", control={"condition": "ctrl"})
     result = report(objects, fovs, setup)
     assert result.document.statuses["conditions"] is Status.NOT_ASSESSED
-    assert "➖ Do the conditions differ" in result.summary()
+    assert "➖ Do the features differ between conditions" in result.summary()
     if cells == 1 and len(features) == 1:
         html_report(result, objects, fovs, tmp_path)
         assert "➖ Not known" in _page_text(tmp_path / "report.html")

@@ -1,4 +1,4 @@
-"""“Do the conditions differ?” (private; ``answers``)."""
+"""“Do the features differ between conditions?” (private; ``answers``)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from ...sampling_unit import result_rules as rules
 from .compared import why_not
 from .words import Words, names, of
 
-TITLE = "Do the conditions differ?"
+TITLE = "Do the features differ between conditions?"
 _SIZE = (
     "Reproducible does not mean large: read the size of the difference too. With few repeats, "
     "small differences are missed. No p is corrected for the number of tests: among many features, "
@@ -72,6 +72,7 @@ MANY = 12  # conditions named in one text
 SHORT = {
     "all": "Yes, for all {of}: {names}.",
     "some": "Yes, for {n} of {of}: {names}.",
+    "count": "Yes, for {n} of {of}.",
     "none": "No (0 of {of}).",
     "yes": "Yes.",
     "no": "No.",
@@ -136,14 +137,15 @@ def counted(rows: pd.DataFrame) -> dict[str, Any]:
     return {**of(len(yes), len(rows), "feature"), "names": names(yes["feature"])}
 
 
-def short(words: Words, group: Group) -> str:
-    """The answer of one condition for "In short"."""
+def short(words: Words, group: Group, named: bool = True) -> str:
+    """The answer of one condition for "In short"; ``named``: with the features' names."""
     if said := why_not(words, group.rows):
         return said
     yes = _reproducible(group.rows)
     if group.whole:
         return words(SHORT["yes" if yes.all() else "no"])
     kind = "all" if yes.all() and len(yes) > 1 else "some" if yes.any() else "none"
+    kind = "count" if kind == "some" and not named else kind
     return words(SHORT[kind], **counted(group.rows))
 
 

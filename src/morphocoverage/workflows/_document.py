@@ -177,7 +177,7 @@ def assemble(
     document = with_targets(document, results, setup, word, field)
     document = with_populations(document, results.get("populations"), setup, unused)
     document = with_label_check(document, results.get("label_control"), results)
-    # Beyond the mean, with a fingerprint declared (“Do the conditions differ?”).
+    # Beyond the mean, with a fingerprint declared (“Do the features differ between conditions?”).
     document = with_distribution(document, results.get("distribution"), setup.unit_words, setup)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     document = with_whole_table(document, results)

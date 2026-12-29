@@ -1,5 +1,5 @@
-"""“Do the conditions differ?” read condition by condition: one verdict and its evidence
-(``reading_text``)."""
+"""“Do the features differ between conditions?” read condition by condition: one verdict and its
+evidence (``reading_text``)."""
 
 import sys
 from pathlib import Path

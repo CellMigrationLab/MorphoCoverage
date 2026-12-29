@@ -1,4 +1,5 @@
-"""Do the conditions differ, and how confidently, given that objects came as whole fields?
+"""Do the features differ between conditions, and how confidently, given that objects came as whole
+fields?
 
 The lab's Plot&Stats notebook compares conditions with Cohen's d on the observations and a
 randomization test that shuffles condition labels over the observations. That

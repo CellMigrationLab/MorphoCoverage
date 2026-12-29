@@ -69,8 +69,8 @@ instead of the bootstrap's; it takes the fields as sampled independently of each
 bootstrap still gives the sampling errors.
 
 This is a sampling answer about these wells and repeats: whether the
-difference between conditions generalizes is “Do the conditions differ?”, across biological
-repeats. The draws are seeded from each contrast's labels.
+difference between conditions generalizes is “Do the features differ between conditions?”, across
+biological repeats. The draws are seeded from each contrast's labels.
 """
 
 from __future__ import annotations

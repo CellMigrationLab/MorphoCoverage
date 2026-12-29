@@ -15,10 +15,7 @@ GENERAL = (
     "Each field is compared with the other fields of the same condition and repeat. Your tables "
     "are checked for errors."
 )
-ASSUMES = (
-    "The other fields are good. Focus and outlines are not checked here. A whole repeat that "
-    "differs is not listed here: compare the repeats {compare}."
-)
+ASSUMES = "The other fields are good. Focus and outlines are not checked here."
 VALUES_GENERAL = "Your tables are checked for errors. Single {many} are not compared."
 # Above the table of the copies: every answer counts them.
 COPIES_TABLE = (
@@ -34,20 +31,22 @@ MORE_ROWS = "{n} more in report_full.txt."
 FIELDS_TABLE = (
     "These fields differ from the other fields of the same condition and repeat. Such a field can "
     "be an artefact or real biology: look at its image, then decide. Nothing was removed. You can "
-    "also run the report without it: Details give the code. The more features you measure, the "
+    "also run the report without it: the code is below. The more features you measure, the "
     "more fields are listed: start at the top, with those that differ in most features. A feature "
-    "that is 0 in most {many} lists a field easily."
+    "that is 0 in most {many} lists a field easily. A whole repeat that differs is not listed: "
+    "compare the repeats {compare}."
 )
 TABLES_TABLE = "Things to check in your files. Some can be normal for your data."
 VALUES_ASSUME = "The values are good measurements."
 ANSWERS = {
     "no features": "Not known: there are no named features.",
-    "to check": "To check: {things}.",
+    "to check": "{things} to check.",
     "too few": "Not known: too few fields in each repeat to compare them.",
     "nothing": "Nothing to check.",
     "some": "Not all repeats could be checked.",
     "alone": "With so few {many} for each condition and repeat, no {one} is compared with others.",
-    "tables": "To check in the tables: {things}.",
+    "tables": "{things} to check in the tables.",
+    "details": "See Details.",
 }
 # Why a field is listed.
 REASONS = {

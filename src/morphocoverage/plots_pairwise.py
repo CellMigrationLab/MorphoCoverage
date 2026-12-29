@@ -21,8 +21,9 @@ under each plot: the effect size and the test, in one matrix.
   different repeats.
 
 The randomization test finds differences between these cells; when the difference varies between
-repeats it passes more often than ``ALPHA`` without an effect ("Do the conditions differ?" gives
-that chance for the readout). The paired test holds its rate but needs the repeats.
+repeats it passes more often than ``ALPHA`` without an effect ("Do the features differ between
+conditions?" gives that chance for the readout). The paired test holds its rate but needs the
+repeats.
 """
 
 from __future__ import annotations

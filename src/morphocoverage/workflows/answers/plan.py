@@ -170,17 +170,23 @@ def lines(
     word: str = "feature",
     planned: float = np.nan,
     brief: bool = False,
+    most: int | None = None,
 ) -> list[str]:
     """What to add for the results ``rows`` of one condition: each advice once, in the order of
     the rules, and for how many of them; ``brief``: without the reasons. ``planned``: the repeats
-    that the next experiment is said for (``next_time.planned``); NaN when it gives no number."""
+    that the next experiment is said for (``next_time.planned``); NaN when it gives no number.
+    ``most``: only the so many advices that concern most results."""
     given = rows["advice"].str.split("; ")
-    said = []
-    for what in rules.ADVICE:
-        own = rows[given.map(lambda all_, w=what: w in all_).astype(bool)]
-        if what != rules.NOTHING and len(own):
-            said.append(_advice(words, what, own, rows, word, planned, brief))
-    if len(follow := rows[rows["follow_first"].astype(bool)]) and word == "feature":
+    held = {w: rows[given.map(lambda all_, w=w: w in all_).astype(bool)] for w in rules.ADVICE}
+    held = {what: own for what, own in held.items() if what != rules.NOTHING and len(own)}
+    first = sorted(held, key=lambda what: -len(held[what]))[:most]
+    said = [
+        _advice(words, what, own, rows, word, planned, brief)
+        for what, own in held.items()
+        if what in first
+    ]
+    follow = rows[rows["follow_first"].astype(bool)]
+    if len(follow) and word == "feature" and most is None:
         said.append(words(LINES["follow"], names=names(follow["feature"])))
     if given.map(lambda all_: all_[0] == rules.NOTHING).all():
         said.insert(0, LINES["shown"])

@@ -1,7 +1,8 @@
 """Embedding-only reports (owner, 2026-10-06): a Setup with no explainable feature and no
 readout, the other feature tables alone, through report, html_report, scan_design, guide,
 optimise and live; what needs explainable features said once each with ➖, the whole-table
-test the only test of "Do the conditions differ?", unusual observations on the tables."""
+test the only test of "Do the features differ between conditions?", unusual observations on the
+tables."""
 
 import re
 import warnings

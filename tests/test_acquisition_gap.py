@@ -3,8 +3,8 @@
 On the owner's ECM data the untransfected controls (VEC, THBS5) were about 10 times dimmer
 than the siRNA controls: imaged or processed differently. With several controls, the
 controls are compared on their intensity-like features, and a 2-fold gap or more is said
-where the data are described, in "Do the conditions differ?" and beside each comparison
-across experiments that joins such controls. With one control nothing changes.
+where the data are described, in "Do the features differ between conditions?" and beside each
+comparison across experiments that joins such controls. With one control nothing changes.
 """
 
 from __future__ import annotations
@@ -119,7 +119,7 @@ def test_the_report_says_the_gap_where_the_data_and_the_comparisons_are(gap_repo
     assert "acquisition: controls apart in intensity" in glance or (
         "acquisition: " in glance and ", controls apart in intensity" in glance
     )
-    section = _flat(short[short.rindex("Do the conditions differ?") :])
+    section = _flat(short[short.rindex("Do the features differ between conditions?") :])
     # Said once, in the acquisition block; the comparisons point to it (audit 10).
     caution = gap_caution(gap_report.results["contrast"].settings["acquisition_gaps"])
     assert caution not in section and f"⚠️ {POINTER}" in section
@@ -157,7 +157,9 @@ def test_the_caution_is_beside_a_control_against_its_parent_too(gap_report):
     """A main verdict joining two controls apart in intensity, a control against its parent,
     is named under the readings too (owner, 2026-10-05)."""
     section = _flat(
-        gap_report.summary()[gap_report.summary().rindex("Do the conditions differ?") :]
+        gap_report.summary()[
+            gap_report.summary().rindex("Do the features differ between conditions?") :
+        ]
     )
     reading = section[: section.index("Across the biological repeats")]
     assert "VEC_SiNC vs VEC and THBS5_SiNC vs THBS5: join controls apart in intensity" in reading

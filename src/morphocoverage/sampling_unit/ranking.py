@@ -3,7 +3,7 @@
 With many declared features the report cannot plot them all, so it ranks
 them the way fiberfeatures scores a feature set (its ``gated_effect_size``):
 every feature is tested for every condition against the declared control,
-within each repeat, with the same statistics as “Do the conditions differ?”
+within each repeat, with the same statistics as “Do the features differ between conditions?”
 (``condition_contrast``): Cohen's d on field means and a randomization test
 over whole technical repeats (the FOV table's technical-repeat column,
 whatever ``group_cols`` says, or else a group column nested within

@@ -15,6 +15,14 @@
   I see a known effect?" is answered from its own results, and the check of how often its fields are named new is not run.
 - **The legends of the page are closed at first**, with one line in sight under the heatmap on its marks. The legend of the
   heatmap says how the clustered order is made.
-- "Do the conditions differ?" starts with a count for each condition; how to read it and the line of each condition are in
+- "Do the features differ between conditions?" starts with a count for each condition; how to read it and the line of each condition are in
   Details. The Details of the groups and of the maps no longer repeat what the page shows above them.
 - The features named for a condition are those with the largest d first (without a d: the largest fold change).
+- **"In short" is shorter**: for each condition, how many features and at most two things to add. The names, every advice and
+  the reasons are in its Details. "Any issues with your measurements?" says how many fields to check; the lists are in Details.
+- **"Your dataset at a glance"** has three questions, each with its answer above its figure and its own Details: "Do the
+  conditions look different overall?" (the closest neighbours, now before the maps), "Which cells are alike?" (the maps, with the
+  groups in Details) and "Which conditions are more similar to each other?".
+- **"Do the conditions differ?" is now "Do the features differ between conditions?"**, on the page and in the text report.
+- **Every figure has the text for a figure legend and its static figure (PNG and PDF)**: also the neighbours, the maps, the
+  similarity of the conditions, the heatmap in both orders and "Did I image enough?". The type of clustering is named.

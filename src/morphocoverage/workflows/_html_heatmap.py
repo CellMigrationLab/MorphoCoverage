@@ -1,12 +1,13 @@
-"""The heatmap of the HTML report's "Do the conditions differ?" (private; ``html_report``):
-Cohen's d of every feature and condition against the control, as an SVG, with the discovery's
-gates marked and its legend.
+"""The heatmap of the HTML report's "Do the features differ between conditions?" (private;
+``html_report``): Cohen's d of every feature and condition against the control, as an SVG, with the
+discovery's gates marked and its legend.
 """
 
 from __future__ import annotations
 
 import html
 from math import ceil
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -16,10 +17,12 @@ from .._too_few import TOO_FEW
 from .._unequal_words import HOW_COUNTED, unequal_words
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
+from ..plots_overview import Grid, features_figure
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters
+from ._html_static import clustering_words, heatmap_text, printed
 
 
 def _colour(d: float) -> tuple[str, str]:
@@ -58,6 +61,7 @@ def heatmap(
     many: str = "cells",
     order: str = "",
     clusters: Clusters | None = None,
+    folder: Path | None = None,
 ) -> str:
     """Cohen's d of every feature (best-ranked first) and condition against the control, as
     an SVG at a readable size that scrolls sideways rather than shrinks: the features are the
@@ -65,7 +69,8 @@ def heatmap(
     ● a candidate of the screen (``many``: the word for the observations),
     ✓ also confirmed across repeats; ``order``: the key's line on it. With ``clusters`` the
     page's script draws it instead, small, with a switch between this order and the clustered
-    one (``_html_similar_script``). Empty without tests."""
+    one (``_html_similar_script``). Its text for a figure legend and its static figures, saved in
+    ``folder``, are under it. Empty without tests."""
     if discovery is None or discovery.tests is None or not len(discovery.tests):
         return ""
     tests = discovery.tests
@@ -96,11 +101,52 @@ def heatmap(
     svg = "".join(parts)
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     drawn = f'<div class="heatmap-scroll">{svg}</div>'
-    how = []
+    said = [[_said(lookup.get((f, c)), f, c) for c in columns] for f in features]
+    how, order_of = [], None
     if clusters is not None and not transposed:
-        drawn = _switched(drawn, lookup, features, columns, clusters)
+        drawn = _switched(drawn, said, features, columns, clusters)
+        order_of = clusters
         how = [clusters.legend(many)]
-    return drawn + _key(discovery, svg, html.escape(against), many, order, *how)
+    under = ""
+    if folder is not None:
+        test = "Welch's t-test" if _unpaired(discovery) else "the paired t-test"
+        clustered = "" if order_of is None else clustering_words(order_of.similar is not None)
+        text = heatmap_text(many, against, int(tests["repeats"].max()), test, clustered)
+        under = printed(_static(said, features, columns, transposed, order_of), folder, text)
+    return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
+
+
+def _static(
+    said: list[list[tuple[float, str, str]]],
+    features: list[Any],
+    columns: list[Any],
+    transposed: bool,
+    clusters: Clusters | None,
+) -> dict[str, tuple[Any, str]]:
+    """The static heatmap, best-ranked first and, with ``clusters``, clustered, by file name."""
+    d = np.array([[square[0] for square in row] for row in said], dtype=float)
+    text = np.array([[square[1] for square in row] for row in said], dtype=object)
+    names = [str(f) for f in features], [str(c) for c in columns]
+    if transposed:
+        d, text, names = d.T, text.T, names[::-1]
+    figures = {"heatmap": (features_figure(Grid(*names, d, text)), "Best-ranked first")}
+    if clusters is not None:
+        made = clusters.data(features, columns)
+        # The control's column, which the features are compared with: empty.
+        d, text = (np.column_stack([m, np.full(len(m), e)]) for m, e in ((d, np.nan), (text, "")))
+        cols = [len(columns) if c is None else c for c in made["cols"]]
+        here = np.ix_(made["rows"], cols)
+        rows = [names[0][r] for r in made["rows"]]
+        across = [[*names[1], made["control"]][c] for c in cols]
+        grid = Grid(rows, across, d[here], text[here])
+        drawn = features_figure(grid, made["tree"], made["above"], made["cuts"])
+        figures["heatmap_clustered"] = drawn, "Clustered"
+    return figures
+
+
+def _unpaired(discovery: Any) -> bool:
+    """Whether the design is declared unpaired, so ✓ reads Welch's t-test."""
+    return declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
 
 
 def _key(
@@ -108,7 +154,7 @@ def _key(
 ) -> str:
     """The heatmap's legend, of the marks that ``svg`` holds, then the sections ``more``."""
     tests = discovery.tests
-    unpaired = declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
+    unpaired = _unpaired(discovery)
     few = ", or alone where there are too few values for d and its test (–)"
     few = few if (tests["status"] == TOO_FEW).any() else ""
     marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in svg)
@@ -197,11 +243,14 @@ def _said(row: Any, feature: Any, condition: Any) -> tuple[float, str, str]:
 
 
 def _switched(
-    static: str, lookup: Any, features: list[Any], columns: list[Any], clusters: Clusters
+    static: str,
+    said: list[list[tuple[float, str, str]]],
+    features: list[Any],
+    columns: list[Any],
+    clusters: Clusters,
 ) -> str:
-    """The heatmap that the page's script draws from its data, with the switch of its order;
-    ``static`` stays without the script."""
-    said = [[_said(lookup.get((f, c)), f, c) for c in columns] for f in features]
+    """The heatmap that the page's script draws from its squares (``said``), with the switch of
+    its order; ``static`` stays without the script."""
     data = {
         "features": [str(f) for f in features],
         "conditions": [str(c) for c in columns],

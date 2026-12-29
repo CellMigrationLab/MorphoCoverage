@@ -35,8 +35,7 @@ TABLES: dict[str, tuple[Any, ...]] = {
     "overview": (overview.ANSWERS,),
     "before-compare": (images.ANSWERS,),
     "inspect": (fields.ANSWERS,),
-    "dataset": (overall.ANSWERS, NOT_COMPARED),
-    "populations": (groups.ANSWERS,),
+    "dataset": (overall.ANSWERS, groups.ANSWERS, NOT_COMPARED),
     "new-states": (groups.NEW_ANSWERS,),
     "conditions": (conditions.ANSWERS, NOT_COMPARED),
     "enough": (enough.ANSWERS, enough.LINES, enough.PRECISE, NOT_COMPARED),
@@ -90,7 +89,8 @@ def answers_of(page: str) -> Iterator[tuple[str, str]]:
     ):
         if key not in TABLES:
             continue
-        shown = body.split("<details")[0]
+        # Each question of the dataset has its answer, the groups' in the Details of the maps.
+        shown = body if key == "dataset" else body.split("<details")[0]
         yield from (
             (key, _text(said))
             for said in re.findall(r'<p class="answer">(.*?)</p>', shown, re.DOTALL)

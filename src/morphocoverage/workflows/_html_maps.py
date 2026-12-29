@@ -15,7 +15,7 @@ feature space, as data for the page's script, with the static figures beside.
 from __future__ import annotations
 
 import html
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -40,9 +40,9 @@ from ._feature_space import (
     separation_in_report,
     space_names,
 )
-from ._file_names import names_in, unique_name
+from ._file_names import unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
-from ._html_figures import figure_block, file_stem, save
+from ._html_figures import file_stem
 from ._html_map_controls import colour_menu, find_box, values_controls
 from ._html_map_highlight import HIGHLIGHT_CONTROL, highlight_columns
 from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, Extras, _held, _set, only_features
@@ -50,10 +50,12 @@ from ._html_map_spaces import Placed, _maps, _with_umaps, started_umaps
 from ._html_map_text import (
     METHOD_WORDS,
     NEIGHBOURS,
+    NO_NEIGHBOURS,
     ONE_CONDITION,
     VALUE_HELP,
     VIEW_ORDER,
     VIEW_WORDS,
+    Neighbours,
     batch_words,
     centred_note,
     comparison_table,
@@ -62,11 +64,13 @@ from ._html_map_text import (
     unmapped_note,
 )
 from ._html_render import legend_box
+from ._html_static import maps_text, printed
 from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
 from ._populations import population_of
 from .answers import overall
+from .answers.words import Words
 from .figures import colour_note, highlighted
 from .retrospective import Report
 
@@ -161,19 +165,17 @@ class _Ready(NamedTuple):
 
 
 class Maps(NamedTuple):
-    """The maps' section: the interactive maps (empty without any), how far the conditions
-    separate in a sentence, what goes in Details, the static figures, how alike each
-    condition's observations are (``neighbours_part``)."""
+    """The overall view of the data: the interactive maps with what is under them (empty without
+    any), what they leave out, what goes in their Details, and the closest neighbours of each
+    condition (``neighbours_part``)."""
 
-    markup: str
-    answer: str
-    details: str
-    static: list[str]
-    alike: str = ""
-    similar: str = ""
+    markup: str = ""
+    left: str = ""
+    details: str = ""
+    alike: Neighbours = NO_NEIGHBOURS
 
 
-NO_MAPS = Maps("", "", "", [])
+NO_MAPS = Maps()
 
 
 def embeddings(
@@ -264,19 +266,19 @@ def _section(
         comparison_table(separations[declared]) if several else separation_table(separations)
     )
     static = _static(shown, spaces, control, legend, folder)
+    under = printed(static, folder, _maps_text(result.said.words, sets, legend))
     shown_views = ("normalised" in maps, "centred" in maps)
     batch = batch_words(setup, fovs, unnormalisable, shown_views)
     notes = (neighbours, centring, batch)
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
-    markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note)
+    markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
-    answer, alike = neighbours_part(
+    alike = neighbours_part(
         separations, data["values"][0], spaces[0], result.said.words, coloured
-    )
-    if left := len(objects) - len(first.points):
-        answer = f"{answer} {overall.left_out(result.said.words, left)}".strip()
-    details = _details(data["values"], comparison, data_files, notes)
-    return Maps(markup, answer, details, static, alike)
+    ).under(comparison, neighbours, folder)
+    missing = len(objects) - len(first.points)
+    left = overall.left_out(result.said.words, missing) if missing else ""
+    return Maps(markup, left, _details(data["values"], data_files, notes[1:]), alike)
 
 
 def _centring_note(
@@ -443,23 +445,30 @@ def _static(
     control: Any,
     legend: _Legend,
     folder: Path,
-) -> list[str]:
-    """The static PCA and UMAP of each map shown, saved, as figure blocks."""
+) -> dict[str, tuple[Any, str]]:
+    """The static PCA and UMAP of each map shown, by file name, each with what it shows."""
     several = len(spaces) > 1
     taken: set[str] = set()
     stems = {space: file_stem(space, taken) for space in spaces}
-    # Beside the features' figures: a feature may be named as a map ("pca_raw").
-    saved = names_in(folder, ".png")
-    static = []
+    static = {}
     for values, space, embedding in shown:
         drawn = embedding_figures(embedding, control=control, highlight=legend.hits)
         key = f"{values}_{stems[space]}" if several else values
         for method, figure in drawn.items():
-            name = unique_name(f"{method}_{key}", saved)
             caption = f"{method.upper()}, {values}" + (f", {space}" if several else "")
             caption += f". {legend.note}" if legend.note else ""
-            static.append(figure_block(save(figure, folder, name), name, caption))
+            static[f"{method}_{key}"] = figure, caption
     return static
+
+
+def _maps_text(words: Words, sets: dict[str, Any], legend: _Legend) -> str:
+    """The text for a figure legend of the maps, of the first feature table."""
+    captions = []
+    for held in sets.values():
+        first = held if "PCA" in held else next(iter(held.values()), {})
+        captions += [one["caption"].split("\n")[0] for one in first.values() if one]
+    counted = dict(zip(map(str, legend.names), legend.counts, strict=True))
+    return maps_text(words, captions, counted)
 
 
 def _controls(data: dict[str, Any], spaces: list[str], n_features: int) -> str:
@@ -505,7 +514,7 @@ def _body(data: dict[str, Any], note: str) -> str:
     (``note``: how the conditions are coloured when they are many) and the data it reads."""
     several = len(data["conditions"]) > 1
     how = "Click a name under the map to hide it. Double-click to show it alone." if several else ""
-    question = f"Which {html.escape(data['units'])} are alike?"
+    question = f"One dot is one {html.escape(data['unit'])}"
     said = f'<p class="note">{html.escape(note)}</p>' if note else ""
     lines = '<div class="map-legend" aria-live="polite"></div>'
     return (
@@ -520,32 +529,25 @@ def _body(data: dict[str, Any], note: str) -> str:
     )
 
 
-def _details(
-    values: list[str],
-    comparison: str,
-    data_files: list[tuple[str, str]],
-    notes: tuple[str, str, str],
-) -> str:
-    """What the Details of the card say of the maps: how far the conditions separate and how
-    that is counted, the values, the axes of the map shown (its script writes them) and the
-    data (``notes``: the neighbours, the centring paragraph and the batch)."""
-    neighbours, centring, batch = notes
+def _details(values: list[str], data_files: list[tuple[str, str]], notes: Sequence[str]) -> str:
+    """What the Details of the maps say: the values, the axes of the map shown (its script writes
+    them) and the data (``notes``: the centring paragraph and the batch)."""
+    centring, batch = notes
     means = "".join(
         f"<p><strong>{html.escape(METHOD_WORDS[v])}:</strong> {html.escape(VALUE_HELP[v])}</p>"
         for v in values
     )
     return (
-        f"{comparison}<p>{html.escape(neighbours)}</p>{means if len(values) > 1 else ''}"
+        f"{means if len(values) > 1 else ''}"
         f"{centring}<p>With raw values, a separation can be a batch between {batch}</p>"
-        "<h3>The axes of the map shown above</h3>"
+        "<h4>The axes of the map shown above</h4>"
         '<p class="map-caption" style="white-space: pre-line"></p>'
         f'<p class="tools">Data behind the maps: {data_buttons(data_files)}</p>'
     )
 
 
-def maps_body(setup: Any, maps: Maps) -> tuple[str, str]:
-    """The maps' section: the interactive maps (with other feature tables, a map per table, the
-    combined one first), how far the conditions separate, and the rest for Details."""
+def maps_notes(setup: Any) -> str:
+    """Above the maps: with other feature tables, what each map holds, and what is left out."""
     left = left_out_line(setup)
     setup = read_together(setup)
     intro = ""
@@ -556,6 +558,4 @@ def maps_body(setup: Any, maps: Maps) -> tuple[str, str]:
             f"“Combined” shows all {features_words(setup)}{named} at once, each table with the "
             "same weight. The other buttons show one table alone."
         )
-    said = "".join(f'<p class="note">{html.escape(line)}</p>' for line in (intro, left) if line)
-    figures = f'<h3>Static PCA and UMAP</h3><div class="figures">{"".join(maps.static)}</div>'
-    return f"{said}{maps.markup}{maps.alike}{maps.similar}", maps.details + figures
+    return "".join(f'<p class="note">{html.escape(line)}</p>' for line in (intro, left) if line)

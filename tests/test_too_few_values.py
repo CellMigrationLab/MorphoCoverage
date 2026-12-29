@@ -122,7 +122,7 @@ def test_no_d_and_no_empty_number_is_shown_for_a_blot(blot):
         assert not re.search(r"\bd [+-]\d", shown)
     assert "The paired t-test on the repeat means decides alone" in text
     assert all(
-        "2 of 3 features are reproducible: ratio and band." in shown for shown in (page, text)
+        "2 of 3 features are reproducible: band and ratio." in shown for shown in (page, text)
     )
     cells = pd.read_csv(folder / "figures" / "tests_cell_level.csv")
     assert cells["version"].eq("not run: too few values").all() and cells["d"].isna().all()

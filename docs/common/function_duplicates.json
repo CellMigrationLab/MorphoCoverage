@@ -121,7 +121,7 @@
     "workflows.answers.compared = {ONE_CONDITION: 'Only one condition: nothing to compare.', NO_CONTROL: 'Not know",
     "workflows.answers.conditions = {'reproducible': '{n} of {of} {are} reproducible: {names}.', 'none': '0 of {of} ",
     "workflows.answers.enough = {'not known': 'Not known: {reason}.', 'donors': 'Not known for different donors.",
-    "workflows.answers.fields = {'no features': 'Not known: there are no named features.', 'to check': 'To check",
+    "workflows.answers.fields = {'no features': 'Not known: there are no named features.', 'to check': '{things}",
     "workflows.answers.groups = {'few features': 'Not known: at least 2 features are needed.', 'few': 'Not known",
     "workflows.answers.images = {'not known': 'Not known: preprocessing was not run, or its results were not fou",
     "workflows.answers.known = {'unnamed': 'Not known: no positive control was named. If one of your conditions",
@@ -143,7 +143,7 @@
     "sampling_unit.unpaired_text = assumption(\"Welch's t-test reads one mean per biological repeat: the biological ",
     "workflows.answers.conditions = 'The repeats are independent experiments.'",
     "workflows.answers.enough = 'Your wells are typical. More fields cannot show whether other wells would diffe",
-    "workflows.answers.fields = 'The other fields are good. Focus and outlines are not checked here. A whole rep",
+    "workflows.answers.fields = 'The other fields are good. Focus and outlines are not checked here.'",
     "workflows.answers.groups = 'The measured features can tell such groups apart. Other features can give other",
     "workflows.answers.images = 'Only the listed signs were checked.'",
     "workflows.answers.known = 'Your positive control works, and other effects are like it.'",
@@ -316,10 +316,9 @@
     "workflows.answers.known = 'A positive control is a condition known to change the phenotype. If your featur",
     "workflows.answers.limits = 'What was not checked, or cannot be known from these data.'",
     "workflows.answers.next_time = 'First correct what is listed under “To check first”. The numbers go together: i",
-    "workflows.answers.overall = 'One dot is one {one}. Dots close together are similar in the two directions sho",
     "workflows.answers.overview = 'This card counts what is in your tables. Details give the numbers for each cond",
     "workflows.answers.plan = 'The result, then what you can add. Before you add repeats, compare the repeats ",
-    "workflows.answers.short = 'Each answer is explained in its own section.'"
+    "workflows.answers.short = 'Each answer is explained in its own section, the full table is in Details.'"
    ],
    "GROUPS": [
     "data.crick_idr.benchmark = ['condition', 'biological_repeat', 'technical_repeat']",
@@ -784,7 +783,7 @@
     "_integrity_text = 'Data integrity'",
     "retrospective.sampling_frame_text = 'Were the imaged positions a fair choice?'",
     "sampling_unit.acquisition = 'Acquisition anomalies'",
-    "workflows.answers.conditions = 'Do the conditions differ?'",
+    "workflows.answers.conditions = 'Do the features differ between conditions?'",
     "workflows.answers.enough = 'Did I {image} enough?'",
     "workflows.answers.fields = 'Any issues with your measurements?'",
     "workflows.answers.groups = 'Are there distinct groups of {many}?'",
@@ -792,7 +791,7 @@
     "workflows.answers.known = 'Would I see a known effect?'",
     "workflows.answers.limits = 'What can this report not tell?'",
     "workflows.answers.next_time = 'How should I plan the next experiment?'",
-    "workflows.answers.overall = 'Do the conditions look different overall?'",
+    "workflows.answers.overall = 'Your dataset at a glance'",
     "workflows.answers.overview = 'What did I {image}?'",
     "workflows.answers.plan = 'Is the difference from the control seen, and what should I add?'",
     "workflows.answers.short = 'In short'"
@@ -871,6 +870,10 @@
     "workflows._guided_controls = {'own_control': 'against its own control, the main verdict', 'across_normalised'",
     "workflows._populations = {'main': 'main (the rest)', 'group': 'group'}"
    ],
+   "_LIMIT": [
+    "plots_overview = '#c2410c'",
+    "workflows._html_curves = '#c2410c'"
+   ],
    "_METADATA": [
     "feature_tables = {*MORPHOBRICKS_SHARED_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *WITHIN_FOV_METADAT",
     "workflows._no_measurement = {*MORPHOBRICKS_SHARED_COLUMNS, *WITHIN_FOV_METADATA_COLUMNS, TARGET_COLUMN, REPE"
@@ -878,6 +881,7 @@
    "_NAMED": [
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
     "sampling_unit.acquisition = 4",
+    "workflows._html_static = 12",
     "workflows._missing_features = 12",
     "workflows._report_beside = 4"
    ],

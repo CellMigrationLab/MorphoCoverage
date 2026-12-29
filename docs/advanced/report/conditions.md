@@ -1,8 +1,8 @@
-# Do the conditions differ? The tests of “Do the conditions differ?”, their assumptions and limitations
+# Do the features differ between conditions? The tests of “Do the features differ between conditions?”, their assumptions and limitations
 
 > **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. Among many features some candidates therefore arise by chance, more when the averages change between repeats; reproducible is stricter, since the difference must also hold across the repeats. The report says so.
 
-“Do the conditions differ?” of the report compares each condition with the declared control. It
+“Do the features differ between conditions?” of the report compares each condition with the declared control. It
 gives three things, each on raw and on normalised values:
 
 1. **Cohen's d** on the observations (cells, tracks), per repeat and pooled;
@@ -122,7 +122,7 @@ case) and on those listed in `Setup(intensity_features=...)`: when two controls'
 all their observations, differ 2-fold or more (`_acquisition_gap.GAP_FOLD`), the report says
 so once, with one ⚠️ caution in the acquisition block of "What is in the dataset" ("Controls
 apart in intensity: VEC_SiNC and VEC differ 13-fold in median Intensity (mean); ... 2-fold is an
-engineering threshold for quality control, not a test."); "Do the conditions differ?" points to
+engineering threshold for quality control, not a test."); "Do the features differ between conditions?" points to
 it in one ⚠️ line (audit 10, owner, 2026-10-06), and names each `across_normalised` or `vs_master_raw` row that joins two such controls under
 its table, and each main verdict that does, a control against its parent, under the
 readings (owner, 2026-10-05): a ⚠️ caution under the raw rows, `vs_master_raw` and a
@@ -341,7 +341,7 @@ repeat alone is not balanced.
   control over the whole table, labelled exploratory: it describes the observations imaged and
   is good for finding candidates. It gives more false positives when the averages change
   between repeats. Whether a difference is reproducible is tested on the biological repeats
-  (owner decision of 12 December 2026). “Do the conditions differ?” reads "... candidates in the exploratory
+  (owner decision of 12 December 2026). “Do the features differ between conditions?” reads "... candidates in the exploratory
   image-level screen ... (the paired test across repeats was not run: no biological repeat
   holds both a condition and its control, W_REFERENCE_UNPAIRED)", and its section ends with
   "Exploratory screen only (W_REFERENCE_UNPAIRED): ...", naming the design and what may be
@@ -362,7 +362,7 @@ repeat alone is not balanced.
     `morphocoverage check` warns that the design pairs nothing and that only the exploratory
     screen can run. “Any issues with your measurements?” judges a field's influence on its group's field-weighted mean, as
     without biological repeats, since the screen has no result across repeats to sway.
-  - When the screen does not run (a library call on the paired analyses alone), “Do the conditions differ?”
+  - When the screen does not run (a library call on the paired analyses alone), “Do the features differ between conditions?”
     reads "➖ nothing compared: no biological repeat holds both a condition and its control,
     an unpaired design (W_REFERENCE_UNPAIRED); ...", its chip "Nothing compared", never "Not
     shown across repeats" (audit 10, owner, 2026-10-06); its section says that no Cohen's d
@@ -521,7 +521,7 @@ should come up in 5% of experiments:
   experiments with 3 repeats a side, 58% with 4, 75% with 5, 85% with 6 and 95% with 8. With 3 or
   4 a side, missing a real change is common.
 
-**In the report.** “Do the conditions differ?” opens with this test: the biological repeats on each side, the
+**In the report.** “Do the features differ between conditions?” opens with this test: the biological repeats on each side, the
 change with its 95% interval, t, its degrees of freedom and p. The page saves it as
 `figures/tests_unpaired.csv`, the mean of each biological repeat as `figures/repeat_means.csv`,
 and each figure's legend gives its result. The cell-level screen still runs, labelled exploratory.
@@ -599,7 +599,7 @@ The report does not call this comparison.
 ## Within each repeat
 
 When `control` names a condition and the FOV table holds other conditions,
-the report also answers “Do the conditions differ?”, "Do the conditions differ, and how
+the report also answers “Do the features differ between conditions?”, "Do the features differ between conditions, and how
 confidently?": each condition against the control, per repeat, with Cohen's
 d and the JCS effect size computed on objects (the numbers of the lab's
 Plot&Stats notebook) and with the field as the unit, and a randomization test
@@ -791,7 +791,7 @@ centres 0.41 within-group SDs apart." The answer of each condition
 says it ("As a whole: reproducible"), and so does "In short". When none is, a comparison shifted the same way in every repeat
 is named as a trend from 6 repeats only (owner, 2026-10-06): with fewer, the projections are
 all positive without an effect too often (25% of null datasets with 3 repeats, 13-15% with
-4, 7-9% with 5, 3-5% with 6; audit 8). The page shows the block under "Do the conditions differ?" and
+4, 7-9% with 5, 3-5% with 6; audit 8). The page shows the block under "Do the features differ between conditions?" and
 saves the tests as `tests_whole_table.csv`. Observations missing a value of the table are
 left out, counted. The cost is a few matrix products per comparison: under a second for the
 ECM tables, little beside the per-feature work.
@@ -835,9 +835,9 @@ draw, its false-positive chance beside it) and, where it can reach 0.05, the ran
 over whole units: the technical repeats (wells) when the table has them, else each repeat
 folder as a unit of its own, called a "repeat folder" in every text (never a technical
 repeat or a well: it is a whole repeat's folder). The verdict of each condition reads
-"no repeats paired", and “Do the conditions differ?” is "Not known", whatever the screen finds:
+"no repeats paired", and “Do the features differ between conditions?” is "Not known", whatever the screen finds:
 no test across biological repeats ran. The paired t across repeats, the test of whether the effect is
-reproducible, is skipped, and “Do the conditions differ?” says why, with the code (for example
+reproducible, is skipped, and “Do the features differ between conditions?” says why, with the code (for example
 `repeat_group_absent`) and the correction; `feature_discovery.csv` gives it in
 `evidence_note` (`t test not assessed: repeat_group_absent`), and the page's plan says to
 declare `repeat_group`, never to "plan at least 3 repeats". Nothing is normalised to the control of its own
@@ -928,7 +928,7 @@ target (two siRNAs of one gene) are on the same side of the control in every rep
 
 ## On the page
 
-"Do the conditions differ?" opens with one line per condition: how many features are
+"Do the features differ between conditions?" opens with one line per condition: how many features are
 reproducible, and which. With fewer than 3 biological repeats nothing can be called reproducible
 (the paired test needs 3), and the line says so. Then a heatmap of Cohen's d of every feature and
 condition against the control (● passes the exploratory cell-level screen, ✓ also

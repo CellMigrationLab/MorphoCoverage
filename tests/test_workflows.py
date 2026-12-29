@@ -134,7 +134,7 @@ def test_report_answers_the_report_questions_and_leaves_the_rest_out():
     assert "Why count fields" in text and "What limits my sampling?" in text
     assert "How many fields should I" not in text  # a planning answer never enters the report
     # A control condition and another condition: the contrast runs, per repeat.
-    assert "Do the conditions differ" in text and "drug vs control" in text
+    assert "Do the features differ between conditions" in text and "drug vs control" in text
     assert list(result.results["contrast"].table["biological_repeat"]) == ["R1", "R2"]
     opening = f"{result.document.statuses['overview'].marker} What is in the dataset"
     assert text.startswith(opening) and "What can this report not tell?" in text
@@ -474,7 +474,7 @@ def test_seed3_seed18_b12_embedding_only_gives_the_real_reason():
         )
     short = " ".join(alone.summary().split())
     # Plan v2 (owner, 2026-10-06): requested contrasts only, not yet supported by the report.
-    assert "Do the conditions differ? — Not known: no control was named" in short
+    assert "Do the features differ between conditions? — Not known: no control was named" in short
     section = " ".join(alone.document.sections["conditions"].split())
     assert "not applicable: no control is declared" in section.lower()
     assert "Did I image enough? — Not known: no control was named" in short

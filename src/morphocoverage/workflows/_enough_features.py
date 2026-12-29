@@ -3,8 +3,8 @@
 
 The report is neutral (owner, 2026-10-01): the readout is what optimise and live target, not the
 report's answer, so every feature gets the same contrast, without its cell-level test
-(``condition_contrast(cell_test=False)``, the slow part, read in “Do the conditions differ?”).
-What the fields of each say is in ``ResultAnswers`` (``_answers``).
+(``condition_contrast(cell_test=False)``, the slow part, read in “Do the features differ between
+conditions?”). What the fields of each say is in ``ResultAnswers`` (``_answers``).
 """
 
 from __future__ import annotations

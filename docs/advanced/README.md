@@ -73,7 +73,7 @@ guide is the first run:
      session, `report`, the HTML page;
    - [The report's questions](report/questions.md), in the order of the page;
    - [Did I image enough?](report/did_i_image_enough.md);
-   - [Do the conditions differ?](report/conditions.md): the tests, several controls and
+   - [Do the features differ between conditions?](report/conditions.md): the tests, several controls and
      the contrast table;
    - [Figures](report/figures.md) and [Feature tables and maps](report/feature_tables_and_maps.md),
      with the separation score;

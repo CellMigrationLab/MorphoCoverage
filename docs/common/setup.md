@@ -98,7 +98,7 @@ positive, asks to confirm ("No" declares `"difference"`), and saves the answer.
 `fields_independent` (default `False`) declares that the fields are
 independent samples of their condition. Only then do the condition contrast and
 the feature ranking give a p-value when the fields have no unit to shuffle
-(see [“Do the conditions differ?”](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
+(see [“Do the features differ between conditions?”](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
 
 Features measured plane by plane are split before the `Setup`:
 `morphocoverage.planes_as_features` turns `area` into `area_z0`, `area_z1`,
@@ -148,7 +148,7 @@ are not offered. The mean-precision rules read the readout, so they are not appl
 which the declaration says once, and there is no default stopping rule.
 
 `report`, `html_report`, `scan_design` and `guide` accept such a Setup with
-`feature_tables=`. In the report, "Do the conditions differ?" is answered by the
+`feature_tables=`. In the report, "Do the features differ between conditions?" is answered by the
 [whole-table test](../advanced/report/conditions.md#the-whole-table-test-other-feature-tables) of
 each table, its only test, which the answer leads with; "Did I image enough?" by the
 declared fingerprint and labelled phenotype; unusual observations are judged on the tables'

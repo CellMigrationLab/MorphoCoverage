@@ -37,8 +37,8 @@ SECTIONS = {
     "input-notes": Section(limits.INPUT_TITLE, limits.INPUT_GENERAL),
     "before-compare": Section(images.TITLE, images.GENERAL, images.ASSUMES, images.WORDS),
     "inspect": Section(fields.TITLE, fields.GENERAL, fields.ASSUMES, images.WORDS),
-    "dataset": Section(overall.TITLE, overall.GENERAL, overall.ASSUMES),
-    "populations": Section(groups.TITLE, groups.GENERAL, groups.ASSUMES),
+    "dataset": Section(overall.TITLE, "", overall.ASSUMES),
+    "populations": Section(groups.TITLE),
     "new-states": Section(groups.NEW_TITLE, groups.NEW_GENERAL),
     "conditions": Section(
         conditions.TITLE,

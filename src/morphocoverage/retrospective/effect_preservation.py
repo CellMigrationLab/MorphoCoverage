@@ -43,8 +43,8 @@ is a provisional preset, printed with the result; the right tolerance depends
 on the effect the experiment must resolve, so it is a parameter.
 
 Limits: draws and splits describe one repeat's fields, not independent
-replicates; whether the difference holds across repeats is “Do the conditions differ?”. The
-held-back reference is itself a finite sample, so the shares understate how
+replicates; whether the difference holds across repeats is “Do the features differ between
+conditions?”. The held-back reference is itself a finite sample, so the shares understate how
 often ``k`` fields give the repeat's true difference. Draws treat the fields of
 a side as exchangeable, as random-position sampling does. Every draw is seeded
 from the contrast's labels, the split and ``k``, so adding a ``k``, a condition
@@ -549,7 +549,8 @@ def _summary(result: EffectPreservation) -> str:
         "d is Cohen's d of every field. The held-back fields are a finite sample, so these "
         "shares understate how often k fields give the repeat's true difference. Each share "
         "describes one repeat's fields; whether the difference holds across "
-        f"{column_word(REPEAT_COLUMN)}s is another question: “Do the conditions differ?”."
+        f"{column_word(REPEAT_COLUMN)}s is another question: “Do the features differ between "
+        f"conditions?”."
     )
     parts = [wrap(title), wrap(intro), "", table(lines, columns, align="llr" + "r" * len(counts))]
     parts += ["", *(wrap(note) for note in notes), wrap(closing)]

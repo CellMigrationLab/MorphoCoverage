@@ -131,7 +131,7 @@ and changed only that one thing.
   of each scored group, and a group with no unusual observation reads "– (none unusual;
   refits flag k)" rather than an agreement of 0%. On one feature, unusual observations
   restate its shift from the control, so the report says "not informative beyond the mean
-  shift in “Do the conditions differ?”" and gives no share (owner, 2026-10-06, audit 10).
+  shift in “Do the features differ between conditions?”" and gives no share (owner, 2026-10-06, audit 10).
 - **One picture per object.** When every picture holds one object (manual single-cell
   imaging), pictures and objects coincide: the variability check gives the spread over
   pictures with a design effect of 1, the unusual objects are unusual pictures, and whether

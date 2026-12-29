@@ -1,4 +1,4 @@
-"""The words of "Do the conditions differ, and how confidently?", short and full.
+"""The words of "Do the features differ between conditions, and how confidently?", short and full.
 
 ``contrast_summary(contrast, detail)`` writes a ``ConditionContrast``:
 
@@ -21,7 +21,8 @@
   concerns.
 
 ``contrast_parts(contrast, indent)`` gives the short form as ``(lines,
-cautions)``, so the report can print the caveats of “Do the conditions differ?” once.
+cautions)``, so the report can print the caveats of “Do the features differ between conditions?”
+once.
 """
 
 from __future__ import annotations

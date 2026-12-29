@@ -150,10 +150,10 @@ def fields_body(
     tables: Sequence[tuple[str, str]],
     annotate: Callable[[str], str],
     unnamed: bool | None = None,
-) -> tuple[str, str]:
-    """The card's tables, the copies, the other fields (``flagged``: ``flagged_fields``'s) and
-    what is to check in the ``tables``, and its Details, with the code that leaves fields out
-    (``unnamed``: ``fields_next``'s)."""
+) -> str:
+    """The card's Details: the copies, the other fields (``flagged``: ``flagged_fields``'s) and
+    what is to check in the ``tables``, then what was not judged and the code that leaves fields
+    out (``unnamed``: ``fields_next``'s)."""
     flags, key = flagged
     results = result.results or {}
     identities = given_identities(result, [f.identity for f in flags if f.identity], key)
@@ -167,4 +167,4 @@ def fields_body(
         rows = [(html.escape(what), html.escape(todo)) for what, todo in tables]
         view += general(fields.TABLES_TABLE) + todo_table(rows, "In the tables", "What to do")
     details = _unusual_words(results.get("acquisition")) + _not_judged(results.get("inspection"))
-    return view, details + fields_next(identities, key, unnamed)
+    return view + details + fields_next(identities, key, unnamed)

@@ -27,11 +27,11 @@ the declared control, pooled over the biological repeats:
 
 The cell-level gate compares the observations themselves: it finds candidates,
 and when the difference varies between repeats it passes more often than ``alpha`` without
-an effect (“Do the conditions differ?” gives that chance for the readout). The paired test holds its
-rate but needs ``MIN_REPEATS`` repeats and, with three, has little power. A feature with one value
-everywhere is not tested. Where the condition or its control holds too few values
-(``contrast_cells.too_few_values``: one a repeat, as a western blot gives) the cell-level test is
-not run, has no d or p, and the paired test alone says whether the feature
+an effect (“Do the features differ between conditions?” gives that chance for the readout). The
+paired test holds its rate but needs ``MIN_REPEATS`` repeats and, with three, has little power. A
+feature with one value everywhere is not tested. Where the condition or its control holds too few
+values (``contrast_cells.too_few_values``: one a repeat, as a western blot gives) the cell-level
+test is not run, has no d or p, and the paired test alone says whether the feature
 is reproducible (owner, 2026-12-22, #788). The features reproducible across repeats are ranked first
 (owner, 2026-12-23), by |d|, then those without a d by their paired p."""
 

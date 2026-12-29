@@ -282,7 +282,7 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     body = re.sub(r"<script.*?</script>", "", page, flags=re.DOTALL)
     # QC first, then the whole dataset, its populations, the conditions, and how far the
     # sampling supports them (owner, 2026-10-02).
-    order = ("overview", "inspect", "dataset", "populations", "conditions", "enough")
+    order = ("overview", "inspect", "dataset", "conditions", "enough")
     where = [body.index(f'id="{key}"') for key in order]
     assert where == sorted(where)
     assert not re.search(r"<h2>[^<]*\d\. ", body) and "Foundation" not in body
@@ -296,7 +296,7 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     # Did I image enough? the answer, the curve, then every feature.
     enough = body[body.index('id="enough"') : body.index('id="plan"')]
     assert enough.index("<tbody>") < enough.index("<svg") < enough.index("Each feature")
-    # “Do the conditions differ?”: each condition with its answer, the heatmap, the
+    # “Do the features differ between conditions?”: each condition with its answer, the heatmap, the
     # best-ranked features (not the readout first), each with its legend, then the tests; the
     # readings are not repeated on the card (owner, 2026-10-02).
     conditions = body[body.index('id="conditions"') : body.index('id="enough"')]
@@ -308,7 +308,7 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     assert conditions.index("For a figure legend") < tests
     assert "Reading, condition by condition" not in conditions
     assert 'aria-label="Cohen' in conditions and 'class="selection"' not in conditions
-    assert 'class="selection"' in body[body.index('id="dataset"') : body.index('id="populations"')]
+    assert 'class="selection"' in body[body.index('id="dataset"') : body.index('id="conditions"')]
     # The glossary is a drawer with a search.
     assert '<aside class="drawer" id="glossary"' in body and 'type="search"' in body
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', page).group(1))

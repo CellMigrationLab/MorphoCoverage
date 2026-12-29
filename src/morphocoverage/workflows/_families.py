@@ -1,5 +1,5 @@
-"""One set of numbers for the whole of "Do the conditions differ?" (private; owner, 2026-10-02,
-after an audit of the tests behind the reading).
+"""One set of numbers for the whole of "Do the features differ between conditions?" (private; owner,
+2026-10-02, after an audit of the tests behind the reading).
 
 ``feature_discovery`` and the readout's ``condition_contrast`` run the same comparison: the
 same p for the paired t-test, but a cell-level p from other shuffles. ``shared_family`` gives

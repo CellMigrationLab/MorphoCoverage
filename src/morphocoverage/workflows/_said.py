@@ -185,8 +185,8 @@ def _share(words: Words, results: Mapping[str, Any], setup: Any, condition: Any)
 def _by_condition(
     words: Words, results: Mapping[str, Any], setup: Any, held: Iterable[conditions.Group]
 ) -> Lines:
-    """“Do the conditions differ?”: each condition with its answers; what is said of a condition
-    is said once, beside its features."""
+    """“Do the features differ between conditions?”: each condition with its answers; what is said
+    of a condition is said once, beside its features."""
     lost, seen, said = lost_cells(results), set(), []
     gels = partly_apart(getattr(results.get("discovery"), "settings", None))
     for group in held:
@@ -211,7 +211,7 @@ def _undeclared(results: Mapping[str, Any]) -> list[str]:
 def _differ(
     words: Words, results: Mapping[str, Any], setup: Any, held: list[conditions.Group]
 ) -> Said:
-    """“Do the conditions differ?”: a line for all, and each condition."""
+    """“Do the features differ between conditions?”: a line for all, and each condition."""
     table = table_of(results)
     if table is None:
         return Said(nothing_compared(words, conditions_of(results)), Status.NOT_ASSESSED)
@@ -295,7 +295,7 @@ def said(result: Any) -> Answered:
     sections = {
         "overview": _imaged(words, results, setup),
         "glance": Said(
-            short.first_line(first),
+            short.first_line(words, first, len(lost)),
             lines=[(str(c), [conditions.per_field(words, n)]) for c, n in lost.items()],
         ),
         "before-compare": Said(*reversed(images.answer(words, listed, unchecked))),

@@ -103,7 +103,7 @@ The rules, question by question:
   by more than one field in some group, or some replayed runs never reached the criterion; ✅
   otherwise. The headline says whether another order than the recorded one needed fewer fields,
   and in how many groups (``order_text.group_comparison``).
-- **9. Do the conditions differ?** (``conditions_status``): with biological
+- **9. Do the features differ between conditions?** (``conditions_status``): with biological
   repeats kept apart, the headline leads with the answer across them (the
   repeat is the replicate, ``contrast_repeats``): the conditions compared, how
   many are on one side of the control in every repeat (lower and higher), and

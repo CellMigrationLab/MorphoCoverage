@@ -10,9 +10,9 @@ controls. So the controls are compared with each other on every declared column 
 contains "intensity" (any case) and those listed in ``Setup.intensity_features``: when two
 controls' medians, over every observation of each, differ ``GAP_FOLD``-fold or more, the
 report says so once where the data are described (the acquisition block), points to it in
-"Do the conditions differ?", and beside each secondary row that joins two such controls (the
-gaps in ``contrast.settings["acquisition_gaps"]``, ``across_text``): a caution for raw rows,
-a softer note for rows normalised to their own controls. Centring per repeat leaves a gap
+"Do the features differ between conditions?", and beside each secondary row that joins two such
+controls (the gaps in ``contrast.settings["acquisition_gaps"]``, ``across_text``): a caution for raw
+rows, a softer note for rows normalised to their own controls. Centring per repeat leaves a gap
 between experiments within a repeat, so the caution names the centred maps, the separation
 of the conditions and the populations too, and the page says it under the maps (owner,
 2026-10-06, audit 10). A median
@@ -53,8 +53,8 @@ _SCOPE = (
     "the maps on raw values or centred per repeat, the separation of the conditions and the "
     "populations"
 )
-# In "Do the conditions differ?", a pointer: the gap itself is said once, in the acquisition
-# block of "What is in the dataset" (audit 10, owner, 2026-10-06).
+# In "Do the features differ between conditions?", a pointer: the gap itself is said once, in the
+# acquisition block of "What is in the dataset" (audit 10, owner, 2026-10-06).
 POINTER = (
     f'{NAME} (see "What is in the dataset"): raw comparisons across experiments may show '
     "acquisition rather than biology."
@@ -166,8 +166,8 @@ def with_gaps(
 
 
 def with_gap_caution(document: MicroscopistReport, gaps: list[dict]) -> MicroscopistReport:
-    """The report with a pointer to the gaps in "Do the conditions differ?" (``POINTER``;
-    unchanged without a gap, or without that answer)."""
+    """The report with a pointer to the gaps in "Do the features differ between conditions?"
+    (``POINTER``; unchanged without a gap, or without that answer)."""
     if gap_caution(gaps) is None or "conditions" not in document.sections:
         return document
     full = "\n".join(caveat_lines([POINTER], indent=0))

@@ -308,14 +308,15 @@ def positive_reason(positive: Any) -> str:
     return (
         f"the positive control, {control_name(positive.selector)}, is declared but was not "
         "checked: the report checks it only when the biological repeats can "
-        "be paired with the control's (how to pair them: “Do the conditions differ?”)"
+        "be paired with the control's (how to pair them: “Do the features differ between "
+        "conditions?”)"
     )
 
 
 def declared_reasons(given: Setup) -> dict[str, str]:
     """What each section that reads the control of the same repeat says under a declared
-    unpaired design (Spec ADR 0017, UD7); “Do the conditions differ?” has its own test, and
-    “Any issues with your measurements?” says the influence is not assessed."""
+    unpaired design (Spec ADR 0017, UD7); “Do the features differ between conditions?” has its own
+    test, and “Any issues with your measurements?” says the influence is not assessed."""
     reads = "comparing unusual observations and fields with the control"
     reasons = {"unit": reads, "profile": reads, "populations": "enrichment against the control"}
     if given.normalize is not None:

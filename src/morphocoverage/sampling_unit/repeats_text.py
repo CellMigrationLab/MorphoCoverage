@@ -1,5 +1,5 @@
-"""The words of the comparison across biological repeats (“Do the conditions differ?”,
-``contrast_repeats``).
+"""The words of the comparison across biological repeats (“Do the features differ between
+conditions?”, ``contrast_repeats``).
 
 One table with a row per condition: the direction against the control of the
 same repeat in every repeat, the mean and range of the per-repeat Cohen's d,

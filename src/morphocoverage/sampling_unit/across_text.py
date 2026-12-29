@@ -1,11 +1,11 @@
 """The secondary rows of the contrast table in words: "Compared across experiments" (owner,
 2026-10-05).
 
-After the main verdicts (each condition against its own control), “Do the conditions differ?” gives
-the secondary rows of ``contrast_across``: each condition normalised to its own control against a
-condition of another experiment with the same treatment, and the controls against the master control
-on the raw values, with the master's repeats and the one sentence that raw comparisons across
-experiments assume they were imaged and processed alike. The
+After the main verdicts (each condition against its own control), “Do the features differ between
+conditions?” gives the secondary rows of ``contrast_across``: each condition normalised to its own
+control against a condition of another experiment with the same treatment, and the controls against
+the master control on the raw values, with the master's repeats and the one sentence that raw
+comparisons across experiments assume they were imaged and processed alike. The
 rows held in too few repeats are named once as not compared, and the rows tested as differences (a
 value that is not positive, or the scale declared) are named. With controls apart in intensity
 (``settings["acquisition_gaps"]``, ``workflows._acquisition_gap``) the rows that join two of them

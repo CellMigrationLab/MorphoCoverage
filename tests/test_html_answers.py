@@ -16,7 +16,7 @@ from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._html_answers import _matrix, next_table
 from morphocoverage.workflows._html_heatmap import heatmap
-from morphocoverage.workflows._html_map_text import neighbours_part, separation_table
+from morphocoverage.workflows._html_map_text import NO_NEIGHBOURS, neighbours_part, separation_table
 from morphocoverage.workflows._html_plotly import one_column
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 from morphocoverage.workflows.answers import enough
@@ -161,7 +161,7 @@ def test_a_next_experiment_without_any_number_says_why():
 def test_a_view_whose_neighbours_were_not_counted_leaves_the_page_without_them():
     """Tables with missing values, or without a condition, hold ``None`` for a view."""
     assert separation_table({"raw": None}) == ""
-    assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == ("", "")
+    assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == NO_NEIGHBOURS
 
 
 def test_a_plan_with_nothing_but_rare_cells_says_what_to_image():

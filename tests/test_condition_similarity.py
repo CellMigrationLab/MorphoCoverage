@@ -231,5 +231,5 @@ def test_two_conditions_get_no_section(tmp_path):
 
 def test_repeats_that_cannot_be_paired_are_not_compared(tmp_path):
     text = _page(tmp_path, SHIFTS, paired=False).read_text()
-    assert overall.ANSWERS["unshared"] in text and overall.SIMILAR_TITLE not in text
+    assert overall.ANSWERS["unshared"] in text and overall.SIMILAR_TITLE in text
     assert 'id="similar-data"' not in text and not list(tmp_path.rglob(CSV))

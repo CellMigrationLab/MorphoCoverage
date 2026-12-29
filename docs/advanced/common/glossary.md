@@ -20,19 +20,19 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **Biological repeat.** An independent experiment (often its date). The replicate that a conclusion about the conditions must hold across.
 
-*Where:* Do the conditions differ?, the design scan.
+*Where:* Do the features differ between conditions?, the design scan.
 
 **Sub-experiment.** The conditions that share their biological repeats and their control, as when a screen runs target by target, each with its own control.
 
-*Where:* Do the conditions differ?.
+*Where:* Do the features differ between conditions?.
 
 **Unpaired design.** No biological repeat holds both a condition and its control, as when each condition comes from different patients (each patient a biological repeat, its cores the fields). A condition is tested across repeats only against the control of the same biological repeat, so the paired t-test cannot run: the answer names the design (W_REFERENCE_UNPAIRED) and gives the exploratory screen, each condition against the control over the whole table, which describes these data and confirms nothing. The setting design = "unpaired" declares such a design. The values per repeat may be reported, descriptive only. The cells and fields are never counted as replicates to confirm a difference.
 
-*Where:* Do the conditions differ?, Any issues with your measurements?, the data check.
+*Where:* Do the features differ between conditions?, Any issues with your measurements?, the data check.
 
 **Unpaired design, declared.** The setting design = "unpaired" declares that each condition comes from different biological repeats than its control. Each biological repeat counts once, by its mean, and Welch's t-test compares the means of the two sides; it needs at least 3 biological repeats on each side. The differences between individuals stay in the comparison, so it needs larger effects or more biological repeats than a paired test. A feature then differs between these biological repeats when the exploratory cell-level screen and Welch's t-test both give p ≤ 0.05, or Welch's t-test alone where too few values left the screen not run.
 
-*Where:* Do the conditions differ?.
+*Where:* Do the features differ between conditions?.
 
 **Well (technical repeat).** A well, dish or coverslip within a biological repeat (the data's technical_repeat column); never a biological repeat. Cells of one well share its conditions, so one well per condition in each repeat gives no within-repeat technical replication. 'single' in the data when there is one.
 
@@ -40,11 +40,11 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **Pilot.** A dataset of one or two biological repeats. It gets every answer its design supports and advice for the next experiment, not a verdict across repeats.
 
-*Where:* Do the conditions differ?, the plan.
+*Where:* Do the features differ between conditions?, the plan.
 
 **Normalised values.** Each value divided by the mean of the control of its own biological repeat, so a scale shared by a repeat (a staining or imaging batch) is removed. Needs the control mean to be above zero.
 
-*Where:* Do the conditions differ?, the plots, the PCA and UMAP.
+*Where:* Do the features differ between conditions?, the plots, the PCA and UMAP.
 
 ## Did I image enough?
 
@@ -71,11 +71,11 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* Did I image enough?.
 
-## Do the conditions differ?
+## Do the features differ between conditions?
 
 **Cohen's d.** The difference of two means in units of their pooled standard deviation: 0.2 small, 0.5 medium, 0.8 large by Cohen's convention. Sign: negative is lower than the control.
 
-*Where:* Do the conditions differ?.
+*Where:* Do the features differ between conditions?.
 *See:* Cohen J. Statistical Power Analysis for the Behavioral Sciences. 2nd ed. 1988.
 
 **Likely range (95%).** How far the difference could move if other fields had been imaged: 95 of 100 such draws are inside it. When it leaves out 0 (0.2 to 0.9), the difference is seen; when it holds 0 (-0.3 to 0.9), it is not sure.
@@ -84,62 +84,62 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 **Log ratios.** The condition divided by its control in each repeat, on a scale where half (×0.5) and double (×2) are equally far from no change (×1).
 
-*Where:* Do the conditions differ?.
+*Where:* Do the features differ between conditions?.
 
 **Own control and comparison across experiments.** With several controls, each condition is compared with its own (own_control). Two conditions with different controls are compared after each is divided by its own control (across_normalised).
 
-*Where:* Do the conditions differ?.
+*Where:* Do the features differ between conditions?.
 
 **Cell-level randomization test.** Shuffles the condition labels over the cells of a condition and its control, as the Plot&Stats notebook does. It asks whether these wells differ, not whether the effect repeats: when the difference varies between repeats it gives p ≤ 0.05 more often than 5% with no real effect, and the report prints how often beside it. It is named after the declared observation unit: the patch-level test for patches.
 
-*Where:* Do the conditions differ?.
+*Where:* Do the features differ between conditions?.
 *See:* Plot&Stats, the Cell Migration Lab's analysis notebook.
 
 **Balanced test.** The cell-level test when the repeats hold different numbers of cells: each draw takes the same number from every repeat, so none weighs more; d is the median over 100 draws, and p comes from the labels shuffled within each repeat, one permutation test.
 
-*Where:* Do the conditions differ?.
+*Where:* Do the features differ between conditions?.
 
 **Sparse repeat.** A repeat with under a quarter of the median repeat's cells, or fewer than 5. The exploratory test then uses all cells, so the largest repeats count most, and a warning names the repeat.
 
-*Where:* Do the conditions differ?, the design scan.
+*Where:* Do the features differ between conditions?, the design scan.
 
 **Paired t-test on the repeat means.** Each biological repeat's condition mean paired with its own control mean, the repeat as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the control (normalised).
 
-*Where:* Do the conditions differ?: the test behind 'reproducible across repeats', the result to report.
+*Where:* Do the features differ between conditions?: the test behind 'reproducible across repeats', the result to report.
 *See:* [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)
 
 **Comparing cells.** Each of the cells is counted once, as its own measurement, but the cells of one field, and the fields of one well or repeat, share that repeat's culture, staining and imaging, so they are not biological repeats. A test on the cells is exploratory: it describes the cells imaged and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p are a check of the data's distribution, not of reproducibility. The cell-level screen and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats. feature_discovery.csv labels each test in its column evidence_level: reproducible (the screen and the paired t-test both pass; the paired t-test alone where too few values left the screen not run), exploratory (the screen only) or not a candidate; where too few values left the screen not run, a feature that is not reproducible is "not reproducible (exploratory test not run)" from 3 biological repeats that hold both sides, "described only" with fewer; its column evidence_note says why a candidate is not reproducible (the t test not assessed, with a reason code, or not significant) or that a reproducible one rests on near-identical repeats or has the screen and the repeat means in opposite directions.
 
-*Where:* Do the conditions differ?, the tests in its Details.
+*Where:* Do the features differ between conditions?, the tests in its Details.
 *See:* [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)
 
 **Sign-flip test.** A two-sided paired permutation test on the mean of the per-repeat differences: each difference keeps its magnitude while its sign is flipped under the null. The p is exact up to 16 repeats (every sign assignment enumerated) and Monte Carlo above (20,000 random assignments). Given only where its smallest p can reach 0.05 (from 6 repeats).
 
-*Where:* Do the conditions differ?, full detail.
+*Where:* Do the features differ between conditions?, full detail.
 
 **Many tests.** The p-values are not corrected for the number of tests made. Among many features, some candidates therefore arise by chance, more when the averages change between repeats. Reproducible across repeats is stricter: the difference must also hold across the repeats. A candidate that is not reproducible is to confirm in new repeats.
 
-*Where:* Do the conditions differ?.
+*Where:* Do the features differ between conditions?.
 
 **Candidate and reproducible across repeats.** A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a condition. Reproducible across repeats: a candidate whose paired t-test on the biological-repeat means also gives p ≤ 0.05, with n repeats (n is said beside it); with 3 repeats only large, consistent effects reach it. Both tests must pass; where too few values left the screen not run, the paired test decides alone. One repeat in the other direction does not forbid it: the report counts the repeats that go the same way. 'p ≤ 0.05, but not a candidate' is a change consistent across the repeats that the screen does not tell from the spread between the observations. 'Same direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer, every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not significant across repeats'. With 3 or more repeats that all give the same change the paired test has no variance to test with and gives no p: that reads 'not assessed across repeats', with the reason, never 'not significant'.
 
-*Where:* Do the conditions differ?, the feature ranking.
+*Where:* Do the features differ between conditions?, the feature ranking.
 
 **Reagents of one target.** Two siRNAs (or other reagents) of one gene, named in the 'target' column: when both go the same way in every repeat, an off-target effect of one of them is less likely. Described, not tested.
 
-*Where:* Do the conditions differ?.
+*Where:* Do the features differ between conditions?.
 *See:* [CCT8 associates with the MYO10 motor domain and regulates filopodia and breast cancer cell invasion. J Cell Sci. 2026 (the lab datasets).](https://doi.org/10.1242/jcs.265278)
 
 **JCS effect size.** The treated mean minus the control mean over the control SD, from cells drawn as random cells and as whole fields.
 
-*Where:* Do the conditions differ?, full detail.
+*Where:* Do the features differ between conditions?, full detail.
 *See:* [Marcotti et al. J Cell Sci. 2026.](https://doi.org/10.1242/jcs.264367)
 
 ## Figures
 
 **PlotsOfData-style plot.** Every cell a point in its condition's colour, shaped by technical repeat; the biological repeats side by side; each repeat's median and the range that holds the middle half of its cells (quartiles): how the cells spread, not how sure the median is.
 
-*Where:* The figures of 'Do the conditions differ?'.
+*Where:* The figures of 'Do the features differ between conditions?'.
 *See:* [Postma M, Goedhart J. PlotsOfData: a web app for visualizing data together with their summaries. PLoS Biol. 2019;17(3):e3000202.](https://doi.org/10.1371/journal.pbio.3000202); [Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.](https://doi.org/10.1083/jcb.202001064)
 
 **PCA and loadings.** The two directions along which the standardised features vary most, each labelled with its share of the variance; an arrow shows how much a best-ranked feature weighs on each direction. Describes, does not test.

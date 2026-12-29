@@ -201,7 +201,7 @@ Open `report_short.txt` or `report.html`. The report opens with a verdict per qu
 each with its marker: ✅ fine, ⚠️ look at this, ❌ a problem that changes how to read the answers,
 ➖ not assessed. Then it says what is in the dataset: the numbers of cells, fields, conditions and
 biological repeats. Check that the
-conditions, repeats and fields are the ones you acquired. In "Do the conditions differ?", a difference is
+conditions, repeats and fields are the ones you acquired. In "Do the features differ between conditions?", a difference is
 reproducible only when it holds across the biological repeats; the cell-level screen is exploratory: its
 p-values only check the distribution of the data. Every answer is explained in
 [the report's questions](advanced/report/questions.md).

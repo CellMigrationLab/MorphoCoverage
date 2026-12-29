@@ -7,17 +7,20 @@ from __future__ import annotations
 
 import html
 from collections.abc import Sequence
-from typing import Any
+from pathlib import Path
+from typing import Any, NamedTuple
 
 import pandas as pd
 
 from .._wording import count, listing, percent
 from ..embedding import MIN_FEATURES, Embedding
 from ..feature_tables import EXPLAINABLE
+from ..plots_overview import Bar, neighbours_figure
 from ..separation import K, Separation, lift
 from ._contrasts import left_out_sentence
 from ._feature_space import space_names
 from ._html_render import legend_box, legend_line
+from ._html_static import neighbours_text, printed
 from .answers import overall
 from .answers.words import Words
 
@@ -167,18 +170,43 @@ def _space_row(found: dict[str, Any], view: str, space: str) -> Any:
     return rows.iloc[0] if len(rows) and rows.iloc[0]["repeats"] else None
 
 
+class Neighbours(NamedTuple):
+    """How alike the observations of each condition are: the ``answer``, the figure (``markup``),
+    its Details, and what its static figure draws with its text; all empty when it is not
+    counted."""
+
+    answer: str = ""
+    markup: str = ""
+    details: str = ""
+    bars: Sequence[Bar] = ()
+    text: str = ""
+
+    def under(self, table: str, how: str, folder: Path) -> Neighbours:
+        """With what is under the figure (its files in ``folder``) and, in Details, the ``table``
+        of every kind of values and ``how`` it is counted."""
+        details = f"{table}<p>{html.escape(how)}</p>"
+        if not self.bars:
+            return self._replace(details=details if table else "")
+        drawn = {"neighbours": (neighbours_figure(self.bars), "Closest neighbours")}
+        markup = self.markup + printed(drawn, folder, self.text)
+        return self._replace(markup=markup, details=details)
+
+
+NO_NEIGHBOURS = Neighbours()
+
+
 def neighbours_part(
     found: dict[str, Any], view: str, space: str, words: Words, colours: dict[str, str]
-) -> tuple[str, str]:
+) -> Neighbours:
     """How alike the observations of each condition are, against chance, on the map shown first
     (``view``: its values, ``space``: its feature table): the answer (``answers.overall``) and
-    its figure, a bar for each condition with its legend; both empty when it is not counted. A
-    description, as ``separation``: it calls no condition different."""
+    its figure, a bar for each condition with its legend. A description, as ``separation``: it
+    calls no condition different."""
     row, held = _space_row(found, view, space), found.get(view)
     rows = getattr(held, "conditions", None)
     rows = pd.DataFrame() if rows is None else rows[rows["space"].eq(space)]
     if row is None or not len(rows):
-        return "", ""
+        return NO_NEIGHBOURS
     bars = []
     for name, mine in rows.groupby(rows["condition"].astype(str), sort=False):
         share, chance = float(mine["share"].median()), float(mine["chance"].median())
@@ -201,12 +229,16 @@ def neighbours_part(
     legend += legend_line("●", "One repeat.") if several else ""
     legend += legend_line("┃", "By chance.")
     figure = (
-        f'<p class="general">{html.escape(words(overall.NEIGHBOURS))}</p>'
         '<div class="table-wrap"><table class="alikes"><thead><tr><th>condition</th>'
         "<th>neighbours from its own condition</th><th>share</th><th>by chance</th></tr></thead>"
         f"<tbody>{lines}</tbody></table></div>{more}" + legend_box(("", legend))
     )
-    return overall.neighbours(words, float(row["share"]), float(row["chance"])), figure
+    return Neighbours(
+        overall.neighbours(words, float(row["share"]), float(row["chance"])),
+        figure,
+        bars=[Bar(b[1], b[2], b[3], b[4], colours.get(b[1], "#9e9e9e")) for b in bars],
+        text=neighbours_text(words, view, space, int(rows["group"].nunique())),
+    )
 
 
 def separation_table(found: dict[str, Any]) -> str:

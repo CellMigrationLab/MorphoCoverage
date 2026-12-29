@@ -1,5 +1,5 @@
-"""The words of the cell-level test (Plot&Stats), part of “Do the conditions differ?”
-(``contrast_cells``).
+"""The words of the cell-level test (Plot&Stats), part of “Do the features differ between
+conditions?” (``contrast_cells``).
 
 One sentence on the balance check (whether one repeat weighs more than the
 others, and whether the control comes from repeats a condition was not

@@ -18,7 +18,7 @@ names each answer by its question. [optimise](../optimise/optimise.md) tests ima
 | R4 | **What is limiting my sampling?** Too few FOVs, strong FOV heterogeneity, spatial correlation, rare-state clustering, or a poor representation? | the sampling profile of `microscopist_report`: design effect, variance components, redundancy distance, control detection, fields with new states; rare-state clustering by field (`sampling_unit.fov_clustering`, on labels from `unusual_objects`, which the report reads on values relative to each own control in its repeat and calls exploratory, plan v2, or any other source): field incidence against random objects, and the fields needed to see the state | done; clustering is only as good as its labels |
 | R5 | **Which FOVs should I go back and inspect?** Unique states, strong influence, disagreement with neighbours, empty or unusual fields, copied fields. | `inspect_fovs`, one reason per line, no combined score, no FOV called an artifact; with `report(..., integrity=True)`, the fields the exact data-integrity checks name (`integrity_checks`: copied, reordered or scaled fields, shared or repeated observations, repeated summaries; [Data integrity](integrity.md)) are listed with them | done |
 | R6 | **What can this dataset not tell me?** For example: too shallow to assess a 1% state, no positive control, no stage coordinates, only one biological repeat. | the closing section of `microscopist_report`, "What can this report not tell?": every limit in a line pointing to its section, which says what it needs (owner, 2026-10-06), then the notes to read the answers with (among them the fields the integrity checks name, which every answer still counts as independent fields); ceilings stay beside the curves they cap | done |
-| R7 | **Do the conditions differ, and how confidently?** Each condition against its control: across the biological repeats first, the repeat as the replicate (SuperPlots): the direction in every repeat, the per-repeat d and from 3 repeats the paired t-test on the repeat means, raw and normalised; beside it, the lab's Plot&Stats cell-level test, labelled with its chance of p ≤ 0.05 without an effect, and balanced when the repeats are not; within each repeat, the tests over whole technical repeats; with a `target` column, the reagents of one target; with several features, which of them separate the conditions; and the plan of the next experiment at the design the user ran. The tests, their assumptions and limitations, and what the report and the page show: [Do the conditions differ?](conditions.md). | `sampling_unit.condition_contrast`, `sampling_unit.feature_discovery`, `sampling_unit.feature_ranking`; section 9 of `microscopist_report`; run by the `report` workflow whenever a control condition is declared and others exist | done, descriptive: what these fields support about a difference under this feature; generalizing needs independent repeats. Whether `k` fields a side preserve each repeat's difference from the control is `retrospective.effect_preservation` (standalone; in OPTIMISE once the multi-group outcome contract is settled, open work item 2) |
+| R7 | **Do the features differ between conditions, and how confidently?** Each condition against its control: across the biological repeats first, the repeat as the replicate (SuperPlots): the direction in every repeat, the per-repeat d and from 3 repeats the paired t-test on the repeat means, raw and normalised; beside it, the lab's Plot&Stats cell-level test, labelled with its chance of p ≤ 0.05 without an effect, and balanced when the repeats are not; within each repeat, the tests over whole technical repeats; with a `target` column, the reagents of one target; with several features, which of them separate the conditions; and the plan of the next experiment at the design the user ran. The tests, their assumptions and limitations, and what the report and the page show: [Do the features differ between conditions?](conditions.md). | `sampling_unit.condition_contrast`, `sampling_unit.feature_discovery`, `sampling_unit.feature_ranking`; section 9 of `microscopist_report`; run by the `report` workflow whenever a control condition is declared and others exist | done, descriptive: what these fields support about a difference under this feature; generalizing needs independent repeats. Whether `k` fields a side preserve each repeat's difference from the control is `retrospective.effect_preservation` (standalone; in OPTIMISE once the multi-group outcome contract is settled, open work item 2) |
 | R8 | **Are there groups of cells, and is a condition enriched in one?** Groups of cells that sit together on all the declared features, found on every condition pooled (a rare phenotype is one of them, whatever its condition), then each condition compared with the control on its share of cells in each, across the biological repeats. | `sampling_unit.find_populations` (HDBSCAN on a UMAP of the robustly standardised features, every cluster listed as an exploratory group, validated on the images, with the simplest feature rule that picks it out), the enrichment by `feature_discovery` on each population's 0/1 column (the paired test on the repeat shares); the PCA and UMAP ring them | done (owner, 2026-10-02) |
 
 ## Foundation: why count fields, and not only objects?
@@ -232,10 +232,20 @@ these are compatible with chance" (owner, 2026-10-06, audit 10).
 
 `inspect_fovs` lists fields to reopen, one reason per line with its numbers: a new state (support novelty), influence on a declared FOV-weighted summary (mean or an interpolated quantile) that also stands out from the group's other fields (`influence_spread`, 3 robust SDs from the median change; groups of fewer than 4 fields not judged; owner, 2026-10-05), an observation count far from the median, or a difference from the nearest stage neighbours. `novelty_cols` names the features the new-state reason is judged on, so the other reasons can read the readout. There is no combined score and no FOV is called an artifact.
 
-### Do the conditions look different overall?
+### Your dataset at a glance
 
-The PCA and UMAP of every observation on all the features, one map per feature table:
-[Feature tables and maps](feature_tables_and_maps.md).
+Three questions, each with its answer, its figure and its own Details (owner, 29 December 2026).
+
+**Do the conditions look different overall?** For each condition, the share of the closest
+neighbours of its cells that come from the same condition, against chance.
+
+**Which cells are alike?** The PCA and UMAP of every observation on all the features, one map per feature table:
+[Feature tables and maps](feature_tables_and_maps.md). The groups below are in its Details.
+
+**Which conditions are more similar to each other?** See the next section.
+
+Every figure of the page has the text for a figure legend and its static figure (PNG and PDF)
+folded under it.
 
 ### Which conditions are more similar to each other?
 
@@ -270,7 +280,9 @@ out. With more than 20 conditions, the control and the 19 furthest from it are d
 corrected for the number of pairs. A large p does not show that two conditions are the same.
 
 The same tree gives the heatmap of every feature a second order: "Clustered" puts similar
-features, and similar conditions, next to each other.
+features, and similar conditions, next to each other: agglomerative hierarchical clustering with
+average linkage, on 1 minus the Spearman rank correlation (whatever its sign) for the features, and
+on the distance above for the conditions.
 
 ### Are there distinct groups of cells?
 
@@ -366,7 +378,7 @@ against the cells of the control they are compared with (a group mostly of a con
 against every other cell), and with several controls and no `normalize` the groups are
 found on the values normalised to each own control, as the experiments have their own
 controls, so raw values pooled across experiments do not make a group "low area" while
-“Do the conditions differ?” reads the condition higher; when a control mean is zero or negative there, the
+“Do the features differ between conditions?” reads the condition higher; when a control mean is zero or negative there, the
 groups are found on the values as given and the report says so ("Clustered on the values
 as given, not normalised to each condition's own control: ...", audit 12). The most different condition is the one of the
 largest difference of shares, then of the smallest p; a condition on one side in every repeat reads as a
@@ -403,9 +415,9 @@ clusters with 94% or more of their neighbours inside were listed; the report now
 
 So look at the images of a group, and check that it does not follow the staining, the plate or the day.
 
-### Do the conditions differ?
+### Do the features differ between conditions?
 
-“Do the conditions differ?”, each condition against its control: [Do the conditions
+“Do the features differ between conditions?”, each condition against its control: [Do the conditions
 differ?](conditions.md), with the tests, the contrast table of several controls, and what
 the page shows. A condition is compared only with the control of the same biological repeat:
 when no repeat holds both (an unpaired design, as when each condition comes from different
@@ -414,7 +426,7 @@ repeats cannot be paired at all: each condition against the control over the who
 labelled exploratory, the design named with its code (`W_REFERENCE_UNPAIRED`), and the values
 per repeat descriptive only. The readout's figure gives no d between conditions imaged in
 different repeats (panel C and the pairs table leave them out); the screen's whole-table d is
-in the answer, labelled exploratory. The answer is then "Not known: no repeat holds both the condition and its control." Declare `design = "unpaired"` and “Do the conditions differ?”
+in the answer, labelled exploratory. The answer is then "Not known: no repeat holds both the condition and its control." Declare `design = "unpaired"` and “Do the features differ between conditions?”
 opens with Welch's t-test on the biological-repeat means instead ([when each condition comes from
 different biological repeats](conditions.md#when-each-condition-comes-from-different-biological-repeats)).
 

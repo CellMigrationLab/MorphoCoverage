@@ -230,12 +230,22 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: 
     return words(REPEATS["none"], n=f"{max(planned):.0f}", **values)
 
 
-def answer(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: int = 2) -> str:
-    """The answer: the wells where only one was recorded, the fields, then the repeats."""
+def answer(
+    words: Words,
+    needs: pd.DataFrame,
+    table: pd.DataFrame,
+    conditions: int = 2,
+    *,
+    brief: bool = False,
+) -> str:
+    """The answer: the wells where only one was recorded, the fields, then the repeats; ``brief``:
+    the first sentence of each."""
     said = []
     if len(table) and table["advice"].str.contains(rules.TWO_WELLS, regex=False).any():
         said.append(words(FIELDS["wells"], advice=capital(rules.TWO_WELLS)))
     said += [fields(words, needs, table), repeats(words, needs, table, conditions)]
+    if brief:
+        said = [f"{part.split('. ')[0].removesuffix('.')}." for part in said if part]
     return " ".join(part for part in said if part)
 
 

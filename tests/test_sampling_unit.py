@@ -723,8 +723,10 @@ def test_the_report_places_the_contrast_last():
     )
     report = microscopist_report(contrast=contrast)
     text = report.summary(detail="full")
-    assert "Do the conditions differ?" in text
-    assert text.index("Could I have sampled") < text.index("Do the conditions differ")
+    assert "Do the features differ between conditions?" in text
+    assert text.index("Could I have sampled") < text.index(
+        "Do the features differ between conditions"
+    )
     assert "user's inference" not in " ".join(text.split())
     assert "Not assessed" in microscopist_report().sections["conditions"]
 

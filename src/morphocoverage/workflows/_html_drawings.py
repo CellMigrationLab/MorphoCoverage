@@ -65,14 +65,15 @@ def _drawn(settings: _Settings, function: Callable[..., Any], *args: Any) -> Any
 
 class Drawings(NamedTuple):
     """The features' blocks and the specs their script draws, the maps
-    (``NO_MAPS`` without any; how similar the conditions are under them), whether there are
-    features enough for a map, and the clustered order of the heatmap."""
+    (``NO_MAPS`` without any), whether there are features enough for a map, the clustered order
+    of the heatmap and the figures of how similar the conditions are."""
 
     blocks: list[str]
     specs: list[dict[str, Any]]
     maps: Maps
     mappable: bool
     clusters: Clusters | None = None
+    similar: str = ""
 
 
 def drawings(
@@ -102,7 +103,4 @@ def drawings(
         blocks, specs = feature_figures(result, objects, fovs, folder, legends, start)
         shown = maps() if maps is not None else NO_MAPS
     similar, clusters = similar_section(result, folder)
-    if shown.markup:
-        said = " ".join(filter(None, (shown.answer, result.said.sections["similar"].text)))
-        shown = shown._replace(answer=said, similar=similar)
-    return Drawings(blocks, specs, shown, mappable, clusters)
+    return Drawings(blocks, specs, shown, mappable, clusters, similar)

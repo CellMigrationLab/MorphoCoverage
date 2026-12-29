@@ -91,7 +91,7 @@ the contrasts read the explainable features as before. Each table is **tested wh
 instead, beside the per-feature tests (owner, 2026-10-06): for each condition against its
 own control, does its centre in the table move away from the control's, the same way in
 every biological repeat? The test, its calibration and its words are in
-[Do the conditions differ?](conditions.md#the-whole-table-test-other-feature-tables). The
+[Do the features differ between conditions?](conditions.md#the-whole-table-test-other-feature-tables). The
 report says once what the tables join: the whole-table test, the maps, the populations, the
 copy checks and their own fingerprints, not novelty or unusual observations, which read the
 explainable features only (with a readout and no `features` declared, unusual observations
@@ -276,7 +276,7 @@ of the variance and the best-ranked features drawn as arrows of their
 loadings, so the axes read in features; and a UMAP (`umap-learn`, seeded by
 `random_state`; above 5000 observations on a seeded sample of the same share
 of every condition). Both describe, they do not test: a separation is a
-pattern to read with “Do the conditions differ?” tests, and on raw values a separation can
+pattern to read with “Do the features differ between conditions?” tests, and on raw values a separation can
 be a batch between repeats, which `normalize="control_mean"` takes out.
 Under the page's PCA, one line per axis names its three strongest loadings
 with their signs on the axis as drawn, whatever the ranking, and the caption

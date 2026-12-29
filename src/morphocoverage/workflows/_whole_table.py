@@ -4,7 +4,7 @@ Every other feature table is also tested whole, beside the per-feature tests of 
 explainable features (owner, 2026-10-06; ``sampling_unit.whole_table``): for each condition
 against its own control, does its centre in the table move away from the control's, the same
 way in every biological repeat? In a report without explainable features it is the only
-test of "Do the conditions differ?". Here:
+test of "Do the features differ between conditions?". Here:
 
 - ``table_pairs``: the comparisons tested, each condition against its own control: the main
   rows of the contrast table with several controls; its rows across experiments are tested
@@ -13,7 +13,8 @@ test of "Do the conditions differ?". Here:
   condition against its own control;
 - ``whole_table_in_report``: the tests, ``None`` without other tables or a comparison;
 - ``whole_table_lines``: the words, a block per table, a line per comparison;
-- ``with_whole_table``: the block in "Do the conditions differ?", of the text report;
+- ``with_whole_table``: the block in "Do the features differ between conditions?", of the text
+report;
 - ``save_whole_table``: the tests as ``WHOLE_CSV``, for the page.
 """
 
@@ -198,7 +199,7 @@ def whole_table_lines(result: WholeTable, indent: int = 2) -> list[str]:
 def with_whole_table(
     document: MicroscopistReport, results: Mapping[str, Any]
 ) -> MicroscopistReport:
-    """The report with the whole-table tests of ``results`` in "Do the conditions differ?"."""
+    """``results``' whole-table tests added to "Do the features differ between conditions?"."""
     result = results.get("whole_table")
     if result is None or not len(result.tests):
         return document
