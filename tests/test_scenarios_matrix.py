@@ -142,11 +142,14 @@ def _words(result: Any) -> None:
 
 
 def _tolerance_counts(result: Any) -> None:
-    """T1: "within it in N of M" says the fingerprint's own counts, per criterion: N groups
+    """T1: "N of M wells reach it" says the fingerprint's own counts, per criterion: N groups
     meeting it of M judged (audit 10)."""
     precision = result.results.get("fingerprint_precision")
     section = " ".join(result.document.sections.get("enough", "").split())
-    said = {(int(n), int(m)) for n, m in re.findall(r"within it in (\d+) of (\d+)", section)}
+    said = {
+        (int(n), int(m))
+        for n, m in re.findall(r"The largest allowed is [\d.]+: (\d+) of (\d+)", section)
+    }
     if precision is None or not said:
         return
     judged = precision[precision["met"].notna()]
@@ -239,12 +242,14 @@ def test_the_whole_distribution_alone_runs_when_its_fingerprint_is_not_assessabl
     setup = Setup(**{**loaded.setup, "tolerances": ()})
     result = _report(loaded, setup)
     enough = " ".join(result.document.sections["enough"].split())
-    assert "not assessable: its typical group holds 4 images" in enough
+    assert "not assessable: a typical well holds 4 images" in enough
     assert NO_TARGET in enough
     merged = loaded.objects.merge(loaded.feature_tables["DINO1"])
-    with pytest.raises(ValueError, match="No declared target can be judged") as error:
+    with pytest.raises(
+        ValueError, match="Nothing that you declared to look for can be judged"
+    ) as error:
         optimise(merged, loaded.fovs, setup, fov_counts=[2], reservoir_fraction=0.5)
-    assert "not assessable: its typical group holds 4 images" in str(error.value)
+    assert "not assessable: a typical well holds 4 images" in str(error.value)
 
 
 def test_the_page_says_nothing_was_compared_when_no_repeat_holds_a_condition_and_its_control(

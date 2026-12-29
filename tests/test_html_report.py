@@ -619,10 +619,7 @@ def test_no_declared_target_judged_is_said_among_the_targets():
     setup = SimpleNamespace(rare=None, mean_target=False, unit_word="cell")
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
-    assert lines == [
-        "The fingerprint: not known, as too few fields for its components.",
-        "No declared target can be judged on these data.",
-    ]
+    assert lines == ["The fingerprint: not known, as too few fields for its components."]
     assert [(name, mark) for name, mark, _ in tabs] == [("fingerprint", "➖")]
 
 

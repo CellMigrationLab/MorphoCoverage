@@ -180,6 +180,7 @@ def _unusual_cautions(result: Any, words: str) -> list[str]:
     for row in rows:
         if row["status"] != "ok":
             reason = str(row["status"]).removeprefix("not assessed: ")
+            reason = reason.replace("control observations", f"control {words}")
             reasons.setdefault(reason, []).append(row_label(row, keys))
     for reason, groups in reasons.items():
         named = listing(groups, limit=3)

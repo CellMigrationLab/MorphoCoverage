@@ -29,6 +29,7 @@ from types import MappingProxyType
 from morphobricks_preprocessing import ENTRY_FILENAME
 
 from .._described_shape import INPUT_MISSING, DescriptionRefused
+from .._observation_units import unit_words
 from .._single_values import rows_are_units, single_values
 from .._wording import listing
 from ..settings import ENTRY
@@ -43,6 +44,7 @@ from ._entry_export import (
 )
 from ._snapshot import snapshot
 from .answers import limits
+from .answers.words import Words
 from .table_input import OBSERVATIONS, SHOWN_COLUMNS, TABLE_ABSENT, LoadedTable
 
 FEATURE_TABLE = "feature_table"
@@ -142,7 +144,7 @@ def table_notes(loaded: LoadedTable, unit: str | None) -> tuple[str, ...]:
     notes = []
     if loaded.fovs_from_observations:
         rows = rows_are_units(loaded.objects)
-        notes.append(limits.TEXT.input["rows"] if rows else REBUILT_NOTE)
+        notes.append(Words(*unit_words(unit))(limits.TEXT.input["rows"]) if rows else REBUILT_NOTE)
         if rows and not single_values(loaded.objects, unit):  # no blot
             notes[0] += f" {limits.TEXT.input['name fields']}"
     if loaded.dropped:

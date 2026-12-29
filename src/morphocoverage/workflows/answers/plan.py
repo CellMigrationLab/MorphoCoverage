@@ -181,6 +181,8 @@ def _advice(
         values["reason"] = "" if brief else f": {_why_wells(own.itertuples())}"
     if what == rules.TOO_MANY:
         kind, values["numbers"] = f"very many, {kind}", _many(own["repeats_needed"])
+    if what == rules.ONE_VALUE:
+        kind, values["named"] = "one value", many
     if brief:
         values["advice"] = TEXT.brief.get(what) or advice.split(". ")[0].split(": ")[0]
     elif ". " in advice:  # the count stands before the note

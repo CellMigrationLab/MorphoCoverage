@@ -134,10 +134,10 @@ and the report says which space.
   and keep their variance (the first weighs most). The rule for k, one k for every group
   (owner, 2026-10-06, audit 8): at most a fifth of the observations of the median group the
   fingerprint judges (an analysis group of at least 4 fields) and at most the table's
-  columns; the line says k ("read on its first 4 principal components (k at most a fifth of
-  the median group's 23 images and at most its 384 columns)"). A judged group holding fewer
+  columns; the line says k ("read on its first 4 principal components (at most a fifth of
+  the 23 images of a typical group, and at most its 384 columns)"). A judged group holding fewer
   than five times k observations is **not assessable** and named in that line ("not
-  assessable in pilot R1, holding fewer than 5 k, 200 cells"; a group that holds enough
+  assessable in pilot R1, holding fewer than 200 cells"; a group that holds enough
   observations but too few with a value, its repeat holding no own control or a value
   missing, is named for that reason instead, with its labels, audit 10, owner, 2026-10-06),
   never lowering k: when k came

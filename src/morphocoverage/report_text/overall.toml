@@ -12,7 +12,7 @@ neighbours = """
 The bar is the share of {a} {one}'s closest neighbours that come from its own condition, in the
 same repeat. The line is the share that chance gives."""
 neighbours_read = """
-Compare a bar with its own line and with the bar of the control: a condition with few {many} has
+Compare a bar with its own line first, then with the other bars: a condition with few {many} has
 a shorter bar, and a bar can pass its line because another condition is far away."""
 similar_title = "Which conditions are more similar to each other?"
 distances = """

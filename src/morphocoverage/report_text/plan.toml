@@ -150,6 +150,7 @@ follow = "Clearest so far, to follow first: {names}."
 shown = "Shown with the data you have."
 size = "For the exact size: {more}"
 cut = "And {n} more: see Details."
+"one value" = "{named} with the same value everywhere: no difference can be shown."
 
 # An advice in other words than those of the rules, which are also in the table of the results.
 [in_words]

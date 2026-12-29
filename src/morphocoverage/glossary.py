@@ -91,6 +91,13 @@ def glossary_terms(unpaired: bool = False, in_fields: bool = True) -> tuple[Term
     return tuple(replace(t, meaning=m) for t, m in zip(terms, meant, strict=True))
 
 
+def without_its_field(text: str) -> str:
+    """``text`` without what compares the observations with their field: each is a field."""
+    for said in _BANK["in_a_field"]:
+        text = text.replace(said, "")
+    return text
+
+
 def slug(term: Term) -> str:
     """The anchor of ``term``'s entry in the HTML report (``g-mean-precision-rule``)."""
     return "g-" + "-".join("".join(c if c.isalnum() else " " for c in term.name.lower()).split())

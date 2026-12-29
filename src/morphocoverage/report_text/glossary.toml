@@ -1,6 +1,13 @@
 # The glossary: each term under the section of its table's name. In capitals, what
 # `glossary.py` takes from the rules and from the roles of the tests.
 
+# Said of observations in a field; left out when each row is a field itself.
+in_a_field = [
+  ", because cells of one field are not independent of each other",
+  " 'Per cell' treats cells as independent; 'per field' draws whole fields.",
+  """ rather than between cells of one field: when it is large, more fields help more than more \
+  cells per field""",
+]
 intro = """
 Every test, rule and term the report uses, in plain words, with where it appears and the papers
 it comes from. Generated from `report_text/glossary.toml` (the HTML report prints the same
@@ -153,8 +160,7 @@ meaning = """
 Shuffles the condition labels over the cells of a condition and its control, as the Plot&Stats
 notebook does. It asks whether these wells differ, not whether the effect repeats: when the
 difference varies between repeats it gives p ≤ {ALPHA} more often than 5% with no real effect,
-and the report prints how often beside it. It is named after the declared observation unit: the
-patch-level test for patches."""
+and the report prints how often beside it."""
 where = "Do the features differ between conditions?"
 references = ["PLOT_AND_STATS"]
 

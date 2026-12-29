@@ -56,23 +56,22 @@ not applicable: no biological repeat column, and the whole-table test compares t
 # The fingerprint of a table; k is the number of its principal components.
 [fingerprint]
 read = """
-read on its first {components} principal components (k at most a fifth of the median group's
-{median} and at most its {columns}{small})"""
-small = "; not assessable in {groups}, {hold} fewer than {share} k, {least}"
+read on its first {components} principal components (at most a fifth of the {median} of a typical
+group, and at most its {columns}{small})"""
+small = "; not assessable in {groups}, {hold} fewer than {least}"
 unvalued = """
 ; not assessable in {groups}, {their} {many} without a value here: no own control in the repeat,
 or a value missing"""
 "not assessable" = "{title}: {named} (not assessable here, see \"Did I image enough?\")."
 judged = "{title}: {named} (judged on held-back fields by optimise)."
-"too small" = "{what} is not assessable in {groups}: fewer than {share} k, {least}."
+"too small" = "{what} is not assessable in {groups}: fewer than {least}."
 "no value" = """
 {what} is not assessable in {groups}: {many} without a value here, no own control in the repeat
 or a value missing."""
 "no group" = """
 no group holds {min_fields} fields, so no group sets the number of its principal components"""
 "small groups" = """
-its typical group holds {median}, and at least {least} are needed (for {least_components}
-principal components, which can be at most a fifth of the median group)"""
+a typical {group} holds {median}, and at least {least} are needed"""
 
 # The tests on all the columns of a table at once, in “Do the features differ between conditions?”.
 [whole]

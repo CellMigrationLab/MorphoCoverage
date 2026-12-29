@@ -26,8 +26,8 @@ def test_no_sentence_names_an_observation(module) -> None:
     texts = [re.sub(r"\{\w+\}", "", text) for text in templates(module)]
     named = [text for text in texts if re.search(r"\b(cells?|nucle\w+)\b", text, re.IGNORECASE)]
     # "rare cells" joins the rows of the plan and is not shown; a speck is a cell without nucleus;
-    # the rules of the literature count cells.
-    known = ("rare cells", "have no nucleus", "objects such as cells")
+    # the rules of the literature count cells; a compartment is measured with its nucleus.
+    known = ("rare cells", "have no nucleus", "objects such as cells", "overlap", "whose nucleus")
     assert [text for text in named if not any(word in text for word in known)] == []
 
 

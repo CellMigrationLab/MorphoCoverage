@@ -41,7 +41,7 @@ SECTIONS = {
     "inspect": _section("fields", badges="images"),
     "dataset": _section("overall"),
     "populations": _section("groups", general=False),
-    "new-states": _section("groups", "new_"),
+    "new-states": _section("groups", "new_", badges="enough"),
     "conditions": _section("conditions", badges="conditions", general=False),
     "enough": _section("enough", badges="enough"),
     "plan": _section("plan"),

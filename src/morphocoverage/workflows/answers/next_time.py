@@ -302,8 +302,8 @@ def aims(
     for about in dict.fromkeys(needs["about"]):
         if about != REPRODUCIBLE and not words.fields:
             continue  # no field to plan
-        if about == RARE and words.one == "image":
-            continue  # one image is one field: a rare one has no field to be found in
+        if about == RARE and words.one in ("image", "field"):
+            continue  # it is one field: a rare one has no field to be found in
         rows = [row for row in _rows(needs, about) if row.of or about == RARE]
         if rows:
             limit = "" if np.isnan(rows[0].limit) else rate(rows[0].limit)

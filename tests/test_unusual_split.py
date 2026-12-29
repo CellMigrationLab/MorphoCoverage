@@ -370,7 +370,7 @@ def test_the_glance_reads_each_scored_group_and_one_feature_says_nothing():
     found = unusual_objects(objects, fovs, feature_cols=list(FEATURES), reference=CTRL)
     glance = unusual_alone(found)
     assert "of each group that is not a control, against " in glance
-    assert "of the controls' own (exploratory)" in glance
+    assert "each scored against the other controls (exploratory)" in glance
     assert "images)" not in glance and "cells)" not in glance  # three groups: a range of shares
     alone = found.groups["reference_group"].astype(bool).copy()
     alone[alone.index[~alone][0]] = True  # the controls and one other group

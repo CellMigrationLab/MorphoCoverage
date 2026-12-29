@@ -319,7 +319,7 @@ given to `report`.
 - The whole-table test is the only test of "Do the features differ between conditions?".
 - The fingerprint of DINO on its first k principal components, per analysis group.
 - Unusual observations on the DINO columns, each relative to the control of its repeat
-  (unusual images with one observation per field).
+  (unusual images with one observation per field and no declared unit).
 - The DINO map with its centred view, the populations, which have no rule, and the
   separation.
 - The Foundation, “Would I see a known effect?”, the fields to check, everything per feature and the

@@ -139,7 +139,7 @@ is named the covariance fingerprint ("The covariance fingerprint of DINOv2 (...)
 reads how the features vary together, not their whole distribution (plan v2, owner,
 2026-10-06). When every declared target is not assessable, an embedding alone with "the whole
 distribution" (`tolerances=()`) on groups too small for its components, the answer gives
-each reason and says that no declared target can be judged on these data; `optimise` refuses
+each reason, and the text report says that nothing declared can be judged with these data; `optimise` refuses
 with the same words. The declaration then says the fingerprint is "not assessable here", not
 that optimise judges it, names a covariance criterion "Covariance fingerprint", and a
 criterion without a description is said in words ("the covariance of d0, d1, d2 and 5 more

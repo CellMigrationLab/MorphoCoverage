@@ -462,7 +462,7 @@ def _counted(drawn: Drawn, unit_words: str) -> str:
 
 def _points(counts: pd.DataFrame, unit_words: str, drawn: Drawn, place: str) -> dict[str, str]:
     """What the plot draws: its points, their values and the lines."""
-    share = "share, images" if unit_words == "images" else "share"
+    share = "share, images" if unit_words in ("images", "fields") else "share"
     repeats = drawn.repeats or counts["repeat"].nunique()
     shapes = "shapes" if drawn.wells <= len(MARKERS) else "many shapes"
     return {

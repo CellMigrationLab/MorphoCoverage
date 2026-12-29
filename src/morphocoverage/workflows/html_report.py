@@ -35,7 +35,7 @@ from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
 from .._single_values import of_samples
 from .._style import Status
-from .._wording import unpaired_code
+from .._wording import plural, unpaired_code
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ._feature_space import attached, with_table
@@ -353,7 +353,7 @@ def _groups_part(built: _Built, level: int) -> str:
     """The groups of observations; how they were searched, their rules and the code that declares
     one in Details."""
     result = built.result
-    view = groups_table(result, *built.named, built.words)
+    view = groups_table(result, *built.named, built.words, bool(built.drawn.maps.markup))
     said, found = result.document.sections.get("populations", ""), built.results.get("populations")
     # What is missing is in the answer.
     details = "" if found is None else without_answer(result, "populations", said)
@@ -371,7 +371,8 @@ def _new_kinds_card(built: _Built) -> Card:
         return None
     view = fields_table(listed, TERMS.annotate) if listed else ""
     details = _inside(built.result, "inspect")
-    return card("new-states", built.said("new-states").text, view, details), None
+    said, status, _ = built.said("new-states")
+    return card("new-states", said, view, details, status=status), status
 
 
 def _checked(built: _Built) -> str:
@@ -490,10 +491,12 @@ def _enough_card(built: _Built) -> Card:
     each mean is."""
     result, words, answers = built.result, built.words, built.answers
     (said, status, each), about = built.said("enough"), ""
-    alone = general(enough.TEXT.alone) if words.alone else ""
+    itself = words.one in ("image", "field")
+    alone = general(enough.TEXT.alone) if words.alone and not itself else ""
     details = enough_details(result, words)
     if wells := _inside(result, "unit", "profile"):
-        details += f"<h3>{enough.TEXT.differ_title}</h3>{wells}"
+        title = enough.TEXT.differ_title.format(wells=plural(next_time.unit(words)))
+        details += f"<h3>{title}</h3>{wells}"
     if answers is None:
         view, more = precise_view(result, words), _inside(result, "enough", said=False)
         details = more + details
@@ -503,7 +506,9 @@ def _enough_card(built: _Built) -> Card:
     view = f"{alone}{view}{declared_targets(result, words)}"
     assumes = None if words.wells else enough.TEXT.samples_assume
     details = TERMS.annotate(details)
-    made = card("enough", said, view, details, status=status, assumes=assumes, about=about)
+    badge = enough.badge(built.results.get("answers"))
+    own = {"assumes": assumes, "about": about, "badge": badge}
+    made = card("enough", said, view, details, status=status, **own)
     return made, status
 
 

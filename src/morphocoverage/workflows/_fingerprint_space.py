@@ -48,6 +48,7 @@ from .._style import group_label
 from .._wording import count, listing
 from ..embedding import robust_components
 from ..evaluator import iter_analysis_groups
+from ..metadata import TECHNICAL_REPEAT_COLUMN
 from ..multivariate_outcomes import ComponentsError, CovarianceError
 from ..sampling_unit._text_bank import section
 from ..schema import validate_input_tables
@@ -64,6 +65,8 @@ SHARE = 5
 MIN_COMPONENTS = 2
 # The fewest fields of a group whose fingerprint is judged (``_enough_targets``).
 MIN_FIELDS = 4
+# The observation table's own features, as a sentence names them.
+EXPLAINABLE = "the explainable features"
 
 
 def label(criterion: OutcomeCriterion) -> str:
@@ -134,7 +137,7 @@ def table_of(columns: list[str], setup: Setup) -> str | None:
     if not setup.feature_tables:
         return None
     if set(columns) <= set(setup.columns):
-        return "the explainable features"
+        return EXPLAINABLE
     return next((n for n, c in setup.feature_tables.items() if set(columns) <= set(c)), None)
 
 
@@ -156,9 +159,9 @@ class Reading:
     unvalued: tuple[str, ...] = ()
 
     def words(self, unit: str, units: str) -> str:
-        """``read on its first 4 principal components (k at most a fifth of the median
-        group's 23 images and at most its 384 columns; not assessable in pilot R1, holding
-        fewer than 5 k, 20 images)``, or empty in today's form."""
+        """``read on its first 4 principal components (at most a fifth of the 23 images of
+        a typical group, and at most its 384 columns; not assessable in pilot R1, holding
+        fewer than 20 images)``, or empty in today's form."""
         if self.components is None or self.median is None:
             return ""
         small = ""
@@ -168,7 +171,6 @@ class Reading:
             small = TEXT.fingerprint["small"].format(
                 groups=listing(few, 4),
                 hold=hold,
-                share=SHARE,
                 least=count(SHARE * self.components, unit, units),
             )
         if self.unvalued:
@@ -209,7 +211,7 @@ class FingerprintSpace:
         ]
 
     def small_groups(self, unit: str, units: str) -> list[str]:
-        """``The fingerprint, <criterion>, is not assessable in pilot R1: fewer than 5 k,
+        """``The fingerprint, <criterion>, is not assessable in pilot R1: fewer than
         200 cells.``: the groups too small for the common k, one sentence per criterion."""
         said = []
         for name, r in self.readings.items():
@@ -220,7 +222,6 @@ class FingerprintSpace:
                     TEXT.fingerprint["too small"].format(
                         what=what,
                         groups=listing(few, 4),
-                        share=SHARE,
                         least=count(SHARE * int(r.components or 0), unit, units),
                     )
                 )
@@ -276,7 +277,7 @@ def _read(
     if k < MIN_COMPONENTS:
         reason = TEXT.fingerprint["small groups"].format(
             median=count(median, setup.unit_word, setup.unit_words),
-            least_components=MIN_COMPONENTS,
+            group="well" if TECHNICAL_REPEAT_COLUMN in data.group_cols else "group",
             least=MIN_COMPONENTS * SHARE,
         )
         return None, Reading(None, len(columns), median, reason)
