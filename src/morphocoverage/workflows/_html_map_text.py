@@ -173,7 +173,11 @@ def neighbours_part(
     legend = legend_line("▬", f"The share{' (median of the repeats)' if several else ''}.")
     legend += legend_line("●", "One repeat.") if several else ""
     legend += legend_line("┃", "By chance.")
-    paper = html.escape(neighbours_text(words, view, space, int(rows["group"].nunique()), held))
+    paper = html.escape(
+        neighbours_text(
+            words, view, space, list(rows.groupby("condition")["group"].nunique()), held
+        )
+    )
     head = "".join(f"<th>{h}</th>" for h in overall.TEXT.alike_heads)
     figure = (
         f'<div class="table-wrap"><table class="alikes"><thead><tr>{head}</tr></thead>'

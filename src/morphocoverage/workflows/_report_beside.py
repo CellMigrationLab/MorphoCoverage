@@ -58,7 +58,7 @@ def panel_words(setup: Setup, feature: str, pairs: pd.DataFrame) -> dict[str, st
     tested = pairs[pairs["p"].notna()]
     if len(tested):
         divided, same = (tested[c].astype(bool) for c in ("normalised", "balanced"))
-        values = "normalised values" if divided.any() else "raw values"
+        values = TEXT.beside["divided"] if divided.any() else "raw values"
         values += " where the control allows it" if divided.any() and not divided.all() else ""
         if feature == share_column(setup):
             values = TEXT.beside["share"].format(many=setup.unit_words, values=values)

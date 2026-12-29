@@ -111,12 +111,13 @@ def plots(
     )
     if share in chosen:
         # The labelled share, one point per field: the field's share of its cells.
+        fields = setup.unit_words != "images"
         figures[share] = plots_of_data(
             plotted_values(prepared, fovs, setup, share),
             fovs,
             features=[share],
             **options,
-            **{**setup.common, "observation_unit": "field"},
+            **{**setup.common, "observation_unit": "field" if fields else "image"},
         )[share]
         figures = {f: figures[f] for f in chosen}
     if pairwise is not False:

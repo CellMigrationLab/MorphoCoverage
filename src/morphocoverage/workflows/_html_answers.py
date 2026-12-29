@@ -55,7 +55,9 @@ def glance_table(
 ) -> str:
     """ "In short": one row for each condition; ``planned``: the repeats of the next experiment;
     ``full``: every advice and the features' names, for Details."""
-    said = [words(head, control=control) for head in short.TEXT.heads]
+    first = [short.TEXT.unpaired_head] if any(conditions.unpaired(g.rows) for g in held) else []
+    heads = [*first, *short.TEXT.heads[len(first) :]]
+    said = [words(head, control=control) for head in heads]
     keys = ("conditions", "enough", "plan")
     head = "".join(f'<th><a href="#{k}">{_t(s)}</a></th>' for k, s in zip(keys, said, strict=True))
     body = []
@@ -112,7 +114,8 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
     head = "".join(f"<th>{_t(b)}</th>" for b in right)
     name = kind if across else "condition"
     inside = f"<thead><tr><th>{name}</th>{head}</tr></thead><tbody>{body}</tbody>"
-    return folded_rows(inside, len(down), "rows" if " " in name else f"{name}s", "answers")
+    mixed = across and rows["kind"].nunique() > 1  # features and embeddings
+    return folded_rows(inside, len(down), "rows" if mixed else f"{name}s", "answers")
 
 
 class _Row:
@@ -129,7 +132,7 @@ def _named(rows: pd.DataFrame) -> list[Any]:
 def enough_view(words: Words, answers: Any, folder: Path) -> str:
     """The figures (their files in ``folder``) and the table of "Did I image enough?", from the
     comparisons with the control."""
-    table = answers.table
+    table = conditions.ordered(answers.table)
     judged = table[table["imaged"] != rules.NOT_JUDGED]
     if judged.empty:
         return ""
@@ -158,11 +161,11 @@ def _symbol(row: Any, control: str) -> str:
     return f'<span class="{css}" title="{_t(said)}">{mark}</span>'
 
 
-def plan_view(words: Words, answers: Any) -> tuple[str, str]:
-    """The table and the Details of "Is the difference from the control seen, and what should I
-    add?"."""
+def plan_view(words: Words, answers: Any) -> tuple[str, str, dict[str, str]]:
+    """The table, the Details and the general texts (``plan.texts``) of "Is the difference from the
+    control seen, and what should I add?"."""
     # The conditions in the order of "In short".
-    table = pd.concat([group.rows for group in conditions.groups(answers.table)])
+    table = conditions.ordered(answers.table)
     control = controls_of(table)
     drawn = answers.repeats
     # No symbol where no repeat of the result could be judged alone.
@@ -194,7 +197,11 @@ def plan_view(words: Words, answers: Any) -> tuple[str, str]:
     legend = _plan_legend(drawn, table, control)
     symbols = general(plan.TEXT.each_repeat) if marks else ""
     symbols += general(plan.TEXT.every.format(advice=". ".join(every))) if every else ""
-    return f"{_each(table)}{symbols}{_matrix(table, cell)}{legend}", _plan_details(drawn)
+    return (
+        f"{_each(table)}{symbols}{_matrix(table, cell)}{legend}",
+        _plan_details(drawn),
+        plan.texts(table),
+    )
 
 
 def _each(table: pd.DataFrame) -> str:

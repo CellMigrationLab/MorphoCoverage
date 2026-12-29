@@ -73,7 +73,7 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float, place: str)
         ),
         (
             '<text transform="translate(11 89) rotate(-90)" text-anchor="middle">'
-            "movement (% of the limit)</text>"
+            "expected change (% of the limit)</text>"
         ),
     ]
     # Drawn last, so that no curve crosses the words.
@@ -160,13 +160,13 @@ def moves_figures(
     )
     one = one if judged["kind"].eq("feature").any() else "embedding"
     legend = [legend_line(thin, f"One {one}.")]
-    if len(drawn) > curve["condition"].nunique():
+    if medians := len(drawn) > curve["condition"].nunique():
         legend.append(legend_line(thick, f"The middle {one} (median)."))
     legend += [
         legend_line(limit, TEXT["limit"]),
         legend_line(dashed, TEXT["now"].format(median=median)),
     ]
-    legend.append(legend_text(html.escape(moves_text(words, _have(have) + median))))
+    legend.append(legend_text(html.escape(moves_text(words, _have(have) + median, medians))))
     return f'<div class="reps">{"".join(figures)}</div>', legend, under
 
 

@@ -99,18 +99,7 @@ from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
-from .answers import (
-    conditions,
-    enough,
-    fields,
-    groups,
-    limits,
-    next_time,
-    overall,
-    overview,
-    plan,
-    short,
-)
+from .answers import conditions, enough, fields, groups, limits, next_time, overall, overview, short
 from .answers.sections import SECTIONS
 from .answers.words import Words
 from .retrospective import Report
@@ -425,6 +414,9 @@ def _condition_extras(built: _Built, across: str) -> str:
         unranked = "".join(
             f'<p class="note">{html.escape(line)}</p>' for line in result.discovery._unranked(8)
         )
+        if result.discovery.settings.get("shares"):  # a mark, but no feature counted
+            said = conditions.TEXT.heatmap["share"].format(label=result.setup.rare_label)
+            unranked += f'<p class="note">{html.escape(said)}</p>'
         extra += f"<h3>Every feature against the control</h3>{grid}{unranked}"
     extra += across
     # Every other table tested whole (owner, 2026-10-06), its data as CSV.
@@ -470,8 +462,8 @@ def _conditions_card(built: _Built) -> Card:
     if conditions_of(results) == 1 or NO_CONTROL in result.not_assessed.get("conditions", ""):
         rest = ""  # one condition, or no control: the answer says it already
     table = None if built.answers is None else built.answers.table
-    paired = table is not None and not table["candidate"].notna().any()
-    details = general(conditions.TEXT.paired_only if paired else conditions.TEXT.general)
+    about, badge = conditions.about(table, status)
+    details = general(about)
     details += lines(each) if each else ""
     details += unpaired_html(unpaired, built.figures) + split_folders_html(contrast)
     details += unshared_html(results.get("unshared"), built.figures)
@@ -483,7 +475,8 @@ def _conditions_card(built: _Built) -> Card:
     across, tested = across_block(results.get("contrast"), built.figures, built.result.setup)
     details += "" if tested else across
     view = _condition_extras(built, across if tested else "")
-    return card("conditions", answer, view, details, status=status, assumes=assumes), status
+    given = {"status": status, "assumes": assumes, "badge": badge}
+    return card("conditions", answer, view, details, **given), status
 
 
 def _answers(result: Report) -> Any:
@@ -521,10 +514,10 @@ def _plan_card(built: _Built) -> Card:
         return None
     table = with_table(answers.table, result.setup).rename(columns=CSV_NAMES)
     saved = write_csv(table, built.figures, ANSWERS_CSV)
-    view, details = plan_view(built.words, answers)
+    view, details, texts = plan_view(built.words, answers)
     view = lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
-    return card("plan", view=view, details=details, **plan.texts(answers.table)), None
+    return card("plan", view=view, details=details, **texts), None
 
 
 def _next_card(built: _Built) -> Card:

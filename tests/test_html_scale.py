@@ -113,7 +113,7 @@ def test_a_figure_in_parts_says_its_legend_counts_them_all(tmp_path):
         objects, fovs = (t.assign(repeat_group=t["biological_repeat"]) for t in (objects, fovs))
         setup = Setup(readout="area", control={"condition": "ctrl"}, observation_unit="cell")
         result = SimpleNamespace(setup=setup, discovery=None, results={})
-        blocks, _ = feature_figures(result, objects, fovs, tmp_path, {"area": "n = 1."})
+        blocks, _ = feature_figures(result, objects, fovs, tmp_path, lambda _: {"area": "n = 1."})
         page = "".join(map(str, blocks))
         assert ("n = 1. The conditions are shown in 2 figures; n and the tests" in page) is said
 
