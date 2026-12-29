@@ -41,19 +41,21 @@ def averaged(table: pd.DataFrame, scenarios: Sequence[str]) -> pd.DataFrame:
 def verdict_a(table: pd.DataFrame, most: float = 0.06, most_missed: float = 0.05) -> pd.DataFrame:
     """The criteria of mode A, for the mean and for the rare phenotype. ``same_risk``: the fixed
     number of fields (between those run) that is wrong as often, at most 60; ``saved``: the
-    fields saved against it."""
+    fields saved against it. ``off_``: the same, counting also the wells that never stopped."""
     found = averaged(table, RANDOM_ORDER)
     fixed = found[found.index.str.startswith("fixed_")].sort_values("images")
+    falling = fixed[::-1]
     for goal, risk, limit in (("mean", "wrong_stop", most), ("rare", "rare_missed", most_missed)):
         upper = found[risk] + 1.645 * found[f"{risk}_se"]
         enough = fixed[upper[fixed.index] <= limit]["images"]
         fewest = enough.min() if len(enough) else np.inf
-        falling = fixed[::-1]
         found[f"{goal}_upper"] = upper
         found[f"{goal}_same_risk"] = np.interp(found[risk], falling[risk], falling["images"])
         found[f"{goal}_saved"] = found[f"{goal}_same_risk"] - found["images"]
         found[f"{goal}_fewest_fixed"] = fewest
         found[f"{goal}_preferred"] = (upper <= limit) & (found["images"] <= fewest - 1)
+    found["off_same_risk"] = np.interp(found["off"], falling["off"], falling["images"])
+    found["off_saved"] = found["off_same_risk"] - found["images"]
     return found.reset_index()
 
 
@@ -125,8 +127,8 @@ def tables(out: Path, seeds: Sequence[int]) -> None:
     b.round(4).to_csv(out / f"verdict_{B}.csv", index=False)
     text = [f"# Seeds {', '.join(map(str, seeds))}", "## One field at a time", _markdown(a, [
         "method", "images", "never_stopped", "mean_error", "wrong_stop", "wrong_stop_se", "off",
-        "mean_same_risk", "mean_saved", "mean_preferred", "rare_missed", "rare_same_risk",
-        "rare_saved", "rare_preferred", "claimed", "claimed_cells"])]  # fmt: skip
+        "mean_same_risk", "mean_saved", "mean_preferred", "off_saved", "rare_missed",
+        "rare_same_risk", "rare_saved", "rare_preferred", "claimed", "claimed_cells"])]  # fmt: skip
     text += ["## An overview first", _markdown(b, [
         "unit", "choice", "k", "mean_error_seen", "relative_seen", "difference", "difference_se",
         "relative_not_seen", "worse_in", "largest_bias", "rare_share", "rare_missed_seen",

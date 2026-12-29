@@ -1,0 +1,142 @@
+# Analysing while imaging: when to stop, and what to image
+
+A development study on simulated tissue; it changes nothing in the package. The questions, scenarios, measures and
+criteria are in [`PROTOCOL.md`](PROTOCOL.md), written before any result. This page has the short run
+(seed 0, 250 experiments a scenario, no failure), the commands, and public data for a next step.
+
+## In plain words
+
+**A. One field at a time.**
+
+- **Spread the fields out first.** In the usual tissue, 40 fields spread over the well are more than 0.1 SD off in 2.5% of
+  wells, 40 in random order in 11.5%, and 40 side by side in 50%. No rule repairs fields imaged side by side.
+- **Then use the live rule at 2.5%, with a maximum of 60 fields.** It meets the criteria: it says "enough" wrongly in 0.7% of
+  wells. In uneven tissue it almost never says "enough" (12% of the `usual` wells): read a well that reaches the
+  maximum as "not precise enough". What it saves comes from even wells (20 fields instead of 60); there, 15 to 20
+  fields would do as well. Counting also the wells that never stopped, it saves about 9 fields against a fixed number.
+- **The live default (5%) stops too early for a tolerance of 0.1 SD**: 15.7% of wells. This is no fault: its 5% limits
+  the standard error, and 0.1 SD is here 5% of the mean, so one standard error. Against a fixed number with the same
+  risk it saves less than one field.
+- **Novelty, plateau and rare incidence are not rules for a mean**: they are wrong in a third of the wells or more, as is a
+  fixed number of 8 to 14 fields. The descriptor spread never stops.
+- **Rare phenotype:** no rule meets the criteria. 45 fields or more do, on average only: a phenotype in one small region is
+  still missed in 17.5% of the wells after 60 fields.
+
+**B. An overview first.**
+
+- **Cut the overview into groups of equal size by their low-resolution features, and image one field of each** (*equal
+  shares*). When the features follow the high-resolution ones, 20 fields have a third less error than 20 random ones, and
+  10 are as good as 20 random ones. When they say nothing, nothing is lost.
+- **Without useful features, spread the fields evenly in space**: 14% less error at 20 fields, and 13% when the features
+  say nothing, where it is the best choice.
+- **Never describe a sample from its striking images.** With 20 striking fields the error is 3.5 times that of random ones,
+  and the rare cells look 7 times as frequent (up to 34 times); with 20 striking cells the mean is up to 2.6 SD too high and the
+  rare cells look 60 times as frequent (up to 200 times). Adding random images in turn does not repair it. They serve to **find** a phenotype.
+- *Whole range* (images as different as possible) finds rare cells more often and has less error than random, but counts
+  the rare cells 1.6 times (fields) to 2.2 times (cells) too often: also to find, not to describe.
+- **Image fields, not single cells, for a mean**: 20 fields hold about 900 cells. 20 random cells have more than twice the error
+  of 20 random fields.
+
+In both modes the test on the repeats claims a difference that is not there in 4 to 6% of experiments, whatever the choice. The
+exploratory test on cells does so in half to three quarters of them once whole fields are imaged. With a true
+difference of 0.4 SD, the test on the repeats finds it in 53% (live default) to 60% (60 fields): more fields do not replace repeats.
+
+## The short results
+
+Mean ± standard error. A: the six scenarios in random order without a true difference. B: 20 images; the error
+is given for the four scenarios `seen` and for the three where the low-resolution features say nothing, the rest is the
+mean of all eight without a true difference. "Wrong stop" counts only wells where a rule said "enough"; "more than 0.1 SD off"
+counts every well. Every scenario, 5, 10 and 40 images, the bias, the shape and the test on cells are in [`results/`](results/).
+
+| Mode | Method | Images | Error of the mean, SD | Error, features say nothing | Wrong stop, % | More than 0.1 SD off, % | Rare missed, % | Rare share | False difference, % | Meets the criteria |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A | fixed number: 10 | 10.0 | 0.100 ± 0.001 |  | 37.8 ± 0.5 | 37.8 ± 0.5 | 17.8 ± 0.3 | 0.99 | 5.3 ± 0.6 | no |
+| A | fixed number: 20 | 20.0 | 0.071 ± 0.001 |  | 25.6 ± 0.4 | 25.6 ± 0.4 | 9.8 ± 0.2 | 1.00 | 5.5 ± 0.6 | no |
+| A | fixed number: 30 | 30.0 | 0.057 ± 0.000 |  | 17.6 ± 0.4 | 17.6 ± 0.4 | 6.9 ± 0.2 | 1.00 | 5.4 ± 0.6 | no |
+| A | fixed number: 40 | 40.0 | 0.049 ± 0.000 |  | 13.4 ± 0.3 | 13.4 ± 0.3 | 5.1 ± 0.2 | 1.00 | 5.1 ± 0.6 | no |
+| A | fixed number: 50 | 50.0 | 0.044 ± 0.000 |  | 9.6 ± 0.3 | 9.6 ± 0.3 | 3.8 ± 0.2 | 1.00 | 5.7 ± 0.6 | no |
+| A | fixed number: 60 | 60.0 | 0.040 ± 0.000 |  | 7.3 ± 0.3 | 7.3 ± 0.3 | 2.9 ± 0.2 | 1.00 | 5.3 ± 0.6 | no |
+| A | live default (5%) | 29.3 | 0.059 ± 0.001 |  | 15.7 ± 0.4 | 17.6 ± 0.4 | 9.9 ± 0.3 | 0.98 | 4.6 ± 0.5 | no |
+| A | live rule at 2.5% | 49.5 | 0.043 ± 0.000 |  | 0.7 ± 0.1 | 7.7 ± 0.3 | 3.3 ± 0.2 | 0.99 | 5.0 ± 0.6 | yes |
+| A | live default with the rare plan | 36.6 | 0.051 ± 0.000 |  | 12.1 ± 0.3 | 14.0 ± 0.3 | 6.4 ± 0.2 | 1.00 | 5.1 ± 0.6 | no |
+| A | rare plan | 29.0 | 0.058 ± 0.001 |  | 18.1 ± 0.4 | 18.1 ± 0.4 | 7.2 ± 0.2 | 1.00 | 5.2 ± 0.6 | no |
+| A | rare incidence | 8.4 | 0.125 ± 0.001 |  | 44.1 ± 0.5 | 44.1 ± 0.5 | 7.4 ± 0.2 | 1.29 | 5.2 ± 0.6 | no |
+| A | bootstrap of fields | 43.5 | 0.048 ± 0.000 |  | 4.1 ± 0.2 | 10.1 ± 0.3 | 6.2 ± 0.2 | 0.98 | 5.5 ± 0.6 | yes |
+| A | descriptor plateau | 13.7 | 0.085 ± 0.001 |  | 32.4 ± 0.5 | 32.4 ± 0.5 | 14.6 ± 0.3 | 0.98 | 5.3 ± 0.6 | no |
+| A | descriptor spread | 60.0 | 0.040 ± 0.000 |  | 0.0 ± 0.0 | 7.3 ± 0.3 | 2.9 ± 0.2 | 1.00 | 5.3 ± 0.6 | by the letter only: it never stops |
+| A | novelty | 12.5 | 0.091 ± 0.001 |  | 34.0 ± 0.4 | 34.0 ± 0.4 | 16.3 ± 0.3 | 0.90 | 5.6 ± 0.6 | no |
+| A | confidence sequence (not in the package) | 50.2 | 0.043 ± 0.000 |  | 0.5 ± 0.1 | 7.8 ± 0.3 | 4.0 ± 0.2 | 0.99 | 5.5 ± 0.6 | yes |
+| A | 40 fields, side by side (`usual_raster`) | 40.0 | 0.116 ± 0.002 |  | 50.0 ± 1.3 | 50.0 ± 1.3 | 0.7 ± 0.2 | 1.00 | 4.4 ± 1.3 | not judged |
+| A | 40 fields, random order (`usual`) | 40.0 | 0.050 ± 0.001 |  | 11.5 ± 0.8 | 11.5 ± 0.8 | 0.0 ± 0.0 | 1.00 | 4.8 ± 1.4 | not judged |
+| A | 40 fields, spread out (`usual_dispersed`) | 40.0 | 0.036 ± 0.001 |  | 2.5 ± 0.4 | 2.5 ± 0.4 | 0.0 ± 0.0 | 1.00 | 6.8 ± 1.6 | not judged |
+| B | fields, random | 20 | 0.080 ± 0.001 | 0.072 ± 0.001 |  | 28.9 ± 0.4 | 14.4 ± 0.2 | 0.99 | 4.7 ± 0.5 | the reference |
+| B | fields, even in space | 20 | 0.068 ± 0.001 | 0.062 ± 0.001 |  | 22.0 ± 0.4 | 12.8 ± 0.2 | 0.99 | 5.7 ± 0.5 | yes |
+| B | fields, farthest point in space | 20 | 0.074 ± 0.001 | 0.066 ± 0.001 |  | 25.3 ± 0.4 | 14.4 ± 0.2 | 0.93 | 4.4 ± 0.5 | no |
+| B | fields, even over the features, equal shares | 20 | 0.053 ± 0.000 | 0.068 ± 0.001 |  | 18.0 ± 0.3 | 13.8 ± 0.2 | 0.99 | 5.4 ± 0.5 | yes |
+| B | fields, even over the features, whole range | 20 | 0.061 ± 0.001 | 0.074 ± 0.001 |  | 22.8 ± 0.4 | 7.0 ± 0.2 | 1.59 | 4.4 ± 0.5 | no |
+| B | fields, strata of the score | 20 | 0.082 ± 0.001 | 0.073 ± 0.001 |  | 29.1 ± 0.4 | 13.4 ± 0.2 | 1.02 | 5.7 ± 0.5 | no |
+| B | fields, most striking | 20 | 0.279 ± 0.003 | 0.167 ± 0.002 |  | 71.3 ± 0.4 | 11.5 ± 0.2 | 6.88 | 5.1 ± 0.5 | no |
+| B | fields, random and striking in turn | 20 | 0.156 ± 0.002 | 0.099 ± 0.001 |  | 51.0 ± 0.4 | 8.5 ± 0.2 | 4.22 | 4.5 ± 0.5 | no |
+| B | cells, random | 20 | 0.178 ± 0.002 | 0.178 ± 0.002 |  | 65.7 ± 0.4 | 84.5 ± 0.3 | 0.97 | 4.2 ± 0.5 | the reference |
+| B | cells, even in space | 20 | 0.173 ± 0.002 | 0.177 ± 0.002 |  | 64.6 ± 0.4 | 84.2 ± 0.3 | 0.98 | 5.1 ± 0.5 | yes |
+| B | cells, even over the features, equal shares | 20 | 0.114 ± 0.001 | 0.180 ± 0.002 |  | 56.6 ± 0.4 | 83.2 ± 0.3 | 1.03 | 4.9 ± 0.5 | yes |
+| B | cells, even over the features, whole range | 20 | 0.128 ± 0.001 | 0.181 ± 0.002 |  | 59.2 ± 0.4 | 63.5 ± 0.4 | 2.21 | 4.3 ± 0.5 | no |
+| B | cells, strata of the score | 20 | 0.180 ± 0.002 | 0.184 ± 0.002 |  | 66.1 ± 0.4 | 83.8 ± 0.3 | 0.96 | 4.8 ± 0.5 | no |
+| B | cells, most striking | 20 | 2.252 ± 0.007 | 0.266 ± 0.003 |  | 90.0 ± 0.3 | 32.5 ± 0.2 | 61.47 | 4.5 ± 0.5 | no |
+| B | cells, random and striking in turn | 20 | 1.214 ± 0.005 | 0.208 ± 0.002 |  | 86.6 ± 0.3 | 32.5 ± 0.2 | 32.63 | 5.0 ± 0.5 | no |
+
+## What to know before using them
+
+- **One criterion of the protocol flatters rules that never stop.** A rule that never says "enough" is never wrong, so the
+  descriptor spread meets the criteria by the letter, and no fixed number up to 60 does. The column "more than 0.1 SD off" was
+  measured from the start; the fields saved at the same value of it (`off_saved`: 8.6 for the live rule at
+  2.5%, 7.4 for the confidence sequence, 5.0 for the bootstrap) were added after the results.
+- The advice to spread the fields out rests on one scenario for that order (`usual`), not on the criteria.
+- For single cells, *even in space* passes by a hair (3% less error, just above 2 standard errors): it may be chance.
+- With 40 striking fields the error is still 3.8 times that of 40 random ones, with 40 striking cells 16 times.
+- The exploratory test on cells is here Welch's t-test on all cells, to be fast, not the package's randomization test.
+- Values are cut at 0 (about 2% of the cells), because the precision rules need values that are not negative.
+- The tissue is simulated: how much a real overview says about the high-resolution features decides what *equal shares* gains.
+
+## Commands
+
+From the root of the repository, in the environment where the package is installed. The short run (75 minutes with 4 processes):
+
+```bash
+PYTHONPATH=src:data/simulations python -m live_sampling.run --out live_results --workers 4
+```
+
+The long run, for the night (seeds 1 to 8, 2000 new experiments a scenario: about 10 hours with 4 processes, 0.4 GB):
+
+```bash
+PYTHONPATH=src:data/simulations python -m live_sampling.run --out live_results_long --seeds 1 2 3 4 5 6 7 8 --workers 4
+```
+
+In Windows PowerShell (not tried), first:
+
+```powershell
+$env:PYTHONPATH = "src;data/simulations"
+```
+
+and then:
+
+```powershell
+python -m live_sampling.run --out live_results_long --seeds 1 2 3 4 5 6 7 8 --workers 4
+```
+
+Stopped at any time, the same command goes on where it was; after a change of the code it refuses, so finish a run with the code it
+began with. The tables are written at the end. For those of the seeds already done, name only these: `--seeds 1 2 3`.
+
+## Public data with real tile scans
+
+Only the descriptions were read; nothing was downloaded. Sizes and licences are those the sources give.
+
+| Data | Why | Size | Licence |
+|---|---|---|---|
+| [Tonsil and lung sections](https://doi.org/10.7303/syn17865732) ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC6917801/)) | **best for B**: 12 sections, each scanned at 10x and, on a smaller region, at 40x; cell tables with positions for four | tables 121 MB to 1.5 GB a section; `LUNG-1` tables and one 10x channel about 634 MB; all images far above 1 GB | CC BY-SA 4.0 |
+| [U2OS nuclei at 10x, 20x, 40x, 60x](https://zenodo.org/records/20041089) | the same places at four resolutions: how much does 10x say about 40x? | 10x 53 MB, 20x 251 MB, 40x 1 GB, 60x 2.2 GB | CC BY 4.0 |
+| [HeLa, 96-well plate at 4x and 10x](https://rodare.hzdr.de/record/1436) | whole wells with a density gradient and dust | 61.5 GB in 3 parts | CC BY 4.0 |
+| [Neuronal networks, whole wells](https://data.4tu.nl/datasets/08c1ce13-63d0-4950-bb0f-93fd72c894e0) | **best for A**: 225 to 400 tiles a well, one resolution | 72 GB in 7 files | CC0 |
+| [Multiplexed tissue, cell table with positions](https://zenodo.org/records/10574085) | A and the choices in space, without images | 206 MB | CC0 |
+
+Not confirmed: how exactly the 10x and 40x scans of the first set lie on each other, and whether its download needs a free account.
