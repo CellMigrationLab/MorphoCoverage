@@ -503,7 +503,7 @@ src/morphocoverage/
         sampling_plan.py   # SamplingPlan, sampling_plan: the frozen plan of a live session, saved as JSON and run by live_session (#83)
         _said.py           # private: each section's answer, made once from the results (Report.said), for the page and the text report
         _flagged_fields.py  # private: the fields to look at and why, and those with a new kind
-        # The text bank: report_text/*.toml (one file per section, every sentence of the page; places in capitals are rules, filled by sampling_unit/_text_bank.py) and report_text/examples/*.md (whole reports as text: `python tools/report_examples.py`). Write a sentence there, never in Python; keep its tests.
+        # The text bank (section 12): report_text/*.toml, loaded by sampling_unit/_text_bank.py; whole reports as text in report_text/examples/*.md
         answers/           # private: one module per section: its question, its general text, what it assumes, its rules and every answer it can give (overview.py, images.py, fields.py, groups.py, conditions.py, enough.py, known.py, overall.py, plan.py, next_time.py, limits.py; compared.py: can a condition be compared; short.py: "In short"); `words.py` names what was measured (cell, nucleus, track, lane), `sections.py` is the page's order
         open_entry.py      # open_folder: the tables and the Setup of a folder of features, as the entry route opens them
         scan.py            # scan_design, DesignScan: the design and how it was loaded, before any analysis
@@ -892,6 +892,16 @@ If acquisition becomes targeted, do not treat targeted FOVs as an unbiased popul
 - Duplicates the AST guard cannot see (statements reordered, a helper inlined, one idea written twice) are found on demand, never in CI: after adding or moving several functions, and before an audit, run `python tools/jscpd_review.py` (jscpd 5.4.1 via `npx`; the semantic pass needs the local model, downloaded once with `npx -y jscpd@5.4.1 --semantic-download`, and takes about half an hour). It writes the pairs not yet reviewed to `build/duplicate_candidates.json`; check each pair function by function and record the verdict with `python tools/jscpd_review.py --record A B --source jscpd-ast --verdict merged|helper|overlap-kept|intentional --reason ...` into `tools/baselines/duplicates_reviewed.json`, so later runs report only new pairs (owner, 2026-10-12).
 - Prefer specific exception types and actionable error messages.
 - Do not perform unrelated refactors, dependency upgrades, API renames, or formatting sweeps.
+
+### The text bank (owner, 29 December 2026)
+
+The sentences of the report live in `src/morphocoverage/report_text/`, one TOML file for each section, not in Python. The aim is less code, and text that a person or an agent can read and judge directly.
+
+- **To change a sentence**, edit its TOML file, then run `python tools/report_examples.py`. To find it, search the folder for its words.
+- **Python only chooses** which sentence is shown (`workflows/answers/`, `section("overall").answers["pairs"]`). A new sentence goes into the bank; short labels of a few words may stay in Python.
+- **Places in braces:** in capitals, a number of the rules (`{MIN_REPEATS}`), filled by `RULES` in `sampling_unit/_text_bank.py`, never typed by hand; in lower case, what the caller or the data give (`{many}`: cells, nuclei, lanes).
+- **To judge the text, read `report_text/examples/*.md`:** whole reports of made-up data (six repeats, two repeats, a blot) with every sentence filled in and in its place, figure legends included. Compare those with published legends. Never edit the examples by hand: `tests/test_report_examples.py` checks them against the pages.
+- **Style:** say what is shown, how to read it and what is assumed; do not interpret the result of a case. Short, plain sentences. A new meaning in statistics, cells or repeats needs the owner.
 
 ## 13. Verification
 
