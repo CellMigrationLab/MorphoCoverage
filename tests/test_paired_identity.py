@@ -355,7 +355,7 @@ def test_the_maps_name_the_conditions_by_their_ids_without_repeat_groups(tmp_pat
     assert set(points["condition"]) == {"ctrl", "drug_a"}
     assert set(points["folder"]) == {"CTRL", "DrugA"}
     # No control is read: no normalised values are said to take a batch out.
-    assert "normalised values (" not in markup and "reads no control" in markup
+    assert "normalised values (" not in markup and "no control was named" in markup
 
 
 def test_the_maps_of_an_unpaired_report_read_no_control(tmp_path):
@@ -364,7 +364,7 @@ def test_the_maps_of_an_unpaired_report_read_no_control(tmp_path):
     result = _report(objects, fovs, _setup(control=CONTROL))
     markup, data, points = _map_data(result, objects, fovs, tmp_path)
     assert data["values"] == ["raw"] and data["conditions"] == ["ctrl", "drug_a"]
-    assert set(points["condition"]) == {"ctrl", "drug_a"} and "reads no control" in markup
+    assert set(points["condition"]) == {"ctrl", "drug_a"} and "no control was named" in markup
 
 
 # --- by B2: condition IDs that cannot be read are refused by check as by run -------------------

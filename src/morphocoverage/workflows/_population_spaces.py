@@ -273,17 +273,18 @@ def found_words(row: Any, rule: bool = True) -> str:
 
 
 def undescribed_line(populations: Populations) -> str:
-    """The groups no rule in the explainable features describes, said once: ``Not found in the
-    explainable features, so no rule in them describes it: G1 (DINOv2)``; empty when there is
-    none (owner, 2026-10-06)."""
+    """The groups no rule in the explainable features describes, said once: ``Not found on the
+    named features alone, so no rule on them describes these groups: G1 (DINOv2)``; empty when
+    there is none (owner, 2026-10-06)."""
     rows = [r for _, r in populations.table.iterrows() if r["kind"] == "group" and not described(r)]
     if not rows:
         return ""
     named = [
         f"{r['population']} ({listing([space_words(s) for s in r['found_in']], 8)})" for r in rows
     ]
-    them = "them" if len(rows) > 1 else "it"
-    return TEXT.group["undescribed"].format(them=them, groups=listing(named, 8))
+    if EXPLAINABLE not in populations.settings.get("spaces", {EXPLAINABLE}):
+        return TEXT.group["no features"]
+    return TEXT.group["undescribed"].format(groups=listing(named, 8))
 
 
 def described(row: Any) -> bool:

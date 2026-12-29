@@ -20,6 +20,7 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..plots_pairwise import D_CAP
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..separation import Separation
 from ._feature_space import ONE_SPACE
 from ._file_names import names_in, unique_name
 from ._html_data import data_buttons, download
@@ -76,15 +77,21 @@ def printed(
     return buttons(saved, data)
 
 
-def neighbours_text(words: Words, view: str, space: str, repeats: int) -> str:
-    """Of the closest neighbours of each condition."""
+def neighbours_text(words: Words, view: str, space: str, repeats: int, found: Separation) -> str:
+    """Of the closest neighbours of each condition, counted in ``found``."""
     bar = OVERALL["bar" if repeats > 1 else "bar, one"]
+    k = found.table[found.table["space"].eq(space) & found.table["score"].eq("condition")]["k"]
+    apart = "apart, wells" if found.settings.get("wells") == "several" else "apart, fields"
     return words(
         OVERALL["neighbours"],
         space="" if space == ONE_SPACE else f"{space}, ",
         view=view,
-        field=", excluding the same field" if words.fields else "",
-        bar=words(bar, repeats=count(repeats, "biological repeat")),
+        apart=OVERALL[apart] if words.fields else "",
+        bar=words(
+            bar,
+            k=" to ".join(str(n) for n in sorted({k.min(), k.max()})),
+            repeats=count(repeats, "biological repeat"),
+        ),
     )
 
 
@@ -95,6 +102,8 @@ def map_text(words: Words, values: str, embedding: Embedding, space: str, drawn:
     x = "pc1" if drawn else "umap1"
     points = points[points[x].notna()]
     held = sizes = ""
+    drawn_from = len(embedding.points)
+    sampled = OVERALL["sampled"].format(every=f"{drawn_from:,}") if len(points) < drawn_from else ""
     if CONDITION_COLUMN in points and points[CONDITION_COLUMN].nunique() > 1:
         counts = points[CONDITION_COLUMN].value_counts(sort=False)
         sizes = f" ({_sizes(counts)})"
@@ -109,6 +118,7 @@ def map_text(words: Words, values: str, embedding: Embedding, space: str, drawn:
     said = {
         "method": "Principal component analysis (PCA)" if drawn else "UMAP",
         "n": f"{len(points):,}",
+        "sampled": sampled,
         "held": held,
         "sizes": sizes,
     }

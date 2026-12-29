@@ -313,7 +313,7 @@ class SupportNoveltyEstimator(Estimator):
                 reason = f"the transform could not be fitted: {fitted.reason}"
         minimum = self._minimum_fovs
         if diagnostics["fovs_with_observations"] < minimum:
-            reason = f"fewer than {minimum} visible FOVs with observations"
+            reason = f"fewer than {minimum} fields with observations"
             if minimum > self.min_fovs:
                 reason += (
                     f" (an observation needs {self.min_other_fovs} other FOVs to be supported, "

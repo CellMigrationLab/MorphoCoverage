@@ -343,6 +343,7 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .selection th:nth-child(1) { width: 38%; }
 .selection td:nth-child(2) { min-width: 0; }
 .selection .swatch { margin-right: 6px; }
+.alikes .swatch { margin-right: 6px; }
 .alikes td:nth-child(2) { width: 55%; min-width: 180px; }
 .alike { position: relative; display: block; height: 16px; background: var(--surface-2);
   border-radius: 3px; }

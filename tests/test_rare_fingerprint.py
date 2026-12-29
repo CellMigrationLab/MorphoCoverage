@@ -140,7 +140,7 @@ def test_the_targets_have_their_own_tabs_after_the_features(screen, tmp_path):
     assert tabs == ["rare phenotype", "fingerprint"]
     top = html.unescape(re.sub(r"<[^>]+>", "", card[: card.index("<summary>Details")]))
     assert "The rare phenotype, mitotic, was seen in at least 3 fields in" in top
-    assert "The fingerprint is within its tolerance in" in top
+    assert "The fingerprint is measured precisely enough in" in top
     last = len(tabs) - 1
     fingerprint = card[card.index(f'id="enough-panel-{last}"') :]
     assert "The fingerprint, the 10-90% quantiles within 0.1 SD: its error" in html.unescape(
@@ -215,7 +215,7 @@ def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     assert "fewer than 4" in text
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
-    assert lines == ["The fingerprint is within its tolerance in 17 of 17 wells judged."]
+    assert lines == ["The fingerprint is measured precisely enough in 17 of 17 wells judged."]
     assert [mark for _, mark, _ in tabs] == ["⚠️"]  # not ✅ with a well not judged (#333)
     result.results["fingerprint_precision"] = precision[precision["met"].notna()]
     assert [mark for _, mark, _ in _targets(result, "well", "field")[1]] == ["✅"]

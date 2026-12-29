@@ -138,8 +138,8 @@ tied = "the field medians do not vary within a condition and repeat"
 "log scale" = "on the log scale for {features}, else on the values"
 "one per field" = "; each field holds one {unit}, so this reads single {units}"
 chance = """
-about {expected:.2g} expected by chance in the {values} values of a field and feature judged, were
-the differences Gaussian on these scales"""
+by chance, about {expected} of the {values} values checked would be this far (for a normal
+distribution)"""
 far = "{sds} SDs or more from the other fields of"
 none = "none: no field {far} its condition and repeat{how}, {scope}"
 found = """

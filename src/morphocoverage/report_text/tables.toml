@@ -71,8 +71,8 @@ or a value missing."""
 "no group" = """
 no group holds {min_fields} fields, so no group sets the number of its principal components"""
 "small groups" = """
-its median group holds {median}, and {least_components} principal components need groups of at
-least {least} (k at most a fifth of the median group)"""
+its typical group holds {median}, and at least {least} are needed (for {least_components}
+principal components, which can be at most a fifth of the median group)"""
 
 # The tests on all the columns of a table at once, in “Do the features differ between conditions?”.
 [whole]

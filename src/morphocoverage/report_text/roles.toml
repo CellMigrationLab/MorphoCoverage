@@ -38,7 +38,6 @@ ranking = "Ranking within repeats ({units} as the unit, {exploratory_screen})"
 compares = "compares the {units} themselves; it does not show that the difference is reproducible"
 paired = "The paired t-test on the repeat means"
 unpaired = "Welch's t-test on the biological-repeat means"
-"not benchmarked" = "not yet validated on benchmark data"
 candidates = """
 Candidates come from the {unit}-level screen, which is {exploratory_screen}: it {compares}.
 {comparing} {decides}"""

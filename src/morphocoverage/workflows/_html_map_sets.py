@@ -205,7 +205,14 @@ def _pca(
     # The combined map: each table's share of each axis, not loadings of a table's
     # columns under arrows of explainable ones (owner, 2026-10-06).
     shown_lines = (
-        share_lines(shares, embedding.explained)
+        share_lines(
+            {
+                name: held
+                for name, held in shares.items()
+                if embedding.settings["table_columns"][name]
+            },
+            embedding.explained,
+        )
         if shares
         else _loading_lines(loadings, embedding.explained)
     )

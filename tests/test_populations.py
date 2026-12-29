@@ -366,7 +366,7 @@ def test_a_group_living_in_one_table_is_found_there_and_not_named_with_noise():
     assert row["defining"] == [] and not row["rule"]
     result = PopulationsResult(found, None, None, None)
     text = " ".join(populations_text(result, setup).split())
-    assert f"so no rule in them describes it: {best} (DINO" in text
+    assert f"so no rule on them describes these groups: {best} (DINO" in text
     assert "clustered in each feature space apart: the 5 explainable features" in text
 
 

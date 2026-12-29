@@ -499,7 +499,7 @@ def test_the_maps_have_raw_and_normalised_buttons_and_a_method_menu(tmp_path):
         page = html_report(result, objects, fovs, tmp_path, feature_tables={"DINO": table})
     text = page.read_text()
     assert 'data-value="@corrected"' in text and 'data-value="raw"' in text
-    assert "Divided by the control mean" in text or "Minus the repeat median" in text
+    assert "Normalised:" in text or "Centred per repeat:" in text
     assert 'aria-label="Values"' in text
 
 
@@ -620,7 +620,7 @@ def test_no_declared_target_judged_is_said_among_the_targets():
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
     assert lines == [
-        "The fingerprint is not assessable: too few fields for its components.",
+        "The fingerprint: not known, as too few fields for its components.",
         "No declared target can be judged on these data.",
     ]
     assert [(name, mark) for name, mark, _ in tabs] == [("fingerprint", "➖")]

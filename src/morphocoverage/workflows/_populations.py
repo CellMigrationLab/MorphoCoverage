@@ -287,6 +287,10 @@ def _shares_words(t: Any, units: str) -> str:
     return ", ".join(x for x in (_versus(t), p, few) if x)
 
 
+# How the parts of a group start that the page's table says too (``enriched``).
+_IN_THE_TABLE = ("more common in", "less common in", "most different share in")
+
+
 def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     """What “Are there distinct groups of cells?” says of a group's conditions: mostly one
     condition (its shift); each
@@ -440,7 +444,7 @@ def groups_details(result: PopulationsResult, setup: Setup, said: str) -> str:
     full = _groups_table(result, setup.unit_words, relative)
     if not pops.names or full not in said:
         return said
-    columns, spaces = ["population", "neighbours inside", "in largest field"], []
+    columns, spaces = ["group", "neighbours inside", "in largest field"], []
     if pops.settings.get("spaces"):
         columns, spaces = [*columns, "found in"], [r.found_in for r in pops.table.itertuples()]
     rows = [
@@ -450,7 +454,14 @@ def groups_details(result: PopulationsResult, setup: Setup, said: str) -> str:
     for row, found in zip(rows, spaces, strict=False):
         row.append(listing([space_words(x) for x in found], 8))
     method = wrap(f"{population_method(result, setup)}.", 2, hang=4)
-    return "\n".join([method, table(rows, columns, indent=4)]) + said.partition(full)[2]
+    rest, units = said.partition(full)[2], setup.unit_words
+    for line, short in zip(
+        _group_lines(result, units, relative),
+        _group_lines(result, units, relative, brief=True),
+        strict=True,
+    ):
+        rest = rest.replace(f"{line}\n", f"{short}\n" if short else "")
+    return "\n".join([method, table(rows, columns, indent=4)]) + rest
 
 
 def _group_row(
@@ -477,13 +488,17 @@ def _group_row(
     ]
 
 
-def _group_lines(result: PopulationsResult, units: str, relative: bool = False) -> list[str]:
-    """Every group with its rule, its conditions when there is a finding, a line each."""
+def _group_lines(
+    result: PopulationsResult, units: str, relative: bool = False, brief: bool = False
+) -> list[str]:
+    """Every group with its rule, its conditions when there is a finding, a line each (``brief``:
+    only what the page's table does not show, empty without any)."""
     pops = result.populations
     lines = []
     for name in pops.names:
         row = pops.table.set_index("population").loc[name]
-        parts = _group_parts(result, name, units)
+        every = _group_parts(result, name, units)
+        parts = [said for said in every if not (brief and said.startswith(_IN_THE_TABLE))]
         context = result.context.get(name, {})
         if context.get("few"):
             parts.append(few_words(context["few"], units))
@@ -495,14 +510,16 @@ def _group_lines(result: PopulationsResult, units: str, relative: bool = False) 
                 else found_words(row, rule=False)
             )
             said = f": {'; '.join(parts)}." if parts else "."
+            head = name if brief else f"{name}, {percent_fine(row['share'])} of {units}, {what}"
             lines.append(
                 wrap(
-                    f"- {name}, {percent_fine(row['share'])} of {units}, {what}{said}"
-                    + (f" {rule[:1].upper()}{rule[1:]}." if rule else ""),
+                    f"- {head}{said}" + (f" {rule[:1].upper()}{rule[1:]}." if rule else ""),
                     4,
                     hang=6,
                 )
             )
+        elif every:
+            lines.append("")
     return lines
 
 

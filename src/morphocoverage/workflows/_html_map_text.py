@@ -22,7 +22,7 @@ from ._feature_space import space_names
 from ._html_render import legend_box, legend_line
 from ._html_static import legend_text, neighbours_text, printed
 from .answers import overall
-from .answers.words import Words
+from .answers.words import Words, capital
 
 # The conditions drawn in "How different does each condition look?", the clearest first.
 ALIKE_ROWS = 12
@@ -41,23 +41,22 @@ VIEW_WORDS, VALUE_HELP = overall.TEXT.views, overall.TEXT.view_help
 VIEW_ORDER = {"normalised": 0, "raw": 1, "centred": 2}
 
 
-def centred_note(line: str = "") -> str:
-    """What the centred view removes, and the centring used (``_feature_space.centring_line``:
-    which conditions set the centre, the repeats left uncentred; owner, 2026-10-06, audit 8)."""
-    return " ".join(p for p in (overall.TEXT.centred, line) if p)
-
-
 def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
     """The combined map's columns in words: ``17 explainable features and 768 columns of 2
     other tables, standardised, each table given the same weight``
     (``explainable``: the names of the tables of explainable features, when several)."""
     named = {EXPLAINABLE, *explainable}
-    own = count(sum(c for n, c in columns.items() if n in named), "explainable feature")
+    explained = sum(c for n, c in columns.items() if n in named)
+    own = count(explained, "explainable feature")
     others = {n: c for n, c in columns.items() if n not in named}
     if not others:  # the explainable features alone, weighted across their tables
         return overall.TEXT.combined["explainable"].format(own=own, n=len(columns))
     tables = f"{len(others)} other tables" if len(others) > 1 else f"the table {next(iter(others))}"
     held = count(sum(others.values()), "column")
+    if not explained:  # an embedding-only report
+        return overall.TEXT.combined["none"].format(
+            columns=held, n=len(others), tables=listing(list(others), 4)
+        )
     return overall.TEXT.combined["others"].format(own=own, columns=held, tables=tables)
 
 
@@ -174,7 +173,7 @@ def neighbours_part(
     legend = legend_line("▬", f"The share{' (median of the repeats)' if several else ''}.")
     legend += legend_line("●", "One repeat.") if several else ""
     legend += legend_line("┃", "By chance.")
-    paper = html.escape(neighbours_text(words, view, space, int(rows["group"].nunique())))
+    paper = html.escape(neighbours_text(words, view, space, int(rows["group"].nunique()), held))
     head = "".join(f"<th>{h}</th>" for h in overall.TEXT.alike_heads)
     figure = (
         f'<div class="table-wrap"><table class="alikes"><thead><tr>{head}</tr></thead>'
@@ -182,7 +181,7 @@ def neighbours_part(
         + legend_box(("", legend), more=legend_text(paper))
     )
     return Neighbours(
-        overall.neighbours(words, float(row["share"]), float(row["chance"])),
+        overall.neighbours(words, float(row["share"]), float(row["chance"]), several),
         figure,
         bars=[Bar(b[1], b[2], b[3], b[4], colours.get(b[1], "#9e9e9e")) for b in bars],
     )
@@ -213,7 +212,9 @@ def divided_words(setup: Any, fovs: pd.DataFrame) -> str:
     if setup.own_references is None:
         return overall.TEXT.batch["one control"]
     left = left_out_sentence(setup, fovs)
-    return overall.TEXT.batch["own controls"] + (f"; {left}" if left else "")
+    said = overall.TEXT.batch
+    left = said["own controls, left out"].format(Left=capital(left)) if left else ""
+    return said["own controls"] + left
 
 
 def unmapped_note(setup: Any, mapped: dict[str, Embedding]) -> str:

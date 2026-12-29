@@ -95,7 +95,7 @@ window.mcHighlight = function (viz, data, redraw) {
     if (choices[column].length < (column === '@population' ? 1 : 2)) return;
     var option = document.createElement('option');
     option.value = column;
-    option.textContent = column === '@population' ? 'population' : column.replace(/_/g, ' ');
+    option.textContent = column === '@population' ? 'group' : column.replace(/_/g, ' ');
     by.appendChild(option);
   });
   if (by.options.length < 2) return none;

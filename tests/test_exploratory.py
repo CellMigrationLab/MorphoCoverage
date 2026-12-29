@@ -34,10 +34,13 @@ def _scenario_report(name):
             {
                 "enough": "The covariance fingerprint is exploratory",
                 "conditions": "Beyond the mean is exploratory",
-                "populations": "Population enrichment is exploratory",
+                "populations": "The comparison of the groups between conditions is exploratory",
             },
         ),
-        ("a02_expl_several_norm_cells_tech_positive", {"enough": "Novelty is exploratory"}),
+        (
+            "a02_expl_several_norm_cells_tech_positive",
+            {"enough": "The search for new kinds is exploratory"},
+        ),
         ("a01_tagged_several_image_none_rare", {"enough": "The rare target is exploratory"}),
     ],
 )
@@ -47,12 +50,10 @@ def test_each_exploratory_analysis_is_said_once_in_its_section(name, expected):
     for key, start in expected.items():
         for form in (document.sections[key], document.short[key]):
             joined = " ".join(form.split())
-            assert joined.count("exploratory: not yet validated") == 1, key
-            assert f"{start}: not yet validated on benchmark data." in joined
+            assert joined.count("not validated yet") == 1, key
+            assert f"{start}: the method is not validated yet." in joined
     said = " ".join(result.summary().split())
-    assert said.count("exploratory: not yet validated") == len(
-        exploratory_names(result.results, result.setup)
-    )
+    assert said.count("not validated yet") == len(exploratory_names(result.results, result.setup))
 
 
 def test_the_page_says_it_where_the_section_text_is_not_printed():

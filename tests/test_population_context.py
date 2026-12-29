@@ -127,8 +127,8 @@ def test_values_that_cannot_be_normalised_are_said_not_swallowed(e16):
         values, read, found = compared_values(objects, loaded.fovs, setup, objects)
     why = found["not_normalised"]
     assert values is objects and read is setup and not found["normalised"]
-    assert why is not None and why.startswith("for the control cB, in biological_repeat=")
-    assert "'intensity_mean' is negative" in why
+    assert why is not None and why.startswith("for the control cB, in repeat ")
+    assert "negative for intensity_mean" in why
     found = replace(result.results["populations"], not_normalised=why)
     document = with_populations(result.document, found, setup)
     assert f"{NOT_NORMALISED}: {_flat(why)}." in _section(replace(result, document=document))
@@ -215,7 +215,7 @@ def test_a_kept_feature_without_a_control_mean_still_leaves_the_values_as_given(
     objects = _negative_control(objects)
     values, read, found = _quiet(compared_values, objects, loaded.fovs, setup, objects)
     assert values is objects and read is setup and not found["normalised"]
-    assert "'intensity_mean' is negative" in found["not_normalised"]
+    assert "negative for intensity_mean" in found["not_normalised"]
 
 
 def test_a_feature_with_one_value_everywhere_never_decides_how_the_values_are_read(e16):
@@ -234,7 +234,7 @@ def test_a_feature_with_one_value_everywhere_never_decides_how_the_values_are_re
     # One cell off 0 and it varies: the groups read it, so it decides as any feature.
     objects.loc[objects.index[objects["condition"].eq("a1")][0], "texture"] = 1.0
     read = _quiet(compared_values, objects, loaded.fovs, setup, objects)[2]
-    assert not read["normalised"] and "'texture' is zero" in read["not_normalised"]
+    assert not read["normalised"] and "zero for texture" in read["not_normalised"]
 
 
 def test_a_left_out_feature_that_can_be_normalised_is_normalised_as_before(e16):
