@@ -98,7 +98,7 @@ def _scatter(
             alpha=0.45,
             color=GREY,
             linewidths=0,
-            label=f"{rest or f'the other {len(greyed)} conditions'} ({len(mine)})",
+            label=f"{rest or f'the other {len(greyed)} conditions'} ({len(mine):,})",
             rasterized=True,
         )
     coloured = {c: colour for c, colour in colours.items() if colour != GREY}
@@ -112,11 +112,11 @@ def _scatter(
             alpha=0.6,
             color=colour,
             linewidths=0,
-            label=f"{condition} ({len(mine)})" if condition is not None else None,
+            label=f"{condition} ({len(mine):,})" if condition is not None else None,
             rasterized=True,
         )
     if any(c is not None for c in colours):
-        longest = max(len(f"{c} ({len(points)})") for c in coloured)
+        longest = max(len(f"{c} ({len(points):,})") for c in coloured)
         ax.legend(
             frameon=False,
             fontsize=FONT - 2,
@@ -131,7 +131,7 @@ def _spread_labels(
     positions: list[tuple[float, float]], x_span: float, y_span: float, lines: int = 1
 ) -> list[tuple[float, float]]:
     """Label positions, in the order of ``positions``, with labels that fall on one another
-    moved apart vertically: arrows of duplicated or collinear features end at nearly one point
+    moved apart up or down: arrows of duplicated or collinear features end at nearly one point
     (audit A7). Placed from the lowest up, then returned in the given order, so each label
     stays its own arrow's (#557); ``lines``: of the highest label."""
     gap = lines * 0.05 * y_span
@@ -139,8 +139,11 @@ def _spread_labels(
     spots: list[tuple[float, float]] = list(positions)
     for i in sorted(range(len(positions)), key=lambda i: positions[i][1]):
         x, y = positions[i]
-        while any(abs(y - py) < gap and abs(x - px) < 0.3 * x_span for px, py in placed):
-            y += gap
+        near = [py for px, py in placed if abs(x - px) < 0.3 * x_span]
+        # The nearest free height: at its arrow, or just above or below another label.
+        heights = [y, *(py + side * gap for py in near for side in (1, -1))]
+        free = [h for h in heights if all(abs(h - py) >= gap * (1 - 1e-9) for py in near)]
+        y = min(free, key=lambda h: abs(h - y))
         placed.append((x, y))
         spots[i] = (x, y)
     return spots
