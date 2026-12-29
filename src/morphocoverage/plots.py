@@ -59,7 +59,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from ._checks import as_count, is_integer
-from ._figure_layout import sentences, set_legend
+from ._figure_layout import SIDE_BY_SIDE, sentences, set_legend
 from ._palette import (
     FONT,
     GREY,
@@ -89,7 +89,7 @@ from .metadata import (
 from .schema import ValidatedInput, fov_positions, observation_words
 
 MAX_CONDITIONS = 12
-MAX_REPEATS = 8
+MAX_REPEATS = SIDE_BY_SIDE
 MAX_TECHNICAL = 8
 MAX_FEATURES = 24
 # The longest condition name written in full under the plot.

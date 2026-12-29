@@ -280,7 +280,7 @@ each repeat's Cohen's d for {conditions}, the change or its sampling error being
 assumes = """
 Welch's t-test reads one mean per biological repeat: the biological repeats are different
 individuals or experiments, independent of each other, and their means (or the logs of them) are
-roughly normal. Fields and cells are never counted as repeats."""
+roughly normal. Fields and single objects are never counted as repeats."""
 "no value" = """
 Imaged but without a value, so not counted in n: {repeats}. A biological repeat without cells may
 itself be a result (cells lost, or not detected): look at its fields before reading the test, which
@@ -291,7 +291,7 @@ unpaired design, declared: Welch's t on the means of n = {condition} and {contro
 repeats"""
 "not tested" = "{Design}: no comparison could be tested."
 head = """
-{Design}. Each biological repeat counts once, by the mean of its observations, however many fields or cells it holds. Change: the condition's repeat means over the
+{Design}. Each biological repeat counts once, by the mean of its observations, however many fields it holds. Change: the condition's repeat means over the
 control's, a fold change (the difference for a feature with a value that is not positive), with its
 95% interval. The differences between individuals stay in this comparison, so it needs larger
 changes or more biological repeats than a paired test."""
@@ -326,7 +326,7 @@ test has no variance to test with"""
 [across]
 title = "Compared across experiments"  # above the head on the page, before it in the text
 head = """
-a paired t-test on the means of the {word}s{first}. The answers above come first."""
+a paired t-test on the means of the {word}s{first}. Read the answers above first."""
 "the readout" = ", first for {feature}, the main feature"
 normalised = """
 The same treatment in two experiments, each condition normalised to its own control: in every

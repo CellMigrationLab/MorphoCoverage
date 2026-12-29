@@ -19,7 +19,6 @@ from ..embedding import Embedding
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..plots_pairwise import D_CAP
 from ..sampling_unit._text_bank import section
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..separation import Separation
 from ._feature_space import ONE_SPACE
 from ._file_names import names_in, unique_name
@@ -145,20 +144,21 @@ def similarity_text(words: Words, control: bool, tested: bool, repeats: int) -> 
 
 
 def heatmap_text(
-    many: str, against: str, divided: str, repeats: int, test: str, clustered: str, same: str = ""
+    many: str, against: str, divided: str, repeats: str, test: str, clustered: str, same: str = ""
 ) -> str:
     """Of every feature against the control, its values ``divided`` by it (where its mean is
     taken; empty: not divided); ``clustered``: how (``clustering_words``); ``same``: that each
-    repeat gives as many observations (``legend_text.same_text``)."""
+    repeat gives as many observations (``legend_text.same_text``); ``repeats``: those of the test
+    across them, empty without one."""
     mean_of = CONDITIONS["each control"] if against == "its control" else against
-    across = CONDITIONS["not tested" if repeats < MIN_REPEATS else "tested"]
+    across = CONDITIONS["tested" if repeats else "not tested"]
     said = CONDITIONS["heatmap"].format(
         against=against,
         cap=f"{D_CAP:g}",
         many=many,
         divided=CONDITIONS["divided"].format(against=mean_of, where=divided) if divided else "",
         same=same,
-        across=across.format(test=test, repeats=count(repeats, "biological repeat")),
+        across=across.format(test=test, repeats=repeats),
     )
     return f"{said} {clustered}" if clustered else said
 

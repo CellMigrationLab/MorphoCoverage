@@ -75,7 +75,7 @@ divided = ", calculated after dividing their values by the mean of {against} {wh
 # After {where}, when some features are not divided.
 "raw for some" = " (raw values for a feature with negative values or a control mean of 0)"
 "each control" = "the control of each condition"
-tested = "Ticks (✓), p ≤ 0.05 also in {test} on the means of n = {repeats}."
+tested = "Ticks (✓), p ≤ 0.05 also in {test} on the means of {repeats}."
 "not tested" = "No test was performed across repeats (fewer than {MIN_REPEATS} repeats)."
 clustered = """
 In the clustered version, features are ordered by {CLUSTERING}, with 1 − |Spearman's ρ| as the
@@ -134,8 +134,7 @@ How often this test gives p ≤ 0.05 when there is no effect at all, computed fo
 ({readout}): {rates}: {not_counted}. It is at least 5% where the averages do not change between
 repeats; above it, more false positives."""
 withheld = """
-Not shown as provided for {conditions}: its control would include repeats the condition was not
-imaged in."""
+Not shown as provided for {conditions}: the control would include repeats without the condition."""
 "other versions" = """
 As provided: the {many} pooled as imaged, so the repeat with most weighs most. Raw: not divided
 by each repeat's control mean."""
@@ -178,8 +177,8 @@ repeats. {comparing} {versions} {evidence}""",
 "Beyond the mean" = [
   "Beyond the mean",
   """
-The spread and 10%, 50% and 90% quantiles of each feature the fingerprint reads, per repeat on
-as many fields and observations a field on each side, tested like the means.""",
+The spread and the 10%, 50% and 90% quantiles of each feature, tested like the means. In each
+repeat, both sides use the same number of fields and of {many} per field.""",
 ]
 Reagents = [
   "Reagents of one target",

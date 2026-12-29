@@ -13,12 +13,14 @@ no test across repeats."""
 
 from __future__ import annotations
 
+from itertools import combinations
 from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
 
 from .._control import comparison_pairs
+from .._figure_layout import SIDE_BY_SIDE
 from .._unequal_words import sparse
 from .._unpaired_declared import SPLIT_FOLDERS_SHORT, declared_unpaired
 from .._wording import (
@@ -352,7 +354,16 @@ def _size_panels(contrast: Any, counts: pd.DataFrame, many: str, drawn: Drawn, a
     by = "control" if apart or counts["condition"].nunique() < 3 else "column"
     divided = TEXT.divided[by].format(where=where(contrast.settings)) if drawn.divided else ""
     text = TEXT.alone if apart else TEXT.size
-    return text.format(many=many, divided=divided, same=same_text(drawn.same, many))
+    said = text.format(many=many, divided=divided, same=same_text(drawn.same, many))
+    return f"{said} {TEXT.unshared}" if not apart and _unshared(contrast, counts) else said
+
+
+def _unshared(contrast: Any, counts: pd.DataFrame) -> bool:
+    """Whether two conditions of the figure have no repeat in common (their d is marked †)."""
+    if contrast.settings.get("repeat_col") is None:
+        return False
+    held = [set(rows["repeat"]) for _, rows in counts.groupby("condition")]
+    return any(a.isdisjoint(b) for a, b in combinations(held, 2))
 
 
 def _own_controls(contrast: Any, drawn: Drawn) -> bool:
@@ -371,7 +382,8 @@ def _read_changes(contrast: Any, rows: pd.DataFrame) -> list[str]:
     readings = [_condition(row) for row in known.itertuples()]
     folds = sum("-fold" in reading for reading in readings)
     kind = "against" if folds == len(readings) else "both" if folds else "difference"
-    text = TEXT.changes[f"several, {kind}" if several else kind]
+    which = "several, " if several else "many, " if len(readings) > 1 else ""
+    text = TEXT.changes[f"{which}{kind}"]
     return [text.format(control=control, readings="; ".join(readings))]
 
 
@@ -401,10 +413,11 @@ def _counted(drawn: Drawn, unit_words: str) -> str:
 def _points(counts: pd.DataFrame, unit_words: str, drawn: Drawn, place: str) -> dict[str, str]:
     """What the plot draws: its points, their values and the lines."""
     share = "share, images" if unit_words == "images" else "share"
+    repeats = counts["repeat"].nunique()
     return {
         "points": TEXT.points[share if drawn.by_field else "many"].format(many=unit_words),
         "values": TEXT.drawn[drawn.values].format(where=place),
-        "apart": TEXT.apart if counts["repeat"].nunique() > 1 else "",
+        "apart": "" if repeats < 2 else TEXT.apart if repeats <= SIDE_BY_SIDE else TEXT.pooled,
         # No line is drawn with one value for each repeat (a blot).
         "lines": TEXT.lines if counts["n"].max() > 1 else "",
     }
@@ -421,7 +434,9 @@ def _plot(contrast: Any, counts: pd.DataFrame, unit_words: str, drawn: Drawn, pa
     )
     if counts["n"].eq(1).all() and not by_condition:  # one value for each repeat
         one = observation_words(contrast.settings)[0]
-        n = TEXT.one_each.format(one=one, repeats=count(counts["repeat"].nunique(), REPEAT))
+        repeats = counts["repeat"].nunique()
+        text = TEXT.one_each if repeats > 1 else TEXT.one
+        n = text.format(one=one, repeats=count(repeats, REPEAT))
     if contrast.settings.get("repeat_col") is None:
         # Compared over the whole table: no repeat is counted, and none is paired.
         n = n.replace(f"n = {count(1, REPEAT)} (", "").removesuffix(")")

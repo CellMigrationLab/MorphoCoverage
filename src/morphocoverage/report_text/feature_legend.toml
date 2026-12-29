@@ -6,14 +6,19 @@ many_conditions = "{n} conditions"
 plot = "{panel}Dots show individual {points} ({values}), coloured by condition{apart}.{lines} {n}."
 lines = " Thick lines, medians; thin lines, interquartile ranges."
 apart = ", with the biological repeats side by side"
+pooled = ", with the biological repeats pooled"
 size = """
 (B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated
 on the {many}{divided}{same}. (C) P values of randomization tests on the {many} (exploratory)."""
 alone = "Cohen's d was calculated on the {many}{divided}."
+unshared = """
+†, the two conditions were imaged in different repeats, so d also includes the difference between
+the repeats."""
 own = """
 In A, the values of each condition are divided by the mean of its own control; in the other panels,
 by the mean of the condition in the column."""
 one_each = "n = {repeats}, with one {one} per condition in each"
+one = "n = {repeats}, with one {one} per condition"
 few = "All {many} were used, also those of repeats with few {many} ({named})."
 test = """
 ({panel}) P values of two-sided paired t-tests on the means of the biological repeats, compared as
@@ -69,12 +74,15 @@ untested = "No test was performed across repeats ({why})."
 "few repeats" = "fewer than {MIN_REPEATS} repeats"
 "no variation" = "the difference does not vary between repeats, or a value is missing"
 
-# The change of each condition; "several": each condition against its own control.
+# The change of each condition; "many": of two or more; "several": each condition against its own control.
 [changes]
 against = "Mean relative to {control}: {readings}."
+"many, against" = "Means relative to {control}: {readings}."
 "several, against" = "Means relative to their controls: {readings}."
 difference = "Difference of the mean from {control}: {readings}."
+"many, difference" = "Differences of the means from {control}: {readings}."
 "several, difference" = "Differences of the means from their controls: {readings}."
 both = "Mean relative to {control} (fold), or difference from it (sign): {readings}."
+"many, both" = "Means relative to {control} (fold), or differences from it (sign): {readings}."
 "several, both" = """
 Means relative to their controls (fold), or differences from them (sign): {readings}."""
