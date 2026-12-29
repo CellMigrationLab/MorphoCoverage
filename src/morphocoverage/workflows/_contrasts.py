@@ -61,10 +61,13 @@ from ..normalize import (
     undivided_features,
 )
 from ..retrospective.overview import normalized_sentence
+from ..sampling_unit._text_bank import section
 from ._missing_features import not_read
 
 if TYPE_CHECKING:
     from .setup import Setup
+
+TEXT = section("declared")
 
 Link = tuple[Any, Any, Any]  # (condition, its reference, treatment key or None)
 
@@ -395,7 +398,7 @@ def left_out_sentence(setup: Setup, fovs: pd.DataFrame) -> str:
         return ""
     parts = [f"{c} in {listing([str(r) for r in repeats], 6)}" for c, repeats in found.items()]
     shown = "; ".join(parts[:6]) + (f"; and {len(parts) - 6} more" if len(parts) > 6 else "")
-    return f"left out of the normalised values where their own control is not imaged: {shown}"
+    return TEXT.values["left out"].format(conditions=shown)
 
 
 def controls_sentence(setup: Setup) -> str | None:
@@ -403,11 +406,7 @@ def controls_sentence(setup: Setup) -> str | None:
     the parents, the master."""
     spec = _several(setup)
     if spec is None:
-        return (
-            None
-            if setup.contrasts is None
-            else ("Contrasts: as declared in the contrast table (contrasts.csv)")
-        )
+        return None if setup.contrasts is None else TEXT.controls["table"]
     each = "; ".join(
         f"{value} for {listing([str(m) for _, m in _members(value, members)], 8)}"
         for value, members in spec.items()
@@ -420,12 +419,8 @@ def controls_sentence(setup: Setup) -> str | None:
     if parents:
         text += f"; {listing(parents, 6)}"
     master = setup.master_control
-    text += (
-        ". Each condition is tested against its own control within each biological repeat"
-        + (f"; the master control is {master}" if master is not None else "")
-        + "; the contrasts are listed in contrasts.csv"
-    )
-    return text
+    named = f"; the master control is {master}" if master is not None else ""
+    return TEXT.controls["text"].format(text=text, named=named)
 
 
 def _dividing_controls(setup: Setup) -> list[Mapping[str, Any]]:
@@ -486,11 +481,6 @@ def not_divided(
     return found
 
 
-# Biological unusualness and the definition of new where it judges the positive control and
-# the fields to check read the normalised values (owner, 2026-10-06, plan v2).
-_BIOLOGY = "unusual observations, new states for the positive control and the fields to check"
-
-
 def normalised_readers(several: bool = False) -> str:
     """What reads the normalised values and what reads the raw ones, the one list the overview,
     the declaration, ``docs/common/setup.md`` and the docstrings refer to (audit 8B): with one
@@ -498,20 +488,8 @@ def normalised_readers(several: bool = False) -> str:
     and the held-back outcomes read the normalised values in both (``Setup.compared_values``;
     owner, 2026-10-06, audit 8, seed 8)."""
     if not several:
-        return (
-            f"the figures, the normalised maps, the populations, the separation, {_BIOLOGY}, "
-            "the fingerprint and the outcomes judged on held-back fields read the normalised "
-            "values; the condition contrast, the feature ranking and the discovery read the raw "
-            "values and normalise them themselves; the stopping rules, the acquisition "
-            "anomalies and every other analysis read the raw values"
-        )
-    return (
-        f"the figures, the normalised maps, the populations, the separation, {_BIOLOGY}, the "
-        "fingerprint and the outcomes judged on held-back fields read the normalised values; "
-        "the condition contrast, the feature ranking and the discovery read the raw values, "
-        "each normalising to its own control; the stopping rules, the acquisition anomalies "
-        "and every other analysis read the raw values, where levels across experiments are read"
-    )
+        return TEXT.values["readers"]
+    return TEXT.values["readers, own controls"]
 
 
 def normalized_text(
@@ -543,8 +521,5 @@ def normalized_text(
             text += f". Caution: {note}" if note else ""
         return text
     left = left_out_sentence(setup, fovs)
-    return (
-        "every feature divided by the mean of each condition's own control in the same "
-        f"biological repeat (a control by its parent's, else by its own); "
-        f"{normalised_readers(several=True)}" + (f"; {left}" if left else "")
-    )
+    text = TEXT.values["divided"].format(readers=normalised_readers(several=True))
+    return f"{text}; {left}" if left else text

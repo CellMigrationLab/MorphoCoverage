@@ -19,6 +19,9 @@ import pandas as pd
 
 from ..normalize import CONTROL_MEAN
 from ..sampling_unit._population_rule import terms_code
+from ..sampling_unit._text_bank import section
+
+TEXT = section("declared")
 
 
 def rule_labels(table: pd.DataFrame, terms: Sequence[Sequence[Any]]) -> pd.Series:
@@ -85,11 +88,7 @@ def live_labels_words(result: Any) -> str:
     if dividing_setup(result) is None:
         return ""
     units = result.setup.unit_words
-    return (
-        f" The rule reads each value divided by the mean of the control's {units} in the same "
-        f"repeat, so image the control first: a {result.setup.unit_word} with no such value has "
-        "no label, and the rule then gives its well no answer."
-    )
+    return " " + TEXT.values["live"].format(many=units, one=result.setup.unit_word)
 
 
 def live_labels_code(result: Any, name: str, terms: Sequence[Sequence[Any]]) -> str:

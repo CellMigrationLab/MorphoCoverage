@@ -32,9 +32,9 @@ from .._control import ACROSS, MASTER_RAW, VS
 from .._style import wrap
 from .._wording import count, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.whole_table import (
     FEW_CONTROL,
-    MIN_REPEATS,
     NO_VARIATION,
     ONE_EACH,
     WholeTable,
@@ -46,21 +46,15 @@ if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
 
+TEXT = section("tables")
+
 WHOLE_CSV = "tests_whole_table.csv"
-ACROSS_NOT_TESTED = (
-    "The rows across experiments of the contrast table are tested feature by feature only: {}."
-)
-# The same without explainable features: nothing tests those rows (audit 8B).
-ACROSS_NO_FEATURES = (
-    "The rows across experiments of the contrast table are not tested: {}, and there are no "
-    "explainable features to test them on."
-)
+
 # Why each kind of row across experiments is not tested on a whole table, its own reason
 # (audit 10, owner, 2026-10-06: the log-ratio reason did not fit the master rows).
 ACROSS_REASONS = {
-    ACROSS: "a difference of log ratios has no meaning in a table such as an embedding",
-    MASTER_RAW: "the whole-table test compares each condition with its own control, "
-    "not the controls with the master",
+    ACROSS: TEXT.whole["ratios"],
+    MASTER_RAW: TEXT.whole["masters"],
 }
 
 
@@ -70,7 +64,9 @@ def across_reason(kinds: Any, features: bool) -> str:
     reasons = [ACROSS_REASONS[k] for k in ACROSS_REASONS if k in set(kinds)]
     if not reasons:
         return ""
-    return (ACROSS_NOT_TESTED if features else ACROSS_NO_FEATURES).format("; ".join(reasons))
+    # Without explainable features, nothing tests those rows (audit 8B).
+    said = TEXT.whole["across, by feature" if features else "across, not tested"]
+    return said.format(why="; ".join(reasons))
 
 
 def table_pairs(setup: Setup, fovs: pd.DataFrame) -> list[tuple[Any, Any]]:
@@ -121,34 +117,27 @@ def _line(row: Any) -> str:
     """One comparison in words (see the module)."""
     name = f"{row.condition}{VS}{row.control}"
     if row.status != "tested" and not row.repeats:
-        return f"- {name}: not tested, no biological repeat holds both."
+        return TEXT.whole["no repeat"].format(name=name)
     if row.status == ONE_EACH:
-        return f"- {name}: not tested, one observation a side and repeat, no spread to scale on."
+        return TEXT.whole["one each"].format(name=name)
     if row.status == "tested":
         # Beside the verdict, the exact sign-flip floor and the repeats whose control holds
         # few fields (audit 10, owner, 2026-10-06).
         floor = getattr(row, "sign_floor", float("nan"))
-        verdict = (
-            f"shifted the same way as the other repeats in {row.same_way} of "
-            f"{count(row.repeats, 'repeat')}, "
-            f"p {p_value(row.p_repeats)} across repeats"
-            + (
-                f" (an exact sign-flip test could give no p below {floor:g} with "
-                f"{_floor_repeats(floor, row.repeats)})"
-                if pd.notna(floor)
-                else ""
-            )
+        verdict = TEXT.whole["shifted"].format(
+            same=row.same_way, repeats=count(row.repeats, "repeat"), p=p_value(row.p_repeats)
         )
+        if pd.notna(floor):
+            verdict += TEXT.whole["exact"].format(
+                floor=floor, repeats=_floor_repeats(floor, row.repeats)
+            )
         few = getattr(row, "few_control", "")
         if isinstance(few, str) and few:
-            verdict += (
-                f"; the control holds fewer than {FEW_CONTROL} fields in {few}, so one field "
-                "can carry that repeat's shift"
-            )
+            verdict += TEXT.whole["few fields"].format(least=FEW_CONTROL, repeats=few)
     else:
-        why = ", the shifts do not vary between them" if row.status == NO_VARIATION else ""
+        why = TEXT.whole["no variation"] if row.status == NO_VARIATION else ""
         verdict = f"not tested across repeats, {count(row.repeats, 'repeat')}{why}"
-    apart = f"; the centres {row.effect:.2f} within-group SDs apart" if pd.notna(row.effect) else ""
+    apart = TEXT.whole["apart"].format(distance=row.effect) if pd.notna(row.effect) else ""
     return f"- {name}: {verdict}{apart}."
 
 
@@ -164,8 +153,7 @@ def whole_table_lines(result: WholeTable, indent: int = 2) -> list[str]:
     tests = result.tests
     lines = [
         wrap(
-            "The whole tables, each condition against its own control on all of a table's "
-            "columns at once:",
+            TEXT.whole["title"],
             indent,
             hang=indent + 2,
         )
@@ -178,18 +166,7 @@ def whole_table_lines(result: WholeTable, indent: int = 2) -> list[str]:
         lines.append(wrap(head, indent))
         lines += [wrap(_line(row), indent, hang=indent + 2) for row in rows.itertuples()]
     permutations = int(result.settings["permutations"])
-    how = (
-        "Across repeats, the verdict: each comparison's columns scaled on the spread of its "
-        "two sides within their repeats; per repeat, the shift of the condition's centre from "
-        "its control's (each field's observations averaged first), projected on the other "
-        "repeats' mean shift; a one-sided paired t-test that the projections are positive, "
-        "corrected for the repeats they share by an asymptotic high-dimensional correction, "
-        f"not an exact one, from {MIN_REPEATS} repeats. Within-group SDs: the typical "
-        "distance of an observation from its own group's centre. The CSV also gives an "
-        f"exploratory p with the labels of the {_shuffled(result)} shuffled within each "
-        f"repeat ({permutations} permutations), "
-        "never part of the verdict: it ignores any well effect the data do not name."
-    )
+    how = TEXT.whole["how"].format(shuffled=_shuffled(result), permutations=permutations)
     lines.append(wrap(how, indent, hang=indent + 2))
     if result.settings.get("across_not_tested"):
         lines.append(wrap(result.settings["across_not_tested"], indent, hang=indent + 2))

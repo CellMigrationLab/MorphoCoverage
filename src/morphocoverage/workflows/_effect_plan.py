@@ -23,23 +23,15 @@ from .._wording import count, listing, number, percent
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..retrospective import EffectPreservation
 from ..retrospective.effect_preservation import BEYOND, NO_CONTROL, OK, SHALLOW, UNCLEAR
+from ..sampling_unit._text_bank import section
 from ..schema import observation_words
+
+TEXT = section("document")
 
 SHOWN = 12
 _PAIR = [CONDITION_COLUMN, REPEAT_COLUMN]
 # Why a condition was not judged in a repeat, in words.
-_WHY = {
-    NO_CONTROL: "no control fields in that repeat",
-    SHALLOW: "fewer than two held-back fields with {units} on a side",
-    UNCLEAR: "the held-back fields leave the difference unclear (its 95% interval includes 0)",
-    BEYOND: "fewer fields left to draw than the numbers asked for",
-}
-_LIMITS = (
-    "Even many fields may not reach 100% for the size: the fields held back are a sample too, and "
-    "measure the difference with an error of their own. This compares {units} within one "
-    "biological repeat and is exploratory. More fields measure each repeat better. They do not "
-    "replace biological repeats, which show whether the difference comes back."
-)
+_WHY = {NO_CONTROL: "no control", SHALLOW: "shallow", UNCLEAR: "unclear", BEYOND: "beyond"}
 
 
 def _wrapped(text: str) -> str:
@@ -75,17 +67,14 @@ def _not_judged(frame: pd.DataFrame, units: str) -> list[str]:
             most = int(rows.loc[rows["status"] == OK, "fovs"].max())
             small.append(f"{condition} in {repeat} (up to {most})")
     lines = [
-        _wrapped(f"Not judged, {_WHY[why].format(units=units)}: {listing(found[why], 6)}.")
+        _wrapped(
+            f"Not judged, {TEXT.effect[_WHY[why]].format(many=units)}: {listing(found[why], 6)}."
+        )
         for why in _WHY
         if why in found
     ]
     if small:
-        lines.append(
-            _wrapped(
-                "Too few fields for the larger numbers, whose columns rest on the other repeats: "
-                f"{listing(small, 6)}."
-            )
-        )
+        lines.append(_wrapped(TEXT.effect["too few"].format(conditions=listing(small, 6))))
     return lines
 
 
@@ -94,7 +83,7 @@ def effect_text(effect: EffectPreservation) -> str:
     settings, frame = effect.settings, effect.table
     units = observation_words(settings)[1]
     judged = frame[frame["status"] == OK]
-    title = f"Fields that keep the difference from the control ({settings['feature']})"
+    title = TEXT.effect["title"].format(feature=settings["feature"])
     named = judged[CONDITION_COLUMN].drop_duplicates().tolist()
     if not named:
         return "\n".join([_wrapped(f"{title}: cannot be judged here."), *_not_judged(frame, units)])
@@ -106,14 +95,11 @@ def effect_text(effect: EffectPreservation) -> str:
         found = f"{own[REPEAT_COLUMN].nunique()} of {repeats}"
         rows.append([condition, found, _splits(own), *(_lowest(own, k) for k in counts)])
     header = ["condition", "repeats judged", "splits used", *(str(k) for k in counts)]
-    intro = (
-        f"{title}. By fields per side, how often random fields kept its direction / its size "
-        f"(d within {number(settings['tolerance'])} of the fields held back), the lowest among the "
-        "repeats judged. A split of the fields is used when the held-back ones show the "
-        "difference; with few used, the difference may be overstated:"
-    )
+    intro = TEXT.effect["text"].format(title=title, tolerance=number(settings["tolerance"]))
     parts = [_wrapped(intro), table(rows, header, align="lrr" + "r" * len(counts))]
     more = len(named) - SHOWN
     if more > 0:
         parts.append(f"{count(more, 'more condition')} in results['effect'].table.")
-    return "\n".join([*parts, *_not_judged(frame, units), _wrapped(_LIMITS.format(units=units))])
+    return "\n".join(
+        [*parts, *_not_judged(frame, units), _wrapped(TEXT.effect["limits"].format(many=units))]
+    )

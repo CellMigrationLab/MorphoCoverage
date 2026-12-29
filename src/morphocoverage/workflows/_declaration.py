@@ -27,6 +27,7 @@ from ..evidence import Component
 from ..order_check import RANDOM_SAMPLE_ASSUMPTION
 from ..results import COMPONENT_WORDS, NO_TARGET_WORDS, _standard_error_words
 from ..retrospective.replay import strategy_label
+from ..sampling_unit._text_bank import section
 from ..schema import resolve_observation_unit
 from ..strategies import ScalarPrecisionStrategy
 from ._contrasts import controls_sentence, normalised_readers
@@ -36,6 +37,8 @@ from ._one_per_field import field_unit
 
 if TYPE_CHECKING:
     from .setup import Setup
+
+TEXT = section("declared")
 
 
 def declaration(
@@ -47,22 +50,17 @@ def declaration(
     ``in_fields=False``: none was recorded."""
     tolerances = " and ".join(rate(t) for t in setup.tolerances)
     units = setup.unit_words
+    within = TEXT.mean["within"].format(tolerances=tolerances) if in_fields else ""
     lines = [
-        (
-            f"Population summary: the mean of {setup.readout} over all {units}"
-            + (f", within {tolerances} of its value on held-back fields." if in_fields else ".")
-            if setup.mean_target
-            else _no_mean(setup)
-        ),
+        TEXT.mean["text"].format(readout=setup.readout, many=units, within=within)
+        if setup.mean_target
+        else _no_mean(setup),
         _fingerprint(setup, unassessed),
     ]
     if setup.rare is not None:
         lines.append(rare_line(setup, in_fields))
     else:
-        lines.append(
-            "Rare phenotype: not declared (no RareTarget in rare), so no answer below "
-            "says whether a rare state was sampled enough."
-        )
+        lines.append(TEXT.rare["not declared"])
     lines.append(_representation_line(setup, per_field))
     controls = controls_sentence(setup)
     if controls:  # several controls (owner, 2026-10-05)
@@ -95,34 +93,23 @@ def _fingerprint(setup: Setup, unassessed: Sequence[str]) -> str:
     if setup.fingerprint:
         return fingerprint_line(setup, unassessed, short=False)
     if setup.readout is None:
-        return (
-            "Phenotypic fingerprint: not declared (no distribution criterion in fingerprint), "
-            "so no answer below says whether the distribution was sampled enough."
-        )
-    return (
-        "Phenotypic fingerprint: not declared (no distribution criterion in "
-        "fingerprint), so the answers below speak of the mean, not of the "
-        "distribution of phenotypes."
-    )
+        return TEXT.fingerprint["no readout"]
+    return TEXT.fingerprint["not declared"]
 
 
 def _values(setup: Setup, controls: str) -> str | None:
     """The values the analyses read when ``normalize`` is set (``None`` without it)."""
     if setup.normalize is not None and setup.readout is None:
-        return _tables_centred()
+        return TEXT.values["tables"]
     if setup.normalize is not None and controls:
-        return (
-            f"Values: every declared feature divided by the mean of each condition's own "
-            f"control {setup.unit_words} of the same repeat (a control by its parent's); "
-            f"{normalised_readers(several=True)}."
+        return TEXT.values["own controls"].format(
+            many=setup.unit_words, readers=normalised_readers(several=True)
         )
     if setup.normalize is not None:
-        return (
-            "Values: every declared feature divided by the mean of the control "
-            f"{control_name(setup.reference_control)} {setup.unit_words} of the same repeat "
-            f"(of the whole table without a repeat column); {normalised_readers()}; every "
-            "stopping rule runs on the raw values in the report, optimise and benchmark as "
-            "in the live decision."
+        return TEXT.values["text"].format(
+            control=control_name(setup.reference_control),
+            many=setup.unit_words,
+            readers=normalised_readers(),
         )
     return None
 
@@ -136,9 +123,7 @@ def _live_decision(setup: Setup) -> str:
     return (
         f"Live decision: {NO_TARGET_WORDS}."
         if not targets
-        else f"Live decision: a stop needs {_needed(setup)} ({targets}); a rule decides "
-        "only the targets it has evidence about, and a target no rule decides stays "
-        "unsupported rather than assumed adequate."
+        else TEXT.decision["text"].format(needed=_needed(setup), targets=targets)
     )
 
 
@@ -147,21 +132,7 @@ def _needed(setup: Setup) -> str:
     chosen = setup.sampling_objective
     if chosen is None:
         return "every declared target"
-    return f"the targets of the declared objective, {chosen.value}"
-
-
-# An embedding-only Setup's normalisation (owner, 2026-10-06).
-TABLES_CENTRED = (
-    "Values: the other feature tables centred per biological repeat, on the median of the "
-    "per-condition medians of the conditions in every repeat, for the maps, the "
-    "populations, unusual observations and the separation of the conditions; never divided, "
-    "and never for a test, which reads the raw values."
-)
-
-
-def _tables_centred() -> str:
-    """``TABLES_CENTRED`` (unusual observations run with one per field too, plan v2)."""
-    return TABLES_CENTRED
+    return TEXT.decision["objective"].format(objective=chosen.value)
 
 
 def _no_mean(setup: Setup) -> str:
@@ -170,17 +141,9 @@ def _no_mean(setup: Setup) -> str:
 
 
 # A readout with tolerances=(), the guided "whole distribution" (owner, 2026-10-06).
-NO_MEAN = (
-    "Population summary: not declared (tolerances=()), the whole distribution being the aim, "
-    "so the mean-precision rules are not declared; the tests still compare the mean of "
-    "{readout} between the conditions."
-)
+NO_MEAN = TEXT.mean["not declared"]
 # An embedding-only Setup's population summary, the one place it is said (owner, 2026-10-06).
-NO_READOUT = (
-    "Population summary: none, as there is no readout (no explainable features, an "
-    "embedding-only report), so the mean-precision rules are not applicable; the targets "
-    "are the fingerprint of each feature table and the labelled phenotype, when declared."
-)
+NO_READOUT = TEXT.mean["no readout"]
 
 
 def novelty_runs(setup: Setup) -> bool:
@@ -201,9 +164,9 @@ def _unusual_words(setup: Setup, per_field: bool, label: bool = True) -> str:
     unusual images. ``label=False`` leaves "exploratory" to the caller's sentence."""
     units = setup.unit_words if per_field else plural(field_unit(setup) or setup.unit_word)
     against = (
-        "each condition's own control, every value relative to that control in its repeat"
+        TEXT.representation["own controls"]
         if setup.contrast_table is not None
-        else "the control, every value relative to the control of its repeat"
+        else TEXT.representation["one control"]
     )
     return f"unusual {units} (against {against}{'; exploratory' if label else ''})"
 
@@ -220,9 +183,9 @@ def _representation_line(setup: Setup, per_field: bool = True) -> str:
         )
         missing = _unusual_missing(setup)
         relative = (  # as the values read: centred tables, or each own control's mean (B7)
-            "centred per biological repeat, against each condition's own control; exploratory"
+            TEXT.representation["tables centred"]
             if setup.normalize is not None
-            else "each relative to its own control's mean in its repeat; exploratory"
+            else TEXT.representation["tables relative"]
         )
         unusual = (
             f"{setup.unit_words} {missing}"
@@ -230,8 +193,7 @@ def _representation_line(setup: Setup, per_field: bool = True) -> str:
             else f"{setup.unit_words} on {space} ({relative})"
         )
         then = "; no" if missing else ", no"
-        tables_only = "Representation: the other feature tables only"
-        return f"{tables_only}; unusual {unusual}{then} definition of new."
+        return TEXT.representation["tables only"].format(unusual=unusual, then=then)
     return f"Representation: readout {setup.readout}; {_representation(setup, per_field)}."
 
 
@@ -242,32 +204,29 @@ def _representation(setup: Setup, per_field: bool = True) -> str:
         # Unusual observations and novelty read the declared features only (see report);
         # beside other tables, unusual observations read the readout alone (audit 8, seed 2).
         if setup.feature_tables and not _unusual_missing(setup):
-            return (
-                f"no feature columns declared, so new phenotypes are not assessed; unusual "
-                f"{units} on the readout alone, the other tables never entering them"
-            )
-        return (
-            f"no feature columns declared, so unusual {units} and new phenotypes are not assessed"
-        )
+            return TEXT.representation["readout alone"].format(many=units)
+        return TEXT.representation["no features"].format(many=units)
     # The other feature tables never enter unusual observations or novelty (owner,
     # 2026-10-06): the declared features alone.
     columns = count(len(setup.features), "declared feature column")
     unusual = _unusual_words(setup, per_field)
     if setup.novelty is None:
-        new = "new phenotypes are not assessed (no definition of new: novelty)"
+        new = TEXT.representation["no novelty"]
         # A contrast table alone gives own controls: unusual observations read them.
         if setup.reference_control is None:
-            return f"{columns}; {new}, and unusual {units} are not assessed without a control"
+            return TEXT.representation["no novelty, no control"].format(
+                columns=columns, new=new, many=units
+            )
         return f"{columns} for {unusual}; {new}"
     # One observation per field: a state seen once, exploratory (module P10, plan v2); said
     # once with the unusual images, both exploratory.
     new = f"new phenotypes (new: {_new_words(setup)})"
     if setup.reference_control is None:
         seen = new if per_field else new.replace(" (", ", exploratory (", 1)
-        return f"{columns} for {seen}; unusual {units} are not assessed without a control"
+        return TEXT.representation["no control"].format(columns=columns, seen=seen, many=units)
     if not per_field:
-        return (
-            f"{columns} for {_unusual_words(setup, per_field, False)} and {new}, both exploratory"
+        return TEXT.representation["one per field"].format(
+            columns=columns, unusual=_unusual_words(setup, per_field, False), new=new
         )
     return f"{columns} for {unusual} and {new}"
 
@@ -290,28 +249,23 @@ def _positive(setup: Setup) -> str:
     positive = setup.positive
     assert positive is not None
     if positive.pair_cols is None:
-        paired = (
-            "paired within each repeat when the FOV table has a repeat column (pair_cols "
-            "default), across the whole table otherwise"
-        )
+        paired = TEXT.positive["default"]
     elif positive.pair_cols:
-        paired = f"paired within each {listing(positive.pair_cols)} (pair_cols)"
+        paired = TEXT.positive["columns"].format(columns=listing(positive.pair_cols))
     else:
-        paired = (
-            "paired across the whole table, every repeat pooled (pair_cols=()), so a shift "
-            "between repeats can read as a detected phenotype"
-        )
+        paired = TEXT.positive["pooled"]
     # Several own controls are one reference, pooled: named, never as a dict (F10).
     reference = setup.reference_control or {}
     pooled = [str(v) for spec in reference.values() if isinstance(spec, tuple) for v in spec]
     against = f"the control {control_name(reference)}"
     if len(pooled) > 1:
         against = f"the controls {listing(pooled)} pooled"
-    return (
-        f"Positive control: fields of {control_name(positive.selector)} judged against "
-        f"{against} after {count(positive.fovs_seen, 'reference field')}, "
-        f"{paired}. If fewer than {percent(setup.minimum_detection)} of its checks are "
-        "recognized, a provisional threshold, every adequacy answer carries a warning."
+    return TEXT.positive["text"].format(
+        positive=control_name(positive.selector),
+        against=against,
+        fields=count(positive.fovs_seen, "reference field"),
+        paired=paired,
+        minimum=percent(setup.minimum_detection),
     )
 
 
@@ -328,28 +282,23 @@ def _rules(setup: Setup) -> str:
             f"per {unit if rule.resampling_unit == 'object' else 'field'}"
             for rule in setup.stopping_rules()
         )
-        named += (
-            f" (the default, rules=None: the mean-precision rule {sides} at "
-            f"{rate(setup.tolerances[0])})"
-        )
+        named += TEXT.rules["default"].format(sides=sides, tolerance=rate(setup.tolerances[0]))
     else:
         named += " (rules)"
-    line = f"Stopping rules: {named}; assessed in the report, calibrated by optimise, run live."
+    line = TEXT.rules["text"].format(named=named)
     targets = sorted(
         {r.target_cv for r in setup.stopping_rules() if isinstance(r, ScalarPrecisionStrategy)}
     )
     if targets:
         # The JCB criterion is the paper's: a CV of the mean, not a tolerance on it.
         cvs = " and ".join(rate(t) for t in targets)
-        line += (
-            f" The mean-precision rules stop when the {_limited(setup)} of the mean is {cvs} of "
-            f"the mean, not on a bound of ±{rate(targets[0])} on its error; "
-            + (
-                f"whether the mean is within {' and '.join(rate(t) for t in setup.tolerances)} "
-                "is judged on held-back fields by optimise, never by the rules or this report."
-                if setup.tolerances
-                else "no mean target is declared (tolerances=())."
-            )
+        judged = (
+            TEXT.rules["judged"].format(tolerances=" and ".join(rate(t) for t in setup.tolerances))
+            if setup.tolerances
+            else TEXT.rules["no tolerance"]
+        )
+        line += " " + TEXT.rules["mean"].format(
+            limit=_limited(setup), target=cvs, bound=rate(targets[0]), judged=judged
         )
     return line
 
@@ -367,37 +316,23 @@ def _limited(setup: Setup) -> str:
 def _order(setup: Setup) -> str:
     """The acquisition-order check printed beside every stop, or the assumption without it."""
     order, stage = setup.acquisition_order_col, setup.stage_cols
-    advice = "Image fields in a random or dispersed order."
     if order is None and stage is None:
-        return (
-            "Acquisition order: no acquisition_order_col or stage_cols, so nothing is "
-            f"checked and every stop {RANDOM_SAMPLE_ASSUMPTION}. {advice}"
-        )
+        return TEXT.order["not recorded"].format(assumption=RANDOM_SAMPLE_ASSUMPTION)
     tests = []
     if order is not None:
-        tests.append(f"a trend of the field means of {setup.readout} with {order!r} (Spearman)")
+        tests.append(TEXT.order["trend"].format(readout=setup.readout, order=order))
     if stage is not None:
-        tests.append(
-            f"alike means in neighbouring fields by {listing(stage)} (Moran's I, permutation "
-            "p-value), with the stage extent covered beside a rare-phenotype stop"
-        )
-    return (
-        f"Acquisition order: every stop, live and in the report, is printed with a check of "
-        f"the fields seen so far for {' and '.join(tests)}. A flagged trend is a caution, "
-        "never a veto (it does not turn stop into continue), and finding none does not show "
-        f"the fields to be a random sample of the well's positions. {advice}"
-    )
+        tests.append(TEXT.order["neighbours"].format(columns=listing(stage)))
+    return TEXT.order["text"].format(tests=" and ".join(tests))
 
 
 def _order_short(setup: Setup) -> tuple[str | None, list[str]]:
     """The order check in one line, and its caveat."""
     order, stage = setup.acquisition_order_col, setup.stage_cols
-    advice = "image fields in a random or dispersed order"
     if order is None and stage is None:
         return None, [
             assumption(
-                f"No acquisition order or stage coordinates, so the order is not checked: every "
-                f"stop {RANDOM_SAMPLE_ASSUMPTION}; {advice}"
+                TEXT.order["not recorded, short"].format(assumption=RANDOM_SAMPLE_ASSUMPTION)
             )
         ]
     tests = []
@@ -405,13 +340,8 @@ def _order_short(setup: Setup) -> tuple[str | None, list[str]]:
         tests.append(f"a trend with {order!r}")
     if stage is not None:
         tests.append(f"alike neighbours by {listing(stage)} (Moran's I)")
-    line = f"Order check beside every stop: {' and '.join(tests)}."
-    return line, [
-        assumption(
-            "a flagged order trend is a caution, never a veto, and finding none does not show "
-            f"the fields to be a random sample of the well's positions; {advice}"
-        )
-    ]
+    line = TEXT.order["beside"].format(tests=" and ".join(tests))
+    return line, [assumption(TEXT.order["short"])]
 
 
 def declaration_short(
@@ -423,17 +353,11 @@ def declaration_short(
     ``declaration(setup)`` keeps every sentence.
     """
     tolerances = " and ".join(rate(t) for t in setup.tolerances)
+    within = TEXT.mean["within, short"].format(tolerances=tolerances) if in_fields else ""
     lines = [
-        (
-            f"Population summary: the mean of {setup.readout} over all {setup.unit_words}"
-            + (
-                f", within {tolerances} (judged on held-back fields by optimise)."
-                if in_fields
-                else "."
-            )
-            if setup.mean_target
-            else _no_mean(setup)
-        )
+        TEXT.mean["text"].format(readout=setup.readout, many=setup.unit_words, within=within)
+        if setup.mean_target
+        else _no_mean(setup)
     ]
     cautions = []
     if setup.fingerprint:
@@ -467,12 +391,9 @@ def declaration_short(
 def _no_fingerprint_short(setup: Setup) -> str:
     """The caveat of a Setup without a phenotypic fingerprint."""
     return assumption(
-        "no phenotypic fingerprint declared (fingerprint), so the answers speak of the "
-        + (
-            "mean, not of the distribution of phenotypes"
-            if setup.readout is not None
-            else "tests between conditions only, not of a distribution sampled enough"
-        )
+        TEXT.fingerprint["not declared, short"]
+        if setup.readout is not None
+        else TEXT.fingerprint["no readout, short"]
     )
 
 
@@ -481,19 +402,14 @@ def _positive_short(setup: Setup) -> tuple[str, list[str]]:
     positive = setup.positive
     assert positive is not None
     pooled = positive.pair_cols is not None and not positive.pair_cols
-    line = (
-        f"Positive control: fields of {control_name(positive.selector)} against the "
-        f"control {control_name(setup.reference_control)}; below "
-        f"{percent(setup.minimum_detection)} recognized, a provisional threshold, every "
-        "adequacy answer is warned."
+    line = TEXT.positive["short"].format(
+        positive=control_name(positive.selector),
+        control=control_name(setup.reference_control),
+        minimum=percent(setup.minimum_detection),
     )
     if not pooled:
         return line, []
-    paired = (
-        "the positive control's fields are paired across the whole table "
-        "(pair_cols=()), so a shift between repeats can read as a detected phenotype"
-    )
-    return line, [paired]
+    return line, [TEXT.positive["pooled, short"]]
 
 
 def _rules_short(setup: Setup, tolerances: str) -> tuple[str | None, list[str]]:
@@ -504,22 +420,18 @@ def _rules_short(setup: Setup, tolerances: str) -> tuple[str | None, list[str]]:
     default = " (the default)" if setup.rules is None else ""
     line = None
     if setup.stopping_rules():  # an embedding-only Setup has none (NO_READOUT says why)
-        line = f"Stopping rules: {rules}{default}; run live, calibrated by optimise."
+        line = TEXT.rules["short"].format(rules=rules, default=default)
     targets = sorted(
         {r.target_cv for r in setup.stopping_rules() if isinstance(r, ScalarPrecisionStrategy)}
     )
     if not targets:
         return line, []
     cvs = " and ".join(rate(t) for t in targets)
+    judged = TEXT.rules["judged, short"].format(tolerances=tolerances) if setup.tolerances else ""
     return line, [
         assumption(
-            f"the mean-precision rules stop when the {_limited(setup)} of the mean is {cvs} of "
-            f"the mean, not on a ±{rate(targets[0])} bound on its error"
-            + (
-                f"; whether the mean is within {tolerances} is judged on held-back fields "
-                "by optimise"
-                if setup.tolerances
-                else ""
+            TEXT.rules["mean, short"].format(
+                limit=_limited(setup), target=cvs, bound=rate(targets[0]), judged=judged
             )
         )
     ]
@@ -528,17 +440,11 @@ def _rules_short(setup: Setup, tolerances: str) -> tuple[str | None, list[str]]:
 def _values_short(setup: Setup, controls: str) -> str | None:
     """The values the analyses read when ``normalize`` is set, in one line."""
     if setup.normalize is not None and setup.readout is None:
-        return _tables_centred()
+        return TEXT.values["tables"]
     if setup.normalize is not None and controls:
-        return (
-            "Values: each condition divided by its own control's mean in the same repeat; "
-            f"{normalised_readers(several=True)}."
-        )
+        return TEXT.values["own controls, short"].format(readers=normalised_readers(several=True))
     if setup.normalize is not None:
-        return (
-            f"Values: features divided by the control mean of the same repeat; "
-            f"{normalised_readers()}."
-        )
+        return TEXT.values["short"].format(readers=normalised_readers())
     return None
 
 
@@ -551,6 +457,5 @@ def _live_decision_short(setup: Setup) -> str:
     return (
         f"Live decision: {NO_TARGET_WORDS}."
         if not targets
-        else f"Live decision: a stop needs {_needed(setup)} ({targets}); a target no "
-        "rule decides stays unsupported, never assumed adequate."
+        else TEXT.decision["short"].format(needed=_needed(setup), targets=targets)
     )

@@ -29,3 +29,59 @@ why = """
 Run morphobricks-preprocessing on the images before you measure them:"""
 then = """
 EXPERIMENT is your image folder, OUTPUT a new one. Measure OUTPUT, then make a new report."""
+
+# What each code of preprocessing (its contract) may mean, and what to do; a code that is not
+# here is named by its own title, with "open" or "see" below.
+[problems]
+outlines_missing = [
+  "{Many} without an outline",
+  """
+Open some images with their outlines. If many outlines are missing, repeat the segmentation.""",
+]
+mask_without_outline = [
+  "Images without any outline",
+  "Open some images with their outlines. If outlines are wrong, repeat the segmentation.",
+]
+outlines_may_not_match = [
+  "Outlines that do not match the image",
+  """
+Open the image with its outlines. If they are wrong, use the right outline file or repeat the
+segmentation.""",
+]
+uneven_light = [
+  "Uneven light or a fixed shadow: some parts of the image are darker",
+  """
+Look at the pattern in the preprocessing report. If it comes from the light, correct it before
+you measure brightness (flat-field correction).""",
+]
+repeat_intensity_shift = [
+  "Brightness differs between repeats",
+  """
+Check the staining and the exposure. Compare the conditions inside each repeat: choose
+“Normalised” in the figures.""",
+]
+different_sizes = [
+  "The images do not all have the same size",
+  "Check that every image was taken with the same settings.",
+]
+different_pixel_sizes = [
+  "The images do not all have the same pixel size",
+  "Check the magnification. Sizes in pixels cannot be compared between these images.",
+]
+missing_pixel_size = [
+  "Images without a pixel size",
+  "Give the pixel size to preprocessing. Without it, sizes stay in pixels.",
+]
+same_image_twice = [
+  "The same image is there twice",
+  "Keep one copy, then measure again. A copy counts as a second field.",
+]
+
+[said]
+open = """
+Open these images and compare them with the others. The preprocessing report says more."""
+see = "The preprocessing report says what to do."
+outlines = """
+Only these signs of wrong outlines were looked for: open some images with their outlines to see
+whether they fit."""
+"no file" = "no report_findings.json was read with the measurements"

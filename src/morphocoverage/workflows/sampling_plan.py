@@ -44,20 +44,16 @@ from .._wording import listing, percent, rate
 from ..objectives import ObjectiveConfig, RareTarget
 from ..retrospective.adequacy_text import ALL_CRITERIA
 from ..retrospective.calibration import StoppingCalibration
+from ..sampling_unit._text_bank import section
 from ..strategies.base import SamplingStrategy
 from .setup import Setup
 
+TEXT = section("document")
+
 FORMAT = "morphocoverage_sampling_plan"
 FORMAT_VERSION = 3
-STATUSES = {
-    "candidate": "not checked on any data",
-    "replayed": "replayed on this experiment, on fields held back",
-    "declared": "declared by you",
-}
-NOT_SAID = (
-    "The status is about the number of fields. It says nothing about whether a result would "
-    "repeat in another biological repeat."
-)
+STATUSES: dict[str, str] = TEXT.status
+NOT_SAID = TEXT.sampling_plan["not said"]
 # The Setup's fields a live session reads.
 LIVE_FIELDS = (
     "readout",
@@ -141,7 +137,11 @@ class SamplingPlan:
 
     def _groups(self) -> str:
         groups = list(self.setup.group_cols or ())
-        return f"a stop is given per {listing(groups, 6)}" if groups else "one stop for all of them"
+        return (
+            f"a stop is given per {listing(groups, 6)}"
+            if groups
+            else TEXT.sampling_plan["one stop"]
+        )
 
     def to_json(self) -> str:
         """The plan as one JSON text, the same for the same plan."""
@@ -361,8 +361,9 @@ def replayed_plan(
     every = calibration.table[calibration.table["criterion"] == ALL_CRITERIA]
     evidence = [
         (
-            f"Replayed by optimise on one acquisition (tables {str(source)[:16]}), "
-            f"{rate(calibration.settings['reservoir_fraction'])} of the fields held back."
+            TEXT.sampling_plan["evidence"].format(
+                tables=str(source)[:16], share=rate(calibration.settings["reservoir_fraction"])
+            )
         )
     ]
     for rule in kept:
@@ -374,10 +375,7 @@ def replayed_plan(
             )
         low, high = rows["not_preserved_at_stop"].min(), rows["not_preserved_at_stop"].max()
         share = percent(high) if low == high else f"{percent(low)} to {percent(high)}"
-        evidence.append(
-            f"{rule_label(rule)}: said stop before the held-back fields confirmed every target "
-            f"in {share} of its runs (range over groups and orders)."
-        )
+        evidence.append(TEXT.sampling_plan["rule"].format(rule=rule_label(rule), share=share))
     named = replace(setup, **columns)
     return _frozen(named, kept, None, "replayed", chosen, evidence)
 
