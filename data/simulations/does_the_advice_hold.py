@@ -25,7 +25,7 @@ with them the difference that endless fields of these wells would give (``true_d
 - ``live``: one well after the other, its fields one by one through ``live_session``; every other
   rule watches the same fields.
 
-The randomization test takes 999 shuffles here, not 9999: it only makes "candidate".
+The randomization test takes 999 shuffles here, not 9999: only a p very close to 0.05 can differ.
 
 About an hour and a half on four processors, from the repository root (a part runs alone; a run
 that was interrupted goes on where it stopped)::
@@ -179,8 +179,8 @@ def _setup(names: list[str], **more: Any) -> Setup:
 
 def answers(tables: tuple[pd.DataFrame, pd.DataFrame], setup: Setup, candidates: bool) -> Any:
     """The answers of the report on ``tables`` (``results["answers"]``), from the steps of
-    ``report`` that they read; ``candidates``: with the randomization test (the report of one
-    feature does not use it for its verdict; without it, thirty features have no verdict)."""
+    ``report`` that they read; ``candidates``: with the two tests of each feature. Without them no
+    result has a verdict; how far it moves is the same."""
     names, passes = setup.columns, None
     results: dict[str, Any] = {
         "contrast": condition_contrast(
@@ -195,9 +195,9 @@ def answers(tables: tuple[pd.DataFrame, pd.DataFrame], setup: Setup, candidates:
     }
     discovery = _discovery(tables, setup, names) if candidates else None
     if discovery is not None:
+        results["discovery"] = discovery
         passes = discovery.tests.set_index("feature")["passes"]
     if len(names) > 1:
-        results["discovery"] = discovery
         results["enough_features"] = enough_by_feature(*tables, setup, discovery)
     found = answers_in_report(results, *tables, setup)
     table = found.table.set_index("feature").loc[names]
@@ -225,12 +225,12 @@ def p_across(cells: pd.DataFrame, name: str) -> tuple[float, int, int, int]:
 
 
 def reproducible(tables: tuple[pd.DataFrame, pd.DataFrame], setup: Setup) -> np.ndarray:
-    """Which features the report calls reproducible: the paired test on the repeat means, the
-    same direction in all; with several features also the randomization test."""
+    """Which features the report calls reproducible: the paired test on the repeat means and the
+    randomization test (run only where the first passes)."""
     names = setup.columns
     good = [repeats_verdict(*p_across(tables[0], name)) for name in names]
     found = np.array(good) == CONFIRMED
-    if len(names) > 1 and found.any():
+    if found.any():
         kept = [name for name, yes in zip(names, found, strict=True) if yes]
         passes = _discovery(tables, setup, kept).tests.set_index("feature")["passes"]
         found[found] = passes.loc[kept].to_numpy(bool)
@@ -255,11 +255,11 @@ def one(setting: dict[str, Any], i: int) -> dict[str, Any]:
         return bool(reproducible(world.tables(repeats, blocks), setup)[0])
 
     def test(repeats: range, blocks: dict[int, int]) -> tuple[bool, float]:
-        p, *ways = p_across(world.tables(repeats, blocks)[0], world.names[0])
-        return repeats_verdict(p, *ways) == CONFIRMED, p
+        tables = world.tables(repeats, blocks)
+        return bool(reproducible(tables, setup)[0]), p_across(tables[0], world.names[0])[0]
 
     tables = world.tables(have, {FIRST: n})
-    now = answers(tables, setup, False)[0].iloc[0]
+    now = answers(tables, setup, True)[0].iloc[0]
     row = {
         "truth": world.true_difference(have)[0],
         "difference": now.difference,
@@ -273,10 +273,10 @@ def one(setting: dict[str, Any], i: int) -> dict[str, Any]:
         "repeats_needed": now.repeats_needed,
         "advice": now.advice,
         "same_direction": now.same_direction,
+        "candidate": bool(now.passes),
         "again": again(range(200, 200 + len(have)), {FIRST: n}),
     }
-    if (i // 768) % 3 == 0:  # the slow parts, on every third turn of the grid
-        row["candidate"] = bool(_discovery(tables, setup, world.names).tests["passes"].iloc[0])
+    if (i // 768) % 3 == 0:  # on every third turn of the grid
         row |= _precise(world, setup, n)
     if now.imaged == rules.NOT_JUDGED:
         fields = max(n, rules.MIN_FIELDS)  # "at least 5 fields"
@@ -470,7 +470,7 @@ def check() -> None:
         tables = world.tables(range(3), {FIRST: 5})
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            mine, needs = answers(tables, setup, features > 1)
+            mine, needs = answers(tables, setup, True)
             quick = reproducible(tables, setup)
             full = report(*tables, setup).results["answers"]
         theirs = full.table.set_index("feature").loc[world.names]
