@@ -145,11 +145,11 @@ Repeats, only to look for a difference below {LARGE_SD} SD"""
 
 # The text for a figure legend of the curves.
 [legends]
-medians = " thick lines, medians;"
 moves = """
 Stability of the results with the number of fields {place}. Curves show how much each difference
 from the control is expected to change when other fields are imaged, as a percentage of the largest
 change allowed for a stable result ({STABLE_SD} SD, or {SHARE_WORDS} of the difference when that is
-larger). Thin lines, individual results;{medians} horizontal lines, 100%; dashed lines,
-number of fields imaged ({have}). Expected changes were calculated from the variation between the
+larger). {lines}; horizontal lines, 100%; dashed lines, number of fields imaged ({have}). Expected changes were calculated from the variation between the
 imaged fields."""
+"one line" = "Thin lines, individual results"
+"with medians" = "Thin lines, individual results; thick lines, medians"

@@ -79,6 +79,22 @@ def test_the_features_and_the_embedding_of_a_condition_have_their_own_names() ->
     assert named == ["drug vs DMSO", "drug vs DMSO, dino", "si vs siC"]
 
 
+def test_the_embeddings_come_after_the_features_in_one_order_of_the_conditions() -> None:
+    rows = [
+        (feature, kind, condition, size)
+        for feature, kind, sizes in (
+            ("area", "feature", (0.1, 0.9)),
+            ("dino2", "image embedding", (0.2, 0.3)),
+            ("dino1", "image embedding", (0.8, 0.1)),
+        )
+        for condition, size in zip(("a", "b"), sizes, strict=True)
+    ]
+    table = pd.DataFrame(rows, columns=["feature", "kind", "condition", "d"])
+    table["result"], table["difference"] = rules.NOT_REPRODUCIBLE, table["d"]
+    named = [group.name for group in conditions.groups(table)]
+    assert named == ["b", "a", "b, dino2", "b, dino1", "a, dino2", "a, dino1"]
+
+
 def test_the_number_of_features_stands_with_the_advice() -> None:
     small = next(advice for advice in rules.ADVICE if ". " in advice)
     rows = pd.DataFrame({"advice": [small, small, rules.MORE_WELLS], "condition": "drug"})

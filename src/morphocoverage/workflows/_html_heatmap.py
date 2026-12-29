@@ -18,14 +18,14 @@ from .._too_few import TOO_FEW
 from .._unequal_words import HOW_COUNTED, unequal_words
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
-from ..plots_overview import Grid, features_figure
+from ..plots_overview import Grid, features_figure, is_written
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.legend_text import same_number, same_text, where
 from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters
-from ._html_static import clustering_words, heatmap_text, legend_text, printed
+from ._html_static import heatmap_text, legend_text, printed
 from .answers.conditions import TEXT
 from .answers.words import capital
 
@@ -125,7 +125,7 @@ def _legend_text(
     discovery: Any, against: str, many: str, clusters: Clusters | None, conditions: list[Any]
 ) -> str:
     """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn."""
-    clustered = "" if clusters is None else clustering_words(clusters.ordered(conditions))
+    clustered = "" if clusters is None else clusters.words(conditions)
     test = "Welch's t-test" if _unpaired(discovery) else "paired t-test"
     tests = discovery.tests
     kinds = tests.loc[tests["d"].notna(), "normalised"].astype(bool)
@@ -133,7 +133,9 @@ def _legend_text(
     divided += TEXT.legends["raw for some"] if divided and not kinds.all() else ""
     repeats = _repeats(discovery, "biological repeat", "n = ")
     same = same_text(same_number(tests["balanced"].astype(bool)), many)
-    return heatmap_text(many, against, divided, repeats, f"a two-sided {test}", clustered, same)
+    written = is_written(discovery.tests["feature"].nunique(), len(conditions))
+    test = f"a two-sided {test}"
+    return heatmap_text(many, against, divided, repeats, test, clustered, same, written)
 
 
 def _static(
@@ -341,7 +343,7 @@ def _legend(
     first += f"<p>⚠️ {warning}</p>" if warning else ""
     # Said in sight, as the legend is closed at first (owner, 2026-12-29).
     named = {"●": "● candidate (exploratory)", "✓": f"✓ {said}", "–": "– not tested"}
-    seen = " · ".join(["Number: Cohen's d", *(named[mark] for mark in marks)])
+    seen = " · ".join([TEXT.heatmap["number"], *(named[mark] for mark in marks)])
     box = legend_box((TEXT.heatmap["question"], first + "".join(lines)), *more, more=order)
     return f'<p class="note">{seen}</p>{box}'
 

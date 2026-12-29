@@ -99,13 +99,13 @@ def card(
     about: str = "",
     badge: str = "",
 ) -> str:
-    """The card of a section, the same for every one: its badge (in the words ``badge`` when the
-    section's do not fit) and its question, the ``answer``
-    (text), the general text (``about`` in its place, when these data need another), what shows
-    the answer (``view``, markup), what it assumes and the rest folded (``details``, markup)."""
+    """The card of a section, the same for every one: its badge (``badge``: in other words) and its
+    question, the ``answer`` (text), the general text (``about`` in its place, when these data need
+    another), what shows the answer (``view``, markup), what it assumes and the rest folded
+    (``details``, markup)."""
     section = SECTIONS[key]
-    word = section.badges.get(status) if status else None
-    badge = f"{chip(status, badge or word)} " if status and word else ""
+    said = badge or section.badges.get(status) if status else ""
+    badge = f"{chip(status, said)} " if status and said else ""
     parts = [
         f'<section class="card" id="{key}"><h2>{badge}{html.escape(title_of(key))}</h2>',
         f'<p class="answer">{TERMS.annotate(html.escape(answer))}</p>' if answer else "",

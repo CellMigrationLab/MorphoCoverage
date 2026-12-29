@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import textwrap
 from collections.abc import Mapping, Sequence
+from itertools import combinations
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -28,6 +29,7 @@ from matplotlib.patheffects import withStroke
 
 from ._palette import COLOURS, FONT, GREY, INK, condition_palette, style_axes
 from ._plots_text import in_lines
+from ._style import condition_name
 from ._wording import count, percent
 from .embedding import Embedding
 from .metadata import CONDITION_COLUMN, sorted_labels
@@ -112,7 +114,7 @@ def _scatter(
             alpha=0.6,
             color=colour,
             linewidths=0,
-            label=f"{condition} ({len(mine):,})" if condition is not None else None,
+            label=f"{condition_name(condition)} ({len(mine):,})" if condition is not None else None,
             rasterized=True,
         )
     if any(c is not None for c in colours):
@@ -128,31 +130,39 @@ def _scatter(
 
 
 def _spread_labels(
-    positions: list[tuple[float, float]], x_span: float, y_span: float, lines: int = 1
+    boxes: Sequence[tuple[float, float, float, float]],
 ) -> list[tuple[float, float]]:
-    """Label positions, in the order of ``positions``, with labels that fall on one another
-    moved apart up or down: arrows of duplicated or collinear features end at nearly one point
-    (audit A7). Placed from the lowest up, then returned in the given order, so each label
-    stays its own arrow's (#557); ``lines``: of the highest label."""
-    gap = lines * 0.05 * y_span
-    placed: list[tuple[float, float]] = []
-    spots: list[tuple[float, float]] = list(positions)
-    for i in sorted(range(len(positions)), key=lambda i: positions[i][1]):
-        x, y = positions[i]
-        near = [py for px, py in placed if abs(x - px) < 0.3 * x_span]
-        # The nearest free height: at its arrow, or just above or below another label.
-        heights = [y, *(py + side * gap for py in near for side in (1, -1))]
-        free = [h for h in heights if all(abs(h - py) >= gap * (1 - 1e-9) for py in near)]
-        y = min(free, key=lambda h: abs(h - y))
-        placed.append((x, y))
-        spots[i] = (x, y)
+    """The place of each label of ``boxes`` (its x, its y at the middle, its width, negative to the
+    left, and its height), in their order. Labels that fall on one another stand in one column
+    beside their arrows, in the order of the arrows' ends (audit A7, #557): arrows of duplicated
+    or collinear features end at nearly one point."""
+    spots, moved = [(x, y) for x, y, _, _ in boxes], set()
+
+    def meet(i: int, j: int) -> bool:
+        (a, up, wide, tall), (b, other, broad, high) = ((*spots[k], *boxes[k][2:]) for k in (i, j))
+        beside = max(a, a + wide) <= min(b, b + broad) or max(b, b + broad) <= min(a, a + wide)
+        return not beside and abs(up - other) < (tall + high) / 2 * (1 - 1e-9)
+
+    while clash := {k for pair in combinations(range(len(boxes)), 2) if meet(*pair) for k in pair}:
+        if clash <= moved:
+            break
+        moved |= clash
+        for side in (1, -1):
+            mine = sorted((i for i in moved if boxes[i][2] * side > 0), key=lambda i: boxes[i][1])
+            heights: list[float] = []
+            for before, i in zip([None, *mine], mine, strict=False):
+                least = -np.inf if before is None else (boxes[before][3] + boxes[i][3]) / 2
+                heights.append(max(boxes[i][1], heights[-1] + least if heights else least))
+            for i, y in zip(mine, heights, strict=True):
+                x = side * max(side * boxes[k][0] for k in mine)
+                away = np.mean([h - boxes[k][1] for k, h in zip(mine, heights, strict=True)])
+                spots[i] = (x, float(y - away))
     return spots
 
 
-def _frame(ax: Axes, points: pd.DataFrame, x: str, y: str) -> int:
+def _frame(ax: Axes, points: pd.DataFrame, x: str, y: str) -> None:
     """The part shown, as on the report page: the middle 99% of the points on each axis (all, with
-    fewer than 200) and some room, so a few far points never squeeze the others; how many lie
-    outside."""
+    fewer than 200) and some room, so a few far points never squeeze the others."""
     drawn = points[[x, y]].dropna()
     cut = 0.0 if len(drawn) < 200 else 0.005
     low, high = drawn.quantile(cut), drawn.quantile(1 - cut)
@@ -160,10 +170,13 @@ def _frame(ax: Axes, points: pd.DataFrame, x: str, y: str) -> int:
     low, high = low - room, high + room
     ax.set_xlim(low[x], high[x])
     ax.set_ylim(low[y], high[y])
-    return int(((drawn < low) | (drawn > high)).any(axis=1).sum())
 
 
-def _outside(n: int, unit: str) -> str:
+def _beyond(figure: Figure, points: pd.DataFrame, x: str, y: str, unit: str) -> str:
+    """How many points lie outside the view (kept as ``figure.outside``), for its title."""
+    ax, drawn = figure.axes[0], points[[x, y]].dropna().to_numpy()
+    low, high = np.array([ax.get_xlim(), ax.get_ylim()]).T
+    n = figure.outside = int(((drawn < low) | (drawn > high)).any(axis=1).sum())
     return f"; {count(n, unit)} outside the view" if n else ""
 
 
@@ -179,30 +192,62 @@ def _reach(shown: pd.DataFrame, x: tuple[float, float], y: tuple[float, float]) 
     return min((end for end in ends if end > 0), default=1.0)
 
 
+# The share of the axes that a character of a label takes across, and a line of it up.
+_CHARACTER, _LINE = 0.0175, 0.048
+
+
+def _with_room(
+    limits: tuple[float, float], ends: Sequence[tuple[float, float]]
+) -> tuple[float, float]:
+    """The ``limits`` of an axis, widened where a label of ``ends`` (where it starts, and the share
+    of the axis it takes, negative to the left or down) would run out of it."""
+    low, high = limits
+    for _ in range(2):  # widening one side makes the labels of the other longer
+        high = max([high, *((at - part * low) / (1 - part) for at, part in ends if part > 0)])
+        low = min([low, *((at + part * high) / (1 + part) for at, part in ends if part < 0)])
+    return low, high
+
+
 def _arrows(ax: Axes, embedding: Embedding) -> None:
+    """The arrows of the best-ranked features (or of the largest loadings), each with its name at
+    its tip, or joined to it by a thin line where names would fall on one another."""
     loadings = embedding.loadings
     shown = loadings[loadings["top"]]
     if shown.empty:
         size = np.hypot(loadings["pc1"], loadings["pc2"])
         shown = loadings.loc[size.sort_values(ascending=False).index[:ARROWS]]
-    x_low, x_high = ax.get_xlim()
-    y_low, y_high = ax.get_ylim()
-    reach = _reach(shown, (x_low, x_high), (y_low, y_high))
+    across, up = ax.get_xlim(), ax.get_ylim()
+    reach = _reach(shown, across, up)
     tips = [(float(r.pc1) * reach, float(r.pc2) * reach) for r in shown.itertuples()]
     labels = [in_lines(str(name), 24) for name in shown["feature"]]
-    spots = _spread_labels(
-        [(dx * 1.06, dy * 1.06) for dx, dy in tips],
-        x_high - x_low,
-        y_high - y_low,
-        max(name.count("\n") + 1 for name in labels),
-    )
-    for name, (dx, dy), (lx, ly) in zip(labels, tips, spots, strict=True):
+    wide = [_CHARACTER * max(map(len, name.split("\n"))) for name in labels]
+    wide = [part if dx >= 0 else -part for part, (dx, _) in zip(wide, tips, strict=True)]
+    tall = [_LINE * (name.count("\n") + 1) for name in labels]
+    at = [(dx * 1.06, dy * 1.06) for dx, dy in tips]
+    room = [(x, part + np.sign(part) * 0.03) for (x, _), part in zip(at, wide, strict=True)]
+    across = _with_room(across, room)
+    span, spots = across[1] - across[0], at
+    for _ in range(3):  # the axis grows for the names moved, and their height with it
+        high = up[1] - up[0]
+        sizes = [(part * span, lines * high) for part, lines in zip(wide, tall, strict=True)]
+        spots = _spread_labels([(*spot, *size) for spot, size in zip(at, sizes, strict=True)])
+        ends = [
+            (y, side * (lines / 2 + 0.03))
+            for (_, y), lines in zip(spots, tall, strict=True)
+            for side in (1, -1)
+        ]
+        up = _with_room(up, ends)
+    ax.set_xlim(across)
+    ax.set_ylim(up)
+    for name, (dx, dy), (lx, ly), start in zip(labels, tips, spots, at, strict=True):
         ax.annotate(
             "",
             xy=(dx, dy),
             xytext=(0, 0),
             arrowprops={"arrowstyle": "-|>", "color": INK, "lw": 1.6},
         )
+        if (lx, ly) != start:
+            ax.plot([dx, lx], [dy, ly], color=INK, linewidth=0.7)
         label = ax.text(
             lx,
             ly,
@@ -215,18 +260,6 @@ def _arrows(ax: Axes, embedding: Embedding) -> None:
             in_layout=False,  # the axes hold it: the panel keeps its width
         )
         label.set_path_effects([withStroke(linewidth=3, foreground="white")])
-    # Keep every arrow and label inside the axes: they must not run into the title.
-    x_pad, y_pad = 0.04 * (x_high - x_low), 0.06 * (y_high - y_low)
-    longest = max(len(line) for name in labels for line in name.split("\n"))
-    x_room = 0.022 * longest * (x_high - x_low)
-    ends = [
-        x + (x_room + x_pad if dx >= 0 else -x_room - x_pad)
-        for (x, _), (dx, _) in zip(spots, tips, strict=True)
-    ]
-    ax.set_xlim(min(x_low, *ends), max(x_high, *ends))
-    ax.set_ylim(
-        min(y_low, *(y - y_pad for _, y in spots)), max(y_high, *(y + y_pad for _, y in spots))
-    )
 
 
 SIZE = (5.4, 4.8)  # inches: a map takes most of a page's width in a paper
@@ -272,15 +305,16 @@ def embedding_figures(
     _scatter(ax, points, "pc1", "pc2", colours, by, rest)
     style_axes(ax, grid="both")
     _small(ax)
-    outside = _frame(ax, points, "pc1", "pc2")
+    _frame(ax, points, "pc1", "pc2")
     _arrows(ax, embedding)
+    outside, figure.colours = _beyond(figure, points, "pc1", "pc2", unit), colours
     first, second = embedding.explained
     ax.set_xlabel(f"PC1 ({percent(first)} of the variance)")
     ax.set_ylabel(f"PC2 ({percent(second)} of the variance)")
     ax.set_title(
         _wrapped(
             f"PCA of {count(n_features, 'feature')}, standardised; "
-            f"{count(len(points), unit)}{_outside(outside, unit)}; arrows: the features' loadings"
+            f"{count(len(points), unit)}{outside}; arrows: the features' loadings"
         ),
         fontsize=8.5,
         loc="left",
@@ -292,7 +326,8 @@ def embedding_figures(
         _scatter(ax, points, "umap1", "umap2", colours, by, rest)
         style_axes(ax, grid="")
         _small(ax)
-        outside = _frame(ax, points, "umap1", "umap2")
+        _frame(ax, points, "umap1", "umap2")
+        outside, figure.colours = _beyond(figure, points, "umap1", "umap2", unit), colours
         ax.set_xticks([])
         ax.set_yticks([])
         ax.set_xlabel("UMAP 1")
@@ -302,7 +337,7 @@ def embedding_figures(
             _wrapped(
                 f"UMAP of {count(n_features, 'feature')}, standardised; "
                 f"{count(settings['umap_points'], unit)} (n_neighbors {settings['n_neighbors']}, "
-                f"min_dist {settings['min_dist']:g}){_outside(outside, unit)}"
+                f"min_dist {settings['min_dist']:g}){outside}"
             ),
             fontsize=8.5,
             loc="left",

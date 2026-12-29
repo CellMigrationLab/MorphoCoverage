@@ -95,7 +95,7 @@ def _gap_note(block: pd.DataFrame, gaps: list[dict], indent: int) -> list[str]:
         if not named:
             continue
         named = list(dict.fromkeys(named))  # once, not once for each feature
-        joins, they = ("joins", "it") if len(named) == 1 else ("join", "they")
+        joins, they = ("compares", "it") if len(named) == 1 else ("compare", "they")
         text = TEXT["gap, normalised" if normalised else "gap, raw"].format(
             joins=f"{listing(named, 3)}: {joins}",
             controls=listing(list(dict.fromkeys(joined)), 3),

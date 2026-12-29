@@ -76,9 +76,13 @@ def printed(
     return buttons(saved, data)
 
 
-def neighbours_text(words: Words, view: str, space: str, repeats: int, found: Separation) -> str:
-    """Of the closest neighbours of each condition, counted in ``found``."""
-    bar = OVERALL["bar" if repeats > 1 else "bar, one"]
+def neighbours_text(
+    words: Words, view: str, space: str, repeats: Sequence[int], found: Separation
+) -> str:
+    """Of the closest neighbours of each condition, counted in ``found``; ``repeats``: how many
+    each condition has."""
+    few, most = min(repeats), max(repeats)
+    bar = OVERALL["bar" if most > 1 else "bar, one"]
     k = found.table[found.table["space"].eq(space) & found.table["score"].eq("condition")]["k"]
     apart = "apart, wells" if found.settings.get("wells") == "several" else "apart, fields"
     return words(
@@ -89,14 +93,17 @@ def neighbours_text(words: Words, view: str, space: str, repeats: int, found: Se
         bar=words(
             bar,
             k=" to ".join(str(n) for n in sorted({k.min(), k.max()})),
-            repeats=count(repeats, "biological repeat"),
+            repeats=f"{few} to " * (few < most) + count(most, "biological repeat"),
         ),
     )
 
 
-def map_text(words: Words, values: str, embedding: Embedding, space: str, drawn: str) -> str:
+def map_text(
+    words: Words, values: str, embedding: Embedding, space: str, drawn: str, figure: Any
+) -> str:
     """Of one map: how many observations it holds and how it was made, from ``space`` (its
-    features, in words); ``drawn``: what the arrows of a PCA are, empty for a UMAP."""
+    features, in words); ``drawn``: what the arrows of a PCA are, empty for a UMAP; ``figure``:
+    its static figure, for the order of the conditions and the observations out of its view."""
     points, settings = embedding.points, embedding.settings
     x = "pc1" if drawn else "umap1"
     points = points[points[x].notna()]
@@ -104,7 +111,8 @@ def map_text(words: Words, values: str, embedding: Embedding, space: str, drawn:
     drawn_from = len(embedding.points)
     sampled = OVERALL["sampled"].format(every=f"{drawn_from:,}") if len(points) < drawn_from else ""
     if CONDITION_COLUMN in points and points[CONDITION_COLUMN].nunique() > 1:
-        counts = points[CONDITION_COLUMN].value_counts(sort=False)
+        counts = points[CONDITION_COLUMN].value_counts()
+        counts = counts.reindex([c for c in figure.colours if c in counts.index])
         sizes = f" ({_sizes(counts)})"
         if REPEAT_COLUMN in points:
             held = f" from {count(points[REPEAT_COLUMN].nunique(), 'biological repeat')}"
@@ -121,6 +129,8 @@ def map_text(words: Words, values: str, embedding: Embedding, space: str, drawn:
         "held": held,
         "sizes": sizes,
     }
+    outside = count(figure.outside, words.one, words.many) if figure.outside else ""
+    said["outside"] = OVERALL["outside"].format(n=outside) if outside else ""
     return words(OVERALL["map"], space=space, values=values, axes=axes, **said)
 
 
@@ -131,34 +141,57 @@ def _sizes(counts: Any) -> str:
     return "; ".join([*named[:_NAMED], *more])
 
 
-def similarity_text(words: Words, control: bool, tested: bool, repeats: int) -> str:
+def similarity_text(
+    words: Words, control: bool, tested: tuple[bool, bool], repeats: int, dashes: bool
+) -> str:
     """Of the three figures on how similar the conditions are.
-    ``control``: they are on its scale; ``tested``: enough repeats for the last one."""
+    ``control``: they are on its scale; ``tested``: whether B and C hold a p; ``dashes``: whether
+    the panel of a p also holds a pair without one."""
+    mixed = "fields" if words.fields else words("{many}")
+    each = OVERALL["similar, each"] if repeats > 1 else ""
+    within = OVERALL["similar, mixed" if tested[0] else "similar, too few"]
+    key = OVERALL["similar, dashes"] if dashes else ""
     return words(
         OVERALL["similar"],
         repeats=count(repeats, "biological repeat"),
         scale=OVERALL["scale, control" if control else "scale"],
-        mixed="fields" if words.fields else words("{many}"),
-        across=OVERALL["similar, tested" if tested else "similar, not tested"],
+        mean=OVERALL["similar, mean"] if repeats > 1 else "",
+        mixed=mixed,
+        within=within.format(mixed=mixed, each=each),
+        across=OVERALL["similar, tested" if tested[1] else "similar, not tested"],
+        key=key + (OVERALL["similar, green"] if any(tested) else ""),
     )
 
 
 def heatmap_text(
-    many: str, against: str, divided: str, repeats: str, test: str, clustered: str, same: str = ""
+    many: str,
+    against: str,
+    divided: str,
+    repeats: str,
+    test: str,
+    clustered: str,
+    same: str = "",
+    written: bool = True,
 ) -> str:
     """Of every feature against the control, its values ``divided`` by it (where its mean is
     taken; empty: not divided); ``clustered``: how (``clustering_words``); ``same``: that each
     repeat gives as many observations (``legend_text.same_text``); ``repeats``: those of the test
-    across them, empty without one."""
+    across them, empty without one; ``written``: whether the squares hold their numbers and
+    marks."""
     mean_of = CONDITIONS["each control"] if against == "its control" else against
-    across = CONDITIONS["tested" if repeats else "not tested"]
-    said = CONDITIONS["heatmap"].format(
-        against=against,
-        cap=f"{D_CAP:g}",
-        many=many,
-        divided=CONDITIONS["divided"].format(against=mean_of, where=divided) if divided else "",
-        same=same,
-        across=across.format(test=test, repeats=repeats),
+    across = CONDITIONS["tested" if repeats else "not tested"].format(test=test, repeats=repeats)
+    said = (
+        CONDITIONS["heatmap"]
+        .format(
+            against=against,
+            cap=f"{D_CAP:g}",
+            many=many,
+            divided=CONDITIONS["divided"].format(against=mean_of, where=divided) if divided else "",
+            same=same,
+            shown=CONDITIONS["written" if written else "unwritten"],
+            marks=CONDITIONS["marks"].format(many=many, across=across) if written else "",
+        )
+        .rstrip()
     )
     return f"{said} {clustered}" if clustered else said
 
@@ -170,10 +203,11 @@ def clustering_words(conditions: bool) -> str:
     return " ".join(CONDITIONS[kind] for kind in kinds)
 
 
-def moves_text(words: Words, have: str, several: bool) -> str:
-    """Of how much each result moves with the number of fields; ``several``: a median is drawn."""
+def moves_text(words: Words, have: str, medians: bool) -> str:
+    """Of how much each result moves with the number of fields; ``medians``: whether a figure
+    draws a median."""
     said = section("plan").legends
-    return words(said["moves"], have=have, medians=said["medians"] if several else "")
+    return words(said["moves"], have=have, lines=said["with medians" if medians else "one line"])
 
 
 __all__ = [

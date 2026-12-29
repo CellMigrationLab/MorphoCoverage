@@ -85,8 +85,8 @@ SHORT_TITLES = {
     CELL_PANEL: "p, randomization test",
     PAIRED_PANEL: "p, paired t-test",
 }
-# How much wider a figure may be made for its panels to stand in one row.
-WIDER = 1.35
+# How wide a figure may be made, in inches, for its panels to stand in one row.
+ONE_ROW = 14.8
 # A pair whose cell-level test is numerically unresolved (``_null_counts.UNRESOLVED``): its
 # own mark, never the "–" of a pair without a test (ChatGPT review bs).
 UNRESOLVED_MARK = "?"
@@ -181,11 +181,10 @@ def paired_square(pair: Any) -> tuple[float, str, str]:
 
 def panel_letters(table: pd.DataFrame, across: bool = True) -> dict[str, str]:
     """The letter of each panel under the plot (which is A), in the order they are drawn: without
-    the paired test when no biological repeat is declared (``across``), and that test alone when
-    each square of the others is a dash (one value for each repeat)."""
-    alone = across and len(table) > 0 and table["status"].eq(TOO_FEW).all()
-    shown = [p for p in PANEL_TITLES if p == PAIRED_PANEL or not alone]
-    shown = shown if across else [p for p in shown if p != PAIRED_PANEL]
+    the paired test when no pair can have it (``across``), and without the others when each of
+    their squares is a dash (one value for each repeat)."""
+    dashes = len(table) > 0 and table["status"].eq(TOO_FEW).all()
+    shown = [p for p in PANEL_TITLES if (across if p == PAIRED_PANEL else not dashes)]
     return dict(zip(shown, "BCD", strict=False))
 
 
@@ -486,12 +485,16 @@ def add_pairwise(
     n = len(conditions)
     if n < 2 or table.empty:
         return
+    # The paired test where a pair has the repeats for it: never a panel of dashes only.
+    letters = panel_letters(table, across and bool(table["shared_repeats"].ge(MIN_REPEATS).any()))
+    if not letters:
+        return
+    figure.panels = letters
     caption = getattr(figure, "caption", "")
     remove_legend(figure)  # written again under the new panels
     # The labels and, beside them, the axis title ("condition", "against").
     longest = max(len(shortened(c, LABEL_CHARACTERS)) for c in conditions)
     label_w = 0.45 + min(1.9, 0.075 * longest)
-    letters = panel_letters(table, across)
     width, height = figure.get_size_inches()
     # Squares as small as can be read, when that puts every panel in one row.
     room = ((width - label_w) / len(letters) - 0.25) / n
@@ -499,7 +502,7 @@ def add_pairwise(
     side = cell * n
     slot = max(side, 1.55) + 0.25  # room for a panel's title and the gap after it
     row = label_w + len(letters) * slot
-    if width < row <= WIDER * width:  # one row in a figure a little wider
+    if width < row <= ONE_ROW:
         figure.set_size_inches(row, height)
         width = row
     beside = max(1, min(len(letters), int((width - label_w) / slot + 0.01)))

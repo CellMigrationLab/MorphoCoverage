@@ -83,19 +83,20 @@ def feature_figures(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
     folder: Path,
-    legends: dict[str, str] | None = None,
+    legends: Callable[[dict[str, Any]], dict[str, str]] | None = None,
     start: Callable[..., Any] = at_once,
 ) -> tuple[list[str], list[dict[str, Any]]]:
     """The best-ranked features: each figure's block (interactive, with its static PNG and
-    PDF and its data as CSV, and the feature's text for a figure legend folded, ``legends``
-    as markup by feature) and the specs the page's script draws (``_html_plotly``). ``start``
-    saves the figures (``_parallel.work_beside``): in worker processes, or here."""
-    legends = legends or {}
+    PDF and its data as CSV, and the feature's text for a figure legend folded, which
+    ``legends`` gives by feature from the figures) and the specs the page's script draws
+    (``_html_plotly``). ``start`` saves the figures (``_parallel.work_beside``): in worker
+    processes, or here."""
     setup = result.setup
     if setup.embedding_only:  # no feature to plot one at a time (owner, 2026-10-06)
         return [], []
     discovery = result.discovery
     drawn = plots(objects, fovs, setup, ranking=discovery)
+    said_of = {str(f): html.escape(text) for f, text in (legends(drawn) if legends else {}).items()}
     # The views read the tables paired by repeat group, as ``plots`` does (#617).
     paired = figure_inputs(objects, fovs, setup)
     checked, checked_fovs, setup = paired.objects, paired.fovs, paired.setup
@@ -130,7 +131,7 @@ def feature_figures(
             label = f"{feature}: {role}" if role else str(feature)
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
-            said = legends.get(feature) or _plain_legend(feature, figure, setup)
+            said = said_of.get(str(feature)) or _plain_legend(feature, figure, setup)
             box = _legend_box(said, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
             units = setup.unit_word, setup.unit_words
@@ -157,8 +158,8 @@ def _plain_legend(feature: Any, figure: Any, setup: Any) -> str | None:
     first = (setup.figure_control or {}).get(CONDITION_COLUMN)
     values = "normalised" if setup.normalize else "raw"
     kind = Drawn(setup.scale_of(feature), values=values, first=first)
-    pairs = getattr(figure, "pairwise", None)
-    return html.escape(plain_legend(str(feature), counts, setup.unit_words, kind, pairs))
+    kind = kind.of_figures([figure])
+    return html.escape(plain_legend(str(feature), counts, setup.unit_words, kind))
 
 
 def _repeats_shown(figure: Any) -> str:

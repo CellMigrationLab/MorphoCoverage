@@ -25,6 +25,7 @@ import pandas as pd
 
 from .._palette import COLOURS
 from .._repeat_groups import repeat_level
+from .._style import condition_name
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from ..plots_pairwise import (
@@ -281,7 +282,7 @@ def feature_specs(
                 "ylabel": figure.axes[0].get_ylabel(),
                 "conditions": [
                     {
-                        "name": "all fields" if c is None else str(c),
+                        "name": condition_name(c),
                         "centre": round(float(centres.loc[c].mean()), 3),
                         # The static figure's own colours: each part colours its own.
                         "colour": own.get(c, colours.get(c, COLOURS[0])),
