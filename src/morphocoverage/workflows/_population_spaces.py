@@ -30,6 +30,7 @@ import pandas as pd
 
 from .._wording import count, listing
 from ..feature_tables import COMBINED, EXPLAINABLE
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.populations import MAX_POINTS, Populations, find_populations
 from ..schema import validate_input_tables
 from ..separation import repeat_conditions
@@ -38,6 +39,8 @@ from ._missing_features import read_together
 
 if TYPE_CHECKING:
     from .setup import Setup
+
+TEXT = section("populations")
 
 # Two groups found in two spaces are one at this Jaccard index of their cells, or more.
 SAME_GROUP = 0.5
@@ -266,7 +269,7 @@ def found_words(row: Any, rule: bool = True) -> str:
         return f"found in {named}"
     if not rule:
         return f"found in {named} only"
-    return f"found in {named} only; no rule in the explainable features describes it"
+    return TEXT.group["no rule"].format(spaces=named)
 
 
 def undescribed_line(populations: Populations) -> str:
@@ -280,10 +283,7 @@ def undescribed_line(populations: Populations) -> str:
         f"{r['population']} ({listing([space_words(s) for s in r['found_in']], 8)})" for r in rows
     ]
     them = "them" if len(rows) > 1 else "it"
-    return (
-        f"Not found in the explainable features, so no rule in them describes {them}: "
-        f"{listing(named, 8)}."
-    )
+    return TEXT.group["undescribed"].format(them=them, groups=listing(named, 8))
 
 
 def described(row: Any) -> bool:

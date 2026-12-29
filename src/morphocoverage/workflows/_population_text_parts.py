@@ -9,12 +9,14 @@ from typing import TYPE_CHECKING, Any
 from .._style import wrap
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, listing, percent
-from ..statistics import ALPHA
+from ..sampling_unit._text_bank import section
 from ._population_context import EXPERIMENTS_DIFFER
 from ._population_spaces import no_own_control_words, spaces_method
 
 if TYPE_CHECKING:
     from .setup import Setup
+
+TEXT = section("populations")
 
 
 def population_method(result: Any, setup: Setup) -> str:
@@ -23,19 +25,16 @@ def population_method(result: Any, setup: Setup) -> str:
     pops = result.populations
     settings = pops.settings
     units = setup.unit_words
-    method = (
-        f"{count(settings['observations'], setup.unit_word)} in all, every condition pooled, "
-        f"clustered on the {count(len(settings['features']), 'declared feature')}"
-        f" (HDBSCAN on a {settings['map_components']}-dimensional UMAP of their robust "
-        f"standardisation; a cluster holds at least {settings['min_cells']} {units}), each "
-        "cluster then judged on all the features"
+    method = TEXT.method["pooled"].format(
+        observations=count(settings["observations"], setup.unit_word),
+        features=count(len(settings["features"]), "declared feature"),
+        components=settings["map_components"],
+        min_cells=settings["min_cells"],
+        many=units,
     )
     if settings.get("spaces"):  # other feature tables: each space apart (owner, 2026-10-06)
-        method = (
-            f"Every condition pooled, clustered {spaces_method(pops, setup)}; in each, HDBSCAN "
-            "on a UMAP of the robust standardisation, each cluster then judged on all its "
-            f"features; groups found in two spaces are one when their {units} overlap with a "
-            f"Jaccard index of {settings['same_group']:g} or more"
+        method = TEXT.method["spaces"].format(
+            spaces=spaces_method(pops, setup), many=units, overlap=settings["same_group"]
         )
     # Observations without their own control, named once, never a missing value (audit 8).
     left = no_own_control_words(settings, setup.unit_word, units)
@@ -51,29 +50,27 @@ def no_group_answer(method: str, pops: Any, setup: Setup) -> str | None:
     settings = pops.settings
     units = setup.unit_words
     if not settings.get("observations") and not settings.get("spaces"):
-        text = wrap(
-            f"{method}: not assessed: no {setup.unit_word} has a value of every feature "
-            f"({count(settings['incomplete_observations'], setup.unit_word)} with a missing "
-            "value).",
+        return wrap(
+            TEXT.none["missing"].format(
+                method=method,
+                one=setup.unit_word,
+                missing=count(settings["incomplete_observations"], setup.unit_word),
+            ),
             2,
             hang=4,
         )
-        return text
     if not settings.get("clustered", True):
-        text = wrap(
-            f"{method}: not clustered: too few {units} (or no feature that varies) for two "
-            f"clusters of {settings['min_cells']}.",
+        return wrap(
+            TEXT.none["few"].format(method=method, many=units, min_cells=settings["min_cells"]),
             2,
             hang=4,
         )
-        return text
     if not pops.names:
-        text = wrap(
-            f"{method}. The {units} make one cloud: no smaller cluster was found in it.",
+        return wrap(
+            TEXT.none["one cloud"].format(method=method, many=units),
             2,
             hang=4,
         )
-        return text
     return None
 
 
@@ -84,8 +81,7 @@ def unpaired_lines(result: Any) -> list[str]:
         return []
     return [
         wrap(
-            f"Not compared: {listing([str(c) for c in unpaired], 4)} (no biological repeat "
-            "shared with the control).",
+            TEXT.compared["not compared"].format(conditions=listing([str(c) for c in unpaired], 4)),
             4,
             hang=6,
         )
@@ -98,9 +94,9 @@ def control_unused(code: str) -> str:
     why = (
         "the design is declared unpaired"
         if declared_unpaired(code)
-        else "the biological repeats could not be paired with it"
+        else TEXT.compared["not paired"]
     )
-    return f"the control is declared, but was not used because {why}"
+    return TEXT.compared["control unused"].format(why=why)
 
 
 def population_assumptions(
@@ -110,35 +106,18 @@ def population_assumptions(
     the code of a declared
     control left unused (``control_unused``)."""
     units = setup.unit_words
+    if setup.reference_control is not None:  # else not compared (audit 10, C24)
+        compared = TEXT.assumes["compared"].format(many=units)
+    else:
+        why = control_unused(unpaired) if unpaired else "no control is declared"
+        compared = TEXT.assumes["not compared"].format(why=why)
     return wrap(
-        f"Assumptions: The {units} of every condition are clustered together"
-        + (  # compared only where a control is declared (audit 10, C24)
-            f", then each condition is compared with its own control on its share of "
-            f"{units} in each, per biological repeat (paired t-test on the log odds of the "
-            "repeat shares)"
-            if setup.reference_control is not None
-            else ", and no condition is compared, as "
-            + (control_unused(unpaired) if unpaired else "no control is declared")
-        )
-        + "; the main population, holding most of them, is the rest, listed and "
-        "not tested. Every other cluster on the UMAP is a group: exploratory, none is rejected. "
-        f"It stands clearly apart when {percent(settings['purity'])} or more of the "
-        f"{settings['neighbours']} nearest neighbours of its {units} are in it too (neighbours "
-        "inside); below, it can be a part of a continuum. The answer is that no group stands "
-        "clearly apart only when none reaches this share, the clustering, allowed to answer one "
-        "group, finds no other, and every group's share was tested against the control's, "
-        f"none with p ≤ {ALPHA:g}. Whether a group is a separate state or the end of a "
-        f"continuum (the most extreme {units} of a gradient) is not decided from the "
-        "numbers: no test of a gap told the two apart reliably at these sizes, so open "
-        "the images of its fields to validate it. Its rule is the simplest one on the "
-        "features (at most two thresholds, a decision tree) that picks out its "
-        f"{units}, fitted on all of them; the share of them it finds and the share right "
-        "of those it picks describe that procedure refitted with whole fields held out "
-        f"({units} held out for a group in one field), not the exact thresholds shown. "
-        "Groups that overlap strongly on every feature "
-        "are not told apart. The clusters depend on the declared features and their "
-        "standardisation; a group held by few fields, or most of whose "
-        f"{units} are in one (in largest field), may be an artefact of those images.",
+        TEXT.assumes["text"].format(
+            many=units,
+            compared=compared,
+            purity=percent(settings["purity"]),
+            neighbours=settings["neighbours"],
+        ),
         2,
         hang=4,
     )

@@ -27,6 +27,7 @@ import pandas as pd
 from .._style import table, wrap
 from .._wording import count, listing, p_value, percent, percent_fine
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.populations import Populations, defined_by
 from ..schema import observation_words, validate_input_tables
@@ -63,11 +64,11 @@ if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
 
+TEXT = section("populations")
+
 # A group this labelled (the share of its cells carrying the declared rare label) is the
 # label's own: compared as the label's share, never tested as a group too.
 LABELLED = 0.9
-# Where the label's share is compared, as the page titles it.
-COMPARED_IN = "“Do the features differ between conditions?”"
 # A condition that holds fewer of a group's observations than this, where fewer were expected too
 # (at its control's shares): its result is shown with a warning, never left out.
 MIN_EXPECTED = 5
@@ -323,15 +324,19 @@ def _label_line(result: PopulationsResult, label: str, units: str) -> str | None
     best = result.label.sort_values("held", ascending=False).iloc[0]
     own = best["population"] in labelled_populations(result.label)
     if own:
-        return (
-            f"{best['population']} is the declared rare phenotype, {label}: most of its {units} "
-            f"carry the label ({percent(best['purity'])} of them; it holds "
-            f"{percent(best['held'])} of the labelled ones); its share is "
-            f"compared in {COMPARED_IN}, so it is not tested again here."
+        return TEXT.group["rare phenotype"].format(
+            group=best["population"],
+            label=label,
+            many=units,
+            purity=percent(best["purity"]),
+            held=percent(best["held"]),
         )
-    return (
-        f"The {units} labelled {label}: {percent(best['held'])} of them in "
-        f"{best['population']}, which they make {percent(best['purity'])} of."
+    return TEXT.group["labelled"].format(
+        many=units,
+        label=label,
+        held=percent(best["held"]),
+        group=best["population"],
+        purity=percent(best["purity"]),
     )
 
 
@@ -384,7 +389,7 @@ def populations_text(result: PopulationsResult, setup: Setup, unpaired: str | No
     relative = relative_rules(result, setup)
     lines.append(_groups_table(result, units, relative))
     if result.against:
-        lines.append(wrap(AGAINST_WORDS.format(units=units, unit=setup.unit_word), 4, hang=6))
+        lines.append(wrap(AGAINST_WORDS.format(many=units, one=setup.unit_word), 4, hang=6))
     if undescribed_line(pops):
         lines.append(wrap(undescribed_line(pops), 4, hang=6))
     lines += _group_lines(result, units, relative)
@@ -415,7 +420,7 @@ def _groups_table(result: PopulationsResult, units: str, relative: bool = False)
         units,
         "defined by",
         "neighbours inside",
-        f"rule ({f'{RELATIVE}; ' if relative else ''}held-out fields: found, right)",
+        TEXT.group["rule column"].format(relative=f"{RELATIVE}; " if relative else ""),
         "fields",
         "in largest field",
         "repeats",
@@ -466,7 +471,7 @@ def _group_row(
         r.repeats,
         enriched(result, r.population, units)
         if r.population in tested and r.population not in own
-        else "the declared label (not tested again)"
+        else TEXT.group["own label"]
         if r.population in own
         else "the rest (not tested)",
     ]

@@ -1,0 +1,116 @@
+# The feature tables in the text report: how they are read, tested whole and centred, and their
+# fingerprints.
+
+# How the feature tables are read.
+[features]
+explainable = """
+Explainable features by table: {tables}. The columns of an explainable table are explainable
+features, each tested one by one when declared in features, every column of these tables when
+none is declared; one correction family over them all{weighted}."""
+weighted = """
+; novelty, unusual observations and the populations weigh each table by MFA, so a table of many
+columns does not outweigh one of few"""
+"no features" = """
+{tables}. With no explainable features, each table is tested whole (“Do the features differ
+between conditions?”) and read by the maps, the populations, {read} and its own fingerprint;
+never feature by feature."""
+others = """
+{tables}. The {others} tables are never tested feature by feature: they are tested whole, beside
+the features, and join the maps, the populations, the copy checks and their own fingerprints,
+not novelty or unusual observations, which read the explainable features only; in the combined
+space each table counts as much as the explainable features, its first axis weighing as much as
+theirs."""
+combined = """
+the weighted combined space of {tables} (each table given the same weight; there are no
+explainable features)"""
+"one table" = "the {columns} of {tables} (there are no explainable features)"
+"each weighted" = ", each of their {tables} tables weighted by MFA"
+
+# “Batch”: the values of the other tables centred per biological repeat.
+[batch]
+text = "Batch: the other tables {how}; {reads}, never a test."
+centred = "centred per biological repeat on the median of the per-condition medians {conditions}"
+centres = "of the conditions in every repeat of its sub-experiment: {conditions}{erased}"
+erased = ", so the centred view shows no difference between these conditions"
+"left out" = """
+; {repeats} {verb} left out of the centred values, as no condition is in every repeat of its
+sub-experiment"""
+"not centred" = """
+Batch: the other tables are not centred, as no condition is in every repeat of a sub-experiment;
+they are read as given."""
+values = "the other feature tables centred per biological repeat (Batch, below), never divided"
+
+# A report without explainable features: what does not apply, and why.
+[not_applicable]
+enough = "➖ Per feature (the difference from the control, the mean's precision): "
+conditions = "➖ Per feature (the discovery, the heatmap, SuperPlots): "
+"no target" = """
+not applicable: no target declared; declare the fingerprint of a table (fingerprint) or a
+labelled phenotype (rare with rare_label)"""
+"no control" = """
+not applicable: unusual {many} are judged against the control, and none is declared"""
+"no repeats" = """
+not applicable: no biological repeat column, and the whole-table test compares the repeats"""
+"no rule" = "not applicable: no stopping rule, as {why}"
+
+# The fingerprint of a table; k is the number of its principal components.
+[fingerprint]
+read = """
+read on its first {components} principal components (k at most a fifth of the median group's
+{median} and at most its {columns}{small})"""
+small = "; not assessable in {groups}, {hold} fewer than {share} k, {least}"
+unvalued = """
+; not assessable in {groups}, {their} {many} without a value here: no own control in the repeat,
+or a value missing"""
+"not assessable" = "{title}: {named} (not assessable here, see \"Did I image enough?\")."
+judged = "{title}: {named} (judged on held-back fields by optimise)."
+"too small" = "{what} is not assessable in {groups}: fewer than {share} k, {least}."
+"no value" = """
+{what} is not assessable in {groups}: {many} without a value here, no own control in the repeat
+or a value missing."""
+"no group" = """
+no group holds {min_fields} fields, so no group sets the number of its principal components"""
+"small groups" = """
+its median group holds {median}, and {least_components} principal components need groups of at
+least {least} (k at most a fifth of the median group)"""
+
+# The tests on all the columns of a table at once, in “Do the features differ between conditions?”.
+[whole]
+title = """
+The whole tables, each condition against its own control on all of a table's columns at once:"""
+how = """
+Across repeats, the verdict: each comparison's columns scaled on the spread of its two sides
+within their repeats; per repeat, the shift of the condition's centre from its control's (each
+field's observations averaged first), projected on the other repeats' mean shift; a one-sided
+paired t-test that the projections are positive, corrected for the repeats they share by an
+asymptotic high-dimensional correction, not an exact one, from {MIN_REPEATS} repeats.
+Within-group SDs: the typical distance of an observation from its own group's centre. The CSV
+also gives an exploratory p with the labels of the {shuffled} shuffled within each repeat
+({permutations} permutations), never part of the verdict: it ignores any well effect the data do
+not name."""
+shifted = "shifted the same way as the other repeats in {same} of {repeats}, p {p} across repeats"
+exact = " (an exact sign-flip test could give no p below {floor:g} with {repeats})"
+"few fields" = """
+; the control holds fewer than {least} fields in {repeats}, so one field can carry that repeat's
+shift"""
+"no variation" = ", the shifts do not vary between them"
+apart = "; the centres {distance:.2f} within-group SDs apart"
+"no repeat" = "- {name}: not tested, no biological repeat holds both."
+"one each" = "- {name}: not tested, one observation a side and repeat, no spread to scale on."
+"across, by feature" = """
+The rows across experiments of the contrast table are tested feature by feature only: {why}."""
+"across, not tested" = """
+The rows across experiments of the contrast table are not tested: {why}, and there are no
+explainable features to test them on."""
+ratios = "a difference of log ratios has no meaning in a table such as an embedding"
+masters = """
+the whole-table test compares each condition with its own control, not the controls with the
+master"""
+
+# The values that unusual observations are judged on.
+[unusual]
+normalised = "each relative to its own control in its repeat, as normalised"
+centred = "centred per biological repeat, against each condition's own control"
+relative = """
+each relative to its own control's mean in its repeat, as a log ratio when the feature is
+declared on the ratio scale or, undeclared, every value is positive, else as a difference"""

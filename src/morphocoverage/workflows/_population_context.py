@@ -39,6 +39,7 @@ from .._wording import listing, percent
 from ..metadata import CONDITION_COLUMN
 from ..normalize import control_mean_problem
 from ..retrospective._value_checks import has_few_values
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.populations import DEFINING, defined_by
 from ..statistics import cohen_d
 from ._contrasts import not_divided
@@ -47,22 +48,18 @@ from ._missing_features import not_read, read_together
 if TYPE_CHECKING:
     from .setup import Setup
 
+TEXT = section("populations")
+
 # One condition holding this share of a group's cells: its shift, not a subpopulation.
 MOSTLY = 0.9
 # The page suggests a group as the rare phenotype at most at this share of the cells: an
 # engineering threshold, not calibrated (kept, owner, 2026-10-06).
 RARE_SHARE = 0.1
 # Under the table when the groups are described against their compared controls.
-AGAINST_WORDS = (
-    "Defined by: each group's {units} against those of the control they are compared with, "
-    "a group mostly of a control against every other {unit}."
-)
+AGAINST_WORDS = TEXT.group["against"]
 # When a control mean cannot divide the values: the groups are found on them as given.
-NOT_NORMALISED = "Clustered on the values as given, not normalised to each condition's own control"
-EXPERIMENTS_DIFFER = (
-    "on values normalised to each condition's own control, as the experiments have their own "
-    "controls"
-)
+NOT_NORMALISED = TEXT.method["not normalised"]
+EXPERIMENTS_DIFFER = TEXT.method["experiments differ"]
 
 
 def composition(marked: pd.DataFrame, name: str) -> tuple[Any, float] | None:
@@ -81,7 +78,7 @@ def group_words(context: Mapping[str, Any], units: str) -> str:
     """What a group is when it is probably no subpopulation: all in one image (owner,
     26 December 2026), else mostly one condition (``mostly_words``), else empty."""
     if context.get("one_image"):
-        return "all in one image: the image can be the reason"
+        return TEXT.group["one image"]
     mostly = context.get("mostly")
     return mostly_words(mostly, units) if mostly else ""
 
@@ -89,10 +86,7 @@ def group_words(context: Mapping[str, Any], units: str) -> str:
 def mostly_words(mostly: tuple[Any, float], units: str) -> str:
     """``mostly a1, 94% of its cells: the difference between the conditions can be the reason``."""
     condition, share = mostly
-    return (
-        f"mostly {condition}, {percent(share)} of its {units}: the difference between the "
-        "conditions can be the reason"
-    )
+    return TEXT.group["mostly"].format(condition=condition, share=percent(share), many=units)
 
 
 def _controls_of(setup: Setup, conditions: pd.Series) -> set[Any] | None:
@@ -206,10 +200,7 @@ def few_valued(row: Any, marked: pd.DataFrame) -> list[str]:
 def few_words(features: list[str], units: str) -> str:
     """``its rule thresholds count, a feature with few distinct values: ...``."""
     what = "features" if len(features) > 1 else "a feature"
-    return (
-        f"its rule thresholds {listing(features)}, {what} with few distinct values: the rule "
-        f"rests on the {units} off the most common value"
-    )
+    return TEXT.group["few values"].format(features=listing(features), what=what, many=units)
 
 
 def by_evidence(tests: pd.DataFrame) -> pd.DataFrame:

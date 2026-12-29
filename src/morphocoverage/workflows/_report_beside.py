@@ -26,11 +26,14 @@ from ..normalize import control_mean_problem
 from ..plots_pairwise import CELL_PANEL, PAIRED_PANEL, PANEL_TITLES, SIZE_PANEL
 from ..sampling_unit import FeatureDiscovery
 from ..sampling_unit._discovery_tests import paired_test_note
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.repeats_verdict import GELS_APART, medians_differ
 from ..schema import observation_words
 from ._rare_share import share_column
 from .setup import Setup
+
+TEXT = section("document")
 
 # The most conditions a sentence names before it counts the others.
 _NAMED = 4
@@ -57,21 +60,22 @@ def panel_words(setup: Setup, feature: str, pairs: pd.DataFrame) -> dict[str, st
         values = "normalised values" if divided.any() else "raw values"
         values += " where the control allows it" if divided.any() and not divided.all() else ""
         if feature == share_column(setup):
-            values = f"the {setup.unit_words}, each 1 (in the state) or 0, as {values}"
+            values = TEXT.beside["share"].format(many=setup.unit_words, values=values)
         where = "" if same.all() else " where their numbers differ"
-        number = f"the same number of {setup.unit_words} from each repeat{where}, "
-        words[CELL_PANEL] = (
-            f"calculated on {values}, {number if same.any() else ''}"
-            "in the repeats that hold both conditions"
+        number = (
+            TEXT.beside["same number"].format(many=setup.unit_words, where=where)
+            if same.any()
+            else ""
         )
+        words[CELL_PANEL] = TEXT.beside["cells"].format(values=values, number=number)
         if feature == share_column(setup):
-            words[CELL_PANEL] += "; each point above is the share of a field"
+            words[CELL_PANEL] += TEXT.beside["points"]
     words[SIZE_PANEL] = words[CELL_PANEL]
     compared = pairs.loc[pairs["p_paired"].notna(), "paired_values"]
     if compared.eq("log ratios").any():  # the feature's scale, so of every pair
-        words[PAIRED_PANEL] = "compares the log ratios of the repeat means"
+        words[PAIRED_PANEL] = TEXT.beside["log ratios"]
     elif len(compared):
-        words[PAIRED_PANEL] = "compares the differences between the repeat means, on raw values"
+        words[PAIRED_PANEL] = TEXT.beside["differences"]
     return words
 
 
@@ -148,7 +152,7 @@ def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame, folds
     if len(raw) == len(ran) or settings.get("repeat_col") is None:
         return f"{title} (raw values)"
     but = f", but raw values for {listing(list(raw['condition']), _NAMED)}" if len(raw) else ""
-    but += "" if folds else "; the change and the paired t-test on raw values"
+    but += "" if folds else TEXT.beside["raw"]
     return f"{title} (normalised values{but})"
 
 
@@ -194,7 +198,7 @@ def _why_raw(
             leave_out_missing=True,
             **setup.common,
         )
-        reason = problem or "the values cannot be divided by the control's mean"
+        reason = problem or TEXT.beside["not divided"]
         who = f"{listing(list(rows['condition']), _NAMED)}: " if several else ""
         reasons.append(f"{who}{reason}")
     return "; ".join(reasons)
@@ -208,17 +212,14 @@ def _raw_notes(
     notes = []
     if why:
         whose = "" if len(raw) == len(ran) else f" for {listing(list(raw['condition']), _NAMED)}"
-        notes.append(
-            f"Raw values{whose}, since a feature is normalised only by a positive "
-            f"control mean: {why}."
-        )
+        notes.append(TEXT.beside["why raw"].format(whose=whose, why=why))
     for status, rows in tests[tests["status"] != "ok"].groupby("status", sort=False):
         notes.append(
             f"No {observation_words(settings)[0]}-level test for "
             f"{listing(list(rows['condition']), _NAMED)}: {status}."
         )
     if tests["paired_values"].eq("raw").any():
-        notes.append("The change is a difference of the raw means, not a ratio.")
+        notes.append(TEXT.beside["difference"])
     return notes
 
 
@@ -237,10 +238,7 @@ def _role_notes(
         notes.append(f"{listing(apart, _NAMED)}, {GELS_APART}.")
     if tests["paired_values"].eq("normalised").any():
         whole = settings.get("repeat_col") is None
-        notes.append(
-            "Fold change: the condition divided by the control"
-            + ("." if whole else " of the same repeat; the geometric mean of the repeats.")
-        )
+        notes.append(TEXT.beside["fold change"] if whole else TEXT.beside["fold change, repeats"])
     return [*notes, *([across[2]] if across[2] else [])]
 
 

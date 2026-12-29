@@ -18,6 +18,7 @@ from ..retrospective.calibration import calibration_short_parts
 from ..retrospective.report import LIMITS_TITLE
 from ..retrospective.report_status import calibration_status
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
+from ..sampling_unit._text_bank import section
 from ..strategies.base import SamplingStrategy
 from ._document import plan_settings, report_settings
 from ._said import Answered, said
@@ -25,13 +26,13 @@ from ._unit_names import in_unit_names, names_of
 from .sampling_plan import SamplingPlan, replayed_plan
 from .setup import Setup
 
+TEXT = section("document")
+
 # The plan's title, in the text and on the page (owner, 2026-10-12).
-PLAN_TITLE = "How should I plan the next experiment?"
-CALIBRATION_TITLE = (
-    "Would a simple rule have been sufficient, and how reliable is each stopping rule?"
-)
+PLAN_TITLE = TEXT.titles["plan"]
+CALIBRATION_TITLE = TEXT.titles["calibration"]
 # The rule check as the "In short" block names it.
-CALIBRATION_SHORT = "How reliable was each stopping rule?"
+CALIBRATION_SHORT = TEXT.titles["calibration, short"]
 REPORT_QUESTIONS = (
     "unit",
     "controls",
