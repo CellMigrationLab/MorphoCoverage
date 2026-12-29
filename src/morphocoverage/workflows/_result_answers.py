@@ -76,7 +76,7 @@ class ResultAnswers:
       times the fields of now;
     - ``wells`` (int): the fewest wells on a side of a repeat; 0 when no well is named;
       ``one_well`` (str): the condition or the control that had only one, else empty;
-    - ``result`` (str): ``"reproducible"``, ``"the repeats disagree"`` (they go in opposite
+    - ``result`` (str): ``"reproducible"``, ``"the repeats go in different directions"`` (opposite
       directions), ``"the size differs between repeats"``, ``"seen"`` (in
       ``seen`` of ``repeats_judged`` repeats), ``"not seen"``, ``"not reproducible"`` (tested, no
       repeat can be judged alone), ``"not known"``; ``change`` (str): the condition against its

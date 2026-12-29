@@ -76,7 +76,7 @@ ANSWERS = {
     rules.REPRODUCIBLE: "Reproducible",
     "together": "Together, the repeats agree. Reproducible",
     "most": "Reproducible, in {way} of {repeats}",
-    rules.DISAGREE: "The repeats disagree",
+    rules.DISAGREE: "The repeats go in different directions",
     rules.SIZE_DIFFERS: "The size differs between repeats",
     rules.SEEN: "Seen in {seen} of {judged}",
     rules.NOT_SEEN: "Not seen",

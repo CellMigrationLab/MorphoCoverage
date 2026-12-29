@@ -163,7 +163,8 @@ of the field medians when every value is positive, else the medians, or the scal
 in `Setup(scales=...)`; the SD is one robust scale per feature, pooled over the groups:
 1.4826 times the median absolute deviation of every judged field's difference from the
 median of its group's other fields, their SD only where that is 0 (most of them tied). Each
-flag gives its relative difference (a fold from twice or half), and the line says how many
+flag gives its relative difference (a fold from twice or half). The fields far on most features
+come first and none is left out (owner, 29 December 2026); the line says how many
 flags chance alone would give, were the differences Gaussian; with one observation per
 field, that it reads single observations, a field it names then not listed again as a new
 state in “Any issues with your measurements?” (owner, 2026-10-06, audit 10; before, raw values and the larger of the
@@ -464,7 +465,7 @@ from the folder of a report.
   data, with field counts that fit the wells once its reservoir is held back. A
   difference from the control is planned in biological repeats, not fields: for each
   condition not yet reproducible across repeats, the repeats the paired t-test would need
-  for 80% power, with the cells as now and twice as many (with fewer than 3 repeats, how
+  for 80% power, times 1.5, with the cells as now and twice as many (with fewer than 3 repeats, how
   many to plan), and no code.
 - *Want to focus on a specific phenotype on the microscope?* Stop each well once a group
   or the rare phenotype has been seen in 2 fields, or once enough fields without it show

@@ -7,8 +7,7 @@ reader does not have to. Each condition gets one verdict:
 
 - **reproducible across repeats**: the paired test across repeats gives p <= 0.05
   (on normalised values when they exist, else raw), and the cell-level test gives p <= 0.05 too,
-  or was not run (too few values); the repeats that go the same way are counted beside it, and
-  one that goes the other way does not forbid it (owner, 29 December 2026);
+  or was not run (too few values), also when a repeat goes the other way (29 December 2026);
 - **p <= 0.05, but not a candidate**: the paired test alone does (owner, 28 December 2026);
 - **same direction, not significant**: on one side of the control in every repeat, from
   ``TREND_REPEATS`` (6) repeats, and the paired test does not reach p <= 0.05 (a consistent trend,
@@ -318,13 +317,10 @@ def _verdict(
         return ONE_REPEAT, [one + (f" ({effect})" if effect else "")]
     p, paired = _paired(row, n, word)
     verdict = repeats_verdict(p, lower, higher, n, reproducible(p, contrast.cells, row.name))
-    if direction == "mixed":
-        parts = [f"lower in {lower} and higher in {higher} of {n} {word}s"]
-        if verdict in (CONFIRMED, NO_CANDIDATE) and effect:
-            parts[0] += f" ({effect})"
-    else:
-        parts = [f"{direction} in {n} of {n} {word}s" + (f" ({effect})" if effect else "")]
-    parts.append(paired)
+    mixed = direction == "mixed"
+    said = f"lower in {lower} and higher in {higher}" if mixed else f"{direction} in {n}"
+    sized = effect and (not mixed or verdict in (CONFIRMED, NO_CANDIDATE))
+    parts = [f"{said} of {n} {word}s" + (f" ({effect})" if sized else ""), paired]
     values = "normalised" if pd.notna(row.get("fold_change")) else "raw"
     limited = limited_words(row, values)
     parts += [limited] if limited else []

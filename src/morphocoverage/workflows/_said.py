@@ -281,6 +281,7 @@ def said(result: Any) -> Answered:
         checked="none" if anomalies is None else anomalies.checked,
         tables=len(tables),
         copies=copies,
+        most=0 if anomalies is None else anomalies.in_features(fields.MANY_FEATURES),
     )
     first = {"images": listed or 0, "copies": copies, "fields": odd, "tables": len(tables)}
     sections = {

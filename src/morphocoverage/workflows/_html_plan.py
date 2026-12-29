@@ -32,7 +32,7 @@ from .._stopping_settings import min_fovs_words
 from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
 from ..retrospective.report_status import group_word
-from ..sampling_unit.repeat_plan import POWER
+from ..sampling_unit.repeat_plan import MARGIN, POWER
 from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
 from ..strategies._averaging_cv import BOUND_FIELDS
 from ._enough_targets import held_back_note
@@ -232,8 +232,8 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     sentence = ("" if no_field((result.settings or {}).get(UNIT_KEY)) else alone) + (
         "A difference from the control is planned in biological repeats. For each condition not "
         "yet reproducible across repeats, the repeats a paired t-test on the repeat means needs "
-        f"for {rate(POWER)} power, if the change and the variation seen here recur, each "
-        f"repeat with its own control.{known}"
+        f"for {rate(POWER)} power, times {MARGIN:g} because what was seen is uncertain, if "
+        f"the change and the variation seen here recur, each repeat with its own control.{known}"
     )
     if any(row[3].startswith(NOT_ASSESSABLE) for row in rows):  # said, never dropped (#90)
         sentence += " Not assessable: these data give no plan, for the reason in its row."

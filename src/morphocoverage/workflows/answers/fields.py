@@ -28,14 +28,15 @@ COPIES_TABLE = (
 )
 COPIES_HEADS, FIELDS_HEADS = ("field", "same data as"), ("field", "why")
 TWICE = "the same field, twice"
+MANY_FEATURES = 10  # a field that differs in so many is counted in the answer
 MORE_ROWS = "{n} more in report_full.txt."
 # Above the table of the fields and above what is to check in the tables.
 FIELDS_TABLE = (
     "These fields differ from the other fields of the same condition and repeat. Such a field can "
     "be an artefact or real biology: look at its image, then decide. Nothing was removed. You can "
     "also run the report without it: Details give the code. The more features you measure, the "
-    "more fields are listed: start at the top. A feature that is 0 in most {many} lists a field "
-    "easily."
+    "more fields are listed: start at the top, with those that differ in most features. A feature "
+    "that is 0 in most {many} lists a field easily."
 )
 TABLES_TABLE = "Things to check in your files. Some can be normal for your data."
 VALUES_ASSUME = "The values are good measurements."
@@ -51,6 +52,7 @@ ANSWERS = {
 # Why a field is listed.
 REASONS = {
     "unusual": "{feature}: {n} times the usual spread between fields, {side} ({difference})",
+    "more": "; and {n}",
     "number": "{cells}. The other fields: about {others}",
     "moves": "Without this field, the mean of {feature} changes by {percent}",
 }
@@ -89,10 +91,14 @@ def _kind(features: bool, found: bool, compared: bool) -> str:
     return "nothing" if compared else "too few"
 
 
-def _things(copies: int, listed: int, fields: int) -> str:
-    """The copies and the other fields to check, counted apart."""
+def _things(copies: int, listed: int, fields: int, most: int) -> str:
+    """The copies and the other fields to check, counted apart; ``most``: the fields that differ
+    in ``MANY_FEATURES`` features or more, said when they are not all."""
     things = [count(copies, *COPIES)] if copies else []
-    return listing([*things, *([f"{listed} of {count(fields, 'field')}"] if listed else [])])
+    if listed:
+        many = f" ({most} of them in {MANY_FEATURES} features or more)" if 0 < most < listed else ""
+        things.append(f"{listed} of {count(fields, 'field')}{many}")
+    return listing(things)
 
 
 def answer(
@@ -104,13 +110,14 @@ def answer(
     checked: str = "all",
     tables: int = 0,
     copies: int = 0,
+    most: int = 0,
 ) -> tuple[Status, str]:
     """The answer: how many ``copies`` there are, and how many other fields are ``listed``, of
     ``fields``; ``checked``: ``"all"``,
     ``"some"`` or ``"none"`` of the repeats have enough fields to compare; ``tables``: how many
     things there are to check in the tables."""
     kind = _kind(features, bool(listed or copies), checked != "none" or not words.fields)
-    said = [words(ANSWERS[kind], things=_things(copies, listed, fields))]
+    said = [words(ANSWERS[kind], things=_things(copies, listed, fields, most))]
     if features and checked == "some":
         said.append(ANSWERS["some"])
     if features and checked == "none" and not words.fields:
@@ -124,8 +131,11 @@ def answer(
     return Status.PROBLEM if copies else status, " ".join(said)
 
 
-def unusual(feature: str, spread: float, difference: str) -> str:
-    """Why a field is listed: how far it is from the others (``spread``, in SD of the fields)."""
+def unusual(feature: str, spread: float, difference: str, features: int = 1) -> str:
+    """Why a field is listed: how far it is from the others (``spread``, in SD of the fields) on
+    one feature, and on how many other ones."""
     side = "above" if spread > 0 else "below"
     values = {"feature": feature, "side": side, "difference": difference}
-    return REASONS["unusual"].format(n=f"{abs(spread):.1f}", **values)
+    others = count(features - 1, "other feature")
+    more = REASONS["more"].format(n=others) if features > 1 else ""
+    return REASONS["unusual"].format(n=f"{abs(spread):.1f}", **values) + more

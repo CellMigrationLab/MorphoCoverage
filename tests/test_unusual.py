@@ -57,6 +57,24 @@ def _repeat_shifted(shift, seed, n_repeats):
     return pd.DataFrame(rows), pd.DataFrame(fovs)
 
 
+def test_the_cores_of_the_search_never_change_a_score():
+    objects, fovs = _repeat_shifted(0.5, 3, 3)
+    one, four = (
+        unusual_objects(
+            objects,
+            fovs,
+            feature_cols=["a", "b"],
+            reference={"condition": "ctrl"},
+            group_cols=["condition", "biological_repeat"],
+            n_jobs=n,
+        )
+        for n in (1, 4)
+    )
+    pd.testing.assert_series_equal(one.distances, four.distances, check_exact=True)
+    pd.testing.assert_frame_equal(one.groups, four.groups, check_exact=True)
+    assert one.settings == four.settings
+
+
 def test_h9_unusual_thresholds_leave_one_group_out_for_every_group():
     shares = {"ctrl": [], "drug": []}
     for seed in range(3):

@@ -150,12 +150,15 @@ def rows_screened(result: Any) -> Any:
     return replace(result, settings={**result.settings, NO_FIELD_KEY: True})
 
 
-def with_unit_note(document: MicroscopistReport, said: str | None) -> MicroscopistReport:
+def with_unit_note(
+    document: MicroscopistReport, said: str | None, single: bool = False
+) -> MicroscopistReport:
     """``document`` with what its sampling unit is, first among the notes every answer is read
     with; unchanged when its fields are fields of view (``said`` is ``None``). When each row is
     the unit, no field was recorded: it stands in for one where the conditions are compared, and
     "Did I image enough?" is not assessed (owner, 2026-12-23), and why fields are counted is
-    not asked."""
+    not asked. With one value for each condition and repeat (``single``) nothing limits the
+    sampling within a repeat, so that is not asked either (owner, 29 December 2026)."""
     if said is None:
         return document
     document = replace(document, notes=(said, *document.notes))
@@ -169,8 +172,10 @@ def with_unit_note(document: MicroscopistReport, said: str | None) -> Microscopi
         "statuses": Status.NOT_ASSESSED,
         "inputs": "not assessed",
     }
+    left = {"unit", "profile"} if single else {"unit"}
     parts: dict[str, Any] = {
-        name: {k: v for k, v in getattr(document, name).items() if k != "unit"} | {"enough": value}
+        name: {k: v for k, v in getattr(document, name).items() if k not in left}
+        | {"enough": value}
         for name, value in said_of.items()
     }
     return replace(document, title=document.title.replace(REPORT_TITLE, "Report", 1), **parts)

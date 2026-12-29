@@ -52,6 +52,7 @@ def unusual_result(
         own=setup.own_references,  # several controls: each against its own
         random_state=setup.random_state,
         weights=weights,
+        n_jobs=report_jobs(setup),
         **setup.common,
     )
     noted = {"space": f"{space}, {how}", "exploratory": True}

@@ -102,6 +102,8 @@ def test_rows_never_answer_the_questions_on_fields(blot, cells):
         for text in (document.short["enough"], document.sections["enough"]):
             assert "Not assessed: no field recorded." in text and "coincide" not in text
     assert not {"variability", "object_rules", "sufficiency"} & set(cells.results)
+    # One value for each condition and repeat: nothing limits the sampling within a repeat.
+    assert "profile" not in blot.document.sections and "profile" in cells.document.sections
 
 
 def test_the_page_says_no_field_was_recorded_too(cells, tmp_path):
