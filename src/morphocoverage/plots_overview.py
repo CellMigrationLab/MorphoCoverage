@@ -131,7 +131,8 @@ def similarity_figure(
                 else:
                     colours[i, j] = p_colour(value)
                     text[i][j] = format_p(value) if np.isfinite(value) else "–"
-        _squares(ax, colours, text if n * n <= _WRITTEN else None, (names, names))
+        rows = names if key == "distance" else [""] * n  # the rows are the same in all three
+        _squares(ax, colours, text if n * n <= _WRITTEN else None, (rows, names))
         ax.set_title(title, loc="left", fontsize=9)
     return figure
 
@@ -155,7 +156,7 @@ def features_figure(
     longest = max(map(len, grid.features), default=0)
     beside = 1.0 if len(tree) else 0.01
     over = 0.6 if len(above) else 0.01
-    wide, high = max(1.6, 0.62 * columns), max(1.2, 0.24 * rows)
+    wide, high = max(1.6, 0.62 * columns), max(1.2, min(0.24, max(0.12, 9 / rows)) * rows)
     size = (0.075 * longest + beside + wide + 0.4, high + over + 1.1)
     figure = Figure(figsize=size, layout="constrained")
     axes = figure.subplots(
