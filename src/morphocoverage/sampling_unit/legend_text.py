@@ -259,12 +259,7 @@ def figure_legend(
         points = f"fields, each its share of labelled {unit_words}"
         read = f"each repeat's share of all its {unit_words}"
     counts = table_counts(contrast) if counts is None else counts
-    lines = (
-        "thick line: the median; thin line: the middle half of the "
-        f"{'fields' if by_field else unit_words} (quartiles); "
-    )
-    if len(counts) and counts["n"].max() <= 1:  # a blot: no line is drawn
-        lines = ""
+    lines = _lines_drawn(counts, "fields" if by_field else unit_words)
     drawn = f"Points: {points}, coloured by condition; {lines}the tests use {read}."
     observed, unit_words = unit_words, "fields" if by_field else unit_words
     # Each condition with its own reference (owner, 2026-10-05), not one control.
@@ -290,6 +285,13 @@ def figure_legend(
         f"{n}{join}{_lead(test, by_condition)}. {drawn}{size} {conditions}. Report the "
         f"change and p; the {one}-level screen is exploratory."
     )
+
+
+def _lines_drawn(counts: pd.DataFrame, unit_words: str) -> str:
+    """What the lines of the figure are; none is drawn with one value for each repeat (a blot)."""
+    if len(counts) and counts["n"].max() <= 1:
+        return ""
+    return f"thick line: the median; thin line: the middle half of the {unit_words} (quartiles); "
 
 
 def _lead(text: str, by_condition: bool) -> str:

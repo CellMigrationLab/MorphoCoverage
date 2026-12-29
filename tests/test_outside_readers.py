@@ -39,7 +39,7 @@ def test_the_fields_to_check_count_those_the_acquisition_names():
     )
     result = Report({"acquisition": anomalies}, None, _setup())
     said = result.said.sections["inspect"]
-    assert said.status is Status.CAUTION and said.text.startswith("To check: 3 of ")
+    assert said.status is Status.CAUTION and said.text.startswith("3 of ")
 
 
 def test_copies_that_could_not_be_compared_are_not_said_to_be_absent():

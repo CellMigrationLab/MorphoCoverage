@@ -213,7 +213,7 @@ def test_question_6_reads_the_field_weighted_mean_when_the_screen_runs(reports):
     assert INFLUENCE_UNPAIRED not in reports["unpaired"].document.headlines["inspect"]
     unpaired = reports["unpaired"].document.headlines["inspect"]
     same = reports["no_group"].document.headlines["inspect"]
-    assert unpaired == f"{same}. To check in the tables: 1 thing"  # that nothing is paired
+    assert unpaired == f"{same}. 1 thing to check in the tables"  # that nothing is paired
 
 
 def test_question_6_still_checks_influence_when_the_repeats_are_paired():

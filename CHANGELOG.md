@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0a5 - 2026-12-29
+
+Fifth alpha of v0.5.0, for testing with the other MorphoBricks packages. New: a shorter page, with
+three questions on the whole dataset; a text for a figure legend and a static figure under every
+figure; the number of repeats advised is 1.5 times larger (#947); blots, organoids and several gels
+are read as they are recorded; the test across the repeats alone decides what is reproducible. Every
+change is listed one by one in [`changelog.d/`](changelog.d/); v0.5.0 lists them here. It requires
+preprocessing v0.12.0. The guide and the notebook keep pointing to v0.4.0, the current release. An
+output made with an earlier version is not reused: it is computed again by this alpha, and again by
+v0.5.0.
+
 ## 0.5.0a4 - 2026-12-29
 
 Fourth alpha of v0.5.0, for testing with the other MorphoBricks packages. New: one d and one p for

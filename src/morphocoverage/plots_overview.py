@@ -17,6 +17,7 @@ from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
 
 from ._palette import GREY, INK, style_axes
+from ._wording import percent
 from .plots_pairwise import _ink, d_colour, format_p, p_colour
 
 _LINK = "#1d5fa8"  # a branch to trust, as on the page
@@ -52,7 +53,7 @@ def neighbours_figure(bars: Sequence[Bar]) -> Figure:
     ax.set_yticks(range(len(bars)), [bar.name for bar in bars])
     ax.set_ylim(len(bars) - 0.4, -0.6)
     ax.set_xlim(0, 1)
-    ax.set_xticks(np.linspace(0, 1, 6), [f"{x:.0%}" for x in np.linspace(0, 1, 6)])
+    ax.set_xticks(np.linspace(0, 1, 6), [percent(x) for x in np.linspace(0, 1, 6)])
     ax.set_xlabel("closest neighbours from its own condition")
     return figure
 

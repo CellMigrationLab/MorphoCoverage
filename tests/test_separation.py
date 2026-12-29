@@ -7,7 +7,7 @@ from _helpers_feature_tables import KEY, _batch, _cells, _table
 
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.separation import Separation, _scores, separation
-from morphocoverage.workflows._html_map_text import comparison_table, neighbours_part
+from morphocoverage.workflows._html_map_text import NO_NEIGHBOURS, comparison_table, neighbours_part
 from morphocoverage.workflows.answers.words import Words
 
 
@@ -151,14 +151,15 @@ def test_the_bars_of_the_neighbours_start_with_the_clearest_condition():
             "group": ["r1", "r1", "r1", "r2", "r2", "r2"],
             "condition": ["ctrl", "far", "near"] * 2,
             "share": [0.9, 0.8, 0.2, 0.9, 0.6, 0.2],
-            "chance": [0.6, 0.2, 0.2] * 2,
+            "chance": [0.8, 0.2, 0.2] * 2,
         }
     )
     spaces = pd.DataFrame({"space": ["all"], "share": 0.6, "chance": 0.3, "repeats": 2})
     found = {"raw": Separation(pd.DataFrame(), spaces, {}, alone)}
-    answer, figure = neighbours_part(found, "raw", "all", Words(), {})
+    part = neighbours_part(found, "raw", "all", Words(), {})
+    answer, figure = part.answer, part.markup
     assert (
         answer == "60% of a cell's closest neighbours are from its own condition. By chance: 30%."
     )
     assert figure.index("far") < figure.index("ctrl") < figure.index("near")
-    assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == ("", "")
+    assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == NO_NEIGHBOURS

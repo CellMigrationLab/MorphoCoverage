@@ -79,9 +79,7 @@ def heatmap(
     features = list(discovery.ranking["feature"])
     present = set(tests["condition"])
     columns = [c for c in conditions if c in present] or sorted(present, key=str)
-    named = tests["control_condition"].dropna() if "control_condition" in tests else []
-    controls = sorted({str(c) for c in named})
-    against = controls[0] if len(controls) == 1 else "its control"
+    against = _against(tests)
     condition_title = f"condition, against {html.escape(against)}"
     feature_title = "feature, best-ranked first"
     transposed = len(columns) > len(features)
@@ -102,18 +100,29 @@ def heatmap(
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     drawn = f'<div class="heatmap-scroll">{svg}</div>'
     said = [[_said(lookup.get((f, c)), f, c) for c in columns] for f in features]
-    how, order_of = [], None
-    if clusters is not None and not transposed:
-        drawn = _switched(drawn, said, features, columns, clusters)
-        order_of = clusters
-        how = [clusters.legend(many)]
+    order_of = None if transposed else clusters
+    if order_of is not None:
+        drawn = _switched(drawn, said, features, columns, order_of)
+    how = [] if order_of is None else [order_of.legend(many)]
     under = ""
     if folder is not None:
-        test = "Welch's t-test" if _unpaired(discovery) else "the paired t-test"
-        clustered = "" if order_of is None else clustering_words(order_of.similar is not None)
-        text = heatmap_text(many, against, int(tests["repeats"].max()), test, clustered)
+        text = _legend_text(discovery, against, many, order_of)
         under = printed(_static(said, features, columns, transposed, order_of), folder, text)
     return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
+
+
+def _against(tests: Any) -> str:
+    """The one control of every condition, by its name; else "its control"."""
+    named = tests["control_condition"].dropna() if "control_condition" in tests else []
+    controls = {str(c) for c in named}
+    return controls.pop() if len(controls) == 1 else "its control"
+
+
+def _legend_text(discovery: Any, against: str, many: str, clusters: Clusters | None) -> str:
+    """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn."""
+    test = "Welch's t-test" if _unpaired(discovery) else "the paired t-test"
+    clustered = "" if clusters is None else clustering_words(clusters.similar is not None)
+    return heatmap_text(many, against, int(discovery.tests["repeats"].max()), test, clustered)
 
 
 def _static(

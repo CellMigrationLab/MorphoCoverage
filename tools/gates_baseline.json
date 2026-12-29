@@ -676,14 +676,6 @@
    "size": 56,
    "what": "clone ~ src/morphocoverage/outcomes.py::RelativeMeanError.parameters"
   },
-  "G5 src/morphocoverage/plots_embedding.py::_arrows clone ~ src/morphocoverage/workflows/_html_map_sets.py::_arrows": {
-   "file": "src/morphocoverage/plots_embedding.py",
-   "function": "_arrows",
-   "gate": "G5",
-   "reason": "ADR 0014 S9 migration of 6 December 2026: MorphoCoverage's first gate baseline; existing code, to shrink",
-   "size": 53,
-   "what": "clone ~ src/morphocoverage/workflows/_html_map_sets.py::_arrows"
-  },
   "G5 src/morphocoverage/policies.py::DecisionPolicy clone ~ src/morphocoverage/strategies/base.py::Estimator": {
    "file": "src/morphocoverage/policies.py",
    "function": "DecisionPolicy",

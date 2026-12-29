@@ -161,6 +161,18 @@ def _outside(n: int, unit: str) -> str:
     return f"; {count(n, unit)} outside the view" if n else ""
 
 
+def _reach(shown: pd.DataFrame, x: tuple[float, float], y: tuple[float, float]) -> float:
+    """How much longer every arrow is drawn: all keep their directions and relative lengths, and
+    end inside the frame ``x`` by ``y``."""
+    ends = [
+        0.8 * (high if value > 0 else low) / value
+        for values, (low, high) in ((shown["pc1"], x), (shown["pc2"], y))
+        for value in map(float, values)
+        if value
+    ]
+    return min((end for end in ends if end > 0), default=1.0)
+
+
 def _arrows(ax: Axes, embedding: Embedding) -> None:
     loadings = embedding.loadings
     shown = loadings[loadings["top"]]
@@ -169,14 +181,7 @@ def _arrows(ax: Axes, embedding: Embedding) -> None:
         shown = loadings.loc[size.sort_values(ascending=False).index[:ARROWS]]
     x_low, x_high = ax.get_xlim()
     y_low, y_high = ax.get_ylim()
-    # The arrows keep their directions and relative lengths, and end inside the frame.
-    ends = [
-        0.8 * (high if value > 0 else low) / value
-        for values, low, high in ((shown["pc1"], x_low, x_high), (shown["pc2"], y_low, y_high))
-        for value in map(float, values)
-        if value
-    ]
-    reach = min((end for end in ends if end > 0), default=1.0)
+    reach = _reach(shown, (x_low, x_high), (y_low, y_high))
     tips = [(float(r.pc1) * reach, float(r.pc2) * reach) for r in shown.itertuples()]
     spots = _spread_labels(
         [(dx * 1.06, dy * 1.06) for dx, dy in tips], x_high - x_low, y_high - y_low
