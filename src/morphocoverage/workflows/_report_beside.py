@@ -18,6 +18,7 @@ import pandas as pd
 
 from .._control import compared_name, comparison_pairs
 from .._gels import apart_in
+from .._repeat_statistics import has_negative
 from .._statistics_roles import EXPLORATORY_SCREEN, P_UNPAIRED
 from .._unpaired_declared import declared_unpaired
 from .._wording import change, count, listing, p_value, unpaired_code
@@ -182,9 +183,12 @@ def _why_raw(
     setup: Setup,
     settings: dict[str, Any],
 ) -> str:
-    """Why the report read ``raw``'s rows on raw values: per control, the mean that cannot
-    divide them (``control_mean_problem``)."""
+    """Why the report read ``raw``'s rows on raw values: the feature has negative values
+    (``has_negative``), or, per control, the mean that cannot divide them
+    (``control_mean_problem``)."""
     objects, fovs = tables
+    if feature in objects and has_negative(objects[feature]):
+        return TEXT.beside["negative"]
     several = bool(settings.get("comparisons"))
     reasons = []
     for reference, rows in raw.groupby("control_condition", sort=False):
@@ -201,7 +205,7 @@ def _why_raw(
         reason = problem or TEXT.beside["not divided"]
         who = f"{listing(list(rows['condition']), _NAMED)}: " if several else ""
         reasons.append(f"{who}{reason}")
-    return "; ".join(reasons)
+    return TEXT.beside["control mean"].format(reasons="; ".join(reasons))
 
 
 def _raw_notes(

@@ -105,7 +105,7 @@ def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(publ
     # The pair of the two siRNAs has no result in the report, so no row.
     assert len(figure.pairwise) == 3 and len(found.rows) == 2
     words = _words(figure)
-    assert "calculated on normalised values" in words and "raw values" not in words
+    assert "calculated on normalised values" in words and "on raw values" not in words
     assert "in the repeats that hold both conditions" in words
     assert "ompares the log ratios of the repeat means" in words
     assert found.title not in words  # the page has the table, in Details
@@ -182,7 +182,7 @@ def test_an_unpaired_design_has_its_result_without_the_panels():
     assert "exploratory" in " ".join(found.notes)
 
 
-def test_a_control_mean_that_cannot_divide_is_said_with_the_reason():
+def test_a_feature_with_negative_values_is_said_with_the_reason():
     def signed(objects):
         return objects.assign(area=objects["area"] - 20)
 
@@ -191,7 +191,7 @@ def test_a_control_mean_that_cannot_divide_is_said_with_the_reason():
     found = figure.report_result
     assert not case[0].discovery.tests.query("feature == 'area'")["normalised"].any()
     assert found.title.endswith("(raw values)")
-    assert "the control mean is negative for area" in found.notes[0]
+    assert "the feature has negative values" in found.notes[0]
     # The other feature is normalised, as the report read it.
     assert "(normalised values)" in _figure(*case, "length")[0].report_result.title
 
@@ -265,19 +265,31 @@ def test_a_constant_feature_gives_no_values_in_the_title():
     assert "(B):" not in _words(figure)
 
 
-def test_only_the_comparison_that_could_not_be_normalised_is_named_raw():
-    def signed(objects):
-        shift = np.where(objects["condition"].isin(["other", "siB"]), 60, 0)
-        return objects.assign(area=objects["area"] - shift)
+@pytest.mark.parametrize("signed", [False, True])
+def test_only_the_comparison_that_could_not_be_normalised_is_named_raw(signed):
+    """A control of zeros cannot divide its own condition; a feature with negative values is
+    raw for every condition (owner, 29 December 2026)."""
+
+    def changed(objects):
+        zero = np.where(objects["condition"] == "other", 0, objects["area"])
+        return objects.assign(area=objects["area"] - objects["area"].mean() if signed else zero)
 
     layout = {c: REPEATS for c in ("ctrl", "siA", "other", "siB")}
     control = {"condition": {"ctrl": ["siA"], "other": ["siB"]}}
-    [figure] = _figure(*_case(layout, {"siA": 0.4}, signed, control=control))
+    [figure] = _figure(*_case(layout, {"siA": 0.4}, changed, control=control))
     found = figure.report_result
+    if signed:
+        assert found.title.endswith("against its own control (raw values)")
+        assert found.notes[0] == (
+            "Raw values, since the feature has negative values, so a ratio to the control has "
+            "no meaning."
+        )
+        return
     assert found.title.endswith(
         "but raw values for siB vs other; the change and the paired t-test on raw values)"
     )
-    assert found.notes[0].startswith("Raw values for siB vs other, since")
+    assert found.notes[0].startswith("Raw values for siB vs other, since a feature is normalised")
+    assert "the control mean is zero for area" in found.notes[0]
 
 
 def test_the_share_of_a_rare_state_says_that_the_panels_use_the_cells():
