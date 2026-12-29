@@ -18,6 +18,7 @@ from typing import Any
 import pandas as pd
 
 from .._wording import plural
+from ..sampling_unit._text_bank import section
 
 UNIT_NAMES = "sampling_unit_words"  # the setting that holds them: the singular, the plural
 
@@ -41,7 +42,7 @@ _KEPT = (
     r"\bwell\s+(?:enough|within|above|below|known)\b",
 )
 # The glossary's entry on the field, for another unit.
-_OWN_UNIT = "One {one}: the sampling unit chosen for this table"
+_OWN_UNIT = section("declared").unit["glossary"]
 # Longer phrases first; a phrase that runs over a line's end keeps the line's end before it.
 # ``{one}`` and ``{many}``: the unit's words.
 _REWRITTEN = (

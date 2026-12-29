@@ -29,12 +29,12 @@ def _targets(contrast: Any) -> pd.DataFrame:
 def _agree(row: dict[str, Any]) -> str:
     n, agree, direction = int(row["repeats"]), int(row["agree"]), row["direction"]
     if not n:
-        return "not compared: no repeat holds them all"
+        return TEXT["not compared"]
     if direction in ("lower", "higher"):
         return f"all {direction} in {agree} of {n}"
     if direction == "mixed":
-        return f"on one side in {agree} of {n}, lower in some and higher in others"
-    return f"on one side in none of {n}"
+        return TEXT["mixed"].format(agree=agree, n=n)
+    return TEXT["none agrees"].format(n=n)
 
 
 def reagents_parts(contrast: Any, indent: int = 2) -> tuple[list[str], list[str]]:

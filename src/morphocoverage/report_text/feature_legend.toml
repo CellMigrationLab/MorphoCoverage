@@ -1,50 +1,80 @@
 # The figure legend of a plotted feature (sampling_unit/legend_text), as a paper gives it: a title,
-# then each panel. No advice, no interpretation.
+# then each panel, in full sentences. No advice, no interpretation.
 
 title = "{feature} in {conditions}."
-plot = "(A) Dots: {points}, {values}, coloured by condition{apart}.{lines} {n}."
-lines = " Thick line: median; thin line: quartiles."
-lines_repeats = " Thick line: median; thin line: quartiles of each repeat."
-apart = ", the repeats side by side"
+many_conditions = "{n} conditions"
+plot = "{panel}Dots show individual {points} ({values}), coloured by condition{apart}.{lines} {n}."
+lines = " Thick lines, medians; thin lines, interquartile ranges."
+apart = ", with the biological repeats side by side"
 size = """
-(B) Cohen's d of the {many}{divided}{same}. (C) p of a randomization test on the {many}
-(exploratory)."""
-divided = ", on values divided by the mean of the control {where}"
-same = ", with the same number of {many} from each repeat"
-one_each = "One {one} per condition in each of n = {repeats}"
-few = "Repeats with few {many}, all used: {named}."
-test = "({panel}) p of a two-sided paired t-test on the means of the repeats, {values}."
-against = "Against {control}: {readings}."
-corrected = "No p is corrected for the number of tests."
+(B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated
+on the {many}{divided}{same}. (C) P values of randomization tests on the {many} (exploratory)."""
+alone = "Cohen's d was calculated on the {many}{divided}."
+own = """
+In A, the values of each condition are divided by the mean of its own control; in the other panels,
+by the mean of the condition in the column."""
+one_each = "n = {repeats}, with one {one} per condition in each"
+few = "All {many} were used, also those of repeats with few {many} ({named})."
+test = """
+({panel}) P values of two-sided paired t-tests on the means of the biological repeats, compared as
+{values}."""
+corrected = "P values were not corrected for multiple comparisons."
+
+# What the values of Cohen's d are divided by: the control, or in a square its column.
+[divided]
+control = " after dividing their values by the mean of the control {where}"
+column = " after dividing their values by the mean of the condition in the column {where}"
+
+# Whether each repeat gives as many: for every comparison, or only for some.
+[same]
+every = ", using the same number of {many} from each repeat"
+some = ", using the same number of {many} from each repeat where their numbers differed"
+
+# Why some of the observations of a condition are not in its n.
+[left_out]
+compared = "{n} {many} in repeats without {without}, not compared"
+shown = "{n} {many} in repeats without {without}, not shown"
 
 [points]
 many = "{many}"
-share = "fields, each its share of labelled {many}"
+share = "fields, each with its share of labelled {many}"
+"share, images" = "images, each 1 (labelled) or 0"
 
 # Where the mean of the control is taken.
 [where]
 repeat = "in the same repeat"
-whole = "over the whole table"
+whole = "over the whole dataset"
 
 # The values that the figure draws. The gap is for the user: the report cannot know it.
 [drawn]
 raw = "values as measured"
 normalised = "values divided by the mean of the control {where}"
-blot = "values as measured [divided by: loading control]"
+blot = "band intensity divided by [loading control or total protein]"
 
 # What the paired test compares.
 [values]
-normalised = "as log ratios to the control"
-declared = "as differences, the scale declared"
-raw = "as differences (a value is not positive)"
-mixed = "as log ratios to the control, or as differences where a mean is not positive"
+normalised = "log ratios"
+declared = "differences, as declared for this feature"
+raw = "differences, because some values are not positive"
+mixed = "log ratios, or as differences where a mean is not positive"
 
 # Why there is no test.
 [absent]
-"no repeats" = "Not tested across repeats: the table holds no biological repeats to pair."
+"no repeats" = "No test was performed across repeats, because no biological repeats were recorded."
 "not paired" = """
-Not tested across repeats: the biological repeats could not be paired with the control ({code})."""
-unpaired = "No paired test: the design is declared unpaired."
-untested = "Not tested across repeats ({why})."
-"few repeats" = "fewer than {MIN_REPEATS}"
-"no variation" = "the repeat effects do not vary or a value is missing"
+No test was performed across repeats, because the biological repeats could not be paired with the
+control."""
+unpaired = "No paired test was performed, because the design is unpaired."
+untested = "No test was performed across repeats ({why})."
+"few repeats" = "fewer than {MIN_REPEATS} repeats"
+"no variation" = "the difference does not vary between repeats, or a value is missing"
+
+# The change of each condition; "several": each condition against its own control.
+[changes]
+against = "Mean relative to {control}: {readings}."
+"several, against" = "Means relative to their controls: {readings}."
+difference = "Difference of the mean from {control}: {readings}."
+"several, difference" = "Differences of the means from their controls: {readings}."
+both = "Mean relative to {control} (fold), or difference from it (sign): {readings}."
+"several, both" = """
+Means relative to their controls (fold), or differences from them (sign): {readings}."""

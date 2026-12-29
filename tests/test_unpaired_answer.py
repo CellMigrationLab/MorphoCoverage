@@ -176,7 +176,7 @@ def test_the_page_gives_the_test_its_files_and_no_pair_of_different_repeats(
         warnings.simplefilter("ignore")
         page = html_report(unpaired, *tables, tmp_path).read_text(encoding="utf-8")
     page = _text(html.unescape(re.sub(r"<[^>]+>", " ", page)))
-    assert "Unpaired design: Welch's t-test on the biological-repeat means" in page  # the legend
+    assert "P values of two-sided Welch's t-tests on the means" in page  # the legend
     assert "could not be paired" not in page
     assert "no feature can be called reproducible" not in page
     files = {p.name for p in (tmp_path / "figures").iterdir()}

@@ -104,7 +104,9 @@ def test_the_panel_is_drawn_under_each_figure_with_its_table():
     for drawn in (panel, cells, paired):  # each pair once, and the panel's letter
         written = [t.get_text() for t in drawn.texts if t.get_text() not in "BCD"]
         assert len(written) == len(figure.pairwise), written
-    assert "How large is the difference?" in " ".join(panel.get_title(loc="left").split())
+    assert panel.get_title(loc="left") == "Cohen's d"  # the legend says the rest
+    tops = {round(ax.get_position().y1, 6) for ax in (panel, cells, paired)}
+    assert len(tops) == 1  # side by side
     assert figure.pairwise["p_paired"].notna().any()
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 

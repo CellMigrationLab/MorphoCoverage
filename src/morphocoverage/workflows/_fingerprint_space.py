@@ -49,11 +49,14 @@ from .._wording import count, listing
 from ..embedding import robust_components
 from ..evaluator import iter_analysis_groups
 from ..multivariate_outcomes import ComponentsError, CovarianceError
+from ..sampling_unit._text_bank import section
 from ..schema import validate_input_tables
 
 if TYPE_CHECKING:
     from ..retrospective.criteria import OutcomeCriterion
     from .setup import Setup
+
+TEXT = section("tables")
 
 # k is at most this fraction (one in SHARE) of the median judged group's observations.
 SHARE = 5
@@ -102,9 +105,9 @@ def fingerprint_line(setup: Setup, unassessed: Sequence[str], short: bool) -> st
     )
     named = "; ".join(plain(c) for c in setup.fingerprint)
     if unassessed and all(label(c) in unassessed for c in setup.fingerprint):
-        return f'{title}: {named} (not assessable here, see "Did I image enough?").'
+        return TEXT.fingerprint["not assessable"].format(title=title, named=named)
     if short:
-        return f"{title}: {named} (judged on held-back fields by optimise)."
+        return TEXT.fingerprint["judged"].format(title=title, named=named)
     return f"{title}: {named}; judged on held-back fields."
 
 
@@ -162,20 +165,22 @@ class Reading:
         few = [name for _, name, _ in self.small if name not in self.unvalued]
         if few:
             hold = "holding" if len(few) == 1 else "each holding"
-            small = (
-                f"; not assessable in {listing(few, 4)}, {hold} fewer than {SHARE} k, "
-                f"{count(SHARE * self.components, unit, units)}"
+            small = TEXT.fingerprint["small"].format(
+                groups=listing(few, 4),
+                hold=hold,
+                share=SHARE,
+                least=count(SHARE * self.components, unit, units),
             )
         if self.unvalued:
             their = "its" if len(self.unvalued) == 1 else "their"
-            small += (
-                f"; not assessable in {listing(list(self.unvalued), 4)}, {their} {units} "
-                "without a value here: no own control in the repeat, or a value missing"
+            small += TEXT.fingerprint["unvalued"].format(
+                groups=listing(list(self.unvalued), 4), their=their, many=units
             )
-        return (
-            f"read on its first {self.components} principal components (k at most a fifth "
-            f"of the median group's {count(self.median, unit, units)} and at most its "
-            f"{count(self.columns, 'column')}{small})"
+        return TEXT.fingerprint["read"].format(
+            components=self.components,
+            median=count(self.median, unit, units),
+            columns=count(self.columns, "column"),
+            small=small,
         )
 
 
@@ -212,13 +217,18 @@ class FingerprintSpace:
             few = [n for _, n, _ in r.small if n not in r.unvalued]
             if few:
                 said.append(
-                    f"{what} is not assessable in {listing(few, 4)}: fewer than {SHARE} k, "
-                    f"{count(SHARE * int(r.components or 0), unit, units)}."
+                    TEXT.fingerprint["too small"].format(
+                        what=what,
+                        groups=listing(few, 4),
+                        share=SHARE,
+                        least=count(SHARE * int(r.components or 0), unit, units),
+                    )
                 )
             if r.unvalued:  # enough observations, too few with a value (C28)
                 said.append(
-                    f"{what} is not assessable in {listing(list(r.unvalued), 4)}: {units} "
-                    "without a value here, no own control in the repeat or a value missing."
+                    TEXT.fingerprint["no value"].format(
+                        what=what, groups=listing(list(r.unvalued), 4), many=units
+                    )
                 )
         return said
 
@@ -256,10 +266,7 @@ def _read(
     if not judged:
         if explainable:
             return criterion, None
-        reason = (
-            f"no group holds {min_fields} fields, so no group sets the number of its principal "
-            "components"
-        )
+        reason = TEXT.fingerprint["no group"].format(min_fields=min_fields)
         return None, Reading(None, len(columns), None, reason)
     median = int(np.median([item[2] for item in judged]))
     cap = median // SHARE
@@ -267,10 +274,10 @@ def _read(
         return criterion, None
     k = min(cap, len(columns))
     if k < MIN_COMPONENTS:
-        reason = (
-            f"its median group holds {count(median, setup.unit_word, setup.unit_words)}, "
-            f"and {MIN_COMPONENTS} principal components need groups of at least "
-            f"{MIN_COMPONENTS * SHARE} (k at most a fifth of the median group)"
+        reason = TEXT.fingerprint["small groups"].format(
+            median=count(median, setup.unit_word, setup.unit_words),
+            least_components=MIN_COMPONENTS,
+            least=MIN_COMPONENTS * SHARE,
         )
         return None, Reading(None, len(columns), median, reason)
     small = tuple(item[:3] for item in judged if item[2] < SHARE * k)

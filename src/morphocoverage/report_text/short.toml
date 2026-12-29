@@ -2,6 +2,8 @@
 
 title = "In short"
 general = "Each answer is explained in its own section, the full table is in Details."
+# Without a control there is no table.
+general_alone = "Each answer is explained in its own section."
 table = """
 “No” in the first column does not show that there is no effect. {enough}A feature can be counted
 more than once in the last column."""

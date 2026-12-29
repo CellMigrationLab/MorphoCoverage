@@ -15,6 +15,7 @@ from .._gels import apart_in
 from .._identity import IdentityKey, identity_key
 from .._wording import change, listing
 from ..sampling_unit._few_observations import few_in_plan
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.repeat_plan import MAX_REPEATS
 from ..sampling_unit.repeat_plan_text import field_words
 
@@ -115,7 +116,8 @@ def not_everywhere(result: Any, already: Sequence[str]) -> str:
         return ""
     open_ = tests[tests["p_paired"].notna() & ~tests["confirmed"].fillna(False).astype(bool)]
     rest = [str(f) for f in dict.fromkeys(open_["feature"]) if f not in already]
-    return f" Not shown yet in every condition: {listing(rest, 6)}." if rest else ""
+    said = section("next_time").difference["open"]
+    return said.format(names=listing(rest, 6)) if rest else ""
 
 
 def few_note(plans: list[tuple[str, Any]], rows: list[PlanRow]) -> str:

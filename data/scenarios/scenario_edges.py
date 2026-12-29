@@ -109,7 +109,7 @@ def one_condition() -> Scenario:
         {
             "results": ["variability", "sufficiency", "inspection"],
             "absent": ["contrast", "discovery", "separation", "whole_table"],
-            "not_applicable": {"conditions": "holds one condition, ctrl, so no other"},
+            "not_applicable": {"conditions": "there is only one condition, ctrl"},
         },
         tables={"DINO1": ("dino", None)},
     )
@@ -204,7 +204,7 @@ def narrow_tables() -> Scenario:
         {
             "results": ["contrast", "whole_table", "fingerprint_precision"],
             "separation_spaces": ["Combined", "Explainable"],
-            "full": ["each of their 2 tables weighted by MFA"],
+            "full": ["each of their 2 tables given the same weight"],
             "order_free": True,
         },
         columns=("area", "length"),

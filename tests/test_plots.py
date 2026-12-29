@@ -16,7 +16,7 @@ from scenarios import FEATURE_COLS
 import morphocoverage.workflows.figures as figures_module
 from morphocoverage import _figure_layout, validate_input_tables
 from morphocoverage._palette import COLOURS
-from morphocoverage._plots_text import axis_name
+from morphocoverage._plots_text import axis_name, in_lines
 from morphocoverage.plots import _layout
 from morphocoverage.retrospective import dataset_overview
 from morphocoverage.sampling_unit import FeatureRanking
@@ -421,6 +421,7 @@ def test_the_axis_names_the_unit_and_the_n_leaves_out_what_is_not_counted():
     # Normalised values have no unit left.
     assert label(units={"x": "um^2"}, value_note="relative to control") == "x (relative to control)"
     assert axis_name("Nuclei__area", None, "um^2") == "Nuclei area (µm²)"
+    assert in_lines("Cells__area (relative to control)") == "Cells__area\n(relative to control)"
     one = objects.drop_duplicates("image_file").assign(biological_repeat="single")
     alone = fovs.assign(biological_repeat="single")
     for table in (one, alone):

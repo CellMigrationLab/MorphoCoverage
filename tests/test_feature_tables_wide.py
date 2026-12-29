@@ -21,7 +21,6 @@ from morphocoverage.workflows._enough_targets import (
 from morphocoverage.workflows._feature_space import centred_tables, centring_line
 from morphocoverage.workflows._fingerprint_space import fingerprint_space
 from morphocoverage.workflows._html_enough_targets import _targets
-from morphocoverage.workflows._html_map_text import centred_note
 
 
 def _setup(names: tuple[str, ...], explainable=("area", "shape")) -> Setup:
@@ -81,11 +80,11 @@ def test_groups_too_small_for_two_components_are_not_assessable_and_say_why():
     text = " ".join(" ".join(fingerprint_lines(precision, "well", "fields", unit="cell")).split())
     assert (
         "The covariance fingerprint of DINO (DINO the covariance within 50%): not assessable: its "
-        "median group holds 8 cells, and 2 principal components need groups of at least 10"
+        "typical group holds 8 cells, and at least 10 are needed (for 2 principal components"
     ) in text
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, _ = _targets(result, "well", "field")
-    assert any("DINO" in line and "not assessable" in line for line in lines)
+    assert any("DINO" in line and "not known, as" in line for line in lines)
 
 
 def test_wide_explainable_features_follow_the_same_rule():
@@ -200,8 +199,7 @@ def test_a_repeat_whose_control_is_small_is_centred_like_the_others():
     )
     assert centred_tables(merged, fovs, setup)["d0"].notna().all()
     line = centring_line(merged, fovs, setup)
-    note = centred_note(line)
-    assert note.endswith(
+    assert line == (
         "Batch: the other tables centred per biological repeat on the median of the "
         "per-condition medians of ctrl and a, the conditions in every repeat; the centred map "
         "reads them, never a test."

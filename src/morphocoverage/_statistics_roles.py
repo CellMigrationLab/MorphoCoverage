@@ -12,7 +12,7 @@ notebook use:
 
 These role labels are permanent: they say what each level is for, not how far it has been
 validated, and no benchmark result removes them. Whether an analysis has been validated by
-the benchmark of ``docs/common/validation.md`` is a separate note, ``NOT_YET_BENCHMARKED``
+the benchmark of ``docs/common/validation.md`` is a separate note
 (``workflows._exploratory``), which a benchmark module removes once it validates that
 analysis; it never applies to the screen or to the tests within one repeat.
 """
@@ -26,7 +26,10 @@ import pandas as pd
 
 from ._control import OWN
 from ._observation_units import unit_plural
+from ._report_text import section
 from .statistics import ALPHA
+
+TEXT = section("roles").roles
 
 # The permanent role label of the multilevel tests (never removed by a benchmark).
 EXPLORATORY_SCREEN = "exploratory"
@@ -47,31 +50,24 @@ EVIDENCE_LEVELS = (
     NOT_REPRODUCIBLE,
     DESCRIBED_ONLY,
 )
-_LEVELS_NOT_RUN = (
-    f"where too few values left the screen not run, a feature that is not {REPRODUCIBLE} is "
-    f'"{NOT_REPRODUCIBLE}" from {{repeats}}, "{DESCRIBED_ONLY}" with fewer'
+_LEVELS_NOT_RUN = TEXT["levels not run"].format(
+    reproducible=REPRODUCIBLE, not_reproducible=NOT_REPRODUCIBLE, described_only=DESCRIBED_ONLY
 )
 # The column, said once in the report and on the page.
-EVIDENCE_NOTE = (
-    f"feature_discovery.csv labels each test in its column {EVIDENCE_COLUMN}: "
-    f"{REPRODUCIBLE} (the screen and the paired t-test both pass; the paired t-test alone where "
-    f"too few values left the screen not run), {EXPLORATORY_SCREEN} "
-    f"(the screen only) or {NOT_A_CANDIDATE}; "
-    f"{_LEVELS_NOT_RUN.format(repeats='3 biological repeats that hold both sides')}; "
-    "its column evidence_note says why a candidate "
-    "is not reproducible (the t test not assessed, with a reason code, or not significant) "
-    "or that a reproducible one rests on near-identical repeats or has the screen and the "
-    "repeat means in opposite directions."
+EVIDENCE_NOTE = TEXT["evidence"].format(
+    column=EVIDENCE_COLUMN,
+    reproducible=REPRODUCIBLE,
+    exploratory_screen=EXPLORATORY_SCREEN,
+    not_a_candidate=NOT_A_CANDIDATE,
+    not_run=_LEVELS_NOT_RUN.format(repeats="3 biological repeats that hold both sides"),
 )
 # The same under a declared unpaired design (Spec ADR 0017, UD8).
-UNPAIRED_EVIDENCE_NOTE = (
-    f"feature_discovery.csv labels each test in its column {EVIDENCE_COLUMN}: {REPRODUCIBLE} "
-    f"(the screen and the unpaired test both pass, or the unpaired test alone where too few "
-    f"values left the screen not run: the feature differs between these "
-    f"biological repeats), {EXPLORATORY_SCREEN} (the screen only) or {NOT_A_CANDIDATE}; "
-    f"{_LEVELS_NOT_RUN.format(repeats='3 biological repeats on each side')}; its "
-    "column evidence_note says why a candidate does not reach it, or that the screen and the "
-    "repeat means are in opposite directions."
+UNPAIRED_EVIDENCE_NOTE = TEXT["evidence, unpaired"].format(
+    column=EVIDENCE_COLUMN,
+    reproducible=REPRODUCIBLE,
+    exploratory_screen=EXPLORATORY_SCREEN,
+    not_a_candidate=NOT_A_CANDIDATE,
+    not_run=_LEVELS_NOT_RUN.format(repeats="3 biological repeats on each side"),
 )
 # The column beside it: why a label is not stronger, short and machine-readable.
 EVIDENCE_NOTE_COLUMN = "evidence_note"
@@ -95,8 +91,6 @@ SCREEN_NOT_RUN = "exploratory test not run: too_few_values"
 NEAR_IDENTICAL_NOTE = "near-identical repeats"
 # Both levels pass, but the screen's d and the change across repeats point opposite ways (#738).
 OPPOSITE_NOTE = "screen and repeat means in opposite directions"
-# The benchmark note: separate from the role label, and removed once the benchmark validates.
-NOT_YET_BENCHMARKED = "not yet validated by the benchmark"
 
 
 def exploratory_reading(
@@ -109,9 +103,9 @@ def exploratory_reading(
     2026)."""
     seen = "imaged" if in_fields else "measured"
     return (
-        f"it describes the {units} {seen} and is good for finding candidates",
-        "it gives more false positives when the averages change between repeats",
-        "whether a difference is reproducible is tested on the biological repeats",
+        TEXT["describes"].format(units=units, seen=seen),
+        TEXT["false positives"],
+        TEXT["tested on repeats"],
     )
 
 
@@ -127,8 +121,8 @@ def exploratory_sentences(units: str = "observations", in_fields: bool = True) -
 # What one observation is, as the sentence on comparing them begins: patches and tiles, pieces
 # of an image, are no individuals (owner, 23 December 2026); every other unit keeps the
 # owner's sentence.
-_INDIVIDUALS = "Each of the {units} is counted once, as its own measurement, but the"
-_PIECES = "{units} are pieces of the images, not individuals; comparing them is exploratory. The"
+_INDIVIDUALS = TEXT["individuals"]
+_PIECES = TEXT["pieces"]
 
 
 def said_of_individuals(text: str, units: str) -> str:
@@ -146,18 +140,15 @@ def comparing_observations_meaning(units: str = "cells", in_fields: bool = True)
     """What comparing the observations themselves means, in plain words (``units``: the
     observations' plural word; the glossary's meaning). ``in_fields=False``: no field of view
     was recorded, and what a repeat shares is its conditions (owner, 23 and 24 December 2026)."""
-    shared = (
-        f"{units} of one field, and the fields of one well or repeat, share that repeat's culture, "
-        "staining and imaging"
-        if in_fields
-        else f"{units} of one repeat share that repeat's conditions"
-    )
+    kind = "shared, images" if units == "images" else "shared"  # an image is a field itself
+    shared = TEXT[kind if in_fields else "shared, no fields"].format(units=units)
     sentences = exploratory_sentences(units, in_fields)
-    meaning = (
-        f"{_INDIVIDUALS.format(units=units)} {shared}, so they are not biological repeats. "
-        f"A test on the {units} is "
-        f"{sentences[0].lower()}{sentences[1:]} Its p are a check of the data's "
-        "distribution, not of reproducibility."
+    meaning = TEXT["comparing"].format(
+        individuals=_INDIVIDUALS.format(units=units),
+        shared=shared,
+        units=units,
+        first=sentences[0].lower(),
+        rest=sentences[1:],
     )
     return said_of_individuals(meaning, units)
 
@@ -169,7 +160,7 @@ def comparing_observations(units: str = "cells", in_fields: bool = True) -> str:
     return f"Comparing {units}: {meaning[0].lower()}{meaning[1:]}"
 
 
-REPRODUCIBILITY_ROLE = "assesses whether the difference is reproducible across biological repeats"
+REPRODUCIBILITY_ROLE = TEXT["across repeats"]
 # Under a declared unpaired design (owner, 16 Dec 2026): two groups of individuals, each measured
 # once, so a difference is said to differ between these biological repeats, never reproducible.
 DIFFERS = "differs between these biological repeats"
@@ -182,10 +173,7 @@ def screen_role(unit: str) -> str:
     return f"{EXPLORATORY_SCREEN}: {'; '.join(exploratory_reading(unit_plural(unit)))}"
 
 
-WITHIN_REPEAT_ROLE = (
-    f"{EXPLORATORY_SCREEN}: the wells, technical repeats or fields of one repeat are compared "
-    "within one repeat: this describes that repeat"
-)
+WITHIN_REPEAT_ROLE = TEXT["within repeats"].format(exploratory_screen=EXPLORATORY_SCREEN)
 
 # The head of the tests within one repeat in the report (over wells, technical repeats or
 # whole fields): labelled exploratory where they are given.
@@ -194,13 +182,13 @@ WITHIN_REPEAT_HEAD = f"Within each repeat ({EXPLORATORY_SCREEN})"
 
 def ranking_name(units: str) -> str:
     """The name of the ranking within repeats (``units``: wells or fields)."""
-    return f"Ranking within repeats ({units} as the unit, {EXPLORATORY_SCREEN})"
+    return TEXT["ranking"].format(units=units, exploratory_screen=EXPLORATORY_SCREEN)
 
 
 def compares_the(units: str) -> str:
     """What a test on the observations does and does not show, as a clause (owner, 23 December
     2026; ``units``: the observations' plural word)."""
-    return f"compares the {units} themselves; it does not show that the difference is reproducible"
+    return TEXT["compares"].format(units=units)
 
 
 def screen_caution(
@@ -217,17 +205,20 @@ def screen_caution(
     observations; ``unpaired``: the design is declared unpaired, so its test is Welch's;
     ``screened``: False when the screen was run for no test, so nothing is said of it;
     ``in_fields``: False when no field of view was recorded)."""
-    test, note, needed = "The paired t-test on the repeat means", EVIDENCE_NOTE, "repeats"
+    test, note, needed = TEXT["paired"], EVIDENCE_NOTE, "repeats"
     role = REPRODUCIBILITY_ROLE
     if unpaired:
-        test, note = "Welch's t-test on the biological-repeat means", UNPAIRED_EVIDENCE_NOTE
+        test, note = TEXT["unpaired"], UNPAIRED_EVIDENCE_NOTE
         needed, role = "repeats on each side", UNPAIRED_ROLE
     decides = f"{test} ({min_repeats} or more {needed}) {role}. {note}"
     if not screened:
         return decides
-    return (
-        f"Candidates come from the {unit}-level screen, which is {EXPLORATORY_SCREEN}: it "
-        f"{compares_the(units)}. {comparing_observations(units, in_fields)} {decides}"
+    return TEXT["candidates"].format(
+        unit=unit,
+        exploratory_screen=EXPLORATORY_SCREEN,
+        compares=compares_the(units),
+        comparing=comparing_observations(units, in_fields),
+        decides=decides,
     )
 
 

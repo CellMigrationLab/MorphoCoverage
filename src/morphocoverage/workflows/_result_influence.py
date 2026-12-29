@@ -72,9 +72,12 @@ from ..retrospective.inspection import (
     stands_out,
 )
 from ..sampling_unit._groups import lacks_control
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, with_both_means
 from ..schema import ValidatedInput, fov_positions
 from ..statistics import paired_t, repeat_values
+
+TEXT = section("document")
 
 THRESHOLD = 0.10
 
@@ -126,7 +129,7 @@ def _effect(
         else _result(means, moved, values, log)
     )
     if np.isnan(after):
-        return np.inf, f"{change(before, values)} to one no longer defined as a fold change"
+        return np.inf, TEXT.influence["no fold change"].format(change=change(before, values))
     words = f"{change(before, values)} to {change(after, values)}"
     if np.isfinite(p_before) and np.isfinite(p_after):
         words += f", the paired t-test's p from {p_value(p_before)} to {p_value(p_after)}"
@@ -271,10 +274,14 @@ def _found(
                 "position": int(position),
                 "reason": "influence",
                 "value": float(moved),
-                "detail": (
-                    f"removing it {'lowers' if moved < 0 else 'raises'} {side} of "
-                    f"{readout} in this repeat (every {unit} weighing one, as in the test "
-                    f"across repeats) by {percent(abs(moved))}: {whose} goes from {effect}"
+                "detail": TEXT.influence["text"].format(
+                    way="lowers" if moved < 0 else "raises",
+                    side=side,
+                    readout=readout,
+                    one=unit,
+                    share=percent(abs(moved)),
+                    whose=whose,
+                    effect=effect,
                 ),
             }
         )

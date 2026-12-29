@@ -20,9 +20,9 @@ from ..separation import Separation, lift
 from ._contrasts import left_out_sentence
 from ._feature_space import space_names
 from ._html_render import legend_box, legend_line
-from ._html_static import neighbours_text, printed
+from ._html_static import legend_text, neighbours_text, printed
 from .answers import overall
-from .answers.words import Words
+from .answers.words import Words, capital
 
 # The conditions drawn in "How different does each condition look?", the clearest first.
 ALIKE_ROWS = 12
@@ -41,23 +41,22 @@ VIEW_WORDS, VALUE_HELP = overall.TEXT.views, overall.TEXT.view_help
 VIEW_ORDER = {"normalised": 0, "raw": 1, "centred": 2}
 
 
-def centred_note(line: str = "") -> str:
-    """What the centred view removes, and the centring used (``_feature_space.centring_line``:
-    which conditions set the centre, the repeats left uncentred; owner, 2026-10-06, audit 8)."""
-    return " ".join(p for p in (overall.TEXT.centred, line) if p)
-
-
 def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
     """The combined map's columns in words: ``17 explainable features and 768 columns of 2
     other tables, standardised, each table given the same weight``
     (``explainable``: the names of the tables of explainable features, when several)."""
     named = {EXPLAINABLE, *explainable}
-    own = count(sum(c for n, c in columns.items() if n in named), "explainable feature")
+    explained = sum(c for n, c in columns.items() if n in named)
+    own = count(explained, "explainable feature")
     others = {n: c for n, c in columns.items() if n not in named}
     if not others:  # the explainable features alone, weighted across their tables
         return overall.TEXT.combined["explainable"].format(own=own, n=len(columns))
     tables = f"{len(others)} other tables" if len(others) > 1 else f"the table {next(iter(others))}"
     held = count(sum(others.values()), "column")
+    if not explained:  # an embedding-only report
+        return overall.TEXT.combined["none"].format(
+            columns=held, n=len(others), tables=listing(list(others), 4)
+        )
     return overall.TEXT.combined["others"].format(own=own, columns=held, tables=tables)
 
 
@@ -97,19 +96,16 @@ def comparison_table(found: Separation | None) -> str:
         return ""
     ranked, apart = found.ranked()
     rows = "".join(_row(r, str(r.space)) for r in ranked.itertuples())
-    rows += "".join(
-        _row(r, f"{r.space}: all the tables at once, not ranked") for r in apart.itertuples()
-    )
+    joined = overall.TEXT.combined_row
+    rows += "".join(_row(r, joined.format(space=r.space)) for r in apart.itertuples())
     batch = [str(name) for name in found.spaces["space"] if found.repeats_first(str(name))]
     said = html.escape(overall.TEXT.repeats_apart.format(tables=", ".join(batch)))
     said = f"<p>{said}</p>" if batch else ""
+    head = "".join(f"<th>{h}</th>" for h in overall.TEXT.spaces_heads)
     return (
-        "<p><strong>How far the conditions and the repeats separate in each feature table"
-        "</strong></p>"
-        '<div class="table-wrap"><table><thead><tr><th>feature table</th><th>columns</th>'
-        "<th>neighbours sharing the condition</th><th>by chance</th><th>repeats</th>"
-        "<th>sharing the repeat, within a condition</th><th>by chance</th></tr>"
-        f"</thead><tbody>{rows}</tbody></table></div>{said}"
+        f"<p><strong>{overall.TEXT.spaces_title}</strong></p>"
+        f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead>'
+        f"<tbody>{rows}</tbody></table></div>{said}"
     )
 
 
@@ -122,14 +118,13 @@ def _space_row(found: dict[str, Any], view: str, space: str) -> Any:
 
 class Neighbours(NamedTuple):
     """How alike the observations of each condition are: the ``answer``, the figure (``markup``),
-    its Details, and what its static figure draws with its text; all empty when it is not
+    its Details, and what its static figure draws; all empty when it is not
     counted."""
 
     answer: str = ""
     markup: str = ""
     details: str = ""
     bars: Sequence[Bar] = ()
-    text: str = ""
 
     def under(self, table: str, how: str, folder: Path) -> Neighbours:
         """With what is under the figure (its files in ``folder``) and, in Details, the ``table``
@@ -138,7 +133,7 @@ class Neighbours(NamedTuple):
         if not self.bars:
             return self._replace(details=details)
         drawn = {"neighbours": (neighbours_figure(self.bars), "Closest neighbours")}
-        markup = self.markup + printed(drawn, folder, self.text)
+        markup = self.markup + printed(drawn, folder)
         return self._replace(markup=markup, details=details)
 
 
@@ -178,16 +173,17 @@ def neighbours_part(
     legend = legend_line("▬", f"The share{' (median of the repeats)' if several else ''}.")
     legend += legend_line("●", "One repeat.") if several else ""
     legend += legend_line("┃", "By chance.")
+    paper = html.escape(neighbours_text(words, view, space, int(rows["group"].nunique()), held))
+    head = "".join(f"<th>{h}</th>" for h in overall.TEXT.alike_heads)
     figure = (
-        '<div class="table-wrap"><table class="alikes"><thead><tr><th>condition</th>'
-        "<th>neighbours from its own condition</th><th>share</th><th>by chance</th></tr></thead>"
-        f"<tbody>{lines}</tbody></table></div>{more}" + legend_box(("", legend))
+        f'<div class="table-wrap"><table class="alikes"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{lines}</tbody></table></div>{more}"
+        + legend_box(("", legend), more=legend_text(paper))
     )
     return Neighbours(
-        overall.neighbours(words, float(row["share"]), float(row["chance"])),
+        overall.neighbours(words, float(row["share"]), float(row["chance"]), several),
         figure,
         bars=[Bar(b[1], b[2], b[3], b[4], colours.get(b[1], "#9e9e9e")) for b in bars],
-        text=neighbours_text(words, view, space, int(rows["group"].nunique())),
     )
 
 
@@ -203,16 +199,7 @@ def separation_table(found: dict[str, Any]) -> str:
     ]
     if not rows:
         return ""
-    heads = (
-        "values",
-        "features",
-        "neighbours from the same condition",
-        "by chance",
-        "repeats",
-        "neighbours from the same repeat, within a condition",
-        "by chance",
-    )
-    head = "".join(f"<th>{h}</th>" for h in heads)
+    head = "".join(f"<th>{h}</th>" for h in overall.TEXT.neighbours_heads)
     return (
         f'<div class="table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}'
         "</tbody></table></div>"
@@ -225,7 +212,9 @@ def divided_words(setup: Any, fovs: pd.DataFrame) -> str:
     if setup.own_references is None:
         return overall.TEXT.batch["one control"]
     left = left_out_sentence(setup, fovs)
-    return overall.TEXT.batch["own controls"] + (f"; {left}" if left else "")
+    said = overall.TEXT.batch
+    left = said["own controls, left out"].format(Left=capital(left)) if left else ""
+    return said["own controls"] + left
 
 
 def unmapped_note(setup: Any, mapped: dict[str, Embedding]) -> str:

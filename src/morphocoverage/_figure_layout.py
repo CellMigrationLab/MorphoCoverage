@@ -72,7 +72,7 @@ def panel_letter(ax: Any, letter: str, *, pad: float = 6.0) -> None:
         transform=offset_copy(ax.transAxes, ax.figure, x=-10, y=pad, units="points"),
         ha="right",
         va="baseline",
-        fontsize=15,
+        fontsize=12,
         weight="bold",
         color=INK,
     )

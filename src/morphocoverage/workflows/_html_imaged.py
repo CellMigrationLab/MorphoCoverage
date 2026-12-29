@@ -30,7 +30,7 @@ def imaged_table(objects: pd.DataFrame, fovs: pd.DataFrame, words: Words) -> str
         many = words("{one}" if len(held) == 1 else "{many}")
         lines = [f"<strong>{len(held):,} {many}</strong>"]
         if words.fields:
-            lines.insert(0, count(len(fields), "FOV", "FOV"))
+            lines.insert(0, count(len(fields), "field"))
             if TECHNICAL_REPEAT_COLUMN in fields:
                 wells = fields.drop_duplicates([*keys, TECHNICAL_REPEAT_COLUMN])
                 lines.insert(1, count(len(wells), "well"))

@@ -28,8 +28,7 @@ repeats.
 
 from __future__ import annotations
 
-import textwrap
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from itertools import combinations
 from typing import TYPE_CHECKING, Any
 
@@ -40,9 +39,9 @@ from matplotlib.figure import Figure
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
 from ._gels import APART_COLUMN, APART_MARK, APART_WHY, with_apart
-from ._palette import MUTED
-from ._plain_words import held, plain
+from ._palette import INK, MUTED
 from ._repeat_groups import named_by_id, repeat_level
+from ._repeat_statistics import has_negative
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
 from ._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW, too_few_values
@@ -80,6 +79,14 @@ PANEL_TESTS = {
     PAIRED_PANEL: "p of a paired t-test on the means of the repeats. Conservative with few "
     "repeats.",
 }
+# The same in the static figure, whose legend holds the rest.
+SHORT_TITLES = {
+    SIZE_PANEL: "Cohen's d",
+    CELL_PANEL: "p, randomization test",
+    PAIRED_PANEL: "p, paired t-test",
+}
+# How much wider a figure may be made for its panels to stand in one row.
+WIDER = 1.35
 # A pair whose cell-level test is numerically unresolved (``_null_counts.UNRESOLVED``): its
 # own mark, never the "–" of a pair without a test (ChatGPT review bs).
 UNRESOLVED_MARK = "?"
@@ -273,14 +280,15 @@ def pairwise_contrasts(
         list(conditions) if conditions is not None else sorted_labels(frame["condition"], control)
     )
     by_condition = {c: block for c, block in frame.groupby("condition", sort=False)}
-    log = log_scale(frame["value"].to_numpy(), scale, repr(feature))
+    every = frame["value"].to_numpy()
+    scales = log_scale(every, scale, repr(feature)), has_negative(every)
     rows = []
     for first, second in combinations(order, 2):
         a, b = by_condition.get(first), by_condition.get(second)
         if a is None or b is None:
             continue
         settings = n_permutations, random_state, reported or {}
-        rows.append(_pair(feature, (first, second), a, b, log, settings))
+        rows.append(_pair(feature, (first, second), a, b, scales, settings))
     table = pd.DataFrame(rows, columns=PAIR_COLUMNS)
     within = repeat if repeat in data.observations else None
     return with_apart(table, data.observations, data.observation_unit, within)
@@ -291,17 +299,18 @@ def _pair(
     pair: tuple[Any, Any],
     a: pd.DataFrame,
     b: pd.DataFrame,
-    log: bool,
+    scales: tuple[bool, bool],
     settings: tuple[int, int, Mapping[tuple[Any, Any], Mapping[str, Any]]],
 ) -> dict:
-    """One pair of conditions compared (``settings``: the shuffles, the random state and the
+    """One pair of conditions compared (``scales``: whether the feature is read as log ratios
+    and whether it has negative values; ``settings``: the shuffles, the random state and the
     report's rows), on the repeats that imaged both: pooling a repeat that one side was not imaged
     in reads a batch as an effect. Without such a repeat (two sub-experiments), d alone (†)."""
     n_permutations, random_state, reported = settings
     first, second = pair
     repeats_a = {r: g.to_numpy() for r, g in a.groupby("repeat", sort=False)["value"]}
     repeats_b = {r: g.to_numpy() for r, g in b.groupby("repeat", sort=False)["value"]}
-    p_paired, paired_values, shared = _paired(repeats_a, repeats_b, log)
+    p_paired, paired_values, shared = _paired(repeats_a, repeats_b, scales[0])
     row = {"feature": feature, "first": first, "second": second, "shared_repeats": shared}
     row |= {"p_paired": p_paired, "paired_values": paired_values}
     common = [r for r in repeats_a if r in repeats_b]
@@ -319,7 +328,7 @@ def _pair(
         row |= _as_row(reported[(second, first)], turned=True)
     else:  # the row of the figure, later in the order, against its column
         rng = group_rng(random_state, seed)
-        test = trusted_test(by_b, by_a, by_a, n_permutations, rng)
+        test = trusted_test(by_b, by_a, by_a, n_permutations, rng, signed=scales[1])
         status = TOO_FEW if test["too_few"] else UNRESOLVED if test["unresolved"] else "ok"
         few = few_named((second, first), test["few"])
         row |= _as_row({**test, "status": status, "few_repeats": few}, turned=True)
@@ -382,7 +391,7 @@ def _ink(colour: tuple[float, float, float]) -> str:
 def _cells_d(pair: Any, row: Any) -> tuple[str, tuple, str]:
     """The size panel: d of the row's condition minus the column's."""
     d = pair.d if pair.first == row else -pair.d
-    text = "–" if not np.isfinite(d) else f"{d:+.2f}"
+    text = "–" if not np.isfinite(d) else f"{d:+z.2f}"
     if np.isfinite(d) and pair.shared_repeats == 0:
         text += "†"  # different repeats: the batch is in d too
     return text, d_colour(d), "normal"
@@ -399,14 +408,6 @@ def _cells_p(value: float, status: str = "") -> tuple[str, tuple, str]:
     return format_p(value), p_colour(value), "bold" if value <= ALPHA else "normal"
 
 
-def _title(panel: str, side: float) -> str:
-    """A panel's title and what answers it, wrapped to its width (``side`` inches at
-    9.5 pt), so it never runs into the panel beside it."""
-    width = max(16, int(side / 0.075))
-    parts = [PANEL_TITLES[panel], PANEL_TESTS[panel]]
-    return "\n".join(line for part in parts for line in textwrap.wrap(part, width))
-
-
 def _matrix(
     ax: Axes,
     conditions: list[Any],
@@ -414,12 +415,12 @@ def _matrix(
     panel: str,
     *,
     ylabels: bool,
-    side: float,
+    inches: float,
 ) -> None:
-    """Draw one ``panel``: a square for each pair, its row's condition against its column's."""
+    """Draw one ``panel``: a square (``inches`` wide) for each pair, its row against its column."""
     n = len(conditions)
     lookup = {(r.first, r.second): r for r in table.itertuples()}
-    font = 11 if n <= 8 else 8.5
+    font = min(8.0, 18 * inches)
     for i, row in enumerate(conditions):
         for j, column in enumerate(conditions[:i]):
             pair = lookup.get((row, column)) or lookup.get((column, row))
@@ -440,7 +441,7 @@ def _matrix(
                 text,
                 ha="center",
                 va="center",
-                fontsize=font if len(text) < 6 else font - 1.5,
+                fontsize=min(font, 100 * inches / max(len(text), 1)),
                 color=_ink(colour),
                 weight=weight,
             )
@@ -461,7 +462,7 @@ def _matrix(
         ax.set_ylabel("condition", fontsize=font, color=MUTED, labelpad=4)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_title(_title(panel, side), fontsize=9.5, loc="left", color=MUTED, pad=8)
+    ax.set_title(SHORT_TITLES[panel], fontsize=9, loc="left", color=INK, pad=6)
 
 
 def add_pairwise(
@@ -469,59 +470,58 @@ def add_pairwise(
     table: pd.DataFrame,
     conditions: Sequence[Any],
     several: bool = False,
-    rows: tuple[str, str] | None = None,
     across: bool = True,
-    imaged: bool = True,
     many: str = "observations",
+    uses: Mapping[str, str] | None = None,
+    wording: Callable[[str], str] = str,
 ) -> None:
     """The panels under the figure's plot (``panel_letters``: B Cohen's d, C the randomization test,
-    D the paired t-test on the repeats' means), side by side when the figure is wide enough, else
-    one under the other; the legend says what each shows (``several`` controls:
-    ``SIZE_NOTE_SEVERAL``). ``rows``, the unit in words, singular and plural, when each row is its
-    own sampling unit (``_plain_words``): the legend then names no image. Without ``across`` (no
-    biological repeat is declared), no paired test is drawn; ``imaged`` is false for a
-    table without images; ``many``: the word for the observations. Nothing with fewer
-    than two conditions."""
+    D the paired t-test on the repeats' means), as many side by side as the width of the figure
+    holds; the legend says what each shows (``several`` controls:
+    ``SIZE_NOTE_SEVERAL``). Without ``across`` (no biological repeat is declared), no paired test
+    is drawn; ``many``: the word for the observations; ``uses``: what each panel reads, for the
+    legend; ``wording``: the legend's words of a table without images (``_plain_words``). Nothing
+    with fewer than two conditions."""
     conditions = list(conditions)
     n = len(conditions)
     if n < 2 or table.empty:
         return
     caption = getattr(figure, "caption", "")
     remove_legend(figure)  # written again under the new panels
-    cell = 0.72 if n <= 8 else max(0.4, 5.6 / n)
     # The labels and, beside them, the axis title ("condition", "against").
-    label_w = 0.55 + min(2.5, 0.11 * max(len(shortened(c, LABEL_CHARACTERS)) for c in conditions))
-    side = cell * n
-    slot = max(side, 2.6)  # room for a panel's title
-    width = figure.get_size_inches()[0]
-    # The cells, the slanted labels and the panel title (two lines, more when it wraps).
+    longest = max(len(shortened(c, LABEL_CHARACTERS)) for c in conditions)
+    label_w = 0.45 + min(1.9, 0.075 * longest)
     letters = panel_letters(table, across)
-    beside = label_w + 0.3 + len(letters) * (slot + 0.4) <= width
-    lines = max(_title(p, slot).count("\n") + 1 for p in letters)
-    # Above the cells, the panel title (0.16 inch a wrapped line) and a gap that clears panel
-    # A's tick labels; below them, the slanted labels and "against". With two conditions the
-    # cells are narrow, the title wraps to many lines, and the old fixed gap let it overprint
-    # panel A's labels (audit A7).
-    above = 0.16 * lines + 0.45
-    below = label_w * 0.6 + 0.4
+    width, height = figure.get_size_inches()
+    # Squares as small as can be read, when that puts every panel in one row.
+    room = ((width - label_w) / len(letters) - 0.25) / n
+    cell = float(np.clip(room, 0.34, 0.45))
+    side = cell * n
+    slot = max(side, 1.55) + 0.25  # room for a panel's title and the gap after it
+    row = label_w + len(letters) * slot
+    if width < row <= WIDER * width:  # one row in a figure a little wider
+        figure.set_size_inches(row, height)
+        width = row
+    beside = max(1, min(len(letters), int((width - label_w) / slot + 0.01)))
+    above, below = 0.45, label_w * 0.6 + 0.25  # the title; the slanted labels and "against"
     row_h = side + above + below
-    extra = row_h if beside else len(letters) * row_h
+    extra = -(-len(letters) // beside) * row_h
     grow_bottom(figure, extra)
     total = figure.get_size_inches()[1]
-    left = label_w + 0.3
-    top = (extra - above - side) / total
     panel_letter(figure.axes[0], "A", pad=22)
     for k, (panel, letter) in enumerate(letters.items()):
-        x, y = (left + k * (slot + 0.4), top) if beside else (left, top - k * row_h / total)
-        ax = figure.add_axes([x / width, y, side / width, side / total])
-        _matrix(ax, conditions, table, panel, ylabels=k == 0 or not beside, side=slot)
-        panel_letter(ax, letter, pad=8)
-    units = rows[1] if rows else None
-    notes = {PAIRED_PANEL: PAIRED_NOTE, CELL_PANEL: pair_note(table, units or many)}
+        down, over = divmod(k, beside)
+        x, y = label_w + over * slot, extra - down * row_h - above - side
+        ax = figure.add_axes([x / width, y / total, side / width, side / total])
+        _matrix(ax, conditions, table, panel, ylabels=over == 0, inches=cell)
+        panel_letter(ax, letter, pad=6)
+    notes = {PAIRED_PANEL: PAIRED_NOTE, CELL_PANEL: pair_note(table, many)}
     notes[PAIRED_PANEL] += f" {APART_MARK}: {APART_WHY}." * (APART_COLUMN in table)
     notes[SIZE_PANEL] = SIZE_NOTE_SEVERAL if several else SIZE_NOTE
-    legend = [sentences(caption), *(plain(notes[panel], units) for panel in letters)]
-    set_legend(figure, legend if imaged else [held(text) for text in legend])
+    for panel, said in (uses or {}).items():
+        if said and panel in letters:
+            notes[panel] += f" This panel: {said}."
+    set_legend(figure, [wording(t) for t in (sentences(caption), *map(notes.get, letters))])
 
 
 # The square of a condition against itself.

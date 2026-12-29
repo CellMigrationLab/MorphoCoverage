@@ -91,6 +91,7 @@ from .._control import (
 from .._frozen import owned
 from .._gels import gel_settings
 from .._repeat_groups import declared_conditions, pair_by_repeat_group, with_folders
+from .._repeat_statistics import has_negative
 from .._seeds import group_rng
 from .._single_values import SINGLE_VALUES, single_values
 from .._too_few import not_run
@@ -107,6 +108,7 @@ from ..statistics import log_scale
 from ._common import groups, validated
 from ._contrast_rows import _contrast_rows, _ContrastRun
 from ._reach import UNREACHABLE, reachable, with_test
+from ._text_bank import section
 from ._units import (
     check_arguments,
     contrasts_of,
@@ -121,7 +123,14 @@ from .contrast_sampling import SAMPLING_COLUMNS
 from .contrast_text import contrast_summary
 from .repeat_plan import PLAN_COLUMNS, repeat_plan
 
+NONE = section("discovery").nothing
+
 DEFAULT_OBJECT_COUNTS = (50, 100, 200, 500)
+
+
+def not_ranked(settings: Mapping[str, Any]) -> str:
+    """Why no feature was ranked, as the ``settings`` of the ranking say it."""
+    return settings.get("reason", NONE["no condition"])
 
 
 @owned("table", "effects", "settings", "repeats", "plan", "targets", "cells", "across")
@@ -300,10 +309,7 @@ def _contrasts(
         settings = _settings(run, data, unit_note, scale)
         settings["undeclared"] = list(undeclared)
         if not compared:
-            settings["reason"] = (
-                f"Every analysis group is the control, {control_name(run.control)}: no other "
-                "condition to compare."
-            )
+            settings["reason"] = NONE["only the control"].format(control=control_name(run.control))
             yield ConditionContrast(pd.DataFrame(), pd.DataFrame(), settings)
             continue
         judged = given.target_col, given.cell_test
@@ -411,6 +417,7 @@ def _settings(
         "observation_unit_declared": data.observation_unit_declared,
         SINGLE_VALUES: single_values(data.observations, data.observation_unit),
         "log_scale": log_scale(data.feature_values(run.feature), scale, repr(run.feature)),
+        "negative_values": has_negative(data.feature_values(run.feature)),
         "scale": scale,  # declared in the Setup, else None (the automatic rule)
     }
     own = comparison_pairs(run.comparisons) if run.comparisons else None
@@ -460,6 +467,7 @@ def _compared(
             lambda condition, values: group_rng(
                 random_state, {"condition": condition, "test": "cells", "values": values}
             ),
+            signed=settings["negative_values"],
         )
         if pooled and cell_test
         else pd.DataFrame(columns=CELL_COLUMNS)

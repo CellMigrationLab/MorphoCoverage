@@ -220,7 +220,7 @@ def test_340_a_negative_control_mean_leaves_the_raw_views_and_says_why(signed_re
     markup, _, details, *_ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     assert data["values"] == ["raw"]
-    assert "not shown: in biological_repeat=r1, the control mean of &#x27;speed&#x27; is" in details
+    assert "not shown: in repeat r1, the control mean is negative for speed" in details
     _, specs = feature_figures(result, objects, fovs, tmp_path)
     assert all(list(spec["views"]) == ["raw"] for spec in specs)
 
@@ -309,7 +309,7 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
     assert pca["arrows"] == [["a", 1.2, 1.6], ["b", -1.6, 1.2]]
     assert pca["caption"] == (
         "PCA of 2 standardised features (raw values): PC1 70% and PC2 30% of the variance; "
-        "arrows: the 2 largest loadings, as no feature ranks.\n"
+        "arrows: the 2 largest loadings.\n"
         "PC1, strongest loadings: b -0.80, a +0.60; a feature with + is higher to the right.\n"
         "PC2, strongest loadings: a +0.80, b +0.60; a feature with + is higher towards the top."
     )
@@ -472,7 +472,7 @@ def test_a_feature_named_as_a_map_or_a_table_of_the_page_keeps_its_own_file(tmp_
         static = embeddings(result, objects, fovs, tmp_path)().markup
     assert (tmp_path / "pca_raw.png").read_bytes() == drawn
     assert any("figures/pca_raw.png" in block for block in blocks)
-    assert 'src="figures/pca_raw_2.png"' in static and "figures/pca_raw_2.pdf" in static
+    assert "figures/pca_raw_2.png" in static and "figures/pca_raw_2.pdf" in static
     held = pd.DataFrame({"a": [1]})
     (tmp_path / "Tests_across_repeats.csv").write_text("kept")
     assert write_csv(held, tmp_path, "tests_across_repeats.csv").endswith("repeats_2.csv")
@@ -541,8 +541,8 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
         assert len({value for value, _ in menus[name]}) == len(menus[name]) == 5
     assert drawn["population"]["pop"] == drawn["speed"]["pop"] == drawn["both"]["pop"]
     # The groups and the feature are two entries of the menu, with a value each.
-    assert ("@population", "population") in menus["speed"]
-    assert ("@population", "population (groups found)") in menus["population"]
+    assert ("@population", "group") in menus["speed"]
+    assert ("@population", "group") in menus["population"]
     assert ("population", "population") in menus["population"]
     assert set(drawn["speed"]["pop"]) > {0}
     assert drawn["population"]["z"]["population"] == drawn["speed"]["z"]["speed"]

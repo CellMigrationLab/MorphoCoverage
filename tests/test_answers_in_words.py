@@ -120,7 +120,10 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
         ),
         (
             {"repeats": 5, "advice": rules.REPEATS_VARY},
-            "Not known: the direction or the size changes between repeats.",
+            (
+                "The number of repeats is not known. The direction or the size changes between "
+                "repeats."
+            ),
         ),
         ({}, "No large difference (0.8 SD or more). To look for a smaller one, add repeats."),
         (
@@ -159,7 +162,7 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
         ),
         (
             {"advice": rules.TOO_MANY, "repeats_needed": [22, np.inf, 40]},
-            "Very many repeats would be needed (22 or more in all).",
+            "Many more repeats than you have would be needed (22 or more in all).",
         ),
     ],
 )
@@ -174,9 +177,9 @@ def test_the_repeats_are_those_of_the_next_experiment():
         repeats_needed=needed
     )
     for planned, said in (
-        (6, "(with 6 in all, about 2 reproducible)."),
-        (12, "(about 12 in all)."),
-        (3, "(more than 3 in all)."),
+        (6, "(about 4 to 11 in all; with 6, about 2 of them reproducible)."),
+        (12, "(about 4 to 11 in all)."),
+        (3, "(about 4 to 11 in all)."),
         (np.nan, "(about 4 to 11 in all)."),
     ):
         [line] = plan.lines(WORDS, rows, planned=planned)
@@ -191,6 +194,8 @@ def test_more_wells_have_their_reason():
     assert plan.lines(WORDS, rows) == [f"{wells} for 3 features: {said}."]
     first = plan.add(WORDS, next(rows.itertuples()))[0]
     assert first == f"{wells} (you have 2): the wells differ too much"
+    rows["result"] = rules.SIZE_DIFFERS  # the odd repeat shows almost no difference
+    assert "too much or the size changes between repeats" in plan.lines(WORDS, rows)[0]
 
 
 def test_in_short_gives_each_advice_a_line_without_its_reasons():
@@ -266,7 +271,8 @@ def test_a_known_effect_is_answered_from_the_positive_controls_results(condition
             rules.UNSHARED,
             (
                 "Not known: no repeat holds both drug and its control. If the repeats are "
-                'different patients or animals, declare design = "unpaired".'
+                'different patients or animals, write design = "unpaired" under [entry] in the '
+                "settings file."
             ),
         ),
         (rules.FEW_DONORS, "Not known: 2 and 4 donors, at least 3 each are needed."),
@@ -352,6 +358,11 @@ def test_the_plan_names_no_repeats_that_bring_nothing():
     ):
         needs = pd.DataFrame([row | {"repeats": 6.0, "now": now, "results": now}])
         assert said in next_table(WORDS, needs)
+    # A condition with fewer than 3 repeats can still bring some.
+    table = _rows(repeats=[3, 3, 2], advice=rules.MORE_REPEATS)
+    assert "Even with" not in (shown := next_table(WORDS, needs, table))
+    assert "<td>At least 3 in all, each with its control.</td>" in shown
+    assert next_time.repeats(WORDS, needs, table).startswith("Repeats: at least 3 in all")
 
 
 @pytest.mark.parametrize(("each", "lines"), [(1, 0), (4, 2)])
@@ -395,6 +406,28 @@ def test_the_next_experiment_and_did_i_image_enough_give_the_same_condition():
     assert "if you image 3 repeats" in enough.line(WORDS, rows)
     assert next_time._planned(rows) == next_time.TEXT.planned
     assert next_time._planned(_rows()) == ""
+
+
+def test_the_advice_of_one_report_agrees_with_itself():
+    """A number of fields says more than "at least 5"; the repeats of the next experiment are
+    never left out of the short line; one uncertain result is not "0 of 1" (audit, 29 Dec 2026)."""
+    asked = f"{rules.FIVE_FIELDS}; {rules.MORE_FIELDS}"
+    rows = _rows(1, advice=asked, fields_needed=15, fields_per_well=9, follow="")
+    assert plan.add(WORDS, next(rows.itertuples())) == [
+        "Fields: about 15 in each well (you have 9)"
+    ]
+    others = [rules.MORE_FIELDS, rules.MORE_FIELDS, rules.MORE_WELLS, rules.MORE_REPEATS]
+    rows = _rows(4, advice=others, fields_needed=np.inf, same_direction=True, repeats_needed=8.0)
+    rows["more_repeats"] = [np.nan, np.nan, np.nan, 5]
+    said = plan.lines(WORDS, rows, planned=12, brief=True, most=1)
+    assert said[-1] == "More repeats (about 8 in all): 1 feature."
+    rows = _rows(1, imaged=rules.SIZE_UNCERTAIN)
+    assert enough.line(WORDS, rows) == enough.TEXT.lines["one uncertain"]
+
+
+def test_conditions_with_few_repeats_say_how_many_are_needed():
+    groups = [conditions.Group(c, c, _rows(compared=rules.FEW_REPEATS), False) for c in ("a", "b")]
+    assert conditions.total(WORDS, groups).startswith("Not known: at least 3 repeats")
 
 
 def test_a_group_is_planned_for_only_with_a_rule(monkeypatch):

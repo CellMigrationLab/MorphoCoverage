@@ -29,17 +29,18 @@ from typing import Any
 import pandas as pd
 
 from .._brick_settings import write_atomic, write_via_temp
+from .._control import NO_CONTROL
 from .._gels import lanes_assumed
 from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
 from .._single_values import of_samples
 from .._style import Status
 from .._wording import unpaired_code
-from ..sampling_unit.across_text import across_parts
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ._feature_space import attached, with_table
 from ._html_answers import (
+    across_block,
     controls_of,
     enough_view,
     glance_table,
@@ -47,14 +48,21 @@ from ._html_answers import (
     next_table,
     plan_view,
 )
-from ._html_card import TERMS, card, general, page_titles, part, text_markup, use_words
+from ._html_card import (
+    TERMS,
+    card,
+    general,
+    page_titles,
+    part,
+    text_markup,
+    use_words,
+    without_code,
+)
 from ._html_data import (
-    across_data,
     data_buttons,
     files_answer,
     files_body,
     heatmap_data,
-    inline_images,
     page_files,
     write_csv,
 )
@@ -90,7 +98,7 @@ from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
-from .answers import conditions, enough, fields, groups, next_time, overall, short
+from .answers import conditions, enough, fields, groups, limits, next_time, overall, overview, short
 from .answers.sections import SECTIONS
 from .answers.words import Words
 from .retrospective import Report
@@ -176,7 +184,7 @@ def html_report(
     words = use_words(result)
     with _staged(folder) as staged:
         figures = staged / "figures"
-        drawn = drawings(result, objects, fovs, figures, TERMS.annotate)
+        drawn = drawings(result, objects, fovs, figures)
         built = _Built(
             *(result, words, objects, fovs, paired_inputs(objects, fovs, result.setup)[:2]),
             *(figures, drawn, unnamed),
@@ -184,17 +192,17 @@ def html_report(
         )
         cards, icons = _cards(built, notes)
         save_tables(result, figures)
-        files, images = page_files(staged, page_texts(result), [Path(p) for p in attach])
+        files = page_files(staged, page_texts(result), [Path(p) for p in attach])
     said, more = files_answer(files, attach), files_body(files, _checked(built))
     cards["files"] = card("files", said, details=more)
-    shown = [inline_images(screen_named(card, words.one), images) for card in cards.values()]
+    shown = [screen_named(card, words.one) for card in cards.values()]
     how = TERMS.annotate(how_to_read(words, conditions_of(result.results) > 0))
     drawer = glossary_drawer(how + "".join(shown), TERMS, lambda text: page_titles(text, words))
     ends = screen_named(drawer, words.one), plotly_scripts(drawn.specs, bool(drawn.maps.markup))
     nav = navigation(list(cards), icons, words)
     # A sampling unit that is not a field of view is named in its own words, once, at the end.
     page = markup_in_unit_names(
-        page_markup(title, nav, how, shown, files, (*ends, result.version)),
+        without_code(page_markup(title, nav, how, shown, files, (*ends, result.version))),
         names_of(result.settings),
     )
     # Last, and whole or not at all: a stopped run leaves the earlier page (#782).
@@ -241,7 +249,9 @@ def _imaged_card(built: _Built) -> Card:
     keys = (UNIT_KEY, "single_levels", "repeat_pairing", "folder_repeats")
     read = "".join(f"<p>{html.escape(settings[key])}</p>" for key in keys if settings.get(key))
     table = imaged_table(*built.named, built.words)
-    return card("overview", built.said("overview").text, details=table + read), None
+    assumes = None if built.words.wells else overview.TEXT.no_wells
+    said = built.said("overview").text
+    return card("overview", said, details=table + read, assumes=assumes), None
 
 
 def _glance_card(built: _Built) -> Card:
@@ -266,7 +276,8 @@ def _glance_card(built: _Built) -> Card:
         why += [short.TEXT.answers["next"].format(next=following)] if brief != following else []
     details += "".join(f"<p>{html.escape(line)}</p>" for line in why)
     said = "".join(f"<p>{html.escape(line)}</p>" for line in after if line)
-    return card("glance", view=table + said, details=details), None
+    about = "" if table else short.TEXT.general_alone
+    return card("glance", view=table + said, details=details, about=about), None
 
 
 def _notes_card(notes: Sequence[str]) -> Card:
@@ -377,39 +388,31 @@ def _checked(built: _Built) -> str:
     full = text_html("\n".join(filter(None, [declared, settings_line(result)])))
     return (
         f"<h3>What was read</h3>{text_markup(read)}"
-        f'<h3>What was checked, and the settings</h3><ul class="checked">{said}</ul>'
+        f'<h3>{limits.TEXT.files_checked}</h3><ul class="checked">{said}</ul>'
         f"<details><summary>Other settings</summary>{full}</details>"
     )
 
 
-def _condition_extras(built: _Built) -> str:
+def _condition_extras(built: _Built, across: str) -> str:
     """“Do the features differ between conditions?” figures: the heatmap (its numbers as CSV), the
-    best-ranked features."""
+    best-ranked features; ``across``: what stands between them."""
     result, folder, feature_blocks = built.result, built.figures, built.drawn.blocks
     named = []
     contrast = result.results.get("contrast")
     if contrast is not None and len(contrast.table):
         named = list(dict.fromkeys(contrast.table["condition"]))
     order, extra = ranking_note(result.discovery), ""
-    grid = heatmap(
-        result.discovery, named, result.setup.unit_words, order, built.drawn.clusters, folder
-    )
+    tested = result.discovery is not None and result.discovery.tests is not None
+    files = heatmap_data(result.discovery, folder, result.results.get("unpaired")) if tested else []
+    unit, clusters = result.setup.unit_words, built.drawn.clusters
+    grid = heatmap(result.discovery, named, unit, order, clusters, folder, files)
     if grid:
-        files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))
         # The features no condition makes a candidate, under the heatmap (owner, 2026-10-02).
         unranked = "".join(
             f'<p class="note">{html.escape(line)}</p>' for line in result.discovery._unranked(8)
         )
-        extra += (
-            f"<h3>Every feature against the control</h3>{grid}{unranked}"
-            f'<p class="tools">{data_buttons(files)}</p>'
-        )
-    across = across_parts(contrast, indent=0) if contrast is not None else []
-    if across:  # several controls: the secondary rows, the contrast table (owner, 2026-10-05)
-        buttons = data_buttons(across_data(contrast, folder, result.setup))
-        extra += f"<h3>Compared across experiments</h3>{general(conditions.TEXT.across)}"
-        extra += text_markup("\n".join(across))
-        extra += f'<p class="tools">{buttons}</p>' if buttons else ""
+        extra += f"<h3>Every feature against the control</h3>{grid}{unranked}"
+    extra += across
     # Every other table tested whole (owner, 2026-10-06), its data as CSV.
     if named := save_whole_table(result.results.get("whole_table"), folder):
         buttons = data_buttons([(f"figures/{named}", "The whole tables (CSV)")])
@@ -417,6 +420,7 @@ def _condition_extras(built: _Built) -> str:
     if feature_blocks:
         ranked = result.discovery is not None and len(result.discovery.top())
         title = "The best-ranked features" if ranked else "The main feature"
+        title = "The feature" if len(result.setup.columns) == 1 else title
         extra += (
             f"<h3>{title}</h3>{'' if grid else order}"
             f'<div class="feature-grid">{"".join(feature_blocks)}</div>'
@@ -430,7 +434,7 @@ def _conditions_details(result: Report, rest: str, folder: Path) -> str:
     if rest.strip():
         details = "<h3>The tests</h3>" + tests_section(result, rest, text_markup, folder)
     full = result.document.sections["conditions"]
-    assumed = page_assumptions(full, result.results.get("contrast"))
+    assumed = page_assumptions(full, result.results.get("contrast"), details)
     if assumed.strip():
         details += text_markup(assumed)
     return details
@@ -449,6 +453,8 @@ def _conditions_card(built: _Built) -> Card:
     if unpaired is not None:  # its own block, first (Spec ADR 0017)
         rest = rest.removeprefix(unpaired_parts(unpaired)).lstrip("\n")
     rest = rest.removeprefix(reading).lstrip("\n")
+    if conditions_of(results) == 1 or NO_CONTROL in result.not_assessed.get("conditions", ""):
+        rest = ""  # one condition, or no control: the answer says it already
     table = None if built.answers is None else built.answers.table
     paired = table is not None and not table["candidate"].notna().any()
     details = general(conditions.TEXT.paired_only if paired else conditions.TEXT.general)
@@ -460,7 +466,9 @@ def _conditions_card(built: _Built) -> Card:
     answer = conditions.total(built.words, result.said.groups) if each else said
     lanes = lanes_assumed(getattr(contrast, "settings", None))
     assumes = conditions.assumes(table, lanes)
-    view = _condition_extras(built)
+    across, tested = across_block(results.get("contrast"), built.figures, built.result.setup)
+    details += "" if tested else across
+    view = _condition_extras(built, across if tested else "")
     return card("conditions", answer, view, details, status=status, assumes=assumes), status
 
 
@@ -474,20 +482,22 @@ def _enough_card(built: _Built) -> Card:
     """ "Did I image enough?" of every result; without a comparison with a control, how precise
     each mean is."""
     result, words, answers = built.result, built.words, built.answers
-    said, status, each = built.said("enough")
+    (said, status, each), about = built.said("enough"), ""
     alone = general(enough.TEXT.alone) if words.alone else ""
     details = enough_details(result, words)
     if wells := _inside(result, "unit", "profile"):
-        details += f"<h3>How much the fields and the wells differ</h3>{wells}"
+        details += f"<h3>{enough.TEXT.differ_title}</h3>{wells}"
     if answers is None:
         view, more = precise_view(result, words), _inside(result, "enough", said=False)
         details = more + details
+        about = enough.TEXT.precise["general"].format(well=next_time.unit(words)) if view else ""
     else:
         said, view = "", lines(each) + enough_view(words, answers, built.figures)
-    view = f"{alone}{view}{declared_targets(result)}"
+    view = f"{alone}{view}{declared_targets(result, words)}"
     assumes = None if words.wells else enough.TEXT.samples_assume
     details = TERMS.annotate(details)
-    return card("enough", said, view, details, status=status, assumes=assumes), status
+    made = card("enough", said, view, details, status=status, assumes=assumes, about=about)
+    return made, status
 
 
 def _plan_card(built: _Built) -> Card:
@@ -510,14 +520,17 @@ def _next_card(built: _Built) -> Card:
     plan = plan_card(result, built.objects, built.fovs, TERMS.annotate)
     if built.unnamed is not None and result.settings.get("fovs_from_observations"):
         plan = list_fields([c for c in built.fovs.columns if c in built.objects.columns]) + plan
-    view = "" if answers is None else next_table(built.words, answers.needs)
-    return card("next", built.said("next").text, view, plan), None
+    view = "" if answers is None else next_table(built.words, answers.needs, answers.table)
+    about = "" if built.words.fields else next_time.TEXT.general_no_fields
+    about = next_time.TEXT.general_alone if built.answers is None else about
+    return card("next", built.said("next").text, view, plan, about=about), None
 
 
 def _known_card(built: _Built) -> Card:
     setup, held = built.result.setup, _inside(built.result, "controls", detail="full", said=False)
     code = CONTROL_CODE if setup.positive is None and built.words.fields else ""
-    return card("controls", built.said("controls").text, details=code + held), None
+    said, status, _ = built.said("controls")
+    return card("controls", said, details=code + held, status=status), status
 
 
 def _inside(result: Report, *keys: str, detail: str = "short", said: bool = True) -> str:

@@ -76,6 +76,7 @@ from ..sampling_unit import (
     ObjectRuleCheck,
     UnusualObjects,
 )
+from ..sampling_unit._text_bank import section
 from ..schema import observation_words, unit_words
 from ..sufficiency import SufficiencyReport
 from ._report_assembly import (
@@ -101,36 +102,22 @@ from .report_status import (
 )
 from .spatial import EfficiencyResult, RedundancyResult
 
+TEXT = section("report").page
+
 OVERVIEW_TITLE = "What is in the dataset"
-DECLARATION_TITLE = "What this acquisition was asked to preserve"
-LIMITS_TITLE = "What can this report not tell?"
+DECLARATION_TITLE = TEXT["declaration"]
+LIMITS_TITLE = TEXT["limits"]
 REPORT_TITLE = "Microscopist's report"
 GLANCE_TITLE = "In short"
 # The answers on the fields of tables that record none (``workflows._sampling_unit``).
 NO_FIELD = "not assessed: no field recorded"
 # What the markers mean: what each answer found (owner, 2026-10-01).
-GLANCE_KEY = (
-    "Key: ✅ yes, or a clear answer · ⚠️ partly, not yet, a trend only, or something to "
-    "look at · ❌ check the data first · ➖ no conclusion possible here. The word beside each "
-    "marker says which."
-)
+GLANCE_KEY = TEXT["key"]
 
 
 def questions_for(units: str = "cells") -> tuple[tuple[str, str], ...]:
     """The report's questions, keyed, in the words of its observations (``tracks``)."""
-    return (
-        ("unit", f"Why count fields, and not only {units}?"),
-        ("controls", "Would I see a known effect?"),
-        ("enough", "Did I image enough?"),
-        ("profile", "What limits my sampling?"),
-        ("next_time", "How many fields should I image next time?"),
-        ("bought", "What did the extra fields buy?"),
-        ("inspect", "Any issues with your measurements?"),
-        ("effort", "More fields or more samples?"),
-        ("order", "Could I have sampled more efficiently?"),
-        ("conditions", "Do the features differ between conditions?"),
-        ("populations", f"Are there distinct groups of {units}?"),
-    )
+    return tuple((key, text.format(units=units)) for key, text in TEXT["questions"].items())
 
 
 QUESTIONS = questions_for()

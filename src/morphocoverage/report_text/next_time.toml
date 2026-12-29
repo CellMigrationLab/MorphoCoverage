@@ -2,37 +2,57 @@
 
 title = "How should I plan the next experiment?"
 general = """
-First correct what is listed under “To check first”. The numbers go together: {image} each new
-repeat, with its own control, in {number}. Choose the row that fits your
-aim. The table gives what you need and what you have; the section above gives it for each
-result. Fewer fields can lower the number of reproducible differences. Choose the number of
-repeats before you test again: testing after each new repeat finds a few more differences that
-do not exist."""
+If “In short” has a line “To check first”, correct that first. The numbers go together: {image}
+each new repeat, with its own control, in this number of fields. Choose the row that fits your aim.
+The table gives what you need and what you have; the section above gives it for each result. Fewer
+fields can lower the number of reproducible differences. Choose the number of repeats before you
+test again: testing after each new repeat finds a few more differences that do not exist. If these
+repeats gave you the idea, test it on new repeats only."""
+# In its place where nothing is compared with a control, and where no field was recorded.
+general_alone = """
+If “In short” has a line “To check first”, correct that first. Choose the row that fits your aim.
+The table gives what you need and what you have."""
+general_no_fields = """
+If “In short” has a line “To check first”, correct that first. Measure each new repeat with its own
+control. The table gives what you need and what you have; the section above gives it for each
+result. Choose the number of repeats before you test again: testing after each new repeat finds a
+few more differences that do not exist. If these repeats gave you the idea, test it on new repeats
+only."""
+aim_heads = ["Your aim", "you need", "you have"]
 assumes = "The next experiment varies like this one."
-planned = " when you have {PLANNED_REPEATS} repeats like these"
+planned = " when you have {PLANNED_REPEATS} repeats like {these}"
 # In Details, before the code, when no list of the fields was given.
 unlisted_fields = """
 The report was given no list of the fields, and the plan needs one: a table with a row per field
 imaged, the empty ones too. If you have none, make it from the observations first. The empty
 fields are then left out, so the plan counts too few."""
 
+# {these}: the repeats whose fields can be judged; "some": others have too few fields.
+[these]
+one = "this one"
+several = "these"
+some = "those with {MIN_FIELDS} fields or more"
+
+# “In short” gives the first sentence of the fields and of the repeats: it says what to do.
 [fields]
 precise = "Fields: {n}{where}, for a precise mean of {feature}. You have {have}."
 "different donors" = "Fields: not known for different donors."
 "no repeat holds both the condition and its control" = """
-Fields: not known. {Image} the conditions and their control in the same repeats."""
+Fields: {image} the conditions and their control in the same repeats first."""
 "one value for each repeat" = ""
 "at least 5 fields for each condition in each repeat are needed" = """
-Fields: not known. {Image} at least {MIN_FIELDS} for each condition in each repeat."""
+Fields: at least {MIN_FIELDS} for each condition in each repeat, to know how many are enough."""
 "not known" = "Fields: not known, {reason}."
 enough = "Fields: you have enough ({have} {place})."
 keep = " {n} keep all results stable{planned}."
 some = """
-Fields: about {n} {place} make {results} of {of} stable{planned}. You have {have}, for {now} of
-{total}."""
+Fields: about {n} {place} make {results} of {of} stable{planned}{rest}. The {have}
+that you have are enough for {now} of {total}."""
+"some, rest" = "; for the other {left}, more than {PRACTICAL} times those you have"
 many = "Fields: more than {PRACTICAL} times those you have ({have})."
 others = "Not known for {what}: {reason}."
 wells = "{advice}."
+"more wells" = "Wells: more than now in each repeat, for {of}."
 
 [repeats]
 "no control" = "Repeats: name a control to compare with."
@@ -46,36 +66,49 @@ Repeats: at least {PLANNED_REPEATS} in all, each with its control; {MANY_GUIDE} 
 donors = "Repeats: not known for different donors."
 "not known" = "Repeats: how many is not known, {reason}."
 more = """
-Repeats: {n} for each condition (you have {have}). {now} of {of} are reproducible now, about
-{results} with {n}."""
+Repeats: {n} for each condition (you have {have}){few}. Reproducible now: {now} of {of}; with {n}
+repeats, about {results}."""
+"more, few" = "; {MANY_GUIDE} for {of} with fewer than {PLANNED_REPEATS} repeats"
 none = """
-Repeats: with up to {n} for each condition (you have {have}), no more results are expected to be
-reproducible than now ({now} of {of})."""
+Repeats: up to {n} for each condition (you have {have}) are not expected to make more results
+reproducible. Now: {now} of {of}."""
 even = "Even with {n} repeats, no more reproducible results are expected."
 
 [aims]
 "differences seen now" = [
   "The differences that you see now",
-  "By {STABLE_SD} SD or {SHARE_WORDS} of the difference.",
+  """
+Other fields would move the result by {STABLE_SD} SD or less, or by {SHARE_WORDS} of the difference
+or less.""",
 ]
 "smaller differences" = [
   "Smaller differences",
-  "By {FINE_SD} SD.",
+  "Other fields would move the result by {FINE_SD} SD or less.",
 ]
 "mean of each well" = [
   "A precise mean{every}",
-  """
-Of {feature}. Error of {limit} or less, also at its upper limit. In simulated data, this number
-of fields was enough about 4 times in 10. This number is a minimum. Image more if you can.""",
+  "Of {feature}. Error of {limit} or less, also at the upper limit of that error.{number_note}",
 ]
 "reproducible differences" = [
   "More reproducible differences",
-  "Each with about a {CHANCE} chance.",
+  """
+Each with about a {CHANCE} chance. For small differences ({SMALL_D} SD) the chance is lower, about 6
+in 10 in simulated data.""",
 ]
 "rare cells" = [
   "Rare {many}, found in 1 of {RARE_FIELDS_IN} fields",
   "Seen in {RARE_FIELDS} fields, with a {RARE_CHANCE} chance.",
 ]
+
+# What an aim needs and what is there.
+[need]
+number = """
+In simulated data, this number of fields was enough about 4 times in 10. This number is a minimum.
+Image more if you can."""
+rare = "{n} fields for each condition, all repeats together"
+"have, fields" = "{have}: enough for {now} of {of}"
+"have, repeats" = "{have}: {now} of {of} reproducible"
+"have, not tested" = "{have}: not tested yet"
 
 # In Details, “A difference from the control”: too few repeats for a test across them.
 [too_few]
@@ -91,9 +124,14 @@ for a condition's folder and its control's) and run the report again."""
 
 # In Details: what to pick from, and what is said without fields.
 [pick]
+open = "first open the data in Python"
+# An embedding-only report has no mean to plan for (owner, 2026-10-06).
+nothing = """
+Nothing to plan here: without explainable features the targets are the fingerprint of each table
+and a labelled phenotype, and none can be judged here."""
 how = """
-Pick what the next experiment should get right, or what the microscope should watch for: the
-code below needs objects, fovs and result."""
+Choose what the next experiment should get right, or what the microscope should look for. The code
+below needs your data:"""
 note = "Live decides when to stop imaging a well, not where to image."
 right = "What should the next experiment get right?"
 "no fields" = """
@@ -102,6 +140,8 @@ How many fields to image, and when the microscope should stop: {why}."""
 
 # “Want to optimise your imaging?”: a sentence for each choice.
 [optimise]
+title = "Want to optimise your imaging?"
+"mean, choice" = "The mean of {feature} in every well"
 rules = """
 How the stopping rules did on these fields, on the mean of {readout}:"""
 "mean, few fields" = """
@@ -109,48 +149,63 @@ These wells hold too few fields for optimise to replay: image more fields per we
 plan the fields for {feature}."""
 mean = """
 Optimise replays each well's fields against fields held back from it: how many fields hold the
-mean of {feature} within {tolerances}, in “How many fields next time?”, and how reliable each
-stopping rule was, which says the rule to run live."""
+mean of {feature} within {tolerances}, and how reliable each stopping rule was, which says the rule
+to run live. Both are in the text that optimise prints."""
 seen = "{name} seen in at least {fields} of every well"
 group = """
-Once {name} is validated on the images, label its {many} with its rule, {rule}, and declare it:
-optimise says how many fields find it in at least {fields} of every well, in “How many fields
-should I image next time?”. It is planned on the condition where it is rarest{among},
-{condition}{unseen}: {share} of its fields hold it."""
+First look at the images of {name}. If the group is real, label its {many} with its rule and declare
+it as the rare phenotype. The text that optimise prints then says how many fields find it in at
+least {fields} of every well. The plan is for the condition where it is rarest{among},
+{condition}{unseen}: {share} of its fields hold it. The {many} of {name} are {rule}."""
 declared = """
-{name} is declared: optimise says how many fields find it in at least {fields} of every well, in
-“How many fields should I image next time?”."""
+{name} is declared: the text that optimise prints says how many fields find it in at least {fields}
+of every well."""
 fingerprint = """
 The fingerprint is declared: optimise judges each of its criteria on fields held back from each
-well, in “How many fields should I image next time?”."""
+well. The answer is in the text that it prints."""
 
 # The choice “A difference from the control”, planned in repeats.
 [difference]
 "not fields" = "Optimise plans each well's own measurements, not a comparison."
 repeats = """
-A difference from the control is planned in biological repeats. For each condition not yet
-reproducible across repeats, the repeats a paired t-test on the repeat means needs for {POWER}
-power, times {MARGIN} because what was seen is uncertain, if the change and the variation seen
-here recur, each repeat with its own control."""
+A difference from the control is planned in biological repeats. The number, for each difference not
+yet reproducible, is the repeats that a paired t-test on the repeat means needs for {POWER} power,
+times {MARGIN} because the difference seen is uncertain. It assumes that the difference and the
+variation seen here come back. Each repeat needs its own control."""
 known = "Reproducible across repeats already: {names}."
 "not assessable" = "Not assessable: these data give no plan, for the reason in its row."
-done = "Every condition{few} is reproducible across repeats{features}."
+open = " Not shown yet in every condition: {names}."
+done = "Every condition{few} differs reproducibly from its control{features}."
+
+# Where a phenotype is rarest, when other conditions never show it.
+[rarest]
+among = " among those that show it"
+unseen = " (not seen in {names}, so not planned for there)"
+nothing = "Nothing to plan for {name}: every field of every condition holds it."
+"nothing, some" = """
+Nothing to plan for {name}: every field of every condition that shows it holds it{unseen}."""
 
 # “Want to focus on a specific phenotype on the microscope?”: when each well stops.
 [live]
+title = "Want to focus on a specific phenotype on the microscope?"
+nothing = """
+Without a readout there is no default stopping rule: pass live_session(setup, rules=(...)), a
+FOVBootstrapStrategy on a table's columns or a RareIncidenceStrategy on the labelled phenotype."""
+"mean, choice" = "…the mean of {feature} is known"
+"declared rules, choice" = "…the declared stopping rules are met (readout {feature})"
 "not before" = """
 No live rule says "enough" before {fields} of a well, except a number of fields you chose as a
 rule."""
 rare = """
-Each well stops once {name} has been seen in {fields}, or once enough fields without it show it
-in fewer than {share} of fields, as in {condition}, where it is rarest{among} here{unseen}; the
-posterior risk of stopping too early is {risk}. {not_before} The acquisition labels each field's
-{many} with {name}'s rule as it writes them.{how}"""
+Each well stops once {name} has been seen in {fields}, or once enough fields without it show it in
+fewer than {share} of fields, as in {condition}, where it is rarest{among} here{unseen}. Given the
+fields seen, the risk of stopping too early is {risk}. {not_before} The acquisition labels each
+field's {many} with {name}'s rule as it writes them.{how}"""
 "rare, declared" = """
-Each well stops once {name} has been seen in {fields}, or once enough fields without it show it
-in fewer than {share} of fields, as in {condition}, where it is rarest{among} here{unseen}; the
-posterior risk of stopping too early is {risk}. {not_before} The acquisition writes each {one}'s
-{name} label with its field."""
+Each well stops once {name} has been seen in {fields}, or once enough fields without it show it in
+fewer than {share} of fields, as in {condition}, where it is rarest{among} here{unseen}. Given the
+fields seen, the risk of stopping too early is {risk}. {not_before} The acquisition writes each
+{one}'s {name} label with its field."""
 mean = """
 Each well stops once its stopping rules estimate the standard error of the mean of {feature} at
 no more than {limit} of it (a 95% interval reaches about twice as far either side)."""

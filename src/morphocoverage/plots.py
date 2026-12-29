@@ -70,7 +70,7 @@ from ._palette import (
 )
 from ._plain_words import row_units
 from ._plots_clusters import _draw_cluster, _mask, _most_technical
-from ._plots_text import axis_name, condition_counts, legend, title, without_objects
+from ._plots_text import axis_name, condition_counts, in_lines, legend, title, without_objects
 from ._repeat_groups import declared_conditions, named_by_id, repeat_level
 from ._seeds import group_rng
 from ._single_values import single_values
@@ -97,7 +97,9 @@ NAME_CHARACTERS = 30
 # The x axis: one slot per biological repeat, a gap between conditions, and the inches a
 # slot takes.
 GAP = 0.8
-INCHES_PER_SLOT = 0.62
+INCHES_PER_SLOT = 0.45
+# Many conditions get narrower slots, so the figure fits a landscape page where it can.
+PAGE_INCHES, LEAST_SLOT = 11.0, 0.2
 
 
 @dataclass(frozen=True)
@@ -409,14 +411,16 @@ def _figure(
     # Each part its own colours, the control's first (owner, 2026-10-05).
     colours = condition_palette(chunk, plot.first, plot.highlight)
     slots = _slots(observed, layout, chunk)
-    figure = Figure(figsize=(max(6.5, INCHES_PER_SLOT * slots.span + 2.0), 4.8))
+    single = single_values(plot.data.observations, plot.data.observation_unit)
+    slot = INCHES_PER_SLOT / 2 if single else INCHES_PER_SLOT
+    slot = min(slot, max(LEAST_SLOT, (PAGE_INCHES - 2.0) / slots.span))
+    figure = Figure(figsize=(max(7.4, slot * slots.span + 2.0), 3.6))
     ax = figure.add_subplot(111)
     summaries, repeat_labels = _draw_clusters(plot, ax, feature, values, slots, colours)
     counts = [condition_counts(plot, c, values) for c in chunk]
     longest, slant = _label_axes(figure, ax, slots, repeat_labels, counts)
     rows = row_units(plot.data)
-    ax.set_ylabel(axis_name(feature, plot.value_note, plot.units.get(feature)))
-    single = single_values(plot.data.observations, plot.data.observation_unit)
+    ax.set_ylabel(in_lines(axis_name(feature, plot.value_note, plot.units.get(feature))))
     words = title(
         feature,
         part,
@@ -426,11 +430,12 @@ def _figure(
         spread=not single or layout.pooled_repeats,
     )
     # The feature on top; what the figure shows is its legend, at the bottom.
-    pad = 22 + (3.5 * longest if slant else 0)  # above the slanted names
-    ax.set_title(f"{feature}{part}", fontsize=13, weight="bold", loc="left", pad=pad)
+    pad = 20 + (3.0 * longest if slant else 0)  # above the slanted names
+    ax.set_title(f"{feature}{part}", fontsize=11, weight="bold", loc="left", pad=pad)
     legend(ax, layout, plot.shapes, n_technical)
     style_axes(ax)
-    ax.tick_params(axis="x", labelsize=FONT + 1)
+    ax.tick_params(labelsize=FONT - 2)
+    ax.yaxis.label.set_size(FONT - 1)
     figure.tight_layout()
     greyed = sum(colour == GREY for colour in colours.values())
     if greyed:
@@ -512,11 +517,15 @@ def _label_axes(
     under a slanted name), and the repeat names above it; the longest repeat
     name, and whether the names are slanted."""
     chunk, present, starts, span = slots
-    many = len(chunk) > 4
+    slot = (figure.get_size_inches()[0] - 1.3) / (span + 0.8)
     ax.set_xticks([b + max(len(p), 1) / 2 for b, p in zip(starts, present, strict=True)])
     ax.set_xlim(-0.4, span + 0.4)
     # A long name is cut (the figure's data holds it whole), so the plot keeps its room.
     names = [None if c is None else shortened(c, NAME_CHARACTERS) for c in chunk]
+    # Slanted when a line is wider than its condition; about 0.075 in a character at 9 pt.
+    lines = [max(map(len, filter(None, (name, *n)))) for name, n in zip(names, counts, strict=True)]
+    room = [(max(len(p), 1) + GAP) * slot for p in present]
+    many = any(0.075 * line > inches for line, inches in zip(lines, room, strict=True))
     under = [", ".join(n) if many else "\n".join(n) for n in counts]
     ax.set_xticklabels(
         ["\n".join(filter(None, words)) for words in zip(names, under, strict=True)],
@@ -524,10 +533,9 @@ def _label_axes(
         ha="right" if many else "center",
     )
     # Slanted when a repeat's name is wider than its slot, so neighbours never run
-    # into each other ("2026_03_022026_03_09"); about 0.075 in a character at 9.5 pt.
+    # into each other ("2026_03_022026_03_09"); about 0.063 in a character at 8 pt.
     longest = max((len(label) for _, label in repeat_labels), default=0)
-    slot = (figure.get_size_inches()[0] - 1.3) / (span + 0.8)
-    slant = 0.075 * longest > 0.9 * slot
+    slant = 0.063 * longest > 0.9 * slot
     for x, label in repeat_labels:
         ax.annotate(
             label,
@@ -539,7 +547,7 @@ def _label_axes(
             va="bottom",
             rotation=40 if slant else 0,
             rotation_mode="anchor",
-            fontsize=9.5,
+            fontsize=8,
             color=MUTED,
         )
     return longest, slant

@@ -175,10 +175,10 @@ def _paired(row: pd.Series, n: int, word: str) -> tuple[float, str]:
     if pd.isna(p):
         p, which = row["p_paired_t"], "raw"
     if pd.isna(p) and n >= MIN_REPEATS:  # enough repeats, all equal (``paired_t``): no spread
-        return p, f"no paired test: the change is the same in every {word}"
+        return p, TEXT["same change"].format(word=word)
     if pd.isna(p):
         return p, f"the paired test needs {count(MIN_REPEATS, word)}"
-    words = f"paired t-test on the {n} repeat means p {p_value(p)}"
+    words = TEXT["paired"].format(n=n, p=p_value(p))
     words += "" if which == "normalised" else " (raw values)"
     return p, words
 
@@ -196,7 +196,7 @@ def change_words(contrast: Any, condition: Any) -> str:
         return ""
     changed = f"{percent_fine(abs(fold - 1))} {'lower' if fold < 1 else 'higher'} than the control"
     one = len(rows) == 1
-    return f"mean {changed}" if one else f"{changed} (geometric mean of the ratios per repeat)"
+    return f"mean {changed}" if one else TEXT["geometric mean"].format(changed=changed)
 
 
 def limited_words(row: Any, values: str) -> str:
@@ -274,7 +274,7 @@ def _reading(
     if direction == "mixed" and verdict in (CONFIRMED, NO_CANDIDATE):
         direction = side_of(row["d_mean"], lower, higher)[0]
     if contrast.settings.get("repeat_col") is None:  # the whole table: no repeat to name
-        over = f"{direction} than the control over the whole table"
+        over = TEXT["whole table"].format(direction=direction)
         verdict, parts = WHOLE_TABLE, [over + (f" ({effect})" if effect else "")]
     left_out = _left_out(contrast, condition, str(row["control_condition"]), word)
     parts[1:1] = [left_out] if left_out else []
@@ -300,7 +300,7 @@ def _effect_words(contrast: Any, condition: Any) -> str:
     """Cohen's d of the exploratory test, the one of the page, and the change, as far as they
     are known (the full form's table gives the d of each repeat)."""
     size = trusted_d(contrast).get(condition, np.nan)
-    d = "" if pd.isna(size) else f"Cohen's d {size:+.2f}"
+    d = "" if pd.isna(size) else f"Cohen's d {size:+z.2f}"
     change = change_words(contrast, condition)
     return ", ".join(x for x in (d, change) if x)
 
@@ -312,7 +312,7 @@ def _verdict(
     test and, with exactly ``MIN_REPEATS`` repeats, the change in each."""
     lower, higher = int(row["lower"]), int(row["higher"])
     if n == 1:
-        one = f"{direction} than the control in its one {word}"
+        one = TEXT["one repeat"].format(direction=direction, word=word)
         return ONE_REPEAT, [one + (f" ({effect})" if effect else "")]
     p, paired = _paired(row, n, word)
     both = reproducible(p, contrast.cells, row.name)

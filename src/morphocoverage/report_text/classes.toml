@@ -1,0 +1,24 @@
+# Two classes of cells compared inside each field.
+[classes]
+"few repeats" = "fewer than {MIN_REPEATS} biological repeats hold both classes"
+"no spread" = """
+the values do not vary inside the fields, or each field holds one cell of each class"""
+"defines the class" = "the classes were made from this feature"
+exploratory = "differs here ({exploratory}), not shown to be reproducible"
+head = """
+Classes of {classes}, each against {reference}, compared inside each field that holds both, then
+averaged over the fields of a biological repeat. A field with one of them gives no difference. d
+and p cells compare the {units} imaged, which is {exploratory}; p repeats is the paired t-test on
+the means of the biological repeats that hold both. Higher in: how many of these repeats have the
+higher mean in the class."""
+"1 or 2 repeats" = """
+With 1 or 2 biological repeats, the comparison of the {units} imaged shows which features are worth
+following. To know whether a difference is reproducible, image at least {MIN_REPEATS} biological
+repeats that hold both classes."""
+marker = """
+A class made from a marker differs in that marker by construction: name such features in
+defined_by, so that they are not tested."""
+"other sizes" = """
+The report pools the cells of all fields, so its size of a difference can be another. Inside a
+field, a class may still sit where the cells are crowded: look at the images. The shares are
+described, not tested."""

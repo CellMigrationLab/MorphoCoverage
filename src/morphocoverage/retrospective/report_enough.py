@@ -25,13 +25,16 @@ from .._caveats import assumption, caveat_lines, is_assumption
 from .._style import span, wrap
 from .._wording import percent
 from ..bounds import lower_bound
+from ..sampling_unit._text_bank import section
 from ..sufficiency_full import full_summary
 from ..sufficiency_short import short_parts
 from .calibration import calibration_short_parts
 from .controls_text import pooled_over
 from .report_profile import _CONFIDENCE, _detection, _detection_adjusted_bounds, _words
 
-RULES_HEAD = "The stopping rules, as optimise and live run them (on the readout):"
+TEXT = section("report").enough
+
+RULES_HEAD = TEXT["rules"]
 
 
 def _span(values: list[float]) -> str:
@@ -59,24 +62,19 @@ def detection_line(sufficiency: Any, controls: Any) -> tuple[str | None, list[st
     else:
         what = "positive-control fields"
         # No planted objects declared: a measurement not made on these data, so a caution.
-        cautions = [
-            (
-                "the detection-adjusted bound holds for whole-field phenotypes like the control "
-                "only: a small state in an ordinary field is recognized less often (declare "
-                "planted_objects to measure it)"
-            )
-        ]
-    cautions.append(
-        assumption("the detection-adjusted bound assumes detection is independent between fields")
-    )
+        cautions = [TEXT["whole fields"]]
+    cautions.append(assumption(TEXT["independent"]))
     # One rate for every group, pooled over the control's strata, and said so (#253).
     pooled = f", {pooled_over(controls)}" if pooled_over(controls) else ""
-    line = (
-        f"Adjusted for detection ({what} recognized in {percent(recognized / checks)} of "
-        f"{checks} checks, at least {percent(low)} at {percent(confidence)} confidence{pooled}): a "
-        f"phenotype seen as well as the control, and shown by no field yet, could still be in "
-        f"up to {_span(adjusted)} of fields (the {_span(bounds)} bound divided by "
-        f"{percent(low)})."
+    line = TEXT["adjusted"].format(
+        what=what,
+        share=percent(recognized / checks),
+        checks=checks,
+        low=percent(low),
+        confidence=percent(confidence),
+        pooled=pooled,
+        most=_span(adjusted),
+        bounds=_span(bounds),
     )
     return line, cautions
 
@@ -98,7 +96,7 @@ def enough_short(
             if any(not is_assumption(c) for c in own_cautions):
                 lines.append(
                     wrap(
-                        "The cautions on these rules are in the full report.",
+                        TEXT["full report"],
                         indent,
                         hang=indent + 2,
                     )

@@ -20,6 +20,7 @@ from ..metadata import REPEAT_COLUMN
 from ._text_bank import section
 from .contrast_repeats import MIN_REPEATS
 from .contrast_unpaired import OWN, UnpairedContrast
+from .legend_text import fold
 
 TEXT = section("tests").unpaired
 SHORT_ROWS = 10
@@ -168,13 +169,14 @@ def unpaired_legend(result: UnpairedContrast, feature: str) -> str:
     mine = result.tests[(result.tests["feature"] == feature) & (result.tests["kind"] == OWN)]
     parts = []
     for r in mine.itertuples():
-        n = f"n = {r.n_condition} and {r.n_control} biological repeats"
+        n = f"n = {r.n_condition} and {r.n_control}"
         if pd.isna(r.p):
-            parts.append(f"{r.comparison}, {n}, not assessed")
+            parts.append(f"{r.comparison} ({n}), not assessed")
             continue
         interval = change_range(r.ci_low, r.ci_high, r.values)
-        effect = f"{change(r.effect, r.values)} (95% interval {interval})"
-        parts.append(f"{r.comparison}, {n}, {effect}, p {p_value(r.p)}")
+        p = f"p = {p_value(r.p)}".replace("= ≤", "≤")
+        effect = fold(change(r.effect, r.values))
+        parts.append(f"{r.comparison} ({n}), {effect} (95% CI {interval}, {p})")
     empty = without_values(result)
     empty = empty[empty["feature"] == feature]
     named = [f"{r.biological_repeat} ({r.condition})" for r in empty.itertuples()]

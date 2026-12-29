@@ -9,14 +9,16 @@ one cluster finds none). The report answers "No group stands clearly apart" when
 one cloud and no group's share differs between the two conditions over the three repeats.
 
 Made-up cells, without any group (``FREE``: normal, skewed, heavy-tailed, even, counts, a line, a
-bent curve, and ten features that measure two things) and with one or more planted (``PLANTED``: a
-share of the cells moved by some SD on four features, or five states). One row per setting in
-``results/group_free.csv``, over ``N_REPLICATES`` data sets: the groups listed, how often a group
-stood clearly apart (``clear``), how often the cells may be one cloud (``one_cloud``), how often
-the report answers so (``none_apart``; no condition has an effect here, so a share that differs is
-chance), and how often the planted group was listed (a Jaccard index of at least ``SAME`` with it).
+bent curve, and many features that repeat one or two measures) and with one or more planted
+(``PLANTED``: a share of the cells moved by some SD on four features, a group apart in ten features
+that measure two things, or five states). One row per setting in ``results/group_free.csv``, over
+``N_REPLICATES`` data sets: the groups listed, how often the cells may be one cloud
+(``one_cloud``), how often the report answers so (``none_apart``; no condition has an effect here,
+so a share that differs is chance), how often the planted group was listed (a Jaccard index of at
+least ``SAME`` with it), and how often a group would stand clearly apart at each of ``LIMITS``
+(``clear_96``: the report's; the planted group where there is one, else any group, which is false).
 
-About ten minutes on four processors, from the repository root::
+About fifteen minutes on four processors, from the repository root::
 
     PYTHONPATH=src python data/simulations/group_free.py [workers]
 """
@@ -34,7 +36,6 @@ import numpy as np
 import pandas as pd
 
 from morphocoverage.sampling_unit import find_populations
-from morphocoverage.sampling_unit.populations import CLEAR
 from morphocoverage.workflows._population_tests import enrichment_tests
 from morphocoverage.workflows._populations import PopulationsResult, none_apart
 
@@ -42,6 +43,7 @@ N_REPLICATES = 10
 CELLS = 2500
 FIELDS = 60
 SAME = 0.5
+LIMITS = (91, 94, 96, 98)
 FREE = (
     "normal, 2 features",
     "normal, 3 features",
@@ -58,16 +60,28 @@ FREE = (
     "line, 3 features",
     "curve, 12 features",
     "two measures in 10 features",
+    "skewed measures in 10 features",
+    "one size in 12 features",
 )
-# The share of the cells planted and how far, in SD, on each of four features of 12.
+# The share of the cells planted and how far, in SD, on each of four features of 12 (or, "in two
+# measures", on one of the two measures that ten features repeat).
 PLANTED = {
     "1% moved by 3 SD": (0.01, 3.0),
     "1% moved by 2 SD": (0.01, 2.0),
     "3% moved by 1.6 SD": (0.03, 1.6),
+    "5% moved by 2 SD": (0.05, 2.0),
+    "5% moved by 2.5 SD": (0.05, 2.5),
     "20% moved by 2 SD": (0.20, 2.0),
+    "5% moved by 5 SD in two measures": (0.05, 5.0),
     "five states": None,
 }
 RESULTS = Path(__file__).resolve().parent / "results"
+
+
+def _repeated(measures: np.ndarray, features: int, rng: np.random.Generator) -> np.ndarray:
+    """``features`` features that are mixtures of a few ``measures``, with little noise."""
+    mixed = measures @ rng.normal(size=(measures.shape[1], features))
+    return mixed + rng.normal(0, 0.1, (len(measures), features))
 
 
 def _free(scenario: str, rng: np.random.Generator) -> np.ndarray:
@@ -85,8 +99,11 @@ def _free(scenario: str, rng: np.random.Generator) -> np.ndarray:
         values[:, :3] += np.column_stack([6 * np.cos(4 * t), 6 * np.sin(4 * t), 5 * t])
         return values
     if shape == "two measures in 10 features":
-        measured = rng.normal(size=(CELLS, 2)) @ rng.normal(size=(2, p))
-        return measured + rng.normal(0, 0.1, (CELLS, p))
+        return _repeated(rng.normal(size=(CELLS, 2)), p, rng)
+    if shape == "skewed measures in 10 features":
+        return np.exp(0.25 * _repeated(rng.normal(size=(CELLS, 2)), p, rng))
+    if shape == "one size in 12 features":
+        return rng.normal(0, 2, (CELLS, 1)) + rng.normal(0, 0.5, (CELLS, 12))
     values = rng.normal(size=(CELLS, p))
     if shape == "skewed":
         return np.exp(0.6 * values)
@@ -105,6 +122,10 @@ def cells(scenario: str, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarr
         return values + rng.normal(size=(5, 12))[state] * 1.3, state == 1
     share, moved = PLANTED[scenario]
     planted[: int(share * CELLS)] = True
+    if scenario.endswith("in two measures"):
+        measures = values[:, :2]
+        measures[planted, 0] += moved
+        return _repeated(measures, 10, rng), planted
     values[planted, :4] += moved
     return values, planted
 
@@ -131,13 +152,15 @@ def replicate(task: tuple[str, int]) -> dict:
     tests = enrichment_tests(marked, names, "a")
     held = [found.labels.eq(name).to_numpy() for name in names]
     same = [(h & planted).sum() / (h | planted).sum() >= SAME for h in held]
+    purity = table["purity"].to_numpy(float)
+    purity = purity[np.array(same, dtype=bool)] if planted.any() else purity
     return {
         "scenario": scenario,
         "groups": len(table),
-        "clear": bool((table["purity"] >= CLEAR).any()),
         "one_cloud": bool(found.settings["one_cloud"]),
         "none_apart": none_apart(PopulationsResult(found, tests, None, "a")),
         "planted_listed": float(any(same)) if planted.any() else np.nan,
+        **{f"clear_{x}": bool((purity >= x / 100).any()) for x in LIMITS},
     }
 
 

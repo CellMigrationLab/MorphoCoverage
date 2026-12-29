@@ -69,6 +69,7 @@ import pandas as pd
 from ._checks import as_count, check_seed
 from ._frozen import owned
 from ._identity import typed_labels
+from ._report_text import section
 from ._seeds import group_rng
 from ._style import table
 from ._wording import count, listing, percent
@@ -76,6 +77,8 @@ from .embedding import _sample, _standardised, combined
 from .feature_tables import COMBINED
 from .metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from .schema import fov_positions, unit_words, validate_input_tables
+
+TEXT = section("states").separation
 
 K = 10
 MAX_POINTS = 2000
@@ -138,16 +141,14 @@ class Separation:
             if row["repeats"] > 1
             else "in its one repeat"
         )
-        text = (
-            f"{space}: {percent(row['share'])} of neighbours share the condition, against "
-            f"{percent(row['chance'])} by chance; {over}."
+        text = TEXT["neighbours"].format(
+            space=space, share=percent(row["share"]), chance=percent(row["chance"]), over=over
         )
         # The repeats on the raw values under a normalised or centred map (audit 8): said.
         raw = " on the raw values," if self.settings.get("repeat_raw") else ""
         if row["conditions"]:
-            text += (
-                f" Within a condition,{raw} {percent(row['repeat_share'])} share the repeat, "
-                f"against {percent(row['repeat_chance'])} by chance."
+            text += " " + TEXT["repeats"].format(
+                raw=raw, share=percent(row["repeat_share"]), chance=percent(row["repeat_chance"])
             )
         return " ".join(filter(None, (text, self.notes(space))))
 
@@ -159,7 +160,7 @@ class Separation:
             return self.line(space)
         row, text = rows.iloc[0], ""
         if self.repeats_first(space):
-            text += " Here the repeats separate more than the conditions."
+            text += TEXT["repeats first"]
         unit = self.settings.get("observation_unit", "observation")
         if row["left_out"]:
             text += f" {count(int(row['left_out']), unit)} with a missing value left out."
@@ -174,11 +175,8 @@ class Separation:
     def _unscored(rows: pd.DataFrame) -> str:
         """Why no biological repeat of a space was scored by condition (#493)."""
         if len(rows) and rows.iloc[0].get("one_field", 0):
-            return (
-                "as no biological repeat with two conditions has a second field of one of them "
-                "(neighbours never come from an observation's own field)"
-            )
-        return "as no biological repeat holds two conditions"
+            return TEXT["no second field"]
+        return TEXT["no pair"]
 
     def well_line(self) -> str:
         """With one well per condition and repeat, or wells not given, that a difference
@@ -186,16 +184,9 @@ class Separation:
         several wells."""
         wells = self.settings.get("wells")
         if wells == "one":
-            return (
-                "Each condition is imaged in one well per biological repeat, no within-repeat "
-                "technical replication, so a difference between wells reads here as a "
-                "separation of the conditions."
-            )
+            return TEXT["one well"]
         if wells == "unknown":
-            return (
-                "The wells are not given, so a difference between the wells of the conditions "
-                "reads here as a separation of the conditions."
-            )
+            return TEXT["wells unknown"]
         return ""
 
     def ranked(self) -> tuple[pd.DataFrame, pd.DataFrame]:

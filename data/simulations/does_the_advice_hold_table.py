@@ -6,7 +6,6 @@ experiment, from the spread between experiments. A median has its 10% and 90% po
 
 from __future__ import annotations
 
-import itertools
 from pathlib import Path
 from typing import Any
 
@@ -21,9 +20,7 @@ from does_the_advice_hold import (
     KEYS,
     OFF,
     REPEAT_VARIATION,
-    SEED,
 )
-from scipy import stats
 
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit.repeat_plan import ALPHA, paired_power, repeats_needed
@@ -145,9 +142,6 @@ def _table_one(t: Table) -> None:
     t.share("no difference: called reproducible", good[null], by)
     candidate = d["candidate"].dropna().astype(bool)
     t.share("no difference: a candidate", candidate[null], [*by, "repeats x repeat_variation"])
-    t.share(
-        "no difference: candidate and reproducible", (candidate & good)[candidate.index][null], by
-    )
     t.share("no difference: a number of repeats advised", more[null], by)
     t.share("no difference: reproducible once the repeats advised were added", d["added"][null], by)
     t.share("no difference: reproducible now, or once the advice was followed", ever[null], by)
@@ -180,6 +174,7 @@ def _table_one(t: Table) -> None:
     t.median("repeats advised", d["repeats_advised"][real], size[:3])
     t.median("repeats really needed, where some were advised", truly[real & more], size[:3])
     t.share("fewer repeats advised than needed", (d["repeats_advised"] < truly)[real & more], size)
+    t.share("the report says: different directions", d["result"].eq(rules.DISAGREE), ["effect"])
     given = d["advice"].str.split("; ")
     for words in sorted(set(given.explode())):
         has = given.map(lambda said, w=words: w in said)
@@ -207,23 +202,6 @@ def _table_thirty(t: Table) -> None:
         t.ratio(f"{said}: feature without a difference found", wrong, d["null"][more], by)
 
 
-def verdict_by_repeats() -> pd.DataFrame:
-    """The chance of p <= 0.05, and of the verdict "reproducible", which also asks for the same
-    direction in every repeat, for more and more repeats: no tables, only the difference of each
-    repeat, normal, its mean a multiple of its SD between repeats."""
-    rng, rows, n = np.random.default_rng(SEED), [], 20000
-    for size, repeats in itertools.product((0, 0.8, 1.2, 1.6), (3, 4, 5, 6, 8, 10, 12, 16, 24)):
-        x = rng.normal(size, 1, (n, repeats))
-        passed = stats.ttest_1samp(x, 0, axis=1).pvalue <= ALPHA
-        same = (x > 0).all(axis=1) | (x < 0).all(axis=1)
-        for asked, yes in (("p <= 0.05", passed), ("p <= 0.05 and one direction", passed & same)):
-            value, (low, high) = _wilson(int(yes.sum()), n)
-            where = f"difference / SD between repeats {size:g}, repeats {repeats}"
-            row = {"question": asked, "situation": where, "experiments": n, "value": value}
-            rows.append({**row, "low": low, "high": high, "unit": "%"})
-    return pd.DataFrame(rows)
-
-
 def _table_live(t: Table) -> None:
     d, off = t.d, t.d[[f"off_{k + 1}" for k in range(60)]].to_numpy()
     wells = ["field_variation x cells", "field_variation", "cells"]
@@ -246,7 +224,7 @@ def _table_live(t: Table) -> None:
 
 def write_table(raw: Path, results: Path) -> None:
     """``results/does_the_advice_hold.csv`` from the experiments in ``raw``."""
-    parts = [verdict_by_repeats().assign(part="verdict")]
+    parts = []
     for part, rows in (("one", _table_one), ("thirty", _table_thirty), ("live", _table_live)):
         table = Table(_raw(part, raw))
         rows(table)

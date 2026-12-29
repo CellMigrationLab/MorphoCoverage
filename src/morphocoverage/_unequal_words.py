@@ -7,16 +7,15 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any, NamedTuple
 
+from ._report_text import section
 from ._wording import listing
+
+TEXT = section("roles").unequal
 
 # The most repeats a sentence names before it counts the others.
 NAMED = 4
 # How the exploratory test counts, whatever the result (``contrast_cells.trusted_test``).
-HOW_COUNTED = (
-    "The values are divided by the mean of {control} in the same repeat when possible. When the "
-    "repeats hold different numbers of {many}, the same number is taken from each. When a repeat "
-    "has very few, all {many} are used and a warning says so."
-)
+HOW_COUNTED = TEXT["how counted"]
 # How the repeats weigh in a test on every observation, and in the test inside the fields.
 LARGEST_COUNT, ALIKE = "the largest repeats count most", "every repeat counts the same"
 
@@ -63,7 +62,4 @@ def unequal_words(named: Iterable[Any], many: str, weigh: str = LARGEST_COUNT) -
     if not found:
         return ""
     these = "this repeat" if len(found) == 1 else "these repeats"
-    return (
-        f"Very unequal numbers of {many}: {listing(found, NAMED)}. All {many} are used, so "
-        f"{weigh}. You can image more fields of {these}, or compare the repeats in the figure."
-    )
+    return TEXT["unequal"].format(many=many, named=listing(found, NAMED), weigh=weigh, these=these)

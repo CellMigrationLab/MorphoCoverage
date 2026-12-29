@@ -49,5 +49,6 @@ found = "{groups} (exploratory)."
 [new_answers]
 few = "Not known: too few fields."
 none = "No field listed."
+some = "No field listed. Not all repeats could be checked."
 listed = "{fields} listed."
 chance = "{fields} listed. By chance: about {chance}."

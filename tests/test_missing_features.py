@@ -447,7 +447,7 @@ def test_a_left_out_feature_without_a_control_mean_never_stops_the_report(tmp_pa
     assert list(result.setup.left_out_features) == ["texture"]
     said = _said(result)
     assert said.count("Not assessed on the values normalised to the control: texture (in") == 1
-    assert "the control mean of 'texture' is undefined" in said
+    assert "the control mean is undefined for texture" in said
     assert _quiet(html_report, result, objects, fovs, tmp_path).exists()
     values = _quiet(result.setup.prepared, objects, fovs)
     assert values["texture"].isna().all()

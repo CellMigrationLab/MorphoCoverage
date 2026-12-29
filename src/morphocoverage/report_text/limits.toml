@@ -1,8 +1,9 @@
-# “What can this report not tell?”, “Where are my results?” and “About the input” (private;
+# “What can this report not tell?”, “Where are my results?” and “About the input”.
 
 title = "What can this report not tell?"
 general = "What was not checked, or cannot be known from these data."
 files_title = "Where are my results?"
+files_checked = "What was checked, and the settings"
 input_title = "About the input"
 input_general = "What the program left out, renamed or could not read before the analysis."
 
@@ -21,6 +22,9 @@ overall = "Whether the conditions look different overall: at least 3 features ar
 files = "In {files}. Open Details to save them."
 linked = """
 The {n} largest ({size}) open from the figures folder beside this page: keep the page with its
+folder."""
+"linked, one" = """
+The largest ({size}) opens from the figures folder beside this page: keep the page with its
 folder."""
 missing = "Not found, so not attached: {files}."
 
@@ -69,3 +73,9 @@ rules = "Stopping rules checked: {rules}."
 "not applicable" = """
 Not applicable to {many}: {rules} (it counts objects such as cells), so it was not used."""
 "not declared" = "Not declared, so not checked: {what}."
+
+[undeclared]
+positive = "a positive control"
+fingerprint = "a phenotypic fingerprint"
+rare = "a rare population"
+order = "the acquisition order and stage positions"

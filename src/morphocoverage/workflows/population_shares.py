@@ -31,6 +31,7 @@ from .._single_levels import single_levels
 from .._style import span
 from .._wording import listing, p_value
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..schema import observation_words, validate_input_tables
 from ._feature_space import analysed_tables, attached
@@ -47,12 +48,14 @@ from ._sampling_unit import with_sampling_unit
 from ._shared import check_workflow_inputs
 from .setup import Setup
 
+TEXT = section("populations")
+
 SHARE_COLUMNS = ["group", CONDITION_COLUMN, REPEAT_COLUMN, "observations", "in_group", "share"]
 PANELS = 3  # panels in a row
 PANEL_INCHES = (3.6, 3.4)
 # How far the points of one condition spread around its place, as a share of the space it has.
 SPREAD = 0.24
-LABELS_OWN = "its cells carry the declared label, whose share the report compares"
+LABELS_OWN = TEXT.untested["the label"]
 
 
 @owned("table", "tests", "settings")
@@ -110,19 +113,14 @@ class PopulationShares:
             list(self.table.groupby([CONDITION_COLUMN, REPEAT_COLUMN])["observations"].max())
         )
         rules = [f"{g}: {rule}" for g, rule in self.settings["rules"].items() if rule]
-        said = (
-            f"Share of each condition's {units} in each group ({'; '.join(rules)}). "
-            if rules
-            else f"Share of each condition's {units} in each group. "
+        named = f" ({'; '.join(rules)})" if rules else ""
+        said = TEXT.figure["title"].format(many=units, named=named)
+        point = (
+            TEXT.figure["repeats"].format(sizes=sizes, many=units, line=self._line())
+            if repeats > 1
+            else TEXT.figure["one repeat"].format(many=units, sizes=sizes)
         )
-        if repeats > 1:
-            said += (
-                f"Point: one biological repeat ({sizes} {units}); {self._line()}"
-                "bar: the mean of the repeats. "
-            )
-        else:
-            said += f"Point: all the {units} of the condition ({sizes}). "
-        return said + self._tested()
+        return f"{said} {point} {self._tested()}"
 
     def _line(self) -> str:
         """The grey line in the legend's words, where one is drawn."""
@@ -140,24 +138,28 @@ class PopulationShares:
         ranked = run.sort_values("p_paired", kind="stable")
         rows = [f"{r.feature}, {r.condition} {p_value(r.p_paired)}" for r in ranked.itertuples()]
         return (
-            f"p: {listing(rows, 8)} (exploratory: paired t-test on the log odds of the "
-            f"share in each repeat, n = {span(list(run['repeats']))} biological repeats). "
-            f"{self._untested()}"
-        ).rstrip()
+            TEXT.figure["test"]
+            .format(
+                tests=listing(rows, 8),
+                repeats=span(list(run["repeats"])),
+                untested=self._untested(),
+            )
+            .rstrip()
+        )
 
     def _untested(self) -> str:
         """What is drawn and not tested, each with its reason."""
         bare = self.tests[self.tests["p_paired"].isna()]
         few = bare["repeats"] < MIN_REPEATS
         reasons = [
-            (self.settings["unpaired"], "no biological repeat holds it and its control"),
+            (self.settings["unpaired"], TEXT.untested["no pair"]),
             (
                 list(dict.fromkeys(bare.loc[few, "condition"])),
-                f"fewer than {MIN_REPEATS} biological repeats hold it and its control",
+                TEXT.untested["few repeats"],
             ),
             (
                 [f"{r.feature}, {r.condition}" for r in bare[~few].itertuples()],
-                "the change is the same in every repeat",
+                TEXT.untested["same change"],
             ),
             (self.settings["labelled"], LABELS_OWN),
         ]
@@ -228,20 +230,20 @@ def _why_not(
     if not groups:
         return "no group was found"
     if refused is not None:
-        return f"the biological repeats could not be paired with the control ({refused.code})"
+        return TEXT.untested["unpaired"].format(code=refused.code)
     if setup.reference_control is None:
         return "no control is declared"
     if conditions < 2:
-        return "the table holds one condition only"
+        return TEXT.untested["one condition"]
     if result.enrichment is None:
         if setup.comparisons is None and CONDITION_COLUMN not in (setup.single_control or {}):
-            return "the declared control does not compare single conditions"
-        return "conditions or biological repeats are pooled (group_cols)"
+            return TEXT.untested["other control"]
+        return TEXT.untested["pooled"]
     if len(result.enrichment):
         return None
     if set(groups) <= set(labelled_populations(result.label)):
         return LABELS_OWN
-    return "no biological repeat holds a condition and its control"
+    return TEXT.untested["no shared repeat"]
 
 
 def population_shares(

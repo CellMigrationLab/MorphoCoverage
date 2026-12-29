@@ -88,6 +88,9 @@ from ._common import groups, matching_groups, validated
 from ._experiments import repeat_experiments, same_experiment
 from ._outliers import ReferenceGroup, reference_group, reference_sample, score
 from ._state_text import SEED_AGREEMENT_WARNING, unusual_full, unusual_parts
+from ._text_bank import section
+
+TEXT = section("states").unusual
 
 
 @owned("labels", "distances", "groups", "settings")
@@ -284,11 +287,7 @@ def _no_reference(
 ) -> str:
     """Why a group has no reference group to be scored against."""
     elsewhere = any(group_key(g) != group_key(group) for g in reference_groups)
-    return (
-        "no reference group in the repeats of its sub-experiment"
-        if elsewhere and block
-        else "no other reference group to score against"
-    )
+    return TEXT["no reference"] if elsewhere and block else TEXT["no other reference"]
 
 
 def _fits(
@@ -357,9 +356,9 @@ def _unassessed(
     # is the reason, not a missing feature (audit 10, B4 and C9).
     repeat = group.get(REPEAT_COLUMN)
     if repeat is not None and all(g.get(REPEAT_COLUMN) != repeat for g in others):
-        return "its repeat holds no own control"
+        return TEXT["no own control"]
     words = observation_words(data)[1]
-    return f"none of its {len(scores)} {words} has a value of every feature"
+    return TEXT["missing values"].format(n=len(scores), words=words)
 
 
 def _seed_agreement(flagged: np.ndarray, refits: list[Any], none: bool) -> dict[str, Any]:

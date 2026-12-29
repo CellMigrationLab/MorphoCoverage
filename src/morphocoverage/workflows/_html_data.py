@@ -64,8 +64,8 @@ _TYPES = {
 # The most the page carries inside it, in bytes (owner, 2026-10-05: "embed up to a
 # budget"): past it, the largest of the figures folder's files are linked, not embedded.
 EMBED_BUDGET = 25 * 1024 * 1024
-# A file the page links to rather than carries, and a PNG it carries once, as its image.
-LINKED, IN_IMAGE = "", "img"
+# A file the page links to rather than carries.
+LINKED = ""
 
 
 def page_files(
@@ -73,7 +73,7 @@ def page_files(
     texts: dict[str, str],
     attach: Sequence[Path],
     budget: int = EMBED_BUDGET,
-) -> tuple[dict[str, list[Any]], dict[str, str]]:
+) -> dict[str, list[Any]]:
     """Every file the page carries or links to, by the path it is saved under: the figures
     this run wrote in ``folder/figures`` (``folder``: the run's own staging folder, so an
     earlier run's are never among them), the ``texts`` written here, and the ``attach`` files; each
@@ -81,8 +81,7 @@ def page_files(
     whose name is taken as ``<name>_2`` (``_3``, ...), a missing one not (``files_body`` says
     so); the figures'
     files, smallest first, while all of it stays within ``budget``, the others linked
-    (``LINKED``: the page's button opens ``figures/<name>``). A PNG carried is written once,
-    as its image's data (``IN_IMAGE``); the second value maps those paths to their base64."""
+    (``LINKED``: the page's button opens ``figures/<name>``)."""
     files: dict[str, list[Any]] = {}
     for name, text in texts.items():
         mime = _TYPES.get(Path(name).suffix, "text/plain")
@@ -94,7 +93,6 @@ def page_files(
         files[_free_name(path, files)] = [mime, base64.b64encode(data).decode(), len(data)]
     used = sum(entry[2] for entry in files.values())
     figures = [path for path in (folder / "figures").glob("*") if path.suffix in _TYPES]
-    images: dict[str, str] = {}
     carried: dict[str, list[Any]] = {}
     for path in sorted(figures, key=lambda p: (p.stat().st_size, p.name)):
         name, size = f"figures/{path.name}", path.stat().st_size
@@ -103,11 +101,8 @@ def page_files(
             continue
         used += size
         data = base64.b64encode(path.read_bytes()).decode()
-        if path.suffix == ".png":
-            images[name] = data
-            data = IN_IMAGE
         carried[name] = [_TYPES[path.suffix], data, size]
-    return {**dict(sorted(carried.items())), **files}, images
+    return {**dict(sorted(carried.items())), **files}
 
 
 def _free_name(path: Path, files: dict[str, list[Any]]) -> str:
@@ -118,14 +113,6 @@ def _free_name(path: Path, files: dict[str, list[Any]]) -> str:
         number += 1
         name = f"{path.stem}_{number}{path.suffix}"
     return name
-
-
-def inline_images(markup: str, images: dict[str, str]) -> str:
-    """Each carried PNG's ``<img src="figures/...">`` given its data, so the page shows it
-    without the folder; a PNG past the budget keeps its relative path."""
-    for name, data in images.items():
-        markup = markup.replace(f'src="{name}"', f'src="data:image/png;base64,{data}"')
-    return markup
 
 
 # The code to go on with these data (each code of the page needs it first).
@@ -146,7 +133,7 @@ def files_answer(files: dict[str, list[Any]], attach: Sequence[str | Path]) -> s
     said = [limits.TEXT.files["files"].format(files=count(len(files), "file"))]
     if linked := [entry[2] for entry in files.values() if entry[1] == LINKED]:
         said.append(
-            limits.TEXT.files["linked"].format(
+            limits.TEXT.files["linked" if len(linked) > 1 else "linked, one"].format(
                 n=len(linked), size=f"{sum(linked) / 1024**2:.0f} MB"
             )
         )

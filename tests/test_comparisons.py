@@ -202,7 +202,10 @@ def test_the_report_leads_with_the_main_verdicts_then_compares_across(ecm_report
     flat = " ".join(section.split())
     assert "raw comparisons across experiments assume they were imaged and processed" in flat
     assert "VEC_SiNC was imaged in 5 of the 6 biological repeats, not in R5." in flat
-    assert "The contrasts tested, one row per test (contrasts.csv)" in flat
+    assert (
+        "The comparisons, one row for each (contrasts.csv): first each condition against its"
+        in flat
+    )
     assert "Controls: VEC_SiNC for VEC_SiCol6a1 and VEC_SiFBN2" in " ".join(text.split())
 
 
@@ -391,7 +394,7 @@ def test_the_secondary_rows_run_for_every_feature(ecm_report):
     assert set(ecm_report.results["discovery"].tests["condition"]) <= labels
     text = " ".join(ecm_report.summary().split())
     section = text[text.index("Compared across experiments") :]
-    assert "first area, the readout" in section
+    assert "first for area, the main feature" in section
     assert "Of the other feature's 4 rows compared" in section
     assert "every row is in tests_across_experiments.csv" in section
     # Each row names its repeats, and an interaction names the larger ratio.
@@ -433,8 +436,11 @@ def test_the_figure_legend_pairs_each_condition_with_its_own_control(ecm, ecm_re
     objects, fovs = ecm
     legends = figure_legends(ecm_report, objects, fovs)
     # A condition is "not compared" only in repeats without its own reference.
-    assert legends and all(", in repeats without" not in text for text in legends.values())
-    assert re.search(r"VEC_SiCol6a1: [\d,]+ cells from n = ", legends["area"])
+    assert legends and all(" in repeats without" not in text for text in legends.values())
+    # Of 8 conditions, the range of n, not a list.
+    assert re.search(
+        r"n = [\d to]+ biological repeats? per condition \([\d,]+ cells", legends["area"]
+    )
 
 
 def test_seed7_the_overview_and_the_declaration_print_the_one_list():
@@ -537,9 +543,8 @@ def _across_fallbacks(**settings):
 
 
 EXPECTED_ACROSS_FALLBACKS = (
-    "  Compared across experiments, secondary to the verdicts above: the "
-    "paired t-test on the biological\n    repeat means, one value per "
-    "biological repeat:\n    The same "
+    "  Compared across experiments: a paired t-test on the means of the "
+    "biological repeats. The answers\n    above come first.\n    The same "
     "treatment in two experiments, each condition normalised to its own "
     "control: in every\n      biological repeat holding all four, the "
     "difference of each from its control, the one minus the\n      other; the "
@@ -585,3 +590,11 @@ def test_a_bridging_condition_is_said_in_the_design_sentence(designs):
     reading = _flat(readings_parts(contrast))
     assert reading.count("bridge, imaged in both sets of biological repeats, joins them") == 1
     assert "into one sub-experiment of 3 tests" in reading
+
+
+def test_a_comparison_of_controls_apart_is_named_once_for_all_the_features():
+    from morphocoverage.sampling_unit.across_text import _gap_note
+
+    row = {"kind": "vs_master_raw", "comparison": "cB vs M", "condition": "cB", "reference": "M"}
+    [said] = _gap_note(pd.DataFrame([row] * 3), [{"controls": ["cB", "M"]}], 2)
+    assert said.count("cB vs M") == 2 and ": joins" in said  # the row, then its controls

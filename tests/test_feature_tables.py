@@ -408,7 +408,7 @@ def test_the_page_draws_a_map_per_table_the_combined_one_first(combined_report, 
     # (No normalised view here: the explainable features hold negative values.)
     assert data["values"] == ["raw", "centred"]
     assert set(data["sets"]["centred"]) == {"sep", "noise"}
-    assert "Centred: each column of an other feature table minus a median" in text
+    assert "Each column of an other feature table (an embedding) minus a median" in text
     assert "centred per biological repeat on the median of the per-condition medians" in text
     # In the interactive maps only: no static figure or CSV of its own.
     assert not (tmp_path / "figures" / "pca_centred_sep.png").exists()

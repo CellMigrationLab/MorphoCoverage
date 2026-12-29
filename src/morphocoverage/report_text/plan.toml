@@ -11,6 +11,16 @@ One symbol for each repeat. “Seen” counts fields: one repeat shows the diffe
 other fields are drawn. A candidate counts {many}, so it can be “Not seen”. A result can be seen
 in every repeat and not be reproducible, when its size varies. It can also be reproducible when
 a repeat goes in the other direction: the test across the repeats decides."""
+order = "The repeats, in this order: {repeats}."
+order_own = "The repeats, in this order: {repeats}. Each condition shows only its own."
+# In Details, the comparisons of one feature.
+one_feature_heads = [
+  "condition",
+  "repeat",
+  "fields (condition vs control)",
+  "Cohen's d (95% range)",
+  "what this repeat shows",
+]
 assumes = """
 The repeats are independent experiments. “Not seen” and “Not reproducible” do not show that
 there is no effect."""
@@ -96,7 +106,7 @@ fields = "Fields: about {n} {place} (you have {have})"
 guide = "Repeats: {guide} in all"
 repeats = "Repeats: about {n} in all (you have {have})"
 "more repeats" = "More repeats. How many is not known"
-"many repeats" = "Very many repeats would be needed ({n} in all)"
+"many repeats" = "Many more repeats than you have would be needed ({n} in all)"
 wells = "More wells in the next repeats (you have {have}): {reason}"
 
 # ``{of}``: how many results. " for 6 features" in a full line, ": 6 features" at the end of a brief
@@ -109,27 +119,35 @@ fields = "More fields {place}{of} (about {numbers}){end}."
 More fields {place}{of} (about {numbers}; more than {PRACTICAL} times for {left}){end}."""
 "many fields" = "More fields {place}{of} (more than {PRACTICAL} times){end}."
 wells = "More wells in the next repeats{of}{reason}{end}."
-planned = "More repeats{of} (with {n} in all, about {reached} reproducible){end}."
-"planned, all" = "More repeats{of} (about {n} in all){end}."
-"planned, none" = "More repeats{of} (more than {n} in all){end}."
+planned = """
+More repeats{of} (about {numbers} in all; with {n}, about {reached} of them reproducible){end}."""
 repeats = "More repeats{of} (about {numbers} in all){end}."
 "some repeats" = "More repeats{of} (about {numbers} in all; not known for {left}){end}."
 "more repeats" = "More repeats{of} (how many is not known){end}."
-"very many, every" = "Very many repeats would be needed ({numbers} in all)."
-"very many, some" = "Very many repeats would be needed{of} ({numbers} in all){end}."
+"very many, every" = "Many more repeats than you have would be needed ({numbers} in all)."
+"very many, some" = """
+Many more repeats than you have would be needed{of} ({numbers} in all){end}."""
 follow = "Clearest so far, to follow first: {names}."
 shown = "Shown with the data you have."
+
+# An advice in other words than those of the rules, which are also in the table of the results.
+[in_words]
+"not known: the direction or the size changes between repeats" = """
+the number of repeats is not known. The direction or the size changes between repeats"""
 
 # An advice whose first words are not enough for a brief line.
 [brief]
 "not known: the direction or the size changes between repeats" = """
 The number of repeats is not known"""
+"no large difference (0.8 SD or more). To look for a smaller one, add repeats" = """
+Repeats, only to look for a difference below {LARGE_SD} SD"""
 
 # The text for a figure legend of the curves.
 [legends]
 moves = """
-How much each difference from the control moves when other fields are drawn, against the number
-of fields {place}. 100% is the most that a stable result may move: {STABLE_SD} SD, or
-{SHARE_WORDS} of the difference when that is more. Thin line: one result; thick line: their
-median; dashed line: the fields imaged ({have}). Calculated from how much the fields imaged
-differ."""
+Stability of the results with the number of fields {place}. Curves show how much each difference
+from the control is expected to change when other fields are imaged, as a percentage of the largest
+change allowed for a stable result ({STABLE_SD} SD, or {SHARE_WORDS} of the difference when that is
+larger). Thin lines, individual results; thick lines, medians; horizontal lines, 100%; dashed lines,
+number of fields imaged ({have}). Expected changes were calculated from the variation between the
+imaged fields."""

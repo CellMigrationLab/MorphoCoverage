@@ -206,6 +206,21 @@
 - `morphocoverage check` prints text on a terminal and JSON when piped. It says when a condition has fewer than 5 fields in a
   biological repeat, and lists the settings left at their default. `--set` refuses a key given twice.
 - Saving settings refuses an unknown name, as loading does.
+- **A feature with negative values (a deep feature, a signed speed) has its Cohen's d and exploratory p calculated on its raw
+  values**, as its paired test already was. Before, its values were divided by the control mean when that mean was positive,
+  which changed d. The numbers of such features change; the others do not.
+- **The text for a figure legend is written as in a manuscript**, in full sentences, and is at the end of the figure's own
+  legend. A figure without a comparison and an unpaired design have theirs too; of more than 6 conditions, n is given as a range.
+- **One row of buttons under every figure** saves it (PDF, PNG) and its data; the page no longer shows each figure twice.
+- The table with the results of one feature is in Details.
+- **The PDF and PNG figures are made for a page of a paper**: the panels with d and p stand side by side, the plot and the maps are
+  smaller, at 300 dpi, and the words under the figure are left to the page. The static figures of `plots` have the same layout.
+- "In short" marks each "yes" with a green tick, and "Would I see a known effect?" has its mark again.
+- "How should I plan the next experiment?" says that small differences are found less often than the 4 in 5 planned, about 6 in 10, and that an idea from
+  these repeats is to be tested on new repeats only.
+- "Are there distinct groups of cells?": a group stands clearly apart when 96% or more of its cells' nearest neighbours are in it (before, 91%). Features that repeat one another gave clear groups in data without any. No group, share or p changes; a real group that overlaps the rest is still listed, but less often called clear.
+- The words of "Did I image enough?", "Would I see a known effect?" and the glossary: "not known" is no longer said beside "0 of n", the number of fields needed is said as needed, a report without a control asks how precise each mean is and has a badge, no code name is shown, and each glossary entry says what is calculated ("Fingerprint" is new).
+- The simulation that follows the report's advice against a known truth was run again on 0.5.0a5 (`docs/developer/proposals/does-the-advice-hold.md`): with the repeats advised, a true difference is now found in 84 of 100 new experiments, not in 51. No result of the program changes.
 
 ### Fixed
 
@@ -292,6 +307,10 @@
 - A CSV with `;` between its columns is refused with how to save it.
 - The example notebook starts in a fresh environment.
 - Many sentences of the report that were untrue, unclear or contradicted each other.
+- Report page: clearer and more exact sentences on the dataset, the fields, the maps and the groups.
+  The legend of the closest neighbours gives the number of neighbours that was used, a UMAP of a
+  sample says so, “new kinds” is “Not known” when no group had enough fields, and the badge of a
+  positive control seen in too few repeats is “Not known”. No value and no CSV file changed.
 
 ### Removed
 

@@ -54,7 +54,7 @@
    "Explainable"
   ],
   "full": [
-   "each of their 2 tables weighted by MFA"
+   "each of their 2 tables given the same weight"
   ],
   "order_free": true
  }

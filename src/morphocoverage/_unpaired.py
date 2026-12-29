@@ -16,9 +16,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from ._report_text import section
 from ._statistics_roles import screen_role
 from ._too_few import WHERE_ENOUGH
 from ._wording import count, listing
+
+TEXT = section("unpaired").unpaired
 
 # The Spec's warning code (``described`` reads it from here for the described export).
 UNPAIRED = "W_REFERENCE_UNPAIRED"
@@ -26,43 +29,31 @@ UNPAIRED = "W_REFERENCE_UNPAIRED"
 # “Do the features differ between conditions?” at a glance when no repeat holds a condition and its
 # control (➖, never "no consistent difference"; its first words are the chip's, "Nothing
 # compared").
-NOTHING_COMPARED = (
-    "nothing compared: no biological repeat holds both a condition and its control, an "
-    f"unpaired design ({UNPAIRED}); a condition is tested only against the control of its own "
-    "repeat, so the values per repeat are descriptive only"
-)
+NOTHING_COMPARED = TEXT["nothing compared"].format(code=UNPAIRED)
 
 # “Any issues with your measurements?”: a group no comparison of its repeat holds has no result
 # for its fields to sway, so its influence is not judged; with no group compared, influence is not
 # assessed at all.
-UNPAIRED_GROUP = "no condition and its control together in this biological repeat"
-INFLUENCE_UNPAIRED = (
-    "influence not assessed: no biological repeat holds both a condition and its control"
-)
+UNPAIRED_GROUP = TEXT["group"]
+INFLUENCE_UNPAIRED = TEXT["influence"]
 # With one paired biological repeat (n = 1) the result is that repeat's change alone, with no
 # test across repeats, so no field's influence on it is assessed (owner, 2026-12-12).
-ONE_REPEAT_GROUP = (
-    "only one biological repeat holds both a condition and its control, so there is no "
-    "result across repeats to sway"
-)
-INFLUENCE_ONE_REPEAT = "influence not assessed: one paired biological repeat"
+ONE_REPEAT_GROUP = TEXT["one repeat, group"]
+INFLUENCE_ONE_REPEAT = TEXT["influence, one repeat"]
 # "Checked" means at least one group was weighed, a field left out and the result recomputed
 # (owner decision 13 of 15 December 2026, #725). A group too small or with a mean of 0 is not.
-ZERO_MEAN = "is 0 here, so a relative change is undefined"
-INFLUENCE_NOT_WEIGHED = "no group could be tested by leaving one field out"
+ZERO_MEAN = TEXT["zero"]
+INFLUENCE_NOT_WEIGHED = TEXT["not weighed"]
 
 
 def one_repeat_group(conditions: Sequence[Any]) -> str:
     """Why a group is not judged when the comparisons that hold it (``conditions``) have one
     paired biological repeat, beside others with more: decided per comparison (#714)."""
-    return (
-        f"one paired biological repeat only for {listing(conditions)}, so there is no result "
-        "across repeats to sway"
-    )
+    return TEXT["one repeat, conditions"].format(conditions=listing(conditions))
 
 
-NEGATIVE_VALUES = "has negative values, so a relative change is undefined"
-MISSING_MEAN = "has no value on one side of this repeat's comparison, so there is no result to sway"
+NEGATIVE_VALUES = TEXT["negative"]
+MISSING_MEAN = TEXT["missing"]
 
 
 def _reasons(settings: Mapping[str, Any]) -> list[str]:
@@ -80,8 +71,8 @@ def _reasons(settings: Mapping[str, Any]) -> list[str]:
         (f"{small[0]['reason']}" if small else "", small),
         ("a mean of 0", by[ZERO_MEAN]),
         ("negative values", by[NEGATIVE_VALUES]),
-        ("no value on one side of the comparison", other),
-        ("no condition and its control together in the same repeat", unpaired),
+        (TEXT["no value"], other),
+        (TEXT["no pair"], unpaired),
         ("one paired biological repeat only", [] if lone else one),
     ]
     words = [f"{what} in {count(len(groups), 'group')}" for what, groups in found if groups]
@@ -119,7 +110,7 @@ def influence_note(settings: Mapping[str, Any]) -> str:
         return f"influence not checked: {why}"
     lone = settings.get("one_repeat_conditions")
     if lone:
-        return f"influence not assessed for {listing(lone)}: one paired biological repeat"
+        return TEXT["influence, conditions"].format(conditions=listing(lone))
     if "influence" in settings.get("checked", []):
         return ""
     if settings.get("skipped_one_repeat"):
@@ -136,16 +127,7 @@ def unpaired_design(readout: Any, word: str = "biological repeat") -> str:
     table; a Cohen's d between conditions imaged in different repeats is not shown, in the
     figure or its pairs table (``workflows.figures.paired_only``; owner, 2026-12-12), and the
     paragraph says why."""
-    return (
-        f"Unpaired design ({UNPAIRED}): no {word} holds both a condition and its control, as "
-        "when each condition comes from different patients. A condition is tested only "
-        f"against the control of the same {word} (the paired t-test on the repeat means), so "
-        f"nothing is tested here. What may be reported: the values per {word}, descriptive "
-        f"only (with the HTML page, panel A of the figure of {readout} and its table "
-        f"figures/{readout}_repeats.csv). No Cohen's d between conditions imaged in different "
-        f"{word}s is given, in the figure or in its tables: the difference between the "
-        f"{word}s would be in it, so it is not a comparison."
-    )
+    return TEXT["design"].format(code=UNPAIRED, word=word, readout=readout)
 
 
 def unpaired_check(lacking: int, several: bool = False) -> tuple[str, str]:
@@ -158,9 +140,8 @@ def unpaired_check(lacking: int, several: bool = False) -> tuple[str, str]:
         hold = "lacks the {} it holds" if one else "lack the {} they hold"
         without = hold.format("control declared for a condition")
     issue = (
-        f"The design pairs nothing ({UNPAIRED}): no repeat holds both a condition and its "
-        f"control, and {count(lacking, 'repeat')} {without}; only the "
-        "exploratory screen can run."
+        f"No repeat holds both a condition and its control ({UNPAIRED}). "
+        f"{count(lacking, 'repeat')} {without}. Only the exploratory screen can run."
     )
     fix = (
         "MorphoCoverage tests a condition across repeats only against the control of the same "
@@ -178,26 +159,17 @@ def unpaired_check(lacking: int, several: bool = False) -> tuple[str, str]:
 # “What did the extra fields buy?”): it runs as it does when the repeats cannot be paired at all
 # (decision 68), each condition against the control over the whole table, labelled exploratory:
 # it describes the cells imaged; whether a difference is reproducible needs biological repeats.
-SCREEN_WORDS = (
-    f"each condition against the control over the whole table; {screen_role('observation')}"
-)
+SCREEN_WORDS = TEXT["screen"].format(role=screen_role("observation"))
 # “Do the features differ between conditions?” headline, why the paired test was not run
 # (``report_status_conditions``).
-UNPAIRED_WHY = f"no biological repeat holds both a condition and its control, {UNPAIRED}"
+UNPAIRED_WHY = TEXT["why"].format(code=UNPAIRED)
 
 
 def unpaired_screen_reason(readout: Any, word: str = "biological repeat") -> str:
     """Why the conditions of an unpaired design were screened, not tested across repeats: the
     reason ``_pairing.screen_reason`` gives after its own words on the screen (``readout``:
     the feature whose per-repeat values the page writes; ``word``: what a repeat is called)."""
-    return (
-        f"no {word} holds both a condition and its control, as when each condition comes "
-        f"from different patients (an unpaired design). A condition is tested across "
-        f"{word}s only against the control of the same {word}, so the paired t-test cannot "
-        f"run on these tables. Beside these tests, the values per {word} may be reported, "
-        f"descriptive only (with the HTML page, panel A of the figure of {readout} and its "
-        f"table figures/{readout}_repeats.csv)"
-    )
+    return TEXT["screen reason"].format(word=word, readout=readout)
 
 
 def features_to_watch(unit: str, screened: bool) -> str:
@@ -205,20 +177,11 @@ def features_to_watch(unit: str, screened: bool) -> str:
     (``screened``); empty when too few values left it run for no feature."""
     if not screened:
         return ""
-    return (
-        f" The candidates of the {unit}-level screen, in “Do the features differ between "
-        f"conditions?”, are "
-        "exploratory: they say which features to watch."
-    )
+    return " " + TEXT["watch"].format(unit=unit)
 
 
 def unpaired_plan(unit: str, screened: bool = True) -> str:
     """The plan's line on repeats for an unpaired design (``unit``: what an observation is
     called; ``screened``: the screen was run, so its candidates are named): no repeat to
     declare, unlike repeats that could not be paired."""
-    return (
-        f"No biological repeat holds both a condition and its control ({UNPAIRED}, an "
-        "unpaired design), so no difference can be called reproducible across repeats: the "
-        "paired t-test on the repeat means needs a condition and its control in the same "
-        "biological repeat." + features_to_watch(unit, screened)
-    )
+    return TEXT["plan"].format(code=UNPAIRED, watch=features_to_watch(unit, screened))

@@ -1,5 +1,6 @@
-"""What each figure of the page has under it, the same everywhere (private; ``html_report``): its
-text for a figure legend and its static figure, as in the PDF, both folded.
+"""What each figure of the page has with it, the same everywhere (private; ``html_report``): its
+text for a figure legend, in the panel of its legend, and one row of buttons that save its static
+figure (PDF and PNG) and its data.
 
 The texts say what is drawn and how it is calculated, with the numbers of the data; none says
 what a result means.
@@ -12,82 +13,85 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from .._wording import count, listing, percent
+from .._figure_layout import remove_legend
+from .._wording import count, percent
 from ..embedding import Embedding
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..plots_pairwise import D_CAP
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..separation import Separation
 from ._feature_space import ONE_SPACE
 from ._file_names import names_in, unique_name
-from ._html_data import download
+from ._html_data import data_buttons, download
+from ._html_render import PAPER
 from .answers.words import Words
 
-FOR_LEGEND, STATIC = "For a figure legend", "The static figure (as in the PDF)"
+FOR_LEGEND = "For a figure legend"
 # Conditions named with their number in one text.
 _NAMED = 12
-# The widest a static PNG is drawn, in pixels: a split figure of 12 conditions is 27 inches
-# wide, which at 150 dpi made PNGs of 4113 pixels; past this width the dpi is lowered.
-PNG_PIXELS = 2400
+# A PNG is drawn at the resolution of print, less past this many pixels (a wide split figure).
+PNG_DPI, PNG_PIXELS = 300, 3000
 OVERALL, CONDITIONS = section("overall").legends, section("conditions").legends
 
 
-def figure_uri(name: str) -> str:
-    """The path of the figure ``name``'s PNG as the page refers to it."""
-    return f"figures/{name}.png"
-
-
-def save(figure: Any, folder: Path, name: str) -> str:
-    """``name``.png and .pdf in ``folder``; the PNG's path as the page refers to it (given
-    its data when the page carries it, ``_html_data.inline_images``)."""
-    width = max(figure.get_size_inches())
-    figure.savefig(folder / f"{name}.png", dpi=min(150, PNG_PIXELS / width))
-    figure.savefig(folder / f"{name}.pdf")
-    return figure_uri(name)
+def save(figure: Any, folder: Path, name: str) -> None:
+    """``name``.png and .pdf in ``folder``, without words under the figure: the page has them."""
+    remove_legend(figure)
+    # As large as what is drawn: no long name is cut, no empty margin is left.
+    room = {"bbox_inches": "tight", "pad_inches": 0.08}
+    if figure.get_layout_engine():
+        figure.draw_without_rendering()  # its panels take their final places
+    dpi = min(PNG_DPI, PNG_PIXELS / (max(figure.get_tightbbox().size) + 0.2))
+    figure.savefig(folder / f"{name}.png", dpi=dpi, **room)
+    figure.savefig(folder / f"{name}.pdf", **room)
 
 
 def legend_text(*markup: str | None) -> str:
-    """The text for a figure legend (one for each figure), folded; empty without one."""
-    said = "".join(f'<p class="legend-box">{text}</p>' for text in markup if text)
-    return f"<details><summary>{FOR_LEGEND}</summary>{said}</details>" if said else ""
+    """The text for a figure legend (one for each figure), the end of the figure's legend
+    (``legend_box``); empty without one."""
+    said = "".join(f"{PAPER}{text}</p>" for text in markup if text)
+    return f'<p class="vh"><strong>{FOR_LEGEND}</strong></p>{said}' if said else ""
 
 
-def static_figure(uris: Sequence[tuple[str, str]], tools: str = "") -> str:
-    """The static figures (each its path on the page and what it shows), folded, after their
-    download buttons (``tools``)."""
-    drawn = "".join(
-        f'<figure><img src="{uri}" data-file="{uri}" alt="{html.escape(label)}" loading="lazy">'
-        "</figure>"
-        for uri, label in uris
-    )
-    drawn = f'<div class="figures">{drawn}</div>' if len(uris) > 1 else drawn
-    return f"<details><summary>{STATIC}</summary>{tools}{drawn}</details>"
+def buttons(figures: Sequence[tuple[str, str]], data: Sequence[tuple[str, str]] = ()) -> str:
+    """The row under a figure: its static ``figures`` (file name and what it shows, said when
+    there are several) as PDF and PNG, then its ``data`` (``data_buttons``)."""
+    row = []
+    for name, label in figures:
+        links = f"{download(f'figures/{name}.pdf', 'PDF')} {download(f'figures/{name}.png', 'PNG')}"
+        row.append(f"<span>{html.escape(label)}: {links}</span>" if len(figures) > 1 else links)
+    return f'<p class="tools">{" ".join([*row, data_buttons(data)])}</p>'
 
 
-def printed(figures: Mapping[str, tuple[Any, str]], folder: Path, *text: str) -> str:
-    """Under a figure of the page: its ``text`` for a figure legend (one for each
-    figure), and its static ``figures`` (by file name, each with what it shows), saved in
-    ``folder``."""
-    taken, uris, tools = names_in(folder, ".png"), [], []
+def printed(
+    figures: Mapping[str, tuple[Any, str]], folder: Path, data: Sequence[tuple[str, str]] = ()
+) -> str:
+    """The row under a figure of the page (``buttons``), its static ``figures`` (by file name,
+    each with what it shows) saved in ``folder``."""
+    taken, saved = names_in(folder, ".png"), []
     for stem, (figure, label) in figures.items():
         name = unique_name(stem, taken)
         save(figure, folder, name)
-        uris.append((figure_uri(name), label))
-        links = f"{download(f'figures/{name}.pdf', 'PDF')} {download(f'figures/{name}.png', 'PNG')}"
-        tools.append(f"{html.escape(label)}: {links}" if len(figures) > 1 else links)
-    buttons = f'<p class="tools">{" · ".join(tools)}</p>'
-    return legend_text(*map(html.escape, text)) + static_figure(uris, buttons)
+        saved.append((name, label))
+    return buttons(saved, data)
 
 
-def neighbours_text(words: Words, view: str, space: str, repeats: int) -> str:
-    """Of the closest neighbours of each condition."""
+def neighbours_text(words: Words, view: str, space: str, repeats: int, found: Separation) -> str:
+    """Of the closest neighbours of each condition, counted in ``found``."""
     bar = OVERALL["bar" if repeats > 1 else "bar, one"]
+    k = found.table[found.table["space"].eq(space) & found.table["score"].eq("condition")]["k"]
+    apart = "apart, wells" if found.settings.get("wells") == "several" else "apart, fields"
     return words(
         OVERALL["neighbours"],
         space="" if space == ONE_SPACE else f"{space}, ",
         view=view,
-        field=", never in the same field" if words.fields else "",
-        bar=bar.format(repeats=count(repeats, "biological repeat")),
+        apart=OVERALL[apart] if words.fields else "",
+        bar=words(
+            bar,
+            k=" to ".join(str(n) for n in sorted({k.min(), k.max()})),
+            repeats=count(repeats, "biological repeat"),
+        ),
     )
 
 
@@ -97,21 +101,35 @@ def map_text(words: Words, values: str, embedding: Embedding, space: str, drawn:
     points, settings = embedding.points, embedding.settings
     x = "pc1" if drawn else "umap1"
     points = points[points[x].notna()]
-    held = ""
+    held = sizes = ""
+    drawn_from = len(embedding.points)
+    sampled = OVERALL["sampled"].format(every=f"{drawn_from:,}") if len(points) < drawn_from else ""
     if CONDITION_COLUMN in points and points[CONDITION_COLUMN].nunique() > 1:
-        sizes = points[CONDITION_COLUMN].value_counts(sort=False)
-        held = listing([f"{name} {n:,}" for name, n in sizes.items()], _NAMED)
+        counts = points[CONDITION_COLUMN].value_counts(sort=False)
+        sizes = f" ({_sizes(counts)})"
         if REPEAT_COLUMN in points:
-            held += f"; {count(points[REPEAT_COLUMN].nunique(), 'biological repeat')}"
-        held = f" ({held})"
+            held = f" from {count(points[REPEAT_COLUMN].nunique(), 'biological repeat')}"
     if drawn:
         first, second = map(percent, embedding.explained)
         axes = OVERALL["pca"].format(first=first, second=second, drawn=drawn)
     else:
         neighbors, distance = settings["n_neighbors"], f"{settings['min_dist']:g}"
         axes = OVERALL["umap"].format(neighbors=neighbors, distance=distance)
-    said = {"method": "PCA" if drawn else "UMAP", "n": f"{len(points):,}", "held": held}
+    said = {
+        "method": "Principal component analysis (PCA)" if drawn else "UMAP",
+        "n": f"{len(points):,}",
+        "sampled": sampled,
+        "held": held,
+        "sizes": sizes,
+    }
     return words(OVERALL["map"], space=space, values=values, axes=axes, **said)
+
+
+def _sizes(counts: Any) -> str:
+    """``DMSO, n = 7,699; FK-866, n = 2,940``, the first conditions when they are many."""
+    named = [f"{name}, n = {n:,}" for name, n in counts.items()]
+    more = [f"{len(named) - _NAMED} more conditions"] if len(named) > _NAMED else []
+    return "; ".join([*named[:_NAMED], *more])
 
 
 def similarity_text(words: Words, control: bool, tested: bool, repeats: int) -> str:
@@ -120,26 +138,29 @@ def similarity_text(words: Words, control: bool, tested: bool, repeats: int) -> 
     return words(
         OVERALL["similar"],
         repeats=count(repeats, "biological repeat"),
-        scale="of the control of the same repeat" if control else "within the conditions",
+        scale=OVERALL["scale, control" if control else "scale"],
         mixed="fields" if words.fields else words("{many}"),
         across=OVERALL["similar, tested" if tested else "similar, not tested"],
     )
 
 
 def heatmap_text(
-    many: str, against: str, divided: str, repeats: int, test: str, clustered: str
+    many: str, against: str, divided: str, repeats: int, test: str, clustered: str, same: str = ""
 ) -> str:
     """Of every feature against the control, its values ``divided`` by it (where its mean is
-    taken; empty: not divided); ``clustered``: how (``clustering_words``)."""
+    taken; empty: not divided); ``clustered``: how (``clustering_words``); ``same``: that each
+    repeat gives as many observations (``legend_text.same_text``)."""
+    mean_of = CONDITIONS["each control"] if against == "its control" else against
     across = CONDITIONS["not tested" if repeats < MIN_REPEATS else "tested"]
     said = CONDITIONS["heatmap"].format(
         against=against,
         cap=f"{D_CAP:g}",
         many=many,
-        divided=CONDITIONS["divided"].format(against=against, where=divided) if divided else "",
+        divided=CONDITIONS["divided"].format(against=mean_of, where=divided) if divided else "",
+        same=same,
         across=across.format(test=test, repeats=count(repeats, "biological repeat")),
     )
-    return f"{said} Clustered: {clustered}" if clustered else said
+    return f"{said} {clustered}" if clustered else said
 
 
 def clustering_words(conditions: bool) -> str:
@@ -155,8 +176,8 @@ def moves_text(words: Words, have: str) -> str:
 
 
 __all__ = [
+    "buttons",
     "clustering_words",
-    "figure_uri",
     "heatmap_text",
     "legend_text",
     "map_text",
@@ -165,5 +186,4 @@ __all__ = [
     "printed",
     "save",
     "similarity_text",
-    "static_figure",
 ]

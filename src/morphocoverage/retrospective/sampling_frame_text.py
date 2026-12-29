@@ -15,8 +15,11 @@ import pandas as pd
 from .._style import Status, among, check_detail, group_label, headline, span, table, wrap
 from .._wording import count, listing, percent
 from .._wording import fields as fields_text
+from ..sampling_unit._text_bank import section
 
-TITLE = "Were the imaged positions a fair choice?"
+TEXT = section("frame").frame
+
+TITLE = TEXT["question"]
 
 
 def _label(result: Any, row: pd.Series) -> str:
@@ -74,22 +77,24 @@ def _beside_random(result: Any) -> list[str]:
     if "distance" in result.table:
         rows = result.table[result.table["distance"].notna()]
         lines.append(
-            f"Half of the positions are within {span(rows['distance'])} of an imaged field "
-            f"(random choices of as many: {span(rows['random_distance'])})."
+            TEXT["distance"].format(
+                distance=span(rows["distance"]), random=span(rows["random_distance"])
+            )
         )
     if len(result.scores):
         for name, rows in result.scores.groupby("score", sort=False):
             read = rows[rows["empty"] == 0]
             if len(read):
                 lines.append(
-                    f"{name}: an imaged field scores above one left out in "
-                    f"{span(read['imaged_higher'], 'percent')} of pairs (random choices: 50% on "
-                    "average)."
+                    TEXT["higher"].format(name=name, share=span(read["imaged_higher"], "percent"))
                 )
             for _, row in rows[rows["empty"] > 0].iterrows():
                 lines.append(
-                    f"{name} is empty at {count(int(row['empty']), 'eligible position')} of "
-                    f"{_label(result, row)}: not compared there."
+                    TEXT["empty"].format(
+                        name=name,
+                        empty=count(int(row["empty"]), "eligible position"),
+                        label=_label(result, row),
+                    )
                 )
     return lines
 
@@ -111,10 +116,8 @@ def _full(result: Any) -> str:
         ]
         text += "\n\n" + table(shares, ["group", "score", "imaged higher", "as uneven"])
     if "as_far" in result.table or len(read):
-        note = (
-            "'as far' and 'as uneven': the share of random choices at least as far or as uneven. "
-        )
-        text += "\n" + wrap(note + "Among many groups, some are low by chance.")
+        note = TEXT["columns"]
+        text += "\n" + wrap(note + TEXT["many groups"])
     return text
 
 
@@ -126,8 +129,7 @@ def frame_summary(result: Any, detail: str = "short") -> str:
     if (result.table["verdict"] == "preferential").any():
         lines.append(
             wrap(
-                "Averages and shares over these fields describe the choice as well as the sample; "
-                "nothing is corrected for it. Finding a phenotype in them is still a finding.",
+                TEXT["assumes"],
                 3,
             )
         )

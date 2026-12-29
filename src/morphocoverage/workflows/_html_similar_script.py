@@ -64,10 +64,12 @@ SIMILAR_SCRIPT = r"""
       var names = similar.names.map(function (s) { return cutName(s, large ? 40 : 16); });
       var size = large ? 14 : 12, longest = longestOf(names);
       var room = Math.ceil(longest * size * 0.6) + 10;
-      var tree = far ? (large ? 230 : 70) : 0;
+      var tree = far ? (large ? 230 : 56) : 0;
       var left = tree + room;
+      // The three figures in one row, unless their squares would be too small.
+      var fit = (block.parentNode.clientWidth - 90 - 3 * (room + 8)) / 3;
       var cell = large ? Math.max(34, Math.min(74, Math.floor(620 / n))) :
-        Math.max(9, Math.floor((far ? 190 : 186) / n));
+        Math.max(9, Math.floor((fit < 120 ? 186 : Math.min(186, fit)) / n));
       var side = cell * n, width = left + side + 8, below = Math.ceil(longest * size * 0.42) + 20;
       var inner = width - 8;
       var most = Math.max.apply(null, panel.z.map(function (row) {
@@ -78,15 +80,16 @@ SIMILAR_SCRIPT = r"""
       var texts = panel.text.map(function (row) {
         return row.map(function (s) { return numbered || s === '\u2013' ? s : ''; });
       });
-      var traces = [{ type: 'heatmap', x: at, y: at, z: panel.z, text: texts,
+      var traces = [{ type: 'heatmap', x: at, y: at, z: panel.z,
         customdata: similar.hover.map(function (row) { return row.map(lines); }),
-        texttemplate: '%{text}',
-        textfont: { size: large ? 13 : 11 }, xaxis: 'x2', yaxis: 'y', xgap: large ? 4 : 2,
+        xaxis: 'x2', yaxis: 'y', xgap: large ? 4 : 2,
         ygap: large ? 4 : 2, showscale: false, hoverongaps: false,
         zmin: 0, zmax: far ? most || 1 : 1,
         colorscale: far ? [[0, 'rgb(31,95,168)'], [1, 'rgb(240,239,236)']] :
           GREENS.map(function (stop) { return stop.slice(); }),
         hovertemplate: '%{customdata}<extra></extra>' }];
+      traces.push(merge(squareText(panel.z, texts, large ? 13 : 11, traces[0].colorscale, 0,
+        traces[0].zmax, t.text), { xaxis: 'x2', yaxis: 'y' }));
       if (far) {
         traces = traces.concat(branchTraces(similar.tree, false, 'x', 'y'));
         var inside = similar.tree.slice(0, -1);
@@ -174,7 +177,7 @@ SIMILAR_SCRIPT = r"""
           said.x.push(x); said.y.push(y);
           said.text.push(full ? all.text[r][c] : all.text[r][c].replace(/^[^●✓–]*/, ''));
           said.hover.push(escape(all.hover[r][c]));
-          said.ink.push(d === null ? t.muted : Math.abs(d) > 0.8 * all.cap ? '#fff' : '#0b0b0b');
+          said.ink.push(d === null ? t.muted : inkOn(DIVERGING, (d / all.cap + 1) / 2));
         });
       });
       traces.push({ type: 'scatter', mode: 'text', x: said.x, y: said.y, text: said.text,

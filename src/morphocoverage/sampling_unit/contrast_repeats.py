@@ -49,6 +49,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._report_text import section
 from .._seeds import group_rng
 from ..metadata import REPEAT_COLUMN as REPEAT
 from ..statistics import (
@@ -62,12 +63,14 @@ from ..statistics import (
 from ._experiments import experiments
 from ._reach import reachable
 
+TEXT = section("tests").across_repeats
+
 # The fewest biological repeats holding both sides for a test across repeats.
 MIN_REPEATS = 3
 # Why a paired test has no p (issue 90): one vocabulary for the tests, the plan and the words.
 # A missing p carries one of these reasons, never inferred from the number being missing.
-FEW_REPEATS = f"fewer than {MIN_REPEATS} biological repeats hold both the condition and the control"
-NO_SPREAD = "the repeat effects are identical, so the paired test has no variance to test with"
+FEW_REPEATS = TEXT["few repeats"].format(MIN_REPEATS=MIN_REPEATS)
+NO_SPREAD = TEXT["no variance"]
 
 
 def untested_reason(repeats: int, p: float) -> str | None:

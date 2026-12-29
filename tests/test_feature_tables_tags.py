@@ -200,7 +200,7 @@ def test_a_wide_correlated_table_weighs_as_much_as_a_narrow_one():
     columns, blocks = explainable_space(setup)
     assert blocks == {"A": narrow, "B": wide}
     columns, weights, words = unusual_space(objects, fovs, setup)
-    assert "each of their 2 tables weighted by MFA" in words
+    assert "each of their 2 tables given the same weight" in words
     z = objects[columns].to_numpy()
     z = (z - np.median(z, axis=0)) / (1.4826 * np.median(np.abs(z - np.median(z, axis=0)), axis=0))
     weighted = z * np.array([weights[c] for c in columns])

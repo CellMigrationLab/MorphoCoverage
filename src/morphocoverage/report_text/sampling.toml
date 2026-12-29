@@ -5,8 +5,8 @@
 [fields]
 answer = """
 How variable are the fields ({feature})? The error of a mean from whole fields is {ratios} times
-that from as many random {words} (median {median}, over {groups}), so SD / sqrt(n), n the {words},
-understates it."""
+that from as many random {words} (median {median}, over {groups}). Above 1, SD / sqrt(n), n the
+{words}, is too small an error."""
 "not estimated" = "How variable are the fields ({feature})? Not estimated in any group."
 "one per field" = """
 How variable are the fields ({feature})? Each field holds one {unit}, so fields and {words}
@@ -37,7 +37,18 @@ mean differs more than random {words} would let it (about 5% expected)."""
 head = """
 Would the mean-precision count rule hold with whole fields? The {words} it asks for, taken as whole
 fields drawn at random with replacement, against {reference}:"""
-columns = "{As} fields: the fields to acquire when the rule counts fields, not {words}."
+heads = [
+  "target",
+  "met",
+  "{words} asked",
+  "fields taken",
+  "expected → real error",
+  "fields asked (upper)",
+]
+ranges = "Ranges are over the groups. "
+columns = """
+Expected error: SD / sqrt(n), n the {words} asked. Fields asked: the fields to acquire when the
+rule counts fields, not {words}; in brackets, from the upper limit of the SD."""
 missed = "The rule misses its target with whole fields: {where}."
 "not checked" = "mean-precision check in {groups}: {reason}"
 "head, full" = """
@@ -87,18 +98,19 @@ Background: the controls' own {words}, scored the same way against the other con
 {share} unusual, {flagged} of {scored}; a condition's share reads against it."""
 "blind spot" = """
 A state the reference already holds, at any share, is not unusual: only its share can change, and
-the populations (“Are there groups of {words}?”) compare each condition's share of such a state
-with its control's."""
+the populations (“Are there distinct groups of {words}?”) compare each condition's share of such a
+state with its control's."""
 "group not scored" = "unusual {words} not scored in {groups}: {reason}"
 unstable = """
-refits with other reference samples agree on only {shares} of the unusual {words} in {among}
-({groups}; below {limit}): treat those labels as unstable"""
+calculated again with other random draws of the control {words}, only {shares} of the unusual
+{words} are the same in {among} ({groups}; below {limit}): treat those labels as unstable"""
 failed = """
 {refits} with other reference samples failed in {groups}, so those labels may depend on the sample:
 {failure}"""
 "one reference" = """
-against a single reference group, {reference}, the threshold comes from its fields scored against
-its other fields, so a shift between it and {groups} raises the share"""
+only one control group to compare with ({reference}) for {groups}: a shift between them raises the
+share of unusual {words}"""
+"scored groups" = "each group that is not a control"
 
 # How a state is spread over the fields.
 [spread]
@@ -126,3 +138,41 @@ interval), against the fields a count of random {words} asks for."""
 Technical repeats: every technical repeat holds it ({holds}), in {among}."""
 "every one holds each" = "Technical repeats: every technical repeat holds each state ({holds})."
 "held by" = "Technical repeats holding each state ({holds}):"
+"none scored" = "{group} (none of the {words} of its {fields} scored)"
+"holds several" = "a field with at least {m} of it"
+
+# The fields unlike the others of their condition and repeat.
+[acquisition]
+"too few fields" = "; {fields} in {groups} of fewer than {least} fields counted, not judged"
+tied = "the field medians do not vary within a condition and repeat"
+"none judged" = "no field judged, as no condition and repeat holds {fields} fields{held}"
+"log scale" = "on the log scale for {features}, else on the values"
+"one per field" = "; each field holds one {unit}, so this reads single {units}"
+chance = """
+by chance, about {expected} of the {values} values checked would be this far (for a normal
+distribution)"""
+far = "{sds} SDs or more from the other fields of"
+none = "none: no field {far} its condition and repeat{how}, {scope}"
+found = """
+{fields} {far} {its} condition and repeat{how}: {listed}; {chance}; an engineering quality-control
+threshold, never a biological verdict: open {images}, {scope}"""
+
+# Whole fields drawn for a rule.
+[draws]
+"not assessable" = """
+not assessable: the rule asks for {n} {words}, {times} times the {acquired} acquired (more than
+{rule_draw_limit} times), so whole fields were not drawn"""
+
+# Why the count rule was not applied.
+[not_applicable]
+negative = """
+not applicable: the feature takes negative values here or in the control, and an error relative
+to the mean depends on where zero lies; the mean-precision rule applies to non-negative
+measurements"""
+zero = "not applicable: the reference mean is 0, so an error relative to it is undefined"
+"no control" = """
+not applicable: no control in this repeat, so there is no reference mean of the same repeat"""
+"no variation" = """
+the feature does not vary, so the mean of any objects is exact and the rule has nothing to
+average"""
+reference = "mean of all objects of the control groups, {control}{within}"

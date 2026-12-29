@@ -98,7 +98,7 @@ def test_the_overview_counts_what_was_built(reported, tables):
     counts = tables[2]["counts"]
     text = reported.document.overview
     assert (
-        f"{counts['cells']} cells in {counts['fields']} acquired fields, "
+        f"{counts['cells']:,} cells in {counts['fields']} acquired fields, "
         f"{counts['empty_fields']} of them without cells" in text
     )
     assert f"{counts['technical_repeats']} technical repeats" in text

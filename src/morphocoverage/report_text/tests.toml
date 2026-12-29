@@ -64,26 +64,26 @@ test = """
 {Unit}-level test (Cohen's d, randomization over the {words}): it {compares}, and it responds with
 one or two repeats. Limitation: when the difference varies between repeats it gives p ≤ {ALPHA}
 without an effect in at least 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n {words} per well, each
-repeat weighted by its share when they differ; s the SD between repeats in observation SDs;
-data/simulations/test_choice.py and unbalanced.py), the 'with no effect' column{typical}; {fields};
+repeat weighted by its share when they differ; s the SD between repeats in observation SDs; in
+simulated data), the 'with no effect' column{typical}; {fields};
 more {words} per well raise it, and a stricter cutoff does not remove it (22% at p ≤ 0.01 with 30
 per well and s = 0.5)."""
 typical = " (with one repeat s is unknown and taken as {TYPICAL_BETWEEN})"
 normalised = """
 Normalised: each value divided by the mean of its own repeat's control, which removes a scale both
 wells of a repeat share (staining, imaging) and pairs every condition with its own repeat's
-control. It assumes a positive feature on a ratio scale (not computed when a control mean is 0 or
-below); it does not remove the part of the effect that varies between repeats, so the {unit}-level
+control. It assumes a feature without negative values (not computed for one with them, or when a
+control mean is 0 or below: the raw values are read); it does not remove the part of the effect that varies between repeats, so the {unit}-level
 chance still applies."""
 balancing = """
 Balanced: one permutation test against the control of the condition's own repeats, d the median
 over {BALANCED_DRAWS} draws taking the same number of {words} from each repeat, p from the
 condition and control labels shuffled within each repeat, the same statistic on the same draws for
-each shuffle. In data/simulations/unbalanced.py, with one repeat holding 2 to 8 times the cells of
-the others, the test as provided gives 22 to 46% false positives where equal repeats give 16% (s =
+each shuffle. In simulated data, with one repeat holding 2 to 8 times the {words} of the others, the test as provided gives 22 to 46% false positives where equal repeats give 16% (s =
 0.25), and the balanced test 15 to 19%; with the control pooled from repeats the condition was not
 imaged in, the raw test as provided gives 46% even when the repeats agree, the balanced test about
 5%. Balancing removes the weight of the repeats holding more, not the independence assumption."""
+unresolved = "{d:+.2f}, p unresolved (beyond the precision of the values)"
 
 # The test on the average of each repeat.
 [repeats]
@@ -120,11 +120,10 @@ Across {word}s, the paired t-test on the repeat means (as in SuperPlots) treats 
 replicate and assumes the differences (raw) or the log ratios to the control (normalised) are
 normally distributed and independent between {word}s. It keeps false positives at 5% when the
 effect varies between {word}s, which the {unit}-level test does not; {cost}{flip}."""
-# {cost}: simulated with 30 cells a well, so it says nothing of one value per repeat.
+# {cost}: simulated with 30 values a well, so it says nothing of one value per repeat.
 cost = """
-the cost is power: with 3 {word}s and 30 cells a well, d 1.5 is found in 98, 90 and 63% of
-experiments and d 1.0 in 85, 67 and 39% as {word}s differ by 0, 0.25 and 0.5 cell SD
-(data/simulations/test_choice.py)"""
+the cost is power: in simulated data with 3 {word}s and 30 {words} a well, d 1.5 is found in 98, 90
+and 63% of experiments and d 1.0 in 85, 67 and 39% as {word}s differ by 0, 0.25 and 0.5 SD"""
 "cost, one value" = "the cost: small differences are missed more often"
 flip = """
 ; the exact sign-flip test (full report) assumes only that each difference is as likely positive as
@@ -151,7 +150,7 @@ few wells or dishes, the p-value tests those wells, not the condition)"""
 "described within" = """
 Within a repeat the conditions are described by their effect sizes; they are tested across repeats
 (the first table)."""
-"no well test" = "no well-level test within a repeat in {which}: {status}"
+"no well test" = "no test within a repeat in {which}: {status}"
 "no folder test" = "no test over whole {folders} in {which}: {status}"
 "no second test" = "no randomization test of the conditions: {status}"
 "no variation" = "an infinite d is a perfect separation: no variation within either side"
@@ -182,9 +181,15 @@ Randomization tests over {over}{fewest} ({exact}); {comparisons}, not corrected;
 test = "{name}: randomization test over {shuffled}, {how}: p {p}."
 exact = """
 every assignment of the condition labels enumerated, so p is exact"""
+"no own control" = "no own control in this repeat"
+"one well on both" = "each condition and its control have"
+shuffles = "{shuffles} shuffles where the assignments are more"
 
 # Why no contrast within a repeat has a test.
 [contrast.untested]
+"one unit" = """
+only one {named} on one side. The fields of one {technical} share its conditions, so there is no
+test"""
 "few wells" = "too few wells a side for the test to reach p ≤ {ALPHA}"
 "few wells, counted" = """
 conditions have {wells} wells in each repeat and the control {control}, too few wells a side for
@@ -213,6 +218,12 @@ design = """
 Design: {n} sub-experiments, each with its own {control} in its own {held} ({groups})."""
 bridge = """
 {condition}, imaged in {sets} of {word}s, joins them into one sub-experiment of {tests}."""
+"same change" = "no paired test: the change is the same in every {word}"
+paired = "paired t-test on the {n} repeat means p {p}"
+"geometric mean" = "{changed} (geometric mean of the ratios per repeat)"
+"whole table" = "{direction} than the control over the whole table"
+"one repeat" = "{direction} than the control in its one {word}"
+
 # The verdicts in a few words.
 [reading.headline]
 "whole table" = """
@@ -250,6 +261,9 @@ The {fields} a side per repeat are the most any repeat needs, projected from the
 interval of d within wells (narrowing as 1/sqrt of the number); the part between wells stays, and
 when it alone is as wide as the difference, {differ}: {more} would help."""
 "most repeats" = "Most repeats searched: {MAX_REPEATS}."
+"column, d" = "mean of the d of each repeat ({words})"
+"column, fields" = "{fields} a side per repeat, for 1 experiment of 2 (4 of 5{less})"
+
 # {change}: what the plan powers, by the scale it was planned on.
 [plan.change]
 "log ratio" = """
@@ -292,16 +306,28 @@ share = """
 The {share}: compared by the exploratory screen only ({code}); Welch's t-test reads the
 features."""
 legend = """
-Unpaired design: Welch's t-test on the biological-repeat means: {comparisons}."""
-"legend, not assessed" = "Not assessed across biological repeats: they could not be counted."
-"legend, no value" = "Imaged without a value, not in n: {repeats}."
+P values of two-sided Welch's t-tests on the means of the biological repeats: {comparisons}."""
+"legend, not assessed" = "No test was performed across repeats, because the biological repeats could not be counted."
+"legend, no value" = "Repeats without a value were not included: {repeats}."
+"needs pairs" = """
+not assessed: it divides each condition by the control of the same biological repeat, which an
+unpaired design does not have"""
+refused = """
+refused: {repeats} {hold} both {condition} and {reference} ({named}), so the two sides are not
+independent; declare the paired design if the repeats are paired, or correct {column}"""
+"few repeats" = """
+not assessed: {n} of {condition} and {m} of {reference}; the test needs at least {MIN_REPEATS} on
+each side"""
+"no variance" = """
+not assessed across repeats: the means of the biological repeats do not vary on either side, so the
+test has no variance to test with"""
 
 # The comparisons across experiments.
 [across]
+title = "Compared across experiments"  # above the head on the page, before it in the text
 head = """
-Compared across experiments, secondary to the verdicts above: the paired t-test on the {word}
-means, one value per {word}{first}:"""
-"the readout" = "; first {feature}, the readout"
+a paired t-test on the means of the {word}s{first}. The answers above come first."""
+"the readout" = ", first for {feature}, the main feature"
 normalised = """
 The same treatment in two experiments, each condition normalised to its own control: in every
 {word} holding all four, the {change} its control, the one minus the other; the larger {what} is
@@ -331,8 +357,14 @@ The other features: not compared: fewer than {MIN_REPEATS} {word}s hold all the 
 "others counted" = """
 Of the {owner} {rows} compared, {found} significant at p ≤ {ALPHA}; every row is in {file}."""
 contrasts = """
-The contrasts tested, one row per test (contrasts.csv): the main verdicts, own_control, then the
-secondary ones{over}:"""
+The comparisons, one row for each (contrasts.csv): first each condition against its own control,
+then the comparisons across experiments{over}:"""
+
+# The kinds of comparison, as the table names them.
+[across.kinds]
+own_control = "against its own control"
+across_normalised = "across experiments, normalised"
+vs_master_raw = "against the master control, raw"
 
 # Several reagents for one target.
 [reagents]
@@ -347,3 +379,170 @@ tested)"""
 "headline, some left" = """
 the reagents of a target go the same way in every repeat for {every} of {targets} (described, not
 tested; {left} more with no repeat holding all its reagents)"""
+"not compared" = "not compared: no repeat holds them all"
+mixed = "on one side in {agree} of {n}, lower in some and higher in others"
+"none agrees" = "on one side in none of {n}"
+
+# How the test on every cell reads, and what answers without it.
+[reading_cells]
+normalised = "values normalised to each repeat's control"
+"normalised, declared" = "values normalised to each repeat's control, as declared in the Setup"
+"difference, declared" = "the differences from each repeat's control, as declared in the Setup"
+"not run" = """
+The {unit}-level screen (exploratory) was not run{conditions}: it needs at least {MIN_PER_REPEAT}
+{units} in a typical repeat (the median) and {MIN_VALUES} in total, for the condition and for its
+control"""
+"unpaired decides" = """
+Only Welch's t-test on the biological-repeat means can say whether the feature differs."""
+"paired decides" = "The paired t-test on the repeat means decides alone."
+"enough repeats, paired" = """
+With {MIN_REPEATS} biological repeats that each hold the condition and its control (or an unpaired
+design, declared)"""
+described = """
+The values are described. {more}, a test on the repeat means can say whether the difference is
+reproducible."""
+"fields not counted" = "differences between fields are not counted here"
+"one repeat" = "a check of the data's distribution, not of reproducibility"
+"chance, whole table" = """
+one repeat cannot show how much repeats vary: at typical variation, with no real effect this test
+gives p ≤ {ALPHA} in {chance} of experiments"""
+"chance, one repeat" = """
+what its p is for: at typical variation between biological repeats, which one repeat cannot show,
+it gives p ≤ {ALPHA} in {chance} of experiments whose conditions do not differ"""
+chance = """
+with no real effect it gives p ≤ {ALPHA} in {least} of experiments like this one:
+{fields_not_counted}"""
+pools = "it pools the control of repeats this condition was not imaged in"
+weighs = "it lets the repeat with most {units} weigh more"
+"keeps a scale" = "it keeps a scale shared within each repeat"
+"too few values" = "{unit}-level screen (exploratory) not run: too few values"
+unresolved = """
+{unit}-level screen (exploratory) unresolved ({version}: beyond the precision of the values)"""
+"raw not read" = "; the raw pooled test is not read here: {why}"
+"no repeats" = "the table holds no biological repeats to pair"
+"head, declared unpaired" = """
+Reading, condition by condition, against {control}, over the whole table: the direction and {size},
+a description; the design is declared unpaired, so Welch's t-test on the biological-repeat means
+{UNPAIRED_ROLE}. The {screen}"""
+"head, whole table" = """
+Reading, condition by condition, against {control}, over the whole table: the direction and {size};
+{why}, so the paired t-test on the repeat means, which {REPRODUCIBILITY_ROLE}, is not run (it needs
+{MIN_REPEATS} paired repeats). The {screen}"""
+"head, one repeat" = """
+Reading, condition by condition, against {control}, in one {word}: the direction and {size} of the
+{units} imaged in it, a description of these {units}. Whether a difference is reproducible across
+independent experiments needs biological repeats, at least {MIN_REPEATS} (the paired t-test on the
+repeat means); with one it is not assessed. The {one_screen}"""
+"head, few repeats" = """
+Reading, condition by condition, against {control}, in {where}: the direction and {size} of {each};
+whether a difference holds across repeats needs {MIN_REPEATS} of them (the paired t-test on the
+repeat means). The {screen}"""
+"three repeats" = " (with 3 repeats only large, consistent effects reach it)"
+trend = """
+Same direction, not significant: on one side of the control in every repeat without reaching p ≤
+0.05, a consistent trend and not evidence of no effect, said from {TREND_REPEATS} repeats"""
+"no trend" = """
+All repeats going the same way is not evidence by itself: with 3 repeats this happens by chance 1
+time in 4. A trend is called from {TREND_REPEATS} repeats"""
+head = """
+Reading, condition by condition, against {control}. Reproducible across repeats: the paired t-test
+on the biological repeat means (as SuperPlots; {values}) gives p ≤ 0.05{few}, and so does the
+exploratory screen beside it, where it was run. {trend}. The {screen}"""
+
+# A repeat with few cells, counted in full.
+[few_observations]
+"in the test" = "{who}, but counted in full, like every other repeat, in the {where}."
+"in the plan" = "but counted in full, like every other repeat, in this plan"
+small = "a repeat too small to give an interval"
+"in the plan, small" = """
+but counted in full in the change shown; {which} does not count in the number of repeats needed"""
+
+# The units that a test within a repeat shuffles, and why there is no test.
+[units]
+"not independent" = """
+fields of one dish or well are not independent of each other: no technical-repeat column and no
+group column nested within condition x repeat says which fields share a well, so shuffling fields
+would let a well-to-well shift pass for a condition effect"""
+"unknown wells" = """
+No test where the fields' wells or dishes are unknown (fields of one dish or well are not
+independent of each other): record the technical_repeat column (or name the well column in
+group_cols) to test over wells, or pass fields_independent=True (Setup.fields_independent) if the
+fields are independent samples of the condition."""
+"not a unit" = """
+the group column {name} holds one value per condition and repeat, so it cannot serve as a unit to
+shuffle"""
+opposite = """
+{what} in opposite directions in {listed}: that reads as a shift between repeats, wells or dishes,
+not as a consistent effect of the condition."""
+"few fields" = "fewer than 2 fields with observations on one side"
+"one well" = """
+only one technical repeat{named} (well) with observations on one side, no within-repeat technical
+replication: the fields of one well share its conditions, so there is no test"""
+"no variation" = "the field means do not vary, so there is nothing to test"
+
+# The whole distribution of a feature.
+[distribution]
+"no spread" = "no spread in {flat} of {repeats} repeats, not tested"
+
+# Controls that differ between repeats.
+[control_means]
+shifted = """
+the control means of the repeats differ by {ratio:.1f}x (repeat {low}: {low_mean:.3g}, repeat
+{high}: {high_mean:.3g}); each repeat is judged against its own control, but a shift that large may
+be a batch effect or a change of units (a feature exported in other units in one repeat)"""
+
+# Repeats that no comparison holds.
+[experiments]
+"control only" = "The {control} of {which}, which {holds} no other condition, is in no comparison."
+
+# The shuffles behind a p.
+[shuffles]
+unresolved = """
+numerically unresolved: the spread is at the zero-spread threshold of the values' level, or a
+shuffled |d| at the observed one, where the arithmetic cannot tell which side it is (no p)"""
+"too few wells" = """
+too few technical repeats on a side for the randomization test to reach p ≤ 0.05, so it is not
+run"""
+
+# Why a repeat could not be divided by its control.
+[normalised]
+"control mean" = "the control mean of repeat {repeat!r} is {reason}"
+"too large" = "a value of repeat {repeat!r} over its control mean exceeds float64"
+
+# Why the test across repeats was not run.
+[across_repeats]
+"few repeats" = """
+fewer than {MIN_REPEATS} biological repeats hold both the condition and the control"""
+"no variance" = "the repeat effects are identical, so the paired test has no variance to test with"
+
+# Why the repeats needed are not planned.
+[repeats_needed]
+"missing value" = "a value the plan needs is missing, so the repeats needed are not planned"
+"no variance" = """
+the estimated variance of the repeat effects is zero: the plan is not defined there, which is not
+evidence of no power"""
+"one repeat" = "one biological repeat: the variation between repeats is unknown"
+"few intervals" = """
+{with_interval} of {repeats} repeats with an interval of d (two fields a side): the variation
+between repeats is not estimated"""
+
+# The verdict across repeats.
+[verdict]
+consistent = "same direction in every repeat, not significant"
+"gels apart" = "not known: no gel shared with the control"
+"no candidate" = """
+the change is consistent across the repeats, but the screen does not tell it from the spread
+between the {units}"""
+"gels apart, why" = """
+no gel holds both the condition and its control, so the difference can come from the gel"""
+
+# The test of the whole table.
+[whole_table]
+"one a side" = "not tested: one observation a side and repeat"
+"no variation" = "not tested: the shifts do not vary between repeats"
+"no shared repeat" = "not tested: no repeat holds both"
+
+# Conditions that no gel holds together.
+[gels]
+why = "no gel holds both conditions, so the difference can come from the gel"
+"not read" = "test across repeats not read: no shared gel"

@@ -28,6 +28,7 @@ from .._wording import count, percent
 from ..bounds import lower_bound
 from ..sampling_unit._state_text import CLUSTER_ALPHA
 from ..sampling_unit._state_text import clustered as clustered_rows
+from ..sampling_unit._text_bank import section
 from ..sampling_unit._unit_text import one_per_field_rows
 from ..schema import observation_words
 from ..sufficiency import SufficiencyReport
@@ -38,6 +39,8 @@ from .controls_text import pooled_over
 from .effort import EffortResult, design_effect
 from .effort_text import level_words, share_caveat, unit_word
 from .inspection import InspectionResult
+
+TEXT = section("profile").profile
 
 if TYPE_CHECKING:  # the report takes these as results; only their types are needed here
     from ..sampling_unit import FOVClustering, FOVVariability
@@ -73,21 +76,12 @@ def _detection_words(controls: ControlResult, kind: str, detection: float) -> tu
     holds for ('' for planted objects)."""
     if kind == "planted_lofo":
         planted = controls.settings["control"]["planted_objects"]
-        what = (
-            f"for {planted} planted positive-control {_words(controls)}: {percent(detection)} of "
-            "ordinary "
-            "reference fields with them recognized against the other reference fields of "
-            "their analysis group"
+        what = TEXT["detection planted"].format(
+            planted=planted, words=_words(controls), share=percent(detection)
         )
         return what, ""
-    what = (
-        f"{percent(detection)} of its fields recognized against the reference fields of an "
-        "analysis group"
-    )
-    scope = (
-        "  This holds for whole-field phenotypes like the control only: a small state in "
-        "an ordinary field is recognized less often (declare planted_objects to measure it)."
-    )
+    what = TEXT["detection"].format(share=percent(detection))
+    scope = "  " + TEXT["whole fields"]
     return what, scope
 
 
@@ -103,9 +97,10 @@ def _adjusted_lines(frame: pd.DataFrame, keys: list[str], low: float) -> list[st
         adjusted = min(1.0, float(bound) / low)
         label = ", ".join(f"{k}={row[k]}" for k in keys) or "all FOVs (pooled)"
         lines.append(
-            f"  {label}: up to {percent(adjusted)} of FOVs (the {percent(float(bound))} "
-            f"bound above divided by {percent(low)}), if detection is independent "
-            "between fields."
+            "  "
+            + TEXT["adjusted"].format(
+                group=label, most=percent(adjusted), bound=percent(float(bound)), low=percent(low)
+            )
         )
     return lines
 
@@ -140,31 +135,26 @@ def _detection_adjusted_bounds(
         getattr(sufficiency, "group_cols", None),
     )
     if different is not None:
-        return f"The unseen-state bound is not adjusted for detection: {different}."
+        return TEXT["not adjusted"].format(different=different)
     measured = _detection(controls)
     if measured is None:
-        return (
-            "The unseen-state bound is not adjusted for detection: the declared positive "
-            "control could not be judged against the reference fields of an analysis group."
-        )
+        return TEXT["not judged"]
     kind, recognized, checks = measured
     if recognized == 0:
-        return (
-            "The declared positive control was never recognized against the reference fields "
-            "of an analysis group, so the unseen-state bound says nothing about a phenotype "
-            "seen like it."
-        )
+        return TEXT["never recognized"]
     frame = sufficiency.next_fov
     confidence = float(frame["confidence"].iloc[0]) if "confidence" in frame else _CONFIDENCE
     detection, low = recognized / checks, lower_bound(recognized, checks, confidence)
     what, scope = _detection_words(controls, kind, detection)
     # One rate for every group: pooled over the control's strata, and said so (#253).
     pooled = pooled_over(controls)
-    heading = (
-        f"Adjusted for the declared control's detection rate ({what}; at least {percent(low)} "
-        f"at {percent(confidence)} confidence, of {checks} checks{', ' if pooled else ''}"
-        f"{pooled}): a phenotype seen as well as the control, and shown by no FOV yet, could "
-        "still be in"
+    heading = TEXT["adjusted head"].format(
+        what=what,
+        low=percent(low),
+        confidence=percent(confidence),
+        checks=checks,
+        comma=", " if pooled else "",
+        pooled=pooled,
     )
     lines = [heading, *_adjusted_lines(frame, list(sufficiency.group_cols), low)]
     if len(lines) == 1:
@@ -182,15 +172,14 @@ def _variability_rows(variability: FOVVariability | None, observations: str) -> 
     effect = ok["design_effect"]
     shares = pd.to_numeric(ok["unusual_fov_share"], errors="coerce").dropna()
     unusual = (
-        f"; {percent(shares.median())} of fields differ more than random "
-        f"{observations} would (5% expected)"
+        TEXT["fields that differ"].format(share=percent(shares.median()), observations=observations)
         if len(shares)
         else ""
     )
     where = f"median of {len(ok)} groups" if len(ok) > 1 else "1 group"
     # The level named, since the effort projection's design effect is another estimand.
     level = (
-        f"between the fields of each group ({', '.join(variability.group_cols)})"
+        TEXT["level"].format(groups=", ".join(variability.group_cols))
         if variability.group_cols
         else "between all fields, pooled"
     )
@@ -199,12 +188,13 @@ def _variability_rows(variability: FOVVariability | None, observations: str) -> 
             "item": "fields against random objects",
             "where": where,
             "value": float(effect.median()),
-            "statement": (
-                f"the error of a mean from whole fields is {effect.median() ** 0.5:.1f} times "
-                f"that from as many random {observations} (its variance "
-                f"{effect.median():.1f} times, the design effect, {level}, range "
-                f"{low_to_high(f'{effect.min():.1f}', f'{effect.max():.1f}')})"
-                f"{unusual}"
+            "statement": TEXT["whole fields against random"].format(
+                times=effect.median() ** 0.5,
+                observations=observations,
+                variance=effect.median(),
+                level=level,
+                range=low_to_high(f"{effect.min():.1f}", f"{effect.max():.1f}"),
+                unusual=unusual,
             ),
             "source": "fov_variability",
         }
@@ -222,10 +212,13 @@ def _clustering_rows(clustering: FOVClustering | None, observations: str) -> lis
             continue
         clustered = seen[clustered_rows(seen)]
         run = int(pd.to_numeric(seen["p_clustered"], errors="coerce").notna().sum())
-        statement = (
-            f"{clustering.state_name(state)}: clustered in a few fields "
-            f"(p <= {CLUSTER_ALPHA:g}) in {len(clustered)} of {'the ' if run > 1 else ''}"
-            f"{count(run, 'group')} where it could be tested, of {len(seen)} where it was seen"
+        statement = TEXT["clustered"].format(
+            state=clustering.state_name(state),
+            alpha=CLUSTER_ALPHA,
+            clustered=len(clustered),
+            the="the " if run > 1 else "",
+            run=count(run, "group"),
+            seen=len(seen),
         )
         # Fields holding the state (at least m of its objects, for unusual labels);
         # a group where no field holds it has no field count to compare.
@@ -234,9 +227,8 @@ def _clustering_rows(clustering: FOVClustering | None, observations: str) -> lis
             / pd.to_numeric(clustered["fovs_needed_if_random"], errors="coerce")
         ).dropna()
         if len(factor):
-            statement += (
-                f"; there, seeing it takes about {factor.median():.1f} times the fields "
-                f"that a count of {observations} predicts"
+            statement += TEXT["clustered fields"].format(
+                times=factor.median(), observations=observations
             )
         rows.append(
             {
@@ -264,37 +256,28 @@ def _representation_rows(controls: ControlResult | None, observations: str) -> l
         (
             "positive",
             "representation",
-            f"declared positive-control fields recognized as different{after}",
+            TEXT["positive"].format(after=after),
         ),
         (
             "planted",
             "representation",
-            f"fields with planted positive-control {observations} recognized{after}",
+            TEXT["planted"].format(observations=observations, after=after),
         ),
-        ("reference", "representation", f"reference fields called different{after} (false alarms)"),
+        ("reference", "representation", TEXT["reference"].format(after=after)),
         (
             "reference_lofo",
             "representation, as inspect_fovs judges",
-            (
-                "reference fields called different against the other reference fields of "
-                f"their analysis group{within} (the false-alarm rate of inspect_fovs)"
-            ),
+            TEXT["reference, one out"].format(within=within),
         ),
         (
             "positive_lofo",
             "representation, as inspect_fovs judges",
-            (
-                "checks of a positive-control field against the reference fields of an "
-                f"analysis group{within} recognized as different"
-            ),
+            TEXT["positive, one out"].format(within=within),
         ),
         (
             "planted_lofo",
             "representation, as inspect_fovs judges",
-            (
-                f"reference fields with planted positive-control {observations} recognized "
-                f"against the other reference fields of their analysis group{within}"
-            ),
+            TEXT["planted, one out"].format(observations=observations, within=within),
         ),
     ):
         rate = _control_rate(controls, kind)
@@ -331,10 +314,8 @@ def _effort_rows(
                     "item": "field-to-field heterogeneity",
                     "where": stratum,
                     "value": effect,
-                    "statement": (
-                        f"the error of a mean from whole fields is {effect**0.5:.1f} times that "
-                        f"from as many random {observations} (its variance {effect:.1f} times, "
-                        f"the design effect, {level})"
+                    "statement": TEXT["whole fields against random, pooled"].format(
+                        times=effect**0.5, observations=observations, variance=effect, level=level
                     ),
                     "source": "effort_projection",
                 }
@@ -350,9 +331,10 @@ def _effort_rows(
                     "item": "largest source of uncertainty of the mean",
                     "where": stratum,
                     "value": float(first["share"]),
-                    "statement": (
-                        f"{percent(first['share'])} of the variance of the mean is "
-                        f"{words.get(first['level'], first['level'])}{caveat}"
+                    "statement": TEXT["largest share"].format(
+                        share=percent(first["share"]),
+                        level=words.get(first["level"], first["level"]),
+                        caveat=caveat,
                     ),
                     "source": "effort_projection",
                 }
@@ -369,15 +351,15 @@ def _pairs(found: pd.DataFrame) -> str:
         return ""
     low, high = int(pairs.min()), int(pairs.max())
     span = f"{low}" if low == high else f"{low} to {high}"
-    return f", from {span} pairs of fields closer than that per group"
+    return TEXT["pairs"].format(span=span)
 
 
 # Why a group has no spatial estimate, in a few words (``spatial.redundancy_distance``).
 _NOT_MEASURED = (
     ("missing values", "missing values"),
     ("only ", "too few fields"),
-    ("no pair", "no pair of fields in the distance bins"),
-    ("the FOV means", "the field means do not vary"),
+    ("no pair", TEXT["no pair"]),
+    ("the FOV means", TEXT["no variation"]),
 )
 
 
@@ -394,16 +376,14 @@ def _alike_part(alike: pd.DataFrame, of: str, unit: str, tested: bool) -> list[s
     """The groups whose neighbouring fields are alike up to a distance, in words."""
     if not len(alike):
         return []
-    tested_text = (
-        "beyond what shuffling the positions within each group gives"
-        if tested
-        else "not tested against chance"
-    )
-    text = (
-        f"in {len(alike)} {of}, fields closer than about "
-        f"{np.median(alike['redundancy_distance']):.0f} {unit} (the median of point "
-        f"estimates, {tested_text}{_pairs(alike)}) are more alike than "
-        "random pairs"
+    tested_text = TEXT["tested"] if tested else "not tested against chance"
+    text = TEXT["alike"].format(
+        n=len(alike),
+        of=of,
+        distance=np.median(alike["redundancy_distance"]),
+        unit=unit,
+        tested=tested_text,
+        pairs=_pairs(alike),
     )
     return [text]
 
@@ -414,10 +394,7 @@ def _always_part(always: pd.DataFrame, of: str, unit: str) -> list[str]:
         return []
     largest = float(always["largest_lag"].max()) if "largest_lag" in always else None
     reach = f" (up to {largest:.0f} {unit})" if largest is not None else ""
-    text = (
-        f"in {len(always)} {of}, fields are more alike than "
-        f"random pairs at every distance measured{reach}"
-    )
+    text = TEXT["always alike"].format(n=len(always), of=of, reach=reach)
     return [text]
 
 
@@ -438,12 +415,7 @@ def _chance_part(chance: pd.DataFrame | None, of: str) -> list[str]:
     if not len(suggested):
         return []
     typical = float(suggested["null_share"].median())
-    text = (
-        f"in {len(suggested)} {of} the point estimate suggested "
-        "that closer fields are more alike, but shuffling their positions within the "
-        f"group gave as large a distance in a median of {percent(typical)} of shuffles, "
-        "so no spatial redundancy is shown there"
-    )
+    text = TEXT["by chance"].format(n=len(suggested), of=of, share=percent(typical))
     return [text]
 
 
@@ -487,9 +459,8 @@ def _redundancy_rows(redundancy: pd.DataFrame | None) -> list[dict]:
         statement = "; ".join(parts) + apart
     elif smallest is not None:
         among = f"in the {count(assessed, 'group')} assessed, " if len(unassessed) else ""
-        statement = (
-            f"{among}no group shows neighbouring fields more alike than random pairs, down to "
-            f"the closest spacing measured ({smallest:.0f} {unit}){apart}"
+        statement = TEXT["none alike"].format(
+            among=among, smallest=smallest, unit=unit, apart=apart
         )
     else:
         return []

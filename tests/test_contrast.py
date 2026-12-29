@@ -173,8 +173,9 @@ def test_h3_one_technical_repeat_on_a_side_gets_no_test():
     )
     row = contrast.table.iloc[0]
     assert np.isnan(row["p_value"]) and "only one technical repeat" in row["status"]
-    assert "the fields of one well share its conditions, so there is no test" in " ".join(
-        contrast.summary().split()
+    assert (
+        "The fields of one technical repeat share its conditions, so there is no test"
+        in " ".join(contrast.summary().split())
     )
     objects["y"] = objects["x"] * 2
     ranking = feature_ranking(objects, fovs, features=["x", "y"], **common)
@@ -390,7 +391,7 @@ def test_h19_an_untested_contrast_keeps_its_effect_sizes():
     assert np.isfinite(row["effect_full"]) and np.isfinite(row["d_objects"])
     assert len(result.effects) == 4
     text = " ".join(result.summary().split())
-    assert "No well-level test within a repeat in the contrast: only one technical repeat" in text
+    assert "No test within a repeat in the contrast: only one technical repeat" in text
     assert "d on cells" in text and "JCS effect size" in text
 
 
@@ -834,7 +835,7 @@ def test_a_condition_without_the_control_is_named_once(designs):
     assert reading.count(line) == 1
     assert " ".join(discovery.summary().split()).count(line) == 1
     summary = " ".join(contrast_summary(contrast, "full").split())
-    assert "No well-level test within a repeat" not in summary
+    assert "No test within a repeat" not in summary
     assert summary.count("Not tested across repeats: cond3") == 1
 
 

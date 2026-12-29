@@ -1,0 +1,24 @@
+# The exact checks for copied data.
+[integrity]
+"what to do" = """
+Check where these fields came from (a file read or exported twice, a field identifier reused, a
+copy in another unit, a merge that repeats rows) before reading the answers."""
+found = "{found} in {fields} (structure to inspect, not a judgment)"
+"no check" = "no check could be applied to these features"
+"partly checked" = "nothing found, but copies can only be partly checked here"
+"nothing found" = "nothing found by the exact copy checks"
+checked = """
+Exact checks for copied data, {precision}: {fields} and {observations} {words} checked, on
+{features}."""
+more = "and {more} of findings (IntegrityResult.findings lists every one)"
+"too uniform" = """
+{fields} fewer than {least} distinct values of every continuous feature, so a coincidence could not
+be ruled out"""
+recurring = """
+{observations} {recur} in {least} or more fields (identical low-information objects, such as hot
+pixels or empty background) and were set aside, not counted as copied."""
+"out of reach" = """
+Out of reach of these checks: a copy re-rounded to fewer than {digits} significant digits, a block
+of fewer than {block} observations that is not the whole of the smaller field, a copy with feature
+columns swapped or a feature (or a value) missing in one copy only, and observations pasted into
+two or more other fields (they read as recurring)."""

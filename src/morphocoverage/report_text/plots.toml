@@ -1,0 +1,12 @@
+# What a figure pools, in its legend.
+[split]
+technical = """
+up to {n_technical} {wells} per biological repeat: the first {shapes} shaped in order, the others
+small dots"""
+point = "every {word} a point in its condition's colour{coloured}"
+median = """
+the thick line is the median, the thin line holds the middle half of the {words} (quartiles): it
+shows how the {words} spread, not how sure the median is"""
+"repeat means" = "the tests across repeats use the repeat means"
+pooled = "; each condition's {pooled} pooled (more than the {most} that can be shown side by side)"
+"not apart" = "; {unshown} not shown apart, pooled within each cluster"

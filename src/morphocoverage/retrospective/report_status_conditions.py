@@ -23,6 +23,7 @@ from .._wording import (
 )
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._reading_cells import ONE_REPEAT_SCREEN
+from ..sampling_unit._text_bank import section
 from ..sampling_unit._units import opposite_signs
 from ..sampling_unit.across_text import secondary_headline
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
@@ -41,6 +42,8 @@ from ..sampling_unit.reagents_text import reagents_headline
 from ..schema import observation_words
 from ..statistics import ALPHA
 
+TEXT = section("status").conditions
+
 Answer = tuple[Status, str]
 
 
@@ -57,9 +60,8 @@ def across_headline(across: pd.DataFrame, repeat_col: str | None) -> str:
     )
     lower = int((across["lower"] == across["repeats"]).sum())
     higher = int((across["higher"] == across["repeats"]).sum())
-    text = (
-        f"{count(len(across), 'condition')} across {each}: "
-        f"{lower + higher} in the same direction in every repeat"
+    text = TEXT["same direction"].format(
+        conditions=count(len(across), "condition"), repeats=each, n=lower + higher
     )
     if lower + higher:
         text += f" ({lower} lower, {higher} higher than the control)"
@@ -67,10 +69,7 @@ def across_headline(across: pd.DataFrame, repeat_col: str | None) -> str:
     if len(tested):
         differ = int((tested["p_paired_t"] <= ALPHA).sum())
         normalised = int((tested["p_paired_t_normalised"] <= ALPHA).sum())
-        text += (
-            f"; paired t on the repeat means, raw / normalised: {differ} / {normalised} of "
-            f"{len(tested)} at p ≤ 0.05"
-        )
+        text += TEXT["paired t"].format(differ=differ, normalised=normalised, tested=len(tested))
     return text
 
 
@@ -188,11 +187,9 @@ def _no_test(discovery: Any, held: int) -> str:
     paired (the exploratory screen of unpaired tables, owner decision 68)."""
     code = unpaired_code(discovery.settings)
     if code == UNPAIRED:  # an unpaired design: nothing to declare (owner, 2026-12-12)
-        return f"the paired test across repeats was not run: {UNPAIRED_WHY}"
+        return TEXT["not run"].format(why=UNPAIRED_WHY)
     if code is not None:
-        return (
-            f"the paired test across repeats was skipped: the repeats could not be paired, {code}"
-        )
+        return TEXT["not paired"].format(code=code)
     return f"no test across repeats: n = {held}"
 
 
@@ -200,10 +197,13 @@ def _one_repeat_headline(discovery: Any, what: str, passing: int, words: tuple[s
     """“Do the features differ between conditions?” with one biological repeat (owner decision 91):
     reproducibility needs
     biological repeats and is not assessed; the screen's p checks the data's distribution."""
-    return (
-        f"one biological repeat: reproducibility across independent experiments needs "
-        f"biological repeats ({_no_test(discovery, 1)}); the {words[0]}-level screen of {what} "
-        f"({passing} at p ≤ 0.05) describes the {words[1]} imaged, its p {ONE_REPEAT_SCREEN}"
+    return TEXT["one repeat"].format(
+        no_test=_no_test(discovery, 1),
+        word=words[0],
+        what=what,
+        passing=passing,
+        words=words[1],
+        its_p=ONE_REPEAT_SCREEN,
     )
 
 
@@ -264,22 +264,28 @@ def _discovery_headline(contrast: Any, discovery: Any) -> tuple[str, bool, list[
         welch = declared_unpaired(unpaired_code(discovery.settings))
         described = f"{what} described ({_no_test(discovery, held)})"
         said = found if across else "" if welch else described
-        screen = f"the exploratory {one}-level screen not run (too few values)"
+        screen = TEXT["no screen"].format(one=one)
         return "; ".join(x for x in (said, screen) if x), across, significant
     headline = (
-        f"{len(significant)} of {what} reproducible across repeats{named}; "
-        f"{count(passing, 'candidate')} in the exploratory {one}-level screen"
+        TEXT["reproducible"].format(
+            reproducible=len(significant),
+            what=what,
+            named=named,
+            candidates=count(passing, "candidate"),
+            one=one,
+        )
         if across
         else _one_repeat_headline(discovery, what, passing, words)
         if held == 1 and unpaired_code(discovery.settings) is None
-        else f"{passing} of {what} candidates in the exploratory {one}-level screen"
+        else TEXT["candidates"].format(candidates=passing, what=what, one=one)
         if declared_unpaired(unpaired_code(discovery.settings))  # its test is said before
-        else f"{passing} of {what} candidates in the exploratory {one}-level "
-        f"screen, hypotheses for another repeat ({_no_test(discovery, held)})"
+        else TEXT["hypotheses"].format(
+            candidates=passing, what=what, one=one, no_test=_no_test(discovery, held)
+        )
     )
     if not_run.any():
         left = count(int(not_run.sum()), "comparison")
-        headline += f", not run for {left} (too few values)"
+        headline += TEXT["not run for"].format(comparisons=left)
     return headline, across, significant
 
 
@@ -327,7 +333,7 @@ def _ranking_answer(
         parts.append(
             f"{passing} of {n_features} pass the gate"
             if ranking.ranking["tests"].any()
-            else f"{n_features} not ranked (no contrast could be tested)"
+            else TEXT["not ranked"].format(n_features=n_features)
         )
         if not ranking.ranking["tests"].any() and not (
             limited or (contrast is not None and across_tested(contrast))
@@ -357,7 +363,7 @@ def conditions_status(contrast: Any, ranking: Any, discovery: Any = None) -> Ans
         status, parts, limited, trend = _contrast_parts(contrast, discovery)
     elif contrast is not None:
         status = Status.NOT_ASSESSED
-        parts.append("no condition to compare with the control")
+        parts.append(TEXT["no condition"])
     if discovery is not None and len(discovery.ranking):
         status, headline = _discovery_answer(contrast, discovery, status, parts)
     else:

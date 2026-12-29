@@ -9,9 +9,12 @@ import pandas as pd
 from .._caveats import assumption, caveat_lines
 from .._style import Status, check_detail, group_columns, headline, table, worst, wrap
 from .._wording import number
+from ..sampling_unit._text_bank import section
 from ._text import fields, percent
 from .effort import MIN_BOOT_SUCCESS
 from .protocol_text import FEW_UNITS
+
+TEXT = section("replay").frontier
 
 if TYPE_CHECKING:
     from .frontier import FrontierResult
@@ -20,7 +23,7 @@ BASELINE = "fixed fields"
 # Units from which the widened interval of the fields saved came close to its level in
 # simulation (0.64 at 5 units, 0.80 at 12, 0.95 at 20 for a nominal 95%).
 _MANY_UNITS = 20
-_NEVER = "never got there at any setting tried"
+_NEVER = TEXT["never"]
 
 
 def _setting(value: object) -> str:
@@ -51,10 +54,11 @@ def _lapse(row: object) -> str | None:
     met = getattr(row, "met_setting", None)
     if met is None or pd.isna(met):
         return None
-    return (
-        f"met this risk at {_setting(met)} (risk {percent(row.met_risk)}) but "
-        f"not from there on: at {_setting(row.exceeded_setting)}, with more fields, the risk "
-        f"was {percent(row.exceeded_risk)}, so no setting is taken as safe"
+    return TEXT["lapse"].format(
+        setting=_setting(met),
+        risk=percent(row.met_risk),
+        exceeded_setting=_setting(row.exceeded_setting),
+        exceeded_risk=percent(row.exceeded_risk),
     )
 
 
@@ -62,7 +66,7 @@ def _not_chosen(row: object) -> str:
     """A family with no safe setting: met the risk once but not from there on, or never."""
     lapse = _lapse(row)
     if lapse is None:
-        return f"  {row.family}: never got there at any setting tried."
+        return "  " + TEXT["never, family"].format(family=row.family)
     return f"  {row.family}: {lapse}."
 
 
@@ -70,20 +74,22 @@ def _unscored(rows: pd.DataFrame, base: object) -> list[str]:
     """A risk level the fixed count never met lastingly: why, then each family on its own."""
     lapse = _lapse(base)
     if lapse is not None:
-        first = f"  a fixed number of fields {lapse}; no rule is scored against it at this level."
+        first = "  " + TEXT["lapse, fixed"].format(lapse=lapse)
     else:
-        first = (
-            "  a fixed number of fields never got there within the fields available, "
-            "so no rule can be scored against it at this level."
-        )
+        first = "  " + TEXT["never, fixed"]
     lines = [first]
     for row in rows[rows["family"] != BASELINE].itertuples(index=False):
         if row.effort is None or pd.isna(row.effort):
             lines.append(_not_chosen(row))
         else:
             lines.append(
-                f"  {row.family} at {_setting(row.setting)}: {fields(row.effort)} on average "
-                f"(risk {_risk(row)}), with no fixed count to compare."
+                "  "
+                + TEXT["no fixed count"].format(
+                    family=row.family,
+                    setting=_setting(row.setting),
+                    fields=fields(row.effort),
+                    risk=_risk(row),
+                )
             )
     return lines
 
@@ -102,10 +108,7 @@ def _interval(row: object, saved: float, units: int | None = None) -> str:
     reached = getattr(row, "saved_reached", None)
     reached = None if reached is None or pd.isna(reached) else float(reached)
     if reached is not None and reached < MIN_BOOT_SUCCESS:
-        return (
-            f", no interval: only {percent(reached)} of the resamples reached this risk for "
-            f"both (at least {percent(MIN_BOOT_SUCCESS)} are needed)"
-        )
+        return TEXT["few resamples"].format(share=percent(reached), least=percent(MIN_BOOT_SUCCESS))
     if row.saved_low is None or pd.isna(row.saved_low):
         return ""
     interval = _interval_words(row, saved)
@@ -114,9 +117,7 @@ def _interval(row: object, saved: float, units: int | None = None) -> str:
     if abs(saved) > 0.05 and row.saved_low <= 0 <= row.saved_high:
         notes.append("not resolved")
     if reached is not None and reached < 1:
-        notes.append(
-            f"from the {percent(reached)} of the resamples in which both reached this risk"
-        )
+        notes.append(TEXT["some resamples"].format(share=percent(reached)))
     return interval + (f" ({'; '.join(notes)})" if notes else "")
 
 
@@ -144,25 +145,15 @@ def _resampled(result: FrontierResult) -> list[str]:
     named = f" ({group_columns(unit_cols)})" if unit_cols else ""
     if units >= FEW_UNITS:
         few = units < _MANY_UNITS
-        resampled = (
-            f"Intervals resample the {units} units{named}, treated as independent, "
-            "widened for their number (approximate"
-            + (
-                f": with fewer than {_MANY_UNITS} units they cover the truth less often than stated"
-                if few
-                else ""
-            )
-            + ")"
+        resampled = TEXT["resampled, few" if few else "resampled"].format(
+            units=units, named=named, many=_MANY_UNITS
         )
         resampled = resampled if few else assumption(resampled)
     elif units >= 2:
-        resampled = (
-            f"No interval: only {units} units{named} to resample, and at least "
-            f"{FEW_UNITS} are needed for one near its level"
-        )
+        resampled = TEXT["few units"].format(units=units, named=named, least=FEW_UNITS)
     else:
-        resampled = f"No interval: there is a single unit{named} to resample"
-    return [resampled, assumption("hold-outs and orders are not independent experiments")]
+        resampled = TEXT["one unit"].format(named=named)
+    return [resampled, assumption(TEXT["not experiments"])]
 
 
 def _scored(base: pd.Series) -> bool:
@@ -181,10 +172,10 @@ def _full_lines(rows: pd.DataFrame, units: int) -> list[str]:
     mean_effort = (
         ""
         if abs(float(base["effort"]) - float(base["setting"])) < 0.05
-        else f", {_number(base['effort'])} on average as some acquisitions had fewer"
+        else TEXT["fewer acquired"].format(mean=_number(base["effort"]))
     )
     needed = fields(int(base["setting"]))
-    lines = [f"  a fixed number of fields needed {needed}{mean_effort} (risk {_risk(base)})."]
+    lines = ["  " + TEXT["fixed count"].format(needed=needed, mean=mean_effort, risk=_risk(base))]
     for row in rows[rows["family"] != BASELINE].itertuples(index=False):
         if row.effort is None or pd.isna(row.effort):
             lines.append(_not_chosen(row))
@@ -195,15 +186,14 @@ def _full_lines(rows: pd.DataFrame, units: int) -> list[str]:
             if saved > 0.05
             else f"costs {_number(-saved)} more fields"
             if saved < -0.05
-            else "does as well as the fixed count, no better"
+            else TEXT["no better"]
         )
         interval = _interval(row, saved, units)
         adaptivity = getattr(row, "adaptivity", None)
         adaptive = (
             ""
             if adaptivity is None or pd.isna(adaptivity)
-            else f"; its stops follow the fields each acquisition needed with Spearman "
-            f"{adaptivity:.2f}"
+            else TEXT["adaptive"].format(rho=adaptivity)
         )
         lines.append(
             f"  {row.family} at {_setting(row.setting)}: {fields(row.effort)} on average "
@@ -269,8 +259,8 @@ def _baseline_text(rows: pd.DataFrame) -> str:
         return f"a fixed count needs {needed}{mean} (risk {_risk(base)})"
     lapse = _lapse(next(rows[rows["family"] == BASELINE].itertuples(index=False)))
     if lapse is not None:
-        return f"a fixed count {lapse}; no rule is scored against it"
-    return "a fixed count never got there within the fields available; no rule is scored"
+        return TEXT["lapse, short"].format(lapse=lapse)
+    return TEXT["never, short"]
 
 
 def _best(rows: pd.DataFrame) -> object | None:
@@ -286,14 +276,14 @@ def level_status(rows: pd.DataFrame, units: int) -> tuple[Status, str]:
     """One risk level's status and phrase (see ``frontier_status``)."""
     base = rows[rows["family"] == BASELINE].iloc[0]
     if not _scored(base):
-        return Status.NOT_ASSESSED, "not scored (a fixed count never met it lastingly)"
+        return Status.NOT_ASSESSED, TEXT["not scored"]
     fixed = fields(int(base["setting"]))
     if (rows["family"] == BASELINE).all():
         # No family given: no rule was tested, so none can be said not to get there.
-        return Status.NOT_ASSESSED, f"no rule family given; a fixed {fixed} got there"
+        return Status.NOT_ASSESSED, TEXT["no family"].format(fixed=fixed)
     best = _best(rows)
     if best is None:
-        return Status.OK, f"no rule got there; a fixed {fixed} did"
+        return Status.OK, TEXT["no rule"].format(fixed=fixed)
     # Picked after looking at every family: described as the most saved here, not tested as
     # the best family (owner, 2026-10-05).
     scored = rows[(rows["family"] != BASELINE) & rows["effort"].notna()]
@@ -310,7 +300,7 @@ def level_status(rows: pd.DataFrame, units: int) -> tuple[Status, str]:
         why = "not resolved" if has_interval else "no interval"
         return Status.CAUTION, f"{best.family} may save{most} {_number(saved)} fields ({why})"
     if not has_interval:
-        return Status.CAUTION, f"no rule beats a fixed {fixed} (no interval)"
+        return Status.CAUTION, TEXT["no interval"].format(fixed=fixed)
     return Status.OK, f"no rule beats a fixed {fixed}"
 
 
@@ -353,7 +343,7 @@ def frontier_summary(result: FrontierResult, detail: str = "short") -> str:
     shown: list[list] = []
     for alpha, rows in result.scores.groupby("alpha", sort=True):
         if not short:
-            lines.append(f"  Stopping too early in at most {percent(alpha)} of acquisitions:")
+            lines.append("  " + TEXT["level"].format(risk=percent(alpha)))
             lines += [wrap(line, 2, hang=4) for line in _full_lines(rows, units)]
             continue
         table_rows, notes = _short_rows(rows, units)
@@ -366,13 +356,13 @@ def frontier_summary(result: FrontierResult, detail: str = "short") -> str:
         levels_text = " or ".join(levels)
         lines.append(
             wrap(
-                f"Stopping too early in at most {levels_text} of acquisitions: {baseline}.",
+                TEXT["level, short"].format(risk=levels_text, baseline=baseline),
                 2,
                 hang=4,
             )
         )
         if table_rows and all(cells[-1] == _NEVER for cells in table_rows):
-            lines.append("    No rule got there at any setting tried.")
+            lines.append("    " + TEXT["never, all"])
         elif table_rows:
             header = ["rule", "fields", "risk", "against the fixed count (95% interval)"]
             lines.append(table(table_rows, header, indent=4, align="lrrl"))
@@ -384,7 +374,7 @@ def frontier_summary(result: FrontierResult, detail: str = "short") -> str:
     ]
     if any(scored):
         lines += caveat_lines(_resampled(result), indent=2, detail=detail)
-    lines.append("  Risk is judged on held-back fields.")
+    lines.append("  " + TEXT["held back"])
     return "\n".join(lines)
 
 

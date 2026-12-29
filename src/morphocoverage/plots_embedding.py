@@ -17,6 +17,7 @@ Figures are ``matplotlib.figure.Figure`` objects built without pyplot, as in ``p
 
 from __future__ import annotations
 
+import textwrap
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
@@ -26,6 +27,7 @@ from matplotlib.figure import Figure
 from matplotlib.patheffects import withStroke
 
 from ._palette import COLOURS, FONT, GREY, INK, condition_palette, style_axes
+from ._plots_text import in_lines
 from ._wording import count, percent
 from .embedding import Embedding
 from .metadata import CONDITION_COLUMN, sorted_labels
@@ -92,11 +94,11 @@ def _scatter(
         ax.scatter(
             mine[x],
             mine[y],
-            s=14,
+            s=6,
             alpha=0.45,
             color=GREY,
             linewidths=0,
-            label=f"{rest or f'the other {len(greyed)} conditions'} ({len(mine)})",
+            label=f"{rest or f'the other {len(greyed)} conditions'} ({len(mine):,})",
             rasterized=True,
         )
     coloured = {c: colour for c, colour in colours.items() if colour != GREY}
@@ -106,38 +108,42 @@ def _scatter(
         ax.scatter(
             mine[x],
             mine[y],
-            s=18,
+            s=8,
             alpha=0.6,
             color=colour,
             linewidths=0,
-            label=f"{condition} ({len(mine)})" if condition is not None else None,
+            label=f"{condition} ({len(mine):,})" if condition is not None else None,
             rasterized=True,
         )
     if any(c is not None for c in colours):
+        longest = max(len(f"{c} ({len(points):,})") for c in coloured)
         ax.legend(
             frameon=False,
-            fontsize=FONT,
-            markerscale=1.6,
+            fontsize=FONT - 2,
+            markerscale=2,
             loc="upper center",
             bbox_to_anchor=(0.5, -0.12),
-            ncol=min(len(coloured) + bool(len(grey)), 4),
+            ncol=min(len(coloured) + bool(len(grey)), 4, max(1, int(62 / (longest + 9)))),
         )
 
 
 def _spread_labels(
-    positions: list[tuple[float, float]], x_span: float, y_span: float
+    positions: list[tuple[float, float]], x_span: float, y_span: float, lines: int = 1
 ) -> list[tuple[float, float]]:
     """Label positions, in the order of ``positions``, with labels that fall on one another
-    moved apart vertically: arrows of duplicated or collinear features end at nearly one point
+    moved apart up or down: arrows of duplicated or collinear features end at nearly one point
     (audit A7). Placed from the lowest up, then returned in the given order, so each label
-    stays its own arrow's (#557)."""
-    gap = 0.05 * y_span
+    stays its own arrow's (#557); ``lines``: of the highest label."""
+    gap = lines * 0.05 * y_span
     placed: list[tuple[float, float]] = []
     spots: list[tuple[float, float]] = list(positions)
     for i in sorted(range(len(positions)), key=lambda i: positions[i][1]):
         x, y = positions[i]
-        while any(abs(y - py) < gap and abs(x - px) < 0.3 * x_span for px, py in placed):
-            y += gap
+        near = [py for px, py in placed if abs(x - px) < 0.3 * x_span]
+        # The nearest free height: at its arrow, or just above or below another label.
+        heights = [y, *(py + side * gap for py in near for side in (1, -1))]
+        free = [h for h in heights if all(abs(h - py) >= gap * (1 - 1e-9) for py in near)]
+        y = min(free, key=lambda h: abs(h - y))
         placed.append((x, y))
         spots[i] = (x, y)
     return spots
@@ -183,10 +189,14 @@ def _arrows(ax: Axes, embedding: Embedding) -> None:
     y_low, y_high = ax.get_ylim()
     reach = _reach(shown, (x_low, x_high), (y_low, y_high))
     tips = [(float(r.pc1) * reach, float(r.pc2) * reach) for r in shown.itertuples()]
+    labels = [in_lines(str(name), 24) for name in shown["feature"]]
     spots = _spread_labels(
-        [(dx * 1.06, dy * 1.06) for dx, dy in tips], x_high - x_low, y_high - y_low
+        [(dx * 1.06, dy * 1.06) for dx, dy in tips],
+        x_high - x_low,
+        y_high - y_low,
+        max(name.count("\n") + 1 for name in labels),
     )
-    for row, (dx, dy), (lx, ly) in zip(shown.itertuples(), tips, spots, strict=True):
+    for name, (dx, dy), (lx, ly) in zip(labels, tips, spots, strict=True):
         ax.annotate(
             "",
             xy=(dx, dy),
@@ -196,40 +206,41 @@ def _arrows(ax: Axes, embedding: Embedding) -> None:
         label = ax.text(
             lx,
             ly,
-            row.feature,
-            fontsize=FONT - 1,
+            name,
+            fontsize=FONT - 2.5,
             weight="bold",
             color=INK,
             ha="left" if dx >= 0 else "right",
             va="center",
+            in_layout=False,  # the axes hold it: the panel keeps its width
         )
         label.set_path_effects([withStroke(linewidth=3, foreground="white")])
     # Keep every arrow and label inside the axes: they must not run into the title.
     x_pad, y_pad = 0.04 * (x_high - x_low), 0.06 * (y_high - y_low)
-    words = max((len(str(f)) for f in shown["feature"]), default=0)
-    x_room = 0.012 * words * (x_high - x_low)
-    lows = [
-        min(
-            x_low,
-            *(
-                x - (x_room if dx < 0 else 0) - x_pad
-                for (x, _), (dx, _) in zip(spots, tips, strict=True)
-            ),
-        )
+    longest = max(len(line) for name in labels for line in name.split("\n"))
+    x_room = 0.022 * longest * (x_high - x_low)
+    ends = [
+        x + (x_room + x_pad if dx >= 0 else -x_room - x_pad)
+        for (x, _), (dx, _) in zip(spots, tips, strict=True)
     ]
-    highs = [
-        max(
-            x_high,
-            *(
-                x + (x_room if dx >= 0 else 0) + x_pad
-                for (x, _), (dx, _) in zip(spots, tips, strict=True)
-            ),
-        )
-    ]
-    ax.set_xlim(lows[0], highs[0])
+    ax.set_xlim(min(x_low, *ends), max(x_high, *ends))
     ax.set_ylim(
         min(y_low, *(y - y_pad for _, y in spots)), max(y_high, *(y + y_pad for _, y in spots))
     )
+
+
+SIZE = (5.4, 4.8)  # inches: a map takes most of a page's width in a paper
+
+
+def _small(ax: Any) -> None:
+    """The words of the axes in the size that the map leaves for them."""
+    ax.tick_params(labelsize=FONT - 3)
+    ax.xaxis.label.set_size(FONT - 2)
+    ax.yaxis.label.set_size(FONT - 2)
+
+
+def _wrapped(title: str) -> str:
+    return "\n".join(textwrap.wrap(title, 72))
 
 
 def embedding_figures(
@@ -256,27 +267,31 @@ def embedding_figures(
     unit = observation_words(embedding.settings)[0]
     n_features = len(embedding.settings["features"])
     figures: dict[str, Figure] = {}
-    figure = Figure(figsize=(7.5, 6.8), layout="constrained")
+    figure = Figure(figsize=SIZE, layout="constrained")
     ax = figure.add_subplot()
     _scatter(ax, points, "pc1", "pc2", colours, by, rest)
     style_axes(ax, grid="both")
+    _small(ax)
     outside = _frame(ax, points, "pc1", "pc2")
     _arrows(ax, embedding)
     first, second = embedding.explained
     ax.set_xlabel(f"PC1 ({percent(first)} of the variance)")
     ax.set_ylabel(f"PC2 ({percent(second)} of the variance)")
     ax.set_title(
-        f"PCA of {count(n_features, 'feature')}, standardised; "
-        f"{count(len(points), unit)}{_outside(outside, unit)}; arrows: the features' loadings",
-        fontsize=10,
+        _wrapped(
+            f"PCA of {count(n_features, 'feature')}, standardised; "
+            f"{count(len(points), unit)}{_outside(outside, unit)}; arrows: the features' loadings"
+        ),
+        fontsize=8.5,
         loc="left",
     )
     figures["pca"] = figure
     if points["umap1"].notna().any():
-        figure = Figure(figsize=(7.5, 6.8), layout="constrained")
+        figure = Figure(figsize=SIZE, layout="constrained")
         ax = figure.add_subplot()
         _scatter(ax, points, "umap1", "umap2", colours, by, rest)
         style_axes(ax, grid="")
+        _small(ax)
         outside = _frame(ax, points, "umap1", "umap2")
         ax.set_xticks([])
         ax.set_yticks([])
@@ -284,10 +299,12 @@ def embedding_figures(
         ax.set_ylabel("UMAP 2")
         settings = embedding.settings
         ax.set_title(
-            f"UMAP of {count(n_features, 'feature')}, standardised; "
-            f"{count(settings['umap_points'], unit)} (n_neighbors {settings['n_neighbors']}, "
-            f"min_dist {settings['min_dist']:g}){_outside(outside, unit)}",
-            fontsize=10,
+            _wrapped(
+                f"UMAP of {count(n_features, 'feature')}, standardised; "
+                f"{count(settings['umap_points'], unit)} (n_neighbors {settings['n_neighbors']}, "
+                f"min_dist {settings['min_dist']:g}){_outside(outside, unit)}"
+            ),
+            fontsize=8.5,
             loc="left",
         )
         figures["umap"] = figure

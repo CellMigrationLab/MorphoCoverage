@@ -27,6 +27,7 @@ import pandas as pd
 from .._style import table, wrap
 from .._wording import count, listing, p_value, percent, percent_fine
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.populations import Populations, defined_by
 from ..schema import observation_words, validate_input_tables
@@ -63,11 +64,11 @@ if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
 
+TEXT = section("populations")
+
 # A group this labelled (the share of its cells carrying the declared rare label) is the
 # label's own: compared as the label's share, never tested as a group too.
 LABELLED = 0.9
-# Where the label's share is compared, as the page titles it.
-COMPARED_IN = "“Do the features differ between conditions?”"
 # A condition that holds fewer of a group's observations than this, where fewer were expected too
 # (at its control's shares): its result is shown with a warning, never left out.
 MIN_EXPECTED = 5
@@ -286,6 +287,10 @@ def _shares_words(t: Any, units: str) -> str:
     return ", ".join(x for x in (_versus(t), p, few) if x)
 
 
+# How the parts of a group start that the page's table says too (``enriched``).
+_IN_THE_TABLE = ("more common in", "less common in", "most different share in")
+
+
 def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     """What “Are there distinct groups of cells?” says of a group's conditions: mostly one
     condition (its shift); each
@@ -323,15 +328,19 @@ def _label_line(result: PopulationsResult, label: str, units: str) -> str | None
     best = result.label.sort_values("held", ascending=False).iloc[0]
     own = best["population"] in labelled_populations(result.label)
     if own:
-        return (
-            f"{best['population']} is the declared rare phenotype, {label}: most of its {units} "
-            f"carry the label ({percent(best['purity'])} of them; it holds "
-            f"{percent(best['held'])} of the labelled ones); its share is "
-            f"compared in {COMPARED_IN}, so it is not tested again here."
+        return TEXT.group["rare phenotype"].format(
+            group=best["population"],
+            label=label,
+            many=units,
+            purity=percent(best["purity"]),
+            held=percent(best["held"]),
         )
-    return (
-        f"The {units} labelled {label}: {percent(best['held'])} of them in "
-        f"{best['population']}, which they make {percent(best['purity'])} of."
+    return TEXT.group["labelled"].format(
+        many=units,
+        label=label,
+        held=percent(best["held"]),
+        group=best["population"],
+        purity=percent(best["purity"]),
     )
 
 
@@ -384,7 +393,7 @@ def populations_text(result: PopulationsResult, setup: Setup, unpaired: str | No
     relative = relative_rules(result, setup)
     lines.append(_groups_table(result, units, relative))
     if result.against:
-        lines.append(wrap(AGAINST_WORDS.format(units=units, unit=setup.unit_word), 4, hang=6))
+        lines.append(wrap(AGAINST_WORDS.format(many=units, one=setup.unit_word), 4, hang=6))
     if undescribed_line(pops):
         lines.append(wrap(undescribed_line(pops), 4, hang=6))
     lines += _group_lines(result, units, relative)
@@ -415,7 +424,7 @@ def _groups_table(result: PopulationsResult, units: str, relative: bool = False)
         units,
         "defined by",
         "neighbours inside",
-        f"rule ({f'{RELATIVE}; ' if relative else ''}held-out fields: found, right)",
+        TEXT.group["rule column"].format(relative=f"{RELATIVE}; " if relative else ""),
         "fields",
         "in largest field",
         "repeats",
@@ -435,7 +444,7 @@ def groups_details(result: PopulationsResult, setup: Setup, said: str) -> str:
     full = _groups_table(result, setup.unit_words, relative)
     if not pops.names or full not in said:
         return said
-    columns, spaces = ["population", "neighbours inside", "in largest field"], []
+    columns, spaces = ["group", "neighbours inside", "in largest field"], []
     if pops.settings.get("spaces"):
         columns, spaces = [*columns, "found in"], [r.found_in for r in pops.table.itertuples()]
     rows = [
@@ -445,7 +454,14 @@ def groups_details(result: PopulationsResult, setup: Setup, said: str) -> str:
     for row, found in zip(rows, spaces, strict=False):
         row.append(listing([space_words(x) for x in found], 8))
     method = wrap(f"{population_method(result, setup)}.", 2, hang=4)
-    return "\n".join([method, table(rows, columns, indent=4)]) + said.partition(full)[2]
+    rest, units = said.partition(full)[2], setup.unit_words
+    for line, short in zip(
+        _group_lines(result, units, relative),
+        _group_lines(result, units, relative, brief=True),
+        strict=True,
+    ):
+        rest = rest.replace(f"{line}\n", f"{short}\n" if short else "")
+    return "\n".join([method, table(rows, columns, indent=4)]) + rest
 
 
 def _group_row(
@@ -466,19 +482,23 @@ def _group_row(
         r.repeats,
         enriched(result, r.population, units)
         if r.population in tested and r.population not in own
-        else "the declared label (not tested again)"
+        else TEXT.group["own label"]
         if r.population in own
         else "the rest (not tested)",
     ]
 
 
-def _group_lines(result: PopulationsResult, units: str, relative: bool = False) -> list[str]:
-    """Every group with its rule, its conditions when there is a finding, a line each."""
+def _group_lines(
+    result: PopulationsResult, units: str, relative: bool = False, brief: bool = False
+) -> list[str]:
+    """Every group with its rule, its conditions when there is a finding, a line each (``brief``:
+    only what the page's table does not show, empty without any)."""
     pops = result.populations
     lines = []
     for name in pops.names:
         row = pops.table.set_index("population").loc[name]
-        parts = _group_parts(result, name, units)
+        every = _group_parts(result, name, units)
+        parts = [said for said in every if not (brief and said.startswith(_IN_THE_TABLE))]
         context = result.context.get(name, {})
         if context.get("few"):
             parts.append(few_words(context["few"], units))
@@ -490,14 +510,16 @@ def _group_lines(result: PopulationsResult, units: str, relative: bool = False) 
                 else found_words(row, rule=False)
             )
             said = f": {'; '.join(parts)}." if parts else "."
+            head = name if brief else f"{name}, {percent_fine(row['share'])} of {units}, {what}"
             lines.append(
                 wrap(
-                    f"- {name}, {percent_fine(row['share'])} of {units}, {what}{said}"
-                    + (f" {rule[:1].upper()}{rule[1:]}." if rule else ""),
+                    f"- {head}{said}" + (f" {rule[:1].upper()}{rule[1:]}." if rule else ""),
                     4,
                     hang=6,
                 )
             )
+        elif every:
+            lines.append("")
     return lines
 
 

@@ -14,8 +14,11 @@ import pandas as pd
 
 from .._wording import listing
 from ..normalize import normalize_to_control, normalize_to_own
+from ..sampling_unit._text_bank import section
 from ._contrasts import not_divided
 from ._missing_features import constant_features, not_read
+
+TEXT = section("declared")
 
 
 def normalised_values(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> pd.DataFrame:
@@ -45,7 +48,7 @@ def not_assessed_note(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> 
     text = ""
     if constant:
         named = [f"{feature} ({why})" for feature, why in constant.items()]
-        where = "" if setup.normalize else " by the maps and the populations"
+        where = "" if setup.normalize else TEXT.values["not read"]
         text = f"Not assessed{where}: {listing(named, 4)}."
     if setup.normalize is None:
         return text
@@ -53,6 +56,6 @@ def not_assessed_note(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> 
     lost = not_divided(setup, objects, fovs, left)
     if lost:
         named = [f"{feature} ({why})" for feature, why in lost.items()]
-        text += f" Not assessed on the values normalised to the control: {listing(named, 4)}."
+        text += TEXT.values["not normalised"].format(features=listing(named, 4))
     without = "it" if len(constant) + len(lost) == 1 else "them"
-    return f"{text.strip()} The other features are normalised without {without}." if text else ""
+    return TEXT.values["the others"].format(text=text.strip(), without=without) if text else ""

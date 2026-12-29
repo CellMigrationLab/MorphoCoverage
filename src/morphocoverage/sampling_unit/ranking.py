@@ -61,6 +61,7 @@ from ..statistics import ALPHA
 from ._groups import NO_CONTROL
 from ._null_counts import counted_tests
 from ._screen_opening import ScreenRequest, screen_opening
+from ._text_bank import section
 from ._units import (
     FIELD,
     NOT_INDEPENDENT,
@@ -73,12 +74,13 @@ from ._units import (
     side_units,
     sides,
 )
+from .contrast import not_ranked
 
-_UNITS_OUT = ", so those technical repeats cannot pass the gate however large the difference"
-_FIELDS_OUT = (
-    ", above the gate of {alpha:g}, so those tests cannot pass it however large the difference"
-)
-_UNKNOWN_WELLS = "the fields' wells or dishes are unknown"
+TEXT, NONE = section("discovery").ranking, section("discovery").nothing
+
+_UNITS_OUT = TEXT["units out"]
+_FIELDS_OUT = TEXT["fields out"]
+_UNKNOWN_WELLS = TEXT["unknown wells"]
 EFFECT_CAP = 20.0
 GATE_ALPHA = ALPHA
 TOP_FEATURES = 5
@@ -124,17 +126,22 @@ class FeatureRanking:
             worst = by_unit.loc[by_unit["p_floor"].idxmax()]
             floor = float(worst["p_floor"])
             lines.append(
-                f"  {len(by_unit)} of the tests shuffled whole technical repeats; with as few as "
-                f"{int(worst['distinct_assignments'])} distinct assignments a "
-                f"p-value cannot fall below {floor:.2g}{_UNITS_OUT if floor > alpha else ''}."
+                "  "
+                + TEXT["units floor"].format(
+                    tests=len(by_unit),
+                    assignments=int(worst["distinct_assignments"]),
+                    floor=floor,
+                    out=_UNITS_OUT if floor > alpha else "",
+                )
             )
         by_field = tested[(tested["permutation_unit"] == FIELD) & (tested["p_floor"] > alpha)]
         if len(by_field):
             floor = float(by_field["p_floor"].max())
             lines.append(
-                f"  {len(by_field)} of the tests shuffled so few whole fields that a p-value "
-                f"cannot fall below {floor:.2g}"
-                f"{_FIELDS_OUT.format(alpha=alpha)}."
+                "  "
+                + TEXT["fields floor"].format(
+                    tests=len(by_field), floor=floor, out=_FIELDS_OUT.format(alpha=alpha)
+                )
             )
         return lines
 
@@ -148,7 +155,7 @@ class FeatureRanking:
         if self.settings.get("unit"):
             return technical_named(self.settings["unit"])
         if self.settings.get("fields_independent"):
-            return "fields, where the fields are declared independent,"
+            return TEXT["independent fields"]
         return "fields"
 
     def _unit_words(self) -> str:
@@ -162,25 +169,17 @@ class FeatureRanking:
         control, alpha = self.settings["control"], self.settings["alpha"]
         n_tests = int(counted_tests(self.tests, "p_value").sum())
         repeat_col = self.settings["repeat_col"]
-        return (
-            f"{ranking_name(self._unit_words())}: each of the "
-            f"{self.settings['n_features']} declared features, "
-            + (
-                "each condition against its own control"
-                if self.settings.get("comparisons")
-                else f"every condition against the control, {control_name(control)},"
-            )
-            + (f" within each {column_word(repeat_col)}" if repeat_col else "")
-            + f": Cohen's d on field means and a randomization test over whole {self._units()} "
-            "as in the contrast above, "
-            + (
-                f"{count(n_tests, 'test')}, not corrected"
-                if n_tests
-                else "though no contrast could be tested"
-            )
-            + f"; a test passes the gate when p <= {alpha:g} (fiberfeatures' "
-            f"gated effect size). Features are ranked by the largest |d| among their passing "
-            f"contrasts (|d| above {EFFECT_CAP:g} counts as {EFFECT_CAP:g})."
+        return TEXT["head"].format(
+            name=ranking_name(self._unit_words()),
+            n=self.settings["n_features"],
+            each=TEXT["own control"]
+            if self.settings.get("comparisons")
+            else f"every condition against the control, {control_name(control)},",
+            within=f" within each {column_word(repeat_col)}" if repeat_col else "",
+            units=self._units(),
+            tests=f"{count(n_tests, 'test')}, not corrected" if n_tests else TEXT["no test"],
+            alpha=alpha,
+            cap=EFFECT_CAP,
         )
 
     def _short_head(self) -> str:
@@ -191,18 +190,22 @@ class FeatureRanking:
         # Its own name: the discovery asks "Which features separate the conditions?" (A9).
         name = ranking_name(units)
         if not n_tests:
-            return f"{name}. None is ranked: no contrast could be tested for the {n} features."
+            return TEXT["none ranked"].format(name=name, n=n)
         passing = int(self.ranking["score"].notna().sum())
         label = compared_name(self.settings)
         counted = features_counted(n, self.settings.get("share"))
         what = counted if counted == count(n, "feature") else f"{n} ({counted})"
-        return (
-            f"{name}: {passing} of {what} pass "
-            f"the gate (p <= {self.settings['alpha']:g}; "
-            f"{count(n_tests, 'test')}: Cohen's d on field means, each condition against "
-            + ("its own control" if self.settings.get("comparisons") else f"the control ({label})")
-            + f", and a randomization test over whole {self._units()}), ranked "
-            f"by |d| (capped at {EFFECT_CAP:g}):"
+        return TEXT["head, short"].format(
+            name=name,
+            passing=passing,
+            what=what,
+            alpha=self.settings["alpha"],
+            tests=count(n_tests, "test"),
+            control="its own control"
+            if self.settings.get("comparisons")
+            else f"the control ({label})",
+            units=self._units(),
+            cap=EFFECT_CAP,
         )
 
     def _table(self, max_rows: int, indent: int) -> list[str]:
@@ -235,8 +238,9 @@ class FeatureRanking:
         failing = unranked[unranked["tests"] > 0]["feature"].tolist()
         if failing:
             lines.append(
-                f"No contrast passes the gate for {count(len(failing), 'feature')}: "
-                f"{_listed(failing, limit)}."
+                TEXT["none passes"].format(
+                    features=count(len(failing), "feature"), named=_listed(failing, limit)
+                )
             )
         untested = unranked[unranked["tests"] == 0]["feature"].tolist()
         if untested:
@@ -249,8 +253,11 @@ class FeatureRanking:
                 by_reason.setdefault("; ".join(dict.fromkeys(shown)), []).append(feature)
             for reason, features in by_reason.items():
                 lines.append(
-                    f"Not ranked because no contrast could be tested "
-                    f"({count(len(features), 'feature')}: {_listed(features, limit)}): {reason}."
+                    TEXT["not ranked"].format(
+                        features=count(len(features), "feature"),
+                        named=_listed(features, limit),
+                        reason=reason,
+                    )
                 )
         return lines
 
@@ -269,13 +276,7 @@ class FeatureRanking:
             self.settings.get("fields_independent")
             and ((self.tests["permutation_unit"] == FIELD) & self.tests["p_value"].notna()).any()
         ):
-            cautions.append(
-                assumption(
-                    "Tests over whole fields treat the fields as independent samples, as declared "
-                    "(fields_independent); if they came from a few wells or dishes, those tests "
-                    "test the wells, not the condition."
-                )
-            )
+            cautions.append(assumption(TEXT["assumes"]))
         note = self.settings.get("unit_note")
         if note:
             cautions.append(f"Note: {note}.")
@@ -288,7 +289,7 @@ class FeatureRanking:
         features in a table, the unranked ones in a line each; and the caveats."""
         lines = [wrap(self._short_head(), indent, hang=indent + 2)]
         if self.tests.empty:
-            reason = self.settings.get("reason", "No condition to compare with the control.")
+            reason = not_ranked(self.settings)
             return [*lines, wrap(reason, indent, hang=indent + 2)], []
         lines += self._table(max_rows, indent + 2)
         lines += [wrap(line, indent, hang=indent + 2) for line in self._unranked(short=True)]
@@ -303,7 +304,7 @@ class FeatureRanking:
             return "\n".join([*lines, *caveat_lines(cautions, indent=0)])
         lines = [wrap(self._head(), 0, hang=2)]
         if self.tests.empty:
-            lines.append(self.settings.get("reason", "No condition to compare with the control."))
+            lines.append(not_ranked(self.settings))
             return "\n".join(lines)
         lines += self._table(max_rows, 2)
         lines += [wrap(line, 2, hang=4) for line in self._unranked(short=False)]
@@ -372,10 +373,7 @@ def feature_ranking(
     }
     contrasts = contrasts_of(described)
     if not contrasts:
-        settings["reason"] = (
-            f"Every analysis group is the control, {control_name(control)}: no other condition "
-            "to compare."
-        )
+        settings["reason"] = NONE["only the control"].format(control=control_name(control))
         return FeatureRanking(pd.DataFrame(), pd.DataFrame(), settings)
     rows = _feature_rows(all_groups, described, contrasts, settings)
     tests = pd.DataFrame(rows)

@@ -11,6 +11,9 @@ from typing import Any
 import pandas as pd
 
 from .._wording import percent
+from ..sampling_unit._text_bank import section
+
+TEXT = section("populations")
 
 # Beside a rule whose values were divided by their control's mean: its thresholds are no values
 # of the table.
@@ -51,13 +54,10 @@ def rule_words(row: Any, units: str, relative: bool = False) -> str:
     if pd.isna(row["rule_recall"]):
         return f"picked by {rule}"
     held = (
-        f"refitted with {units} held out (the group is in one field), finds "
-        f"{percent(row['rule_recall'])} of its {units}"
+        TEXT.rule["one field"].format(many=units, found=percent(row["rule_recall"]))
         if row.get("rule_held_out") == "cells"
-        else "refitted with whole fields held out, finds "
-        f"{percent(row['rule_recall'])} of the group's {units} in them"
+        else TEXT.rule["whole fields"].format(found=percent(row["rule_recall"]), many=units)
     )
-    return (
-        f"picked by {rule}, fitted on all the {units}; the procedure, {held}, "
-        f"{percent(row['rule_precision'])} of those it picks being in it"
+    return TEXT.rule["text"].format(
+        rule=rule, many=units, held=held, right=percent(row["rule_precision"])
     )

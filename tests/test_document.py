@@ -73,7 +73,7 @@ def test_p1_7_the_report_names_the_variance_between_technical_repeats():
     profile = document.sections["profile"]
     assert "Between technical repeats (x): in 2 condition and repeat groups" in profile
     assert "as much as their fields alone predict" in profile
-    assert "only more technical repeats reduce (workflows.optimise)" in profile
+    assert "only more technical repeats reduce" in profile
     # The comparison's "enough" resamples the wells: only each well's own says nothing of them.
     assert "Each well's own 'enough' says nothing about this variation" in profile
     assert any("Each well's own 'enough' is for that well alone" in note for note in document.notes)

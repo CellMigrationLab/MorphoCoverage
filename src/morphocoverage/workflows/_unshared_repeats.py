@@ -175,7 +175,7 @@ def _cells(result: UnsharedScreen) -> list[list[str]]:
         [
             f"{r.condition} vs {r.control_condition}",
             str(r.feature),
-            "-" if pd.isna(r.d) else f"{r.d:+.2f}",
+            "-" if pd.isna(r.d) else f"{r.d:+z.2f}",
             "-" if pd.isna(r.p_cells) else p_value(r.p_cells),
             f"{r.repeats}, {r.control_repeats}",
             "none",

@@ -32,8 +32,7 @@ def test_j12_a_group_without_complete_features_is_not_assessed():
     assert kd["status"].startswith("not assessed") and kd["status"] != "ok"
     text = " ".join(result.summary().split())
     assert (
-        "Unusual cells not scored in KD: not assessed: none of its 80 cells has a value of "
-        "every feature." in text
+        "Unusual cells not scored in KD: none of its 80 cells has a value of every feature." in text
     )
     assert "nan%" not in text and "0 of 0" not in text
 
@@ -98,7 +97,7 @@ def test_h9_unusual_thresholds_leave_one_group_out_for_every_group():
     assert row["calibration"] == "leave-one-field-out (a single reference group)"
     # The reference named as the reference (audit 10, A24).
     said = " ".join(one.summary().split())
-    assert "Against a single reference group, ctrl · repeat r0, the threshold comes from" in said
+    assert "Only one control group to compare with (ctrl · repeat r0) for" in said
 
 
 def test_g8_a_group_without_labels_is_not_said_to_lack_the_state():

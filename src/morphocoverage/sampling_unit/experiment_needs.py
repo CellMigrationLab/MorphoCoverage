@@ -16,8 +16,11 @@ import pandas as pd
 
 from ..statistics import fovs_to_detect
 from . import result_rules as rules
+from ._text_bank import section
 from .contrast_repeats import MIN_REPEATS
-from .contrast_sampling import MIN_FIELDS, PRACTICAL
+from .contrast_sampling import MIN_FIELDS
+
+TEXT = section("results").needs
 
 # The aims, a row each (``ResultAnswers.needs``).
 NOW, SMALLER, MEANS = "differences seen now", "smaller differences", "mean of each well"
@@ -28,8 +31,8 @@ TIMES, MOST_PLANNED = (2, 4), 12
 # Beyond this many fields for a precise mean no number is given.
 MOST_FIELDS = 1000
 # Why there is no number, beside the reasons of ``result_rules``.
-TOO_MANY_FIELDS = f"more than {PRACTICAL} times the fields of now"
-NO_PRECISION = "no precision rule for the mean"
+TOO_MANY_FIELDS = TEXT["too many"]
+NO_PRECISION = TEXT["no precision rule"]
 FEW_IN_WELLS = f"fewer than {MIN_FIELDS} fields each"
 TOO_FEW_REPEATS = f"at least {MIN_REPEATS} repeats are needed"
 REPEATS_VARY = "the repeats vary too much"

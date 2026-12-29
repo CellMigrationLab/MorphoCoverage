@@ -11,6 +11,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from .._palette import COLOURS, GREY
+from .._plain_words import held
 from .._repeat_groups import pairs_nothing_declared
 from .._single_values import rows_are_units
 from .._unpaired_declared import UNPAIRED_DESIGN
@@ -26,7 +27,7 @@ from ._file_names import unique_name
 from ._missing_features import read_together, with_left_out
 from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
-from ._report_beside import draw_beside, panel_words, report_result
+from ._report_beside import panel_words, report_result
 from ._shared import check_workflow_inputs
 from .setup import Setup
 
@@ -195,13 +196,13 @@ def _add_pairwise(
                 figure.pairwise,
                 conditions,
                 several=own is not None,
-                imaged=not rows_are_units(prepared),
                 many=setup.unit_words,
+                uses=panel_words(setup, feature, figure.pairwise),
+                wording=held if rows_are_units(prepared) else str,
             )
             figure.report_result = report_result(
                 ranking, feature, conditions, tables, setup, len(figure.axes) > 1
             )
-            draw_beside(figure, panel_words(setup, feature, figure.pairwise), figure.report_result)
 
 
 def paired_only(

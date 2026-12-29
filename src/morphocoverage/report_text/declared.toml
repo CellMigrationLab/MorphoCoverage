@@ -1,0 +1,264 @@
+# What the report was asked and which values it reads: “What was this acquisition asked to
+# preserve?”, the declaration of a Setup, in full and (", short") in the short report.
+
+# The population summary: the mean of the readout; {within} is one of the two "within".
+[mean]
+text = "Population summary: the mean of {readout} over all {many}{within}."
+within = ", within {tolerances} of its value on held-back fields"
+"not declared" = """
+Population summary: not declared (tolerances=()), the whole distribution being the aim, so the
+mean-precision rules are not declared; the tests still compare the mean of {readout} between the
+conditions."""
+"no readout" = """
+Population summary: none, as there is no readout (no explainable features, an embedding-only
+report), so the mean-precision rules are not applicable; the targets are the fingerprint of each
+feature table and the labelled phenotype, when declared."""
+"within, short" = ", within {tolerances} (judged on held-back fields by optimise)"
+
+# The phenotypic fingerprint; "short" is the text of the short report, here and below.
+[fingerprint]
+"no readout" = """
+Phenotypic fingerprint: not declared (no distribution criterion in fingerprint), so no answer
+below says whether the distribution was sampled enough."""
+"not declared" = """
+Phenotypic fingerprint: not declared (no distribution criterion in fingerprint), so the answers
+below speak of the mean, not of the distribution of phenotypes."""
+"not declared, short" = """
+no phenotypic fingerprint declared (fingerprint), so the answers speak of the mean, not of the
+distribution of phenotypes"""
+"no readout, short" = """
+no phenotypic fingerprint declared (fingerprint), so the answers speak of the tests between
+conditions only, not of a distribution sampled enough"""
+
+# The rare phenotype and the fields to see it.
+[rare]
+"not declared" = """
+Rare phenotype: not declared (no RareTarget in rare), so no answer below says whether a rare
+state was sampled enough."""
+text = """
+Rare phenotype: {name}, present in {shares}, to be seen in at least {fields} with {probability}
+probability."""
+"no field" = "{line} The fields to see it are not assessed: no field recorded."
+incidence = """
+At that field incidence the binomial plan asks for {needed} independent representative fields;
+fields that cluster the state need more."""
+counted = """
+The fields to see it are counted from the share of fields holding it in the data (“Did I image
+enough?”); object prevalence is never converted to field incidence."""
+"no plan" = """
+Without a field incidence or a label, no field count is planned: object prevalence is never
+converted to field incidence."""
+label = """
+Judged with the label column {label!r}: in the report from the fields acquired (“Did I image
+enough?”), on held-back fields by optimise and benchmark; the report also shows its clustering
+in few fields. The labels are {right}."""
+"no label" = " No label column: stated and planned for, not judged on held-back fields."
+"labels as right" = """
+taken as right: with 40 {many} a field, 1 wrong label in 100 {many} makes a third of the fields
+without the phenotype count as positive"""
+short = """
+Rare phenotype: {name} in {shares}, to be seen in at least {fields} with {probability}
+probability"""
+"no field, short" = "{line}; the fields to see it are not assessed: no field recorded."
+"incidence, short" = "; the binomial plan asks for {needed} representative fields"
+"counted, short" = "; the fields to see it are counted from the data"
+"judged, short" = "; judged on held-back fields with the label {label!r}; the labels are {right}"
+"not declared, short" = """
+no rare phenotype declared (rare), so no answer says whether a rare state was sampled enough"""
+"no label, short" = "no rare_label column: the rare phenotype is not judged on held-back fields"
+
+# What the features are read for.
+[representation]
+"own controls" = "each condition's own control, every value relative to that control in its repeat"
+"one control" = "the control, every value relative to the control of its repeat"
+"tables centred" = """
+centred per biological repeat, against each condition's own control; exploratory"""
+"tables relative" = "each relative to its own control's mean in its repeat; exploratory"
+"readout alone" = """
+no feature columns declared, so new phenotypes are not assessed; unusual {many} on the readout
+alone, the other tables never entering them"""
+"no features" = """
+no feature columns declared, so unusual {many} and new phenotypes are not assessed"""
+"no novelty" = "new phenotypes are not assessed (no definition of new: novelty)"
+"no novelty, no control" = """
+{columns}; {new}, and unusual {many} are not assessed without a control"""
+"no control" = "{columns} for {seen}; unusual {many} are not assessed without a control"
+"one per field" = "{columns} for {unusual} and {new}, both exploratory"
+"tables only" = """
+Representation: the other feature tables only; unusual {unusual}{then} definition of new."""
+
+# The positive control; {paired} is "default", "columns" or "pooled".
+[positive]
+text = """
+Positive control: fields of {positive} judged against {against} after {fields}, {paired}. If
+fewer than {minimum} of its checks are recognized, a provisional threshold, every adequacy
+answer carries a warning."""
+default = """
+paired within each repeat when the FOV table has a repeat column (pair_cols default), across the
+whole table otherwise"""
+columns = "paired within each {columns} (pair_cols)"
+pooled = """
+paired across the whole table, every repeat pooled (pair_cols=()), so a shift between repeats
+can read as a detected phenotype"""
+short = """
+Positive control: fields of {positive} against the control {control}; below {minimum}
+recognized, a provisional threshold, every adequacy answer is warned."""
+"pooled, short" = """
+the positive control's fields are paired across the whole table (pair_cols=()), so a shift
+between repeats can read as a detected phenotype"""
+
+# The stopping rules; {judged} is "judged" or "no tolerance".
+[rules]
+text = "Stopping rules: {named}; assessed in the report, calibrated by optimise, run live."
+default = " (the default, rules=None: the mean-precision rule {sides} at {tolerance})"
+mean = """
+The mean-precision rules stop when the {limit} of the mean is {target} of the mean, not on a
+bound of ±{bound} on its error; {judged}."""
+judged = """
+whether the mean is within {tolerances} is judged on held-back fields by optimise, never by the
+rules or this report"""
+"no tolerance" = "no mean target is declared (tolerances=())"
+short = "Stopping rules: {rules}{default}; run live, calibrated by optimise."
+"mean, short" = """
+the mean-precision rules stop when the {limit} of the mean is {target} of the mean, not on a
+±{bound} bound on its error{judged}"""
+"judged, short" = """
+; whether the mean is within {tolerances} is judged on held-back fields by optimise"""
+
+# The order of the acquisition: {tests} are "trend" and "neighbours".
+[order]
+text = """
+Acquisition order: every stop, live and in the report, is printed with a check of the fields
+seen so far for {tests}. A flagged trend is a caution, never a veto (it does not turn stop into
+continue), and finding none does not show the fields to be a random sample of the well's
+positions. Image fields in a random or dispersed order."""
+trend = "a trend of the field means of {readout} with {order!r} (Spearman)"
+neighbours = """
+alike means in neighbouring fields by {columns} (Moran's I, permutation p-value), with the stage
+extent covered beside a rare-phenotype stop"""
+"not recorded" = """
+Acquisition order: no acquisition_order_col or stage_cols, so nothing is checked and every stop
+{assumption}. Image fields in a random or dispersed order."""
+short = """
+a flagged order trend is a caution, never a veto, and finding none does not show the fields to
+be a random sample of the well's positions; image fields in a random or
+dispersed order"""
+"not recorded, short" = """
+No acquisition order or stage coordinates, so the order is not checked: every stop {assumption};
+image fields in a random or dispersed order"""
+beside = "Order check beside every stop: {tests}."
+
+# What a stop needs, live.
+[decision]
+text = """
+Live decision: a stop needs {needed} ({targets}); a rule decides only the targets it has
+evidence about, and a target no rule decides stays unsupported rather than assumed adequate."""
+objective = "the targets of the declared objective, {objective}"
+short = """
+Live decision: a stop needs {needed} ({targets}); a target no rule decides stays unsupported,
+never assumed adequate."""
+
+# Which values the analyses read; {readers} is "readers" or "readers, own controls".
+[values]
+text = """
+Values: every declared feature divided by the mean of the control {control} {many} of the same
+repeat (of the whole table without a repeat column); {readers}; every stopping rule runs on the
+raw values in the report, optimise and benchmark as in the live decision."""
+"own controls" = """
+Values: every declared feature divided by the mean of each condition's own control {many} of the
+same repeat (a control by its parent's); {readers}."""
+tables = """
+Values: the other feature tables centred per biological repeat, on the median of the
+per-condition medians of the conditions in every repeat, for the maps, the populations, unusual
+observations and the separation of the conditions; never divided, and never for a test, which
+reads the raw values."""
+short = "Values: features divided by the control mean of the same repeat; {readers}."
+"own controls, short" = """
+Values: each condition divided by its own control's mean in the same repeat; {readers}."""
+readers = """
+the figures, the normalised maps, the populations, the separation, unusual observations, new
+states for the positive control and the fields to check, the fingerprint and the outcomes judged
+on held-back fields read the normalised values; the condition contrast, the feature ranking and
+the discovery read the raw values and normalise them themselves; the stopping rules, the
+acquisition anomalies and every other analysis read the raw values"""
+"readers, own controls" = """
+the figures, the normalised maps, the populations, the separation, unusual observations, new
+states for the positive control and the fields to check, the fingerprint and the outcomes judged
+on held-back fields read the normalised values; the condition contrast, the feature ranking and
+the discovery read the raw values, each normalising to its own control; the stopping rules, the
+acquisition anomalies and every other analysis read the raw values, where levels across
+experiments are read"""
+divided = """
+every feature divided by the mean of each condition's own control in the same biological repeat
+(a control by its parent's, else by its own); {readers}"""
+"left out" = """
+left out of the normalised values where their own control is not imaged: {conditions}"""
+"not normalised" = " Not assessed on the values normalised to the control: {features}."
+"the others" = "{text} The other features are normalised without {without}."
+live = """
+The rule reads each value divided by the mean of the control's {many} in the same repeat, so
+image the control first: a {one} with no such value has no label, and the rule then gives its
+well no answer."""
+"not read" = " by the maps and the populations"
+
+# The controls and what each is compared with.
+[controls]
+table = "Contrasts: as declared in the contrast table (contrasts.csv)"
+text = """
+{text}. Each condition is tested against its own control within each biological repeat{named};
+the contrasts are listed in contrasts.csv"""
+
+# What counts as new, and the rule on it.
+[novelty]
+few = """
+A state that fewer than {few} other fields show is counted as seen in few fields (few_fovs)."""
+"no target" = """
+Novelty: “Would one more field show something new?” is answered without a target
+(novelty_target=None), and no novelty rule is added to “Did I image enough?”. {few}"""
+rule = """
+Novelty rule: the upper bound of the chance that one more field shows something new at most
+{target} (novelty_target) is one of the stopping rules (rules): run live, calibrated by optimise
+and benchmark, and {judged}. {few}"""
+"judged, live" = """
+judged in the report on the readout and the features, as live, so the next-field answer states
+no target"""
+"report only" = """
+Report-only rule: with this definition of new, “Did I image enough?” also judges whether the
+chance that one more field shows something new is at most {target} (its upper bound;
+novelty_target). It is not one of the stopping rules (rules): the live decision does not run it,
+and optimise and benchmark do not calibrate it. {few}"""
+"few, short" = "; seen in few fields: fewer than {few} other fields"
+"no target, short" = "Novelty: answered without a target (novelty_target=None){few}."
+"rule, short" = "Novelty rule: nothing new ≤{target} is one of the stopping rules{few}."
+"report only, short" = """
+Report-only rule: nothing new ≤{target}, judged by the report only (not live, not calibrated by
+optimise and benchmark){few}."""
+
+# What was sampled, when no column names a field of view.
+[unit]
+rows = "Sampling unit: each row, as no column names a field of view and none was chosen."
+"not assessed" = """
+Not assessed: no field recorded. Each row counts as one field for comparing the conditions only."""
+named = """
+The table has {columns}: if it names the field, choose it as the sampling unit (in Python,
+Setup(fov_col={first!r}))."""
+"say row" = " Where this report says field, read row.{found}"
+"say it" = "{said}. Where this report says field, read {column}."
+"in place" = "{said}, in place of the field of view."
+glossary = "One {one}: the sampling unit chosen for this table"
+
+# The features with missing values, in {readers}.
+[missing]
+readers = """
+the analyses that read every feature at once (the maps, the populations, the separation, unusual
+observations, the whole-table tests)"""
+"left out" = """
+{features} left out of {readers}, with no value for more than {share} of the {many} measured in
+their table, which stay: {shares}."""
+"table gone" = " No column of {tables} is left, so they do not read it."
+kept = """
+Kept although more than {share} of the {many} measured in their table have no value, as the
+Setup names them: {shares}. This costs {readers} {cost} of {total} ({cost_share}); without these
+features they would keep them."""
+"not measured" = "without any value of {name}, not measured there,"
+negative = ", so its control mean is negative"

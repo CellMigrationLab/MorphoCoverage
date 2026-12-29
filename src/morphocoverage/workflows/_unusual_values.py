@@ -36,19 +36,19 @@ from .._identity import is_among
 from .._repeat_statistics import log_scale
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN
+from ..sampling_unit._text_bank import section
 
 if TYPE_CHECKING:
     from .setup import Setup
 
+TEXT = section("tables")
+
 # Said in the unusual observations' definition: the values they are judged on.
-NORMALISED_WORDS = "each relative to its own control in its repeat, as normalised"
+NORMALISED_WORDS = TEXT.unusual["normalised"]
 # An embedding-only report with ``normalize``: the tables are centred per repeat, never
 # divided, and scored against each condition's own control (audit 10, B7 and C11).
-BATCH_WORDS = "centred per biological repeat, against each condition's own control"
-CENTRED_WORDS = (
-    "each relative to its own control's mean in its repeat, as a log ratio when the feature is "
-    "declared on the ratio scale or, undeclared, every value is positive, else as a difference"
-)
+BATCH_WORDS = TEXT.unusual["centred"]
+CENTRED_WORDS = TEXT.unusual["relative"]
 
 
 def _own_mask(attached: pd.DataFrame, setup: Setup) -> dict[Any, tuple[np.ndarray, np.ndarray]]:

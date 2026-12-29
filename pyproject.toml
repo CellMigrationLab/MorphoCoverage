@@ -136,6 +136,7 @@ extend-select = ["E501"]
 "morphocoverage._repeat_checks" = "pure"
 "morphocoverage._repeat_groups" = "pure"
 "morphocoverage._repeat_statistics" = "pure"
+"morphocoverage._report_text" = "pure"
 "morphocoverage._robust_sd" = "pure"
 "morphocoverage._rule_names" = "pure"
 "morphocoverage._seeds" = "pure"

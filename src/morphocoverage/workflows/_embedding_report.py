@@ -33,6 +33,7 @@ from .._wording import count
 from ..data_check import check_designed_tables
 from ..metadata import REPEAT_COLUMN
 from ..retrospective import dataset_overview
+from ..sampling_unit._text_bank import section
 from ._answers import answers_in_report
 from ._contrasts import own_references
 from ._document import assemble, with_reasons
@@ -60,17 +61,17 @@ from ._whole_table import whole_table_in_report
 if TYPE_CHECKING:
     from .setup import Setup
 
+TEXT = section("tables")
+
 NOT_APPLICABLE = "not applicable: no explainable features"
-CENTRED_VALUES = (
-    "the other feature tables centred per biological repeat (Batch, below), never divided"
-)
+CENTRED_VALUES = TEXT.batch["values"]
 # The parts of a question that need explainable features, by question.
 _PARTS = {
     "unit": "",
     "controls": "",
     "inspect": "",
-    "enough": "➖ Per feature (the difference from the control, the mean's precision): ",
-    "conditions": "➖ Per feature (the discovery, the heatmap, SuperPlots): ",
+    "enough": TEXT.not_applicable["enough"],
+    "conditions": TEXT.not_applicable["conditions"],
     "profile": "➖ Fields against random observations: ",
 }
 
@@ -116,20 +117,12 @@ def _other_reasons(setup: Setup, fovs: pd.DataFrame | None, per_field: bool) -> 
     units = setup.unit_words
     found: dict[str, str] = {}
     if not setup.fingerprint and setup.rare_label is None:
-        found["enough"] = (
-            "not applicable: no target declared; declare the fingerprint of a table "
-            "(fingerprint) or a labelled phenotype (rare with rare_label)"
-        )
+        found["enough"] = TEXT.not_applicable["no target"]
     if setup.reference_control is None:
         found["conditions"] = f"not applicable: {NO_CONTROL}"  # plan v2 (owner, 2026-10-06)
-        found["profile"] = (
-            f"not applicable: unusual {units} are judged against the control, and none is declared"
-        )
+        found["profile"] = TEXT.not_applicable["no control"].format(many=units)
     elif fovs is not None and REPEAT_COLUMN not in fovs:
-        found["conditions"] = (
-            "not applicable: no biological repeat column, and the whole-table test compares "
-            "the repeats"
-        )
+        found["conditions"] = TEXT.not_applicable["no repeats"]
     for key, reason in ({} if per_field else one_per_field_reasons(setup)).items():
         found[key] = _one_reason([r for r in (found.get(key), reason) if r])  # within a field
     return found
@@ -233,7 +226,7 @@ def embedding_plan(
     samples when a hierarchy allows; no stopping rule to replay (no readout), and no effort
     projection (it reads the readout)."""
     why = "there is no readout" if setup.readout is None else "no mean target (tolerances=())"
-    no_rule = f"not applicable: no stopping rule, as {why}"
+    no_rule = TEXT.not_applicable["no rule"].format(why=why)
     for key in ("bought", "order"):
         reasons.setdefault(key, no_rule)
     reasons.setdefault("effort", NOT_APPLICABLE if setup.readout is None else no_rule)

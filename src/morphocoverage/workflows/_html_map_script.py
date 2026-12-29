@@ -12,6 +12,7 @@ MAP_SCRIPT = r"""
   var data = source ? JSON.parse(source.textContent) : null;
   var RINGS = ['#111111', '#7a1fa2', '#b8860b', '#00695c', '#ad1457', '#37474f'];
   var GROUPS = ['#1b9e77', '#d95f02', '#7570b3', '#e7298a', '#66a61e', '#e6ab02', '#a6761d'];
+  function thousands(n) { return n.toLocaleString('en-US'); }
   function ringColour(k) { return RINGS[k % RINGS.length]; }
   function quantile(sorted, q) {
     if (!sorted.length) return 0;
@@ -229,7 +230,7 @@ MAP_SCRIPT = r"""
         });
         var between = [];
         set.pop.forEach(function (v, i) { if (v < 0) between.push(i); });
-        return [scatter('between populations (' + between.length + ')', between,
+        return [scatter('between groups (' + between.length + ')', between,
           { color: '#9e9e9e', size: 6, opacity: 0.35 })].concat(groups);
       }
       if (state.colour !== 'condition' && set.z && set.z[state.colour]) {
@@ -254,7 +255,7 @@ MAP_SCRIPT = r"""
           opacity: state.pick === null ? (grey ? 0.45 : 0.7) : 0.2 };
         var extra = { meta: { condition: c } };
         // A long name is cut in the legend, whole in the hover.
-        var label = escape(cutName(name, 40)) + ' (' + index.length + ')';
+        var label = escape(cutName(name, 40)) + ' (' + thousands(index.length) + ')';
         extra.hovertemplate = '<b>' + escape(name) + '</b><br>%{text}<extra></extra>';
         if (c === state.pick) {
           // The condition picked: on top, in its colour (ink when grey), larger.
@@ -348,7 +349,7 @@ MAP_SCRIPT = r"""
           'higher in the direction of the arrow. A longer arrow weighs more. Drawn: ' +
           set.arrows.map(function (a) { return escape(a[0]); }).join(', ') + '.');
       }
-      out += line('', set.x.length.toLocaleString('en-US') + ' ' + units + ', ' +
+      out += line('', thousands(set.x.length) + ' ' + units + ', ' +
         escape(set.about) + '. ' + escape(data.view_words[state.values]));
       if (set.pop && state.colour !== '@population' && data.populations.length) {
         var several = data.populations.length > NAMED;
@@ -379,7 +380,7 @@ MAP_SCRIPT = r"""
       if (greyed) names.push('the other ' + greyed + ' conditions, grey');
       var groups = data.populations.slice(0, NAMED).map(function (p, k) { return popName(k); });
       var wide = Math.max(200, node.clientWidth - 160);
-      [names.concat(groups), groups.length ? groups.concat(['between populations (00000)']) : []
+      [names.concat(groups), groups.length ? groups.concat(['between groups (00000)']) : []
       ].forEach(function (list) {
         if (!list.length) return;
         var most = 0, tall = 1;
@@ -469,8 +470,8 @@ MAP_SCRIPT = r"""
         });
       } else layout.selections = [];
       caption.textContent = set.caption;
-      outside.textContent = shown.out ? shown.out + ' of ' + set.x.length + ' points lie ' +
-        'outside this view. Zoom out (\u2212) to see them.' : '';
+      outside.textContent = !shown.out ? '' : thousands(shown.out) + ' of ' +
+        thousands(set.x.length) + ' points lie outside this view. Zoom out (\u2212) to see them.';
       light.describe(set);
       Plotly.react(node, traces, layout, config);
       mapLegend(set);

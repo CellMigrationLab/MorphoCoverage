@@ -111,16 +111,13 @@ def _visible(page):
 
 
 # "cell" where it is not the report's observations: the papers' titles and journals, the
-# lab's name, and the simulations behind the cell-level test (which simulate cells).
+# lab's name.
 ALLOWED = (
     r"J Cell (?:Biol|Sci)",
     r"Cell Migration Lab",
     r"in cell biology",
     r"how many cells to average",
     r"breast cancer cell invasion",
-    r"30 cells a well",
-    r"0\.5 cell SD",
-    r"times the cells of the others",
 )
 
 
@@ -231,7 +228,7 @@ def test_a_report_on_tracks_says_tracks_never_cells(tracks):
         "The track-level test compares the tracks themselves; it does not show that the difference",
         "Candidates come from the track-level screen",
         # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).
-        "2421 tracks in all, every condition pooled, clustered on",
+        "2,421 tracks in all, every condition pooled, clustered on",
         "most of its tracks carry the label",
     ):
         assert words in flat, words

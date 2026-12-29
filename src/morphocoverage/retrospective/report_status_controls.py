@@ -22,9 +22,12 @@ import pandas as pd
 from .._style import Status, worst
 from .._wording import percent
 from ..sampling_unit._group_text import selector_values
+from ..sampling_unit._text_bank import section
 from ..schema import observation_words
 from .controls_text import MISSED, pooled_over
 from .report_sampling import skipped_strata
+
+TEXT = section("status").controls
 
 # Above this false-alarm rate of the declared reference, the control answer asks the reader
 # to look (a provisional preset, as minimum_detection).
@@ -44,7 +47,7 @@ def _not_judged(controls: Any) -> tuple[Status, str] | None:
         return None
     declared = controls.settings.get("reason") != "none"
     if declared:
-        return Status.CAUTION, "a control was declared, but could not be judged"
+        return Status.CAUTION, TEXT["not judged"]
     return Status.NOT_ASSESSED, "no positive control declared"
 
 
@@ -59,7 +62,7 @@ def _recognized(
     positive = _rate(controls, "positive")
     name = selector_values(control.get("positive")) or "the positive control"
     headline = (
-        f"fields of {name} recognized in {percent(positive)} of checks"
+        TEXT["recognized"].format(name=name, share=percent(positive))
         if positive is not None
         else f"{what} recognized in {percent(detection)} of checks"
     )
@@ -97,15 +100,15 @@ def controls_status(controls: Any, minimum_detection: float = 0.9) -> tuple[Stat
     if false_alarm is not None and detection <= false_alarm:
         # Not a weak representation: this definition of new tells nothing apart here (C1).
         rates = f"{percent(detection)} of checks, false alarms {percent(false_alarm)}{over}"
-        cannot = "cannot tell the positive control from the reference with this definition of new"
+        cannot = TEXT["cannot tell"]
         return Status.NOT_ASSESSED, f"{cannot}: {what} recognized in {rates}; not judged"
     if detection < float(minimum_detection):
-        missed = MISSED.format(words)
+        missed = MISSED.format(words=words)
         said = f"{missed[:1].lower()}{missed[1:]}: {what} recognized in {percent(detection)}"
         return Status.CAUTION, f"{said} of checks{over}"
     status, headline = _recognized(controls, what, detection, false_alarm, pooled)
     if unplanted:  # whole fields recognized says nothing about a few objects in one (#270)
-        said = f"the {planted} planted {words} could not be tested"
+        said = TEXT["not tested"].format(planted=planted, words=words)
         return worst([status, Status.CAUTION]), f"{said}, whole fields only: {headline}"
     return status, headline
 

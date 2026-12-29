@@ -20,7 +20,7 @@ ONE_CONDITION, NO_CONTROL = "one condition", "no control"
 
 def nothing_compared(words: Words, conditions: int) -> str:
     """Why a report compares nothing."""
-    pairs = " The figures of the features compare every two conditions." if words.plotted else ""
+    pairs = TEXT.pairs if words.plotted else ""
     return words(TEXT.answers[ONE_CONDITION if conditions < 2 else NO_CONTROL], pairs=pairs)
 
 

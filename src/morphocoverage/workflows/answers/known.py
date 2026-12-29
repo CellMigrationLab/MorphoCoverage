@@ -33,7 +33,7 @@ def answer(words: Words, table: pd.DataFrame | None, condition: Any) -> tuple[St
     few = rows["compared"].eq(rules.FEW_REPEATS).all()
     if seen.any():
         kind = "seen" if few else "not reproducible"
-        return Status.CAUTION, words(
+        return Status.NOT_ASSESSED if few else Status.CAUTION, words(
             TEXT.answers[kind], condition=condition, **of(int(seen.sum()), len(rows), "result")
         )
     judged = rows["repeats_judged"].gt(0).any()

@@ -31,30 +31,42 @@ from .._wording import (
     well_words,
 )
 from ..data_check import validate_input_tables
+from ..metadata import sorted_labels
 from ..schema import observation_words
 from ._text_bank import section
-from .contrast_repeats import FEW_REPEATS, untested_reason
+from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
 from .repeats_verdict import GELS_APART
 
 TEXT = section("feature_legend")
 REPEAT = "biological repeat"
-NAMED = 6  # conditions in the title
+NAMED = 6  # conditions named one by one
 
 
 class Drawn(NamedTuple):
     """What a feature's figure draws: the feature's declared ``scale``; ``by_field``: one point
     per field, the field's share of its observations; ``values``: a key of ``TEXT.drawn``;
     whether Cohen's d is on values ``divided`` by the control, with the ``same`` number of
-    observations from each repeat."""
+    observations from each repeat (``same_number``); ``first``: the condition drawn first."""
 
     scale: str | None = None
     by_field: bool = False
     values: str = "raw"
     divided: bool = False
-    same: bool = False
+    same: str = ""
+    first: Any = None
 
 
 RAW = Drawn()
+
+
+def same_number(balanced: pd.Series) -> str:
+    """The key of ``TEXT.same`` for the comparisons ``balanced`` or not; empty when none is."""
+    return "every" if balanced.all() else "some" if balanced.any() else ""
+
+
+def same_text(same: str, many: str) -> str:
+    """That each repeat gives as many observations (``same``: ``same_number``)."""
+    return TEXT.same[same].format(many=many) if same else ""
 
 
 def table_counts(contrast: Any) -> pd.DataFrame:
@@ -170,45 +182,60 @@ def _sides(counts: pd.DataFrame, pairs: list[tuple[Any, Any]]) -> dict[Any, tupl
 
 
 def n_sentence(
-    counts: pd.DataFrame, control: Any, units: str, wells: str = "", pairs: list | None = None
+    counts: pd.DataFrame,
+    control: Any,
+    units: str,
+    wells: str = "",
+    pairs: list | None = None,
+    divided: bool = False,
 ) -> tuple[str, bool]:
     """The legend's n (owner, 2026-10-02: "N is always the number of data points of what is
-    shown"; the repeats are what is tested): ``174 cells from n = 3 biological repeats, at least 11
-    per condition and repeat``; per condition when the conditions are not all compared in the same
-    repeats (``siCCT8#5: 63 cells from n = 3 repeats, at least 17 per repeat``). Repeats count only
-    where they hold both the condition and the control, or with ``pairs`` (several controls,
-    owner 2026-10-05) a condition and its own reference. Also says whether it is given per
-    condition (then a sentence of its own)."""
-    shown = int(counts["n"].sum())
+    shown"; the repeats are what is tested): ``n = 3 biological repeats (174 cells in total, at
+    least 11 per condition and repeat)``; per condition when the conditions are not all compared
+    in the same repeats (the range of n for many conditions). Repeats count only where they hold
+    both the condition and the control, or with ``pairs`` (several controls, owner 2026-10-05) a
+    condition and its own reference. With values ``divided`` by the control, a condition is not
+    drawn in the repeats without its own. Also says whether it is given per condition."""
     several = pairs is not None
     if pairs is None:
         pairs = [(c, control) for c in dict.fromkeys(counts["condition"]) if c != control]
     sides = _sides(counts, pairs)
-    pairs = [frozenset(paired) for paired, _ in sides.values()]
-    head = f"{shown} {units}"
-    if pairs and len(set(pairs)) == 1 and pairs[0] and not any(u for _, u in sides.values()):
-        repeats = len(pairs[0])
-        least = min(n for paired, _ in sides.values() for n in paired.values())
-        each = "per condition and repeat" if repeats > 1 else "per condition"
-        parts = [f"{head} from n = {count(repeats, REPEAT)}", wells]
-        return ", ".join(p for p in parts if p) + f", at least {least} {each}", False
+    absent = set(sides) - {reference for _, reference in pairs} if divided else set()
+    drawn = int(counts["n"].sum()) - sum(sides[c][1] for c in absent)
+    shown = f"{drawn:,} {units} in total"
+    paired = [frozenset(held) for held, _ in sides.values()]
+    wells = f"; {wells}" if wells else ""
+    if paired and len(set(paired)) == 1 and paired[0] and not any(u for _, u in sides.values()):
+        least = min(n for held, _ in sides.values() for n in held.values())
+        each = "per condition and repeat" if len(paired[0]) > 1 else "per condition"
+        repeats = count(len(paired[0]), REPEAT)
+        return f"n = {repeats} ({shown}, at least {least:,} {each}{wells})", False
+    if len(sides) > NAMED:
+        held = [len(repeats) for repeats in paired]
+        span = f"{min(held)} to " if min(held) < max(held) else ""
+        return f"n = {span}{count(max(held), REPEAT)} per condition ({shown}{wells})", True
+    entries = _per_condition(sides, units, None if several else control, absent)
+    return f"{shown}{wells}. Biological repeats: {entries}", True
+
+
+def _per_condition(
+    sides: dict[Any, tuple[dict, int]], units: str, control: Any, absent: set[Any]
+) -> str:
+    """The n of each condition (``_sides``), with what is not compared, or for the conditions
+    ``absent`` not drawn; ``control``: the one control, ``None`` with several."""
     entries = []
-    for condition, (paired, unpaired) in sides.items():
+    for condition, (held, unpaired) in sides.items():
         without = "another condition" if condition == control else "the control"
-        if several:
+        if control is None:
             without = "a condition it is compared with"
-        if paired:
-            entry = f"{condition}: {sum(paired.values())} {units} from n = "
-            entry += count(len(paired), "repeat")
-            if len(paired) > 1:
-                entry += f", at least {min(paired.values())} per repeat"
-            if unpaired:
-                entry += f", and {unpaired} in repeats without {without}, not compared"
-        else:
-            entry = f"{condition}: {unpaired} {units}, in repeats without {without}, "
-            entry += "not compared"
-        entries.append(entry)
-    return f"{head}. " + "; ".join(entries) + (f"; {wells}" if wells else ""), True
+        left = TEXT.left_out["shown" if condition in absent else "compared"]
+        entry = left.format(n=f"{unpaired:,}", many=units, without=without)
+        if held:
+            more = f", at least {min(held.values()):,} per repeat" if len(held) > 1 else ""
+            entry = f"; {entry}" if unpaired else ""
+            entry = f"n = {len(held)} ({sum(held.values()):,} {units}{more}{entry})"
+        entries.append(f"{condition}, {entry}")
+    return "; ".join(entries)
 
 
 def _values(rows: pd.DataFrame, scale: str | None = None) -> str:
@@ -222,15 +249,67 @@ def _values(rows: pd.DataFrame, scale: str | None = None) -> str:
 
 
 def _condition(row: Any) -> str:
-    """``siCCT8#5, ×0.77, d -0.57, p = 0.26``, as the table has them."""
-    parts = [change(row.change, row.values)] if pd.notna(row.change) else []
-    if pd.notna(row.d):
-        parts.append(f"d {row.d:+.2f}")
+    """``siCCT8#5, 0.77-fold (d = -0.57, p = 0.26)``, as the table has them."""
+    tests = [f"d = {row.d:+z.2f}".replace("-", "−")] if pd.notna(row.d) else []
     if pd.notna(row.p):
         p = p_value(row.p)
-        parts.append(f"p {p}" if p.startswith("≤") else f"p = {p}")
-    parts += [GELS_APART] if getattr(row, "verdict", "") == GELS_APART else []
-    return ", ".join([str(row.condition), *parts])
+        tests.append(f"p {p}" if p.startswith("≤") else f"p = {p}")
+    tests += [GELS_APART] if getattr(row, "verdict", "") == GELS_APART else []
+    said = f" ({', '.join(tests)})" if tests else ""
+    if pd.isna(row.change):
+        return f"{row.condition}{said}"
+    return f"{row.condition}, {fold(change(row.change, row.values))}{said}"
+
+
+def fold(said: str) -> str:
+    """A change (``_wording.change``) as a paper writes it: ``1.25-fold``; a difference as it is."""
+    return f"{said[1:]}-fold" if said.startswith("×") else said.replace("-", "−")
+
+
+def plain_legend(
+    feature: str,
+    counts: pd.DataFrame,
+    unit_words: str,
+    drawn: Drawn = RAW,
+    pairs: pd.DataFrame | None = None,
+) -> str:
+    """The paragraph of a figure without a control: what it draws, the n (``counts``, as
+    ``figure_legend``) and its panels, when it has ``pairs`` (``plots_pairwise``)."""
+    counts = counts[counts["n"] > 0]
+    repeats, units = counts["repeat"].nunique(), _counted(drawn, unit_words)
+    n = f"{int(counts['n'].sum()):,} {units} in total"
+    if repeats:
+        n = f"n = {count(repeats, REPEAT)} ({n}, at least {int(counts['n'].min()):,} per "
+        n += "condition and repeat)" if repeats > 1 else "condition)"
+    paired = pairs is not None and len(pairs) > 0
+    said = [
+        TEXT.title.format(feature=feature, conditions=_named(counts, drawn.first)),
+        TEXT.plot.format(
+            panel="(A) " if paired else "",
+            n=n,
+            **_points(counts, unit_words, drawn, TEXT.where["repeat"]),
+        ),
+        *(_pair_panels(pairs, unit_words, drawn.scale) if paired else []),
+    ]
+    return " ".join(said)
+
+
+def _pair_panels(pairs: pd.DataFrame, many: str, scale: str | None) -> list[str]:
+    """The panels of a figure without a control, from its table of ``pairs``."""
+    said, sized = [], pairs["d"].notna().any()
+    if sized:
+        column = TEXT.divided["column"].format(where=TEXT.where["repeat"])
+        divided = column if pairs["normalised"].all() else ""
+        same = same_text(same_number(pairs["balanced"].astype(bool)), many)
+        said.append(TEXT.size.format(many=many, divided=divided, same=same))
+    tested = pairs[pairs["p_paired"].notna()]
+    if len(tested):
+        kinds = tested["paired_values"].map({"log ratios": "normalised"}).fillna("raw")
+        values = _values(pd.DataFrame({"values": kinds}), scale)
+        said.append(TEXT.test.format(panel="D" if sized else "B", values=values))
+    elif pairs["shared_repeats"].max() < MIN_REPEATS:
+        said.append(TEXT.absent["untested"].format(why=TEXT.absent["few repeats"]))
+    return [*said, TEXT.corrected] if sized or len(tested) else said
 
 
 def figure_legend(
@@ -251,22 +330,49 @@ def figure_legend(
         return None
     counts = table_counts(contrast) if counts is None else counts
     sized = rows["d"].notna().any()
-    said = [_title(rows, counts), _plot(contrast, counts, unit_words, drawn)]
+    apart = declared_unpaired(unpaired_code(contrast.settings))  # drawn without other panels
+    panel = "" if apart else "(A) "
+    said = [
+        _title(rows, counts, drawn.first if drawn.first is not None else _control(contrast)),
+        _plot(contrast, counts, unit_words, drawn, panel),
+    ]
     if sized:
-        same = TEXT.same.format(many=unit_words) if drawn.same else ""
-        divided = TEXT.divided.format(where=where(contrast.settings)) if drawn.divided else ""
-        said.append(TEXT.size.format(many=unit_words, divided=divided, same=same))
+        said.append(_size_panels(contrast, counts, unit_words, drawn, apart))
     if few := sparse(rows["few_repeats"]):
         said.append(TEXT.few.format(many=unit_words, named=listing(few, 4)))
     said += _across(contrast.settings, rows, "D" if sized else "B", drawn.scale)
-    known = rows[rows["change"].notna() | rows["p"].notna()]
-    if len(known):
-        control = _control(contrast)
-        several = contrast.settings.get("comparisons") or control is None
-        readings = "; ".join(_condition(row) for row in known.itertuples())
-        against = "its control" if several else control
-        said.append(TEXT.against.format(control=against, readings=readings))
+    said += [TEXT.own] if sized and _own_controls(contrast, drawn) else []
+    said += _read_changes(contrast, rows)
     return " ".join(said)
+
+
+def _size_panels(contrast: Any, counts: pd.DataFrame, many: str, drawn: Drawn, apart: bool) -> str:
+    """Cohen's d and its p (``apart``: d alone, without panels): what the values were divided by,
+    the control or, between more than two conditions, the one in the column."""
+    by = "control" if apart or counts["condition"].nunique() < 3 else "column"
+    divided = TEXT.divided[by].format(where=where(contrast.settings)) if drawn.divided else ""
+    text = TEXT.alone if apart else TEXT.size
+    return text.format(many=many, divided=divided, same=same_text(drawn.same, many))
+
+
+def _own_controls(contrast: Any, drawn: Drawn) -> bool:
+    """Whether the plot divides each condition by its own control, and the panels do not."""
+    several = bool(contrast.settings.get("comparisons"))
+    return several and drawn.divided and drawn.values == "normalised"
+
+
+def _read_changes(contrast: Any, rows: pd.DataFrame) -> list[str]:
+    """The change, d and p of each condition; of many, the panels hold the numbers."""
+    known = rows[rows["change"].notna() | rows["p"].notna()]
+    if not 0 < len(known) <= NAMED:
+        return []
+    control = _control(contrast)
+    several = contrast.settings.get("comparisons") or control is None
+    readings = [_condition(row) for row in known.itertuples()]
+    folds = sum("-fold" in reading for reading in readings)
+    kind = "against" if folds == len(readings) else "both" if folds else "difference"
+    text = TEXT.changes[f"several, {kind}" if several else kind]
+    return [text.format(control=control, readings="; ".join(readings))]
 
 
 def where(settings: Any) -> str:
@@ -274,36 +380,54 @@ def where(settings: Any) -> str:
     return TEXT.where["whole" if settings.get("repeat_col") is None else "repeat"]
 
 
-def _title(rows: pd.DataFrame, counts: pd.DataFrame) -> str:
-    conditions = [str(c) for c in dict.fromkeys(counts["condition"])]
-    return TEXT.title.format(feature=rows["feature"].iloc[0], conditions=listing(conditions, NAMED))
+def _named(counts: pd.DataFrame, control: Any = None) -> str:
+    """The conditions of the title in the order of the figure, the ``control`` first, or how
+    many there are."""
+    conditions = [str(c) for c in sorted_labels(counts["condition"], control)]
+    if len(conditions) > NAMED:
+        return TEXT.many_conditions.format(n=len(conditions))
+    return listing(conditions, NAMED)
 
 
-def _plot(contrast: Any, counts: pd.DataFrame, unit_words: str, drawn: Drawn) -> str:
-    """Panel A: its points, values and lines, and the n."""
-    points = TEXT.points["share" if drawn.by_field else "many"].format(many=unit_words)
-    several = counts["repeat"].nunique() > 1
-    # No line is drawn with one value for each repeat (a blot).
-    lines = TEXT.lines_repeats if several else TEXT.lines
-    lines = "" if counts["n"].max() <= 1 else lines
+def _title(rows: pd.DataFrame, counts: pd.DataFrame, control: Any) -> str:
+    return TEXT.title.format(feature=rows["feature"].iloc[0], conditions=_named(counts, control))
+
+
+def _counted(drawn: Drawn, unit_words: str) -> str:
+    """What the points are counted in: a share is drawn for each field, an image for itself."""
+    return "fields" if drawn.by_field and unit_words != "images" else unit_words
+
+
+def _points(counts: pd.DataFrame, unit_words: str, drawn: Drawn, place: str) -> dict[str, str]:
+    """What the plot draws: its points, their values and the lines."""
+    share = "share, images" if unit_words == "images" else "share"
+    return {
+        "points": TEXT.points[share if drawn.by_field else "many"].format(many=unit_words),
+        "values": TEXT.drawn[drawn.values].format(where=place),
+        "apart": TEXT.apart if counts["repeat"].nunique() > 1 else "",
+        # No line is drawn with one value for each repeat (a blot).
+        "lines": TEXT.lines if counts["n"].max() > 1 else "",
+    }
+
+
+def _plot(contrast: Any, counts: pd.DataFrame, unit_words: str, drawn: Drawn, panel: str) -> str:
+    """The plot (``panel``: its letter): its points, values and lines, and the n."""
     # Each condition with its own reference (owner, 2026-10-05), not one control.
     pairs = compared_pairs(contrast, []) if contrast.settings.get("comparisons") else None
-    units = "fields" if drawn.by_field else unit_words
-    n, by_condition = n_sentence(counts, _control(contrast), units, _wells(contrast), pairs)
+    units = _counted(drawn, unit_words)
+    divided = drawn.values == "normalised"
+    n, by_condition = n_sentence(
+        counts, _control(contrast), units, _wells(contrast), pairs, divided
+    )
     if counts["n"].eq(1).all() and not by_condition:  # one value for each repeat
         one = observation_words(contrast.settings)[0]
         n = TEXT.one_each.format(one=one, repeats=count(counts["repeat"].nunique(), REPEAT))
     if contrast.settings.get("repeat_col") is None:
         # Compared over the whole table: no repeat is counted, and none is paired.
-        n = n.replace(f"from n = {count(1, REPEAT)}", "compared over the whole table")
+        n = n.replace(f"n = {count(1, REPEAT)} (", "").removesuffix(")")
         n = n.replace(" per condition in each repeat", " per condition")
-    return TEXT.plot.format(
-        points=points,
-        values=TEXT.drawn[drawn.values].format(where=where(contrast.settings)),
-        apart=TEXT.apart if several else "",
-        lines=lines,
-        n=n,
-    )
+    drawn_here = _points(counts, unit_words, drawn, where(contrast.settings))
+    return TEXT.plot.format(panel=panel, n=n, **drawn_here)
 
 
 def _across(settings: Any, rows: pd.DataFrame, panel: str, scale: str | None) -> list[str]:
@@ -334,8 +458,12 @@ __all__ = [
     "compared_pairs",
     "feature_counts",
     "figure_legend",
+    "fold",
     "n_sentence",
     "observation_counts",
+    "plain_legend",
+    "same_number",
+    "same_text",
     "table_counts",
     "where",
 ]

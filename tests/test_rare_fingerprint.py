@@ -113,7 +113,7 @@ def test_the_label_checks_what_the_features_see(screen):
     rng = np.random.default_rng(3)
     blind = objects.assign(mitotic=rng.random(len(objects)) < 0.05)
     said = label_text(label_control(blind, fovs, _setup()))
-    assert "the features see this state only in part" in said
+    assert "a phenotype like it may be missed" in said
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
@@ -140,11 +140,11 @@ def test_the_targets_have_their_own_tabs_after_the_features(screen, tmp_path):
     assert tabs == ["rare phenotype", "fingerprint"]
     top = html.unescape(re.sub(r"<[^>]+>", "", card[: card.index("<summary>Details")]))
     assert "The rare phenotype, mitotic, was seen in at least 3 fields in" in top
-    assert "The fingerprint is within its tolerance in" in top
+    assert "The fingerprint is measured precisely enough in" in top
     last = len(tabs) - 1
     fingerprint = card[card.index(f'id="enough-panel-{last}"') :]
-    assert "The fingerprint, the 10-90% quantiles within 0.1 SD: its error" in html.unescape(
-        fingerprint
+    assert ", the 10-90% quantiles within 0.1 SD: its error" in html.unescape(
+        re.sub(r"<[^>]+>", "", fingerprint)
     )
     assert "Optimise judges it" not in card and "held-back" not in card
 
@@ -215,7 +215,7 @@ def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     assert "fewer than 4" in text
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
-    assert lines == ["The fingerprint is within its tolerance in 17 of 17 wells judged."]
+    assert lines == ["The fingerprint is measured precisely enough in 17 of 17 wells judged."]
     assert [mark for _, mark, _ in tabs] == ["⚠️"]  # not ✅ with a well not judged (#333)
     result.results["fingerprint_precision"] = precision[precision["met"].notna()]
     assert [mark for _, mark, _ in _targets(result, "well", "field")[1]] == ["✅"]
@@ -306,7 +306,7 @@ def test_the_assessed_denominator_is_given_with_the_answer():
     assert not check.reason and check.assessed == check.labelled == 10
     assert check.recognized == pytest.approx(1.0)
     assert "the features see this state" in label_text(check)
-    assert "only in part" not in label_text(check)
+    assert "may be missed" not in label_text(check)
 
 
 def test_the_label_check_reads_within_each_condition():

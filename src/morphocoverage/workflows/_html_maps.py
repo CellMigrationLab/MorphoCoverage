@@ -57,6 +57,7 @@ from ._html_map_sets import (
 )
 from ._html_map_spaces import Placed, _maps, _with_umaps, started_umaps
 from ._html_map_text import (
+    METHOD_NAMES,
     METHOD_WORDS,
     NO_NEIGHBOURS,
     VALUE_HELP,
@@ -64,14 +65,13 @@ from ._html_map_text import (
     VIEW_WORDS,
     Neighbours,
     batch_words,
-    centred_note,
     comparison_table,
     neighbours_part,
     separation_table,
     unmapped_note,
 )
 from ._html_render import legend_box
-from ._html_static import map_text, printed
+from ._html_static import legend_text, map_text, printed
 from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
@@ -273,12 +273,13 @@ def _section(
         comparison_table(separations[declared]) if several else separation_table(separations)
     )
     static = _static(shown, spaces, control, legend, folder)
-    under = printed(static, folder, *_legends(result.said.words, shown, tables_named))
+    under = printed(static, folder)
+    paper = legend_text(*map(html.escape, _legends(result.said.words, shown, tables_named)))
     shown_views = ("normalised" in maps, "centred" in maps)
     batch = batch_words(setup, fovs, unnormalisable, shown_views)
     notes = (neighbours, centring, batch)
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
-    markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note) + under
+    markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
     alike = neighbours_part(
         separations, data["values"][0], spaces[0], result.said.words, coloured
@@ -299,7 +300,7 @@ def _centring_note(
     line = centring_line(objects, fovs, setup, ran) if centred else ""
     contrast = result.results.get("contrast")
     gaps = contrast.settings.get("acquisition_gaps", []) if contrast is not None else []
-    with_centred = " ".join(p for p in (centred_note(line), gap_maps_line(gaps)) if p)
+    with_centred = " ".join(p for p in (line, gap_maps_line(gaps)) if p)
     uncentred = gap_maps_line(gaps, centred=False)
     if centred:
         return f'<p class="note">{html.escape(with_centred)}</p>'
@@ -442,7 +443,7 @@ def _files(
     )
     if separation is not None:
         path = write_csv(separation.table, folder, "separation.csv")
-        data_files.append((path, "Neighbours sharing the condition, per repeat (CSV)"))
+        data_files.append((path, overall.TEXT.neighbours_file))
     return shown, data_files
 
 
@@ -463,7 +464,6 @@ def _static(
         key = f"{values}_{stems[space]}" if several else values
         for method, figure in drawn.items():
             caption = f"{method.upper()}, {values}" + (f", {space}" if several else "")
-            caption += f". {legend.note}" if legend.note else ""
             static[f"{method}_{key}"] = figure, caption
     return static
 
@@ -520,9 +520,10 @@ def _group(name: str, label: str, buttons: str) -> str:
     )
 
 
-def _body(data: dict[str, Any], note: str) -> str:
+def _body(data: dict[str, Any], note: str, paper: str) -> str:
     """The map, the panel of the points drawn around beside it, the legend its script writes
-    (``note``: how the conditions are coloured when they are many) and the data it reads."""
+    (``note``: how the conditions are coloured when they are many; ``paper``: the text for a
+    figure legend) and the data it reads."""
     several = len(data["conditions"]) > 1
     how = overall.TEXT.click if several else ""
     question = f"One dot is one {html.escape(data['unit'])}"
@@ -533,7 +534,7 @@ def _body(data: dict[str, Any], note: str) -> str:
         '<p class="note map-outside" aria-live="polite"></p>'
         f'<p class="note hide-tip">{how}</p></div>'
         '<div class="selection" aria-live="polite"></div></div>'
-        + legend_box((question, lines), more=said)
+        + legend_box((question, lines), more=said + paper)
         + '<script type="application/json" id="embedding-data">'
         + json_island(data)
         + "</script></div>"
@@ -545,13 +546,13 @@ def _details(values: list[str], data_files: list[tuple[str, str]], notes: Sequen
     them) and the data (``notes``: the centring paragraph and the batch)."""
     centring, batch = notes
     means = "".join(
-        f"<p><strong>{html.escape(METHOD_WORDS[v])}:</strong> {html.escape(VALUE_HELP[v])}</p>"
-        for v in values
+        f"<p><strong>{name}:</strong> {html.escape(VALUE_HELP[v])}</p>"
+        for v, name in ((v, METHOD_NAMES.get(v, METHOD_WORDS[v])) for v in values)
     )
     return (
         f"{means if len(values) > 1 else ''}"
         f"{centring}<p>{batch}</p>"
-        "<h4>The axes of the map shown above</h4>"
+        f"<h4>{overall.TEXT.axes_title}</h4>"
         '<p class="map-caption" style="white-space: pre-line"></p>'
         f'<p class="tools">Data behind the maps: {data_buttons(data_files)}</p>'
     )

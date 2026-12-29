@@ -11,7 +11,7 @@ from .words import Words
 
 TEXT = section("short")
 
-MOST = 2  # advices of one condition; the others are in Details
+MOST = 3  # advices of one condition; the others are in Details
 
 
 def row(
