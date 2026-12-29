@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from ..._integrity_text import COPIES
 from ..._style import Status
 from ..._unpaired import UNPAIRED
-from ..._wording import count
+from ..._wording import count, listing
 from ...retrospective._feature_relations import NAME as DERIVED
 from ...retrospective._value_checks import FEW_VALUES
 from .words import Words
@@ -19,6 +20,15 @@ ASSUMES = (
     "differs is not listed here: compare the repeats {compare}."
 )
 VALUES_GENERAL = "Your tables are checked for errors. Single {many} are not compared."
+# Above the table of the copies: every answer counts them.
+COPIES_TABLE = (
+    "These fields hold the same data as another field, all of it or a part. Their {many} are "
+    "counted twice in every answer. Look for the reason, for example a file read twice, and keep "
+    "one of them."
+)
+COPIES_HEADS, FIELDS_HEADS = ("field", "same data as"), ("field", "why")
+TWICE = "the same field, twice"
+MORE_ROWS = "{n} more in report_full.txt."
 # Above the table of the fields and above what is to check in the tables.
 FIELDS_TABLE = (
     "These fields differ from the other fields of the same condition and repeat. Such a field can "
@@ -31,18 +41,17 @@ TABLES_TABLE = "Things to check in your files. Some can be normal for your data.
 VALUES_ASSUME = "The values are good measurements."
 ANSWERS = {
     "no features": "Not known: there are no named features.",
-    "to check": "To check: {n} of {fields}.",
+    "to check": "To check: {things}.",
     "too few": "Not known: too few fields in each repeat to compare them.",
     "nothing": "Nothing to check.",
     "some": "Not all repeats could be checked.",
-    "alone": "With one {one} for each condition and repeat, no {one} is compared with others.",
+    "alone": "With so few {many} for each condition and repeat, no {one} is compared with others.",
     "tables": "To check in the tables: {things}.",
 }
 # Why a field is listed.
 REASONS = {
     "unusual": "{feature}: {n} times the usual spread between fields, {side} ({difference})",
     "number": "{cells}. The other fields: about {others}",
-    "copied": "Same data as {field}",
     "moves": "Without this field, the mean of {feature} changes by {percent}",
 }
 # What the checks of the tables found: what it may be, and what to do.
@@ -52,6 +61,10 @@ TABLES = {
     "missing": "Check that this is expected.",
     "few values": "Normal for a count. Else check the measurement.",
     "computed": "You can keep one of them.",
+    "readings": (
+        "If they are readings of the same sample, number them in a column technical_repeat: "
+        "their mean is then used."
+    ),
     "controls": "Check the staining and the exposure. Use the normalised values.",
     "other": "Look at the table. If it is an error, correct it and run the report again.",
 }
@@ -62,6 +75,7 @@ CODES = {
     "repeats_without_control": "unpaired",
     UNPAIRED: "unpaired",
     "feature_values_missing": "missing",
+    "several_rows": "readings",
 }
 CHECKS = {FEW_VALUES: "few values", DERIVED: "computed"}
 
@@ -74,17 +88,21 @@ def answer(
     features: bool = True,
     checked: str = "all",
     tables: int = 0,
+    copies: int = 0,
 ) -> tuple[Status, str]:
-    """The answer: how many fields are ``listed``, of ``fields``; ``checked``: ``"all"``,
+    """The answer: how many ``copies`` there are, and how many other fields are ``listed``, of
+    ``fields``; ``checked``: ``"all"``,
     ``"some"`` or ``"none"`` of the repeats have enough fields to compare; ``tables``: how many
     things there are to check in the tables."""
     if not features:
         kind = "no features"
-    elif listed:
+    elif listed or copies:
         kind = "to check"
     else:
         kind = "too few" if checked == "none" and words.fields else "nothing"
-    said = [words(ANSWERS[kind], n=listed, fields=count(fields, "field"))]
+    things = [count(copies, *COPIES)] if copies else []
+    things += [f"{listed} of {count(fields, 'field')}"] if listed else []
+    said = [words(ANSWERS[kind], things=listing(things))]
     if features and checked == "some":
         said.append(ANSWERS["some"])
     if features and checked == "none" and not words.fields:
@@ -94,7 +112,8 @@ def answer(
         said = said[1:] if kind == "nothing" else said
     known = kind in ("nothing", "to check")
     status = Status.OK if known else Status.NOT_ASSESSED
-    return Status.CAUTION if listed or tables else status, " ".join(said)
+    status = Status.CAUTION if listed or tables else status
+    return Status.PROBLEM if copies else status, " ".join(said)
 
 
 def unusual(feature: str, spread: float, difference: str) -> str:

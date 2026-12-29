@@ -96,8 +96,7 @@ gives the report's result for that feature:
 - a feature whose control mean is zero, negative or undefined in a repeat cannot be normalised:
   the report then used raw values too, and the table says so with the reason, for the
   conditions concerned. A condition without an exploratory test is named with its reason, and
-  no values are given for it;
-- with one feature the report makes no such table: the panels show the numbers of its result.
+  no values are given for it.
 
 `figure.report_result` holds the table of a figure made with `ranking=result.discovery` (`None`
 without it).

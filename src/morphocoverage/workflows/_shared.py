@@ -462,11 +462,8 @@ def conditions(
             "the condition contrast and the feature ranking are", setup, pooled
         )
         return {}
-    results = {"contrast": readout_contrast(objects, fovs, setup)}
-    compared = compared_columns(setup)
-    if len(compared) > 1:
-        results.update(feature_results(objects, fovs, setup, results["contrast"], compared))
-    return results
+    contrast = readout_contrast(objects, fovs, setup)
+    return feature_results(objects, fovs, setup, contrast, compared_columns(setup))
 
 
 def readout_contrast(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> ConditionContrast:

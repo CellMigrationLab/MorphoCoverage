@@ -45,7 +45,7 @@ from __future__ import annotations
 
 import os
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any
@@ -53,12 +53,21 @@ from typing import IO, Any
 import pandas as pd
 from morphobricks_preprocessing import InvalidSetting, entry_setting_invalid
 
+from .._copy_rules import LABEL_COLUMNS
 from .._described_shape import TABLE_UNREADABLE, TABLES_REFUSED, DescriptionRefused
-from .._single_values import averaged_readings, readings_said, single_values
+from .._single_values import (
+    ADDED_FOV_COLUMN,
+    READINGS_COLUMN,
+    averaged_readings,
+    readings_said,
+    single_values,
+)
+from .._wording import listing
 from ..data_check import DataCheck, check_tables, validate_input_tables
 from ..metadata import (
     REPEAT_COLUMN,
     REPEAT_GROUP_COLUMN,
+    TARGET_COLUMN,
     WITHIN_FOV_METADATA_COLUMNS,
     column_has_values,
 )
@@ -80,6 +89,17 @@ PYARROW_INSTALL = "pip install pyarrow"
 # A table is one object set (T3): the setting that chooses one is refused with a table.
 TABLE_ABSENT = {"entry.object_set": "a feature table is one object set; it chooses none"}
 OBSERVATIONS, FOVS = "observations", "fovs"
+# The columns read by their name, without a setting; any other that no setting names is not used,
+# and the first of them are named.
+_READ_BY_NAME = (
+    *TEXT_IDENTITY,
+    *WITHIN_FOV_METADATA_COLUMNS,
+    *LABEL_COLUMNS,
+    *("patch_id", "mask_file", "patch_file", TARGET_COLUMN),
+    *("acquisition_order", "stage_x_um", "stage_y_um"),
+    *(ADDED_FOV_COLUMN, READINGS_COLUMN),
+)
+SHOWN_COLUMNS = 8
 
 
 @dataclass(frozen=True)
@@ -90,7 +110,8 @@ class LoadedTable:
     and, when a FOV table was read, ``fovs``), what was ``mapped`` (data-format name -> column),
     ``selected`` (column -> value) and ``dropped`` (the empty feature columns), the
     ``group_cols`` analysed apart beside the condition and repeat columns, whether the FOV table
-    was rebuilt from the observations (``fovs_from_observations``) and the data ``check``."""
+    was rebuilt from the observations (``fovs_from_observations``), the data ``check`` and the
+    columns that nothing reads (``unused``)."""
 
     objects: pd.DataFrame
     fovs: pd.DataFrame
@@ -103,6 +124,7 @@ class LoadedTable:
     group_cols: tuple[str, ...]
     fovs_from_observations: bool
     check: DataCheck
+    unused: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -401,6 +423,23 @@ def _checked(read: _Read) -> DataCheck:
     return replace(check, problems=problems, understood=understood)
 
 
+def _unused(read: _Read) -> tuple[str, ...]:
+    """The columns of the observation table that no setting names and no step looks for."""
+    named = {*_READ_BY_NAME, *read.features, *map(str, _values(read.given))}
+    return tuple(c for c in map(str, read.objects.columns) if c not in named)
+
+
+def _values(given: object) -> Iterator[object]:
+    """Every key and value of the settings ``given``, one by one."""
+    if isinstance(given, Mapping):
+        given = [*given.keys(), *given.values()]
+    if isinstance(given, list | tuple):
+        for value in given:
+            yield from _values(value)
+    else:
+        yield given
+
+
 def _single(read: _Read) -> bool:
     """``single_values`` of the tables read."""
     return single_values(read.objects, read.given.get("entry.observation_unit"), read.fovs)
@@ -423,6 +462,9 @@ def check_table(
     """
     read = _read(path, settings, fovs)
     check = _checked(read)
+    if unused := _unused(read):
+        said = f"Columns that are not used: {listing(unused, SHOWN_COLUMNS)}."
+        check = replace(check, understood=(*check.understood, said))
     if not check.ok:
         return check
     control, unit = (read.given.get(f"entry.{key}") for key in ("control", "observation_unit"))
@@ -488,6 +530,7 @@ def load_table(
         group_cols=_group_cols(read),
         fovs_from_observations=rebuilt,
         check=check,
+        unused=_unused(read),
     )
 
 

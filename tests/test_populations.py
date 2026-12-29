@@ -65,7 +65,7 @@ def test_a_condition_more_common_in_a_population_is_said_with_its_shares(screen)
     result = screen[3]
     assert re.search(r"^\d+ groups? \(exploratory\)$", result.document.headlines["populations"])
     short = result.document.short["populations"]
-    found = r"arrest: higher in 3 of 3, \d+(\.\d)?% vs \d\.\d%, p 0\.\d+"
+    found = r"arrest: higher in 3 of 3, \d+(\.\d)?% vs \d\.\d% in \w+, p 0\.\d+"
     assert re.search(found, " ".join(short.split()))
     assert "in every repeat, not significant" not in short
     # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).

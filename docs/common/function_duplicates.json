@@ -150,7 +150,7 @@
     "workflows.answers.next_time = 'The next experiment varies like this one.'",
     "workflows.answers.overall = 'The measured features describe the {many} well.'",
     "workflows.answers.overview = 'The names of conditions, repeats and wells in your files are right.'",
-    "workflows.answers.plan = 'The repeats are independent experiments. “Not seen” does not show that there is"
+    "workflows.answers.plan = 'The repeats are independent experiments. “Not seen” and “Not reproducible” do n"
    ],
    "BASE": [
     "data.simulations.decisions.p2_contrasts = {'distribution': 'lognormal', 'cv': 0.3, 'scale': 'ratio'}",
@@ -312,7 +312,7 @@
     "workflows.answers.images = 'The preprocessing program checks the images and the outlines drawn on them. A p",
     "workflows.answers.known = 'A positive control is a condition known to change the phenotype. If your featur",
     "workflows.answers.limits = 'What was not checked, or cannot be known from these data.'",
-    "workflows.answers.next_time = 'Choose the row that fits your aim. The table gives what you need and what you h",
+    "workflows.answers.next_time = 'First correct what is listed under “To check first”. The numbers go together: i",
     "workflows.answers.overall = 'One dot is one {one}. Dots close together are similar in the two directions sho",
     "workflows.answers.overview = 'This card counts what is in your tables. Details give the numbers for each cond",
     "workflows.answers.plan = 'The result, then what you can add. Before you add repeats, compare the repeats ",
@@ -457,6 +457,10 @@
    "MORE_REPEATS": [
     "sampling_unit.contrast_sampling = 'more biological repeats'",
     "sampling_unit.result_rules = 'more repeats'"
+   ],
+   "MORE_ROWS": [
+    "workflows.answers.enough = '{n} more in {file}.'",
+    "workflows.answers.fields = '{n} more in report_full.txt.'"
    ],
    "MORE_WELLS": [
     "sampling_unit.contrast_sampling = 'more wells in the same repeat'",
@@ -819,7 +823,7 @@
    "WORDS": [
     "workflows.answers.conditions = {Status.OK: 'Differs', Status.CAUTION: 'Not reproducible', Status.NOT_ASSESSED: ",
     "workflows.answers.enough = {Status.OK: 'Enough', Status.CAUTION: 'Not for all', Status.NOT_ASSESSED: 'Not k",
-    "workflows.answers.images = {Status.OK: 'Nothing to check', Status.CAUTION: 'To check', Status.NOT_ASSESSED:"
+    "workflows.answers.images = {Status.OK: 'Nothing to check', Status.PROBLEM: 'Check first', Status.CAUTION: '"
    ],
    "_CHUNK": [
     "sampling_unit._condition_similarity = 100",

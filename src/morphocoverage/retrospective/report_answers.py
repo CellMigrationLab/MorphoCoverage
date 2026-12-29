@@ -48,7 +48,9 @@ def conditions_sections(contrast: Any, ranking: Any, discovery: Any) -> tuple[li
     if not shown:
         return full, ""
     answers = [contrast_parts(contrast, indent=2)] if contrast is not None else []
-    answers += [r.short_parts(indent=2) for r in shown if r is not contrast]
+    # One feature: the contrast says it all, there is nothing to rank.
+    alone = bool(answers) and discovery is not None and discovery.tests["feature"].nunique() == 1
+    answers += [r.short_parts(indent=2) for r in shown if r is not contrast and not alone]
     shared = shared_control_line(contrast, discovery) if contrast is not None else None
     full += caveat_lines([shared], indent=2) if shared else []
     return full, short_section(answers, *([shared] if shared else []))

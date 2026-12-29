@@ -80,7 +80,7 @@ from ._html_render import screen_named, text_html
 from ._html_sections import limits_lines, what_checked
 from ._html_tests import page_assumptions, ranking_note, tests_section
 from ._pairing import paired_inputs
-from ._result_answers import ANSWERS_CSV
+from ._result_answers import ANSWERS_CSV, CSV_NAMES
 from ._said import Said, conditions_of, without_answer
 from ._sampling_unit import UNIT_KEY, no_field, with_sampling_unit
 from ._source import verify_rows, verify_source, verify_tables
@@ -252,7 +252,8 @@ def _glance_card(built: _Built) -> Card:
         checks = [built.said("conditions").text, *checks, built.said("enough").text]
     else:
         held = built.result.said.groups
-        table = glance_table(built.words, held, controls_of(built.answers.table))
+        add = [line for _, (line,) in built.said("plan").lines]
+        table = glance_table(built.words, held, add, controls_of(built.answers.table))
         table = general(short.TABLE) + table if held else ""
     if following := built.said("next").text:
         checks.append(short.ANSWERS["next"].format(next=following))
@@ -446,7 +447,8 @@ def _plan_card(built: _Built) -> Card:
     answers, result = built.answers, built.result
     if answers is None:
         return None
-    saved = write_csv(with_table(answers.table, result.setup), built.figures, ANSWERS_CSV)
+    table = with_table(answers.table, result.setup).rename(columns=CSV_NAMES)
+    saved = write_csv(table, built.figures, ANSWERS_CSV)
     view, details = plan_view(built.words, answers)
     view = lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'

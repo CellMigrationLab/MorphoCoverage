@@ -87,7 +87,7 @@ def test_a_group_of_one_condition_is_its_shift_and_exploratory(a07):
     text = _section(result)
     assert "mostly a, 100% of its cells: the difference between" in text
     assert "reproducible across repeats" not in text
-    assert "more common in a (exploratory; 94% vs 0%, p" in text
+    assert "more common in a (exploratory; 94% vs 0% in " in text
     # The page gives no code that declares a whole condition as the rare phenotype.
     assert declare_group(result, loaded.fovs, loaded.objects) == ""
 
@@ -268,7 +268,7 @@ def _result(tests: list[dict]) -> PopulationsResult:
     )
     columns = ["feature", "condition", "repeats", "higher", "lower", "d", "p_paired"]
     enrichment = pd.DataFrame(
-        tests, columns=[*columns, "share", "control_share", "found", "expected"]
+        tests, columns=[*columns, "share", "control_share", "middle", "found", "expected"]
     )
     return PopulationsResult(populations, enrichment, None, "ctrl")
 
@@ -284,6 +284,7 @@ def _test(condition: str, repeats: int, higher: int, d: float, p: float = np.nan
         "p_paired": p,
         "share": 0.1,
         "control_share": 0.02,
+        "middle": "r1 and r2",
         "found": 10,
         "expected": 2.0,
     }
@@ -294,18 +295,20 @@ def test_the_most_different_condition_is_ranked_by_effect_without_a_p():
     result = _result([_test("LATS1", 2, 2, 0.1), _test("YAP", 2, 2, 4.0)])
     assert enriched(result, "G1").startswith("YAP: higher in 2 of 2")
     assert enriched(result, "G1").endswith("not tested")
-    assert (
-        _group_parts(result, "G1", "cells")[-1]
-        == "YAP higher in both repeats (10% vs 2.0%), not tested"
+    shares = "10% vs 2.0%, the mean of r1 and r2"
+    assert _group_parts(result, "G1", "cells")[-1] == (
+        f"YAP higher in both repeats ({shares}), not tested"
     )
 
 
 def test_a_trend_needs_six_repeats():
-    three = _result([_test("drug", 3, 3, 1.0, p=0.2)])
-    assert _group_parts(three, "G1", "cells") == []
+    three = _result([_test("drug", 3, 3, 1.0, p=0.2) | {"middle": "r2"}])
+    assert _group_parts(three, "G1", "cells") == [  # as in the table, and no trend
+        f"most different share in {enriched(three, 'G1')}"
+    ]
     six = _result([_test("drug", 6, 6, 1.0, p=0.2)])
     assert _group_parts(six, "G1", "cells") == [
-        "drug higher in every repeat, not significant (10% vs 2.0%, p 0.20)"
+        "drug higher in every repeat, not significant (10% vs 2.0%, the mean of r1 and r2, p 0.20)"
     ]
 
 

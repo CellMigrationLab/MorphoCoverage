@@ -116,7 +116,8 @@ def test_the_report_counts_every_acquired_field(ran):
     assert record["run_folder"]["input_kind"] == "feature_table"
     assert record["run_folder"]["fovs_from_observations"] is False
     short = (output / "report_short.txt").read_text(encoding="utf-8")
-    assert short.startswith("Microscopist's report — 28 cells in 17 fields")
+    assert short.startswith("Columns that are not used: sample_id, roi_name, ")
+    assert "\n\nMicroscopist's report — 28 cells in 17 fields" in short
     full = (output / "report_full.txt").read_text(encoding="utf-8")
     assert "28 cells in 17 acquired fields, 1 of them without cells" in " ".join(full.split())
     # Fields, fields without cells and cells of each condition and repeat: the failed image is

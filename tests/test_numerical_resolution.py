@@ -629,7 +629,7 @@ def test_the_html_page_marks_the_unresolved_test(tmp_path):
     assert pairwise[CELL_PANEL]["text"][max(ctrl, drug)][min(ctrl, drug)] == UNRESOLVED_MARK
     reason = UNRESOLVED.removeprefix("numerically unresolved: ")
     assert pairwise[CELL_PANEL]["hover"][drug][ctrl] == f"drug and ctrl: unresolved ({reason})"
-    assert "p unresolved (beyond the precision of the values)" in page
+    assert "No cell-level test for drug: numerically unresolved: " in page
     assert "one value everywhere" not in page and "no spread" not in page
 
 

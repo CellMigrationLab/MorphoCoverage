@@ -92,6 +92,11 @@ through float32 (parquet, HDF5, `.npy`) or a six-digit export still matches:
 - **repeated within a field**: a field holds many of its observations twice
   ("the field holds its observations 1 to 28 again from observation 29": a table
   appended to itself, or merged with one that has a row per channel);
+  With values in fewer than 3 continuous features, observations can be equal by
+  chance (an area in whole pixels and the diameter calculated from it: about 17
+  of 376 nuclei in each field). For "shared observations" and "repeated within a
+  field" they then count only when they are half the smaller field; a run of 10
+  in the same order is always found, as a repeated block;
 - **repeated field summary**: two fields with the same number of
   observations and the same mean of every feature (to 12 significant digits)
   although their observations differ (a summary row copied).

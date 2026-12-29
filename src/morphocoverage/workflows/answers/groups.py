@@ -13,9 +13,10 @@ GENERAL = (
 # Above the table of the groups; each other sentence only where it is true of the table.
 TABLE = (
     "Each row is one group: its size, the features that define it, where it is, and the condition "
-    "where its share differs most from the control (without a control: its share in each "
-    "condition). P1, when it is there, is all the rest: not a group. A group can be a real state, "
-    "the effect of a condition, or a technical difference (staining, imaging, handling)."
+    "where its share differs most from the control, with any other one with p ≤ 0.05 (without a "
+    "control: its share in each condition). P1, when it is there, is all the rest: not a group. A "
+    "group can be a real state, the effect of a condition, or a technical difference (staining, "
+    "imaging, handling)."
 )
 IMAGES = "Open the images of a group before you use it."
 ONE_IMAGE = "“All in one image”: the image can be the reason. Look at it first."
@@ -24,8 +25,8 @@ ONE_REPEAT = (
     "the reason: choose the repeat in “Highlight”, above the map."
 )
 MIDDLE = (
-    "The shares are those of the repeat in the middle. With 2 or 4 repeats, they are the mean of "
-    "the two in the middle."
+    "The shares are those of the repeat in the middle, which is named. With 2 or 4 repeats, they "
+    "are the mean of the two in the middle."
 )
 TOO_FEW = (
     "⚠️ “Too few {many}”: the condition has fewer than 5 {many} in the group, and fewer than 5 "

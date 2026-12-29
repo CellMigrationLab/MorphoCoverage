@@ -68,6 +68,7 @@ from ._reading_cells import (
     _chance_sentence,
     chance_words,
     reading_head,
+    trusted_d,
 )
 from .across_text import own_gap_lines
 from .contrast_cells import ALPHA
@@ -178,12 +179,8 @@ def _paired(row: pd.Series, n: int, word: str) -> tuple[float, str]:
         return p, f"no paired test: the change is the same in every {word}"
     if pd.isna(p):
         return p, f"the paired test needs {count(MIN_REPEATS, word)}"
-    confirmed = bool(p <= ALPHA)
     words = f"paired t-test on the {n} repeat means p {p_value(p)}"
     words += "" if which == "normalised" else " (raw values)"
-    raw = row["p_paired_t"]
-    if which == "normalised" and pd.notna(raw) and (raw <= ALPHA) != confirmed:
-        words += f"; on raw values p {p_value(raw)}"
     return p, words
 
 
@@ -273,7 +270,7 @@ def _reading(
     """One condition's reading: its verdict, direction and sentence."""
     n, lower, higher = int(row["repeats"]), int(row["lower"]), int(row["higher"])
     direction = "lower" if lower == n else "higher" if higher == n else "mixed"
-    effect = _effect_words(contrast, condition, row, n)
+    effect = _effect_words(contrast, condition)
     verdict, parts = _verdict(row, n, direction, effect, word, contrast)
     if contrast.settings.get("repeat_col") is None:  # the whole table: no repeat to name
         over = f"{direction} than the control over the whole table"
@@ -298,17 +295,11 @@ def _reading(
     }
 
 
-def _effect_words(contrast: Any, condition: Any, row: pd.Series, n: int) -> str:
-    """Cohen's d (of the one repeat, else the mean per repeat) and the change, as far as
-    they are known."""
-    # One repeat has one d: said as the d of that repeat, not as a mean.
-    d = (
-        ""
-        if pd.isna(row["d_mean"])
-        else f"Cohen's d {row['d_mean']:+.2f}"
-        if n == 1
-        else f"Cohen's d per repeat, mean {row['d_mean']:+.2f}"
-    )
+def _effect_words(contrast: Any, condition: Any) -> str:
+    """Cohen's d of the exploratory test, the one of the page, and the change, as far as they
+    are known (the full form's table gives the d of each repeat)."""
+    size = trusted_d(contrast).get(condition, np.nan)
+    d = "" if pd.isna(size) else f"Cohen's d {size:+.2f}"
     change = change_words(contrast, condition)
     return ", ".join(x for x in (d, change) if x)
 

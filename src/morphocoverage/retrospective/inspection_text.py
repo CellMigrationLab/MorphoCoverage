@@ -183,13 +183,23 @@ def _elsewhere(result: Any, indent: int) -> list[str]:
     return [wrap(sentence, indent, hang=indent + 2)] if sentence else []
 
 
-def inspection_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
+def inspection_parts(
+    result: Any, indent: int = 0, listed: bool = True
+) -> tuple[list[str], list[str]]:
     """The short form of “Any issues with your measurements?” under ``indent``, and its caveats
-    (see the module)."""
+    (see the module). ``listed=False``: without the fields, which the report lists itself with
+    the copies and the acquisition anomalies (``workflows._said``)."""
     cautions = _skipped(result, full=False)
     if result.fovs.empty:
         empty = [wrap(_empty(result), indent, hang=indent + 2)]
         return [*empty, *_elsewhere(result, indent)], cautions
+    lines = _listed(result, indent) if listed else []
+    lines.append(wrap(_not_an_error(result), indent, hang=indent + 2))
+    return [*lines, *_elsewhere(result, indent)], cautions
+
+
+def _listed(result: Any, indent: int) -> list[str]:
+    """How many fields to reopen and the reasons, then the first of them, a row each."""
     groups, _, _ = _keys(result)
     listed = _fields(result)
     _, group_count = tally(result)
@@ -219,8 +229,7 @@ def inspection_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]
     if len(listed) > SHORT_FIELDS:
         more = len(listed) - SHORT_FIELDS
         lines.append(" " * (indent + 2) + f"and {fields_text(more)} more (report_full.txt).")
-    lines.append(wrap(_not_an_error(result), indent, hang=indent + 2))
-    return [*lines, *_elsewhere(result, indent)], cautions
+    return lines
 
 
 def _full(result: Any) -> str:

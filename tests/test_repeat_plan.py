@@ -515,12 +515,12 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
             "show the difference on its own:"
         ),
         (
-            "    condition  change across repeats  mean d per repeat (cells)  "
+            "    condition  change across repeats  mean of the d of each repeat (cells)  "
             "repeats needed  with twice the fields  fields a side per repeat, "
             "for 1 experiment of 2 (4 of 5)\n    "
-            "A vs c     –                      +0.50                      –        "
+            "A vs c     –                      +0.50                                 –        "
             "       –                      about 4 (9)\n    B vs c     –               "
-            "       +0.40                      –               –                   "
+            "       +0.40                                 –               –                   "
             "   more than 4 times the fields"
         ),
         (
@@ -569,6 +569,6 @@ def test_the_plans_table_says_less_often_with_several_wells_a_side():
     for wells in (1, 2):
         sides = pd.DataFrame({"technical": [wells], "control_technical": [wells]})
         contrast = SimpleNamespace(plan=plan, table=sides, settings={"unit": "technical_repeat"})
-        said[wells] = " ".join(_plan_table(contrast, plan, "fields", 0).split())
+        said[wells] = " ".join(_plan_table(contrast, plan, "fields", 0, full=False).split())
     assert "for 1 experiment of 2 (4 of 5)" in said[1]
     assert "for 1 experiment of 2 (4 of 5, less often if the wells differ)" in said[2]

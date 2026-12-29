@@ -881,8 +881,9 @@ def test_the_contrasts_are_one_table_each_caveat_once_and_every_number_in_full()
         objects, fovs, feature="x", control=CONTROL_CONDITION, n_permutations=400, n_draws=5
     )
     short = result.summary()
-    header = r"contrast\s+fields\s+cells\s+tech\.\s+d on cells\s+d on field means"
-    assert re.search(header, short)
+    # The short form has the d and p of the page, and says where the d of each repeat is.
+    assert re.search(r"condition\s+d, p\s+values", short) and "d on field means" not in short
+    assert "the d of each repeat, are in the full report" in _flat_text(short)
     assert _flat_text(short).count("compare means") == 1
     assert _flat_text(short).count("drawn with replacement") == 1
     full = result.summary(detail="full")

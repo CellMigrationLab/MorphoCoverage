@@ -41,6 +41,8 @@ if TYPE_CHECKING:
 SUMMARY_LINES = 12
 PRECISION = f"to {match.DIGITS} significant digits"
 TITLE = "Data integrity"
+# What one finding, and several, are called in a report.
+COPIES = ("copy of a field", "copies of fields")
 _WHAT_TO_DO = (
     "Check where these fields came from (a file read or exported twice, a field identifier "
     "reused, a copy in another unit, a merge that repeats rows) before reading the answers."

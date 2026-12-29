@@ -32,16 +32,22 @@ def glioma():
     contrast = condition_contrast(
         *data.tables, feature="Mean Speed", control=data.control, observation_unit="track"
     )
-    return data, contrast
+    return data, contrast, _alone(data, *data.tables, "Mean Speed", "track")
+
+
+def _alone(data, objects, fovs, feature, unit):
+    """The feature discovery of a report of one feature."""
+    given = {"features": [feature], "control": data.control, "observation_unit": unit}
+    return feature_discovery(objects, fovs, n_permutations=99, **given)
 
 
 def test_the_plan_names_the_repeats_each_condition_needs(glioma):
     """CCT8 needs about 4 repeats, CCT7 more than 30: one number for all four was wrong. The
     plan of the next experiment gives them condition by condition."""
-    _, contrast = glioma
+    _, contrast, discovery = glioma
     result = SimpleNamespace(
         setup=SimpleNamespace(readout="Mean Speed", columns=("Mean Speed",)),
-        discovery=None,
+        discovery=discovery,
         settings={},
         results={"contrast": contrast},
     )
@@ -53,7 +59,7 @@ def test_the_plan_names_the_repeats_each_condition_needs(glioma):
 
 
 def test_the_correction_family_is_counted_per_sub_experiment(glioma):
-    data, _ = glioma
+    data, *_ = glioma
     discovery = feature_discovery(
         *data.tables,
         features=list(data.feature_cols),
@@ -65,10 +71,10 @@ def test_the_correction_family_is_counted_per_sub_experiment(glioma):
     assert "p ≤ 0.05: 26 tests in each of 2" in text
 
 
-def _legends(contrast, readout, unit):
+def _legends(contrast, discovery, readout, unit):
     """The page's figure legends for a one-feature report of ``contrast``."""
     result = SimpleNamespace(
-        discovery=None,
+        discovery=discovery,
         results={"contrast": contrast},
         setup=Setup(readout=readout, observation_unit=unit),
     )
@@ -76,8 +82,8 @@ def _legends(contrast, readout, unit):
 
 
 def test_the_legend_gives_n_the_test_the_family_and_the_change(glioma):
-    _, contrast = glioma
-    box = _legends(contrast, "Mean Speed", "tracks")["Mean Speed"]
+    _, contrast, discovery = glioma
+    box = _legends(contrast, discovery, "Mean Speed", "tracks")["Mean Speed"]
     # n is the tracks shown, given per condition when the conditions are not compared in the
     # same repeats (owner, 2026-10-02); the control counted in the 6 repeats it pairs with.
     assert box.startswith(
@@ -93,14 +99,9 @@ def test_the_legend_gives_n_the_test_the_family_and_the_change(glioma):
 def test_one_repeat_gets_a_descriptive_legend_and_no_test():
     data = catalog.load("cct8_cdm_morphology")
     objects, fovs = data.tables
-    one = condition_contrast(
-        objects[objects["biological_repeat"] == "1"],
-        fovs[fovs["biological_repeat"] == "1"],
-        feature="Area",
-        control=data.control,
-        observation_unit="cell",
-    )
-    box = _legends(one, "Area", "cells")["Area"]
+    pilot = [table[table["biological_repeat"] == "1"] for table in (objects, fovs)]
+    one = condition_contrast(*pilot, feature="Area", control=data.control, observation_unit="cell")
+    box = _legends(one, _alone(data, *pilot, "Area", "cell"), "Area", "cells")["Area"]
     assert box.startswith(
         "n = 70 cells shown, from 1 biological repeat, at least 18 per condition; no test "
         "across repeats (it needs 3)."

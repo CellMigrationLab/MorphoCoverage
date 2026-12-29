@@ -132,7 +132,8 @@ for every kind of data by the same rule.
 
 **In short** has one row for each condition: is there a reproducible difference, was enough imaged,
 and what should you add. The numbers are those of `report.results["answers"]`, also saved in
-`results_and_advice.csv`.
+`results_and_advice.csv`: its `d` and `p` are those of the page, and
+`mean_of_the_d_of_each_repeat` is what "Did I image enough?" is judged on.
 
 ### Any issues with your images?
 
@@ -173,8 +174,9 @@ and a line naming what
 was not declared and so not checked; the tables, what was checked (the
 declaration in short lines) is under "Where are my results?".
 
-Then the card lists each field to open and why: the fields the
-integrity checks name, those far from the other fields of their condition and repeat (the
+Then the card lists the copies the integrity checks found, in a table of their own (a field and
+the one it holds the data of; the answer counts them apart: "6 copies of fields and 4 of 133
+fields"), and each other field to open with why: those far from the other fields of their condition and repeat (the
 acquisition anomalies), then those that sway the result or have an unusual count. Its code
 runs the report again without the fields the images show to be artefacts, every field
 listed commented out, to uncomment: removing a field is opt-in. The fields that show a

@@ -116,7 +116,7 @@ def plan_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list
     few = few_in_plan(contrast)
     lines = [
         _plan_head(contrast, plan, fields, indent),
-        _plan_table(contrast, plan, fields, indent + 2),
+        _plan_table(contrast, plan, fields, indent + 2, full),
         *_unplanned(plan, fields, indent),
         *([wrap(few, indent, hang=indent + 2)] if few else []),
     ]
@@ -147,8 +147,8 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
     )
 
 
-def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> str:
-    """The plan's table, one row per condition."""
+def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int, full: bool) -> str:
+    """The plan's table, one row per condition; the full form adds the mean d of each repeat."""
     words = observation_words(contrast.settings)[1]
     rows = []
     for row in plan.to_dict("records"):
@@ -157,7 +157,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
             [
                 versus(row["condition"], row["control_condition"]),
                 change_cell(row),
-                "–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}",
+                *(["–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}"] if full else []),
                 _repeats_cell(row["repeats_needed"]),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
                 _fields_cell(
@@ -175,7 +175,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
     columns = [
         "condition",
         "change across repeats",
-        f"mean d per repeat ({words})",
+        *([f"mean of the d of each repeat ({words})"] if full else []),
         "repeats needed",
         f"with twice the {fields}",
         f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5{less})",

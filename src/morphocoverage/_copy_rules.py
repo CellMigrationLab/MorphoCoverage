@@ -5,7 +5,9 @@
 - observations that repeat another observation of the same field in every
   feature while another column differs: a merge with a table that has one row
   per channel or plane (a CellProfiler Image table with a Channel column), or a
-  table appended to itself and saved with a fresh running index;
+  table appended to itself and saved with a fresh running index; with values in
+  fewer than ``DISTINCTIVE_FEATURES`` continuous features, which can be equal by
+  chance, only in fields where half the observations are repeated;
 - an object label (``label_id``, CellProfiler's ``ObjectNumber``, ``object_id``
   or ``label``) twice in one field.
 
@@ -28,9 +30,12 @@ from .metadata import MORPHOBRICKS_FOV_CANDIDATES, WITHIN_FOV_METADATA_COLUMNS
 
 # Columns that name one segmented object of an image, as the common pipelines write them.
 LABEL_COLUMNS = ("label_id", "ObjectNumber", "object_id", "label")
-# A feature whose distinct values are at least this share of its values is continuous: two
-# objects agreeing in it are not a coincidence.
+# A feature whose distinct values are at least this share of its values is continuous.
 CONTINUOUS_SHARE = 0.5
+# The continuous features an observation needs values in for one equal observation to count as
+# copied: two distinct cells agreeing in three continuous measurements is not a coincidence,
+# where agreeing in one or two can be (an area in whole pixels and its diameter).
+DISTINCTIVE_FEATURES = 3
 
 
 def _comparable(objects: pd.DataFrame) -> pd.DataFrame:
@@ -114,9 +119,13 @@ def check_copies(
         _continuous(kept.drop_duplicates([*field, *features]), features) if features else []
     )
     if continuous:
-        repeats = kept.duplicated([*field, *features], keep="first") & kept[continuous].notna().any(
-            axis=1
-        )
+        present = kept[continuous].notna().sum(axis=1)
+        repeats = kept.duplicated([*field, *features], keep="first") & (present > 0)
+        if repeats.any():
+            # Of the rows, a third repeated: half of the observations are there twice.
+            groups = [kept[column] for column in field]
+            many = repeats.groupby(groups, dropna=False).transform("mean") >= 1 / 3
+            repeats &= (present >= DISTINCTIVE_FEATURES) | many
     if repeats.any():
         n = int(repeats.sum())
         c.warning(
