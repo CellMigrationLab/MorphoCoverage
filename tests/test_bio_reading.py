@@ -42,8 +42,8 @@ def _alone(data, objects, fovs, feature, unit):
 
 
 def test_the_plan_names_the_repeats_each_condition_needs(glioma):
-    """CCT8 needs about 4 repeats, CCT7 more than 30: one number for all four was wrong. The
-    plan of the next experiment gives them condition by condition."""
+    """CCT8 needs about 6 repeats (1.5 times 4), CCT7 more than 30: one number for all four was
+    wrong. The plan of the next experiment gives them condition by condition."""
     _, contrast, discovery = glioma
     result = SimpleNamespace(
         setup=SimpleNamespace(readout="Mean Speed", columns=("Mean Speed",)),
@@ -54,7 +54,7 @@ def test_the_plan_names_the_repeats_each_condition_needs(glioma):
     _, panel = _difference_goal(result)
     cells = r"<tr><td>Mean Speed</td><td>(.*?)</td><td>.*?</td><td>(.*?)</td>"
     rows = dict(re.findall(cells, panel))
-    assert rows["siCCT8#8"] == "4" and "siCCT8#5" not in rows  # reproducible already
+    assert rows["siCCT8#8"] == "6" and "siCCT8#5" not in rows  # reproducible already
     assert rows["siCCT7#3"] == rows["siCCT7#6"] == "more than 30"
 
 

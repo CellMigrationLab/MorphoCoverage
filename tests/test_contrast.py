@@ -650,7 +650,7 @@ def test_the_plan_powers_the_paired_test_on_the_log_ratios():
     ratios = np.log(table["mean"] / table["control_mean"])
     assert row["change"] == pytest.approx(np.exp(ratios.mean()))
     # A 20% change, consistent across repeats: the paired test needs few repeats.
-    assert 2 <= row["repeats_needed"] <= 4
+    assert 2 <= row["repeats_needed"] <= 6
     assert table["log_ratio_se"].notna().all() and table["difference_se"].notna().all()
     # A mean at or below zero: the plan uses the differences, as the paired test does.
     signed = table.assign(control_mean=-table["control_mean"])

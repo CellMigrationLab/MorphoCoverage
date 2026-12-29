@@ -229,7 +229,7 @@ def feature_data(
         files.append((write_csv(frame, folder, f"{name}_repeats.csv"), "Repeat summaries (CSV)"))
     if pairs:
         frame = pd.concat(pairs, ignore_index=True).drop_duplicates(["first", "second"])
-        frame = frame.drop(columns=APART_COLUMN, errors="ignore")
+        frame = frame.loc[:, frame.columns != APART_COLUMN]
         # The feature's table, with explainable tables (owner, 2026-10-06; audit 8B); the
         # label's share is no table's feature: an empty cell, as in the tests' CSVs.
         owner = table_of(next(iter(setups.values()))) if setups else {}
