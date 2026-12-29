@@ -15,14 +15,14 @@ weigh the same whatever its observations, a weighted quantile
 (``_weighted_quantile``, ``np.quantile`` itself when the groups are of one
 size). The simulation behind the choice is in ``unusual``'s docstring.
 
-Shared-private: ``reference_sample``, ``score`` and the calibration labels
+Shared-private: ``reference_group``, ``reference_sample``, ``score`` and the calibration labels
 ``LEAVE_ONE_GROUP_OUT`` and ``LEAVE_ONE_FIELD_OUT`` are used by ``clustering``.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -43,37 +43,44 @@ def _by_values(matrix: np.ndarray) -> np.ndarray:
     return np.lexsort(matrix.T[::-1])
 
 
+class ReferenceGroup(NamedTuple):
+    """One reference group, read once: its sorted FOV keys, and the complete observations of each
+    of its fields, sorted by value, in the canonical order of the fields (``order``: their rows)."""
+
+    keys: list[Any]
+    order: list[int]
+    fields: list[np.ndarray]
+
+
+def reference_group(data: ValidatedInput) -> ReferenceGroup:
+    """``data`` as ``reference_sample`` draws from it, whatever the row order of the tables."""
+    order, matrix = canonical_fields(data), data.feature_matrix()
+    positions = fov_positions(data, data.fovs)
+    complete = ~np.isnan(matrix).any(axis=1)
+    members = [matrix[(positions == j) & complete] for j in order]
+    keys = row_keys(data.fovs.iloc[order], list(data.fov_key))
+    return ReferenceGroup(keys, list(order), [rows[_by_values(rows)] for rows in members])
+
+
 def reference_sample(
-    group_datas: Sequence[ValidatedInput], per_fov: int, rng: np.random.Generator
+    groups: Sequence[ReferenceGroup], per_fov: int, rng: np.random.Generator
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Up to ``per_fov`` complete observations of every reference FOV, their FOV and group ids.
 
-    The draw walks the groups and their fields in a canonical order (groups
-    by their sorted FOV keys, fields by FOV key) and each field's observations
-    sorted by value, so the row order of the tables never changes which
+    The draw walks the groups in a canonical order (by their sorted FOV keys), and each group's
+    fields and observations in theirs, so the row order of the tables never changes which
     observations are drawn.
     """
     rows, fov_ids, group_ids, offset = [], [], [], 0
-    orders = [canonical_fields(data) for data in group_datas]
-    keys = [
-        row_keys(data.fovs.iloc[order], list(data.fov_key))
-        for data, order in zip(group_datas, orders, strict=True)
-    ]
     # Group ids are canonical ranks, so the left-out group each tested object gets is too.
-    for rank, g in enumerate(sorted(range(len(group_datas)), key=keys.__getitem__)):
-        data, order = group_datas[g], orders[g]
-        matrix = data.feature_matrix()
-        positions = fov_positions(data, data.fovs)
-        complete = ~np.isnan(matrix).any(axis=1)
-        for j in order:
-            members = np.flatnonzero((positions == j) & complete)
-            members = members[_by_values(matrix[members])]
+    for rank, group in enumerate(sorted(groups, key=lambda group: group.keys)):
+        for row, members in zip(group.order, group.fields, strict=True):
             if len(members) > per_fov:
                 members = members[np.sort(rng.choice(len(members), size=per_fov, replace=False))]
-            rows.append(matrix[members])
-            fov_ids.append(np.full(len(members), offset + j))
+            rows.append(members)
+            fov_ids.append(np.full(len(members), offset + row))
             group_ids.append(np.full(len(members), rank))
-        offset += len(data.fovs)
+        offset += len(group.order)
     return np.concatenate(rows), np.concatenate(fov_ids), np.concatenate(group_ids)
 
 
