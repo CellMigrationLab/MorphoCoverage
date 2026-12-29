@@ -38,6 +38,30 @@ A mean is precise when its error is at most {limit}, also at the upper limit of 
 counting fields. The numbers of fields are a guide: they assume that more fields vary as these
 do."""
 
+precise_heads = [
+  "feature",
+  "{wells} with a precise mean",
+  "error of the mean now",
+  "{fields} needed in the {well} that needs most",
+]
+declared_title = "What you declared to look for"
+differ_title = "How much the fields and the wells differ"
+
+# The curves: read aloud, then their legend.
+[curves_legend]
+aria = "{name}: how much the result moves, against the fields {place}"
+limit = """
+100%, the most that a stable result may move: {STABLE_SD} SD, or {SHARE_WORDS} of the difference
+when that is more."""
+now = "The fields that you have now. Right of it: what more fields would bring."
+
+# What you declared to look for: a rare phenotype, then a fingerprint.
+[declared]
+rare = "The rare phenotype, {name}, was seen in at least {fields} {where}."
+"not assessable" = "The {what} is not assessable: {reason}."
+"not judged" = "The {what} is not judged in any {well}."
+within = "The {what} is within its tolerance {where}."
+
 [answers]
 "not known" = "Not known: {reason}."
 donors = "Not known for different donors."

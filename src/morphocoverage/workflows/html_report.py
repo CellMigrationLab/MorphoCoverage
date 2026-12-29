@@ -89,7 +89,7 @@ from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from ._whole_table import save_whole_table
-from .answers import conditions, enough, fields, groups, next_time, overall, short
+from .answers import conditions, enough, fields, groups, limits, next_time, overall, short
 from .answers.sections import SECTIONS
 from .answers.words import Words
 from .retrospective import Report
@@ -376,7 +376,7 @@ def _checked(built: _Built) -> str:
     full = text_html("\n".join(filter(None, [declared, settings_line(result)])))
     return (
         f"<h3>What was read</h3>{text_markup(read)}"
-        f'<h3>What was checked, and the settings</h3><ul class="checked">{said}</ul>'
+        f'<h3>{limits.TEXT.files_checked}</h3><ul class="checked">{said}</ul>'
         f"<details><summary>Other settings</summary>{full}</details>"
     )
 
@@ -474,7 +474,7 @@ def _enough_card(built: _Built) -> Card:
     alone = general(enough.TEXT.alone) if words.alone else ""
     details = enough_details(result, words)
     if wells := _inside(result, "unit", "profile"):
-        details += f"<h3>How much the fields and the wells differ</h3>{wells}"
+        details += f"<h3>{enough.TEXT.differ_title}</h3>{wells}"
     if answers is None:
         view, more = precise_view(result, words), _inside(result, "enough", said=False)
         details = more + details

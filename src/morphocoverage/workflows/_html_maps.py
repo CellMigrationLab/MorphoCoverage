@@ -443,7 +443,7 @@ def _files(
     )
     if separation is not None:
         path = write_csv(separation.table, folder, "separation.csv")
-        data_files.append((path, "Neighbours sharing the condition, per repeat (CSV)"))
+        data_files.append((path, overall.TEXT.neighbours_file))
     return shown, data_files
 
 
@@ -552,7 +552,7 @@ def _details(values: list[str], data_files: list[tuple[str, str]], notes: Sequen
     return (
         f"{means if len(values) > 1 else ''}"
         f"{centring}<p>{batch}</p>"
-        "<h4>The axes of the map shown above</h4>"
+        f"<h4>{overall.TEXT.axes_title}</h4>"
         '<p class="map-caption" style="white-space: pre-line"></p>'
         f'<p class="tools">Data behind the maps: {data_buttons(data_files)}</p>'
     )

@@ -12,6 +12,7 @@ they come from.
 from __future__ import annotations
 
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
+from .answers import overall
 
 # The columns offered and, for each, the columns that name one of its values.
 HIGHLIGHT_COLUMNS = {
@@ -24,8 +25,8 @@ HIGHLIGHT_CONTROL = (
     '<div class="highlight" hidden><label class="colour-by-label">Highlight '
     '<select class="highlight-by"><option value="">nothing</option></select></label>'
     '<button type="button" class="dl highlight-clear" hidden>Clear</button>'
-    '<fieldset class="highlight-values" hidden><legend class="note">Choose one or more. The '
-    "other points are faded.</legend></fieldset>"
+    f'<fieldset class="highlight-values" hidden><legend class="note">{overall.TEXT.highlight}'
+    "</legend></fieldset>"
     '<p class="note highlight-count" aria-live="polite"></p></div>'
 )
 

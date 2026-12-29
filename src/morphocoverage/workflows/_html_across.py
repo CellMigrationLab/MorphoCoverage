@@ -144,7 +144,7 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
     columns = (["feature"] if many else []) + ["condition", "verdict", "in the repeats", "change"]
     columns += ["change of the median"] if medians else []
     columns += ["change in each repeat", "95% t interval"] if three else []
-    columns += ["d", "mean of the d of each repeat (range)", "p"]
+    columns += ["d", TEXT["each_d"], "p"]
     files = [(write_csv(frame, folder, "tests_across_repeats.csv"), "Data (CSV)")]
     raw = _on_raw_values(frame, many)
     shown = _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>' + raw

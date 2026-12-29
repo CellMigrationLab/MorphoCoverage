@@ -326,8 +326,9 @@ def _other_versions(
     how = TEXT.tests["other versions, unpaired" if unpaired else "other versions"]
     columns = ["condition", "version", f"d ({unit})", "p"]
     columns.append(chance_column)
+    title = TEXT.tests["versions"].format(readout=html.escape(readout))
     return (
-        f"<details><summary>The other versions, for the readout ({html.escape(readout)})</summary>"
+        f"<details><summary>{title}</summary>"
         f"<p>{how.format(many=html.escape(unit))} </p>"
         + note
         + (_table(columns, rows, "rows") if rows else "")

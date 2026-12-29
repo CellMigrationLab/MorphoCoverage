@@ -1,5 +1,6 @@
 # Can a condition be compared with its control?
 
+pairs = " The figures of the features compare every two conditions."
 
 [answers]
 "one condition" = "Only one condition: nothing to compare."

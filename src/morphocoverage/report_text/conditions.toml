@@ -78,6 +78,7 @@ distance between two features."""
 
 # The legend of the clustered order of the heatmap.
 [clustered]
+title = "“Clustered”: how the order is made"
 Rows = """
 Features that rise and fall together in the {many} stand side by side: the shorter the branch
 that joins them, the closer they are."""
@@ -93,6 +94,7 @@ Only the order changes, not the values. It is not a test: a tree always draws gr
 
 # In Details, the tests: the table across repeats, or why there is none.
 [repeats]
+each_d = "mean of the d of each repeat (range)"
 table = """
 Each condition against the control of the same biological repeats, on the repeat means divided
 by that control's mean. Change: the condition's mean over the control's, a fold change (the
@@ -133,6 +135,7 @@ by each repeat's control mean."""
 "other versions, unpaired" = """
 As provided: the {many} pooled as imaged, so the repeat with most weighs most. Raw: not divided
 by the control's mean."""
+versions = "The other versions, for the readout ({readout})"
 "beyond the mean" = """
 Per biological repeat against its own control: the spread (the condition's SD over the
 control's) and the 10%, 50% and 90% quantiles (their shift in control SDs), each tested across
@@ -211,6 +214,7 @@ Candidate: the randomization test gives p ≤ 0.05. Exploratory: risk of false p
 repeats are different."""
 "✓" = "also {test} on the means of {repeats} gives p ≤ 0.05{alone}."
 alone = ", or alone where there are too few values for d and its test (–)"
+few = "Too few values for d and its test."
 none = """
 No heatmap: Cohen's d needs several values in each repeat. The figures below show the changes."""
 
@@ -233,6 +237,12 @@ lower = "The row is lower. The colour is full from {cap}."
 p = "p of 0.05 or less, darker for a smaller p. Pale: above 0.05."
 parts = """
 {legend} The conditions are shown in {parts} figures; n and the tests refer to all of them."""
+
+# What pointing at a square or a dot of an interactive figure adds.
+[hover]
+batch = "; imaged in different repeats, so d holds the batch too"
+paired = "{row} and {column}: paired t-test on {n} repeats' means ({values}), p {p}"
+dot = "; hover for where it comes from"
 
 # Why a square has a mark in place of a number.
 [marks]

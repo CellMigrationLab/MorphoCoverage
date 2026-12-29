@@ -31,6 +31,7 @@ from .._single_values import of_samples
 from .._stopping_settings import min_fovs_words
 from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
+from ..retrospective.report_enough import RULES_HEAD
 from ..retrospective.report_status import group_word
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
@@ -57,7 +58,7 @@ from ._html_plan_repeats import (
     not_everywhere,
 )
 from ._html_render import text_html
-from ._html_tabs import NOTHING_LIVE, choose
+from ._html_tabs import choose
 from ._population_rule_words import relative_rules, rule_words
 from ._rule_values import group_labels, labels_code, live_labels_code, live_labels_words
 from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
@@ -70,21 +71,13 @@ DETECTION, OCCURRENCES = RARE_CHANCE, RARE_FIELDS
 LIVE_FOLDER = "live"
 
 
-# The headings the stopping rules sit under in the text report's "Did I image enough?".
-_RULES_HEADS = (
-    "The stopping rules, as optimise and live run them (on the readout):",
-    "The precision of each group's own mean:",
-)
-
-
 def _rules_note(result: Any) -> str:
     """How the stopping rules did on these fields, on the readout: the table the text report
     gives in "Did I image enough?", its assumptions left there."""
     text = result.document.short.get("enough", "")
-    head = next((h for h in _RULES_HEADS if h in text), None)
-    if head is None:
+    if RULES_HEAD not in text:
         return ""
-    rest = text[text.index(head) + len(head) :].lstrip("\n")
+    rest = text.partition(RULES_HEAD)[2].lstrip("\n")
     kept = []
     for line in rest.splitlines():
         if line.strip().startswith("Assumptions"):
@@ -161,7 +154,7 @@ def _mean_goal(result: Any, feature: str, counts: list[int], extra: str) -> tupl
     readout = result.setup.readout
     # The features reproducible across repeats come first (``_features``): no suffix, which
     # would read as if optimise planned that significance (ChatGPT audit A1, 2026-10-02).
-    option = f"The mean of {feature} in every well"
+    option = OPTIMISE["mean, choice"].format(feature=feature)
     if not counts:
         return option, _panel(OPTIMISE["mean, few fields"].format(feature=feature), extra=extra)
     sentence = OPTIMISE["mean"].format(feature=feature, tolerances=_tolerances(result))
@@ -442,13 +435,13 @@ def _live_mean(
         f"LiveFolder({LIVE_FOLDER!r}, live_session(setup)).watch(interval=1.0, "
         'until_stop="latest_group")'
     )
-    option = f"…the mean of {feature} is known"
+    option = LIVE["mean, choice"].format(feature=feature)
     said = [LIVE["mean"].format(feature=feature, limit=rate(tolerances[0])), _not_before(setup)]
     if setup.rules is None:
         said.append(LIVE["limit"].format(fields=BOUND_FIELDS))
     else:  # the user's own rules, which may read no precision (#550)
         named = listing([rule_label(r, setup.unit_word) for r in setup.rules], 4)
-        option = f"…the declared stopping rules are met (readout {feature})"
+        option = LIVE["declared rules, choice"].format(feature=feature)
         said[0] = LIVE["declared rules"].format(rules=named)
     said.append(LIVE["replayed" if replayed else "not replayed"])
     return option, _panel(" ".join(said), code)
@@ -505,12 +498,11 @@ def plan_card(
     alone = [_live_mean(result, f, fovs, bool(counts)) for f in _features(result)]
     live = [*group_live, *declared_live, *alone]
     body = (
-        f"<p>{PICK['how']} "
-        '<a href="#open-data">First open the data in Python</a>.</p>'
-        "<h3>Want to optimise your imaging?</h3>"
-        + choose("plan-optimise", PICK["right"], optimise)
-        + "<h3>Want to focus on a specific phenotype on the microscope?</h3>"
-        + choose("plan-live", "Stop each well once…", live, NOTHING_LIVE)
+        f'<p>{PICK["how"]} <a href="#open-data">{PICK["open"]}</a>.</p>'
+        f"<h3>{OPTIMISE['title']}</h3>"
+        + choose("plan-optimise", PICK["right"], optimise, PICK["nothing"])
+        + f"<h3>{LIVE['title']}</h3>"
+        + choose("plan-live", "Stop each well once…", live, LIVE["nothing"])
         + f'<p class="note">{PICK["note"]}</p>'
     )
     return annotate(body)

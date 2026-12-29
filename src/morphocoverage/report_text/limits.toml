@@ -3,6 +3,7 @@
 title = "What can this report not tell?"
 general = "What was not checked, or cannot be known from these data."
 files_title = "Where are my results?"
+files_checked = "What was checked, and the settings"
 input_title = "About the input"
 input_general = "What the program left out, renamed or could not read before the analysis."
 
@@ -69,3 +70,9 @@ rules = "Stopping rules checked: {rules}."
 "not applicable" = """
 Not applicable to {many}: {rules} (it counts objects such as cells), so it was not used."""
 "not declared" = "Not declared, so not checked: {what}."
+
+[undeclared]
+positive = "a positive control"
+fingerprint = "a phenotypic fingerprint"
+rare = "a rare population"
+order = "the acquisition order and stage positions"

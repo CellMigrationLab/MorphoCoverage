@@ -313,7 +313,7 @@ def _legend(
     explained = {
         "●": TEXT.heatmap["●"],
         "✓": f"<strong>{capital(said)}:</strong> {passed}",
-        "–": "Not tested." if not few else "Too few values for d and its test.",
+        "–": "Not tested." if not few else TEXT.heatmap["few"],
     }
     lines += [legend_line(mark, explained[mark]) for mark in marks]
     how, warning = counted

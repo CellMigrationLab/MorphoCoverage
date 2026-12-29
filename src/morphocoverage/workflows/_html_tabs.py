@@ -170,19 +170,7 @@ def test_blocks(text: str) -> tuple[list[str], dict[str, list[str]], list[str]]:
     return head, blocks, tail
 
 
-# An embedding-only report has no mean to plan for (owner, 2026-10-06).
-NOTHING = (
-    "Nothing to plan here: without explainable features the targets are the fingerprint of "
-    "each table and a labelled phenotype, and none can be judged here."
-)
-NOTHING_LIVE = (
-    "Without a readout there is no default stopping rule: pass live_session(setup, "
-    "rules=(...)), a FOVBootstrapStrategy on a table's columns or a RareIncidenceStrategy on "
-    "the labelled phenotype."
-)
-
-
-def choose(name: str, label: str, items: Sequence[tuple[str, str]], empty: str = NOTHING) -> str:
+def choose(name: str, label: str, items: Sequence[tuple[str, str]], empty: str) -> str:
     """A ``<select>`` called ``name`` (an id prefix) and one panel per ``(option, markup)``,
     the first shown; without any, ``empty`` says why (an embedding-only report)."""
     if not items:

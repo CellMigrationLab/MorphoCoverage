@@ -16,10 +16,12 @@ import pandas as pd
 
 from .._wording import percent
 from ..plots_overview import moves_figure
-from ..sampling_unit import result_rules as rules
 from ._html_render import legend_line
 from ._html_static import legend_text, moves_text, printed
+from .answers import enough
 from .answers.words import Words
+
+TEXT = enough.TEXT.curves_legend
 
 # With more conditions than this, one figure for all: the thin lines are then all the results.
 FIGURES_AT_MOST = 8
@@ -97,7 +99,7 @@ def _figure(name: str, lines: pd.DataFrame, have: float, top: float, place: str)
     parts += [path(lines[column], thin) for column in shown]
     if lines.shape[1] > 1:
         parts.append(path(lines.median(axis=1), 'stroke="var(--link)" stroke-width="2.5"'))
-    said = html.escape(f"{name}: how much the result moves, against the fields {place}")
+    said = html.escape(TEXT["aria"].format(name=name, place=place))
     return (
         f'<figure class="rep"><figcaption><strong>{html.escape(name)}</strong></figcaption>'
         f'<svg viewBox="0 0 {_W} {_H}" role="img" aria-label="{said}">{"".join([*parts, *words])}'
@@ -159,14 +161,8 @@ def moves_figures(
     if len(drawn) > curve["condition"].nunique():
         legend.append(legend_line(thick, f"The middle {one} (median)."))
     legend += [
-        legend_line(
-            limit,
-            f"100%, the most that a stable result may move: {rules.STABLE_SD:g} SD, or "
-            f"{rules.SHARE_WORDS} of the difference when that is more.",
-        ),
-        legend_line(
-            dashed, "The fields that you have now. Right of it: what more fields would bring."
-        ),
+        legend_line(limit, TEXT["limit"]),
+        legend_line(dashed, TEXT["now"]),
     ]
     legend.append(legend_text(html.escape(moves_text(words, _have(have)))))
     return f'<div class="reps">{"".join(figures)}</div>', legend, under

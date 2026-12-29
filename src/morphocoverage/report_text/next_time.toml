@@ -8,6 +8,7 @@ aim. The table gives what you need and what you have; the section above gives it
 result. Fewer fields can lower the number of reproducible differences. Choose the number of
 repeats before you test again: testing after each new repeat finds a few more differences that
 do not exist."""
+aim_heads = ["Your aim", "you need", "you have"]
 assumes = "The next experiment varies like this one."
 planned = " when you have {PLANNED_REPEATS} repeats like these"
 # In Details, before the code, when no list of the fields was given.
@@ -91,6 +92,11 @@ for a condition's folder and its control's) and run the report again."""
 
 # In Details: what to pick from, and what is said without fields.
 [pick]
+open = "First open the data in Python"
+# An embedding-only report has no mean to plan for (owner, 2026-10-06).
+nothing = """
+Nothing to plan here: without explainable features the targets are the fingerprint of each table
+and a labelled phenotype, and none can be judged here."""
 how = """
 Pick what the next experiment should get right, or what the microscope should watch for: the
 code below needs objects, fovs and result."""
@@ -102,6 +108,8 @@ How many fields to image, and when the microscope should stop: {why}."""
 
 # “Want to optimise your imaging?”: a sentence for each choice.
 [optimise]
+title = "Want to optimise your imaging?"
+"mean, choice" = "The mean of {feature} in every well"
 rules = """
 How the stopping rules did on these fields, on the mean of {readout}:"""
 "mean, few fields" = """
@@ -134,10 +142,25 @@ power, times {MARGIN} because what was seen is uncertain, if the change and the 
 here recur, each repeat with its own control."""
 known = "Reproducible across repeats already: {names}."
 "not assessable" = "Not assessable: these data give no plan, for the reason in its row."
+open = " Not shown yet in every condition: {names}."
 done = "Every condition{few} is reproducible across repeats{features}."
+
+# Where a phenotype is rarest, when other conditions never show it.
+[rarest]
+among = " among those that show it"
+unseen = " (not seen in {names}, so not planned for there)"
+nothing = "Nothing to plan for {name}: every field of every condition holds it."
+"nothing, some" = """
+Nothing to plan for {name}: every field of every condition that shows it holds it{unseen}."""
 
 # “Want to focus on a specific phenotype on the microscope?”: when each well stops.
 [live]
+title = "Want to focus on a specific phenotype on the microscope?"
+nothing = """
+Without a readout there is no default stopping rule: pass live_session(setup, rules=(...)), a
+FOVBootstrapStrategy on a table's columns or a RareIncidenceStrategy on the labelled phenotype."""
+"mean, choice" = "…the mean of {feature} is known"
+"declared rules, choice" = "…the declared stopping rules are met (readout {feature})"
 "not before" = """
 No live rule says "enough" before {fields} of a well, except a number of fields you chose as a
 rule."""
