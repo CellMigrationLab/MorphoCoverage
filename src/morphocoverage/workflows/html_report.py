@@ -383,13 +383,13 @@ def _condition_extras(built: _Built) -> str:
     """“Do the features differ between conditions?” figures: the heatmap (its numbers as CSV), the
     best-ranked features."""
     result, folder, feature_blocks = built.result, built.figures, built.drawn.blocks
-    conditions = []
+    named = []
     contrast = result.results.get("contrast")
     if contrast is not None and len(contrast.table):
-        conditions = list(dict.fromkeys(contrast.table["condition"]))
+        named = list(dict.fromkeys(contrast.table["condition"]))
     order, extra = ranking_note(result.discovery), ""
     grid = heatmap(
-        result.discovery, conditions, result.setup.unit_words, order, built.drawn.clusters, folder
+        result.discovery, named, result.setup.unit_words, order, built.drawn.clusters, folder
     )
     if grid:
         files = heatmap_data(result.discovery, folder, result.results.get("unpaired"))

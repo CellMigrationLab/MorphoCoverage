@@ -23,7 +23,10 @@ from .._style import span
 from .._too_few import none_run
 from .._wording import NOT_CORRECTED, column_word, count, listing, p_value
 from ..schema import observation_words
+from ._text_bank import section
 from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, NO_SPREAD
+
+TEXT = section("tests").repeats
 
 
 def _range(values: pd.Series) -> str:
@@ -95,14 +98,9 @@ def where_the_numbers_are(contrast: Any) -> str:
     """What to read without a test within a repeat: the exploratory screen when it ran, and
     where every number is."""
     unit, units = observation_words(contrast.settings)
-    every = "Every number is in the full report (report_full.txt)."
-    if none_run(contrast.cells):  # no screen above, no d
-        return every
-    return (
-        f"The {units} of one well share its conditions: the {unit}-level screen above is "
-        "exploratory, and whether a difference is reproducible is tested on the biological "
-        f"repeats. {every}"
-    )
+    without = none_run(contrast.cells)  # no screen above, no d
+    text = TEXT["where the numbers are" if without else "read the screen"]
+    return text.format(unit=unit, units=units)
 
 
 def _repeat_head(contrast: Any) -> str:
@@ -116,10 +114,7 @@ def _repeat_head(contrast: Any) -> str:
         if len(held) == 1
         else f"the {word}s, {span(held)} per condition"
     )
-    return (
-        f"Across {across} (each repeat's value is the mean of its {words}, paired with the "
-        "control of the same repeat):"
-    )
+    return TEXT["head"].format(across=across, words=words)
 
 
 def repeat_cautions(contrast: Any, full: bool = True) -> list[str]:
@@ -146,32 +141,18 @@ def _untested_notes(repeats: pd.DataFrame, word: str) -> list[str]:
     untested = repeats[repeats["status"] == FEW_REPEATS]
     flat = repeats[repeats["status"] == NO_SPREAD]
     if len(flat):  # enough repeats, no variance to test with: never "needs 3" (issue 90)
-        names = listing([str(c) for c in flat["condition"]], 3)
-        notes.append(
-            assumption(
-                f"{names} {'has' if len(flat) == 1 else 'have'} the same change in every "
-                f"{word}, so the paired test has no variance to test with: no p is given, and "
-                "the change is described by its direction and size."
-            )
-        )
+        names, has = listing(flat["condition"], 3), "has" if len(flat) == 1 else "have"
+        notes.append(assumption(TEXT["no variance"].format(names=names, has=has, word=word)))
     if len(untested):
         held = [int(n) for n in untested["repeats"]]
-        names = listing([str(c) for c in untested["condition"]], 3)
+        names, are = listing(untested["condition"], 3), "is" if len(untested) == 1 else "are"
         # Each condition's own number of repeats holding both sides (the range beyond three).
-        numbers = (
-            count(held[0], word)
-            if len(set(held)) == 1
-            else f"{listing([str(n) for n in held])} {word}s"
-            if len(held) <= 3
-            else f"{span(held)} {word}s"
-        )
-        notes.append(
-            assumption(  # never a condition's name first, capitalised (audit 10, C21)
-                f"With {numbers} holding both sides, {names} "
-                f"{'is' if len(untested) == 1 else 'are'} described by direction and effect "
-                f"size; the paired test across repeats needs {MIN_REPEATS}."
-            )
-        )
+        numbers = f"{listing(held) if len(held) <= 3 else span(held)} {word}s"
+        if len(set(held)) == 1:
+            numbers = count(held[0], word)
+        # Never a condition's name first, capitalised (audit 10, C21).
+        text = TEXT["few repeats"].format(numbers=numbers, names=names, are=are)
+        notes.append(assumption(text))
     return notes
 
 
@@ -180,63 +161,25 @@ def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
     reads (the short report)."""
     # As ``reading_text._paired``: the normalised p, the raw p where there is none.
     raw = repeats["p_paired_t"].notna() & repeats["p_paired_t_normalised"].isna()
-    why = (
-        "the feature is declared on the difference scale (scales)"
-        if contrast.settings.get("scale") == "difference"
-        else "a value of the feature is not positive, so there is no ratio to the control"
-    )
-    used = (
-        f"the raw values: {why}"
-        if raw[repeats["p_paired_t"].notna()].all()
-        else "the normalised values, or the raw values for a feature with zero or negative values"
-        + (
-            f"; here for {listing([str(c) for c in repeats.loc[raw, 'condition']], 3)},"
-            " where a repeat mean is not positive"
-            if raw.any()
-            else ""
-        )
-    )
+    used = "mixed" if raw.any() else "normalised"
+    if raw[repeats["p_paired_t"].notna()].all():
+        used = "raw, declared" if contrast.settings.get("scale") == "difference" else "raw"
     # "with 3 repeats only large effects" only where 3 is the most held (audit 10, C24).
-    few = (
-        f", but with 3 {word}s only large, consistent effects reach p ≤ 0.05"
-        if repeats["repeats"].max() <= MIN_REPEATS
-        else ""
-    )
-    return assumption(
-        f"The paired t-test on the repeat means treats each {word} as one replicate: "
-        f"it keeps false positives at 5%{few}. "
-        f"'Reproducible across repeats' uses {used}. {NOT_CORRECTED}"
-    )
+    few = TEXT["few"].format(word=word) if repeats["repeats"].max() <= MIN_REPEATS else ""
+    names = listing(repeats.loc[raw, "condition"], 3)
+    text = TEXT["paired"].format(word=word, few=few, used=TEXT[used].format(names=names))
+    return assumption(f"{text} {NOT_CORRECTED}")
 
 
 def _full_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
     """The paired test's assumptions with its simulated power, the sign-flip test's when it
     ran, and its correction (the full report)."""
     unit = observation_words(contrast.settings)[0]
-    flip = repeats["p_sign_flip"].notna().any()
-    # Simulated with 30 cells a well: it says nothing of one value per repeat.
-    cost = (
-        ": small differences are missed more often"
-        if contrast.settings.get(SINGLE_VALUES)
-        else f" is power: with 3 {word}s and 30 cells a well, d 1.5 is found in 98, 90 and 63% of "
-        f"experiments and d 1.0 in 85, 67 and 39% as {word}s differ by 0, 0.25 and 0.5 "
-        "cell SD (data/simulations/test_choice.py)"
-    )
-    return assumption(
-        f"Across {word}s, the paired t-test on the repeat means (as in SuperPlots) "
-        f"treats each {word} as one replicate and assumes the differences (raw) or the "
-        "log ratios to the control (normalised) are normally distributed and "
-        f"independent between {word}s. It keeps false positives at 5% when the effect "
-        f"varies between {word}s, which the {unit}-level test does not; the cost{cost}"
-        + (
-            "; the exact sign-flip test (full report) assumes only that each "
-            "difference is as likely positive as negative"
-            if flip
-            else ""
-        )
-        + ". "
-        + NOT_CORRECTED
-    )
+    flip = TEXT["flip"] if repeats["p_sign_flip"].notna().any() else ""
+    cost = TEXT["cost, one value" if contrast.settings.get(SINGLE_VALUES) else "cost"]
+    cost = cost.format(word=word)
+    text = TEXT["paired, full"].format(word=word, unit=unit, cost=cost, flip=flip)
+    return assumption(f"{text} {NOT_CORRECTED}")
 
 
 __all__ = ["repeat_cautions"]

@@ -162,10 +162,6 @@
     "data.morphobricks.make_made_up = ('made_up_control', 'made_up_treated')",
     "data.synthetic.make_synthetic = ('control', 'drug')"
    ],
-   "COUNTED": [
-    "data.simulations.label_errors = ('one cell', 'more than mislabels give')",
-    "workflows._html_page = 'Each {one} is counted once, as its own measurement. A test on all {many} descri"
-   ],
    "COUNTS": [
     "data.simulations.decisions.p1_few_values = (1, 2, 3, 5, 10)",
     "data.simulations.decisions.scout = (5, 10, 20, 40)"
@@ -246,10 +242,6 @@
    "FEW_UNITS": [
     "retrospective.protocol_text = 5",
     "retrospective.report_status_plan = 5"
-   ],
-   "FIELD": [
-    "sampling_unit._units = 'field'",
-    "workflows._html_page = 'A field (field of view, FOV) is one position that you imaged.'"
    ],
    "FIELDS": [
     "data.simulations.decisions.real_parameters = ('position_id', 'image_file')",
@@ -424,7 +416,6 @@
    "NEIGHBOURS": [
     "data.simulations.group_repeatability = 15",
     "sampling_unit.populations = 10",
-    "workflows._html_map_text = f\"How it is counted: of each observation's {K} nearest neighbours among the othe",
     "workflows._label_control = 64"
    ],
    "NOTHING": [
@@ -593,7 +584,7 @@
    ],
    "RULES": [
     "_packaged_rules = {name: kind for name, kind in PACKAGED.items() if isinstance(kind, type) and iss",
-    "sampling_unit._text_bank = {'CHANCE': f'{_POWER.numerator} in {_POWER.denominator}', 'FINE_SD': f'{rules.FI"
+    "sampling_unit._text_bank = {'ALIKE': f'{_condition_similarity.ALIKE:g}', 'ALPHA': f'{ALPHA:g}', 'BALANCED_D"
    ],
    "SAME": [
     "data.simulations.group_free = 0.5",
@@ -700,6 +691,19 @@
     "workflows.measurements = ['feature', 'condition', 'control', 'test', 'replicate', 'n', 'control_n', 'valu"
    ],
    "TEXT": [
+    "sampling_unit.across_text = section('tests').across",
+    "sampling_unit.cells_text = section('tests').cells",
+    "sampling_unit.contrast_text = section('tests').contrast",
+    "sampling_unit.legend_text = section('feature_legend')",
+    "sampling_unit.reading_text = section('tests').reading",
+    "sampling_unit.reagents_text = section('tests').reagents",
+    "sampling_unit.repeat_plan_text = section('tests').plan",
+    "sampling_unit.repeats_text = section('tests').repeats",
+    "sampling_unit.unpaired_text = section('tests').unpaired",
+    "workflows._html_across = conditions.TEXT.repeats",
+    "workflows._html_next = section('next_time')",
+    "workflows._html_page = texts('page')",
+    "workflows._html_plan = section('next_time')",
     "workflows.answers.compared = section('compared')",
     "workflows.answers.conditions = section('conditions')",
     "workflows.answers.enough = section('enough')",

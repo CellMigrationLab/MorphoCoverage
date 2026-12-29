@@ -71,6 +71,7 @@ from ._reading_cells import (
     reading_head,
     trusted_d,
 )
+from ._text_bank import section
 from .across_text import own_gap_lines
 from .contrast_cells import ALPHA
 from .contrast_repeats import MIN_REPEATS, directions, side_of, with_both_means
@@ -87,17 +88,14 @@ from .repeats_verdict import (
     reproducible,
 )
 
+TEXT = section("tests").reading
 ONE_REPEAT = "one repeat"
 # Compared over the whole table (``repeat_col=None``): no repeat is paired with the control's,
 # as in the exploratory screen of tables whose repeats cannot be paired (owner decision 68).
 WHOLE_TABLE = "no repeats paired"
 # With exactly MIN_REPEATS repeats each verdict shows its repeats' contrasts and the t interval
 # of the effect, and its section says this once (plan v2, owner, 2026-10-06).
-LIMITED_REPLICATION = (
-    f"With {MIN_REPEATS} biological repeats, very limited biological replication: each "
-    "verdict gives the change in each repeat and the 95% t interval of the change, which is "
-    "wide; a change that is not significant is not evidence of no change."
-)
+LIMITED_REPLICATION = TEXT["limited"]
 VERDICTS = (
     CONFIRMED,
     *VERDICT_WHY,
@@ -378,16 +376,8 @@ def shared_control_line(contrast: Any, discovery: Any = None) -> str | None:
         return None
     if contrast.settings.get(SINGLE_VALUES):  # one control a repeat is the design of a blot
         alike = " with the same control" if table["control_condition"].nunique() > 1 else ""
-        return (
-            f"All conditions{alike} are compared with the same control field of each repeat, so an "
-            "unusual control field changes all comparisons of that repeat."
-        )
-    return (
-        f"Shared small control: {'; '.join(parts)}. These conditions are significant the same "
-        f"way against a control imaged in fewer than {FEW_CONTROL_FIELDS} fields in a repeat: "
-        "a control mean off by chance in a repeat moves every comparison with it, so they are "
-        "not independent confirmations; more control fields would tell them apart."
-    )
+        return TEXT["same control field"].format(alike=alike)
+    return TEXT["small control"].format(parts="; ".join(parts), few=FEW_CONTROL_FIELDS)
 
 
 def none_compared(table: Any) -> bool:
@@ -417,9 +407,8 @@ def readings_parts(contrast: Any, indent: int = 2) -> list[str]:
         control = f"its own control, {listing(controls, len(controls))}"
     unit, units = observation_words(contrast.settings)
     held = _direction_rows(contrast)["repeats"]
-    screen = f"{unit}-level screen (exploratory) was not run, for too few values:"
-    if not none_run(contrast.cells):
-        screen = f"{unit}-level screen (as Plot&Stats) is exploratory: it {compares_the(units)}:"
+    screen = TEXT["screen not run" if none_run(contrast.cells) else "screen"]
+    screen = screen.format(unit=unit, compares=compares_the(units))
     head = reading_head(contrast, control, screen, int(held.max()), word)
     design = _design(contrast, "control" if contrast.settings.get("comparisons") else control)
     lines = [wrap(design + head, indent, hang=indent + 2)] + [
@@ -443,16 +432,12 @@ def _design(contrast: Any, control: str) -> str:
     text = ""
     if across["experiment"].nunique() > 1:
         groups = [
-            listing(list(block["condition"].astype(str)), 3)
-            for _, block in across.groupby("experiment", sort=False)
+            listing(block["condition"], 3) for _, block in across.groupby("experiment", sort=False)
         ]
         sizes = sorted({int(n) for n in across["repeats"]})
         held = count(sizes[0], word) if len(sizes) == 1 else f"{sizes[0]} to {sizes[-1]} {word}s"
-        text = (
-            f"Design: {len(groups)} sub-experiments, each with its own {control} in its own {held} "
-            f"({'; '.join(groups[:6])}"
-        )
-        text += f"{'; ...' if len(groups) > 6 else ''}). "
+        named = "; ".join([*groups[:6], *(["..."] if len(groups) > 6 else [])])
+        text = TEXT["design"].format(n=len(groups), control=control, held=held, groups=named) + " "
     return text + _bridged(contrast, across, word)
 
 
@@ -470,10 +455,9 @@ def _bridged(contrast: Any, across: pd.DataFrame, word: str) -> str:
     for condition, sets in list(joining.items())[:3]:
         members = int((across["experiment"] == experiment[condition]).sum())
         both = "both sets" if sets == 2 else f"all {sets} sets"
-        sentences.append(
-            f"{condition}, imaged in {both} of {word}s, joins them into one sub-experiment of "
-            f"{count(members * features, 'test')}."
-        )
+        tests = count(members * features, "test")
+        said = TEXT["bridge"].format(condition=condition, sets=both, word=word, tests=tests)
+        sentences.append(said)
     return " ".join(sentences) + " "
 
 
@@ -486,7 +470,6 @@ def readings_headline(contrast: Any) -> str | None:
     if readings.empty:
         return None
     word = column_word(contrast.settings.get("repeat_col"))
-    feature = contrast.settings["feature"]
     held = _direction_rows(contrast)["repeats"].astype(int)
     n_repeats = int(held.max())
     # Each condition's own repeats: one count when they share it, else the range.
@@ -513,23 +496,16 @@ def readings_headline(contrast: Any) -> str | None:
             groups.append("; ".join(names))
         else:
             groups.append(f"{verdict}: {'; '.join(names)}")
-    if repeat_col is None:
-        text = (
-            f"{feature}, {count(len(readings), 'condition')} over the whole table (no repeats "
-            "paired, so no conclusion across repeats): "
-        )
-    elif n_repeats == 1:
-        text = (
-            f"{feature}, {count(len(readings), 'condition')} in one {word} (n = 1, so no "
-            "conclusion across repeats): "
-        )
-    else:
-        text = f"{feature}, {count(len(readings), 'condition')} " + (
-            f"across {each}: "
-            if total <= n_repeats
-            else f"against the control, each in {each} ({total} in all): "
-        )
-    text += "; ".join(groups)
+    where = "across" if total <= n_repeats else "in some"
+    where = "one repeat" if n_repeats == 1 else where
+    text = TEXT["headline"]["whole table" if repeat_col is None else where].format(
+        feature=contrast.settings["feature"],
+        conditions=count(len(readings), "condition"),
+        word=word,
+        each=each,
+        total=total,
+        groups="; ".join(groups),
+    )
     if n_repeats < MIN_REPEATS:
         text += _cells_headline(contrast)
     return _whole(text) if repeat_col is None else text

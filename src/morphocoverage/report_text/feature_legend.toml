@@ -1,0 +1,35 @@
+# The figure legend of a plotted feature (sampling_unit/legend_text): what to write under it.
+
+size = "d: Cohen's d of the {many}."
+points = "Points: {points}, coloured by condition; {lines}the tests use {read}."
+lines = "thick line: the median; thin line: the middle half of the {many} (quartiles); "
+test = """
+paired t-test on the repeat means ({values}); significant at p ≤ {ALPHA}"""
+report = "Report the change and p; the {one}-level screen is exploratory."
+repeat = """
+Repeat the experiment before testing; the {one}-level screen is exploratory."""
+repeat_or_pair = """
+Give the repeat groups, or repeat the experiment before testing; the {one}-level screen is
+exploratory."""
+whole_table = "Described over the whole table: {readings}."
+one_experiment = "Described as one experiment: {readings}."
+
+# What the paired test compared.
+[values]
+normalised = "normalised to each repeat's control, as log ratios"
+declared = "the differences of the repeat means, the scale declared"
+raw = "the differences of the repeat means, a value not being positive"
+mixed = """
+normalised to each repeat's control as log ratios, the differences of the means where a mean is
+not positive"""
+
+# Why there is no test.
+[absent]
+"no repeats" = "no test across repeats (the table holds no biological repeats to pair)"
+"not paired" = """
+no test across repeats (the biological repeats could not be paired with the control, {code}: the
+paired test was skipped)"""
+unpaired = "no paired test (the design is declared unpaired)"
+untested = "no test across repeats ({why})"
+"few repeats" = "it needs {MIN_REPEATS}"
+"no variation" = "the repeat effects do not vary or a value is missing"

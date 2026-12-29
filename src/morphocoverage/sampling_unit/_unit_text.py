@@ -36,6 +36,10 @@ from ._group_text import (
     selector_values,
     skipped_label,
 )
+from ._text_bank import section
+
+BANK = section("sampling")
+FIELDS, RULE, DESCRIPTORS = BANK.fields, BANK.rule, BANK.descriptors
 
 
 def _one(value: float) -> str:
@@ -118,17 +122,11 @@ def _single_parts(result: Any, rows: Sequence[Mapping[str, Any]], indent: int) -
     keys = list(result.group_cols)
     feature = result.settings["feature"]
     cvs = [c for c in (_cv(r) for r in rows) if c is not None]
-    spread = (
-        f" The fields spread by {span(cvs, 'percent')} of their mean (the SD over fields; "
-        f"median {percent(float(pd.Series(cvs).median()))}, over {count(len(rows), 'group')})."
-        if cvs
-        else ""
-    )
-    answer = (
-        f"How variable are the fields ({feature})? Each field holds one {unit}, so fields and "
-        f"{words} coincide: a mean from whole fields is a mean of as many random {words} "
-        f"(design effect 1), and SD / sqrt(n), n the fields, is its error.{spread}"
-    )
+    answer = FIELDS["one per field"].format(feature=feature, unit=unit, words=words)
+    if cvs:
+        median, groups = percent(float(pd.Series(cvs).median())), count(len(rows), "group")
+        spread = span(cvs, "percent")
+        answer += " " + FIELDS["spread"].format(spread=spread, median=median, groups=groups)
     lines = [wrap(answer, indent, hang=indent + 2)]
     cells = [
         [
@@ -156,10 +154,7 @@ def one_per_field_rows(result: Any, observations: str) -> list[dict]:
             "item": "fields against random objects",
             "where": count(len(single), "group"),
             "value": 1.0,
-            "statement": (
-                f"each field holds one of the {observations}, so a mean from whole fields is "
-                f"one of as many random {observations} (design effect 1)"
-            ),
+            "statement": FIELDS["one per field, statement"].format(words=observations),
             "source": "fov_variability",
         }
     ]
@@ -171,16 +166,13 @@ def _variability_cautions(result: Any, rows: list[dict], words: str) -> list[str
     cautions = _by_reason(unanswered, keys, "not estimated")
     missing = [r for r in rows if int(r.get("missing_values") or 0)]
     if missing:
-        numbers = [int(r["missing_values"]) for r in missing]
+        numbers = span([int(r["missing_values"]) for r in missing])
         where = f" per group in {among(len(missing), len(rows))}" if len(rows) > 1 else ""
-        cautions.append(f"{words} with no value were left out: {span(numbers)}{where}")
+        cautions.append(FIELDS["no value"].format(words=words, numbers=numbers, where=where))
     flat = [r for r in rows if r["status"] == "ok" and not present(r["unusual_fov_share"])]
     if flat:
-        cautions.append(
-            f"the {words} do not vary within any field in "
-            f"{listing([row_label(r, keys) for r in flat], limit=3)}, so its fields cannot be "
-            f"compared with random {words}"
-        )
+        groups = listing([row_label(r, keys) for r in flat], limit=3)
+        cautions.append(FIELDS["flat"].format(words=words, groups=groups))
     return cautions
 
 
@@ -189,49 +181,41 @@ def variability_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str
     words = observation_words(result.settings)[1]
     keys = list(result.group_cols)
     rows, ok = _variability_rows(result)
+    cautions = _variability_cautions(result, rows, words)
     feature = result.settings["feature"]
-    lines = []
-    if ok:
-        ratios = [float(r["error_ratio"]) for r in ok]
-        median = float(pd.Series(ratios).median())
-        answer = (
-            f"How variable are the fields ({feature})? The error of a mean from whole fields is "
-            f"{_ones(ratios)} times that from as many random {words} (median "
-            f"{_one(median)}, over {count(len(ok), 'group')}), so SD / sqrt(n), n the {words}, "
-            "understates it."
-        )
-    elif _single_rows(rows):
-        return _single_parts(result, _single_rows(rows), indent), _variability_cautions(
-            result, rows, words
-        )
-    else:
-        answer = f"How variable are the fields ({feature})? Not estimated in any group."
-    lines.append(wrap(answer, indent, hang=indent + 2))
-    if ok:
-        cells = [
-            [
-                row_label(r, keys),
-                int(r["fovs"]),
-                int(r["observations"]),
-                percent(r["icc"]),
-                _one(r["design_effect"]),
-                percent(r["unusual_fov_share"]) if present(r["unusual_fov_share"]) else None,
-            ]
-            for r in ok
+    if not ok:
+        if single := _single_rows(rows):
+            return _single_parts(result, single, indent), cautions
+        answer = FIELDS["not estimated"].format(feature=feature)
+        return [wrap(answer, indent, hang=indent + 2)], cautions
+    ratios = [float(r["error_ratio"]) for r in ok]
+    answer = FIELDS["answer"].format(
+        feature=feature,
+        ratios=_ones(ratios),
+        words=words,
+        median=_one(float(pd.Series(ratios).median())),
+        groups=count(len(ok), "group"),
+    )
+    cells = [
+        [
+            row_label(r, keys),
+            int(r["fovs"]),
+            int(r["observations"]),
+            percent(r["icc"]),
+            _one(r["design_effect"]),
+            percent(r["unusual_fov_share"]) if present(r["unusual_fov_share"]) else None,
         ]
-        columns = ["group", "fields", words, "between fields", "design effect"]
-        columns.append("fields that differ")
-        lines.append(table(cells, columns, indent=indent + 2, align="lrrrrr"))
-        groups = f"Groups: {group_columns(keys)}. " if keys else ""
-        lines.append(
-            wrap(
-                f"{groups}Between fields: the share of the variance that lies between fields. "
-                f"Fields that differ: more than random {words} would let them (about 5% expected).",
-                indent,
-                hang=indent + 2,
-            )
-        )
-    return lines, _variability_cautions(result, rows, words)
+        for r in ok
+    ]
+    columns = ["group", "fields", words, "between fields", "design effect", "fields that differ"]
+    groups = f"Groups: {group_columns(keys)}. " if keys else ""
+    named = f"{groups}{FIELDS['columns'].format(words=words)}"
+    lines = [
+        wrap(answer, indent, hang=indent + 2),
+        table(cells, columns, indent=indent + 2, align="lrrrrr"),
+        wrap(named, indent, hang=indent + 2),
+    ]
+    return lines, cautions
 
 
 def variability_full(result: Any, indent: int = 0) -> str:
@@ -242,10 +226,8 @@ def variability_full(result: Any, indent: int = 0) -> str:
     if not ok and _single_rows(rows):  # one observation per field: the short form is all
         lines = _single_parts(result, _single_rows(rows), indent)
         return join(lines, _variability_cautions(result, rows, words), indent, "full")
-    head = (
-        f"How variable are the fields? Feature {result.settings['feature']}; analysis "
-        f"groups: {group_columns(keys)}."
-    )
+    feature, groups = result.settings["feature"], group_columns(keys)
+    head = FIELDS["head, full"].format(feature=feature, groups=groups)
     lines = [wrap(head, indent, hang=indent + 2)]
     missing = any(int(r.get("missing_values") or 0) for r in rows)
     columns = ["group", "fields", words, "per field"]
@@ -264,17 +246,7 @@ def variability_full(result: Any, indent: int = 0) -> str:
             cell += [None, None, None, None]
         cells.append(cell)
     lines.append(table(cells, columns, indent=indent + 2, align="l" + "r" * (len(columns) - 1)))
-    lines.append(
-        wrap(
-            "Between: the share of the variance that lies between fields. Design effect: how "
-            "many times the variance of a mean from whole fields is that of one from as many "
-            f"random {words}; error ratio: how many times SD / sqrt(n) understates its error "
-            "(the square root). Differ: the share of fields whose mean differs more than random "
-            f"{words} would let it (about 5% expected).",
-            indent,
-            hang=indent + 2,
-        )
-    )
+    lines.append(wrap(FIELDS["columns, full"].format(words=words), indent, hang=indent + 2))
     return join(lines, _variability_cautions(result, rows, words), indent, "full")
 
 
@@ -302,7 +274,7 @@ def _rule_cautions(result: Any, rows: list[dict]) -> list[str]:
         where = f"{row_label(row, result.group_cols)} ({rate(row['target'])})"
         reasons.setdefault(str(row["status"]), []).append(where)
     for reason, where in reasons.items():
-        cautions.append(f"mean-precision check in {listing(where, limit=3)}: {reason}")
+        cautions.append(RULE["not checked"].format(groups=listing(where, limit=3), reason=reason))
     return cautions
 
 
@@ -313,16 +285,8 @@ def object_rule_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str
     rows = result.table.to_dict("records")
     ok = [r for r in rows if r["status"] == "ok"]
     groups = count_groups(rows, keys)
-    reference = rule_reference(result.settings, words)
-    lines = [
-        wrap(
-            f"Would the mean-precision count rule hold with whole fields? The {words} it asks "
-            f"for, taken as whole fields drawn at random with replacement, against "
-            f"{reference}:",
-            indent,
-            hang=indent + 2,
-        )
-    ]
+    head = RULE["head"].format(words=words, reference=rule_reference(result.settings, words))
+    lines = [wrap(head, indent, hang=indent + 2)]
     cells, missed = [], []
     for target in result.settings["targets"]:
         own = [r for r in ok if float(r["target"]) == float(target)]
@@ -330,7 +294,7 @@ def object_rule_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str
             continue
         held = [r for r in own if r["meets_target"]]
         misses = [row_label(r, keys) for r in own if not r["meets_target"]]
-        missed += [(rate(target), misses)] if misses else []
+        missed += [f"{rate(target)} in {listing(misses, limit=3)}"] if misses else []
         ratios = [float(r["error_ratio"]) for r in own if present(r["error_ratio"])]
         predicted = span((float(r["predicted_error"]) for r in own), "percent")
         real = span((float(r["real_error"]) for r in own), "percent")
@@ -352,16 +316,10 @@ def object_rule_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str
         columns += ["error: SD/sqrt(n) → real", "as fields (upper-95 SD)"]
         lines.append(table(cells, columns, indent=indent + 2, align="llrrll"))
         ranges = "Ranges are over the groups; as" if groups > 1 else "As"
-        lines.append(
-            wrap(
-                f"{ranges} fields: the fields to acquire when the rule counts fields, not {words}.",
-                indent,
-                hang=indent + 2,
-            )
-        )
+        text = RULE["columns"].format(As=ranges, words=words)
+        lines.append(wrap(text, indent, hang=indent + 2))
     if missed:
-        where = "; ".join(f"{target} in {listing(groups, limit=3)}" for target, groups in missed)
-        text = f"The rule misses its target with whole fields: {where}."
+        text = RULE["missed"].format(where="; ".join(missed))
         lines.append(wrap(text, indent, hang=indent + 2))
     return lines, _rule_cautions(result, rows)
 
@@ -372,15 +330,12 @@ def object_rule_full(result: Any, indent: int = 0) -> str:
     keys = list(result.group_cols)
     rows = result.table.to_dict("records")
     ok = [r for r in rows if r["status"] == "ok"]
-    lines = [
-        wrap(
-            f"Would the mean-precision object-count rule hold with whole fields? Feature "
-            f"{result.settings['feature']}; reference mean: "
-            f"{rule_reference(result.settings, words)}; analysis groups: {group_columns(keys)}.",
-            indent,
-            hang=indent + 2,
-        )
-    ]
+    head = RULE["head, full"].format(
+        feature=result.settings["feature"],
+        reference=rule_reference(result.settings, words),
+        groups=group_columns(keys),
+    )
+    lines = [wrap(head, indent, hang=indent + 2)]
     partial = any(int(r["fovs_with_observations"]) != int(r["fovs"]) for r in ok)
     cells = []
     for r in ok:
@@ -403,25 +358,10 @@ def object_rule_full(result: Any, indent: int = 0) -> str:
         columns += ["as fields"]
         columns += [f"fields with {words}", "to acquire"] if partial else ["of"]
         lines.append(table(cells, columns, indent=indent + 2, align="llrrlrrr"[: len(columns)]))
-        scaled = (
-            f", counted in fields with {words} ('to acquire': scaled to the acquired fields)"
-            if partial
-            else ", of the acquired fields ('of')"
-        )
-        lines.append(
-            wrap(
-                f"Target: met or missed by the real error. {words.capitalize()} asked: the "
-                f"rule's number of {words}; fields taken: the mean number of whole fields drawn "
-                "at random, with replacement, until that many, so it can exceed the fields "
-                "acquired; SD/sqrt(n) → real: the rule's predicted error of "
-                "their mean, then its real error (the SD of that mean over the draws), both as "
-                "shares of the reference mean, and real over predicted. As fields: the fields "
-                "the rule asks for with the field as the unit, from the point SD (in brackets: "
-                f"from the upper-95 SD){scaled}.",
-                indent,
-                hang=indent + 2,
-            )
-        )
+        counted = RULE["some empty" if partial else "none empty"].format(words=words)
+        text = RULE["columns, full"]
+        text = text.format(Words=words.capitalize(), words=words, counted=counted)
+        lines.append(wrap(text, indent, hang=indent + 2))
     return join(lines, _rule_cautions(result, rows), indent, "full")
 
 
@@ -445,24 +385,19 @@ def _spread_cautions(result: Any, words: str) -> list[str]:
     cautions = []
     rows = result.at_threshold
     if len(rows) and rows["ratio"].isna().any():
-        cautions.append("no ratio: the random-object samples never varied in that descriptor")
+        cautions.append(DESCRIPTORS["no ratio"])
     threshold = result.settings["threshold"]
     skipped_groups = list(result.settings.get("skipped_groups", []))
     for skipped in skipped_groups:
-        where = skipped_label(skipped, skipped_groups)
-        cautions.append(
-            f"JCS check in {where}: not checked: {skipped['observations']} {words}, fewer than "
-            f"the threshold of {threshold}"
-        )
+        said = {"group": skipped_label(skipped, skipped_groups), "n": skipped["observations"]}
+        text = DESCRIPTORS["too few"].format(words=words, threshold=threshold, **said)
+        cautions.append(text)
     return cautions
 
 
 def _spread_head(result: Any, words: str) -> str:
-    return (
-        "Do descriptors stabilise as fast with whole fields? Feature "
-        f"{result.settings['feature']}, spread over {result.settings['n_draws']} samples "
-        f"of {result.settings['threshold']} {words}: whole fields against random {words}"
-    )
+    said = {key: result.settings[key] for key in ("feature", "n_draws", "threshold")}
+    return DESCRIPTORS["head"].format(words=words, **said)
 
 
 def descriptor_spread_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
@@ -489,14 +424,8 @@ def descriptor_spread_parts(result: Any, indent: int = 0) -> tuple[list[str], li
     if cells:
         columns = ["descriptor", "spread ratio", "matched in", "from", "never matched in"]
         lines.append(table(cells, columns, indent=indent + 2, align="lrlrl"))
-        lines.append(
-            wrap(
-                f"From: the smallest sample of {words} from which whole-field samples stay "
-                f"within the random-{words} spread at the threshold (the range over groups).",
-                indent,
-                hang=indent + 2,
-            )
-        )
+        text = DESCRIPTORS["columns"].format(words=words)
+        lines.append(wrap(text, indent, hang=indent + 2))
     return lines, _spread_cautions(result, words)
 
 
@@ -506,16 +435,8 @@ def descriptor_spread_full(result: Any, indent: int = 0) -> str:
     words = observation_words(result.settings)[1]
     keys = list(result.group_cols)
     rows = result.at_threshold
-    lines = [
-        wrap(
-            f"{_spread_head(result, words)}; analysis groups: {group_columns(keys)}. Each entry: "
-            f"the spread ratio (whole fields over random {words}) and, in brackets, the smallest "
-            f"sample of {words} from which whole fields stay within the random-{words} spread "
-            "(not by: never, up to the largest sample tried).",
-            indent,
-            hang=indent + 2,
-        )
-    ]
+    columns = DESCRIPTORS["columns, full"].format(groups=group_columns(keys), words=words)
+    lines = [wrap(f"{_spread_head(result, words)}; {columns}", indent, hang=indent + 2)]
     descriptors = list(dict.fromkeys(rows["descriptor"])) if len(rows) else []
     cells = []
     parts = rows.groupby(keys, sort=False) if keys and len(rows) else [((), rows)]

@@ -895,7 +895,7 @@ If acquisition becomes targeted, do not treat targeted FOVs as an unbiased popul
 
 ### The text bank (owner, 29 December 2026)
 
-The sentences of the report live in `src/morphocoverage/report_text/`, one TOML file for each section, not in Python. The aim is less code, and text that a person or an agent can read and judge directly.
+The sentences of the report live in `src/morphocoverage/report_text/`, one TOML file for each section, not in Python (`tests.toml`, `sampling.toml` and `feature_legend.toml` serve the `sampling_unit/*_text.py` modules). The aim is less code, and text that a person or an agent can read and judge directly.
 
 - **To change a sentence**, edit its TOML file, then run `python tools/report_examples.py`. To find it, search the folder for its words.
 - **Python only chooses** which sentence is shown (`workflows/answers/`, `section("overall").answers["pairs"]`). A new sentence goes into the bank; short labels of a few words may stay in Python.
