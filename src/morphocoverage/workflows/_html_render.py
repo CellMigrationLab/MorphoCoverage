@@ -14,7 +14,7 @@ import re
 
 from .._statistics_roles import said_of_individuals
 from .._style import MARKER_LINE, MARKERS, Status, indent_width, without_provenance
-from ..glossary import PHRASES, Term, glossary_terms, slug
+from ..glossary import PHRASES, Term, glossary_terms, slug, without_its_field
 from .answers.words import Words
 
 STATUS_WORDS = {
@@ -38,6 +38,8 @@ def in_units(text: str, units: str, one: str) -> str:
     ``one``: ``patches``, ``patch``), capitals kept; "cell-level" names the test for them
     (``patch-level``), and patches and tiles are not called individuals
     (``said_of_individuals``)."""
+
+    text = without_its_field(text) if one == "field" else text
 
     def word(match: re.Match) -> str:
         found = match.group(0)

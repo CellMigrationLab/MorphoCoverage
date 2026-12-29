@@ -19,9 +19,10 @@ def row(
 ) -> tuple[str, str, list[str]]:
     """The three answers of one condition, or ``full``, with the names and every advice;
     ``planned``: the repeats of the next experiment."""
-    most = None if full else MOST
+    most, differs = None if full else MOST, conditions.short(words, group, named=full)
     return (
-        conditions.short(words, group, named=full),
+        # What to write in the settings is in Details.
+        differs if full else f"{differs.split('. ')[0].removesuffix('.')}.",
         enough.line(words, group.rows, group.word),
         plan.lines(words, group.rows, group.word, planned, brief=True, most=most),
     )

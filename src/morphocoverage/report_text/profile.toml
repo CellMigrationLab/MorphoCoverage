@@ -76,6 +76,7 @@ measured ({smallest:.0f} {unit}){apart}"""
 fields = """
 Fields: the error of a mean from whole fields is {times:.1f} times that from as many random
 {observations} (median; {spread}){differ}."""
+controls = ", against {share} of the controls' own {words}, each scored against the other controls"
 "one feature" = " (on one feature: not informative beyond the difference of the means)"
 "own control" = "each against its own control, farther from it"
 unusual = """

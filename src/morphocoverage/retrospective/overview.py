@@ -27,6 +27,7 @@ from .._acquisition_scope import ACQUIRED_FIELDS, OBSERVED_FIELDS, refuse_result
 from .._control import control_name
 from .._data_rules import _loose
 from .._frozen import owned
+from .._observation_units import rows_are_fields
 from .._repeat_groups import declared_conditions, named_by_id
 from .._single_values import SAMPLES, SINGLE_VALUES, rows_are_units, samples, single_values
 from .._style import Status, check_detail, group_columns, low_to_high, wrap
@@ -165,8 +166,13 @@ class DatasetOverview:
         # The layout's own levels need no words; another field key is said.
         standard = set(settings["fov_key"]) <= {*MORPHOBRICKS_GROUP_COLUMNS, "position_id"}
         key = "" if standard else f"; a field is {group_columns(settings['fov_key'])}"
-        each = f" (one {unit} per field)" if one else ""
-        fields = f" in {count(c['fields'], 'field')}{each}{empty}{key}"
+        each = f" (one {unit} per field)" if one and unit != "field" else ""
+        within = (
+            ""
+            if rows_are_fields(unit, c["objects"], c["fields"])
+            else f" in {count(c['fields'], 'field')}"
+        )
+        fields = f"{within}{each}{empty}{key}"
         lines = [f"{objects}{'' if settings.get(NO_FIELD_KEY) else fields}."]
         normalized = settings.get("normalized")
         values = f": {normalized}" if normalized else f" {settings.get('given', AS_GIVEN)}"
@@ -293,10 +299,11 @@ class DatasetOverview:
         else:
             empty = f", {c['empty_fields']} of them without {words}" if c["empty_fields"] else ""
             fields = count(c["fields"], "acquired field")
+        own = rows_are_fields(unit, c["objects"], c["fields"])
+        within = "" if own else f" in {fields}{empty}"
         lines = [
             (
-                f"{count(c['objects'], unit, words)}{declared} in "
-                f"{fields}{empty}; "
+                f"{count(c['objects'], unit, words)}{declared}{within}; "
                 f"a field is identified by {', '.join(self.settings['fov_key'])}."
             ),
             (

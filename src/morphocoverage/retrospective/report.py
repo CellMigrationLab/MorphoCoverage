@@ -64,6 +64,7 @@ from .._acquisition import check_one_acquisition
 from .._checks import is_share
 from .._fitted import fitted
 from .._frozen import owned
+from .._observation_units import rows_are_fields
 from .._style import DASH, Status, check_detail, headline, indented, wrap
 from .._wording import NO_FIELD_KEY, count, listing
 from ..sampling_unit import (
@@ -384,7 +385,10 @@ def opening(overview: DatasetOverview, integrity: Any = None) -> dict[str, Any]:
     counts = overview.counts
     settings = overview.settings
     unit, units = unit_words(settings["observation_unit"], settings["observation_unit_declared"])
-    fields = "" if settings.get(NO_FIELD_KEY) else f" in {count(counts['fields'], 'field')}"
+    itself = rows_are_fields(unit, counts["objects"], counts["fields"])
+    fields = (
+        "" if settings.get(NO_FIELD_KEY) or itself else f" in {count(counts['fields'], 'field')}"
+    )
     title = f"{REPORT_TITLE} {DASH} {count(counts['objects'], unit, units)}{fields}"
     return {
         "short": f"{short}\n{wrap(line, 2, hang=5)}",

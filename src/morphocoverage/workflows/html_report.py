@@ -35,7 +35,7 @@ from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
 from .._single_values import of_samples
 from .._style import Status
-from .._wording import unpaired_code
+from .._wording import plural, unpaired_code
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ._feature_space import attached, with_table
@@ -55,6 +55,7 @@ from ._html_card import (
     page_titles,
     part,
     text_markup,
+    title_of,
     use_words,
     without_code,
 )
@@ -260,7 +261,9 @@ def _glance_card(built: _Built) -> Card:
     first, answers, words = built.said("glance"), built.answers, built.words
     after, table, details = [first.text], "", ""
     if answers is None:
-        after = [built.said("conditions").text, first.text, built.said("enough").text]
+        # Without a table each answer has its question.
+        named = [f"{title_of(k)} {built.said(k).text}" for k in ("conditions", "enough")]
+        after = [named[0], first.text, named[1]]
     elif held := built.result.said.groups:
         planned = next_time.planned(answers.needs, answers.table)
         given = words, held, planned, controls_of(answers.table)
@@ -350,7 +353,7 @@ def _groups_part(built: _Built, level: int) -> str:
     """The groups of observations; how they were searched, their rules and the code that declares
     one in Details."""
     result = built.result
-    view = groups_table(result, *built.named, built.words)
+    view = groups_table(result, *built.named, built.words, bool(built.drawn.maps.markup))
     said, found = result.document.sections.get("populations", ""), built.results.get("populations")
     # What is missing is in the answer.
     details = "" if found is None else without_answer(result, "populations", said)
@@ -368,7 +371,8 @@ def _new_kinds_card(built: _Built) -> Card:
         return None
     view = fields_table(listed, TERMS.annotate) if listed else ""
     details = _inside(built.result, "inspect")
-    return card("new-states", built.said("new-states").text, view, details), None
+    said, status, _ = built.said("new-states")
+    return card("new-states", said, view, details, status=status), status
 
 
 def _checked(built: _Built) -> str:
@@ -411,6 +415,9 @@ def _condition_extras(built: _Built, across: str) -> str:
         unranked = "".join(
             f'<p class="note">{html.escape(line)}</p>' for line in result.discovery._unranked(8)
         )
+        if result.discovery.settings.get("shares"):  # a mark, but no feature counted
+            said = conditions.TEXT.heatmap["share"].format(label=result.setup.rare_label)
+            unranked += f'<p class="note">{html.escape(said)}</p>'
         extra += f"<h3>Every feature against the control</h3>{grid}{unranked}"
     extra += across
     # Every other table tested whole (owner, 2026-10-06), its data as CSV.
@@ -456,8 +463,8 @@ def _conditions_card(built: _Built) -> Card:
     if conditions_of(results) == 1 or NO_CONTROL in result.not_assessed.get("conditions", ""):
         rest = ""  # one condition, or no control: the answer says it already
     table = None if built.answers is None else built.answers.table
-    paired = table is not None and not table["candidate"].notna().any()
-    details = general(conditions.TEXT.paired_only if paired else conditions.TEXT.general)
+    about, badge = conditions.about(table, status)
+    details = general(about)
     details += lines(each) if each else ""
     details += unpaired_html(unpaired, built.figures) + split_folders_html(contrast)
     details += unshared_html(results.get("unshared"), built.figures)
@@ -469,7 +476,8 @@ def _conditions_card(built: _Built) -> Card:
     across, tested = across_block(results.get("contrast"), built.figures, built.result.setup)
     details += "" if tested else across
     view = _condition_extras(built, across if tested else "")
-    return card("conditions", answer, view, details, status=status, assumes=assumes), status
+    given = {"status": status, "assumes": assumes, "badge": badge}
+    return card("conditions", answer, view, details, **given), status
 
 
 def _answers(result: Report) -> Any:
@@ -483,10 +491,12 @@ def _enough_card(built: _Built) -> Card:
     each mean is."""
     result, words, answers = built.result, built.words, built.answers
     (said, status, each), about = built.said("enough"), ""
-    alone = general(enough.TEXT.alone) if words.alone else ""
+    itself = words.one in ("image", "field")
+    alone = general(enough.TEXT.alone) if words.alone and not itself else ""
     details = enough_details(result, words)
     if wells := _inside(result, "unit", "profile"):
-        details += f"<h3>{enough.TEXT.differ_title}</h3>{wells}"
+        title = enough.TEXT.differ_title.format(wells=plural(next_time.unit(words)))
+        details += f"<h3>{title}</h3>{wells}"
     if answers is None:
         view, more = precise_view(result, words), _inside(result, "enough", said=False)
         details = more + details
@@ -496,7 +506,9 @@ def _enough_card(built: _Built) -> Card:
     view = f"{alone}{view}{declared_targets(result, words)}"
     assumes = None if words.wells else enough.TEXT.samples_assume
     details = TERMS.annotate(details)
-    made = card("enough", said, view, details, status=status, assumes=assumes, about=about)
+    badge = enough.badge(built.results.get("answers"))
+    own = {"assumes": assumes, "about": about, "badge": badge}
+    made = card("enough", said, view, details, status=status, **own)
     return made, status
 
 
@@ -507,23 +519,24 @@ def _plan_card(built: _Built) -> Card:
         return None
     table = with_table(answers.table, result.setup).rename(columns=CSV_NAMES)
     saved = write_csv(table, built.figures, ANSWERS_CSV)
-    view, details = plan_view(built.words, answers)
+    view, details, texts = plan_view(built.words, answers)
     view = lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
-    return card("plan", view=view, details=details), None
+    return card("plan", view=view, details=details, **texts), None
 
 
 def _next_card(built: _Built) -> Card:
     """ "How should I plan the next experiment?": what each aim needs, then the code of optimise
     and live (``_html_plan``) in Details."""
     result, answers = built.result, built.results.get("answers")
-    plan = plan_card(result, built.objects, built.fovs, TERMS.annotate)
+    details = plan_card(result, built.objects, built.fovs, TERMS.annotate)
     if built.unnamed is not None and result.settings.get("fovs_from_observations"):
-        plan = list_fields([c for c in built.fovs.columns if c in built.objects.columns]) + plan
+        columns = [c for c in built.fovs.columns if c in built.objects.columns]
+        details = list_fields(columns) + details
     view = "" if answers is None else next_table(built.words, answers.needs, answers.table)
-    about = "" if built.words.fields else next_time.TEXT.general_no_fields
-    about = next_time.TEXT.general_alone if built.answers is None else about
-    return card("next", built.said("next").text, view, plan, about=about), None
+    table = None if built.answers is None else built.answers.table
+    about = next_time.general(built.words, table, bool(view))
+    return card("next", built.said("next").text, view, details, about=about), None
 
 
 def _known_card(built: _Built) -> Card:

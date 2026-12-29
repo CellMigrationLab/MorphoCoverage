@@ -108,13 +108,15 @@ def population_assumptions(
     units = setup.unit_words
     if setup.reference_control is not None:  # else not compared (audit 10, C24)
         compared = TEXT.assumes["compared"].format(many=units)
+        tested = TEXT.assumes["tested"]
     else:
         why = control_unused(unpaired) if unpaired else "no control is declared"
-        compared = TEXT.assumes["not compared"].format(why=why)
+        compared, tested = TEXT.assumes["not compared"].format(why=why), ""
     return wrap(
         TEXT.assumes["text"].format(
             many=units,
             compared=compared,
+            tested=tested,
             purity=percent(settings["purity"]),
             neighbours=settings["neighbours"],
         ),

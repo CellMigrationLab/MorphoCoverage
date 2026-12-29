@@ -18,13 +18,14 @@ from .._too_few import TOO_FEW
 from .._unequal_words import HOW_COUNTED, unequal_words
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
-from ..plots_overview import Grid, features_figure
+from ..plots_overview import Grid, features_figure, is_written
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.legend_text import same_number, same_text, where
 from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters
-from ._html_static import clustering_words, heatmap_text, legend_text, printed
+from ._html_static import heatmap_text, legend_text, printed
 from .answers.conditions import TEXT
 from .answers.words import capital
 
@@ -124,15 +125,17 @@ def _legend_text(
     discovery: Any, against: str, many: str, clusters: Clusters | None, conditions: list[Any]
 ) -> str:
     """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn."""
-    clustered = "" if clusters is None else clustering_words(clusters.ordered(conditions))
+    clustered = "" if clusters is None else clusters.words(conditions)
     test = "Welch's t-test" if _unpaired(discovery) else "paired t-test"
     tests = discovery.tests
     kinds = tests.loc[tests["d"].notna(), "normalised"].astype(bool)
     divided = where(discovery.settings) if kinds.any() else ""
     divided += TEXT.legends["raw for some"] if divided and not kinds.all() else ""
-    repeats = int(tests["repeats"].max())
+    repeats = _repeats(discovery, "biological repeat", "n = ")
     same = same_text(same_number(tests["balanced"].astype(bool)), many)
-    return heatmap_text(many, against, divided, repeats, f"a two-sided {test}", clustered, same)
+    written = is_written(discovery.tests["feature"].nunique(), len(conditions))
+    test = f"a two-sided {test}"
+    return heatmap_text(many, against, divided, repeats, test, clustered, same, written)
 
 
 def _static(
@@ -168,6 +171,20 @@ def _unpaired(discovery: Any) -> bool:
     return declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
 
 
+def _repeats(discovery: Any, word: str, n: str = "") -> str:
+    """How many repeats the test across them reads (``n``: before the number), of all the
+    conditions that have one; without the number of an unpaired design, whose two sides differ;
+    empty when no condition has enough."""
+    if _unpaired(discovery):
+        return f"the {word}s"
+    held = discovery.tests["repeats"]
+    held = held[held >= MIN_REPEATS]
+    if held.empty:
+        return ""
+    low, high = int(held.min()), int(held.max())
+    return n + (count(high, word) if low == high else f"{low} to {count(high, word)}")
+
+
 def _key(
     discovery: Any, svg: str, against: str, many: str, order: str, *more: tuple[str, str]
 ) -> str:
@@ -176,7 +193,7 @@ def _key(
     unpaired = _unpaired(discovery)
     few = TEXT.heatmap["alone"] if (tests["status"] == TOO_FEW).any() else ""
     marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in svg)
-    said = (count(int(tests["repeats"].max()), "repeat"), unpaired, few)
+    said = (_repeats(discovery, "repeat"), unpaired, few)
     warning = unequal_words(tests["few_repeats"], many) if "few_repeats" in tests else ""
     counted = (
         # No repeat holds a condition and its control: the whole table is compared.
@@ -326,7 +343,7 @@ def _legend(
     first += f"<p>⚠️ {warning}</p>" if warning else ""
     # Said in sight, as the legend is closed at first (owner, 2026-12-29).
     named = {"●": "● candidate (exploratory)", "✓": f"✓ {said}", "–": "– not tested"}
-    seen = " · ".join(["Number: Cohen's d", *(named[mark] for mark in marks)])
+    seen = " · ".join([TEXT.heatmap["number"], *(named[mark] for mark in marks)])
     box = legend_box((TEXT.heatmap["question"], first + "".join(lines)), *more, more=order)
     return f'<p class="note">{seen}</p>{box}'
 

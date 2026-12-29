@@ -139,7 +139,7 @@ def test_the_targets_have_their_own_tabs_after_the_features(screen, tmp_path):
     tabs = re.findall(r'role="tab" id="enough-tab-\d+"[^>]*>([^<]+)<', card)
     assert tabs == ["rare phenotype", "fingerprint"]
     top = html.unescape(re.sub(r"<[^>]+>", "", card[: card.index("<summary>Details")]))
-    assert "The rare phenotype, mitotic, was seen in at least 3 fields in" in top
+    assert "The rare phenotype “mitotic” was seen in at least 3 fields in" in top
     assert "The fingerprint is measured precisely enough in" in top
     last = len(tabs) - 1
     fingerprint = card[card.index(f'id="enough-panel-{last}"') :]
@@ -193,7 +193,7 @@ def test_issue_147_the_table_keeps_the_smallest_p_when_it_is_cut():
 
 def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     # Regression (#333): a well with fewer than 4 fields left the tally, so the fingerprint
-    # read "within it in 17 of 17 wells" and "in every well" with 18 wells declared.
+    # read "17 of 17 wells reach it" and "in every well" with 18 wells declared.
     from types import SimpleNamespace
 
     from morphocoverage.workflows._enough_targets import fingerprint_lines, fingerprint_precision
@@ -211,7 +211,7 @@ def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     precision = fingerprint_precision(objects, fovs, setup)
     assert precision["met"].isna().sum() == 1 and precision["met"].dropna().all()
     text = " ".join(" ".join(fingerprint_lines(precision, "well", "fields")).split())
-    assert "within it in 17 of 17 wells: enough in the wells judged. Not judged in 1 well" in text
+    assert "17 of 17 wells reach it: enough in the wells judged. Not judged in 1 well" in text
     assert "fewer than 4" in text
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")

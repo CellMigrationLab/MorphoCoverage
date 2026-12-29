@@ -29,7 +29,8 @@ def test_the_unusual_cells_are_read_against_the_controls_own_share() -> None:
     )
     settings = {"reference": {"condition": "ctrl"}, "quantile": 0.99, "feature_cols": ["a", "b"]}
     said = _unusual_share(SimpleNamespace(groups=groups, settings=settings), "cells")
-    assert said.endswith("against 4% of the controls' own)")
+    end = "against 4% of the controls' own cells, each scored against the other controls)"
+    assert said.endswith(end)
 
 
 def test_a_rule_on_values_divided_by_the_control_says_so() -> None:

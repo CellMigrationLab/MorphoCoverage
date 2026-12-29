@@ -35,8 +35,8 @@ repeats like yours.""",
 precise_question = "This is another question. You do not need it to see a difference."
 precise_table = """
 A mean is precise when its error is at most {limit}, also at the upper limit of that error,
-counting fields: this can be judged from {fields} fields on. The numbers of fields are a guide,
-given from {MIN_FIELDS} fields on: they assume that more fields vary as these do."""
+counting fields. At least {fields} fields are needed to judge this, and {MIN_FIELDS} to say how many
+fields are needed. That number is a guide: it assumes that more fields vary as these do."""
 
 precise_heads = [
   "feature",
@@ -44,8 +44,11 @@ precise_heads = [
   "error of the mean now",
   "{fields} needed in the {well} that needs most",
 ]
+not_judged = "not judged: fewer than {fields} fields"
+# The badge when the answer is no everywhere ([words] has the others).
+badge_no = "No"
 declared_title = "What you declared to look for"
-differ_title = "How much the fields and the wells differ"
+differ_title = "How much the fields and the {wells} differ"
 
 # The curves: read aloud, then their legend.
 [curves_legend]
@@ -53,12 +56,13 @@ aria = "{name}: how much the result moves, against the fields {place}"
 limit = """
 100%, the most that a stable result may move: {STABLE_SD} SD, or {SHARE_WORDS} of the difference
 when that is more."""
-now = "The fields that you have now. Right of it: what more fields would bring."
+now = "The fields that you have now{median}. Right of it: what more fields would bring."
+median = ", the median of the results"
 
 # What you declared to look for: a rare phenotype, then a fingerprint.
 [declared]
-rare = "The rare phenotype, {name}, was seen in at least {fields} {where}."
-"covariance fingerprint" = "How the features{of} vary together"
+rare = "The rare phenotype “{name}” was seen in at least {fields} {where}."
+"covariance fingerprint" = "How {features} vary together"
 fingerprint = "The fingerprint{of}"
 "not assessable" = "{what}: not known, as {reason}."
 "not judged" = "{what}: not known in any {well}."
@@ -66,13 +70,13 @@ within = "{what} is measured precisely enough {where}."
 
 [answers]
 "not known" = "Not known: {reason}."
-donors = "Not known for different donors."
+donors = "Not known, as each condition has different donors."
 "no control" = "Not known: no control was named."
 yes = "Yes."
 "yes, planned" = "Yes, if you {image} {PLANNED_REPEATS} repeats like {these}."
 uncertain = "Reproducible, but its size is uncertain. For its size: {more}."
 no = "No: {more} are needed."
-"one well" = "Only one well for {where}."
+"one well" = "Only one well per repeat for {where}."
 close = "Close to the limit."
 moves = "± {moves} SD (limit {limit})."
 
@@ -91,10 +95,12 @@ none = "No (0 of {of})."
 "all, planned" = "Yes, for all {of}, if you {image} {PLANNED_REPEATS} repeats like {these}."
 "some, planned" = """
 Yes, for {n} of {of}, if you {image} {PLANNED_REPEATS} repeats like {these}."""
-"none, planned" = "No (0 of {of}), also with {PLANNED_REPEATS} repeats like {these}."
+"none, planned" = "No (0 of {of}), even with {PLANNED_REPEATS} repeats like {these}."
 "one yes, planned" = "Yes, if you {image} {PLANNED_REPEATS} repeats like {these}."
-"one no, planned" = "No, also with {PLANNED_REPEATS} repeats like {these}."
-uncertain = "{n} reproducible, size uncertain."
+"one no, planned" = "No, even with {PLANNED_REPEATS} repeats like {these}."
+uncertain = "{n} more: the difference is reproducible, but its size is uncertain."
+"only uncertain" = """
+Not yet for {n} of {of}: the difference is reproducible, but its size is uncertain."""
 others = "No for {n}."
 
 [precise]

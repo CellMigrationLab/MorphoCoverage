@@ -8,6 +8,8 @@ column: each row (a mouse, a well, a sample) is its own sampling unit. The figur
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping
 from typing import Any
 
 from ._observation_units import observation_words
@@ -45,6 +47,19 @@ def held(text: str) -> str:
     for microscopy, general in _HELD:
         text = text.replace(microscopy, general)
     return text
+
+
+def named(text: str, one: str, many: str) -> str:
+    """What the checks of the tables found, with the observations called ``one`` and ``many``."""
+    text = text.replace("FOV table", "field table")
+    unit = {"observation": one, "observations": many}
+    return re.sub(r"\bobservations?\b(?! table)", lambda found: unit[found[0]], text)
+
+
+def alone(texts: Mapping[str, str], key: str, unit: str) -> str:
+    """The text ``key`` of the bank when each field holds one ``unit``; when that is the field
+    itself, the text that does not compare it with its field (``<key>, a field``)."""
+    return texts[f"{key}, a field" if unit in ("field", "fields") else key]
 
 
 def plain(text: str, units: str | None) -> str:

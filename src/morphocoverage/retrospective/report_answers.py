@@ -101,7 +101,7 @@ def _pointed(notes: Sequence[str], titles: Sequence[tuple[str, str]]) -> list[st
     for note in notes:
         title = next((t for t in named if note.startswith(f"{t} ")), None)
         out.append(note if title is None else TEXT["in part"].format(title=title))
-    return out
+    return list(dict.fromkeys(out))
 
 
 def limits_text(

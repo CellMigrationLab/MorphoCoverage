@@ -349,7 +349,7 @@ def _together(contrast: Any, discovery: Any) -> dict[Any, dict[str, list[str]]]:
         ["feature", "control_condition", "direction"], sort=False
     ):
         if len(block) >= 2:
-            names = [str(c) for c in block["condition"]]
+            names = [str(c).removesuffix(f" vs {control}") for c in block["condition"]]
             found.setdefault(control, {})[feature] = names
     return found
 

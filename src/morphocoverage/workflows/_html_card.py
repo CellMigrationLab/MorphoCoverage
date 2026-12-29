@@ -97,12 +97,15 @@ def card(
     status: Status | None = None,
     assumes: str | None = None,
     about: str = "",
+    badge: str = "",
 ) -> str:
-    """The card of a section, the same for every one: its badge and its question, the ``answer``
-    (text), the general text (``about`` in its place, when these data need another), what shows
-    the answer (``view``, markup), what it assumes and the rest folded (``details``, markup)."""
+    """The card of a section, the same for every one: its badge (``badge``: in other words) and its
+    question, the ``answer`` (text), the general text (``about`` in its place, when these data need
+    another), what shows the answer (``view``, markup), what it assumes and the rest folded
+    (``details``, markup)."""
     section = SECTIONS[key]
-    badge = chip(status, section.badges[status]) + " " if status in section.badges else ""
+    said = badge or section.badges.get(status) if status else ""
+    badge = f"{chip(status, said)} " if status and said else ""
     parts = [
         f'<section class="card" id="{key}"><h2>{badge}{html.escape(title_of(key))}</h2>',
         f'<p class="answer">{TERMS.annotate(html.escape(answer))}</p>' if answer else "",

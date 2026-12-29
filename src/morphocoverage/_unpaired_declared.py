@@ -34,7 +34,7 @@ DESIGN_WITHOUT_CONTROL = TEXT["no control"]
 # status of the randomization over whole repeats, wells or fields, which is left out.
 ONE_TEST = TEXT["one test"]
 # What reads "the control of the same biological repeat" under the declared design (UD7).
-NOT_UNDER_UNPAIRED = TEXT["needs pairs"].format(code=NEEDS_PAIRED_DESIGN)
+NOT_UNDER_UNPAIRED = TEXT["needs pairs"]
 # One biological repeat in several folders (``MERGED``), wherever folders are counted (#737).
 SPLIT_FOLDERS = TEXT["split folders"].format(code=MERGED)
 SPLIT_FOLDERS_SHORT = TEXT["split folders, short"]

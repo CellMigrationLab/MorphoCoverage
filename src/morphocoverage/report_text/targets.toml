@@ -5,8 +5,8 @@
 [fingerprint]
 text = """
 {title}: its error with the {fields} acquired, estimated from random halves of each {group}'s
-{fields}, is {error} (median {median}; the tolerance {tolerance}): within it in {met} of
-{groups}"""
+{fields}, is {error} (median {median}). The largest allowed is {tolerance}: {met} of {groups}
+reach it"""
 more = "; about {needed} {fields} per {group} would bring it there ({acquired} acquired)."
 "some undefined" = """
 In {groups}, {share} of the random halves have no defined error; the error there is from the
@@ -16,7 +16,7 @@ Optimise judges it on held-back {fields}: holding back {share} of a {group}'s {f
 own error (about {error}) exceeds the tolerance, so it cannot confirm this target; this estimate
 is the guide."""
 "no control" = "{said} {number} of {groups} left out: no own control."
-"no target" = "No declared target can be judged on these data."
+"no target" = "Nothing that you declared to look for can be judged with these data."
 "missing values" = "{left} with a missing value of its columns left out."
 
 # Why a group was not judged.
@@ -54,21 +54,28 @@ all{still}: a guide.{missing}"""
 rule = """
 the mean-precision count rule is not checked with whole fields: each field holds one {one}, so
 random {many} and whole fields are the same draws"""
+"rule, a field" = """
+the mean-precision count rule is not checked with whole fields: each row is one field, so random
+{many} and whole fields are the same draws"""
 "no field" = "whether {states} {verb} in a few fields of view is not assessed: no field recorded"
 state = """
 whether {states} {verb} in a few fields is not applicable: each field holds one {one}, so a
 field holds a state or not"""
+"state, a field" = """
+whether {states} {verb} in a few fields is not applicable: a field holds a state or not"""
 "listed once" = """
 {fields} named among the acquisition anomalies {are} not listed again as new states: each field
 holds one {one}, so both read the same single {many}."""
+"listed once, a field" = """
+{fields} named among the acquisition anomalies {are} not listed again as new states."""
 
 # “Would I see a known effect?”, answered by the labels.
 [label]
 text = """
 Can the features see the labelled state? {labels} {many}, {name}: {labelled} of {observations}.
 For {recognized} of {assessed}, the nearest {one} of another field and the same condition on the
-{features} (robustly standardized) is labelled too, against {chance} labelled within their
-conditions; {minimum} is asked: {verdict}. The features that separate it
+{features} (robustly standardized) is labelled too. By chance it would be {chance}, the share
+labelled within their conditions; at least {minimum} is asked for: {verdict}. The features that separate it
 most within its conditions: {best}. No other positive control was declared, so this is the check
 of the representation.{left_out}"""
 "in part" = "a phenotype like it may be missed"

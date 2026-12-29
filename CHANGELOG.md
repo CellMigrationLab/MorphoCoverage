@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 - 2026-12-29
+## 0.5.0 - 2026-12-30
 
 ### Added
 
@@ -311,6 +311,12 @@
   The legend of the closest neighbours gives the number of neighbours that was used, a UMAP of a
   sample says so, “new kinds” is “Not known” when no group had enough fields, and the badge of a
   positive control seen in too few repeats is “Not known”. No value and no CSV file changed.
+- 220 reports of our test data sets were read again and the page, its legends and its figures corrected: every
+  mark of the heatmaps is drawn; a figure legend names only the panels, repeats and marks that its
+  figure shows; a condition has one colour in every figure; "Did I image enough?" says "No" when
+  no result has enough fields, and says what could not be judged; designs with different donors
+  are never called reproducible; advice shared by several results is said once; a table with one
+  row per field is described in fields. No statistic changed.
 
 ### Removed
 

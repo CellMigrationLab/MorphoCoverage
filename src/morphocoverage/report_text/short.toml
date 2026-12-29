@@ -15,6 +15,8 @@ heads = [
   "{Imaged} enough?",
   "What should I add?",
 ]
+# In place of the first, under a design declared unpaired.
+unpaired_head = "Difference from {control}?"
 per_field = "the number of {many} per field in {conditions}"
 
 [answers]

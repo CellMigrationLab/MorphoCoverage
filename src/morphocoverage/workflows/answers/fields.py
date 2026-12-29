@@ -80,6 +80,15 @@ def answer(
     return Status.PROBLEM if copies else status, " ".join(said)
 
 
+def with_per_field(words: Words, said: tuple[Status, str], conditions: int) -> tuple[Status, str]:
+    """The answer ``said`` with the ``conditions`` whose number of observations per field is far
+    from the control's."""
+    text = TEXT.answers["per field"], count(conditions, "condition")
+    first = said[1].removeprefix(TEXT.answers["nothing"])
+    status = said[0] if said[0] is Status.PROBLEM else Status.CAUTION
+    return status, f"{first} {words(text[0], conditions=text[1])}".strip()
+
+
 def unusual(feature: str, spread: float, difference: str, features: int = 1) -> str:
     """Why a field is listed: how far it is from the others (``spread``, in SD of the fields) on
     one feature, and on how many other ones."""

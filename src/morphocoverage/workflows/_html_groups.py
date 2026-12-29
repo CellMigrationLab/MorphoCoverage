@@ -29,7 +29,9 @@ FIRST_GROUPS = 10
 FIELDS_SHOWN, CONDITIONS_SHOWN = 3, 6
 
 
-def groups_table(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: Words) -> str:
+def groups_table(
+    result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: Words, mapped: bool
+) -> str:
     """The table (markup); empty when no group was found."""
     found = (result.results or {}).get("populations")
     if found is None or not found.populations.names:
@@ -58,20 +60,22 @@ def groups_table(result: Any, objects: pd.DataFrame, fovs: pd.DataFrame, words: 
     head = "".join(f"<th>{html.escape(h)}</th>" for h in heads)
     markup = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
     few = f", too few {words('{many}')}<" in markup
-    return general(_about(found, words, few)) + folded_rows(
+    return general(_about(found, words, few, mapped)) + folded_rows(
         markup, len(body), "rows", first=FIRST_GROUPS
     )
 
 
-def _about(found: Any, words: Words, few: bool) -> str:
+def _about(found: Any, words: Words, few: bool, mapped: bool = True) -> str:
     """How to read the table, with only the sentences that are true of it (``few``: a result
-    rests on too few observations)."""
+    rests on too few observations; ``mapped``: the page has the map)."""
     populations, tests = found.populations, found.enrichment
+    repeats = populations.table["repeats"].max() > 1
     said = {
         groups.TEXT.table: True,
         groups.TEXT.none_apart: none_apart(found),
         groups.TEXT.several: len(populations.settings.get("spaces") or ()) > 1,
-        groups.TEXT.one_repeat: populations.table["repeats"].max() > 1,
+        groups.TEXT.one_repeat: repeats,
+        groups.TEXT.highlight: repeats and mapped,
         groups.TEXT.one_image: bool(one_image_groups(found)),
         groups.TEXT.images: words.fields,
         groups.TEXT.middle: tests is not None and bool((tests["repeats"] > 1).any()),

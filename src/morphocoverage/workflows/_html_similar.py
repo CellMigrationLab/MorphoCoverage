@@ -69,6 +69,15 @@ class Clusters:
         found = self.similar
         return found is not None and set(conditions) == set(found.conditions) - {self.control}
 
+    def words(self, conditions: Sequence[Any]) -> str:
+        """How the clustered order is made and what its lines are, for a figure legend."""
+        ordered, said = self.ordered(conditions), section("conditions").legends
+        lines = [clustering_words(ordered), said["clustered lines"]]
+        if ordered:
+            grey = self.control in self.similar.conditions
+            lines += [said["conditions lines"], *([said["grey"]] if grey else [])]
+        return " ".join(lines)
+
     def data(self, features: Sequence[Any], conditions: Sequence[Any]) -> dict[str, Any]:
         """What the script reads beside the values of ``features`` by ``conditions``: the order of
         both (``None`` for the control, a grey column), their trees and where a group ends. A
@@ -129,12 +138,12 @@ def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
     if shown != held.conditions:  # too many to draw
         which = "furthest apart" if held.control is None else "furthest from the control"
         left = TEXT.similar[which].format(shown=shown, every=held.conditions)
-    text = similarity_text(
-        result.said.words,
-        held.control is not None,
-        bool(found.reproducible()[1]),
-        int(found.repeats.max()),
-    )
+    pair = np.tril_indices(len(found.conditions), -1)
+    tested = bool(np.isfinite(found.p[pair]).any()), bool(found.reproducible()[1])
+    drawn = zip((found.p, found.p_repeats), tested, strict=True)
+    dashes = any(np.isnan(p[pair]).any() for p, held in drawn if held)
+    repeats = int(found.repeats.max())
+    text = similarity_text(result.said.words, held.control is not None, tested, repeats, dashes)
     paper = legend_text(html.escape(text))
     return _markup(found, held.control, left, folder, held.tables, paper), clusters
 

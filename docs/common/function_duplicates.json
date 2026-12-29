@@ -219,7 +219,8 @@
    ],
    "EXPLAINABLE": [
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
-    "feature_tables = 'explainable'"
+    "feature_tables = 'explainable'",
+    "workflows._fingerprint_space = 'the explainable features'"
    ],
    "FAMILIES": [
     "data.simulations.settings_search.fetch = ('AreaShape', 'Intensity', 'Texture', 'Granularity', 'RadialDistribution')",
@@ -346,7 +347,7 @@
     "workflows._html_plotly = 4000"
    ],
    "MAX_REPEATS": [
-    "plots = 8",
+    "plots = SIDE_BY_SIDE",
     "sampling_unit.repeat_plan = 30"
    ],
    "MEAN": [
@@ -923,6 +924,10 @@
    "_NUMBER": [
     "_style = re.compile('(?<![\\\\w.])[-+]?\\\\d+(?:\\\\.\\\\d+)?(?:[eE][-+]?\\\\d+)?')",
     "workflows._html_render = re.compile('^[−+-]?[<>≤≥]?\\\\d[\\\\d.,]*%?$')"
+   ],
+   "_PLAIN": [
+    "_plain_words = (('the observations imaged', 'the {units} measured'), ('biological repeats with ",
+    "workflows.answers.plan = {rules.FIVE_FIELDS: 'five fields', rules.TWO_WELLS: 'two wells'}"
    ],
    "_POPULATION": [
     "_next_fov = ObjectiveConfig(SamplingObjective.POPULATION)",

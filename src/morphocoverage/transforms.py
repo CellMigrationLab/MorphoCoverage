@@ -42,7 +42,6 @@ import numpy as np
 from ._checks import check_flag, is_integer
 from ._frozen import owned
 from ._robust_sd import (
-    CONSTANT_RELATIVE_SPREAD,
     NOVELTY,
     constant_columns,
     robust_sd_fallback,
@@ -219,10 +218,12 @@ def _constant_reason(matrix: np.ndarray, names: tuple[str, ...]) -> str | None:
     constant = [name for name, flag in zip(names, flags, strict=True) if flag]
     if not constant:
         return None
+    one = len(constant) == 1
+    has, varies, it = ("has", "varies", "it") if one else ("have", "vary", "them")
     return (
-        f"zero SD on the visible data for {constant} (constant, or varying by at most "
-        f"{CONSTANT_RELATIVE_SPREAD:g} of the value: rounding noise); leave "
-        f"{'it' if len(constant) == 1 else 'them'} out of the features"
+        f"{listing(constant)} {has} the same value everywhere in the data to compare with (or "
+        f"{varies} by rounding only), so distances cannot be calculated; to calculate them, leave "
+        f"{it} out of the features"
     )
 
 

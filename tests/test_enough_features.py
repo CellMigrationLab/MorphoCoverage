@@ -73,7 +73,10 @@ def test_each_feature_is_asked_and_the_answer_says_enough_too(result):
     assert list(result.results["enough_features"].contrasts) == ["area", "aspect", "speed"]
     assert result.document.statuses["enough"] is Status.CAUTION
     # 2 fields a side: other fields could move each.
-    said = "No (0 of 3 results). 1 reproducible, size uncertain. No for 2"
+    said = (
+        "Not yet for 1 of 3 results: the difference is reproducible, but its size is uncertain. "
+        "No for 2"
+    )
     assert result.document.headlines["enough"] == said
 
 
@@ -206,7 +209,7 @@ def test_a_small_pilot_group_is_not_assessable_and_named_never_lowering_k():
     others = with_pilot[with_pilot["condition"] != "pilot"].reset_index(drop=True)
     assert others["met"].tolist() == alone["met"].tolist()
     text = " ".join(" ".join(fingerprint_lines(with_pilot, "group", "fields", unit="cell")).split())
-    assert "not assessable in pilot · repeat R1, holding fewer than 5 k, 150 cells)" in text
+    assert "not assessable in pilot · repeat R1, holding fewer than 150 cells)" in text
     assert "Not judged in 1 group: too few observations." in text
 
 

@@ -282,7 +282,9 @@ def test_acquisition_qc_reads_the_test_scale_and_one_scale_pooled_over_groups():
     assert 3.5 < row["fold"] < 4.5 and row["log_scale"]
     line = _flat(planted.line())
     assert "(area, 9.3 SDs above, ×3.9)" in line
-    assert "by chance, about 0.00017 of the 288 values checked would be this far" in line
+    assert (
+        "by chance, almost none of the 288 values checked would be this far (about 0.00017" in line
+    )
     # A null log-normal, field medians of skewed cells: none on the log scale.
     rng = np.random.default_rng(3)
     rows = [
@@ -368,7 +370,7 @@ def test_the_glance_reads_each_scored_group_and_one_feature_says_nothing():
     found = unusual_objects(objects, fovs, feature_cols=list(FEATURES), reference=CTRL)
     glance = unusual_alone(found)
     assert "of each group that is not a control, against " in glance
-    assert "of the controls' own (exploratory)" in glance
+    assert "each scored against the other controls (exploratory)" in glance
     assert "images)" not in glance and "cells)" not in glance  # three groups: a range of shares
     alone = found.groups["reference_group"].astype(bool).copy()
     alone[alone.index[~alone][0]] = True  # the controls and one other group
