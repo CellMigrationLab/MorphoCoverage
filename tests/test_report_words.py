@@ -228,7 +228,7 @@ def test_a_report_on_tracks_says_tracks_never_cells(tracks):
         "The track-level test compares the tracks themselves; it does not show that the difference",
         "Candidates come from the track-level screen",
         # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).
-        "2421 tracks in all, every condition pooled, clustered on",
+        "2,421 tracks in all, every condition pooled, clustered on",
         "most of its tracks carry the label",
     ):
         assert words in flat, words

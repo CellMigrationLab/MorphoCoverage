@@ -231,7 +231,7 @@ def test_the_fields_far_on_most_features_come_first_and_none_is_left_out():
 
 def test_the_answer_counts_the_fields_that_differ_in_many_features():
     said = fields.answer(Words(), 168, 7280, most=36)[1]
-    assert said == "168 of 7280 fields (36 of them in 10 features or more) to check."
+    assert said == "168 of 7,280 fields (36 of them in 10 features or more) to check."
     # Said only when it sets some apart.
     for most in (0, 5):
         assert "features or more" not in fields.answer(Words(), 5, 40, most=most)[1]

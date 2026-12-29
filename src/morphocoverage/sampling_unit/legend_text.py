@@ -263,7 +263,7 @@ def _condition(row: Any) -> str:
 
 def fold(said: str) -> str:
     """A change (``_wording.change``) as a paper writes it: ``1.25-fold``; a difference as it is."""
-    return f"{said[1:]}-fold" if said.startswith("×") else said
+    return f"{said[1:]}-fold" if said.startswith("×") else said.replace("-", "−")
 
 
 def plain_legend(
