@@ -20,6 +20,30 @@ _FIGURES = r"""
   // The technical repeats' shapes, by rank, as matplotlib's markers in the static figures.
   var SHAPES = ['circle', 'square', 'triangle-up', 'diamond', 'triangle-down', 'cross', 'x',
     'star'];
+  // Black or white on a colour of a scale, by the rule of the static figures.
+  function inkOn(stops, share) {
+    share = Math.max(0, Math.min(1, share));
+    var i = 1;
+    while (i < stops.length - 1 && share > stops[i][0]) i += 1;
+    var a = stops[i - 1], b = stops[i], far = (share - a[0]) / (b[0] - a[0]), sum = 0;
+    var low = a[1].match(/\d+/g), high = b[1].match(/\d+/g);
+    low.forEach(function (v, k) { sum += +v + far * (high[k] - v); });
+    return sum / 765 < 0.55 ? '#fff' : '#0b0b0b';
+  }
+  // The text of a heatmap's squares, each in its ink: a heatmap has one colour for all.
+  function squareText(z, texts, size, stops, low, high, none) {
+    var out = { type: 'scatter', mode: 'text', x: [], y: [], text: [], hoverinfo: 'skip',
+      showlegend: false, textfont: { size: size, color: [] } };
+    texts.forEach(function (row, y) {
+      row.forEach(function (s, x) {
+        if (!s) return;
+        out.x.push(x); out.y.push(y); out.text.push(s);
+        out.textfont.color.push(z[y][x] === null ? none :
+          inkOn(stops, (z[y][x] - low) / (high - low)));
+      });
+    });
+    return out;
+  }
   function css(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
@@ -98,7 +122,8 @@ _FIGURES = r"""
         node.hidden = node.dataset.view !== state;
       });
       block.querySelector('.sampled').textContent = points.shown < points.total ?
-        points.shown + ' of ' + points.total + ' points are drawn, picked at random in each ' +
+        points.shown.toLocaleString('en-US') + ' of ' +
+        points.total.toLocaleString('en-US') + ' points are drawn, picked at random in each ' +
         'condition and repeat. The lines use all of them.' : '';
       var t = theme(), traces = [];
       spec.conditions.forEach(function (c, ci) {
@@ -236,14 +261,16 @@ _FIGURES = r"""
     });
     var hovers = panel.hover.map(function (row) { return row.map(escape); });
     var common = { type: 'heatmap', x: at, y: at, showscale: false, xgap: 4,
-      ygap: 4, hoverongaps: false, customdata: hovers, texttemplate: '%{text}',
-      textfont: { size: n > 3 ? 11 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
+      ygap: 4, hoverongaps: false, customdata: hovers,
+      hovertemplate: '%{customdata}<extra></extra>' };
     function scale(stops) { return stops.map(function (stop) { return stop.slice(); }); }
     var colours = panel.scale === 'd' ?
       { zmin: -pw.cap, zmax: pw.cap, colorscale: scale(DIVERGING) } :
       { zmin: 0, zmax: 1, colorscale: scale(GREENS) };
     var traces = [merge(merge(merge({}, common), colours),
-      { z: panel.z, text: panel.text })];
+      { z: panel.z })];
+    traces.push(squareText(panel.z, panel.text, n > 3 ? 11 : 14, colours.colorscale,
+      colours.zmin, colours.zmax, t.text));
     // Each cell reads its row's condition against its column's: the axes say so.
     var cell = n > 8 ? 52 : n > 3 ? 44 : n > 2 ? 60 : 80;
     var left = Math.min(48 + 8.5 * longest, 250);

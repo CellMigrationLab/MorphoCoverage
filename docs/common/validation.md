@@ -416,7 +416,7 @@ The minimum SI is P0-P5. Until their module validates them, these are labelled
 "exploratory" in the report, the page, the docs and the SI: populations (P7), beyond the
 mean (P9), the covariance fingerprint (P8), the rare target (P6) and novelty (P10).
 
-These labels mean "not yet validated by the benchmark" (`workflows._exploratory`), and a
+These labels mean "not yet validated on benchmark data" (`workflows._exploratory`), and a
 module's pull request removes them once it validates its analysis (BENCH-3). They are not the
 role label of the multilevel tests: the cell-level screen and the randomization tests within
 one repeat are exploratory **by design**: they describe the cells imaged and are good for

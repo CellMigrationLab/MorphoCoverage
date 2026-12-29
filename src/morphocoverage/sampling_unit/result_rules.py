@@ -119,10 +119,8 @@ CHECK_GROUPS = "check the column repeat_group"
 ONE_VALUE = TEXT["one value"]
 TWO_WELLS = TEXT["two wells"]
 # Why more wells are advised (``_wells_wanted``).
-WELLS_DIFFER, DIRECTION_CHANGES = (
-    "the wells differ too much",
-    "the direction changes between repeats",
-)
+WELLS_DIFFER = TEXT["wells differ too much"]
+SIZE_CHANGES, DIRECTION_CHANGES = TEXT["size changes"], TEXT["direction changes"]
 ADVICE = (
     NOTHING,
     CHECK_GROUPS,

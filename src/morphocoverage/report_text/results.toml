@@ -25,6 +25,9 @@ no large difference ({large_sd:g} SD or more). To look for a smaller one, add re
 "more donors" = "more donors. How many is not known"
 "same gel" = "put the condition and its control on the same gel"
 "one value" = "the same value everywhere: this feature cannot show a difference"
+"wells differ too much" = "the wells differ too much"
+"size changes" = "the size changes between repeats"
+"direction changes" = "the direction changes between repeats"
 "two wells" = """
 at least 2 wells for each condition: with 1, a difference can come from the well, not from the
 condition"""

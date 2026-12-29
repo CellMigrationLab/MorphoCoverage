@@ -81,13 +81,12 @@ def reports() -> dict[str, object]:
 
 def test_the_check_says_an_unpaired_design_pairs_nothing_and_why():
     text = _check("unpaired")
-    assert f"The design pairs nothing ({UNPAIRED})" in text
-    assert "no repeat holds both a condition and its control" in text
+    assert f"No repeat holds both a condition and its control ({UNPAIRED})." in text
     assert "tests a condition across repeats only against the control of the same biological" in (
         text
     )
     assert (
-        "only the exploratory screen can run" in text
+        "Only the exploratory screen can run" in text
         and "The exploratory screen still runs" in (text)
     )
     assert LEAVE_OUT not in text  # wrong advice for this design
@@ -171,7 +170,8 @@ def test_the_page_plan_never_asks_to_declare_repeat_groups_for_an_unpaired_desig
         page = html_report(reports["unpaired"], *_tables("unpaired"), tmp_path)
     text = page.read_text()
     assert "Declare which folders are one biological repeat" not in text
-    assert f"({UNPAIRED}, an unpaired design)" in text
+    # Without its code, which stays in the text report.
+    assert "(an unpaired design)" in text and UNPAIRED not in text
     assert "compared with it over the whole table" in text
 
 

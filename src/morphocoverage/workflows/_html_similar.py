@@ -64,6 +64,11 @@ class Clusters:
     similar: Similarity | None
     control: Any
 
+    def ordered(self, conditions: Sequence[Any]) -> bool:
+        """Whether the ``conditions`` are clustered too: the similarity holds each of them."""
+        found = self.similar
+        return found is not None and set(conditions) == set(found.conditions) - {self.control}
+
     def data(self, features: Sequence[Any], conditions: Sequence[Any]) -> dict[str, Any]:
         """What the script reads beside the values of ``features`` by ``conditions``: the order of
         both (``None`` for the control, a grey column), their trees and where a group ends. A
@@ -79,7 +84,7 @@ class Clusters:
         cols: list[int | None] = list(range(len(conditions)))
         above: list[dict[str, Any]] = []
         found = self.similar
-        if found is not None and set(conditions) == set(found.conditions) - {self.control}:
+        if found is not None and self.ordered(conditions):
             at = {c: i for i, c in enumerate(conditions)}
             cols = [at.get(found.conditions[leaf]) for leaf in found.tree.order]
             above = branches(found.tree, found.trusted)
@@ -92,16 +97,18 @@ class Clusters:
             "cuts": cuts,
         }
 
-    def legend(self, many: str) -> tuple[str, str]:
-        """How the clustered order of the heatmap is made, for its legend."""
-        how, said = clustering_words(self.similar is not None), section("conditions").clustered
+    def legend(self, many: str, conditions: Sequence[Any]) -> tuple[str, str]:
+        """How the clustered order of the heatmap of the ``conditions`` is made, for its legend."""
+        ordered, said = self.ordered(conditions), section("conditions").clustered
+        how = clustering_words(ordered)
         near = said["Lines"].format(
             features=count(len(self.features), "feature"),
             groups=count(len(set(feature_groups(self.tree))), "group"),
         )
         lines = {"Type": capital(how), "Rows": said["Rows"].format(many=html.escape(many))}
-        if self.similar is not None:
-            lines["Columns"], near = said["Columns"], f"{near} {said['once']}"
+        if self.similar is not None and ordered:
+            grey = f" {said['grey']}" if self.control in self.similar.conditions else ""
+            lines["Columns"], near = f"{said['Columns']}{grey}", f"{near} {said['once']}"
         lines |= {"Lines": near, "": said["order"]}
         return said["title"], _lines(lines)
 

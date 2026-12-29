@@ -79,11 +79,9 @@ least {least} (k at most a fifth of the median group)"""
 title = """
 The whole tables, each condition against its own control on all of a table's columns at once:"""
 how = """
-Across repeats, the verdict: each comparison's columns scaled on the spread of its two sides
-within their repeats; per repeat, the shift of the condition's centre from its control's (each
-field's observations averaged first), projected on the other repeats' mean shift; a one-sided
-paired t-test that the projections are positive, corrected for the repeats they share by an
-asymptotic high-dimensional correction, not an exact one, from {MIN_REPEATS} repeats.
+Across repeats: in each repeat, how far the condition lies from its control, in the direction that
+the other repeats show. A one-sided paired t-test asks whether this is above 0, from {MIN_REPEATS}
+repeats. The correction for the repeats they share is approximate.
 Within-group SDs: the typical distance of an observation from its own group's centre. The CSV
 also gives an exploratory p with the labels of the {shuffled} shuffled within each repeat
 ({permutations} permutations), never part of the verdict: it ignores any well effect the data do

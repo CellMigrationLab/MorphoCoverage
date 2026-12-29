@@ -10,6 +10,7 @@ import html
 from typing import TYPE_CHECKING, Any
 
 from .._style import Status
+from .._unpaired import UNPAIRED
 from .._unpaired_declared import declared_unpaired
 from .._wording import unpaired_code
 from ._html_render import Terms, chip, text_html
@@ -50,6 +51,13 @@ def title_of(key: str) -> str:
 def text_markup(text: str) -> str:
     """The report's text as HTML, under this page's titles, its terms linked."""
     return TERMS.annotate(page_titles(text_html(text), _Page.words))
+
+
+def without_code(page: str) -> str:
+    """The ``page`` without the code of tables that pair nothing: the text report and the CSV
+    files have it."""
+    page = page.replace(f"({UNPAIRED}, ", "(").replace(f" ({UNPAIRED})", "")
+    return page.replace(f", {UNPAIRED}", "")
 
 
 def general(text: str) -> str:

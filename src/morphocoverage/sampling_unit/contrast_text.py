@@ -220,6 +220,9 @@ def _untested(contrast: Any) -> list[str]:
         if folder_unit(unit):
             key = "no folder test"
             said |= {"folders": technical_words(unit)[1], "status": folder_status(status, unit)}
+        if status.startswith(ONE_UNIT):
+            above = {"named": technical_named(unit, False), "technical": technical_words(unit)[0]}
+            said["status"] = TEXT["untested"]["one unit"].format(**above)
         if status == ONE_TEST:  # the declared unpaired design: no second test beside Welch's
             key, said["status"] = "no second test", status
         text = TEXT[key].format(**said)

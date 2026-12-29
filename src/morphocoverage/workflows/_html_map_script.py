@@ -254,7 +254,8 @@ MAP_SCRIPT = r"""
           opacity: state.pick === null ? (grey ? 0.45 : 0.7) : 0.2 };
         var extra = { meta: { condition: c } };
         // A long name is cut in the legend, whole in the hover.
-        var label = escape(cutName(name, 40)) + ' (' + index.length + ')';
+        var label = escape(cutName(name, 40)) + ' (' +
+          index.length.toLocaleString('en-US') + ')';
         extra.hovertemplate = '<b>' + escape(name) + '</b><br>%{text}<extra></extra>';
         if (c === state.pick) {
           // The condition picked: on top, in its colour (ink when grey), larger.
@@ -469,7 +470,8 @@ MAP_SCRIPT = r"""
         });
       } else layout.selections = [];
       caption.textContent = set.caption;
-      outside.textContent = shown.out ? shown.out + ' of ' + set.x.length + ' points lie ' +
+      outside.textContent = shown.out ? shown.out.toLocaleString('en-US') + ' of ' +
+        set.x.length.toLocaleString('en-US') + ' points lie ' +
         'outside this view. Zoom out (\u2212) to see them.' : '';
       light.describe(set);
       Plotly.react(node, traces, layout, config);

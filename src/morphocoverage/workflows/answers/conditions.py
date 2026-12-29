@@ -56,8 +56,11 @@ def _reproducible(rows: pd.DataFrame) -> pd.Series:
 
 
 def _size(rows: pd.DataFrame) -> float:
-    sizes = rows["difference"].abs().where(_reproducible(rows)).dropna()
-    sizes = sizes if len(sizes) else rows["difference"].abs().dropna()
+    """The largest d shown of the reproducible results, else of all; without a d, the largest
+    mean of the d of each repeat."""
+    shown = rows["d"].astype(float).fillna(rows["difference"]).abs()
+    sizes = shown.where(_reproducible(rows)).dropna()
+    sizes = sizes if len(sizes) else shown.dropna()
     return float(sizes.max()) if len(sizes) else -1.0
 
 

@@ -64,8 +64,8 @@ test = """
 {Unit}-level test (Cohen's d, randomization over the {words}): it {compares}, and it responds with
 one or two repeats. Limitation: when the difference varies between repeats it gives p ≤ {ALPHA}
 without an effect in at least 2·P(Z > 1.96/√(1 + n·s²/2)) of experiments (n {words} per well, each
-repeat weighted by its share when they differ; s the SD between repeats in observation SDs;
-data/simulations/test_choice.py and unbalanced.py), the 'with no effect' column{typical}; {fields};
+repeat weighted by its share when they differ; s the SD between repeats in observation SDs; in
+simulated data), the 'with no effect' column{typical}; {fields};
 more {words} per well raise it, and a stricter cutoff does not remove it (22% at p ≤ 0.01 with 30
 per well and s = 0.5)."""
 typical = " (with one repeat s is unknown and taken as {TYPICAL_BETWEEN})"
@@ -79,8 +79,7 @@ balancing = """
 Balanced: one permutation test against the control of the condition's own repeats, d the median
 over {BALANCED_DRAWS} draws taking the same number of {words} from each repeat, p from the
 condition and control labels shuffled within each repeat, the same statistic on the same draws for
-each shuffle. In data/simulations/unbalanced.py, with one repeat holding 2 to 8 times the cells of
-the others, the test as provided gives 22 to 46% false positives where equal repeats give 16% (s =
+each shuffle. In simulated data, with one repeat holding 2 to 8 times the {words} of the others, the test as provided gives 22 to 46% false positives where equal repeats give 16% (s =
 0.25), and the balanced test 15 to 19%; with the control pooled from repeats the condition was not
 imaged in, the raw test as provided gives 46% even when the repeats agree, the balanced test about
 5%. Balancing removes the weight of the repeats holding more, not the independence assumption."""
@@ -121,11 +120,10 @@ Across {word}s, the paired t-test on the repeat means (as in SuperPlots) treats 
 replicate and assumes the differences (raw) or the log ratios to the control (normalised) are
 normally distributed and independent between {word}s. It keeps false positives at 5% when the
 effect varies between {word}s, which the {unit}-level test does not; {cost}{flip}."""
-# {cost}: simulated with 30 cells a well, so it says nothing of one value per repeat.
+# {cost}: simulated with 30 values a well, so it says nothing of one value per repeat.
 cost = """
-the cost is power: with 3 {word}s and 30 cells a well, d 1.5 is found in 98, 90 and 63% of
-experiments and d 1.0 in 85, 67 and 39% as {word}s differ by 0, 0.25 and 0.5 cell SD
-(data/simulations/test_choice.py)"""
+the cost is power: in simulated data with 3 {word}s and 30 {words} a well, d 1.5 is found in 98, 90
+and 63% of experiments and d 1.0 in 85, 67 and 39% as {word}s differ by 0, 0.25 and 0.5 SD"""
 "cost, one value" = "the cost: small differences are missed more often"
 flip = """
 ; the exact sign-flip test (full report) assumes only that each difference is as likely positive as
@@ -152,7 +150,7 @@ few wells or dishes, the p-value tests those wells, not the condition)"""
 "described within" = """
 Within a repeat the conditions are described by their effect sizes; they are tested across repeats
 (the first table)."""
-"no well test" = "no well-level test within a repeat in {which}: {status}"
+"no well test" = "no test within a repeat in {which}: {status}"
 "no folder test" = "no test over whole {folders} in {which}: {status}"
 "no second test" = "no randomization test of the conditions: {status}"
 "no variation" = "an infinite d is a perfect separation: no variation within either side"
@@ -189,6 +187,9 @@ shuffles = "{shuffles} shuffles where the assignments are more"
 
 # Why no contrast within a repeat has a test.
 [contrast.untested]
+"one unit" = """
+only one {named} on one side. The fields of one {technical} share its conditions, so there is no
+test"""
 "few wells" = "too few wells a side for the test to reach p ≤ {ALPHA}"
 "few wells, counted" = """
 conditions have {wells} wells in each repeat and the control {control}, too few wells a side for
@@ -323,10 +324,10 @@ test has no variance to test with"""
 
 # The comparisons across experiments.
 [across]
+title = "Compared across experiments"  # above the head on the page, before it in the text
 head = """
-Compared across experiments, secondary to the verdicts above: the paired t-test on the {word}
-means, one value per {word}{first}:"""
-"the readout" = "; first {feature}, the readout"
+a paired t-test on the means of the {word}s{first}. The answers above come first."""
+"the readout" = ", first for {feature}, the main feature"
 normalised = """
 The same treatment in two experiments, each condition normalised to its own control: in every
 {word} holding all four, the {change} its control, the one minus the other; the larger {what} is
@@ -356,8 +357,14 @@ The other features: not compared: fewer than {MIN_REPEATS} {word}s hold all the 
 "others counted" = """
 Of the {owner} {rows} compared, {found} significant at p ≤ {ALPHA}; every row is in {file}."""
 contrasts = """
-The contrasts tested, one row per test (contrasts.csv): the main verdicts, own_control, then the
-secondary ones{over}:"""
+The comparisons, one row for each (contrasts.csv): first each condition against its own control,
+then the comparisons across experiments{over}:"""
+
+# The kinds of comparison, as the table names them.
+[across.kinds]
+own_control = "against its own control"
+across_normalised = "across experiments, normalised"
+vs_master_raw = "against the master control, raw"
 
 # Several reagents for one target.
 [reagents]

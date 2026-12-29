@@ -90,8 +90,7 @@ repeat; add {technical!r} to group_cols"""
 "rule check" = "the object-rule check against the control is"
 contrast = "the condition contrast and the feature ranking are"
 "one condition" = """
-not applicable: the FOV table holds one condition, {condition}, so no other condition is
-compared with the control"""
+not applicable: there is only one condition, {condition}"""
 "positive control" = """
 the positive control, {control}, is declared but was not checked: the report checks it only when
 the biological repeats can be paired with the control's (how to pair them: “Do the features
