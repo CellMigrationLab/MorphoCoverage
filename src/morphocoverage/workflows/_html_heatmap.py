@@ -94,14 +94,13 @@ def heatmap(
             parts.append(_square(row, feature, condition, (left + j * _CELL_W, y)))
     parts.append("</svg>")
     svg = "".join(parts)
-    clusters = None if transposed else clusters
-    parts_of_key = () if clusters is None else (clusters.legend(many),)
-    key = _key(discovery, svg, html.escape(against), many, order, *parts_of_key)
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     drawn = f'<div class="heatmap-scroll">{svg}</div>'
-    if clusters is not None:
+    how = []
+    if clusters is not None and not transposed:
         drawn = _switched(drawn, lookup, features, columns, clusters)
-    return drawn + key
+        how = [clusters.legend(many)]
+    return drawn + _key(discovery, svg, html.escape(against), many, order, *how)
 
 
 def _key(
