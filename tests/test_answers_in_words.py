@@ -344,11 +344,11 @@ def test_a_panel_of_dashes_only_is_not_drawn(monkeypatch):
     assert "Not drawn" not in drawn and drawn.count("pl-pair") == 3
 
 
-@pytest.mark.parametrize(("lower", "said"), [(0, "share yes"), (1, "share no")])
-def test_the_rare_share_is_reproducible_only_one_way_in_every_repeat(lower, said):
-    """The features' own rule (owner, 28 December 2026)."""
+@pytest.mark.parametrize(("p", "said"), [(0.01, "share yes"), (0.2, "share no")])
+def test_the_rare_share_is_reproducible_by_the_rule_of_the_features(p, said):
+    """The test decides, also with one repeat the other way (owner, 29 December 2026)."""
     row = {"feature": ["mitotic share"], "condition": "drug", "control_condition": "ctrl"}
-    row |= {"p_paired": 0.01, "lower": lower, "higher": 4 - lower, "repeats": 4, "confirmed": True}
+    row |= {"p_paired": p, "lower": 1, "higher": 6, "repeats": 7, "confirmed": p <= 0.05}
     settings = {"share": "mitotic share", "shares": {"drug": 0.2, "ctrl": 0.1}}
     found = {"discovery": SimpleNamespace(tests=pd.DataFrame(row), settings=settings)}
     setup = SimpleNamespace(rare_label="mitotic")

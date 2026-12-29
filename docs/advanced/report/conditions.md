@@ -866,6 +866,12 @@ is printed (owner, 2026-10-02): from 3 repeats it contradicted the readings, and
 variation between repeats from the sampling within them is P10's question, which needs 5 or
 more units.
 
+**One repeat in the other direction.** The tests alone decide what is reproducible (owner, 29
+December 2026): a repeat that goes the other way does not forbid it, and the page says in how many
+repeats the direction is the same ("Reproducible, in 6 of 7 repeats"). Before, it was forbidden. In
+16,128 simulated experiments that rule missed more true differences, the more so the more repeats
+there were. Without a true difference, "reproducible" now appears in 5.1% of them, before in 4.5%.
+
 **Same direction in every repeat, not significant.** A condition whose paired t is not
 significant but whose repeats all went the same way is named as a trend only from 6 repeats
 (`TREND_REPEATS`; owner, 2026-10-06, audit 8). Without an effect each repeat's sign is a coin

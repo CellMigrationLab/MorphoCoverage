@@ -91,3 +91,14 @@ def test_one_is_singular() -> None:
     assert of(0, 2, "feature")["are"] == "are"
     assert overall.left_out(LANES, 1).startswith("1 lane is not on the map")
     assert overall.left_out(LANES, 2).startswith("2 lanes are not on the map")
+
+
+def test_a_repeat_in_the_other_direction_is_counted_beside_reproducible() -> None:
+    """The test decides (owner, 29 December 2026); the page says in how many repeats."""
+    row = pd.Series(
+        {"compared": rules.COMPARED, "advice": rules.NOTHING, "result": rules.REPRODUCIBLE}
+        | {"repeats": 7, "repeats_judged": 7, "seen": 4, "same_direction": False, "same_way": 6}
+    )
+    assert plan.result(Words(), row) == "Reproducible, in 6 of 7 repeats"
+    every = pd.Series(row.to_dict() | {"same_direction": True, "same_way": 7})
+    assert plan.result(Words(), every) == "Reproducible"

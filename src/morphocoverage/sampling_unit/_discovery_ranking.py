@@ -18,6 +18,7 @@ import pandas as pd
 from .._statistics_roles import P_UNPAIRED
 from .._too_few import TOO_FEW
 from ._null_counts import counted_tests
+from .contrast_repeats import side_of
 from .ranking import EFFECT_CAP
 
 RANKING_COLUMNS = [
@@ -56,9 +57,8 @@ def none_screened(tests: pd.DataFrame) -> bool:
 
 def _direction(best: pd.Series) -> str:
     """``3 of 4 lower``: the repeats on the side of d, or without one of most repeats."""
-    lower = best["d"] < 0 if pd.notna(best["d"]) else best["lower"] > best["higher"]
-    same = int(best["lower"] if lower else best["higher"])
-    return f"{same} of {int(best['repeats'])} {'lower' if lower else 'higher'}"
+    side, same = side_of(best["d"], best["lower"], best["higher"])
+    return f"{same} of {int(best['repeats'])} {side}"
 
 
 def _best(passing: pd.DataFrame, alone: pd.DataFrame, across: str) -> pd.Series | None:

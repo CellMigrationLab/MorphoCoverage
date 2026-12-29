@@ -6,15 +6,16 @@ agreement of independent reagents); this module reads them together, condition b
 reader does not have to. Each condition gets one verdict:
 
 - **reproducible across repeats**: the paired test across repeats gives p <= 0.05
-  (on normalised values when they exist, else raw), with the condition on one side of the control
-  in every repeat, and the cell-level test gives p <= 0.05 too, or was not run (too few values);
+  (on normalised values when they exist, else raw), and the cell-level test gives p <= 0.05 too,
+  or was not run (too few values); the repeats that go the same way are counted beside it, and
+  one that goes the other way does not forbid it (owner, 29 December 2026);
 - **p <= 0.05, but not a candidate**: the paired test alone does (owner, 28 December 2026);
 - **same direction, not significant**: on one side of the control in every repeat, from
   ``TREND_REPEATS`` (6) repeats, and the paired test does not reach p <= 0.05 (a consistent trend,
   not evidence of no effect); with fewer repeats every repeat goes the same way by chance too often
   (25% with 3), so the verdict is **not significant across repeats**, or **not tested across
   repeats** with 2, the directions given as for any condition (owner, 2026-10-06, audit 8);
-- **no consistent direction**: lower in some repeats and higher in others;
+- **no consistent direction**: lower in some repeats and higher in others, without p <= 0.05;
 - **one repeat**: imaged in a single repeat, so only the cell-level test speaks.
 
 Then the evidence: the direction, the mean per-repeat Cohen's d and the change in the feature's own
@@ -72,7 +73,7 @@ from ._reading_cells import (
 )
 from .across_text import own_gap_lines
 from .contrast_cells import ALPHA
-from .contrast_repeats import MIN_REPEATS, directions, with_both_means
+from .contrast_repeats import MIN_REPEATS, directions, side_of, with_both_means
 from .repeats_verdict import (
     CONFIRMED,
     CONSISTENT,
@@ -272,6 +273,8 @@ def _reading(
     direction = "lower" if lower == n else "higher" if higher == n else "mixed"
     effect = _effect_words(contrast, condition)
     verdict, parts = _verdict(row, n, direction, effect, word, contrast)
+    if direction == "mixed" and verdict in (CONFIRMED, NO_CANDIDATE):
+        direction = side_of(row["d_mean"], lower, higher)[0]
     if contrast.settings.get("repeat_col") is None:  # the whole table: no repeat to name
         over = f"{direction} than the control over the whole table"
         verdict, parts = WHOLE_TABLE, [over + (f" ({effect})" if effect else "")]
@@ -317,6 +320,8 @@ def _verdict(
     verdict = repeats_verdict(p, lower, higher, n, reproducible(p, contrast.cells, row.name))
     if direction == "mixed":
         parts = [f"lower in {lower} and higher in {higher} of {n} {word}s"]
+        if verdict in (CONFIRMED, NO_CANDIDATE) and effect:
+            parts[0] += f" ({effect})"
     else:
         parts = [f"{direction} in {n} of {n} {word}s" + (f" ({effect})" if effect else "")]
     parts.append(paired)
@@ -339,8 +344,8 @@ def _together(contrast: Any, discovery: Any) -> dict[Any, dict[str, list[str]]]:
     conditions are reproducible across repeats the same way against it."""
     if discovery is not None and len(getattr(discovery, "tests", ())):
         tests = discovery.tests[discovery.tests["confirmed"].fillna(False).astype(bool)]
-        up = tests["higher"] == tests["repeats"]
-        rows = tests.assign(direction=np.where(up, "higher", "lower"))
+        sides = zip(tests["d"], tests["lower"], tests["higher"], strict=True)
+        rows = tests.assign(direction=[side_of(*side)[0] for side in sides])
     else:
         readings = condition_readings(contrast)
         rows = readings[readings["verdict"] == CONFIRMED].assign(feature="")

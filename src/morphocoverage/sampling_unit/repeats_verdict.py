@@ -35,19 +35,21 @@ def repeats_verdict(
     p: float, lower: int, higher: int, n: int, confirmed: bool | None = None
 ) -> str:
     """The verdict of one feature and condition over ``n`` repeats, ``lower`` and ``higher`` in so
-    many of them: a direction that changes between repeats first, then reproducible (``confirmed``:
-    both tests pass, from the discovery or ``reproducible``; ``p`` <= 0.05 alone without it).
-    Enough repeats and no p is not assessed, never "not significant" (#90)."""
+    many of them: reproducible first (``confirmed``: both tests pass, from the discovery or
+    ``reproducible``; ``p`` <= 0.05 alone without it), also when a repeat goes the other way: the
+    test decides, and the direction is said beside it (owner, 29 December 2026). Then a direction
+    that changes between repeats. Enough repeats and no p is not assessed, never "not
+    significant" (#90)."""
+    if n >= MIN_REPEATS and (confirmed if confirmed is not None else p <= ALPHA):
+        return CONFIRMED
+    if n >= MIN_REPEATS and p <= ALPHA:
+        return NO_CANDIDATE
     if n not in (lower, higher):
         return MIXED
     if n < MIN_REPEATS:
         return NOT_TESTED
     if pd.isna(p):
         return NOT_ASSESSED
-    if confirmed if confirmed is not None else p <= ALPHA:
-        return CONFIRMED
-    if p <= ALPHA:
-        return NO_CANDIDATE
     return CONSISTENT if n >= TREND_REPEATS else NOT_SIGNIFICANT
 
 

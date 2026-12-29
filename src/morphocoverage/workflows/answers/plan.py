@@ -25,7 +25,8 @@ GENERAL = (
 EACH_REPEAT = (
     "One symbol for each repeat. “Seen” counts fields: one repeat shows the difference, also when "
     "other fields are drawn. A candidate counts {many}, so it can be “Not seen”. A result can be "
-    "seen in every repeat and not be reproducible, when its size varies."
+    "seen in every repeat and not be reproducible, when its size varies. It can also be "
+    "reproducible when a repeat goes in the other direction: the test across the repeats decides."
 )
 ASSUMES = (
     "The repeats are independent experiments. “Not seen” and “Not reproducible” "
@@ -74,6 +75,7 @@ FOLLOW_NOTES = {
 ANSWERS = {
     rules.REPRODUCIBLE: "Reproducible",
     "together": "Together, the repeats agree. Reproducible",
+    "most": "Reproducible, in {way} of {repeats}",
     rules.DISAGREE: "The repeats disagree",
     rules.SIZE_DIFFERS: "The size differs between repeats",
     rules.SEEN: "Seen in {seen} of {judged}",
@@ -120,9 +122,12 @@ def result(words: Words, row: Any) -> str:
     if row.compared == rules.FEW_DONORS:
         return why_not_result(words, row).removesuffix(".")
     kind = rules.ONE_VALUE if row.advice == rules.ONE_VALUE else row.result
-    if kind == rules.REPRODUCIBLE and row.repeats_judged and not row.seen:
+    if kind == rules.REPRODUCIBLE and row.repeats and not row.same_direction:
+        kind = "most"
+    elif kind == rules.REPRODUCIBLE and row.repeats_judged and not row.seen:
         kind = "together"
-    return words(ANSWERS[kind], seen=row.seen, judged=judged)
+    held = count(int(row.repeats), "repeat")
+    return words(ANSWERS[kind], seen=row.seen, judged=judged, way=row.same_way, repeats=held)
 
 
 def add(words: Words, row: Any) -> list[str]:

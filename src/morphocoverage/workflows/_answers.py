@@ -26,7 +26,7 @@ from .._wording import change, unpaired_code
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit import result_rules as rules
 from ..sampling_unit._groups import lacks_control
-from ..sampling_unit.contrast_repeats import MIN_REPEATS, directions, with_both_means
+from ..sampling_unit.contrast_repeats import MIN_REPEATS, directions, side_of, with_both_means
 from ..sampling_unit.experiment_needs import experiment_needs
 from ..sampling_unit.repeats_verdict import CONFIRMED, across_frame
 from ._enough_features import feature_contrasts, in_order
@@ -38,7 +38,8 @@ FEATURE, WHOLE = "feature", "image embedding"
 class _Pair(NamedTuple):
     """One feature or whole table and one condition: its per-repeat ``rows`` (a contrast's
     columns), whether it is ``reproducible``, whether a test across repeats was run, whether all
-    repeats go the ``same`` way, and the repeats ``needed`` in all."""
+    repeats go the ``same`` way and how many go the way of the difference (``same_way``), and the
+    repeats ``needed`` in all."""
 
     feature: str
     kind: str
@@ -56,6 +57,7 @@ class _Pair(NamedTuple):
     refused: str = ""  # the code of the pairing or of the donors' test, when it was refused
     change: str = ""  # against the control, as the test across repeats compares it
     d: float = np.nan  # over all observations, as the randomization test compares them
+    same_way: int = 0  # the repeats that go the way of the difference
 
 
 def _contrasts_of(
@@ -130,19 +132,21 @@ def _feature_pairs(results: Mapping[str, Any], contrasts: Mapping[str, Any]) -> 
                 continue
             known = condition in plan.index
             needed = float(plan.at[condition, "repeats_needed"]) if known else np.nan
-            ways = directions(rows["mean"] - rows["control_mean"]).values()
+            ways = directions(rows["mean"] - rows["control_mean"])
+            same_way = side_of(rows["d_objects"].mean(), **ways)[1]
             yield _Pair(
                 *named,
                 rows,
                 len(rows),
                 paired and test is not None and test.verdict == CONFIRMED,
                 paired and pd.notna(shown["p"]),
-                bool(len(rows)) and len(rows) in ways,
+                bool(len(rows)) and len(rows) in ways.values(),
                 needed,
                 shown["p"],
                 candidate,
                 change=shown["change"],
                 d=shown["d"],
+                same_way=same_way,
             )
 
 
@@ -180,6 +184,7 @@ def _whole_pairs(whole: Any, several: bool) -> Iterator[_Pair]:
             held > 1 and test.same_way == held,
             np.nan,
             test.p_repeats,
+            same_way=int(test.same_way) if held else 0,
         )
 
 
@@ -293,6 +298,7 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
         "higher": int((shows == rules.HIGHER).sum()),
         "lower": int((shows == rules.LOWER).sum()),
         "same_direction": pair.same,
+        "same_way": pair.same_way,
         "large_ruled_out": rules.large_ruled_out(repeats),
         "advice": "; ".join(advice),
         "repeats_needed": pair.needed if enough else np.nan,
