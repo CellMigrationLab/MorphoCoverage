@@ -18,8 +18,8 @@ names each answer by its question. [optimise](../optimise/optimise.md) tests ima
 | R4 | **What is limiting my sampling?** Too few FOVs, strong FOV heterogeneity, spatial correlation, rare-state clustering, or a poor representation? | the sampling profile of `microscopist_report`: design effect, variance components, redundancy distance, control detection, fields with new states; rare-state clustering by field (`sampling_unit.fov_clustering`, on labels from `unusual_objects`, which the report reads on values relative to each own control in its repeat and calls exploratory, plan v2, or any other source): field incidence against random objects, and the fields needed to see the state | done; clustering is only as good as its labels |
 | R5 | **Which FOVs should I go back and inspect?** Unique states, strong influence, disagreement with neighbours, empty or unusual fields, copied fields. | `inspect_fovs`, one reason per line, no combined score, no FOV called an artifact; with `report(..., integrity=True)`, the fields the exact data-integrity checks name (`integrity_checks`: copied, reordered or scaled fields, shared or repeated observations, repeated summaries; [Data integrity](integrity.md)) are listed with them | done |
 | R6 | **What can this dataset not tell me?** For example: too shallow to assess a 1% state, no positive control, no stage coordinates, only one biological repeat. | the closing section of `microscopist_report`, "What can this report not tell?": every limit in a line pointing to its section, which says what it needs (owner, 2026-10-06), then the notes to read the answers with (among them the fields the integrity checks name, which every answer still counts as independent fields); ceilings stay beside the curves they cap | done |
-| R7 | **Do the conditions differ, and how confidently?** Each condition against its control: across the biological repeats first, the repeat as the replicate (SuperPlots): the direction in every repeat, the per-repeat d and from 3 repeats the paired t-test on the repeat means, raw and normalised; beside it, the lab's Plot&Stats cell-level test, labelled with its chance of p ≤ 0.05 without an effect, and balanced when the repeats are not; within each repeat, the tests over whole technical repeats; with a `target` column, the reagents of one target; with several features, which of them separate the conditions; and the plan of the next experiment at the design the user ran. The tests, their assumptions and limitations, and what the report and the page show: [Do the conditions differ?](conditions.md). | `sampling_unit.condition_contrast`, `sampling_unit.feature_discovery`, `sampling_unit.feature_ranking`; section 9 of `microscopist_report`; run by the `report` workflow whenever a control condition is declared and others exist | done, descriptive: what these fields support about a difference under this feature; generalizing needs independent repeats. Whether `k` fields a side preserve each repeat's difference from the control is `retrospective.effect_preservation` (standalone; in OPTIMISE once the multi-group outcome contract is settled, open work item 2) |
-| R8 | **Are there groups of cells, and is a condition enriched in one?** Groups of cells that sit together on all the declared features, found on every condition pooled (a rare phenotype is one of them, whatever its condition), then each condition compared with the control on its share of cells in each, across the biological repeats. | `sampling_unit.find_populations` (HDBSCAN on a UMAP of the robustly standardised features, each cluster kept as a group when its cells' neighbours are in it, validated on the images, with the simplest feature rule that picks it out), the enrichment by `feature_discovery` on each population's 0/1 column (the paired test on the repeat shares); the PCA and UMAP ring them | done (owner, 2026-10-02) |
+| R7 | **Do the features differ between conditions, and how confidently?** Each condition against its control: across the biological repeats first, the repeat as the replicate (SuperPlots): the direction in every repeat, the per-repeat d and from 3 repeats the paired t-test on the repeat means, raw and normalised; beside it, the lab's Plot&Stats cell-level test, labelled with its chance of p ≤ 0.05 without an effect, and balanced when the repeats are not; within each repeat, the tests over whole technical repeats; with a `target` column, the reagents of one target; with several features, which of them separate the conditions; and the plan of the next experiment at the design the user ran. The tests, their assumptions and limitations, and what the report and the page show: [Do the features differ between conditions?](conditions.md). | `sampling_unit.condition_contrast`, `sampling_unit.feature_discovery`, `sampling_unit.feature_ranking`; section 9 of `microscopist_report`; run by the `report` workflow whenever a control condition is declared and others exist | done, descriptive: what these fields support about a difference under this feature; generalizing needs independent repeats. Whether `k` fields a side preserve each repeat's difference from the control is `retrospective.effect_preservation` (standalone; in OPTIMISE once the multi-group outcome contract is settled, open work item 2) |
+| R8 | **Are there groups of cells, and is a condition enriched in one?** Groups of cells that sit together on all the declared features, found on every condition pooled (a rare phenotype is one of them, whatever its condition), then each condition compared with the control on its share of cells in each, across the biological repeats. | `sampling_unit.find_populations` (HDBSCAN on a UMAP of the robustly standardised features, every cluster listed as an exploratory group, validated on the images, with the simplest feature rule that picks it out), the enrichment by `feature_discovery` on each population's 0/1 column (the paired test on the repeat shares); the PCA and UMAP ring them | done (owner, 2026-10-02) |
 
 ## Foundation: why count fields, and not only objects?
 
@@ -124,7 +124,7 @@ none (rebuilt by hand or edited), alone or beside others; it is never assembled 
 on first.
 
 Every section has one question as its title, then the answer, a general text (what is shown and how
-to read it), a figure or a table, its legend and "This assumes". The rest is under **Details**.
+to read it), a figure or a table, its legend (closed at first) and "This assumes". The rest is under **Details**.
 Every answer is one of a fixed list: `workflows/answers` holds one module per section, with its
 rules and all its possible answers. No answer interprets one case. The words follow what you
 measured: cells, nuclei, tracks, patches or lanes. A section without content is left out,
@@ -132,7 +132,8 @@ for every kind of data by the same rule.
 
 **In short** has one row for each condition: is there a reproducible difference, was enough imaged,
 and what should you add. The numbers are those of `report.results["answers"]`, also saved in
-`results_and_advice.csv`.
+`results_and_advice.csv`: its `d` and `p` are those of the page, and
+`mean_of_the_d_of_each_repeat` is what "Did I image enough?" is judged on.
 
 ### Any issues with your images?
 
@@ -162,7 +163,8 @@ of the field medians when every value is positive, else the medians, or the scal
 in `Setup(scales=...)`; the SD is one robust scale per feature, pooled over the groups:
 1.4826 times the median absolute deviation of every judged field's difference from the
 median of its group's other fields, their SD only where that is 0 (most of them tied). Each
-flag gives its relative difference (a fold from twice or half), and the line says how many
+flag gives its relative difference (a fold from twice or half). The fields far on most features
+come first and none is left out (owner, 29 December 2026); the line says how many
 flags chance alone would give, were the differences Gaussian; with one observation per
 field, that it reads single observations, a field it names then not listed again as a new
 state in “Any issues with your measurements?” (owner, 2026-10-06, audit 10; before, raw values and the larger of the
@@ -173,12 +175,14 @@ and a line naming what
 was not declared and so not checked; the tables, what was checked (the
 declaration in short lines) is under "Where are my results?".
 
-Then the card lists each field to open and why: the fields the
-integrity checks name, those far from the other fields of their condition and repeat (the
+Then the card lists the copies the integrity checks found, in a table of their own (a field and
+the one it holds the data of; the answer counts them apart: "6 copies of fields and 4 of 133
+fields"), and each other field to open with why: those far from the other fields of their condition and repeat (the
 acquisition anomalies), then those that sway the result or have an unusual count. Its code
 runs the report again without the fields the images show to be artefacts, every field
 listed commented out, to uncomment: removing a field is opt-in. The fields that show a
-state no other field shows are a card of their own ("Do some fields hold a new kind of cell?"), to look at and never among the fields to remove (owner, 2026-10-06, audit
+state no other field shows are a card of their own ("Do some fields hold a new kind of cell?"), only when asked for
+(`new_kinds = true` under `[entry]`; owner, 2026-12-29), to look at and never among the fields to remove (owner, 2026-10-06, audit
 10; before, one card listed them with the others and its code removed every listed field
 unless its line was deleted). A field sways the result when leaving it out moves its
 condition's mean in its repeat, every cell weighing one as in the paired t-test, by
@@ -228,10 +232,20 @@ these are compatible with chance" (owner, 2026-10-06, audit 10).
 
 `inspect_fovs` lists fields to reopen, one reason per line with its numbers: a new state (support novelty), influence on a declared FOV-weighted summary (mean or an interpolated quantile) that also stands out from the group's other fields (`influence_spread`, 3 robust SDs from the median change; groups of fewer than 4 fields not judged; owner, 2026-10-05), an observation count far from the median, or a difference from the nearest stage neighbours. `novelty_cols` names the features the new-state reason is judged on, so the other reasons can read the readout. There is no combined score and no FOV is called an artifact.
 
-### Do the conditions look different overall?
+### Your dataset at a glance
 
-The PCA and UMAP of every observation on all the features, one map per feature table:
-[Feature tables and maps](feature_tables_and_maps.md).
+Three questions, each with its answer, its figure and its own Details (owner, 29 December 2026).
+
+**Do the conditions look different overall?** For each condition, the share of the closest
+neighbours of its cells that come from the same condition, against chance.
+
+**Which cells are alike?** The PCA and UMAP of every observation on all the features, one map per feature table:
+[Feature tables and maps](feature_tables_and_maps.md). The groups below are in its Details.
+
+**Which conditions are more similar to each other?** See the next section.
+
+Every figure of the page has the text for a figure legend and its static figure (PNG and PDF)
+folded under it.
 
 ### Which conditions are more similar to each other?
 
@@ -254,7 +268,9 @@ every two conditions over all the features at once; "Enlarge" shows every name a
 - **B, exploratory p:** the fields of the two conditions are mixed at random within each repeat
   (1,999 times).
 - **C, reproducible p:** a one-sided t-test over the biological repeats that the distance is
-  larger than chance (on the log of their ratio), from 3 repeats.
+  larger than chance (on the log of their ratio), from 3 repeats. A small p says that the two are
+  apart, not that the difference is the same in each repeat: other features can differ each time.
+- **–** marks a square that was not tested; the legend says why.
 - **†** marks two conditions that were never in the same repeat. Their distance goes through the
   control, can hold a difference between the repeats, and has no p.
 
@@ -264,7 +280,9 @@ out. With more than 20 conditions, the control and the 19 furthest from it are d
 corrected for the number of pairs. A large p does not show that two conditions are the same.
 
 The same tree gives the heatmap of every feature a second order: "Clustered" puts similar
-features, and similar conditions, next to each other.
+features, and similar conditions, next to each other: agglomerative hierarchical clustering with
+average linkage, on 1 minus the Spearman rank correlation (whatever its sign) for the features, and
+on the distance above for the conditions.
 
 ### Are there distinct groups of cells?
 
@@ -276,10 +294,24 @@ say so once in this section.
 groups of cells that sit together on all the declared features, from every
 condition pooled. The candidates are the clusters of HDBSCAN (scikit-learn) on a
 5-dimensional UMAP of the robustly standardised features (`min_dist` 0), a
-cluster holding at least 0.5% of the cells (and 15). UMAP evens out density, so
-each candidate is then judged on all the features (owner, 2026-10-02): it is kept
-as a **group** (`G1`, `G2`, ...) when 94% or more of its cells' 10 nearest
-neighbours are in it too. Whether a group is a separate state or the end of a
+cluster holding at least 0.5% of the cells (and 15). Every cluster is listed as a **group**
+(`G1`, `G2`, ...), exploratory: none is rejected, since a group is where a hypothesis starts
+(owner, 28 December 2026). HDBSCAN cuts data without any group into many pieces, so two values say
+how far to trust the list:
+
+- a group **stands clearly apart** when 91% or more of its cells' 10 nearest neighbours are in it
+  too. On 2 or 3 features, pieces of an even cloud can pass this limit too;
+- the cells **may be one cloud** when no group reaches these 91% and HDBSCAN, allowed to answer "one
+  group", finds no other.
+
+The answer is "No group stands clearly apart" only when the cells may be one cloud **and** no group's
+share differs from the control (p ≤ 0.05 in the test across the repeats, below; owner, 29 December
+2026). Very large nuclei under a drug, for example, come in all sizes, so they do not stand apart, but
+their share differs. When a share was not tested (no control, fewer than 3 repeats, a condition not
+compared), the answer only counts the groups. The table of the groups is on the page in every case,
+and a faint real group can be in it.
+
+Whether a group is a separate state or the end of a
 continuum (the most elongated cells of a gradient, say) is left to the images:
 no test of a gap of low density, along the line between the centres or along a
 held-out discriminant, told the two apart reliably at the sizes of an experiment
@@ -294,10 +326,18 @@ these describe the procedure, not the exact thresholds shown (owner, 2026-10-05)
 of its fields, to validate on the images, and gives the code that labels
 it with the rule and declares it as the rare phenotype (see below for when). A cluster holding most
 cells is the main population (`P1`), the rest of the cells. On constructed data
-this finds no group in a Gaussian, a separate blob as a group its rule finds,
-and the end of a straight line at most as a group; groups overlapping strongly
-on every feature are not told apart. Without a group the answer is "No group found.":
-no candidate group passed the check on these features, which says nothing of a
+(`data/simulations/group_free.py`, 10 data sets of each kind, two conditions without any difference, 3
+repeats) a separate blob is listed as a group its rule finds. Data without any group gave 4 to 46 groups on
+average. The cells were said to be possibly one cloud in 7 to 10 of 10 runs for normal, even, skewed and
+heavy-tailed data of 4 to 12 features, but in 1 of 10 with 30 features of noise, and never with 2 features or
+with counts. **The answer was "No group stands clearly apart" in 0 to 5 of 10 of these runs only**: with
+many groups, the share of one of them often differs by chance (1 test in 20 has p ≤ 0.05), and the answer then
+counts the groups. Groups stood clearly apart although there was none in 4 of 10 runs with counts, and in 9 of
+10 when ten features measured only two things: **features that repeat one another count as several here**.
+The same answer can cover a real group: 20% of the cells moved by 2 SD, as many in both conditions, were listed
+as a group in every run, and in 4 of 10 the answer was still that none stands clearly apart. A planted group of
+1% of the cells moved by 3 SD on four features was listed in every run; moved by 2 SD, in 2 of 10. Groups overlapping strongly on every feature are not told apart. Without a group the answer is "No group found.":
+the clustering cut no cluster, which says nothing of a
 continuum or of rare states (owner, 2026-10-05). With [other feature
 tables](feature_tables_and_maps.md#other-feature-tables-embeddings), the groups are searched
 in each space apart, the explainable features, each table and the weighted combined space,
@@ -338,7 +378,7 @@ against the cells of the control they are compared with (a group mostly of a con
 against every other cell), and with several controls and no `normalize` the groups are
 found on the values normalised to each own control, as the experiments have their own
 controls, so raw values pooled across experiments do not make a group "low area" while
-“Do the conditions differ?” reads the condition higher; when a control mean is zero or negative there, the
+“Do the features differ between conditions?” reads the condition higher; when a control mean is zero or negative there, the
 groups are found on the values as given and the report says so ("Clustered on the values
 as given, not normalised to each condition's own control: ...", audit 12). The most different condition is the one of the
 largest difference of shares, then of the smallest p; a condition on one side in every repeat reads as a
@@ -360,7 +400,8 @@ shares are shown and nothing is tested.
 
 **Would other fields have shown the same groups?** The report does not answer this apart, because in made-up
 tissues the answer added nothing (`data/simulations/group_repeatability.py`, #397). Groups were found twice,
-on two sets of 5, 10 or 20 fields with none in common:
+on two sets of 5, 10 or 20 fields with none in common. This was run before 28 December 2026, when only
+clusters with 94% or more of their neighbours inside were listed; the report now lists every cluster:
 
 - In these made-up tissues, nearly every group found was a real state, and came back in the other fields: in all cases from 20
   fields, less often for a state of 6% of the cells or one in a fifth of the fields.
@@ -374,9 +415,9 @@ on two sets of 5, 10 or 20 fields with none in common:
 
 So look at the images of a group, and check that it does not follow the staining, the plate or the day.
 
-### Do the conditions differ?
+### Do the features differ between conditions?
 
-“Do the conditions differ?”, each condition against its control: [Do the conditions
+“Do the features differ between conditions?”, each condition against its control: [Do the conditions
 differ?](conditions.md), with the tests, the contrast table of several controls, and what
 the page shows. A condition is compared only with the control of the same biological repeat:
 when no repeat holds both (an unpaired design, as when each condition comes from different
@@ -385,7 +426,7 @@ repeats cannot be paired at all: each condition against the control over the who
 labelled exploratory, the design named with its code (`W_REFERENCE_UNPAIRED`), and the values
 per repeat descriptive only. The readout's figure gives no d between conditions imaged in
 different repeats (panel C and the pairs table leave them out); the screen's whole-table d is
-in the answer, labelled exploratory. The answer is then "Not known: no repeat holds both the condition and its control." Declare `design = "unpaired"` and “Do the conditions differ?”
+in the answer, labelled exploratory. The answer is then "Not known: no repeat holds both the condition and its control." Declare `design = "unpaired"` and “Do the features differ between conditions?”
 opens with Welch's t-test on the biological-repeat means instead ([when each condition comes from
 different biological repeats](conditions.md#when-each-condition-comes-from-different-biological-repeats)).
 
@@ -460,7 +501,7 @@ from the folder of a report.
   data, with field counts that fit the wells once its reservoir is held back. A
   difference from the control is planned in biological repeats, not fields: for each
   condition not yet reproducible across repeats, the repeats the paired t-test would need
-  for 80% power, with the cells as now and twice as many (with fewer than 3 repeats, how
+  for 80% power, times 1.5, with the cells as now and twice as many (with fewer than 3 repeats, how
   many to plan), and no code.
 - *Want to focus on a specific phenotype on the microscope?* Stop each well once a group
   or the rare phenotype has been seen in 2 fields, or once enough fields without it show

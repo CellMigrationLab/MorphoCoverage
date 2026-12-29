@@ -22,6 +22,7 @@ from typing import Any
 import numpy as np
 
 from .._wording import count, listing, percent
+from ..plots_overview import similarity_figure
 from ..plots_pairwise import format_p, p_shade
 from ..sampling_unit._condition_similarity import (
     ALIKE,
@@ -30,9 +31,10 @@ from ..sampling_unit._condition_similarity import (
     Tree,
     feature_groups,
 )
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._html_data import data_buttons, json_island, write_csv
 from ._html_render import legend_box, legend_line
-from .answers import overall
+from ._html_static import CLUSTERING, clustering_words, printed, similarity_text
 
 CSV = "condition_similarity.csv"
 
@@ -89,26 +91,39 @@ class Clusters:
             "cuts": cuts,
         }
 
-    @property
-    def legend(self) -> str:
-        """The legend of the clustered order, shown with it."""
+    def legend(self, many: str) -> tuple[str, str]:
+        """How the clustered order of the heatmap is made, for its legend."""
         groups = len(set(feature_groups(self.tree)))
         once = " Each such group counts once in the distance between conditions."
-        lines = legend_line(
+        how = clustering_words(self.similar is not None)
+        lines = legend_line("Type", f"{how[:1].upper()}{how[1:]}")
+        lines += legend_line(
+            "Rows",
+            f"Features that rise and fall together in the {html.escape(many)} stand side by side: "
+            "the shorter the branch that joins them, the closer they are.",
+        )
+        if self.similar is not None:
+            lines += legend_line(
+                "Columns",
+                "Similar conditions stand side by side, by their distance over all the features: "
+                "see “Which conditions are more similar to each other?”. Grey: the control.",
+            )
+        lines += legend_line(
             "Lines",
             "Features between two lines (blue branches) say nearly the same: a correlation of "
             f"about {ALIKE:g} or more ({count(len(self.features), 'feature')}, "
             f"{count(groups, 'group')}).{once if self.similar is not None else ''}",
         )
-        lines += legend_line("Trees", "Similar features stand together, and so do conditions.")
-        if self.similar is not None:
-            lines += legend_line("Grey", "The control: every condition is compared with it.")
-        return f'<div class="hm-clustered" hidden>{legend_box(("", lines))}</div>'
+        lines += legend_line(
+            "",
+            "Only the order changes, not the values. It is not a test: a tree always draws groups.",
+        )
+        return "“Clustered”: how the order is made", lines
 
 
 def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
-    """The section under the maps (empty without one), its CSV in ``folder``, and the clustered
-    order of the heatmap."""
+    """The figures of how similar the conditions are (empty without one), its CSV in ``folder``, and
+    the clustered order of the heatmap."""
     held = result.results.get("similarity")
     if held is None:
         return "", None
@@ -119,7 +134,11 @@ def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
         return "", clusters
     shown = len(found.conditions) + len(found.apart)
     left = "" if shown == held.conditions else _only(shown, held.conditions, held.control)
-    return _markup(found, held.control, left, folder, held.tables), clusters
+    markup = _markup(found, held.control, left, folder, held.tables)
+    text = similarity_text(
+        result.said.words, held.control is not None, bool(found.reproducible()[1])
+    )
+    return markup + printed(_static(found), folder, text), clusters
 
 
 def _only(shown: int, every: int, control: Any) -> str:
@@ -142,7 +161,8 @@ def _legend(found: Similarity, control: Any, tables: int) -> str:
         ),
         legend_line(
             "Tree",
-            "The closest conditions are joined first. It is not a test: a tree always draws "
+            f"The closest conditions are joined first ({CLUSTERING}). It is not a test: a tree "
+            f"always draws "
             f"groups. Blue: the branch comes back in {percent(TRUSTED)} or more when the fields "
             "are drawn again. Trust only these.",
         ),
@@ -153,8 +173,9 @@ def _legend(found: Similarity, control: Any, tables: int) -> str:
         ),
         legend_line(
             "C",
-            "Reproducible: is the distance larger than chance in every repeat? A t-test on the "
-            "repeats. Green: p of 0.05 or less.",
+            "Reproducible: is the distance larger than chance across the repeats? A t-test on the "
+            "repeats. The features that differ can be others in each repeat. Green: p of 0.05 or "
+            "less.",
         ),
     ]
     if found.through.any():
@@ -166,6 +187,12 @@ def _legend(found: Similarity, control: Any, tables: int) -> str:
                 "difference between the repeats. No test.",
             )
         )
+    held = np.tril(~found.through, -1)  # each pair that a repeat holds, once
+    untested = {"B": found.p, "C": found.p_repeats}
+    why = {"B": "too few fields to mix", "C": f"fewer than {MIN_REPEATS} repeats hold both"}
+    dashes = [f"{key}: {why[key]}" for key, p in untested.items() if np.isnan(p[held]).any()]
+    if dashes:
+        lines.append(legend_line("–", f"Not tested. {'. '.join(dashes)}."))
     how = "<p>Point at a square for its numbers. Enlarge a figure to read them all.</p>"
     return legend_box(("", how + "".join(lines)))
 
@@ -188,15 +215,26 @@ def _markup(found: Similarity, control: Any, left: str, folder: Path, tables: in
     )
     files = [(write_csv(found.table(), folder, CSV), "Data (CSV)")]
     return (
-        f"<h3>{overall.SIMILAR_TITLE}</h3>"
-        f'<p class="general">{html.escape(overall.DISTANCES)}</p>'
-        + "".join(f'<p class="note">{html.escape(note)}</p>' for note in notes if note)
+        "".join(f'<p class="note">{html.escape(note)}</p>' for note in notes if note)
         + f'<div class="sims">{panels}</div>{_legend(found, control, tables)}'
         + f'<p class="tools">{data_buttons(files)}</p>'
         + '<script type="application/json" id="similar-data">'
         + json_island(_figure_data(found, control))
         + "</script>"
     )
+
+
+def _static(found: Similarity) -> dict[str, tuple[Any, str]]:
+    """The three figures as one static figure, by file name."""
+    order = np.asarray(found.tree.order)
+    here = np.ix_(order, order)
+    panels = {
+        key: np.asarray(getattr(found, key), dtype=float)[here]
+        for key in ("distance", "p", "p_repeats")
+    }
+    names = [str(found.conditions[i]) for i in order]
+    figure = similarity_figure(names, panels, branches(found.tree, found.trusted))
+    return {"condition_similarity": (figure, "How similar the conditions are")}
 
 
 def _figure_data(found: Similarity, control: Any) -> dict[str, Any]:

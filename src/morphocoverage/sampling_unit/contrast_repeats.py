@@ -194,6 +194,13 @@ def directions(effects: Any) -> dict[str, int]:
     return {"lower": int((effects < 0).sum()), "higher": int((effects > 0).sum())}
 
 
+def side_of(d: float, lower: int, higher: int) -> tuple[str, int]:
+    """The direction of the difference ``d`` (missing: of most repeats) and in how many repeats
+    the condition goes that way."""
+    down = d < 0 if pd.notna(d) else lower > higher
+    return ("lower", int(lower)) if down else ("higher", int(higher))
+
+
 def across_repeats(
     table: pd.DataFrame,
     repeat_col: str | None,

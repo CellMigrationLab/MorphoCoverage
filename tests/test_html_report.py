@@ -282,7 +282,7 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     body = re.sub(r"<script.*?</script>", "", page, flags=re.DOTALL)
     # QC first, then the whole dataset, its populations, the conditions, and how far the
     # sampling supports them (owner, 2026-10-02).
-    order = ("overview", "inspect", "dataset", "populations", "conditions", "enough")
+    order = ("overview", "inspect", "dataset", "conditions", "enough")
     where = [body.index(f'id="{key}"') for key in order]
     assert where == sorted(where)
     assert not re.search(r"<h2>[^<]*\d\. ", body) and "Foundation" not in body
@@ -296,17 +296,19 @@ def test_the_page_reads_in_order_with_a_heatmap_a_drawer_and_no_grey(tmp_path):
     # Did I image enough? the answer, the curve, then every feature.
     enough = body[body.index('id="enough"') : body.index('id="plan"')]
     assert enough.index("<tbody>") < enough.index("<svg") < enough.index("Each feature")
-    # “Do the conditions differ?”: each condition with its answer, the heatmap, the
+    # “Do the features differ between conditions?”: each condition with its answer, the heatmap, the
     # best-ranked features (not the readout first), each with its legend, then the tests; the
     # readings are not repeated on the card (owner, 2026-10-02).
     conditions = body[body.index('id="conditions"') : body.index('id="enough"')]
-    assert conditions.index("<td><strong>drug</strong></td>") < conditions.index('class="heatmap"')
+    assert conditions.index('<p class="answer">') < conditions.index('class="heatmap"')
+    folded = conditions.index("<details><summary>Details")
+    assert folded < conditions.index("<td><strong>drug</strong></td>")
     assert conditions.index('class="heatmap"') < conditions.index("<h3>The tests</h3>")
     tests = conditions.index("<h3>The tests</h3>")
     assert conditions.index("For a figure legend") < tests
     assert "Reading, condition by condition" not in conditions
     assert 'aria-label="Cohen' in conditions and 'class="selection"' not in conditions
-    assert 'class="selection"' in body[body.index('id="dataset"') : body.index('id="populations"')]
+    assert 'class="selection"' in body[body.index('id="dataset"') : body.index('id="conditions"')]
     # The glossary is a drawer with a search.
     assert '<aside class="drawer" id="glossary"' in body and 'type="search"' in body
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', page).group(1))
@@ -363,7 +365,7 @@ def test_the_heatmap_marks_the_gates():
     discovery.ranking = pd.DataFrame({"feature": ["a", "b"]})
     svg = heatmap(discovery, ["x", "y"])
     assert "+2.50 ✓" in svg and "+0.90 ●" in svg and "-0.40<" in svg and "–<" in svg
-    assert "p, randomization test 0.001" in svg
+    assert "p, randomization test ≤ 0.001" in svg
     assert heatmap(None, []) == ""
 
 
@@ -639,10 +641,12 @@ def test_a_trend_in_six_repeats_and_an_unpaired_condition_in_question_10(screene
     found = result.results["populations"]
     enrichment = found.enrichment.copy()
     enrichment.loc[1, ["repeats", "higher", "lower", "p_paired"]] = [6, 6, 0, 0.2]
+    enrichment.loc[1, "middle"] = "r3 and r4"
     enrichment.attrs["unpaired"] = ["late"]
     text = populations_text(replace(found, enrichment=enrichment), setup)
     flat = " ".join(text.split())
-    assert "arrest higher in every repeat, not significant (10% vs 1.0%, p 0.20)" in flat
+    shares = "10% vs 1.0%, the mean of r3 and r4, p 0.20"
+    assert f"arrest higher in every repeat, not significant ({shares})" in flat
     assert "Not compared: late (no biological repeat shared with the control)." in flat
 
 

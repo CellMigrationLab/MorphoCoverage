@@ -40,7 +40,7 @@ def test_every_section_speaks_of_what_was_registered(key: str) -> None:
     for text in (section.title, section.general, section.assumes):
         said = LANES(text)
         assert "{" not in said and not re.search(r"\bcells?\b", said)
-    assert section.title.endswith("?") or key in ("glance", "input-notes")
+    assert section.title.endswith("?") or key in ("glance", "input-notes", "dataset")
 
 
 @pytest.mark.parametrize(
@@ -57,11 +57,11 @@ def test_words_change_with_what_was_measured(words: Words, said: str) -> None:
 
 
 def test_an_answer_that_no_table_holds_is_found() -> None:
-    card = '<section class="card" id="populations"><p class="answer">{}</p></section>'
+    card = '<section class="card" id="dataset"><p class="answer">{}</p></section>'
     good, bad = card.format("2 groups (exploratory)."), card.format("The largest group is G1.")
-    assert list(answers_of(good)) == [("populations", "2 groups (exploratory).")]
+    assert list(answers_of(good)) == [("dataset", "2 groups (exploratory).")]
     assert unwritten(good) == []
-    assert unwritten(bad) == [("populations", "The largest group is G1.")]
+    assert unwritten(bad) == [("dataset", "The largest group is G1.")]
 
 
 def test_the_features_and_the_embedding_of_a_condition_have_their_own_names() -> None:
@@ -80,7 +80,8 @@ def test_the_features_and_the_embedding_of_a_condition_have_their_own_names() ->
 def test_the_number_of_features_stands_with_the_advice() -> None:
     small = next(advice for advice in rules.ADVICE if ". " in advice)
     rows = pd.DataFrame({"advice": [small, small, rules.MORE_WELLS], "condition": "drug"})
-    said = plan.line(Words(), rows.assign(follow_first=False))
+    rows["same_direction"] = True
+    said = " ".join(plan.lines(Words(), rows.assign(follow_first=False)))
     first, rest = small.split(". ")
     assert f"{first[:1].upper()}{first[1:]} for 2 features. {rest}." in said
 
@@ -90,3 +91,14 @@ def test_one_is_singular() -> None:
     assert of(0, 2, "feature")["are"] == "are"
     assert overall.left_out(LANES, 1).startswith("1 lane is not on the map")
     assert overall.left_out(LANES, 2).startswith("2 lanes are not on the map")
+
+
+def test_a_repeat_in_the_other_direction_is_counted_beside_reproducible() -> None:
+    """The test decides (owner, 29 December 2026); the page says in how many repeats."""
+    row = pd.Series(
+        {"compared": rules.COMPARED, "advice": rules.NOTHING, "result": rules.REPRODUCIBLE}
+        | {"repeats": 7, "repeats_judged": 7, "seen": 4, "same_direction": False, "same_way": 6}
+    )
+    assert plan.result(Words(), row) == "Reproducible, in 6 of 7 repeats"
+    every = pd.Series(row.to_dict() | {"same_direction": True, "same_way": 7})
+    assert plan.result(Words(), every) == "Reproducible"

@@ -203,8 +203,8 @@ def _more(result: UnsharedScreen) -> str:
 def with_unshared(
     document: MicroscopistReport, result: UnsharedScreen | None
 ) -> MicroscopistReport:
-    """The document with the screen after “Do the conditions differ?” answer, whose status and
-    headline stay;
+    """The document with the screen after “Do the features differ between conditions?” answer, whose
+    status and headline stay;
     unchanged without one."""
     if result is None:
         return document

@@ -6,9 +6,8 @@ from the results rather than cut from the text report.
   role, ``_statistics_roles``: the paired t-test assesses whether a difference is reproducible
   across biological repeats, the screen is exploratory), what comparing cells
   means, Cohen's d in each table and p.
-- **Across repeats** (the result): every feature and condition (or the readout's conditions,
-  with one feature): the direction in each repeat, the change, the mean and range of the
-  per-repeat d and p (``_families``), the
+- **Across repeats** (the result): every feature and condition: the direction in each repeat,
+  the change, the mean and range of the per-repeat d and p (``_families``), the
   verdict, the raw values folded; its rows (``across_frame``) give each figure's legend.
 - **Cell-level screen** (exploratory): the balance of the repeats, d on the cells, p and
   p in the version the report trusts, and for the readout how often it gives p <= 0.05
@@ -63,14 +62,13 @@ from ..sampling_unit.cells_text import (
 )
 from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import shift_words, spread_words
-from ..sampling_unit.legend_text import described_rows, feature_counts, figure_legend
+from ..sampling_unit.legend_text import feature_counts, figure_legend
 from ..sampling_unit.reading_text import one_repeat
 from ..sampling_unit.repeat_plan_text import plan_parts
 from ..sampling_unit.repeats_verdict import _order, across_frame
 from ..sampling_unit.unpaired_text import unpaired_legend
-from ..statistics import ALPHA
 from ._exploratory import exploratory_html
-from ._families import _CELL_VERSIONS, readout_cells
+from ._families import _CELL_VERSIONS
 from ._feature_space import with_table
 from ._html_across import _across, _direction, _table
 from ._html_data import data_buttons, write_csv
@@ -103,13 +101,8 @@ def figure_legends(
     across repeats, its points shown from the tables given (a labelled state's share: the
     fields, as its figure draws them, #556)."""
     contrast, setup = result.results.get("contrast"), result.setup
-    frame = across_frame(result.discovery, contrast, setup.readout, setup.unit_word)
-    if contrast is None:
-        return {}
-    if frame.empty:
-        # One repeat and one feature: the readout described, from its per-repeat table.
-        frame = described_rows(contrast).assign(feature=result.setup.readout)
-    if frame.empty:
+    frame = across_frame(result.discovery, setup.unit_word)
+    if contrast is None or frame.empty:
         return {}
     shown = {}
     share = share_column(setup)
@@ -153,14 +146,9 @@ def _cells(result: Any, folder: Path) -> str:
         {r["condition"]: r for _, r in cells.iterrows()} if cells is not None and len(cells) else {}
     )
     readout = result.setup.readout
-    if discovery is not None and len(discovery.tests):
-        frame = _screen_frame(_order(discovery.tests, discovery))
-    elif by_condition:
-        alone = readout_cells(contrast)
-        passes = alone["p_cells"] <= ALPHA
-        frame = _screen_frame(alone.assign(feature=readout, passes=passes))
-    else:
+    if discovery is None or not len(discovery.tests):
         return ""
+    frame = _screen_frame(_order(discovery.tests, discovery))
     chance = _chances(frame, by_condition, readout)
     frame["p_le_0.05_with_no_effect"] = chance
     many = frame["feature"].nunique() > 1
@@ -213,8 +201,7 @@ def _cells_rows(frame: pd.DataFrame, chance: list[str], many: bool) -> list[list
 
 
 def _screen_frame(tests: pd.DataFrame) -> pd.DataFrame:
-    """The screen's rows from ``tests``: the discovery's (every feature and condition) or the
-    readout's (``_families.readout_cells``)."""
+    """The screen's rows from ``tests``, the discovery's (every feature and condition)."""
     return pd.DataFrame(
         {
             "feature": tests["feature"],

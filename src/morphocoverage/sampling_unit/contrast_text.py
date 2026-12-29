@@ -1,13 +1,14 @@
-"""The words of "Do the conditions differ, and how confidently?", short and full.
+"""The words of "Do the features differ between conditions, and how confidently?", short and full.
 
 ``contrast_summary(contrast, detail)`` writes a ``ConditionContrast``:
 
 - **short** (the default): what is compared in one sentence; with biological
   repeats kept apart, one table with a row per condition across the repeats
-  (the direction in each repeat, the per-repeat d, the sign-flip and paired
-  t-tests on the repeat means, ``contrast_repeats``); one table with a row per
-  contrast within a repeat (at most ``SHORT_CONTRASTS`` rows, else a pointer to
-  the full form) (fields, observations and technical repeats on each side,
+  (the direction in each repeat and the paired t-test on the repeat means) and
+  one with the d and p of the exploratory test, both as on the page
+  (the other versions are in the full form); without a test across repeats, one
+  table with a row per
+  contrast within a repeat (fields, observations and technical repeats on each side,
   Cohen's d with observations, fields and technical repeats as the unit, the
   randomization test), one table with the JCS effect size's same-sign shares
   over the draws (the range over the contrasts per sample size), then each
@@ -20,7 +21,8 @@
   concerns.
 
 ``contrast_parts(contrast, indent)`` gives the short form as ``(lines,
-cautions)``, so the report can print the caveats of “Do the conditions differ?” once.
+cautions)``, so the report can print the caveats of “Do the features differ between conditions?”
+once.
 """
 
 from __future__ import annotations
@@ -75,8 +77,6 @@ from .repeats_text import (
 # can be very large by chance, so it could not help.
 FEW_UNITS_D = 3
 P_ALPHA = ALPHA  # the p-value at which contrasts of opposite signs are flagged
-# Per-repeat contrasts printed in the short form when the across-repeat table is there.
-SHORT_CONTRASTS = 12
 _MEANS_ONLY = (
     "The test and the effect sizes compare means: a difference confined to a subpopulation of "
     "{words} or to the shape of the distribution is not tested (see the unusual {words}{rare})."
@@ -398,7 +398,7 @@ def contrast_parts(contrast: Any, indent: int = 0) -> tuple[list[str], list[str]
     if across and within_untested:
         text = f"{_no_within_test(contrast)}. {where_the_numbers_are(contrast)}"
         lines[-1] = wrap(f"No test within a single repeat: {text}", indent, hang=indent + 2)
-    elif across and len(rows) > SHORT_CONTRASTS:
+    elif across:
         lines[-1] = wrap(
             f"{WITHIN_REPEAT_HEAD}: {count(len(rows), 'contrast')}, one per condition and "
             "repeat, with Cohen's d on observations and on fields and the randomization test, "
@@ -587,7 +587,6 @@ def contrast_summary(contrast: Any, detail: str = "short") -> str:
 __all__ = [
     "FEW_UNITS_D",
     "P_ALPHA",
-    "SHORT_CONTRASTS",
     "across_tested",
     "contrast_parts",
     "contrast_summary",

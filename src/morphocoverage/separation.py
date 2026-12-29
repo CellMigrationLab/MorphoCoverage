@@ -149,6 +149,15 @@ class Separation:
                 f" Within a condition,{raw} {percent(row['repeat_share'])} share the repeat, "
                 f"against {percent(row['repeat_chance'])} by chance."
             )
+        return " ".join(filter(None, (text, self.notes(space))))
+
+    def notes(self, space: str) -> str:
+        """What ``line`` says of ``space`` that the table of its shares does not: why it was not
+        scored, the repeats separating more, the observations left out."""
+        rows = self.spaces[self.spaces["space"] == space]
+        if not len(rows) or not rows.iloc[0]["repeats"]:
+            return self.line(space)
+        row, text = rows.iloc[0], ""
         if self.repeats_first(space):
             text += " Here the repeats separate more than the conditions."
         unit = self.settings.get("observation_unit", "observation")
@@ -159,7 +168,7 @@ class Separation:
             where = "; ".join(f"{listing(c, 4)} in {r}" for r, c in row["dropped_where"])
             why = self.settings.get("dropped_reasons", {}).get(space, "no value here")
             text += f" {count(int(dropped), unit)} of {where} left out: {why}."
-        return text
+        return text.strip()
 
     @staticmethod
     def _unscored(rows: pd.DataFrame) -> str:

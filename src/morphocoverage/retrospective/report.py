@@ -20,7 +20,7 @@ What did the extra fields buy? (``adequacy_points``)
 More fields or more samples? (``effort_projection``)
 8. Could the same positions have been visited in a better order?
    (``order_efficiency``, ``redundancy_distance``)
-Do the conditions differ? (``sampling_unit.condition_contrast``
+Do the features differ between conditions? (``sampling_unit.condition_contrast``
    and, with several features, ``sampling_unit.feature_ranking``:
    each condition against the control, with objects and with fields as the unit)
 
@@ -48,8 +48,8 @@ short form where it has one (the opening, ``opening``; the Foundation and
 “Would I see a known effect?” and “What limits my sampling?”, ``report_sampling``; “Did I image
 enough?”, ``report_enough``; “How many fields should I image next time?”, “What did the extra fields
 buy?” and “More fields or more samples?”, ``report_plan``; “Any issues with your
-measurements?”, “Could I have sampled more efficiently?” and “Do the conditions differ?” and the
-closing, ``report_answers``; the declaration, ``workflows``), each caveat once;
+measurements?”, “Could I have sampled more efficiently?” and “Do the features differ between
+conditions?” and the closing, ``report_answers``; the declaration, ``workflows``), each caveat once;
 ``summary(detail="full")`` gives every sentence, each section's header with its marker."""
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ from .._checks import is_share
 from .._fitted import fitted
 from .._frozen import owned
 from .._style import DASH, Status, check_detail, headline, indented, wrap
-from .._wording import count, listing
+from .._wording import NO_FIELD_KEY, count, listing
 from ..sampling_unit import (
     ConditionContrast,
     DescriptorSpreadCheck,
@@ -128,7 +128,7 @@ def questions_for(units: str = "cells") -> tuple[tuple[str, str], ...]:
         ("inspect", "Any issues with your measurements?"),
         ("effort", "More fields or more samples?"),
         ("order", "Could I have sampled more efficiently?"),
-        ("conditions", "Do the conditions differ?"),
+        ("conditions", "Do the features differ between conditions?"),
         ("populations", f"Are there distinct groups of {units}?"),
     )
 
@@ -164,8 +164,11 @@ class MicroscopistReport:
 
     @property
     def questions(self) -> tuple[tuple[str, str], ...]:
-        """The questions, keyed, in the words of these data."""
-        return tuple((key, self.titles.get(key, said)) for key, said in questions_for(self.units))
+        """The questions that these data can be asked, keyed, in their words."""
+        asked = questions_for(self.units)
+        return tuple(
+            (key, self.titles.get(key, said)) for key, said in asked if key in self.sections
+        )
 
     def summary(self, questions: Sequence[str] | None = None, detail: str = "short") -> str:
         """The whole report, question by question, or only the ``questions`` keys given.
@@ -182,7 +185,7 @@ class MicroscopistReport:
         """
         short = check_detail(detail) == "short"
         titles = self.questions
-        keys = [key for key, _ in titles]
+        keys = [key for key, _ in QUESTIONS]
         if questions is not None:
             unknown = sorted(set(questions) - set(keys))
             if unknown:
@@ -394,10 +397,8 @@ def opening(overview: DatasetOverview, integrity: Any = None) -> dict[str, Any]:
     counts = overview.counts
     settings = overview.settings
     unit, units = unit_words(settings["observation_unit"], settings["observation_unit_declared"])
-    title = (
-        f"{REPORT_TITLE} {DASH} {count(counts['objects'], unit, units)} in "
-        f"{count(counts['fields'], 'field')}"
-    )
+    fields = "" if settings.get(NO_FIELD_KEY) else f" in {count(counts['fields'], 'field')}"
+    title = f"{REPORT_TITLE} {DASH} {count(counts['objects'], unit, units)}{fields}"
     return {
         "short": f"{short}\n{wrap(line, 2, hang=5)}",
         "full": full,

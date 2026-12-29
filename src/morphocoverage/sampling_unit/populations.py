@@ -25,8 +25,14 @@ features:
   none is rejected, since a group is where a hypothesis starts. Its ``purity`` says how far it
   stands apart: the share of its observations' ``NEIGHBOURS`` nearest neighbours that are in it
   too, observations tied at the last distance sharing the places left. From ``CLEAR`` it stands
-  clearly apart: made-up data without any group stay below it (24 runs, the best 0.90). Below,
-  it can be a part of a continuum.
+  clearly apart; on fewer than five features, a slice of data without any group can reach it too
+  (``data/simulations/group_free.py``). Below, it can be a part of a continuum.
+
+HDBSCAN must cut its points into two clusters or none, so data without any group are cut into
+many. ``one_cloud`` (in ``settings``) says when they may be such data: no group reaches
+``CLEAR``, and HDBSCAN allowed to answer one cluster
+(``allow_single_cluster``) finds no group on the same map. It changes no group: it is read for the
+answer only, since it also misses faint groups.
 
 The map, the clusters and the purity read the first ``DIRECTIONS`` principal components: on all
 of the hundreds of columns of an embedding, their noise hides small groups.
@@ -170,11 +176,13 @@ def _directions(z: np.ndarray) -> np.ndarray:
     return centred @ vt[:DIRECTIONS].T
 
 
-def _cluster(points: np.ndarray, min_cells: int) -> np.ndarray:
-    """HDBSCAN labels (-1 unassigned); imported here, as umap-learn brings scikit-learn."""
+def _cluster(points: np.ndarray, min_cells: int, one_allowed: bool = False) -> np.ndarray:
+    """HDBSCAN labels (-1 unassigned); imported here, as umap-learn brings scikit-learn.
+    ``one_allowed``: it may answer that the points are one cluster."""
     from sklearn.cluster import HDBSCAN
 
-    return HDBSCAN(min_cluster_size=min_cells, copy=True).fit_predict(points)
+    clusterer = HDBSCAN(min_cluster_size=min_cells, copy=True, allow_single_cluster=one_allowed)
+    return clusterer.fit_predict(points)
 
 
 def _embedding(z: np.ndarray, random_state: int) -> np.ndarray:
@@ -255,6 +263,18 @@ def _kinds(raw: np.ndarray, z: np.ndarray) -> dict[int, tuple[str, float]]:
         purity = _purity(z, member)
         judged[int(cluster)] = ("group", purity)
     return judged
+
+
+def _one_cloud(clusters: _Clusters, judged: dict[int, tuple[str, float]]) -> bool:
+    """Whether the observations may be one cloud (see the module): no group reaches ``CLEAR``,
+    and HDBSCAN allowed to answer one cluster finds no group."""
+    if clusters.embedded is None or any(purity >= CLEAR for _, purity in judged.values()):
+        return False
+    if not any(kind == "group" for kind, _ in judged.values()):
+        return True
+    raw = _cluster(clusters.embedded, clusters.size, one_allowed=True)
+    sizes = pd.Series(raw[raw >= 0]).value_counts()
+    return bool((sizes / len(raw) > MAIN_SHARE).all())
 
 
 def _names(raw: np.ndarray, judged: dict) -> dict[int, str]:
@@ -340,6 +360,7 @@ def find_populations(
     ]
     table = pd.DataFrame(rows, columns=_COLUMNS)
     settings = _settings(data, space, clusters, names, random_state, weights, blocks)
+    settings["one_cloud"] = _one_cloud(clusters, judged)
     assessed = data.objects.index[space.complete]
     members = {
         name: (labels.index[labels.eq(name).to_numpy()], assessed) for name in names.values()
@@ -385,14 +406,20 @@ def _space(
 class _Clusters(NamedTuple):
     """Each complete observation's cluster (``raw``, -1 unassigned), its field's row of the
     FOV table (``meta``), the observations clustered, the smallest group and the principal
-    components the rest were assigned on."""
+    components the rest were assigned on; the map clustered (``embedded``, ``None`` when not
+    clustered)."""
 
     raw: np.ndarray
     meta: pd.DataFrame
     sample: np.ndarray
     size: int
     components: int
-    clustered: bool
+    embedded: np.ndarray | None
+
+    @property
+    def clustered(self) -> bool:
+        """Whether there were enough observations to cluster."""
+        return self.embedded is not None
 
 
 def _clusters(
@@ -414,19 +441,20 @@ def _clusters(
     # A share of the observations clustered, not of all of them: above ``max_points`` a
     # share of the whole table would grow past what the sample can hold.
     size = size or max(MIN_CELLS, round(MIN_SHARE * len(sample)))
-    raw = np.full(n, -1)
+    raw, embedded = np.full(n, -1), None
     # Too few observations (or no feature that varies) for two clusters of ``size``: not
     # clustered, which is not a continuum.
     clustered = bool(len(space.kept)) and n > 0 and len(sample) >= 2 * size + 2
     if clustered:
-        raw[sample] = _cluster(_embedding(space.z[sample], random_state), size)
+        embedded = _embedding(space.z[sample], random_state)
+        raw[sample] = _cluster(embedded, size)
     if clustered and len(sample) < n:
         from scipy.spatial import cKDTree
 
         rest = np.setdiff1d(np.arange(n), sample)
         _, nearest = cKDTree(points[sample]).query(points[rest])
         raw[rest] = raw[sample][nearest]
-    return _Clusters(raw, meta, sample, size, k, clustered)
+    return _Clusters(raw, meta, sample, size, k, embedded)
 
 
 def _population_row(

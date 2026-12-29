@@ -33,6 +33,9 @@ fields resampled as acquired, ``contrast_sampling``):
   any of ``mean``, ``control_mean``, ``log_ratio_se``, ``difference_se``, ``d_low``,
   ``d_high``, ``widened`` or ``between_share`` is refused, never planned on d or on less in
   their place.
+  The number is ``MARGIN`` times the fewest (owner, 29 December 2026): the difference and the
+  variation seen in a few repeats are uncertain, and with the fewest alone a true difference was
+  found in 70% of the simulated experiments, not in 80%; with the margin in 83%.
   The plan holds at ``alpha`` (``alpha_planned``), as the test does: neither is corrected for
   the number of tests (owner, 28 December 2026).
 
@@ -67,6 +70,8 @@ from .contrast_repeats import MIN_REPEATS, with_both_means
 from .contrast_sampling import PRACTICAL, projected_fields
 
 MAX_REPEATS = 30
+# The repeats advised, as a multiple of the fewest that reach the power (see the module).
+MARGIN = 1.5
 _Z = float(stats.norm.ppf(0.975))
 # The columns the plan reads: the paired test's values and their sampling errors, and the
 # interval of d with the part of it between wells (``contrast_sampling``).
@@ -338,7 +343,8 @@ def _needed(row: dict[str, Any], column: str, mean: float, variance: float, powe
     if not (np.isfinite(mean) and np.isfinite(sd)):
         row["status"] = MISSING_VALUE  # said, never read as zero power
         return
-    row[column] = repeats_needed(mean, sd, row["alpha_planned"], power)
+    planned = np.ceil(MARGIN * repeats_needed(mean, sd, row["alpha_planned"], power))
+    row[column] = planned if not planned > MAX_REPEATS else np.inf
     if column == "repeats_needed":
         row["planned_effect"], row["planned_sd"] = mean, sd
     if np.isnan(row[column]) and row["status"] == "ok":
@@ -348,6 +354,7 @@ def _needed(row: dict[str, Any], column: str, mean: float, variance: float, powe
 __all__ = [
     "ALPHA",
     "DEGENERATE",
+    "MARGIN",
     "MAX_REPEATS",
     "MISSING_VALUE",
     "PLAN_COLUMNS",

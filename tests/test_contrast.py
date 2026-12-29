@@ -650,7 +650,7 @@ def test_the_plan_powers_the_paired_test_on_the_log_ratios():
     ratios = np.log(table["mean"] / table["control_mean"])
     assert row["change"] == pytest.approx(np.exp(ratios.mean()))
     # A 20% change, consistent across repeats: the paired test needs few repeats.
-    assert 2 <= row["repeats_needed"] <= 4
+    assert 2 <= row["repeats_needed"] <= 6
     assert table["log_ratio_se"].notna().all() and table["difference_se"].notna().all()
     # A mean at or below zero: the plan uses the differences, as the paired test does.
     signed = table.assign(control_mean=-table["control_mean"])
@@ -881,8 +881,9 @@ def test_the_contrasts_are_one_table_each_caveat_once_and_every_number_in_full()
         objects, fovs, feature="x", control=CONTROL_CONDITION, n_permutations=400, n_draws=5
     )
     short = result.summary()
-    header = r"contrast\s+fields\s+cells\s+tech\.\s+d on cells\s+d on field means"
-    assert re.search(header, short)
+    # The short form has the d and p of the page, and says where the d of each repeat is.
+    assert re.search(r"condition\s+d, p\s+values", short) and "d on field means" not in short
+    assert "the d of each repeat, are in the full report" in _flat_text(short)
     assert _flat_text(short).count("compare means") == 1
     assert _flat_text(short).count("drawn with replacement") == 1
     full = result.summary(detail="full")

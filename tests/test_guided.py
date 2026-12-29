@@ -59,7 +59,7 @@ def test_the_questions_are_asked_and_the_answers_saved(tmp_path):
     setup = result.setup
     assert setup.readout == "area" and setup.features == ("area", "aspect")
     assert setup.fingerprint[0].threshold == pytest.approx(0.15)
-    assert setup.novelty is not None
+    assert setup.novelty is None  # new kinds: only when asked for (owner, 2026-12-29)
 
 
 def test_saved_answers_are_continued_or_deleted(tmp_path):
@@ -355,15 +355,14 @@ def _eight_features():
     return objects.assign(**{f"f{i}": values[:, i] for i in range(8)})
 
 
-def test_many_features_are_said_once_in_the_session_s_own_words(tmp_path):
-    """The session silenced the warning; then it was printed twice, with a file name and advice
-    on a Setup that the session never asks for (#658)."""
+def test_many_features_need_no_warning_when_new_kinds_are_not_asked_for(tmp_path):
+    """The warning is on the definition of new, which the session never asks for (#658)."""
     answers = ["y", "", "", "", "", "both", "all", "", "", ""]
     with warnings.catch_warnings(record=True) as given:
         warnings.simplefilter("always")
         result, script = _run(_eight_features(), tmp_path, answers, n_jobs=1)
-    assert result.report is not None and result.setup.novelty is not None
-    assert script.said.count(f"Note: {MANY}") == 1
+    assert result.report is not None and result.setup.novelty is None
+    assert MANY not in script.said
     assert [w for w in given if issubclass(w.category, NoveltyDimensionWarning)] == []
 
 
@@ -379,6 +378,7 @@ def test_the_answers_setup_warns_in_the_same_words():
         readout="f0",
         observation_unit="cell",
         fingerprint_tolerance=0.2,
+        new_kinds=True,
     )
     with pytest.warns(NoveltyDimensionWarning) as given:
         answers.setup(scan_design(objects, feature_cols=many))

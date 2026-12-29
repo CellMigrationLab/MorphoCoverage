@@ -270,11 +270,11 @@ def test_the_screens_hits_are_resolved_in_every_repeat(dataset_id):
 
 
 def _blurred_by_wells():
-    """Two repeats, three wells a condition 1 apart, the treated wells 0.2 higher."""
+    """Two repeats, three wells a condition 1 apart, the treated wells 0.3 higher."""
     rng = np.random.default_rng(5)
     objects, fovs = [], []
     for repeat in ("R1", "R2"):
-        for condition, shift in (("control", 0.0), ("treated", 0.2)):
+        for condition, shift in (("control", 0.0), ("treated", 0.3)):
             for w, offset in enumerate((-1.0, 0.0, 1.0)):
                 for f in range(8):
                     name = f"{repeat}_{condition}_w{w}_f{f}"

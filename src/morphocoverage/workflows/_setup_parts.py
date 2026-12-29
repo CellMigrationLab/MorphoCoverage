@@ -112,8 +112,8 @@ class PositiveControl:
 
 
 def check_positive(setup: Setup) -> None:
-    """A positive control is a ``PositiveControl``, checked against the control with the
-    definition of new: refused otherwise, with what to declare."""
+    """A positive control is a ``PositiveControl``, checked against the control, and with a
+    definition of new also by it: refused otherwise, with what to declare."""
     if setup.positive is None:
         return
     if not isinstance(setup.positive, PositiveControl):
@@ -121,10 +121,7 @@ def check_positive(setup: Setup) -> None:
     if setup.reference_control is None:
         raise ValueError("a positive control is checked against the control: declare both")
     if setup.novelty is None:
-        raise ValueError(
-            "a positive control is judged with the definition of new: declare novelty "
-            "(and features), or leave the positive control out"
-        )
+        return
     # Fewer seen fields than the definition of new needs: no field is ever judged (F10).
     novelty, seen = setup.novelty, setup.positive.fovs_seen
     needed = max(novelty.min_fovs, novelty.min_other_fovs)
@@ -393,7 +390,7 @@ def check_objective_and_calibration(setup: Setup) -> None:
     if setup.novelty is None:
         raise ValueError(
             "calibration checks the next-field prediction, which needs a definition of new: "
-            "declare novelty (or features with a fingerprint or a positive control)"
+            "declare novelty"
         )
     check_calibration(setup.novelty, setup.calibration)
 

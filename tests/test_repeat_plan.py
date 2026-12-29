@@ -158,7 +158,7 @@ def test_a_pilot_of_two_repeats_gets_a_plan(cdm):
     assert (plan["repeats_needed"] >= 2).all()
     text = " ".join(two.summary().split())
     assert "Planning the next experiment on Area (for a new experiment, if the" in text
-    assert "for 80% power, with the" in text
+    assert "for 80% power, times 1.5 because what was seen is uncertain, with the" in text
     # One cell per field here: the advice counts cells, not fields (images); no limiting
     # factor is named, which 2 or 3 repeats cannot tell (owner, 2026-10-02).
     assert "cells a side per repeat" in text and "limited by" not in text
@@ -213,9 +213,9 @@ def test_a_repeat_without_an_interval_still_counts_and_is_not_read_as_one_repeat
 @pytest.mark.parametrize(
     ("ratios", "needed"),
     [
-        ((1.03, 0.6294, 0.9706, 0.5626, 0.9991), 18),  # by scipy's noncentral t alone
-        ((0.8023, 0.7888, 1.181, 0.8221), 22),
-        ((0.3008, 0.2568, 0.3644, 0.2192, 0.2703), 3),
+        ((1.03, 0.6294, 0.9706, 0.5626, 0.9991), 27),  # 1.5 times 18, by scipy's noncentral t alone
+        ((0.8023, 0.7888, 1.181, 0.8221), np.inf),  # 1.5 times 22: more than 30
+        ((0.3008, 0.2568, 0.3644, 0.2192, 0.2703), 5),  # 1.5 times 3, rounded up
         ((0.7546, 0.9654, 1.058, 0.9887, 1.219), np.inf),
         ((0.3, 0.4), np.nan),  # from 3 repeats on
     ],
@@ -510,17 +510,17 @@ EXPECTED_PLAN_PARTS_UNESTIMATED = (
             "  Planning the next experiment on area (for a new experiment, if the "
             "difference and the variation\n    seen here recur; not what the "
             "current result needs): the biological repeats a paired t-test on\n    "
-            "the repeat means needs for 80% power, with the fields per repeat as now "
-            "and with twice as many;\n    then the fields a side each repeat needs to "
-            "show the difference on its own:"
+            "the repeat means needs for 80% power, times 1.5 because what was seen is "
+            "uncertain, with the\n    fields per repeat as now and with twice as many; then the "
+            "fields a side each repeat needs to\n    show the difference on its own:"
         ),
         (
-            "    condition  change across repeats  mean d per repeat (cells)  "
+            "    condition  change across repeats  mean of the d of each repeat (cells)  "
             "repeats needed  with twice the fields  fields a side per repeat, "
             "for 1 experiment of 2 (4 of 5)\n    "
-            "A vs c     –                      +0.50                      –        "
+            "A vs c     –                      +0.50                                 –        "
             "       –                      about 4 (9)\n    B vs c     –               "
-            "       +0.40                      –               –                   "
+            "       +0.40                                 –               –                   "
             "   more than 4 times the fields"
         ),
         (
@@ -569,6 +569,6 @@ def test_the_plans_table_says_less_often_with_several_wells_a_side():
     for wells in (1, 2):
         sides = pd.DataFrame({"technical": [wells], "control_technical": [wells]})
         contrast = SimpleNamespace(plan=plan, table=sides, settings={"unit": "technical_repeat"})
-        said[wells] = " ".join(_plan_table(contrast, plan, "fields", 0).split())
+        said[wells] = " ".join(_plan_table(contrast, plan, "fields", 0, full=False).split())
     assert "for 1 experiment of 2 (4 of 5)" in said[1]
     assert "for 1 experiment of 2 (4 of 5, less often if the wells differ)" in said[2]

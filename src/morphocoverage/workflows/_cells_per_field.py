@@ -3,8 +3,8 @@
 
 Cells that got no outline are missing from every table, and the cells that are left can differ
 from the control's for that reason alone. Two drugs of a public Cell Painting set leave about 13
-cells per field against 144, and nothing beside "Do the conditions differ?" said so. It is a
-description, not a test: no p, no interval, and the answer's marker does not change.
+cells per field against 144, and nothing beside "Do the features differ between conditions?" said
+so. It is a description, not a test: no p, no interval, and the answer's marker does not change.
 
 **When it is said** (``lost_cells``): the average number of cells per field, over the fields of
 the biological repeats that hold both, is at least ``FAR`` times lower or higher than the

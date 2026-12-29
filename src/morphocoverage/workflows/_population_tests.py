@@ -76,11 +76,16 @@ def enrichment_tests(marked: pd.DataFrame, names: list[str], control: Any) -> pd
             if row is not None:
                 rows.append({"feature": name, "condition": label, **row})
     columns = ["feature", "condition", "repeats", "higher", "lower", "d", "p_paired"]
-    tests = pd.DataFrame(rows, columns=[*columns, "share", "control_share", "found", "expected"])
+    tests = pd.DataFrame(
+        rows, columns=[*columns, "share", "control_share", "middle", "found", "expected"]
+    )
     if len(tests):
         tests["experiment"] = tests["condition"].map(experiments(held))
     # The conditions imaged in no biological repeat of the control: not compared, and said.
     tests.attrs["unpaired"] = unpaired
+    compared = {c for _, *pair in _pairs(marked, control) for c in pair}
+    others = [c for c in pd.unique(marked[CONDITION_COLUMN]) if c not in compared]
+    tests.attrs["undeclared"] = others  # under none of several controls
     return tests
 
 
@@ -107,14 +112,17 @@ class _Sides(NamedTuple):
 def _test_row(sides: _Sides, repeats: list[Any], name: str) -> dict[str, Any] | None:
     """The test of one population (``name``) in one comparison over its ``repeats``: the
     sides in the repeats, the mean log odds ratio, the paired t-test's p, both shares in the
-    middle repeat, the cells found and expected in it; ``None`` when there is nothing to compare."""
+    middle repeat and its name, the cells found and expected in it; ``None`` when there is
+    nothing to compare."""
     counts, repeat, condition, own = sides
     held = []  # per repeat: the cells in it and the cells, of the condition and of its control
+    named = []  # the repeats held
     for r in repeats:
         t = counts.loc[(condition, r) if repeat else condition, name]
         c = counts.loc[(own, r) if repeat else own, name]
         if np.isfinite(ratio := _log_odds_ratio(t, c)):
             held.append((ratio, t["sum"], t["count"], c["sum"], c["count"]))
+            named.append(str(r))
     # No cell of the condition nor of its own control in it, or every cell, in every repeat:
     # nothing to compare. So in some repeats: no change there (0), kept in n.
     ratios, inside, cells, control_inside, control_cells = np.array(held).reshape(-1, 5).T
@@ -133,6 +141,7 @@ def _test_row(sides: _Sides, repeats: list[Any], name: str) -> dict[str, Any] | 
         "p_paired": paired_t(ratios) if tested else np.nan,
         "share": float(share[middle].mean()),
         "control_share": float(control_share[middle].mean()),
+        "middle": " and ".join(named[i] for i in sorted(middle)) if repeat else "",
         # The condition's cells in it, and those there would be at the control's share.
         "found": float(inside.sum()),
         "expected": float(control_share @ cells),

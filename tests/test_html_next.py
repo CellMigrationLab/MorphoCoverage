@@ -1,7 +1,7 @@
 """The report guides what to do next (owner, 2026-10-02): the best-ranked features are plotted
 without forcing the readout, and the answers that call for a look at the images end with the
-analysis that follows from it, as code that runs. "Do the conditions differ?" says what few
-repeats leave: the candidates."""
+analysis that follows from it, as code that runs. "Do the features differ between conditions?" says
+what few repeats leave: the candidates."""
 
 from __future__ import annotations
 
@@ -73,7 +73,9 @@ def _words(markup):
 )
 def test_the_answer_of_a_condition_names_what_is_reproducible(compared, repeats, results, said):
     rows = pd.DataFrame({"feature": ["area", "dna"], "condition": "drug", "result": results})
-    rows = rows.assign(compared=compared, repeats=repeats, donors=0, control_donors=0)
+    rows = rows.assign(
+        compared=compared, repeats=repeats, donors=0, control_donors=0, d=1.0, change=""
+    )
     rows["candidate"] = [True, False]
     group = conditions.Group("drug", "drug", rows, False)
     assert conditions.answer(Words(), group) == said
@@ -230,9 +232,9 @@ def test_quality_control_fields_and_new_states_are_listed_apart():
     results = {"inspection": inspection, "acquisition": anomalies}
     result = SimpleNamespace(results=results, setup=None)
 
-    view, details = fields_body(result, flagged_fields(results), [], lambda text: text)
-    assert "times the usual spread between fields" in view and "ctrl · repeat R1 · 3" in view
-    assert "ctrl · repeat R1 · 7" not in view
+    details = fields_body(result, flagged_fields(results), [], lambda text: text)
+    assert "times the usual spread between fields" in details and "ctrl · repeat R1 · 3" in details
+    assert "ctrl · repeat R1 · 7" not in details
     code = html.unescape(re.search(r"<pre><code>(.*?)</code></pre>", details, re.DOTALL).group(1))
     assert "    # ('ctrl', 'R1', 3)," in code and "'R1', 7)" not in code
     listed = new_kinds(results)

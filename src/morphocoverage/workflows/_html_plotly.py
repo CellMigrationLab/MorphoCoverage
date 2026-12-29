@@ -208,9 +208,15 @@ def one_column(figure: Any) -> bool:
     return several and len(held) > 0 and float(held.median()) <= FEW_VALUES
 
 
-def _one_column(spec: dict[str, Any], repeats: list[str]) -> dict[str, Any]:
+def one_value(figure: Any) -> bool:
+    """Whether each repeat of the ``figure`` holds one value at most (a blot)."""
+    return bool(figure.cluster_summaries["n"].max() <= 1)
+
+
+def _one_column(spec: dict[str, Any], repeats: list[str], named: bool) -> dict[str, Any]:
     """``spec`` with one column for each condition: its repeats from left to right, always in the
-    same order (``repeats``), with the median and quartiles of all its values."""
+    same order (``repeats``), with the median and quartiles of all its values; ``named``:
+    with the repeat of each point, to write above it."""
     points, clusters = spec["points"], spec["clusters"]
     owner = np.array([clusters[k]["condition"] for k in points["cluster"]])
     place = {r: (i - (len(repeats) - 1) / 2) / len(repeats) for i, r in enumerate(repeats)}
@@ -236,8 +242,12 @@ def _one_column(spec: dict[str, Any], repeats: list[str]) -> dict[str, Any]:
             }
         )
         alone.append(len(mine) == 1)
+    above = [
+        {REPEAT_COLUMN: clusters[k][REPEAT_COLUMN], "x": x}
+        for k, x in zip(points["cluster"], points["x"], strict=True)
+    ]
     points["cluster"], points["alone"] = [int(c) for c in owner], alone
-    return {**spec, "clusters": merged, "one_column": True}
+    return {**spec, "clusters": merged, "one_column": True, "named": above if named else []}
 
 
 def caption_lines(figure: Any) -> list[str]:
@@ -301,6 +311,7 @@ def feature_specs(
                 "pairwise": _pairwise(getattr(figure, "pairwise", None), conditions),
             }
             if one_column(figure):
-                spec = _one_column(spec, sorted({str(r) for r in summaries[REPEAT_COLUMN]}))
+                repeats = sorted({str(r) for r in summaries[REPEAT_COLUMN]})
+                spec = _one_column(spec, repeats, one_value(figure))
             specs.append(spec)
     return specs

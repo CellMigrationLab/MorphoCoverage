@@ -21,25 +21,27 @@ of the same wells, not whether there is a difference.
 - Repeats with fewer than ``contrast_sampling.MIN_FIELDS`` fields on a side are not judged.
 
 **Can it be compared with its control?** (``compared``) One rule for every section: 3 repeats
-that hold both, or different donors on each side (declared) with at least 3 each. Else why not.
+that hold both, or different donors on each side (declared) with at least 3 each, and for blots
+a gel that holds both in some repeat. Else why not.
 
 **What does each repeat show?** (``repeat_shows``) Higher or lower: the 95% range of d leaves out
 0. Almost no difference: the range lies inside -0.2 to +0.2. Not sure: anything else. The range
 is never rounded first.
 
 **What do the repeats show together?** (``result_of``, the first that is true) Reproducible: the
-paired t-test says so. The repeats disagree: two repeats go in opposite directions with ranges
-that do not overlap. The size differs: one shows the difference and another almost none (owner,
+paired t-test says so. The repeats go in different directions: two of them do, with ranges that
+do not overlap. The size differs: one shows the difference and another almost none (owner,
 28 December 2026). Seen, in some repeats or all. Not seen.
 
-**What should I add?** (``advice_of``) From 3 repeats: nothing when reproducible; more fields when
-not stable; more repeats when all go in the same direction and the plan of the repeats
-(``repeat_plan``) asks for at most ``MANY_TIMES`` times the repeats of now in addition; more wells
-in the next repeats when the wells differ too much, or when the direction changes and
-``LARGE_SD`` is not ruled out; else nothing, and why; with no well to add, that the repeats vary
-too much to know. With one value for each repeat the plan gives the repeats, whatever their
-directions: no repeat can be judged alone, so nothing else can be advised (owner, 28 December
-2026). With 1 or 2 repeats: at least 3
+**What should I add?** (``advice_of``) What comes first is said first: find out why the repeats
+differ, when one is apart from all the others (``one_apart``), then the fields and the wells,
+then the repeats. From 3 repeats: nothing when reproducible; more fields when not stable; more
+repeats when all go in the same direction and the plan of the repeats (``repeat_plan``) asks for
+at most ``MANY_TIMES`` times the repeats of now in addition; more wells in the next repeats when
+the wells differ too much, or when the direction changes and ``LARGE_SD`` is not ruled out; else
+nothing, and why; with no well to add, that the repeats vary too much to know. With one value for
+each repeat the plan gives the repeats, whatever their directions: no repeat can be judged alone,
+so nothing else can be advised (owner, 28 December 2026). With 1 or 2 repeats: at least 3
 repeats, and which results to follow first (``follow_of``). Different donors: more donors.
 
 The words of these answers are the words of the page, of its CSV file and of the text report.
@@ -83,7 +85,7 @@ SIZE_UNCERTAIN, NOT_ENOUGH = "exact size uncertain", "not enough"
 # Rare observations, in the plan of the next experiment and in the code offered: in 1 of 10
 # fields, seen in at least 2 of the fields imaged with a 95% chance (owner, 28 December 2026).
 RARE_SHARE, RARE_CHANCE, RARE_FIELDS = 0.1, 0.95, 2
-REPRODUCIBLE, DISAGREE = "reproducible", "the repeats disagree"
+REPRODUCIBLE, DISAGREE = "reproducible", "the repeats go in different directions"
 SIZE_DIFFERS = "the size differs between repeats"
 SEEN, NOT_SEEN = "seen", "not seen"
 NOT_REPRODUCIBLE = "not reproducible"  # tested, no repeat judged alone
@@ -95,6 +97,7 @@ COMPARED, DONORS = "yes", "yes, different donors"
 FEW_REPEATS, FEW_DONORS = "fewer than 3 repeats", "fewer than 3 donors"
 SHARED_DONOR, UNMATCHED = "a donor on both sides", "repeats not matched"
 UNSHARED = "no shared repeat"
+NO_GEL = "no shared gel"  # on different gels in every repeat (``_gels``)
 DECLARED_DONORS = (DONORS, FEW_DONORS, SHARED_DONOR)
 
 NOTHING = "shown with the data you have"
@@ -108,20 +111,30 @@ REPEATS_VARY = "not known: the direction or the size changes between repeats"
 FIVE_FIELDS = f"at least {MIN_FIELDS} fields for each condition in each repeat"
 CONTROL_TOO = "image the condition and its control in the same repeats"
 MORE_DONORS = "more donors. How many is not known"
+SAME_GEL = "put the condition and its control on the same gel"
 CHECK_GROUPS = "check the column repeat_group"
 ONE_VALUE = "the same value everywhere: this feature cannot show a difference"
-TWO_WELLS = "at least 2 wells for each condition, to see whether the well is the reason"
+TWO_WELLS = (
+    "at least 2 wells for each condition: with 1, a difference can come from the well, not from "
+    "the condition"
+)
+# Why more wells are advised (``_wells_wanted``).
+WELLS_DIFFER, DIRECTION_CHANGES = (
+    "the wells differ too much",
+    "the direction changes between repeats",
+)
 ADVICE = (
     NOTHING,
     CHECK_GROUPS,
     MORE_DONORS,
     CONTROL_TOO,
+    SAME_GEL,
     ONE_VALUE,
+    CHECK_REPEATS,
     FIVE_FIELDS,
     MORE_FIELDS,
-    MORE_REPEATS,
     MORE_WELLS,
-    CHECK_REPEATS,
+    MORE_REPEATS,
     RULED_OUT,
     REPEATS_VARY,
     TOO_MANY,
@@ -132,6 +145,7 @@ ADVICE = (
 DIFFERENT_DONORS = "different donors"
 NO_SHARED = "no repeat holds both the condition and its control"
 NOT_MATCHED = "the repeats of the condition and its control cannot be matched"
+OTHER_GELS = "no gel holds both the condition and its control"
 SINGLE_VALUES = "one value for each repeat"
 FEW_FIELDS = f"{FIVE_FIELDS} are needed"
 ONE_FIELD = "at least 2 fields in each well are needed"
@@ -148,7 +162,10 @@ LOOK_AGAIN, LITTLE_SO_FAR = "look again", "almost no difference so far"
 def compared(shared: int, donors: tuple[int, int] | None = None, refused: str = "") -> str:
     """Whether a condition can be compared with its control: ``shared`` repeats hold both, or
     ``donors`` (the condition's, the control's), when they are declared to be different;
-    ``refused``: the code of the pairing or of the donors' test when it was refused."""
+    ``refused``: the code of the pairing or of the donors' test when it was refused, or
+    ``NO_GEL``."""
+    if refused == NO_GEL:
+        return refused
     if refused == REPEAT_IN_BOTH_ARMS:
         return SHARED_DONOR
     if donors is not None:
@@ -242,6 +259,16 @@ def wells_differ(row: Any) -> bool:
     return bool(row["between_wells"]) or bool(np.isposinf(row["power_fields_low"]))
 
 
+def one_apart(repeats: pd.DataFrame) -> bool:
+    """Whether the range (``low`` to ``high``) of a repeat is apart from that of every other one.
+    Only then the advice is to find out why (owner, 29 December 2026): repeats go in different
+    directions in 40% of the simulated experiments without any difference, from the usual
+    variation between wells."""
+    known = repeats.loc[repeats["shows"] != NOT_JUDGED, ["low", "high"]].to_numpy(float)
+    apart = (known[:, None, 0] > known[None, :, 1]) | (known[:, None, 1] < known[None, :, 0])
+    return len(known) > 1 and bool((apart.sum(axis=1) == len(known) - 1).any())
+
+
 def disagree(repeats: pd.DataFrame) -> bool:
     """Whether two repeats go in opposite directions, their ranges apart (``difference``, ``low``,
     ``high``); a repeat with almost no difference has no direction."""
@@ -327,20 +354,22 @@ def advice_of(
         return (MORE_DONORS,)
     if can == UNSHARED:
         return (CONTROL_TOO,)
+    if can == NO_GEL:
+        return (SAME_GEL,)
     if one_value(repeats):
         return (ONE_VALUE,)
     few = len(repeats) < MIN_REPEATS
     wanted = {
+        CHECK_REPEATS: result in (DISAGREE, SIZE_DIFFERS) and one_apart(repeats),
         FIVE_FIELDS: bool(repeats["few_fields"].any()),
         MORE_FIELDS: imaged == NOT_ENOUGH,
+        MORE_WELLS: _wells_wanted(result, repeats, same, wells),
         # Fewer than 3 repeats are never enough, whatever these show.
         MORE_REPEATS: few or _repeats_wanted(result, repeats, same, needed),
-        MORE_WELLS: _wells_wanted(result, repeats, same, wells),
-        CHECK_REPEATS: result in (DISAGREE, SIZE_DIFFERS),
     }
     given = tuple(words for words, yes in wanted.items() if yes)
-    if given:
-        return (*given, *two)
+    if given:  # with one well, ``TWO_WELLS`` asks for more already
+        return (*(words for words in given if not (two and words == MORE_WELLS)), *two)
     if large_ruled_out(repeats):
         return (RULED_OUT, *two)
     # A large difference is still possible, but the direction changes, or nothing says how many.

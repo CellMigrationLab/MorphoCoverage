@@ -360,6 +360,8 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 pre.code { overflow-x: auto; padding: 10px 12px; border: 1px solid var(--border); border-radius:
   8px; background: color-mix(in srgb, var(--text) 4%, var(--surface)); font-size: 12.5px;
   line-height: 1.5; }
+.short { margin: 0; padding-left: 16px; }
+.part { border-top: 1px solid var(--border); margin-top: 18px; }
 .general { color: var(--text-2); font-size: 14px; margin: 8px 0; max-width: 90ch; }
 .each td:first-child { white-space: normal; }
 .card .table-wrap .fields td:first-child { white-space: normal; overflow-wrap: anywhere;
@@ -380,6 +382,7 @@ pre.code { overflow-x: auto; padding: 10px 12px; border: 1px solid var(--border)
     border: 0; width: auto; display: block; }
   .layout { display: block; }
   details { display: block; }
+  details::details-content { content-visibility: visible; display: block; }
   section.card { break-inside: avoid-page; }
 }
 """

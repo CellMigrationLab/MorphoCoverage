@@ -647,7 +647,7 @@ def test_an_other_section_given_is_identity_even_at_the_derived_value(computed) 
             "counts cells",
         ),
         ("stopping", {"rules": "FixedFOVStrategy"}, "list[table]"),
-        ("calibration", {"fov_counts": [5], "draws": 3, "random_state": 0}, "definition of new"),
+        ("calibration", {"fov_counts": [2], "draws": 3, "random_state": 0}, "min_fovs"),
     ],
 )
 def test_an_other_section_the_setup_refuses_is_invalid(computed, section, values, named) -> None:

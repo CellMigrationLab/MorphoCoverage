@@ -20,7 +20,7 @@ from ._html_card import general
 from ._html_render import breakable
 from ._html_tabs import folded_rows
 from ._population_spaces import described, found_words
-from ._populations import enriched, labelled_populations, one_image_groups
+from ._populations import enriched, labelled_populations, none_apart, one_image_groups
 from .answers import groups
 from .answers.words import Words
 
@@ -69,6 +69,7 @@ def _about(found: Any, words: Words, few: bool) -> str:
     populations, tests = found.populations, found.enrichment
     said = {
         groups.TABLE: True,
+        groups.NONE_APART: none_apart(found),
         groups.SEVERAL: len(populations.settings.get("spaces") or ()) > 1,
         groups.ONE_REPEAT: populations.table["repeats"].max() > 1,
         groups.ONE_IMAGE: bool(one_image_groups(found)),

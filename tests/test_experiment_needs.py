@@ -17,7 +17,10 @@ from morphocoverage.workflows.answers.words import Words
     ("p", "lower", "higher", "n", "confirmed", "verdict"),
     [
         (0.01, 0, 3, 3, None, rule.CONFIRMED),
-        (0.01, 1, 3, 4, None, rule.MIXED),  # one repeat the other way: never reproducible
+        (0.01, 1, 6, 7, None, rule.CONFIRMED),  # one repeat the other way: the test decides
+        (0.01, 1, 6, 7, False, rule.NO_CANDIDATE),
+        (0.3, 1, 6, 7, None, rule.MIXED),
+        (np.nan, 1, 1, 2, None, rule.MIXED),
         (0.01, 0, 2, 2, None, rule.NOT_TESTED),
         (np.nan, 0, 3, 3, None, rule.NOT_ASSESSED),
         (0.01, 0, 3, 3, False, rule.NO_CANDIDATE),

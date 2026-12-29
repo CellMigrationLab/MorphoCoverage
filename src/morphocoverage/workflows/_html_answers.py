@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -40,17 +41,25 @@ def controls_of(table: pd.DataFrame) -> str:
     return names[0] if len(names) == 1 else "its control"
 
 
-def glance_table(words: Words, held: Sequence[conditions.Group], control: str) -> str:
-    """ "In short": one row for each condition."""
+def glance_table(
+    words: Words,
+    held: Sequence[conditions.Group],
+    planned: float,
+    control: str,
+    *,
+    full: bool = False,
+) -> str:
+    """ "In short": one row for each condition; ``planned``: the repeats of the next experiment;
+    ``full``: every advice and the features' names, for Details."""
     said = [words(head, control=control) for head in short.HEADS]
     keys = ("conditions", "enough", "plan")
     head = "".join(f'<th><a href="#{k}">{_t(s)}</a></th>' for k, s in zip(keys, said, strict=True))
-    body = [
-        f"<tr><td>{_t(group.name)}</td>"
-        + "".join(f"<td>{_t(answer)}</td>" for answer in short.row(words, group))
-        + "</tr>"
-        for group in held
-    ]
+    body = []
+    for group in held:
+        differs, imaged, add = short.row(words, group, planned, full=full)
+        todo = "".join(f"<li>{_t(line)}</li>" for line in add)
+        cells = (_t(group.name), _t(differs), _t(imaged), f'<ul class="short">{todo}</ul>')
+        body.append(f"<tr>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>")
     inside = f"<thead><tr><th>condition</th>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
     return folded_rows(inside, len(body), "conditions", "even")
 
@@ -105,9 +114,9 @@ def _named(rows: pd.DataFrame) -> list[Any]:
     return [_Row(values) for values in rows.to_dict("records")]
 
 
-def enough_view(words: Words, answers: Any) -> str:
-    """The figures and the table of "Did I image enough?", from the comparisons with the
-    control."""
+def enough_view(words: Words, answers: Any, folder: Path) -> str:
+    """The figures (their files in ``folder``) and the table of "Did I image enough?", from the
+    comparisons with the control."""
     table = answers.table
     judged = table[table["imaged"] != rules.NOT_JUDGED]
     if judged.empty:
@@ -116,15 +125,17 @@ def enough_view(words: Words, answers: Any) -> str:
     def cell(row: Any) -> tuple[str, str]:
         return _t(enough.answer(words, row)), _GREEN if row.imaged in enough.YES else ""
 
-    figures, drawn = moves_figures(answers, judged, words)
+    figures, drawn, under = moves_figures(answers, judged, words, folder)
     legend = legend_box(("", "".join(drawn))) if drawn else ""
-    curves = f"{general(enough.CURVES)}{figures}{legend}" if figures else ""
+    curves = f"{general(enough.CURVES)}{figures}{legend}{under}" if figures else ""
     return f"{curves}{_each(table)}{general(enough.TABLE)}{_matrix(table, cell)}"
 
 
 def _symbol(row: Any, control: str) -> str:
     """One repeat's symbol, with its name and numbers on hover."""
     mark, css = plan.SYMBOLS[row.shows][0], _CLASS.get(row.shows, "s0")
+    if row.shows == rules.NOT_SURE and row.kind == "feature":  # an embedding has no direction
+        mark += "↑" if row.difference > 0 else "↓" if row.difference < 0 else ""
     said = f"{row.repeat}: {row.shows}"
     if row.shows in (rules.HIGHER, rules.LOWER):
         said += f" than {control}"

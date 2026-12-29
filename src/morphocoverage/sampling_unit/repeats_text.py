@@ -1,5 +1,5 @@
-"""The words of the comparison across biological repeats (“Do the conditions differ?”,
-``contrast_repeats``).
+"""The words of the comparison across biological repeats (“Do the features differ between
+conditions?”, ``contrast_repeats``).
 
 One table with a row per condition: the direction against the control of the
 same repeat in every repeat, the mean and range of the per-repeat Cohen's d,
@@ -48,28 +48,42 @@ def _direction(row: dict[str, Any]) -> str:
     return f"{lower} lower, {higher} higher" + (f", {same} equal" if same else "")
 
 
+def _page_p(row: dict[str, Any]) -> float:
+    """The p of the paired t-test that is read: normalised, else raw."""
+    normalised = row["p_paired_t_normalised"]
+    return row["p_paired_t"] if pd.isna(normalised) else normalised
+
+
 def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], list[str]]:
-    """One row per condition across the biological repeats, and the columns (the sign-flip
-    test in the full form only)."""
+    """One row per condition across the biological repeats, and the columns. The short form has
+    the p of the page (``_page_p``); the full form the d of each repeat, the paired t-test on raw
+    and on normalised values, and the sign-flip test."""
     words = observation_words(contrast.settings)[1]
     repeats = _repeats(contrast)
     flip = full and bool(repeats["p_sign_flip"].notna().any())
     tested = bool(repeats["p_paired_t"].notna().any())
     rows = []
     for row in repeats.to_dict("records"):
+        cells = [versus(row["condition"], row["control_condition"]), _direction(row)]
+        if not full:
+            rows.append([*cells, *([p_value(_page_p(row))] if tested else [])])
+            continue
         d = (
             "–"
             if pd.isna(row["d_mean"])
             else f"{row['d_mean']:+.2f} ({_range(pd.Series([row['d_min'], row['d_max']]))})"
         )
-        cells = [versus(row["condition"], row["control_condition"]), _direction(row), d]
+        cells.append(d)
         if tested:
             cells.append(p_value(row["p_paired_t"]))
             cells.append(p_value(row["p_paired_t_normalised"]))
         if flip:
             cells.append(p_value(row["p_sign_flip"]))
         rows.append(cells)
-    columns = ["condition", "vs control, by repeat", f"d {words} per repeat: mean (range)"]
+    columns = ["condition", "vs control, by repeat"]
+    if not full:
+        return rows, [*columns, *(["p of the paired t-test"] if tested else [])]
+    columns.append(f"d {words} per repeat: mean (range)")
     columns += [
         *(["paired t, raw: p", "paired t, normalised: p"] if tested else []),
         *(["sign-flip: p"] if flip else []),
@@ -174,9 +188,9 @@ def _short_paired_note(contrast: Any, repeats: pd.DataFrame, word: str) -> str:
     used = (
         f"the raw values: {why}"
         if raw[repeats["p_paired_t"].notna()].all()
-        else "the normalised values"
+        else "the normalised values, or the raw values for a feature with zero or negative values"
         + (
-            f", the raw values for {listing([str(c) for c in repeats.loc[raw, 'condition']], 3)}"
+            f"; here for {listing([str(c) for c in repeats.loc[raw, 'condition']], 3)},"
             " where a repeat mean is not positive"
             if raw.any()
             else ""

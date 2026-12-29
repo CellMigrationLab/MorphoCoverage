@@ -254,7 +254,7 @@ def test_75_the_page_counts_the_pcs_that_hold_90_percent(signed_report, tmp_path
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     caption = data["sets"]["raw"]["PCA"]["caption"]
     k = result.results["populations"].populations.settings["components"]
-    assert f"of the variance, {k} PCs hold 90% of it; arrows: " in caption
+    assert f"The groups were judged on {k} PCs, which hold 90% of the variance" in caption
     assert caption.count("strongest loadings: ") == 2
 
 
@@ -380,7 +380,7 @@ def test_the_page_has_no_map_when_fewer_than_three_features_vary(tmp_path):
     result = report(objects, fovs, setup)
     page = html_report(result, objects, fovs, tmp_path).read_text("utf-8")
     assert 'id="embedding-data"' not in page
-    assert 'id="dataset"' not in page
+    assert "Which cells are alike?" not in page
     assert NO_MAP in _cannot_tell(page)
     assert 'id="conditions"' in page
     assert not [*(tmp_path / "figures").glob("pca*"), *(tmp_path / "figures").glob("umap*")]
@@ -469,11 +469,10 @@ def test_a_feature_named_as_a_map_or_a_table_of_the_page_keeps_its_own_file(tmp_
         result = report(objects, fovs, setup)
         blocks, _ = feature_figures(result, objects, fovs, tmp_path)
         drawn = (tmp_path / "pca_raw.png").read_bytes()
-        static = embeddings(result, objects, fovs, tmp_path)().static
+        static = embeddings(result, objects, fovs, tmp_path)().markup
     assert (tmp_path / "pca_raw.png").read_bytes() == drawn
     assert any("figures/pca_raw.png" in block for block in blocks)
-    pca = next(block for block in static if "PCA, raw" in block)
-    assert 'src="figures/pca_raw_2.png"' in pca and "figures/pca_raw_2.pdf" in pca
+    assert 'src="figures/pca_raw_2.png"' in static and "figures/pca_raw_2.pdf" in static
     held = pd.DataFrame({"a": [1]})
     (tmp_path / "Tests_across_repeats.csv").write_text("kept")
     assert write_csv(held, tmp_path, "tests_across_repeats.csv").endswith("repeats_2.csv")

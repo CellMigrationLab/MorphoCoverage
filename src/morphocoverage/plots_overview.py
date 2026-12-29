@@ -1,0 +1,220 @@
+"""The static figures of what the report page draws in the browser: the closest neighbours of each
+condition, how far apart the conditions are, every feature against the control (best-ranked first
+or clustered) and how much each result moves with the number of fields (private).
+
+Each takes the numbers the page already shows: nothing is calculated here. Figures are
+``matplotlib.figure.Figure`` objects built without pyplot, as in ``plots``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, NamedTuple
+
+import numpy as np
+import pandas as pd
+from matplotlib.colors import to_rgb
+from matplotlib.figure import Figure
+
+from ._palette import GREY, INK, style_axes
+from ._wording import percent
+from .plots_pairwise import _ink, d_colour, format_p, p_colour
+
+_LINK = "#1d5fa8"  # a branch to trust, as on the page
+_LIMIT = "#c2410c"
+_NEAR, _FAR = to_rgb("#1f5fa8"), to_rgb("#f0efec")
+_SAME = to_rgb("#dcdcdc")  # a condition with itself
+# With more squares than this, a heatmap shows its colours only.
+_WRITTEN = 1500
+Branches = Sequence[Mapping[str, Any]]
+
+
+class Bar(NamedTuple):
+    """The closest neighbours of one condition: the shares of its ``repeats``, their median
+    ``share`` and what chance gives."""
+
+    name: str
+    share: float
+    chance: float
+    repeats: list[float]
+    colour: str
+
+
+def neighbours_figure(bars: Sequence[Bar]) -> Figure:
+    """The share of the closest neighbours from the same condition, a bar for each condition."""
+    figure = Figure(figsize=(6.4, 1.1 + 0.36 * len(bars)), layout="constrained")
+    ax = figure.add_subplot()
+    for y, bar in enumerate(bars):
+        ax.barh(y, bar.share, height=0.6, color=bar.colour, alpha=0.8)
+        ax.plot([bar.chance] * 2, [y - 0.4, y + 0.4], color=INK, linewidth=2)
+        if len(bar.repeats) > 1:
+            ax.plot(bar.repeats, [y] * len(bar.repeats), "o", color=INK, markersize=3.5)
+    style_axes(ax, grid="x")
+    ax.set_yticks(range(len(bars)), [bar.name for bar in bars])
+    ax.set_ylim(len(bars) - 0.4, -0.6)
+    ax.set_xlim(0, 1)
+    ax.set_xticks(np.linspace(0, 1, 6), [percent(x) for x in np.linspace(0, 1, 6)])
+    ax.set_xlabel("closest neighbours from its own condition")
+    return figure
+
+
+def _draw_tree(ax: Any, tree: Branches, *, above: bool = False) -> None:
+    """The branches of a tree beside the rows of a heatmap, or ``above`` its columns."""
+    for branch in tree:
+        across, along = branch["h"], branch["p"]
+        drawn = (along, across) if above else (across, along)
+        colour, width = (_LINK, 1.6) if branch["s"] else (GREY, 1.0)
+        ax.plot(*drawn, color=colour, linewidth=width, solid_joinstyle="miter")
+    top = max(max(branch["h"]) for branch in tree) * 1.08 or 1.0
+    if above:
+        ax.set_ylim(0, top)
+    else:
+        ax.set_xlim(top, 0)
+    ax.axis("off")
+
+
+def _squares(
+    ax: Any,
+    colours: np.ndarray,
+    text: Sequence[Sequence[str]] | None,
+    names: tuple[Sequence[str], Sequence[str]],
+) -> None:
+    """A heatmap of ``colours`` (rows by columns by RGB) with its ``text`` and ``names``."""
+    ax.imshow(colours, aspect="auto", interpolation="nearest")
+    rows, columns = names
+    ax.set_yticks(range(len(rows)), rows, fontsize=8)
+    ax.set_xticks(range(len(columns)), columns, rotation=40, ha="right", fontsize=8)
+    ax.set_xticks(np.arange(len(columns) + 1) - 0.5, minor=True)
+    ax.set_yticks(np.arange(len(rows) + 1) - 0.5, minor=True)
+    ax.grid(which="minor", color="white", linewidth=1)
+    ax.tick_params(which="both", length=0)
+    ax.spines[:].set_visible(False)
+    for i, line in enumerate(() if text is None else text):
+        for j, said in enumerate(line):
+            if said:
+                ink = _ink(tuple(colours[i, j]))
+                ax.text(j, i, said, ha="center", va="center", fontsize=7, color=ink)
+
+
+def similarity_figure(
+    names: Sequence[str], panels: Mapping[str, np.ndarray], tree: Branches
+) -> Figure:
+    """The distance between every two conditions with their tree, its exploratory p and its
+    reproducible p (``panels``: ``distance``, ``p`` and ``p_repeats``, NaN where not drawn), the
+    conditions in the order of the tree."""
+    n = len(names)
+    side = max(2.4, 0.5 * n + 1.0)
+    figure = Figure(figsize=(3 * side + 1.4, side + 0.5), layout="constrained")
+    axes = figure.subplots(1, 4, gridspec_kw={"width_ratios": [0.25, 1, 1, 1]})
+    _draw_tree(axes[0], tree)
+    axes[0].set_ylim(n - 0.5, -0.5)
+    far = panels["distance"]
+    most = np.nanmax(far) if np.isfinite(far).any() else 1.0
+    titles = {
+        "distance": "A  How far apart? (SD)",
+        "p": "B  Told apart? (exploratory p)",
+        "p_repeats": "C  Reproducible? (p)",
+    }
+    for ax, (key, title) in zip(axes[1:], titles.items(), strict=True):
+        values, colours = panels[key], np.ones((n, n, 3))
+        text = [[""] * n for _ in range(n)]
+        for i in range(n):
+            colours[i, i] = _SAME
+            for j in range(i):
+                value = float(values[i, j])
+                if key == "distance":
+                    share = value / most if most and np.isfinite(value) else 1.0
+                    colours[i, j] = [a + (b - a) * share for a, b in zip(_NEAR, _FAR, strict=True)]
+                    text[i][j] = f"{value:.2f}" if np.isfinite(value) else "–"
+                else:
+                    colours[i, j] = p_colour(value)
+                    text[i][j] = format_p(value) if np.isfinite(value) else "–"
+        _squares(ax, colours, text if n * n <= _WRITTEN else None, (names, names))
+        ax.set_title(title, loc="left", fontsize=10)
+    return figure
+
+
+class Grid(NamedTuple):
+    """Every feature against the control: ``d`` and its ``text``, features by conditions."""
+
+    features: Sequence[str]
+    conditions: Sequence[str]
+    d: np.ndarray
+    text: Sequence[Sequence[str]]
+
+
+def features_figure(
+    grid: Grid, tree: Branches = (), above: Branches = (), cuts: Sequence[int] = ()
+) -> Figure:
+    """Cohen's d of every feature and condition against the control; clustered: with the trees of
+    the features (``tree``) and of the conditions (``above``), the control
+    in grey, and a line where a group of features ends (``cuts``)."""
+    rows, columns = len(grid.features), len(grid.conditions)
+    longest = max(map(len, grid.features), default=0)
+    beside = 1.0 if len(tree) else 0.01
+    over = 0.6 if len(above) else 0.01
+    wide, high = max(1.6, 0.62 * columns), max(1.2, 0.24 * rows)
+    size = (0.075 * longest + beside + wide + 0.4, high + over + 1.1)
+    figure = Figure(figsize=size, layout="constrained")
+    axes = figure.subplots(
+        2, 2, gridspec_kw={"width_ratios": [beside, wide], "height_ratios": [over, high]}
+    )
+    for ax in axes[0]:
+        ax.axis("off")
+    axes[1, 0].axis("off")
+    if len(tree):
+        _draw_tree(axes[1, 0], tree)
+        axes[1, 0].set_ylim(rows - 0.5, -0.5)
+    if len(above):
+        _draw_tree(axes[0, 1], above, above=True)
+        axes[0, 1].set_xlim(-0.5, columns - 0.5)
+    main = axes[1, 1]
+    colours = np.array([[d_colour(float(d)) for d in line] for line in grid.d])
+    empty = [j for j in range(columns) if not any(line[j] for line in grid.text)]
+    colours[:, empty] = _SAME  # the control's column
+    written = grid.text if rows * columns <= _WRITTEN else None
+    _squares(main, colours, written, (grid.features, grid.conditions))
+    for cut in cuts:
+        main.axhline(cut - 0.5, color=INK, linewidth=1)
+    return figure
+
+
+def moves_figure(
+    curves: Sequence[tuple[str, pd.DataFrame]],
+    have: float,
+    top: float,
+    labels: tuple[str, Callable[[float], str]],
+) -> Figure:
+    """How much each result moves with the number of fields: a panel for each of ``curves`` (its
+    name; a line for each result, the fields as index), with the fields imaged (``have``), up to
+    ``top``; ``labels``: the words under the axis, and how a movement is written."""
+    across = min(3, len(curves))
+    down = -(-len(curves) // across)
+    figure = Figure(figsize=(3.4 * across, 2.7 * down), layout="constrained")
+    axes = np.atleast_1d(figure.subplots(down, across, sharey=True)).ravel()
+    for ax in axes[len(curves) :]:
+        ax.axis("off")
+    for ax, (name, lines) in zip(axes, curves, strict=False):
+        fields = lines.index.to_numpy(dtype=float)
+        ax.plot(fields, lines.clip(upper=top), color="#6b6b6b", linewidth=0.7, alpha=0.5)
+        if lines.shape[1] > 1:
+            ax.plot(fields, lines.median(axis=1).clip(upper=top), color=_LINK, linewidth=2)
+        ax.axhline(1.0, color=_LIMIT, linewidth=1.2)
+        ax.axvline(have, color=INK, linewidth=1, linestyle="--")
+        style_axes(ax, grid="")
+        ax.set_ylim(0, top)
+        ax.yaxis.set_major_formatter(lambda value, _: labels[1](value))
+        ax.set_title(name, loc="left", fontsize=10)
+        ax.set_xlabel(labels[0])
+    figure.supylabel("movement (% of the limit)", fontsize=9)
+    return figure
+
+
+__all__ = [
+    "Bar",
+    "Grid",
+    "features_figure",
+    "moves_figure",
+    "neighbours_figure",
+    "similarity_figure",
+]

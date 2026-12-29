@@ -13,6 +13,7 @@ from matplotlib.figure import Figure
 
 from morphocoverage._condition_ids import PairingRefused
 from morphocoverage._plots_clusters import _draw_cluster
+from morphocoverage._style import Status
 from morphocoverage.plots_pairwise import PANEL_TITLES
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._discovery_tests import NO_SPREAD
@@ -32,6 +33,7 @@ from morphocoverage.workflows.answers import (
     known,
     next_time,
     plan,
+    short,
 )
 from morphocoverage.workflows.answers.next_time import REPRODUCIBLE
 from morphocoverage.workflows.answers.words import Words
@@ -57,6 +59,8 @@ def _rows(n=3, **given):
         "imaged_reason": "",
         "result": rules.NOT_SEEN,
         "advice": rules.RULED_OUT,
+        "d": np.nan,
+        "change": "",
         "more_repeats": np.nan,
         "repeats_needed": np.nan,
         "repeats_guide": "",
@@ -65,6 +69,16 @@ def _rows(n=3, **given):
         "follow_first": False,
     }
     return pd.DataFrame(row | given)
+
+
+def test_the_features_with_the_largest_difference_are_named_first():
+    """By d, whatever its sign; without a d by the fold change (owner, 2026-12-29)."""
+    rows = _rows(4, result=[rules.REPRODUCIBLE] * 3 + [rules.NOT_SEEN], d=[0.2, -1.5, 0.9, 3.0])
+    assert conditions.counted(rows)["names"] == "f1, f2 and f0"
+    folds = _rows(3, result=[rules.REPRODUCIBLE] * 3, change=["×0.86", "×0.28", "×1.50"])
+    assert conditions.counted(folds)["names"] == "f1, f2 and f0"
+    neither = _rows(3, result=[rules.REPRODUCIBLE] * 3, change=["+2.1", "", "-0.4"])
+    assert conditions.counted(neither)["names"] == "f0, f1 and f2"
 
 
 def test_an_image_embedding_is_counted_apart_from_the_features():
@@ -124,7 +138,8 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
             },
             (
                 "Repeats: at least 3 in all, each with its control; more than 6 for 2 features. At "
-                "least 2 wells for each condition, to see whether the well is the reason."
+                "least 2 wells for each condition: with 1, a difference can come from the well, "
+                "not from drug."
             ),
         ),
         (
@@ -149,7 +164,61 @@ def test_with_few_repeats_enough_is_said_for_3_repeats(repeats, yes, said):
     ],
 )
 def test_what_to_add_is_asked_for_together(given, said):
-    assert plan.line(WORDS, _rows(**given)) == said
+    assert " ".join(plan.lines(WORDS, _rows(**given))) == said
+
+
+def test_the_repeats_are_those_of_the_next_experiment():
+    """One number of repeats in the advice and in the plan, and how many results it brings."""
+    needed = pd.Series([4.0, 6.0, 11.0])
+    rows = _rows(repeats=3, advice=rules.MORE_REPEATS, more_repeats=needed - 3).assign(
+        repeats_needed=needed
+    )
+    for planned, said in (
+        (6, "(with 6 in all, about 2 reproducible)."),
+        (12, "(about 12 in all)."),
+        (3, "(more than 3 in all)."),
+        (np.nan, "(about 4 to 11 in all)."),
+    ):
+        [line] = plan.lines(WORDS, rows, planned=planned)
+        assert line.startswith("More repeats for 3 features") and line.endswith(said)
+
+
+def test_more_wells_have_their_reason():
+    rows = _rows(repeats=3, advice=rules.MORE_WELLS, wells=2)
+    rows["same_direction"], rows["follow"] = [True, False, False], ""
+    wells = "More wells in the next repeats"
+    said = "the wells differ too much or the direction changes between repeats"
+    assert plan.lines(WORDS, rows) == [f"{wells} for 3 features: {said}."]
+    first = plan.add(WORDS, next(rows.itertuples()))[0]
+    assert first == f"{wells} (you have 2): the wells differ too much"
+
+
+def test_in_short_gives_each_advice_a_line_without_its_reasons():
+    rows = _rows(repeats=3, advice=rules.MORE_WELLS, wells=2)
+    rows["same_direction"], rows["more_repeats"] = [True, False, False], 6.0
+    rows["advice"] = [
+        f"{rules.CHECK_REPEATS}; {rules.MORE_WELLS}",
+        f"{rules.MORE_WELLS}; {rules.MORE_REPEATS}",
+        rules.REPEATS_VARY,
+    ]
+    said = plan.lines(WORDS, rows, brief=True)
+    assert sorted(said) == [
+        "Find out why the repeats differ: 1 feature.",
+        "More repeats (about 9 in all): 1 feature.",
+        "More wells in the next repeats: 2 features.",
+        "The number of repeats is not known: 1 feature.",
+    ]
+
+
+def test_the_copies_and_the_other_fields_have_a_count_each():
+    status, said = fields.answer(WORDS, 4, 133, copies=6)
+    assert said == "6 copies of fields and 4 of 133 fields to check."
+    assert status is Status.PROBLEM
+    assert fields.answer(WORDS, 0, 133, copies=1)[1] == "1 copy of a field to check."
+    found = {"images": 0, "copies": 6, "fields": 4, "tables": 0}
+    assert short.first_line(WORDS, found) == "To check first: 6 copies of fields and 4 fields."
+    said = short.first_line(WORDS, {"fields": 1}, per_field=2)
+    assert said == "To check first: 1 field and the number of cells per field in 2 conditions."
 
 
 def test_one_value_for_each_repeat_has_the_repeats_of_the_plan():
@@ -241,13 +310,17 @@ def test_the_most_different_condition_has_the_largest_difference_of_shares(repea
             "repeats": repeats,
             "found": 10.0,
             "expected": 0.0,
+            "middle": "day2" if repeats == 3 else "day1 and day2",
         }
     )
     said = enriched(SimpleNamespace(enrichment=shares), "G1")
     rare = enriched(SimpleNamespace(enrichment=shares.assign(found=4)), "G1", "nuclei")
-    assert rare == f"{said}, too few nuclei"  # shown with a warning, never left out
+    assert rare.count("too few nuclei") == (1 if untested else 2)  # with a warning, never left out
     assert said.startswith(f"strong: higher in {repeats} of {repeats}, 99% vs 0%")
+    assert ("99% vs 0% in day2" in said) != ("99% vs 0%, the mean of day1 and day2" in said)
     assert said.endswith(", not tested") == untested
+    # Another condition with p ≤ 0.05 is named too, as in the Details.
+    assert ("; weak: higher in 3 of 3, 3.0% vs 0% in day2, p 0.002" in said) != untested
 
 
 def test_what_to_check_in_the_tables_is_said_without_its_code_and_wraps():
@@ -273,7 +346,7 @@ def test_the_plan_names_no_repeats_that_bring_nothing():
     row |= dict.fromkeys(
         ("limit", "fields_per_well", "fields_per_condition", "have_fields"), np.nan
     )
-    for now, said in ((3, ">Enough<"), (2, "6 repeats: about the same 2 of 3")):
+    for now, said in ((3, ">Enough<"), (2, "With 6 repeats, no more than now is expected")):
         needs = pd.DataFrame([row | {"repeats": 6.0, "now": now, "results": now}])
         assert said in next_table(WORDS, needs)
 
@@ -300,11 +373,11 @@ def test_a_panel_of_dashes_only_is_not_drawn(monkeypatch):
     assert "Not drawn" not in drawn and drawn.count("pl-pair") == 3
 
 
-@pytest.mark.parametrize(("lower", "said"), [(0, "share yes"), (1, "share no")])
-def test_the_rare_share_is_reproducible_only_one_way_in_every_repeat(lower, said):
-    """The features' own rule (owner, 28 December 2026)."""
+@pytest.mark.parametrize(("p", "said"), [(0.01, "share yes"), (0.2, "share no")])
+def test_the_rare_share_is_reproducible_by_the_rule_of_the_features(p, said):
+    """The test decides, also with one repeat the other way (owner, 29 December 2026)."""
     row = {"feature": ["mitotic share"], "condition": "drug", "control_condition": "ctrl"}
-    row |= {"p_paired": 0.01, "lower": lower, "higher": 4 - lower, "repeats": 4, "confirmed": True}
+    row |= {"p_paired": p, "lower": 1, "higher": 6, "repeats": 7, "confirmed": p <= 0.05}
     settings = {"share": "mitotic share", "shares": {"drug": 0.2, "ctrl": 0.1}}
     found = {"discovery": SimpleNamespace(tests=pd.DataFrame(row), settings=settings)}
     setup = SimpleNamespace(rare_label="mitotic")

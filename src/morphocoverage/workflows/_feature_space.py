@@ -60,6 +60,10 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 
+# The one space of declared features alone, as the page and the CSV name it.
+ONE_SPACE = "Features"
+
+
 def _declared(declared: Any, seen: dict[str, str], names: list[str]) -> dict[str, tuple[str, ...]]:
     """A declaration of tables as a dict of names and column tuples, checked against the
     names and columns ``seen`` before it (see the module)."""
@@ -293,7 +297,8 @@ def table_lines(
         read = "the copy checks, unusual observations" if unusual else "the copy checks"
         lines.append(
             f"{features_words(setup)}. With no explainable features, each table is tested "
-            f"whole (“Do the conditions differ?”) and read by the maps, the populations, "
+            f"whole (“Do the features differ between conditions?”) and read by the maps, the "
+            f"populations, "
             f"{read} and its own fingerprint; never feature by feature."
         )
         return [*lines, *([centring] if centring else [])]
@@ -332,7 +337,7 @@ def space_names(setup: Setup) -> dict[str, tuple[list[str], Blocks | None]]:
     blocks = explainable_blocks(setup)
     several = len(blocks) > 1
     if not setup.feature_tables and not several:
-        return {"Features": (list(setup.columns), None)}
+        return {ONE_SPACE: (list(setup.columns), None)}
     spaces: dict[str, tuple[list[str], Blocks | None]] = {}
     # Without explainable features (owner, 2026-10-06), one table is its own combined space.
     if setup.feature_tables and (setup.columns or len(setup.feature_tables) > 1):

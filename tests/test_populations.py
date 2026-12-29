@@ -65,7 +65,7 @@ def test_a_condition_more_common_in_a_population_is_said_with_its_shares(screen)
     result = screen[3]
     assert re.search(r"^\d+ groups? \(exploratory\)$", result.document.headlines["populations"])
     short = result.document.short["populations"]
-    found = r"arrest: higher in 3 of 3, \d+(\.\d)?% vs \d\.\d%, p 0\.\d+"
+    found = r"arrest: higher in 3 of 3, \d+(\.\d)?% vs \d\.\d% in \w+, p 0\.\d+"
     assert re.search(found, " ".join(short.split()))
     assert "in every repeat, not significant" not in short
     # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).
@@ -214,7 +214,7 @@ def test_the_points_carry_their_population_and_feature_values():
 def test_the_maps_ring_populations_colour_by_feature_and_describe_a_selection(screen, tmp_path):
     objects, fovs, _, result = screen
     page = html_report(result, objects, fovs, tmp_path).read_text()
-    assert 'id="populations"' in page and "Are there distinct groups of cells?" in page
+    assert page.index("Which cells are alike?") < page.index("Are there distinct groups of cells?")
     data = json.loads(
         re.search(r'id="embedding-data">(.*?)</script>', page, re.DOTALL)
         .group(1)
@@ -303,6 +303,7 @@ def _found(index: pd.Index, members: dict[str, tuple[range, str]]) -> Population
         "observations": len(index),
         "incomplete_observations": 0,
         "clustered": True,
+        "one_cloud": False,
         "purity": 0.91,
         "sampled": len(index),
     }
@@ -587,7 +588,7 @@ def test_the_declared_labels_group_is_tested_once_as_the_label(labelled):
     assert said in flat
     held = r" \(\d+% of them; it holds \d+% of the labelled ones\)"
     assert re.search(re.escape(said) + held, flat)
-    assert "its share is compared in “Do the conditions differ?”" in flat
+    assert "its share is compared in “Do the features differ between conditions?”" in flat
 
 
 def test_an_embedding_only_report_finds_and_tests_the_populations_of_its_table():

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pandas as pd
@@ -120,6 +121,15 @@ def test_a_phenotype_column_is_offered_and_declared(tmp_path):
     assert result.setup.rare_label == "mitotic"
     assert result.setup.rare.object_prevalence == pytest.approx((cells.index % 7 == 0).mean())
     assert load_answers(tmp_path).rare_label == "mitotic"
+
+
+def test_new_kinds_are_listed_only_when_asked(tmp_path):
+    """The whole distribution does not ask for the definition of new (owner, 2026-12-29)."""
+    answers = ["y", "", "", "", "", "2", "all", "", ""]
+    result, _ = _guide(_cells(), None, tmp_path, answers)
+    assert result.setup.novelty is None
+    asked = replace(result.answers, new_kinds=True, aim="population", fingerprint_tolerance=None)
+    assert asked.setup(result.scan).novelty is not None
 
 
 def test_the_session_can_stop_before_the_report(tmp_path):

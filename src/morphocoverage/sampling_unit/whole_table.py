@@ -1,5 +1,6 @@
 """The whole-table test: does a condition's centre in a feature table move away from its
-control's, the same way in every biological repeat? (owner, 2026-10-06; “Do the conditions differ?”)
+control's, the same way in every biological repeat? (owner, 2026-10-06; “Do the features differ
+between conditions?”)
 
 A feature table that is not read one column at a time, such as a DINO embedding, is tested
 whole, beside the per-feature tests of the explainable features, for each comparison of a

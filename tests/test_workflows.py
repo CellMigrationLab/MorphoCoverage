@@ -134,7 +134,7 @@ def test_report_answers_the_report_questions_and_leaves_the_rest_out():
     assert "Why count fields" in text and "What limits my sampling?" in text
     assert "How many fields should I" not in text  # a planning answer never enters the report
     # A control condition and another condition: the contrast runs, per repeat.
-    assert "Do the conditions differ" in text and "drug vs control" in text
+    assert "Do the features differ between conditions" in text and "drug vs control" in text
     assert list(result.results["contrast"].table["biological_repeat"]) == ["R1", "R2"]
     opening = f"{result.document.statuses['overview'].marker} What is in the dataset"
     assert text.startswith(opening) and "What can this report not tell?" in text
@@ -208,8 +208,14 @@ def test_setup_refuses_declarations_the_workflows_would_skip():
     novelty = default_novelty(FEATURE_COLS)
     positive = PositiveControl({"condition": "drug"}, fovs_seen=4)
     control = {"condition": "control"}
-    with pytest.raises(ValueError, match="novelty"):
-        Setup(readout=READOUT, features=FEATURE_COLS, control=control, positive=positive)
+    # A positive control stands without a definition of new (owner, 2026-12-29); with one, it needs
+    # the fields that the definition judges after.
+    named = {"readout": READOUT, "features": FEATURE_COLS, "positive": positive}
+    assert Setup(**named, control=control).novelty is None
+    with pytest.raises(ValueError, match="fovs_seen"):
+        Setup(**named, control=control, novelty=novelty)
+    with pytest.raises(ValueError, match="declare both"):
+        Setup(**named)
     with pytest.raises(ValueError, match="features"):
         Setup(readout=READOUT, novelty=novelty)
 
@@ -468,7 +474,7 @@ def test_seed3_seed18_b12_embedding_only_gives_the_real_reason():
         )
     short = " ".join(alone.summary().split())
     # Plan v2 (owner, 2026-10-06): requested contrasts only, not yet supported by the report.
-    assert "Do the conditions differ? — Not known: no control was named" in short
+    assert "Do the features differ between conditions? — Not known: no control was named" in short
     section = " ".join(alone.document.sections["conditions"].split())
     assert "not applicable: no control is declared" in section.lower()
     assert "Did I image enough? — Not known: no control was named" in short

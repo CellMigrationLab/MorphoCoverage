@@ -41,6 +41,7 @@ from morphocoverage.workflows import default_novelty, html_report, report
 setup = replace(result.setup, novelty=default_novelty(result.setup.features))
 result = report(objects, fovs, setup, integrity=True)
 html_report(result, objects, fovs, "report_with_new_kinds")</code></pre>
+<p>With a settings file: write <code>new_kinds = true</code> under <code>[entry]</code>.</p>
 <p>“New” means: at least 3 similar {many} that no other field shows. Small groups that vary normally
 are often missed. The program warns about this.</p>"""
 
@@ -87,12 +88,17 @@ def _rules(setup: Any, undefined: Sequence[str] = ()) -> str:
 
 
 def what_checked(
-    setup: Any, undefined: Sequence[str] = (), unpaired: str | None = None, in_fields: bool = True
+    setup: Any,
+    undefined: Sequence[str] = (),
+    unpaired: str | None = None,
+    in_fields: bool = True,
+    imaged: bool = True,
 ) -> list[str]:
     """What the run checked, one short line each (the declaration in words); a stopping rule
     in ``undefined`` (its labels) did not apply to these observations and is said apart;
     ``unpaired``: the code of the pairing refused, when the conditions were screened over the
-    whole table (owner decision 68); without ``in_fields`` no stopping rule was assessed."""
+    whole table (owner decision 68); without ``in_fields`` no stopping rule was assessed;
+    ``imaged``: whether a microscope saw the observations."""
     unit = setup.unit_words
     lines = [
         f"Readout: {setup.readout}; its mean over all {unit} is the summary compared."
@@ -123,7 +129,7 @@ def what_checked(
             f"Not applicable to {unit}: {listing(list(undefined), 3)} (it counts objects such "
             "as cells), so it was not used."
         )
-    missing = not_declared(setup)
+    missing = not_declared(setup, imaged)
     if missing:
         lines.append(f"Not declared, so not checked: {listing(missing, 6)}.")
     return lines
@@ -174,7 +180,7 @@ def _values_line(setup: Any, several: str) -> list[str]:
     return []
 
 
-def not_declared(setup: Any) -> list[str]:
+def not_declared(setup: Any, imaged: bool = True) -> list[str]:
     """What the setup does not declare, so the report does not check."""
     missing = []
     if setup.positive is None:
@@ -183,7 +189,7 @@ def not_declared(setup: Any) -> list[str]:
         missing.append("a phenotypic fingerprint")
     if setup.rare is None:
         missing.append("a rare population")
-    if setup.acquisition_order_col is None and setup.stage_cols is None:
+    if imaged and setup.acquisition_order_col is None and setup.stage_cols is None:
         missing.append("the acquisition order and stage positions")
     return missing
 

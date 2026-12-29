@@ -71,10 +71,26 @@ def _results(cells: dict[str, list[int]], unit: str = "cell", fields: int = 10) 
 def test_far_fewer_cells_per_field_are_said_with_both_numbers() -> None:
     lost = lost_cells(_results({"ctrl": [1440, 1400, 1480], "drug": [130, 120, 140]}))
     assert lost == {"drug": ("drug", "ctrl", 13.0, 144.0)}
-    assert conditions.per_field(Words(), *lost["drug"]) == (
+    assert conditions.per_field(Words(), lost["drug"]) == (
         "Cells per field: 13 in drug, 144 in ctrl. The treatment itself can cause this, or "
         "missing or cut outlines: look at the images first."
     )
+
+
+def test_the_cells_per_field_of_several_conditions_stand_in_one_sentence() -> None:
+    said = conditions.per_field(Words(), ("a", "ctrl", 17, 143), ("b", "ctrl", 14, 143))
+    assert said.startswith("Cells per field: 17 in a and 14 in b, 143 in ctrl. The treatment")
+
+
+def test_conditions_with_the_same_answer_are_named_together() -> None:
+    row = {"feature": "area", "compared": "fewer than 3 repeats", "repeats": 1, "candidate": None}
+    row |= {"result": "", "donors": 0, "control_donors": 0}
+    held = [
+        conditions.Group(name, name, pd.DataFrame([row | {"condition": name}]), False)
+        for name in ("a", "b", "c")
+    ]
+    (said,) = conditions.together(Words(), held)
+    assert said.startswith("a, b and c, each: Not known: 1 repeat holds both the condition and its")
 
 
 def test_far_more_cells_are_found_too() -> None:
@@ -273,10 +289,10 @@ def test_findings_that_are_not_the_tables_own_are_not_known_and_nothing_is_refus
 @pytest.mark.parametrize(
     ("harm", "said"),
     [
-        ("another version", "beside the table cannot be read (it is of version '0'"),
-        ("damaged", "beside the table cannot be read (it is not UTF-8 JSON)"),
-        ("cut off", "beside the table cannot be read (it is not UTF-8 JSON)"),
-        ("deleted", "beside the table is no longer there"),
+        ("another version", "of the table's output cannot be read (it is of version '0'"),
+        ("damaged", "of the table's output cannot be read (it is not UTF-8 JSON)"),
+        ("cut off", "of the table's output cannot be read (it is not UTF-8 JSON)"),
+        ("deleted", "of the table's output is no longer there"),
     ],
 )
 def test_a_findings_file_that_cannot_be_read_is_said_so_never_another_ones(
@@ -317,8 +333,22 @@ def test_a_findings_file_not_opened_is_named_without_its_whole_path(
 
         monkeypatch.setattr(_entry_input, "snapshot", refused)
     found, digests = table_findings(FeatureTable(table), loaded)
-    assert "beside the table cannot be read (" in found.unknown and digests == {}
+    assert "of the table's output cannot be read (" in found.unknown and digests == {}
     assert str(tmp_path) not in found.unknown and FINDINGS_FILE in found.unknown
+
+
+def test_a_table_in_a_folder_of_its_own_brings_the_findings_of_the_output_above(tmp_path) -> None:
+    table = _table_beside(tmp_path)
+    record = table.parent / ENTRY_FILENAME
+    beside = table_findings(FeatureTable(table), load_table(table, TABLE_SETTINGS))
+    below = table.parent / "objects" / table.name
+    below.parent.mkdir()
+    table.rename(below)
+    listed = json.loads(record.read_text(encoding="utf-8"))
+    listed["outputs"][f"objects/{below.name}"] = listed["outputs"].pop(table.name)
+    record.write_text(json.dumps(listed), encoding="utf-8")
+    found = table_findings(FeatureTable(below), load_table(below, TABLE_SETTINGS))
+    assert found == beside and found[1]
 
 
 def test_a_table_moved_away_from_its_record_brings_no_findings(tmp_path) -> None:

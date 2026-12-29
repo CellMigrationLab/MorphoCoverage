@@ -111,7 +111,7 @@ format, the setup, the tests behind each answer, and the developer pages.
   boundary, why fields matter, the report, the current status and the planned development
 - [Data format](docs/common/data_format.md) and [the setup](docs/common/setup.md)
 - [Running a report](docs/advanced/report/running_a_report.md), [the report's questions](docs/advanced/report/questions.md)
-  and [Do the conditions differ?](docs/advanced/report/conditions.md)
+  and [Do the features differ between conditions?](docs/advanced/report/conditions.md)
 - [What happens for what you provide](docs/advanced/common/what_happens.md) and the [glossary](docs/advanced/common/glossary.md)
 - [Optimise](docs/advanced/optimise/optimise.md), [the live session](docs/advanced/live/live_session.md) and
   [benchmarking](docs/advanced/optimise/benchmarking.md)

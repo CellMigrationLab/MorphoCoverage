@@ -23,6 +23,8 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._caveats import ASSUMPTIONS, assumption, caveat_lines, pool_assumptions
+from .._integrity_text import COPIES
+from .._single_values import of_samples
 from .._style import CAUTION, Status, low_to_high, worst, wrap
 from .._wording import count, fields, listing, number, percent
 from ..retrospective import MicroscopistReport, SamplingHierarchy, microscopist_report
@@ -175,7 +177,7 @@ def assemble(
     document = with_targets(document, results, setup, word, field)
     document = with_populations(document, results.get("populations"), setup, unused)
     document = with_label_check(document, results.get("label_control"), results)
-    # Beyond the mean, with a fingerprint declared (“Do the conditions differ?”).
+    # Beyond the mean, with a fingerprint declared (“Do the features differ between conditions?”).
     document = with_distribution(document, results.get("distribution"), setup.unit_words, setup)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     document = with_whole_table(document, results)
@@ -197,34 +199,13 @@ def _with_clustering(document: MicroscopistReport, rare: Any) -> MicroscopistRep
 
 
 def _with_integrity(document: MicroscopistReport, integrity: Any) -> MicroscopistReport:
-    """The report with the fields the integrity checks name among the fields to look at (6)
-    and in the limits: every answer counts them as independent fields."""
-    involved = integrity.field_labels()
-    if not involved:
+    """The report with the copies of fields in the limits: every answer counts them as
+    independent fields. They are listed among the measurements to check (``_said``)."""
+    if integrity.findings.empty:
         return document
-    named = (
-        f"{count(len(involved), 'field')} in {count(len(integrity.findings), 'finding')} "
-        "(fields that hold another field's observations, or their own twice)"
-    )
-    sentence = (
-        f"The data-integrity checks (in the overview) name {named}; every answer here counts "
-        f"them as independent fields, so look at them first: {listing(involved, limit=5)}."
-    )
-    # The short form names them once, in the overview, and points there.
-    pointer = (
-        f"Look first at the {count(len(involved), 'field')} the integrity checks name in the "
-        "overview: every answer here counts them as independent fields."
-    )
-    # Appended whether or not the fields were inspected: the question stays "not assessed"
-    # without an inspection, and its status asks the reader to look either way.
-    sections, short = dict(document.sections), dict(document.short)
-    sections["inspect"] = f"{sections['inspect']}\n\n{wrap(sentence, 2, hang=4)}"
-    if "inspect" in short:
-        short["inspect"] = f"{short['inspect']}\n\n{wrap(pointer, 2, hang=4)}"
-    document = replace(document, sections=sections, short=short)
     note = (
-        f"Data integrity: the checks in the overview name {named}, and every answer counts "
-        "them as independent fields."
+        f"Data integrity: the checks found {count(len(integrity.findings), *COPIES)}, and every "
+        "answer counts them as independent fields."
     )
     return replace(document, notes=(*document.notes, note))
 
@@ -321,7 +302,7 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
     "Every question was assessed" is not "everything was checked" (audit 4,
     P1-9): the Foundation, the stopping rules and the inspection read the
     readout only, and without stage coordinates or an acquisition order some
-    checks cannot run at all."""
+    checks cannot run at all; samples of no image (``of_samples``) have neither."""
     notes = []
     others = [f for f in read_together(setup).features if f != setup.readout]
     if others and "variability" in results:
@@ -342,6 +323,8 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
                 f" is not judged by {'any stopping rule' if rules else 'them'}."
             )
         )
+    if of_samples(results):
+        return notes
     # Options left at their defaults: what they leave unassessed, as notes, not cautions.
     if setup.stage_cols is None:
         notes.append(

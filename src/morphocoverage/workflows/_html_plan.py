@@ -27,12 +27,12 @@ import pandas as pd
 
 from .._condition_ids import PairingRefused
 from .._identity import IdentityKey, identity_key
+from .._single_values import of_samples
 from .._stopping_settings import min_fovs_words
 from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
 from ..retrospective.report_status import group_word
-from ..sampling_unit.reading_text import CONFIRMED, condition_readings
-from ..sampling_unit.repeat_plan import POWER
+from ..sampling_unit.repeat_plan import MARGIN, POWER
 from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
 from ..strategies._averaging_cv import BOUND_FIELDS
 from ._enough_targets import held_back_note
@@ -188,7 +188,7 @@ def _plans(result: Any) -> list[tuple[str, Any]]:
     return [(f, contrasts[f]) for f in _features(result) if f in contrasts]
 
 
-def _confirmed_pairs(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
+def _done(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
     """The (feature, condition) pairs reproducible across repeats."""
     confirmed = _confirmed(result)
     if confirmed is None:
@@ -232,25 +232,12 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     sentence = ("" if no_field((result.settings or {}).get(UNIT_KEY)) else alone) + (
         "A difference from the control is planned in biological repeats. For each condition not "
         "yet reproducible across repeats, the repeats a paired t-test on the repeat means needs "
-        f"for {rate(POWER)} power, if the change and the variation seen here recur, each "
-        f"repeat with its own control.{known}"
+        f"for {rate(POWER)} power, times {MARGIN:g} because what was seen is uncertain, if "
+        f"the change and the variation seen here recur, each repeat with its own control.{known}"
     )
     if any(row[3].startswith(NOT_ASSESSABLE) for row in rows):  # said, never dropped (#90)
         sentence += " Not assessable: these data give no plan, for the reason in its row."
     return option, _panel(sentence, extra=_plan_table(rows) + few_note(plans, rows) + pilot)
-
-
-def _done(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
-    """The (feature, condition) pairs reproducible across repeats; without a feature
-    discovery (one feature), the readout's own verdicts."""
-    done = _confirmed_pairs(result)
-    contrast = result.results.get("contrast")
-    if not done and contrast is not None:
-        readings = condition_readings(contrast)
-        if len(readings):
-            confirmed = readings.loc[readings["verdict"] == CONFIRMED, "condition"]
-            done = {(identity_key(result.setup.readout), identity_key(c)) for c in confirmed}
-    return done
 
 
 def _group(result: Any) -> Any | None:
@@ -519,10 +506,10 @@ def _live_mean(
 
 def _repeats_only(result: Any) -> str:
     """The body when no field was recorded: nothing planned in fields, only the repeats."""
-    said = (
-        f"<p>How many fields to image, and when the microscope should stop: {NO_FIELD}.</p>"
-        "<h3>What should the next experiment get right?</h3>"
-    )
+    said = "<h3>What should the next experiment get right?</h3>"
+    if not of_samples(result.results):
+        fields = "How many fields to image, and when the microscope should stop"
+        said = f"<p>{fields}: {NO_FIELD}.</p>{said}"
     difference = _difference_goal(result)
     if difference is None:
         return said + "<p>No number of repeats can be planned from these data.</p>"

@@ -19,16 +19,18 @@ import pandas as pd
 from .._frozen import owned
 from ..sampling_unit import result_rules as rules
 
-# The new CSV of the page, ``ResultAnswers.table`` as it is.
+# The CSV of the page: ``ResultAnswers.table``.
 ANSWERS_CSV = "results_and_advice.csv"
+# What the CSV calls the mean of the d of each repeat, beside the ``d`` of the page.
+CSV_NAMES = {"difference": "mean_of_the_d_of_each_repeat"}
 # The columns of ``ResultAnswers.table`` and of ``ResultAnswers.repeats``, held also when empty.
 TABLE_COLUMNS = [
     "feature", "kind", "condition", "control", "compared", "donors", "control_donors", "repeats",
-    "repeats_judged", "difference", "p", "candidate",
+    "repeats_judged", "difference", "d", "p", "candidate",
     "moves_by", "moves_by_expected", "stable_limit", "stable_now", "stable", "close_to_limit",
     "imaged", "imaged_reason", "fields_per_well", "fields_needed", "wells", "one_well",
-    "result", "change", "seen", "higher", "lower", "same_direction", "large_ruled_out", "advice",
-    "repeats_needed", "more_repeats", "repeats_guide", "follow", "follow_first",
+    "result", "change", "seen", "higher", "lower", "same_direction", "same_way", "large_ruled_out",
+    "advice", "repeats_needed", "more_repeats", "repeats_guide", "follow", "follow_first",
 ]  # fmt: skip
 REPEAT_COLUMNS = [
     "feature", "kind", "condition", "control", "repeat", "difference", "low", "high", "shows",
@@ -54,6 +56,8 @@ class ResultAnswers:
       least 5 fields on both sides, which ``moves_by`` and ``difference`` read;
     - ``difference`` (float, SD): the mean over the repeats, with its sign; for a whole table the
       size of the shift along its own direction;
+    - ``d`` (float, SD): Cohen's d over all observations, the one of the page and of the
+      exploratory test; NaN when that test was not run and for a whole table;
     - ``p`` (float): of the test across repeats (or for different donors), not corrected; NaN
       when it was not run; ``candidate`` (bool): whether the randomization test makes it one,
       None when it was not run;
@@ -72,13 +76,14 @@ class ResultAnswers:
       times the fields of now;
     - ``wells`` (int): the fewest wells on a side of a repeat; 0 when no well is named;
       ``one_well`` (str): the condition or the control that had only one, else empty;
-    - ``result`` (str): ``"reproducible"``, ``"the repeats disagree"`` (they go in opposite
+    - ``result`` (str): ``"reproducible"``, ``"the repeats go in different directions"`` (opposite
       directions), ``"the size differs between repeats"``, ``"seen"`` (in
       ``seen`` of ``repeats_judged`` repeats), ``"not seen"``, ``"not reproducible"`` (tested, no
       repeat can be judged alone), ``"not known"``; ``change`` (str): the condition against its
       control as the test across repeats compares them, ``×1.25`` or a difference;
     - ``seen``, ``higher``, ``lower`` (int): the repeats that show it, and in which direction;
       ``same_direction`` (bool): the repeat means all go the same way, seen or not;
+      ``same_way`` (int): the repeats whose mean goes the way of the difference;
     - ``large_ruled_out`` (bool): every repeat's 95% range stays within -0.8 to +0.8 SD;
     - ``advice`` (str): one or more of ``ADVICE`` joined with ``"; "``, the first one first;
     - ``repeats_needed`` (float): in all, every feature tested together (the plan of the
@@ -127,4 +132,4 @@ class ResultAnswers:
         return pd.concat(parts, ignore_index=True)
 
 
-__all__ = ["ANSWERS_CSV", "REPEAT_COLUMNS", "TABLE_COLUMNS", "ResultAnswers"]
+__all__ = ["ANSWERS_CSV", "CSV_NAMES", "REPEAT_COLUMNS", "TABLE_COLUMNS", "ResultAnswers"]

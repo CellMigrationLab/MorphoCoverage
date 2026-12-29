@@ -5,8 +5,8 @@ conditions differ?” of the microscopist's report in their short form, and its 
   result: ``inspection_text.inspection_parts``, ``order_text.order_parts``,
   ``contrast_text.contrast_parts``, ``FeatureRanking.short_parts``) as one
   section, the caveats of all its parts pooled and stated once at its end;
-- ``conditions_sections``: “Do the conditions differ?” full parts and short section: the contrast,
-the
+- ``conditions_sections``: “Do the features differ between conditions?” full parts and short
+section: the contrast, the
   features the discovery ranks, and the ranking over whole technical repeats only when it
   could test something (with the discovery, its "not ranked" would repeat it);
 - ``limits_text``: "What can this report not tell?". One line per limit, in the short
@@ -34,8 +34,8 @@ _PROBLEMS = ("Data integrity",)
 
 
 def conditions_sections(contrast: Any, ranking: Any, discovery: Any) -> tuple[list[str], str]:
-    """“Do the conditions differ?” full parts and its short section (empty without any result); a
-    control
+    """“Do the features differ between conditions?” full parts and its short section (empty without
+    any result); a control
     of few fields shared by conditions significant the same way named once (``⚠️``)."""
     from ..sampling_unit.contrast_text import contrast_parts
     from ..sampling_unit.reading_text import shared_control_line
@@ -48,7 +48,9 @@ def conditions_sections(contrast: Any, ranking: Any, discovery: Any) -> tuple[li
     if not shown:
         return full, ""
     answers = [contrast_parts(contrast, indent=2)] if contrast is not None else []
-    answers += [r.short_parts(indent=2) for r in shown if r is not contrast]
+    # One feature: the contrast says it all, there is nothing to rank.
+    alone = bool(answers) and discovery is not None and discovery.tests["feature"].nunique() == 1
+    answers += [r.short_parts(indent=2) for r in shown if r is not contrast and not alone]
     shared = shared_control_line(contrast, discovery) if contrast is not None else None
     full += caveat_lines([shared], indent=2) if shared else []
     return full, short_section(answers, *([shared] if shared else []))

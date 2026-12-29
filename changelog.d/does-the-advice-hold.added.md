@@ -1,0 +1,1 @@
+- A simulation that follows the report's own advice against a known truth (`data/simulations/does_the_advice_hold.py`): "enough", the fields and the repeats advised, "candidate", "reproducible" and the live stop. What it found is in `docs/developer/proposals/does-the-advice-hold.md`. No result of the program changes.

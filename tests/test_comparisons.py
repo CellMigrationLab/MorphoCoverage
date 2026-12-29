@@ -194,7 +194,7 @@ def test_the_secondary_rows_are_tested_beside_the_main_ones(ecm_report):
 
 def test_the_report_leads_with_the_main_verdicts_then_compares_across(ecm_report):
     text = ecm_report.summary()
-    section = text[text.index("Do the conditions differ?") :]
+    section = text[text.index("Do the features differ between conditions?") :]
     assert section.index("THBS5_SiCol6a1 vs THBS5_SiNC") < section.index(
         "Compared across experiments"
     )

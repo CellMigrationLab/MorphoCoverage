@@ -648,10 +648,10 @@ def test_a_shifted_condition_differs_confidently_on_objects_and_on_fields():
     whole = effects[effects["sampling"] == "whole FOVs"]
     assert (whole["fields_treated"] >= 2).all() and whole["fields_treated"].max() <= 9
     text = " ".join(result.summary().split())
-    assert "treated vs control, repeat R1" in text
-    assert "d on cells d on field means" in text
-    assert "Randomization tests over whole technical repeats (well)" in text
     full = " ".join(result.summary(detail="full").split())
+    # The contrasts within a repeat are in the full form; the short one has the page's d and p.
+    assert "treated vs control, repeat R1" not in text
+    assert "d on cells d on field means" in full
     # Across repeats the JCS draws are in the full form only.
     assert "JCS effect size" not in text and "JCS effect size" in full
     assert "fields of technical repeats (well) drawn with" in full
@@ -723,8 +723,10 @@ def test_the_report_places_the_contrast_last():
     )
     report = microscopist_report(contrast=contrast)
     text = report.summary(detail="full")
-    assert "Do the conditions differ?" in text
-    assert text.index("Could I have sampled") < text.index("Do the conditions differ")
+    assert "Do the features differ between conditions?" in text
+    assert text.index("Could I have sampled") < text.index(
+        "Do the features differ between conditions"
+    )
     assert "user's inference" not in " ".join(text.split())
     assert "Not assessed" in microscopist_report().sections["conditions"]
 

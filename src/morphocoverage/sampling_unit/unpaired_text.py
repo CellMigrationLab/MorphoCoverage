@@ -1,7 +1,8 @@
-"""What “Do the conditions differ?” says of a declared unpaired design (``contrast_unpaired``):
-the design and the test, with the number of biological repeats on each side; every comparison's
-effect, its 95% interval and p; and, with its reason, every comparison that is not assessed. The
-text never reads a p above 0.05 as no difference, and counts no field and no cell as a repeat.
+"""What “Do the features differ between conditions?” says of a declared unpaired design
+(``contrast_unpaired``): the design and the test, with the number of biological repeats on each
+side; every comparison's effect, its 95% interval and p; and, with its reason, every comparison that
+is not assessed. The text never reads a p above 0.05 as no difference, and counts no field and no
+cell as a repeat.
 """
 
 from __future__ import annotations
@@ -172,8 +173,8 @@ def said_lines(result: UnpairedContrast) -> list[str]:
 
 
 def unpaired_parts(result: UnpairedContrast, detail: str = "short", indent: int = 2) -> str:
-    """“Do the conditions differ?” block on the unpaired design (``"short"``: at most
-    ``SHORT_ROWS`` rows)."""
+    """“Do the features differ between conditions?” block on the unpaired design (``"short"``: at
+    most ``SHORT_ROWS`` rows)."""
     rows = tested_rows(result)
     shown = rows if detail == "full" else rows.head(SHORT_ROWS)
     lines = [wrap(head(result), indent, hang=indent + 2)]

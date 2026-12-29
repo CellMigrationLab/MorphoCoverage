@@ -210,10 +210,10 @@ def report(
         return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source, rows=rows)
     # One observation per field: the rows are read as fields, new judged across fields (plan v2).
     per_field = not one_per_field(objects, fovs, setup)
-    reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
     declared, setup = setup, setup if per_field else field_setup(setup)
     seen = overview(objects, fovs, setup, data_check, tables, **rebuilt)
     results: dict[str, Any] = {"overview": seen}
+    reasons = {} if per_field else one_per_field_reasons(declared, seen.settings)
     results["variability"] = fov_variability(objects, fovs, feature=setup.readout, **setup.common)
     prepared = setup.prepared(objects, fovs)
     # The definition of new reads the normalised values when normalize is declared (plan v2).

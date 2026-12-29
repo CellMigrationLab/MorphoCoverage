@@ -86,8 +86,8 @@ class Report:
 
     @property
     def ranking(self) -> FeatureRanking | None:
-        """The ranking over whole technical repeats (“Do the conditions differ?”), when several
-        features were
+        """The ranking over whole technical repeats (“Do the features differ between conditions?”),
+        when several features were
         declared."""
         return self.results.get("ranking")
 

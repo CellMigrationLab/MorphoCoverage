@@ -19,7 +19,7 @@ import pandas as pd
 
 from .._control import comparison_pairs
 from .._identity import IdentityKey, identity_key
-from .._unequal_words import HAS_ONLY, NAMED
+from .._unequal_words import NAMED, FewRepeat, FewRepeats
 from .._wording import column_word, count, listing
 from ..schema import observation_words
 from .contrast_cells import few_repeats
@@ -38,11 +38,6 @@ class FewObservations(NamedTuple):
     repeats: int
     is_control: bool
     has_interval: bool
-
-    @property
-    def named(self) -> str:
-        """The repeat as ``unequal_words`` names it."""
-        return HAS_ONLY.format(repeat=self.repeat, who=self.who, n=self.n)
 
 
 def few_observations(contrast: Any) -> list[FewObservations]:
@@ -79,12 +74,10 @@ def few_observations(contrast: Any) -> list[FewObservations]:
     return found
 
 
-def few_by_condition(contrast: Any) -> dict[IdentityKey, str]:
-    """``few_named`` of each condition of ``contrast`` with such a repeat, by its key."""
-    named: dict[IdentityKey, list[str]] = {}
-    for few in few_observations(contrast):
-        named.setdefault(few.condition, []).append(few.named)
-    return {condition: "; ".join(said) for condition, said in named.items()}
+def few_of(contrast: Any, conditions: Collection[IdentityKey]) -> FewRepeats:
+    """The sparse repeats of ``conditions``, as ``unequal_words`` names them."""
+    few = (f for f in few_observations(contrast) if f.condition in conditions)
+    return FewRepeats(FewRepeat(f.who, f.repeat, f.n) for f in few)
 
 
 def _who_has(contrast: Any, few: list[FewObservations]) -> str:

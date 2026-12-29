@@ -397,8 +397,8 @@ def test_the_page_draws_a_map_per_table_the_combined_one_first(combined_report, 
     assert "each table given the same weight" in combined
     # Each table's share of each axis, not the loadings of a table's columns (2026-10-06).
     assert "\nPC1: explainable " in combined and ", sep " in combined
-    assert combined.splitlines()[-1].startswith("Combined: ")
-    assert data["sets"]["raw"]["sep"]["UMAP"]["caption"].splitlines()[-1].startswith("sep: 9")
+    # The shares of the neighbours are in the table, not again under the map (owner, 2026-12-29).
+    assert "of neighbours share" not in combined + data["sets"]["raw"]["sep"]["UMAP"]["caption"]
     # The explainable features colour every map, an other table's included.
     assert set(data["sets"]["raw"]["noise"]["PCA"]["z"]) == {"f1", "f2", "f3"}
     assert 'aria-label="Feature table"' in text

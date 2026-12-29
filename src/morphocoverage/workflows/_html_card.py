@@ -57,6 +57,29 @@ def general(text: str) -> str:
     return f'<p class="general">{TERMS.annotate(say(text))}</p>'
 
 
+def part(
+    title: str,
+    answer: str = "",
+    view: str = "",
+    details: str = "",
+    *,
+    about: str = "",
+    level: int = 3,
+) -> str:
+    """One question inside a card, with its own Details: what the figure shows (``about``), then
+    the ``answer`` directly above it (``view``, markup); empty without either."""
+    if not answer and not view:
+        return ""
+    parts = [
+        f'<div class="part"><h{level}>{say(title)}</h{level}>',
+        general(about) if about and view else "",
+        f'<p class="answer">{TERMS.annotate(html.escape(answer))}</p>' if answer else "",
+        view,
+        f"<details><summary>Details</summary>{details}</details>" if details.strip() else "",
+    ]
+    return "".join([*parts, "</div>"])
+
+
 def card(
     key: str,
     answer: str = "",

@@ -159,7 +159,7 @@ found.trials                  # each trial's own score, status and reason
   `not_assessed`.
 
 It is a reading of the search, not a test that the effect repeats: that is the biological repeats'
-to say (the paired test of [“Do the conditions differ?”](../report/conditions.md)). Its cost is the number of
+to say (the paired test of [“Do the features differ between conditions?”](../report/conditions.md)). Its cost is the number of
 shuffles times the number of trials times one score.
 
 ## Settings

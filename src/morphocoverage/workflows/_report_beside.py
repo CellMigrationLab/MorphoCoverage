@@ -20,6 +20,7 @@ from matplotlib.figure import Figure
 
 from .._control import compared_name, comparison_pairs
 from .._figure_layout import CHARS_PER_INCH, LEGEND_TEXT, MARGIN, grow_bottom, line_inches
+from .._gels import apart_in
 from .._palette import INK, MUTED
 from .._statistics_roles import EXPLORATORY_SCREEN, P_UNPAIRED
 from .._unpaired_declared import declared_unpaired
@@ -30,7 +31,7 @@ from ..plots_pairwise import CELL_PANEL, PAIRED_PANEL, PANEL_TITLES, SIZE_PANEL,
 from ..sampling_unit import FeatureDiscovery
 from ..sampling_unit._discovery_tests import paired_test_note
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
-from ..sampling_unit.repeats_verdict import medians_differ
+from ..sampling_unit.repeats_verdict import GELS_APART, medians_differ
 from ..schema import observation_words
 from ._rare_share import share_column
 from .setup import Setup
@@ -242,6 +243,8 @@ def _role_notes(
     notes = []
     if not panels and tests["d"].notna().any():
         notes.append(f"The randomization test is {EXPLORATORY_SCREEN}.")
+    if apart := [c for c in tests["condition"] if c in apart_in(settings)]:
+        notes.append(f"{listing(apart, _NAMED)}, {GELS_APART}.")
     if tests["paired_values"].eq("normalised").any():
         whole = settings.get("repeat_col") is None
         notes.append(
@@ -256,7 +259,7 @@ def draw_beside(figure: Figure, words: dict[str, str], result: ReportResult | No
     ``result`` between the panels and the legend."""
     panels = figure.axes[1:]
     chars = int((figure.get_size_inches()[0] - 2 * MARGIN) * CHARS_PER_INCH)
-    letters = panel_letters()
+    letters = panel_letters(figure.pairwise)
     of: dict[str, list[str]] = {}  # the panels that share a sentence are named together
     for panel, text in words.items():
         if text:

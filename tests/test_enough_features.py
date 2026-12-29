@@ -135,7 +135,7 @@ def test_a_repeat_the_folders_did_not_have_is_not_named():
     assert contrast_name(single, "biological_repeat") == "drug vs ctrl"
 
 
-def test_a_feature_without_one_comparison_stays_in_the_table():
+def test_a_feature_without_one_comparison_stays_in_the_table(tmp_path):
     """#252: a feature measured in one field per condition and repeat has no interval in any
     comparison; it was dropped, and the answer read "of 2 features: enough for both" (✅)."""
     objects, fovs = _tables()
@@ -144,7 +144,7 @@ def test_a_feature_without_one_comparison_stays_in_the_table():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         made = report(objects, fovs, replace(SETUP, features=("area", "spots")))
-    view = enough_view(made.said.words, made.results["answers"])
+    view = enough_view(made.said.words, made.results["answers"], tmp_path)
     assert "spots Not known: " in " ".join(re.sub("<[^>]+>", " ", view).split())
 
 

@@ -98,7 +98,7 @@ positive, asks to confirm ("No" declares `"difference"`), and saves the answer.
 `fields_independent` (default `False`) declares that the fields are
 independent samples of their condition. Only then do the condition contrast and
 the feature ranking give a p-value when the fields have no unit to shuffle
-(see [“Do the conditions differ?”](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
+(see [“Do the features differ between conditions?”](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
 
 Features measured plane by plane are split before the `Setup`:
 `morphocoverage.planes_as_features` turns `area` into `area_z0`, `area_z1`,
@@ -148,7 +148,7 @@ are not offered. The mean-precision rules read the readout, so they are not appl
 which the declaration says once, and there is no default stopping rule.
 
 `report`, `html_report`, `scan_design` and `guide` accept such a Setup with
-`feature_tables=`. In the report, "Do the conditions differ?" is answered by the
+`feature_tables=`. In the report, "Do the features differ between conditions?" is answered by the
 [whole-table test](../advanced/report/conditions.md#the-whole-table-test-other-feature-tables) of
 each table, its only test, which the answer leads with; "Did I image enough?" by the
 declared fingerprint and labelled phenotype; unusual observations are judged on the tables'
@@ -301,8 +301,8 @@ and so does a column named explicitly that the tables do not hold (a repeat
 or technical-repeat column, a control column, a plot column): only a column
 left at its MorphoBricks default may be absent, so a misspelt name never pools
 what it should keep apart.
-A definition of new (`novelty`) needs `features`, and a positive control needs
-`novelty` and at least as many reference fields seen (`fovs_seen`) as the definition
+A definition of new (`novelty`) needs `features`. A positive control does not need it (owner,
+2026-12-29); with both, it needs at least as many reference fields seen (`fovs_seen`) as the definition
 judges a field after (its `min_fovs`, 5 for `default_novelty`): with fewer, no field
 would ever be judged. With `novelty`, the report also counts the fields holding a state
 that fewer than `few_fovs` other fields show (seen, but not established);

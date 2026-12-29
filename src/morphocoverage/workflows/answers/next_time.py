@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from fractions import Fraction
 from typing import Any
 
@@ -25,9 +25,12 @@ from .words import Words, capital, held, names
 
 TITLE = "How should I plan the next experiment?"
 GENERAL = (
+    "First correct what is listed under “To check first”. The numbers go together: image each new "
+    "repeat, with its own control, in this number of wells and fields. "
     "Choose the row that fits your aim. The table gives what you need and what you have; the "
     "section above gives it for each result. Fewer fields can lower the number of reproducible "
-    "differences."
+    "differences. Choose the number of repeats before you test again: testing after each new "
+    "repeat finds a few more differences that do not exist."
 )
 ASSUMES = "The next experiment varies like this one."
 _POWER = Fraction(POWER).limit_denominator(100)
@@ -68,10 +71,13 @@ REPEATS = {
     ),
     "donors": "Repeats: not known for different donors.",
     "not known": "Repeats: how many is not known, {reason}.",
-    "more": "Repeats: {n} for each condition (you have {have}), for about {results} of {of}.",
+    "more": (
+        "Repeats: {n} for each condition (you have {have}). {now} of {of} are reproducible now, "
+        "about {results} with {n}."
+    ),
     "none": (
-        "Repeats: with {n} for each condition (you have {have}), about the same {now} of {of} are "
-        "expected to be reproducible."
+        "Repeats: with up to {n} for each condition (you have {have}), no more results are "
+        "expected to be reproducible than now ({now} of {of})."
     ),
 }
 PLANNED = f" when you have {rules.PLANNED_REPEATS} repeats like these"
@@ -83,11 +89,14 @@ AIMS = {
     SMALLER: ("Smaller differences", f"By {rules.FINE_SD:g} SD."),
     MEANS: (
         "A precise mean{every}",
-        "Of {feature}. Error of {limit} or less, also at its upper limit.",
+        (
+            "Of {feature}. Error of {limit} or less, also at its upper limit. In simulated data, "
+            "this number of fields was enough about 4 times in 10."
+        ),
     ),
     REPRODUCIBLE: (
         "More reproducible differences",
-        f"Each with at least a {CHANCE} chance.",
+        f"Each with about a {CHANCE} chance.",
     ),
     RARE: (
         f"Rare {{many}}, found in 1 of {1 / rules.RARE_SHARE:g} fields",
@@ -178,6 +187,18 @@ def at_least(rows: pd.DataFrame, word: str) -> str:
     return REPEATS[kind].format(of=count(many, word))
 
 
+def _more(rows: Iterable[Any]) -> Any:
+    """The first number of repeats planned for that makes more results reproducible, else None."""
+    return next((r for r in rows if np.isfinite(r.repeats) and r.results > r.now), None)
+
+
+def planned(needs: pd.DataFrame, table: pd.DataFrame) -> float:
+    """The repeats in all that the next experiment is said for; NaN when no number is."""
+    few = table["repeats"].max() < rules.PLANNED_REPEATS if len(table) else True
+    row = None if few else _more(_rows(needs, REPRODUCIBLE))
+    return np.nan if row is None else float(row.repeats)
+
+
 def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: int = 2) -> str:
     """How many repeats the next experiment needs, for data of so many ``conditions``."""
     rows = _rows(needs, REPRODUCIBLE)
@@ -186,18 +207,21 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: 
     first = rows[0]
     if first.now == first.of:
         return REPEATS["enough"]
-    if table["compared"].isin(rules.DECLARED_DONORS).all():
+    donors = table["compared"].isin(rules.DECLARED_DONORS)
+    apart = table["compared"].eq(rules.NO_GEL)
+    if donors.any() and (donors | apart).all():
         return REPEATS["donors"]
     if table["compared"].eq(rules.UNMATCHED).all():
         return words(REPEATS["not known"], reason=rules.NOT_MATCHED)
+    if apart.all():
+        return words(REPEATS["not known"], reason=rules.OTHER_GELS)
     if table["repeats"].max() < rules.PLANNED_REPEATS:
         return at_least(table, "result")
     if first.reason:
         return words(REPEATS["not known"], reason=first.reason)
     values = {"have": span(table["repeats"]), "of": count(first.of, "result"), "now": first.now}
-    more = [row for row in rows if np.isfinite(row.repeats) and row.results > row.now]
-    if more:
-        numbers = {"n": f"{more[0].repeats:.0f}", "results": more[0].results}
+    if more := _more(rows):
+        numbers = {"n": f"{more.repeats:.0f}", "results": more.results}
         return words(REPEATS["more"], **numbers, **values)
     planned = [row.repeats for row in rows if np.isfinite(row.repeats)]
     unsure = table["advice"].str.contains(rules.REPEATS_VARY, regex=False).any()
@@ -206,11 +230,22 @@ def repeats(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: 
     return words(REPEATS["none"], n=f"{max(planned):.0f}", **values)
 
 
-def answer(words: Words, needs: pd.DataFrame, table: pd.DataFrame, conditions: int = 2) -> str:
-    """The answer: the fields, the repeats, then the wells where only one was recorded."""
-    said = [fields(words, needs, table), repeats(words, needs, table, conditions)]
+def answer(
+    words: Words,
+    needs: pd.DataFrame,
+    table: pd.DataFrame,
+    conditions: int = 2,
+    *,
+    brief: bool = False,
+) -> str:
+    """The answer: the wells where only one was recorded, the fields, then the repeats; ``brief``:
+    the first sentence of each."""
+    said = []
     if len(table) and table["advice"].str.contains(rules.TWO_WELLS, regex=False).any():
         said.append(words(FIELDS["wells"], advice=capital(rules.TWO_WELLS)))
+    said += [fields(words, needs, table), repeats(words, needs, table, conditions)]
+    if brief:
+        said = [f"{part.split('. ')[0].removesuffix('.')}." for part in said if part]
     return " ".join(part for part in said if part)
 
 
@@ -228,7 +263,7 @@ def need(words: Words, row: Any) -> tuple[str, str]:
         if row.now == row.of:
             return "Enough", have
         if row.results <= row.now:
-            return f"{row.repeats:.0f} repeats: about the same {row.now} of {row.of}", have
+            return f"With {row.repeats:.0f} repeats, no more than now is expected", have
         return f"{row.repeats:.0f} repeats: about {row.results} of {row.of}", have
     if row.reason:
         return f"Not known: {row.reason}", held

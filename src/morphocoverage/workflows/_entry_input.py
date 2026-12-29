@@ -26,7 +26,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 
+from morphobricks_preprocessing import ENTRY_FILENAME
+
 from .._described_shape import INPUT_MISSING, DescriptionRefused
+from .._single_values import rows_are_units, single_values
+from .._wording import listing
 from ..settings import ENTRY
 from ._before_compare import NOT_PASSED_ON, Findings, findings_of
 from ._entry_export import (
@@ -37,10 +41,9 @@ from ._entry_export import (
     exported_sets,
     open_feature_output,
 )
-from ._sampling_unit import rows_are_units
 from ._snapshot import snapshot
 from .answers import limits
-from .table_input import OBSERVATIONS, TABLE_ABSENT, LoadedTable
+from .table_input import OBSERVATIONS, SHOWN_COLUMNS, TABLE_ABSENT, LoadedTable
 
 FEATURE_TABLE = "feature_table"
 # The settings of a feature table, refused with a feature output (T1).
@@ -106,12 +109,14 @@ def table_parts(table: FeatureTable, loaded: LoadedTable) -> tuple[dict, dict, F
 
 def table_findings(table: FeatureTable, loaded: LoadedTable) -> tuple[Findings, dict[str, str]]:
     """What preprocessing found in the images of ``table``, and the digest of the file read, by
-    its name. The file counts when the record beside the table lists both, with these digests;
-    else the findings are not known, with why, and nothing is refused (a table needs no
-    producer)."""
-    folder = table.path.parent
+    its name. The file counts when the record beside the table, or one folder above (tables kept
+    in a folder of their own), lists both, with these digests; else the findings are not known,
+    with why, and nothing is refused (a table needs no producer)."""
+    near = table.path.parents[:2]
+    folder = next((place for place in near if (place / ENTRY_FILENAME).is_file()), near[0])
     record = _producer_record(folder)
-    own = record.outputs.get(table.path.name) == loaded.digests[OBSERVATIONS]
+    name = table.path.relative_to(folder).as_posix()
+    own = record.outputs.get(name) == loaded.digests[OBSERVATIONS]
     if record.findings_sha256 is None or not own:
         return NOT_PASSED_ON, {}
     from morphobricks_preprocessing import parse_findings
@@ -126,19 +131,25 @@ def table_findings(table: FeatureTable, loaded: LoadedTable) -> tuple[Findings, 
         reason = getattr(error, "strerror", None) or str(error)  # its name, never the whole path
         why = f"cannot be read ({reason.replace(str(folder / FINDINGS_FILE), FINDINGS_FILE)})"
     if why:
-        said = f"the {FINDINGS_FILE} beside the table {why}"
+        said = f"the {FINDINGS_FILE} of the table's output {why}"
         return Findings((), (), unknown=said), {}
     return findings_of(found, record.run_folder), {FINDINGS_FILE: digest}
 
 
-def table_notes(loaded: LoadedTable) -> tuple[str, ...]:
-    """What the report says the table could not give (T5, T7), first."""
+def table_notes(loaded: LoadedTable, unit: str | None) -> tuple[str, ...]:
+    """What the report says the table could not give (T5, T7), first; ``unit``: what one row
+    is."""
     notes = []
     if loaded.fovs_from_observations:
-        notes.append(limits.INPUT["rows"] if rows_are_units(loaded.objects) else REBUILT_NOTE)
+        rows = rows_are_units(loaded.objects)
+        notes.append(limits.INPUT["rows"] if rows else REBUILT_NOTE)
+        if rows and not single_values(loaded.objects, unit):  # no blot
+            notes[0] += f" {limits.INPUT['name fields']}"
     if loaded.dropped:
         notes.append(
             "Feature columns that hold no value in any row were dropped: "
             f"{', '.join(loaded.dropped)}."
         )
+    if loaded.unused:
+        notes.append(limits.INPUT["unused"].format(names=listing(loaded.unused, SHOWN_COLUMNS)))
     return tuple(notes)

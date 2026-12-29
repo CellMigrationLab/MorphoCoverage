@@ -14,6 +14,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 
+from .._gels import partly_apart
 from .._identity import identity_key
 from .._style import Status, wrap
 from .._style import table as text_table
@@ -24,6 +25,7 @@ from ._acquisition_gap import NAME as GAP
 from ._before_compare import finding_rows, unchecked_images
 from ._cells_per_field import lost_cells
 from ._flagged_fields import Flag, flagged_fields, new_kinds
+from ._populations import none_apart
 from ._result_answers import ANSWERS_CSV
 from ._sampling_unit import UNIT_KEY, no_field
 from .answers import (
@@ -148,8 +150,9 @@ def in_groups(words: Words, results: Mapping[str, Any]) -> Said:
     if not settings.get("clustered", True):
         return Said(groups.answer(words, "few"), Status.NOT_ASSESSED)
     several = held.of_kind("group")
+    state = "none" if not several else "none apart" if none_apart(found) else "found"
     status = Status.CAUTION if several else Status.NOT_ASSESSED  # exploratory: never ✅
-    return Said(groups.answer(words, "found" if several else "none", len(several)), status)
+    return Said(groups.answer(words, state, len(several)), status)
 
 
 def _in_new_kinds(words: Words, results: Mapping[str, Any], listed: int) -> Said:
@@ -182,33 +185,46 @@ def _share(words: Words, results: Mapping[str, Any], setup: Any, condition: Any)
 def _by_condition(
     words: Words, results: Mapping[str, Any], setup: Any, held: Iterable[conditions.Group]
 ) -> Lines:
-    """“Do the conditions differ?”: each condition with its answers; what is said of a condition
-    is said once, beside its features."""
+    """“Do the features differ between conditions?”: each condition with its answers; what is said
+    of a condition is said once, beside its features."""
     lost, seen, said = lost_cells(results), set(), []
+    gels = partly_apart(getattr(results.get("discovery"), "settings", None))
     for group in held:
         lines = [conditions.answer(words, group)]
         if group.condition not in seen:
             lines.append(_share(words, results, setup, group.condition))
             if group.condition in lost:
-                lines.append(conditions.per_field(words, *lost[group.condition]))
+                lines.append(conditions.per_field(words, lost[group.condition]))
+            if group.condition in gels:
+                lines.append(conditions.gels(words, group.condition, gels[group.condition]))
         seen.add(group.condition)
         said.append((group.name, [line for line in lines if line]))
+    return [*said, *((name, [conditions.UNDECLARED]) for name in _undeclared(results))]
+
+
+def _undeclared(results: Mapping[str, Any]) -> list[str]:
+    """The conditions that are under none of the controls that were named."""
     settings = getattr(results.get("contrast"), "settings", {})
-    left = settings.get("undeclared") or []
-    return [*said, *((str(name), [conditions.UNDECLARED]) for name in left)]
+    return [str(name) for name in settings.get("undeclared") or []]
 
 
 def _differ(
     words: Words, results: Mapping[str, Any], setup: Any, held: list[conditions.Group]
 ) -> Said:
-    """“Do the conditions differ?”: a line for all, and each condition."""
+    """“Do the features differ between conditions?”: a line for all, and each condition."""
     table = table_of(results)
     if table is None:
         return Said(nothing_compared(words, conditions_of(results)), Status.NOT_ASSESSED)
-    lines = _by_condition(words, results, setup, held)
-    parts = [f"{name}: {' '.join(said)}" for name, said in lines]
+    lines, parts = _by_condition(words, results, setup, held), conditions.together(words, held)
     more = [words(conditions.MORE, n=len(parts) - NAMED)] if len(parts) > NAMED else []
-    return Said(" ".join([*parts[:NAMED], *more]), conditions.status(table), lines)
+    shares = [_share(words, results, setup, name) for name in {g.condition: 0 for g in held}]
+    lost, left = lost_cells(results), _undeclared(results)
+    each = [conditions.per_field(words, *lost.values())] if lost else []
+    each += [f"{listing(left, conditions.MANY)}: {conditions.UNDECLARED}"] if left else []
+    gels = partly_apart(getattr(results.get("discovery"), "settings", None))
+    each += [conditions.gels(words, name, repeats) for name, repeats in gels.items()]
+    text = " ".join([*parts[:NAMED], *more, *filter(None, shares), *each])
+    return Said(text, conditions.status(table), lines)
 
 
 def _imaged_enough(
@@ -222,6 +238,12 @@ def _imaged_enough(
     if answers is None:
         return Said(enough.ANSWERS["no control"], Status.NOT_ASSESSED)
     return Said(enough.precise(words, answers.needs), None)
+
+
+def _to_add(words: Words, answers: Any, held: Iterable[conditions.Group]) -> Lines:
+    """What to add for each condition, with the repeats that the next experiment is said for."""
+    planned = np.nan if answers is None else next_time.planned(answers.needs, answers.table)
+    return [(g.name, [" ".join(plan.lines(words, g.rows, g.word, planned))]) for g in held]
 
 
 def _positive(setup: Any) -> Any:
@@ -247,7 +269,8 @@ def said(result: Any) -> Answered:
     answers, table, seen = results.get("answers"), table_of(results), results.get("overview")
     held = [] if table is None else conditions.groups(table)
     flags, tables, kinds = flagged_fields(results), in_tables(words, results), new_kinds(results)
-    odd = len({flag.field for flag in flags[0]})
+    copies = sum(bool(flag.same_as) for flag in flags[0])
+    odd = len({flag.field for flag in flags[0] if not flag.same_as})
     alike, lost = results.get("similarity"), lost_cells(results)
     found, anomalies = results.get("findings"), results.get("acquisition")
     checked = found is not None and found.unknown is None
@@ -265,20 +288,22 @@ def said(result: Any) -> Answered:
         features=bool(setup.columns),
         checked="none" if anomalies is None else anomalies.checked,
         tables=len(tables),
+        copies=copies,
+        most=0 if anomalies is None else anomalies.in_features(fields.MANY_FEATURES),
     )
-    first = {"images": listed or 0, "fields": odd, "tables": len(tables)}
+    first = {"images": listed or 0, "copies": copies, "fields": odd, "tables": len(tables)}
     sections = {
         "overview": _imaged(words, results, setup),
         "glance": Said(
-            short.first_line(first),
-            lines=[(str(c), [conditions.per_field(words, *n)]) for c, n in lost.items()],
+            short.first_line(words, first, len(lost)),
+            lines=[(str(c), [conditions.per_field(words, n)]) for c, n in lost.items()],
         ),
         "before-compare": Said(*reversed(images.answer(words, listed, unchecked))),
         "inspect": Said(*reversed(in_fields)),
         "populations": in_groups(words, results),
         "conditions": _differ(words, results, setup, held),
         "enough": _imaged_enough(words, results, held),
-        "plan": Said("", lines=[(g.name, [plan.line(words, g.rows, g.word)]) for g in held]),
+        "plan": Said("", lines=_to_add(words, answers, held)),
         "next": Said(following),
         "controls": _known_effect(words, results, setup),
         "similar": Said("" if alike is None else overall.similar(words, alike)),
@@ -298,6 +323,8 @@ def _first(result: Any, key: str) -> str:
     more, similar = "", result.said.sections["similar"].text
     if key == "enough":
         more = _enough_text(result.said, table_of(result.results))
+    elif key == "inspect":
+        more = _fields_text(result.said)
     elif key == "conditions" and similar:
         more = _block([f"{overall.SIMILAR_TITLE} {similar}"])
     return "\n".join(filter(None, (said, more)))
@@ -318,6 +345,28 @@ def enough_rows(words: Words, table: pd.DataFrame | None) -> str:
     left = len(rows) - LISTED
     more = words(enough.MORE_ROWS, n=left, file=ANSWERS_CSV) if left > 0 else ""
     return "\n".join(filter(None, (said, more and f"  {more}")))
+
+
+def _fields_text(made: Answered) -> str:
+    """The lists of “Any issues with your measurements?”, as on the page: the copies, the other
+    fields to look at, and those with a new kind."""
+    flags, kinds = made.fields[0], made.sections.get("new-states")
+    parts = []
+    for text, rows, heads in (
+        (
+            made.words(fields.COPIES_TABLE),
+            [(f.field, f.same_as) for f in flags if f.same_as],
+            fields.COPIES_HEADS,
+        ),
+        ("", [(f.field, f.why) for f in flags if not f.same_as], fields.FIELDS_HEADS),
+        (kinds.text if kinds else "", made.new_kinds or [], fields.FIELDS_HEADS),
+    ):
+        if rows:
+            left = len(rows) - LISTED
+            more = [fields.MORE_ROWS.format(n=left)] if left > 0 else []
+            listed = [text_table(rows[:LISTED], heads), _block(more)]
+            parts.append("\n".join(filter(None, (_block([text]) if text else "", *listed))))
+    return "\n\n".join(parts)
 
 
 def _enough_text(made: Answered, table: pd.DataFrame | None) -> str:

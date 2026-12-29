@@ -73,7 +73,7 @@ guide is the first run:
      session, `report`, the HTML page;
    - [The report's questions](report/questions.md), in the order of the page;
    - [Did I image enough?](report/did_i_image_enough.md);
-   - [Do the conditions differ?](report/conditions.md): the tests, several controls and
+   - [Do the features differ between conditions?](report/conditions.md): the tests, several controls and
      the contrast table;
    - [Figures](report/figures.md) and [Feature tables and maps](report/feature_tables_and_maps.md),
      with the separation score;
@@ -106,7 +106,8 @@ guide is the first run:
    - [Open work](../developer/common/open_work.md), in order.
 
 Records, kept as they were written: [preliminary findings](../developer/preliminary_findings.md),
-[audits](../developer/audit/README.md) and [proposals](../developer/proposals/candidate_estimators_roadmap.md).
+[audits](../developer/audit/README.md) and [proposals](../developer/proposals/candidate_estimators_roadmap.md), with
+[whether the advice of the report holds](../developer/proposals/does-the-advice-hold.md) against a known truth.
 
 ## Reading the question tables
 

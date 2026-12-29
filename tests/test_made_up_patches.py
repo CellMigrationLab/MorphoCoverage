@@ -36,7 +36,7 @@ def test_the_example_is_checked_and_reported_by_the_command(tmp_path, capsys):
     output = tmp_path / "made_up_patches__morphocoverage"
     short = (output / "report_short.txt").read_text(encoding="utf-8")
     # The image without a patch counts as imaged, and is known from the FOV table only.
-    assert short.startswith("Microscopist's report — 92 patches in 24 fields")
+    assert "\n\nMicroscopist's report — 92 patches in 24 fields" in short
     assert "1 without patches" in short
     # The difference built in is found. No p is corrected for the number of tests (owner, 28
     # December 2026), so one of the four features without a difference passes by chance.

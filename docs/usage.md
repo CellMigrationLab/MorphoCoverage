@@ -157,6 +157,17 @@ control = {condition = "control"}
   the readings of a sample in a column `technical_repeat` (`1`, `2`). They are averaged first, so each blot
   counts once, and the report says how many readings and blots there were. Without that column, write the
   mean of the readings in one row: two rows would be read as two separate blots. Cells are never averaged.
+- **Gels:** when the lanes of one repeat are on several gels, name the gel of each value in a column `gel`
+  (`gel1`, `gel2`), and put the control on every gel. Gels are compared within a repeat, so the same names
+  can come back in the next one. When no gel of a repeat holds both a condition and its control, their
+  difference can come from the gel, and the report names the condition and the repeat in a warning. If this
+  is so in every repeat, the difference is shown and never called reproducible. If it is so in some repeats
+  only, all repeats are used and the answers stay the same.
+  Without the column, the report assumes that each gel has its own control lane.
+- **Two proteins:** give each protein its own column of values. With both in one column, and their names in
+  a column `protein`, `antibody` or `target`, the values are averaged together, and the report warns.
+- **Saturated bands:** mark them in a column `saturated` (`true` or `false`). The report names them in a
+  warning and keeps their values in the test.
 - **Normalised values:** divide by the loading control before. Values already divided by the control (the
   control is 1 or 100 in every repeat) are read too; the report then says that the control has no spread.
 - **Decimal point:** write `1.25`, with `,` between the columns. Where Excel writes `1,25`, it puts `;`
@@ -190,7 +201,7 @@ Open `report_short.txt` or `report.html`. The report opens with a verdict per qu
 each with its marker: ✅ fine, ⚠️ look at this, ❌ a problem that changes how to read the answers,
 ➖ not assessed. Then it says what is in the dataset: the numbers of cells, fields, conditions and
 biological repeats. Check that the
-conditions, repeats and fields are the ones you acquired. In "Do the conditions differ?", a difference is
+conditions, repeats and fields are the ones you acquired. In "Do the features differ between conditions?", a difference is
 reproducible only when it holds across the biological repeats; the cell-level screen is exploratory: its
 p-values only check the distribution of the data. Every answer is explained in
 [the report's questions](advanced/report/questions.md).

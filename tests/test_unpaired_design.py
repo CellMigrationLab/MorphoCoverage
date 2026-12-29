@@ -3,11 +3,11 @@
 Two conditions from different patients, each patient a biological repeat with 3 cores (the
 fields), a valid ``repeat_group``: MorphoCoverage tests a condition only against the control
 of the same repeat, so nothing is compared. The check says the design pairs nothing (not "leave
-them out"), “Do the conditions differ?” names the design with the Spec's code and what may be
-reported (the values per repeat, descriptive only). The exploratory screen runs, as it does
-without ``repeat_group`` (owner decision of 12 December 2026): each condition against the control
-over the whole table, labelled exploratory, the paired t-test across repeats not run, with the
-code. The same tables paired by patient, and without ``repeat_group``, keep their answers."""
+them out"), “Do the features differ between conditions?” names the design with the Spec's code and
+what may be reported (the values per repeat, descriptive only). The exploratory screen runs, as it
+does without ``repeat_group`` (owner decision of 12 December 2026): each condition against the
+control over the whole table, labelled exploratory, the paired t-test across repeats not run, with
+the code. The same tables paired by patient, and without ``repeat_group``, keep their answers."""
 
 from __future__ import annotations
 
@@ -176,8 +176,9 @@ def test_the_page_plan_never_asks_to_declare_repeat_groups_for_an_unpaired_desig
 
 
 def test_the_paired_contrast_alone_says_no_cross_repeat_d_is_given():
-    # Where the screen does not run (the paired contrast read alone), “Do the conditions differ?”
-    # paragraph names the design and says no d between conditions of different repeats is given.
+    # Where the screen does not run (the paired contrast read alone), “Do the features differ
+    # between conditions?” paragraph names the design and says no d between conditions of different
+    # repeats is given.
     objects, fovs = _tables("unpaired")
     contrast = condition_contrast(
         objects, fovs, feature="f1", control=CONTROL, observation_unit="image"
@@ -212,7 +213,7 @@ def test_question_6_reads_the_field_weighted_mean_when_the_screen_runs(reports):
     assert INFLUENCE_UNPAIRED not in reports["unpaired"].document.headlines["inspect"]
     unpaired = reports["unpaired"].document.headlines["inspect"]
     same = reports["no_group"].document.headlines["inspect"]
-    assert unpaired == f"{same}. To check in the tables: 1 thing"  # that nothing is paired
+    assert unpaired == f"{same}. 1 thing to check in the tables"  # that nothing is paired
 
 
 def test_question_6_still_checks_influence_when_the_repeats_are_paired():

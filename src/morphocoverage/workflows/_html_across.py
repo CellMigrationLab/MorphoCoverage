@@ -132,8 +132,8 @@ def _on_raw_values(frame: pd.DataFrame, many: bool) -> str:
 
 def _across(result: Any, folder: Path) -> tuple[str, int]:
     """The paired t-test across repeats: the table, its raw values folded, and its row count."""
-    contrast, setup = result.results.get("contrast"), result.setup
-    frame = across_frame(result.discovery, contrast, setup.readout, setup.unit_word)
+    setup = result.setup
+    frame = across_frame(result.discovery, setup.unit_word)
     if frame.empty:
         return "", 0
     code = unpaired_code(getattr(result, "settings", None))

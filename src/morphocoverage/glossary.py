@@ -100,14 +100,14 @@ GLOSSARY: tuple[Term, ...] = (
         "Biological repeat",
         "An independent experiment (often its date). The replicate that a conclusion about the "
         "conditions must hold across.",
-        "Do the conditions differ?, the design scan",
+        "Do the features differ between conditions?, the design scan",
     ),
     Term(
         "The design",
         "Sub-experiment",
         "The conditions that share their biological repeats and their control, as when a screen "
         "runs target by target, each with its own control.",
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
     ),
     Term(
         "The design",
@@ -121,7 +121,8 @@ GLOSSARY: tuple[Term, ...] = (
         'setting design = "unpaired" declares such a design. The '
         "values per repeat may be reported, descriptive only. The cells and fields are never "
         "counted as replicates to confirm a difference.",
-        "Do the conditions differ?, Any issues with your measurements?, the data check",
+        "Do the features differ between conditions?, Any issues with your measurements?, the "
+        "data check",
     ),
     Term(
         "The design",
@@ -134,7 +135,7 @@ GLOSSARY: tuple[Term, ...] = (
         "differs between these biological repeats when the exploratory cell-level screen and "
         "Welch's t-test both give p ≤ 0.05, or Welch's t-test alone where too few values left "
         "the screen not run.",
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
     ),
     Term(
         "The design",
@@ -150,7 +151,7 @@ GLOSSARY: tuple[Term, ...] = (
         "Pilot",
         "A dataset of one or two biological repeats. It gets every answer its design supports "
         "and advice for the next experiment, not a verdict across repeats.",
-        "Do the conditions differ?, the plan",
+        "Do the features differ between conditions?, the plan",
     ),
     Term(
         "The design",
@@ -158,7 +159,7 @@ GLOSSARY: tuple[Term, ...] = (
         "Each value divided by the mean of the control of its own biological repeat, so a "
         "scale shared by a repeat (a staining or imaging batch) is removed. Needs the control "
         "mean to be above zero.",
-        "Do the conditions differ?, the plots, the PCA and UMAP",
+        "Do the features differ between conditions?, the plots, the PCA and UMAP",
     ),
     Term(
         "Did I image enough?",
@@ -200,16 +201,16 @@ GLOSSARY: tuple[Term, ...] = (
         "Did I image enough?",
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Cohen's d",
         "The difference of two means in units of their pooled standard deviation: 0.2 small, "
         "0.5 medium, 0.8 large by Cohen's convention. Sign: negative is lower than the "
         "control.",
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         (COHEN,),
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Likely range (95%)",
         "How far the difference could move if other fields had been imaged: 95 of 100 such draws "
         "are inside it. When it leaves out 0 (0.2 to 0.9), the difference is seen; when it holds 0 "
@@ -217,97 +218,99 @@ GLOSSARY: tuple[Term, ...] = (
         "Is the difference from the control seen, and what should I add?",
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Log ratios",
         "The condition divided by its control in each repeat, on a scale where half (×0.5) and "
         "double (×2) are equally far from no change (×1).",
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Own control and comparison across experiments",
         "With several controls, each condition is compared with its own (own_control). Two "
         "conditions with different controls are compared after each is divided by its own control "
         "(across_normalised).",
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Cell-level randomization test",
         "Shuffles the condition labels over the cells of a condition and its control, as the "
         "Plot&Stats notebook does. It asks whether these wells differ, not whether the effect "
         "repeats: when the difference varies between repeats it gives p ≤ 0.05 more often "
         "than 5% with no real effect, and the report prints how often beside it. It is named "
         "after the declared observation unit: the patch-level test for patches.",
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         (PLOT_AND_STATS,),
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Balanced test",
         "The cell-level test when the repeats hold different numbers of cells: each draw takes "
         "the same number from every repeat, so none weighs more; d is the median over 100 "
         "draws, and p comes from the labels shuffled within each repeat, one permutation test.",
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Sparse repeat",
         "A repeat with under a quarter of the median repeat's cells, or fewer than 5. The "
         "exploratory test then uses all cells, so the largest repeats count most, and a warning "
         "names the repeat.",
-        "Do the conditions differ?, the design scan",
+        "Do the features differ between conditions?, the design scan",
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Paired t-test on the repeat means",
         "Each biological repeat's condition mean paired with its own control mean, the repeat "
         "as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats "
         "only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the "
         "control (normalised).",
-        "Do the conditions differ?: the test behind 'reproducible across repeats', the result "
+        "Do the features differ between conditions?: the test behind 'reproducible across "
+        "repeats', the result "
         "to report",
         (SUPERPLOTS,),
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Comparing cells",
         f"{comparing_observations_meaning()} The cell-level screen and the tests within "
         f"one repeat are {EXPLORATORY_SCREEN} for this reason, usable with one or two "
         f"repeats; the paired t-test on the repeat means {REPRODUCIBILITY_ROLE}. "
         f"{EVIDENCE_NOTE}",
-        "Do the conditions differ?, the tests in its Details",
+        "Do the features differ between conditions?, the tests in its Details",
         (SUPERPLOTS,),
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Sign-flip test",
         "A two-sided paired permutation test on the mean of the per-repeat differences: each "
         "difference keeps its magnitude while its sign is flipped under the null. The p is "
         "exact up to 16 repeats (every sign assignment enumerated) and Monte Carlo above "
         "(20,000 random assignments). Given only where its smallest p can reach 0.05 "
         "(from 6 repeats).",
-        "Do the conditions differ?, full detail",
+        "Do the features differ between conditions?, full detail",
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Many tests",
         "The p-values are not corrected for the number of tests made. Among many features, some "
         "candidates therefore arise by chance, more when the averages change between repeats. "
         "Reproducible across repeats is stricter: the difference must also hold across the "
         "repeats. A candidate that is not reproducible is to confirm in new repeats.",
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Candidate and reproducible across repeats",
         "A feature is a candidate when its exploratory cell-level screen has p ≤ 0.05 for a "
         "condition. Reproducible across repeats: a candidate whose paired t-test on the "
         "biological-repeat means also gives p ≤ 0.05, with n repeats (n is said beside it); "
         "with 3 repeats only large, consistent effects reach it. Both tests must pass; where "
-        "too few values left the screen not run, the paired test decides alone. 'p ≤ 0.05, but "
-        "not a candidate' is a change consistent across the repeats that the screen does not "
-        "tell from the spread between the observations. 'Same direction in every "
+        "too few values left the screen not run, the paired test decides alone. One repeat in the "
+        "other direction does not forbid it: the report counts the repeats that go the same way. "
+        "'p ≤ 0.05, but not a candidate' is a change consistent across the repeats that the "
+        "screen does not tell from the spread between the observations. 'Same direction in every "
         "repeat, not significant', said from 6 repeats, is a "
         "consistent trend, not evidence of no effect; with fewer, every repeat goes the same "
         "way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not "
@@ -315,23 +318,23 @@ GLOSSARY: tuple[Term, ...] = (
         "give the same change the paired test has no variance to test with and gives no p: "
         "that reads 'not assessed across repeats', with the reason, never 'not "
         "significant'.",
-        "Do the conditions differ?, the feature ranking",
+        "Do the features differ between conditions?, the feature ranking",
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "Reagents of one target",
         "Two siRNAs (or other reagents) of one gene, named in the 'target' column: when both "
         "go the same way in every repeat, an off-target effect of one of them is less likely. "
         "Described, not tested.",
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         (LAB_PAPER,),
     ),
     Term(
-        "Do the conditions differ?",
+        "Do the features differ between conditions?",
         "JCS effect size",
         "The treated mean minus the control mean over the control SD, from cells drawn as "
         "random cells and as whole fields.",
-        "Do the conditions differ?, full detail",
+        "Do the features differ between conditions?, full detail",
         (MARCOTTI,),
     ),
     Term(
@@ -341,7 +344,7 @@ GLOSSARY: tuple[Term, ...] = (
         "biological repeats side by side; each repeat's median and the range that holds the "
         "middle half of its cells (quartiles): how the cells spread, not how sure the median "
         "is.",
-        "The figures of 'Do the conditions differ?'",
+        "The figures of 'Do the features differ between conditions?'",
         (PLOTSOFDATA, SUPERPLOTS),
     ),
     Term(
@@ -487,7 +490,9 @@ def _under_unpaired(term: Term) -> Term | None:
     if term.name not in said:
         return term
     name = _UNPAIRED_NAMES.get(term.name, term.name)
-    return replace(term, name=name, meaning=said[term.name], where="Do the conditions differ?")
+    return replace(
+        term, name=name, meaning=said[term.name], where="Do the features differ between conditions?"
+    )
 
 
 def glossary_terms(unpaired: bool = False, in_fields: bool = True) -> tuple[Term, ...]:

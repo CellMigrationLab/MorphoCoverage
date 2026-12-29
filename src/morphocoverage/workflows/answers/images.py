@@ -24,6 +24,7 @@ ANSWERS = {
 }
 WORDS = {
     Status.OK: "Nothing to check",
+    Status.PROBLEM: "Check first",
     Status.CAUTION: "To check",
     Status.NOT_ASSESSED: "Not known",
 }

@@ -32,13 +32,16 @@ Shared-private: used by ``workflows.retrospective``, ``_shared`` and ``_embeddin
 from __future__ import annotations
 
 import warnings
+from collections.abc import Mapping
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
 from .._identity import typed_frame
-from .._wording import count
+from .._single_values import SAMPLES
+from .._wording import NO_FIELD_KEY, count
 from ..data_check import validate_input_tables
 from ..schema import OBJECT_LIKE_UNITS, resolve_observation_unit
 from ..strategies.support_novelty import (
@@ -93,12 +96,17 @@ def field_setup(setup: Setup) -> Setup:
         return replace(setup, **fields)
 
 
-def one_per_field_reasons(setup: Setup) -> dict[str, str]:
+def one_per_field_reasons(
+    setup: Setup, seen: Mapping[str, Any] = MappingProxyType({})
+) -> dict[str, str]:
     """By question, what stays not applicable with one observation per field: the ideas
-    within a field (see the module), each with its reason (``with_reasons``)."""
-    unit, words = setup.unit_word, setup.unit_words
+    within a field (see the module), each with its reason (``with_reasons``). ``seen``: the
+    overview's settings, which say when no field was recorded, or nothing imaged."""
+    if seen.get(SAMPLES):
+        return {}
+    unit, words, rows = setup.unit_word, setup.unit_words, seen.get(NO_FIELD_KEY, False)
     reasons: dict[str, str] = {}
-    if setup.mean_target and setup.reference_control is not None:
+    if not rows and setup.mean_target and setup.reference_control is not None:
         reasons["unit"] = (
             f"the mean-precision count rule is not checked with whole fields: each field holds "
             f"one {unit}, so random {words} and whole fields are the same draws"
@@ -109,9 +117,12 @@ def one_per_field_reasons(setup: Setup) -> dict[str, str]:
     ]
     if clustered:
         verb = "clusters" if clustered[-1] == "the labelled state" else "cluster"  # C13
-        reasons["profile"] = (
-            f"whether {' or '.join(clustered)} {verb} in a few fields is not applicable: each "
-            f"field holds one {unit}, so a field holds a state or not"
+        said = f"whether {' or '.join(clustered)} {verb} in "
+        reasons["profile"] = said + (
+            "a few fields of view is not assessed: no field recorded"
+            if rows
+            else f"a few fields is not applicable: each field holds one {unit}, so a field holds a "
+            "state or not"
         )
     return reasons
 

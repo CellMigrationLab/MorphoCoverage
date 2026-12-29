@@ -61,10 +61,10 @@ def repeat_experiments(
 
 def not_compared(conditions: list[str], control: str, word: str = "biological repeat") -> str:
     """``Not tested across repeats: cond3 (no biological repeat holds both it and ctrl).``: the
-    conditions imaged in no repeat beside the control, which no test of “Do the conditions differ?”
-    across repeats can include. A comparison's label names its own reference (``THBS5_SiFBN2 vs
-    THBS5_SiNC``), so it is said alone: ``(no biological repeat holds both)`` (owner,
-    2026-10-05)."""
+    conditions imaged in no repeat beside the control, which no test of “Do the features differ
+    between conditions?” across repeats can include. A comparison's label names its own reference
+    (``THBS5_SiFBN2 vs THBS5_SiNC``), so it is said alone: ``(no biological repeat holds both)``
+    (owner, 2026-10-05)."""
     names, one = listing(conditions, 4), len(conditions) == 1
     if conditions and all(VS in str(c) for c in conditions):
         why = f"no {word} holds both" if one else f"for each, no {word} holds both"

@@ -9,13 +9,14 @@ and embedded (``save``); the maps are in ``_html_maps``.
 from __future__ import annotations
 
 import html
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
+from .._gels import APART_COLUMN, APART_MARK, APART_WHY
 from .._palette import condition_palette
 from .._parallel import at_once
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW
@@ -39,8 +40,9 @@ from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
 from ._html_data import data_buttons, download, feature_data
-from ._html_plotly import caption_lines, feature_specs, one_column
+from ._html_plotly import caption_lines, feature_specs, one_column, one_value
 from ._html_render import legend_box, legend_line
+from ._html_static import figure_uri, legend_text, save, static_figure
 from ._pairing import figure_inputs
 from ._rare_share import with_share
 from ._report_beside import panel_words, result_markup
@@ -51,36 +53,6 @@ from .retrospective import Report
 # The interactive figures use the static figures' palette (``_palette.condition_palette``,
 # the control included); past its 12 colours the control and the hits keep theirs and the
 # others are grey, and the legend and hover name each point.
-
-
-# The widest a static PNG is drawn, in pixels: a split figure of 12 conditions is 27 inches
-# wide, which at 150 dpi made PNGs of 4113 pixels; past this width the dpi is lowered.
-PNG_PIXELS = 2400
-
-
-def figure_uri(name: str) -> str:
-    """The path of the figure ``name``'s PNG as the page refers to it."""
-    return f"figures/{name}.png"
-
-
-def save(figure: Any, folder: Path, name: str) -> str:
-    """``name``.png and .pdf in ``folder``; the PNG's path as the page refers to it (given
-    its data when the page carries it, ``_html_data.inline_images``)."""
-    width = max(figure.get_size_inches())
-    figure.savefig(folder / f"{name}.png", dpi=min(150, PNG_PIXELS / width))
-    figure.savefig(folder / f"{name}.pdf")
-    return figure_uri(name)
-
-
-def figure_block(uri: str, name: str, caption: str) -> str:
-    """A static figure with its caption and its PDF and PNG download links."""
-    return (
-        f'<figure><img src="{uri}" data-file="{uri}" alt="{html.escape(caption)}" '
-        'loading="lazy">'
-        f"<figcaption>{html.escape(caption)} · "
-        f"{download(f'figures/{name}.pdf', 'PDF')} {download(f'figures/{name}.png', 'PNG')}"
-        "</figcaption></figure>"
-    )
 
 
 def condition_colours(
@@ -119,10 +91,8 @@ def feature_figures(
     setup = result.setup
     if setup.embedding_only:  # no feature to plot one at a time (owner, 2026-10-06)
         return [], []
-    # The table across repeats the figures take p from: every feature's, or the
-    # readout's alone.
-    table = result.discovery if result.discovery is not None else result.results.get("contrast")
-    drawn = plots(objects, fovs, setup, ranking=table)
+    discovery = result.discovery
+    drawn = plots(objects, fovs, setup, ranking=discovery)
     # The views read the tables paired by repeat group, as ``plots`` does (#617).
     paired = figure_inputs(objects, fovs, setup)
     checked, checked_fovs, setup = paired.objects, paired.fovs, paired.setup
@@ -130,9 +100,8 @@ def feature_figures(
     figures_by_view = {views[0][0]: drawn}
     for key, view in views[1:]:
         figures_by_view[key] = plots(
-            objects, fovs, view, features=list(drawn), pairwise=drawn, ranking=table
+            objects, fovs, view, features=list(drawn), pairwise=drawn, ranking=discovery
         )
-    discovery = result.discovery
     top = discovery.top(len(discovery.ranking)) if discovery is not None else []
     prepared = {key: with_share(view.prepared(checked, checked_fovs), view) for key, view in views}
     blocks: list[str] = []
@@ -159,21 +128,30 @@ def feature_figures(
             label = f"{feature}: {role}"
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
-            box = _legend_box(legends.get(feature), index, len(parts))
+            said = legends.get(feature) or _plain_legend(figure)
+            box = _legend_box(said, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
             units = setup.unit_word, setup.unit_words
-            legend = _legend(drawn_in, views, str(feature), box, units)
+            legend = _legend(drawn_in, views, str(feature), units) + legend_text(box)
             beside = result_markup(figure.report_result)
             panels = _pair_row(feature, figure, result.setup) if paired else ""
             repeats = _repeats_shown(figure)
             under = (panels, beside)
             blocks.append(_feature_block(name, label, switch, under, legend, uri, data, repeats))
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
-    colours = condition_colours(objects, fovs, control, highlighted(result.discovery)[0])
+    colours = condition_colours(objects, fovs, control, highlighted(discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
     for wait in saved:  # each figure on disk, or what went wrong raised
         wait()
     return blocks, specs
+
+
+def _plain_legend(figure: Any) -> str | None:
+    """The text for a figure legend where nothing is compared: what the static figure says of
+    itself."""
+    lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
+    said = " ".join(f"{line[:1].upper()}{line[1:].removesuffix('.')}." for line in lines)
+    return html.escape(said) or None
 
 
 def _repeats_shown(figure: Any) -> str:
@@ -198,10 +176,10 @@ def _role(feature: str, top: list[str], readout: Any, index: int, parts: int) ->
     return role
 
 
-def _legend_box(legend: str | None, index: int, parts: int) -> str | None:
-    """The feature's text for a figure legend, under its first figure only; of a figure in
+def _legend_box(legend: str | None, parts: int) -> str | None:
+    """The feature's text for a figure legend, under each of its figures; of a figure in
     several ``parts``, whose n is of every part, saying so (#556)."""
-    if legend is None or index > 1:
+    if legend is None:
         return None
     if parts == 1:
         return legend
@@ -235,13 +213,11 @@ def _legend(
     figures: dict[str, Any],
     views: list[tuple[str, Any]],
     feature: str,
-    box: str | None,
     units: tuple[str, str],
 ) -> str:
     """A figure's legend: the plot's caption (``figures``: the figure of each view) and,
     with several conditions, what the squares of
-    the panels under it show (``box``: the feature's text for a figure legend, folded;
-    ``units``: the words for an observation and for several)."""
+    the panels under it show (``units``: the words for an observation and for several)."""
     one, many = units
     figure = figures[views[0][0]]
     title = "What do the data look like?"
@@ -252,7 +228,8 @@ def _legend(
         if caption_lines(own)
     )
     if few:  # drawn otherwise than the static figure, whose caption the lines above are
-        plot = legend_line("●", f"One {html.escape(one)}. Hover for its repeat.") + legend_line(
+        said = "Its repeat is above it." if one_value(figure) else "Hover for its repeat."
+        plot = legend_line("●", f"One {html.escape(one)}. {said}") + legend_line(
             "━", "The median of all the repeats. The thin line: the middle half of the values."
         )
     else:
@@ -260,14 +237,9 @@ def _legend(
     plot += legend_line("", "Raw values without a unit are in the unit of your table.")
     plot += '<p class="note sampled"></p>'
     pairs = getattr(figure, "pairwise", None)
-    folded = (
-        f'<details><summary>For a figure legend</summary><p class="legend-box">{box}</p></details>'
-        if box is not None
-        else ""
-    )
     if pairs is None or not len(pairs):
-        return legend_box((title, plot), more=folded)
-    letters = _letters([pairs])
+        return legend_box((title, plot))
+    letters = panel_letters(pairs)
     lines = {panel: _PANEL_LINES[panel] for panel in letters}
     for panel in lines:
         for mark, meaning in _panel_marks(pairs, panel):
@@ -287,7 +259,6 @@ def _legend(
             (f"{letters[p]} {_panel_question(p, one)} ({html.escape(whole[p])})", alone + lines[p])
             for p in letters
         ),
-        more=folded,
     )
 
 
@@ -327,15 +298,6 @@ def _panel_title(letter: str, question: str, said: str) -> str:
     )
 
 
-def _letters(pairs: Sequence[pd.DataFrame]) -> dict[str, str]:
-    """The pairwise panels drawn and their letters: without those on every value when each of
-    their squares is a dash (one value for each repeat)."""
-    letters = panel_letters()
-    if all(table["status"].eq(TOO_FEW).all() for table in pairs):
-        letters = {PAIRED_PANEL: letters[SIZE_PANEL]}
-    return letters
-
-
 def _pair_row(feature: str, figure: Any, setup: Any) -> str:
     """The pairwise panels under a figure, each saying what its statistics use, and the warning of
     the repeats with very few observations."""
@@ -345,7 +307,7 @@ def _pair_row(feature: str, figure: Any, setup: Any) -> str:
         f'<div class="panel">{_panel_title(letter, PANEL_TITLES[panel], PANEL_TESTS[panel])}'
         f'<span class="panel-key"><strong>{html.escape(capital(words[panel]))}</strong></span></p>'
         f'<div class="pl-pair" data-panel="{panel}"></div></div>'
-        for panel, letter in _letters([pairs]).items()
+        for panel, letter in panel_letters(pairs).items()
     )
     said = unequal_words(pairs["few_repeats"], setup.unit_words)
     note = f'<p class="note">⚠️ {html.escape(said)}</p>' if said else ""
@@ -381,10 +343,7 @@ def _feature_block(
         f'{under[1]}<p class="tools">'
         f"{download(f'figures/{name}.pdf', 'PDF')} {download(f'figures/{name}.png', 'PNG')}"
         f" {data_buttons(data)}"
-        "</p><details><summary>The static figure (as in the PDF)</summary>"
-        f'<figure><img src="{uri}" data-file="{uri}" alt="{html.escape(label)}" '
-        'loading="lazy"></figure>'
-        "</details></div>"
+        f"</p>{static_figure([(uri, label)])}</div>"
     )
 
 
@@ -465,4 +424,4 @@ def _panel_marks(table: pd.DataFrame, panel: str) -> list[tuple[str, str]]:
             few = f"not tested: fewer than {MIN_REPEATS} repeats imaged both"
             same = "not tested: the difference is the same in every repeat"
             marks.append((mark, few if mark == "–" else same))
-    return marks
+    return [*marks, (APART_MARK, APART_WHY)] if APART_COLUMN in table else marks

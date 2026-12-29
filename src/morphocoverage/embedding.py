@@ -281,7 +281,7 @@ def embed(
         "observations": int(complete.sum()),
         "incomplete_observations": int((~complete).sum()),
         "umap_points": sampled,
-        "n_neighbors": n_neighbors,
+        "n_neighbors": _neighbours(n_neighbors, sampled) if sampled else n_neighbors,
         "min_dist": float(min_dist),
         "compatibility_layout": COMPATIBILITY_LAYOUT,
         "random_state": random_state,
@@ -367,6 +367,11 @@ def _add_umap(
     return len(index)
 
 
+def _neighbours(asked: int, points: int) -> int:
+    """The neighbours the UMAP uses: those ``asked`` for, fewer with too few ``points``."""
+    return min(asked, max(2, points - 1))
+
+
 def _umap(
     z: np.ndarray, n_neighbors: int, min_dist: float, random_state: int, n_components: int = 2
 ) -> np.ndarray:
@@ -374,7 +379,7 @@ def _umap(
     to hold (imported here: loading umap-learn takes seconds)."""
     import umap
 
-    neighbours = min(n_neighbors, max(2, len(z) - 1))
+    neighbours = _neighbours(n_neighbors, len(z))
     reducer = umap.UMAP(
         n_neighbors=neighbours,
         min_dist=min_dist,

@@ -137,7 +137,7 @@ def _planning_parts(
         parts["next_time"].append(protocol.summary(detail="full"))
     if inspection is not None:
         parts["inspect"].append(inspection.summary(detail="full"))
-        short["inspect"] = short_section([inspection_parts(inspection, indent=2)])
+        short["inspect"] = short_section([inspection_parts(inspection, indent=2, listed=False)])
     if effort is not None:
         parts["effort"].append(effort.summary(detail="full"))
     for key, text in (

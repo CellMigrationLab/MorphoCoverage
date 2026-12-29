@@ -1,5 +1,5 @@
-"""What to write in a figure legend for a plotted feature (“Do the conditions differ?”,
-``figure_legend``).
+"""What to write in a figure legend for a plotted feature (“Do the features differ between
+conditions?”, ``figure_legend``).
 
 One paragraph per plotted feature, under its figure on the page (owner, 2026-10-02), from
 the numbers the report already holds (no new test), each one the page's table across
@@ -35,10 +35,9 @@ from .._wording import (
 )
 from ..data_check import validate_input_tables
 from ..schema import observation_words
-from ..statistics import repeat_values
-from ._reading_cells import trusted_d
 from .contrast_cells import ALPHA
-from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason, with_both_means
+from .contrast_repeats import FEW_REPEATS, MIN_REPEATS, untested_reason
+from .repeats_verdict import GELS_APART
 
 D_WORDS = "d: Cohen's d of the {many}. " + HOW_COUNTED
 _NO_VARIATION = "the repeat effects do not vary or a value is missing"
@@ -222,35 +221,8 @@ def _condition(row: Any) -> str:
         parts.append(f"d {row.d:+.2f}")
     if pd.notna(row.p):
         parts.append(f"p {p_value(row.p)}")
+    parts += [GELS_APART] if getattr(row, "verdict", "") == GELS_APART else []
     return f"{row.condition}: " + ", ".join(parts)
-
-
-def described_rows(contrast: Any) -> pd.DataFrame:
-    """Without a table across repeats (one repeat, one feature): the readout's rows for its
-    legend: the change as the paired test would read it, the d of the screen, no p."""
-    table = getattr(contrast, "table", pd.DataFrame())
-    if not len(table) or "mean" not in table:
-        return pd.DataFrame()
-    repeat_col = contrast.settings.get("repeat_col")
-    rows, size = [], trusted_d(contrast)
-    for condition, block in table.groupby("condition", sort=False):
-        block = with_both_means(block)
-        if not len(block):
-            continue
-        log = contrast.settings.get("log_scale")
-        values, _, fold = repeat_values(block["mean"], block["control_mean"], log)
-        rows.append(
-            {
-                "condition": condition,
-                "repeats": int(block[repeat_col].nunique()) if repeat_col in block else 1,
-                "values": values,
-                "change": fold,
-                "d": size.get(condition, np.nan),
-                "few_repeats": "",
-                "p": np.nan,
-            }
-        )
-    return pd.DataFrame(rows)
 
 
 def _size_words(rows: pd.DataFrame, observed: str) -> str:
@@ -286,13 +258,10 @@ def figure_legend(
     if by_field:
         points = f"fields, each its share of labelled {unit_words}"
         read = f"each repeat's share of all its {unit_words}"
-    drawn = (
-        f"Points: {points}, coloured by condition; thick line: the median; thin line: the "
-        f"middle half of the {'fields' if by_field else unit_words} (quartiles); the tests use "
-        f"{read}."
-    )
-    observed, unit_words = unit_words, "fields" if by_field else unit_words
     counts = table_counts(contrast) if counts is None else counts
+    lines = _lines_drawn(counts, "fields" if by_field else unit_words)
+    drawn = f"Points: {points}, coloured by condition; {lines}the tests use {read}."
+    observed, unit_words = unit_words, "fields" if by_field else unit_words
     # Each condition with its own reference (owner, 2026-10-05), not one control.
     several = contrast.settings.get("comparisons") or None
     pairs = compared_pairs(contrast, []) if several else None
@@ -316,6 +285,13 @@ def figure_legend(
         f"{n}{join}{_lead(test, by_condition)}. {drawn}{size} {conditions}. Report the "
         f"change and p; the {one}-level screen is exploratory."
     )
+
+
+def _lines_drawn(counts: pd.DataFrame, unit_words: str) -> str:
+    """What the lines of the figure are; none is drawn with one value for each repeat (a blot)."""
+    if len(counts) and counts["n"].max() <= 1:
+        return ""
+    return f"thick line: the median; thin line: the middle half of the {unit_words} (quartiles); "
 
 
 def _lead(text: str, by_condition: bool) -> str:
@@ -383,7 +359,6 @@ def _untested_legend(
 
 __all__ = [
     "compared_pairs",
-    "described_rows",
     "feature_counts",
     "figure_legend",
     "n_sentence",

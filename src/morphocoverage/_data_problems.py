@@ -48,14 +48,16 @@ def _examples(table: pd.DataFrame, rows: pd.Series, columns: Sequence[str]) -> s
     """How many rows ``rows`` marks, and the values of ``columns`` in the first few.
 
     Rows are read by position, so an index that repeats a label still shows
-    each row's own values.
+    each row's own values. The first row of a table without row labels of its own is row 1,
+    as in every other message.
     """
+    numbered = table.index.equals(pd.RangeIndex(len(table)))
     positions = np.flatnonzero(rows.to_numpy())
     marked = table.index[positions]
     shown = []
     for position in positions[:EXAMPLES]:
         values = ", ".join(f"{c}={_value(table[c].iloc[position])}" for c in columns)
-        label = table.index[position]
+        label = position + 1 if numbered else table.index[position]
         label = label.item() if isinstance(label, np.generic) else label
         shown.append(f"row {label!r} ({values})")
     more = f" and {len(marked) - EXAMPLES} more" if len(marked) > EXAMPLES else ""

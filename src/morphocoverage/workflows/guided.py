@@ -137,6 +137,7 @@ class Answers:
     control_parents: dict[str, Any] | None = None
     master_control: Any = None
     rare_label: str | None = None
+    new_kinds: bool = False
     scales: dict[str, str] | None = None
     targets: dict[str, str] | None = None
     design: str = PAIRED
@@ -214,8 +215,8 @@ class Answers:
             values["fingerprint"] = self.fingerprint(scan.settings.get("feature_tables"))
         if self.aim == "fingerprint":  # the whole distribution: no mean target (owner, 2026-10-06)
             values["tolerances"] = ()
-        if (goal == "fingerprint" and self.features) or self.positive is not None:
-            # A positive control is judged by the definition of new.
+        # Only when asked for (owner, 2026-12-29); a calibration checks this definition.
+        if self.features and (self.new_kinds or fields.get("calibration") is not None):
             values["novelty"] = default_novelty(tuple(self.features))
         if self.positive is not None:
             values["positive"] = PositiveControl(dict(self.positive), fovs_seen=POSITIVE_FIELDS)

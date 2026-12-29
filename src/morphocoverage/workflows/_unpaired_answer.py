@@ -2,8 +2,8 @@
 page): MorphoBricks-Spec ADR 0017.
 
 With ``Setup(design="unpaired")`` the report pairs nothing (``_pairing.paired_inputs``): the
-exploratory screen runs as on any tables without paired repeats, and “Do the conditions differ?”
-answers with Welch's t-test on the biological-repeat means. Here:
+exploratory screen runs as on any tables without paired repeats, and “Do the features differ between
+conditions?” answers with Welch's t-test on the biological-repeat means. Here:
 
 - ``unpaired_in_report``: the test of every explainable feature, or, when the biological repeats
   cannot be counted, why it was not run;
@@ -11,7 +11,8 @@ answers with Welch's t-test on the biological-repeat means. Here:
   and ``confirmed`` read that test beside the screen, and so does every mark made from them;
 - ``with_one_test``: the randomizations of the screen over whole biological repeats, wells or
   fields are left out, as the design has one test across biological repeats (owner);
-- ``with_unpaired``: “Do the conditions differ?” of the document, the test first, then the screen;
+- ``with_unpaired``: “Do the features differ between conditions?” of the document, the test first,
+then the screen;
 - ``with_split_folders_recorded``, ``with_split_folders``, ``split_folders_html``: one biological
   repeat in several folders, said wherever the folders are counted (#737), under either design;
 - ``unpaired_html``: the page's block, with the tests and the repeat means as CSV files.
@@ -31,6 +32,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
+from .._gels import without_reproducible
 from .._statistics_roles import P_UNPAIRED, unpaired_evidence
 from .._style import wrap
 from .._too_few import TOO_FEW
@@ -117,6 +119,7 @@ def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
     not_run = discovery.tests["status"] == TOO_FEW
     refused = unpaired.settings.get("refused")
     tests = unpaired_evidence(discovery.tests, unpaired.tests, MIN_REPEATS, refused, not_run)
+    tests = without_reproducible(tests, discovery.settings)
     p = {(r.feature, r.condition): r.p_unpaired for r in tests.itertuples()}
     # Ranked again: the features Welch's test finds different come first.
     order, ranking = rank_features(tests, discovery.settings["features"]), discovery.ranking
@@ -164,8 +167,8 @@ def _without_p(contrast: Any) -> Any:
 def with_unpaired(
     document: MicroscopistReport, result: UnpairedContrast | None
 ) -> MicroscopistReport:
-    """The document with the unpaired test first in “Do the conditions differ?”, then what it
-    said (unchanged without a declared unpaired design)."""
+    """The document with the unpaired test first in “Do the features differ between conditions?”,
+    then what it said (unchanged without a declared unpaired design)."""
     if result is None:
         return document
     short, sections = dict(document.short), dict(document.sections)

@@ -62,5 +62,4 @@ def _build(kept: Path, objects: Any, fovs: Any, setup: Any, options: dict[str, A
 
 def across_of(result: Any) -> Any:
     """The table across repeats of a report, as its page reads it."""
-    contrast, setup = result.results.get("contrast"), result.setup
-    return across_frame(result.discovery, contrast, setup.readout, setup.unit_word)
+    return across_frame(result.discovery, result.setup.unit_word)

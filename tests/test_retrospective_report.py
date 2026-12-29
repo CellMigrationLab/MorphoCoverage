@@ -712,9 +712,8 @@ def test_the_report_prints_the_short_forms_and_its_caveats_once():
     # The reading per condition leads, then the table across repeats.
     assert report.short["conditions"].startswith("  Reading, condition by condition")
     assert "Across the 2 biological repeats" in report.short["conditions"]
-    assert "Within each repeat (exploratory): x, each condition against the control" in _flat_text(
-        short
-    )
+    within = "Within each repeat (exploratory): 2 contrasts, one per condition and repeat"
+    assert within in _flat_text(short)
     assert "user's inference" not in _flat_text(short)
     assert _flat_text(short).count("compare means") == 1
     assert report.short["inspect"] in short

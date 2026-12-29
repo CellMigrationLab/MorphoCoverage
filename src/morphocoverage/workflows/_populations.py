@@ -67,7 +67,7 @@ if TYPE_CHECKING:
 # label's own: compared as the label's share, never tested as a group too.
 LABELLED = 0.9
 # Where the label's share is compared, as the page titles it.
-COMPARED_IN = "“Do the conditions differ?”"
+COMPARED_IN = "“Do the features differ between conditions?”"
 # A condition that holds fewer of a group's observations than this, where fewer were expected too
 # (at its control's shares): its result is shown with a warning, never left out.
 MIN_EXPECTED = 5
@@ -178,8 +178,8 @@ def populations_in_report(
 
 def labelled_populations(label: pd.DataFrame | None) -> list[str]:
     """The groups most of whose cells carry the declared rare label (``LABELLED``): the
-    label's own, whose share “Do the conditions differ?” compares, so not tested again (owner,
-    2026-10-02)."""
+    label's own, whose share “Do the features differ between conditions?” compares, so not tested
+    again (owner, 2026-10-02)."""
     if label is None or not len(label):
         return []
     return [str(r.population) for r in label.itertuples() if r.purity >= LABELLED]
@@ -196,6 +196,23 @@ def _tests(result: PopulationsResult, name: str) -> pd.DataFrame:
         return pd.DataFrame()
     tests = result.enrichment
     return tests[tests["feature"] == name]
+
+
+def none_apart(result: PopulationsResult) -> bool:
+    """Whether the answer is that no group stands clearly apart (owner, 29 December 2026): the
+    observations may be one cloud (``one_cloud``), and no group's share differs from the
+    control's (p ≤ 0.05). A share that was not tested (no control, fewer than ``MIN_REPEATS``
+    repeats, a condition not compared, the declared label's own group) can differ, so the
+    groups are then only counted."""
+    tests = result.enrichment
+    if tests is None or not result.populations.settings.get("one_cloud"):
+        return False
+    names = tested_populations(result.populations)
+    if not names or set(names) - set(tests["feature"]):
+        return False
+    if tests.attrs["unpaired"] or tests.attrs["undeclared"]:
+        return False
+    return bool((tests["p_paired"] > ALPHA).all())  # missing: not tested
 
 
 def _side(row: Any) -> str:
@@ -216,21 +233,37 @@ def _few(test: Any) -> bool:
 
 
 def _versus(row: Any) -> str:
-    """``6.6% vs 1.6%``: the shares of the condition and of its control, in the middle repeat."""
+    """``6.6% vs 1.6% in day2``: the shares of the condition and of its control, in the middle
+    repeat (``mean of day2 and day3``: of the two in the middle)."""
     if pd.isna(row["share"]) or pd.isna(row["control_share"]):
         return ""
-    return f"{percent_fine(row['share'])} vs {percent_fine(row['control_share'])}"
+    versus = f"{percent_fine(row['share'])} vs {percent_fine(row['control_share'])}"
+    if int(row["repeats"]) < 2 or not row["middle"]:
+        return versus
+    one = int(row["repeats"]) % 2
+    return f"{versus} in {row['middle']}" if one else f"{versus}, the mean of {row['middle']}"
+
+
+def _most_different(tests: pd.DataFrame) -> Any:
+    """The row of a group's ``tests`` with the largest difference of shares, then evidence."""
+    ranked = by_evidence(tests)
+    apart = (ranked["share"] - ranked["control_share"]).abs()
+    return apart.idxmax() if apart.notna().any() else ranked.index[0]
 
 
 def enriched(result: PopulationsResult, name: str, units: str = "cells") -> str:
-    """``drugB: higher in 3 of 3, 7.1% vs 1.8%, p 0.040`` for its most different condition
-    (largest difference of shares, then evidence), ``, not tested`` below 3 repeats, ``, too few
-    cells`` when few are expected, or ``–``."""
+    """``drugB: higher in 3 of 3, 7.1% vs 1.8% in day2, p 0.040`` for its most different condition
+    (``_most_different``) and every other one with p ≤ 0.05, as ``_group_parts`` names them;
+    ``, not tested`` below 3 repeats, ``, too few cells`` when few are expected, or ``–``."""
     if not len(tests := _tests(result, name)):
         return "–"
-    tests = by_evidence(tests).reset_index(drop=True)
-    apart = (tests["share"] - tests["control_share"]).abs()
-    best = tests.loc[apart.idxmax() if apart.notna().any() else 0]
+    first = _most_different(tests)
+    others = tests.index[(tests["p_paired"] <= ALPHA) & (tests.index != first)]
+    return "; ".join(_enriched_words(tests.loc[i], units) for i in [first, *others])
+
+
+def _enriched_words(best: Any, units: str) -> str:
+    """One condition of ``enriched``."""
     versus = _versus(best)
     p = f", p {p_value(best['p_paired'])}" if pd.notna(best["p_paired"]) else ""
     untested = ", not tested" if int(best["repeats"]) < MIN_REPEATS else ""
@@ -265,7 +298,7 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
     tests = _tests(result, name)
     if not len(tests):
         return parts
-    trend = trends(tests)
+    trend, first = trends(tests), _most_different(tests)
     for index, t in tests.iterrows():
         side = "higher" if t["d"] > 0 else "lower"
         inside = _shares_words(t, units)
@@ -278,6 +311,8 @@ def _group_parts(result: PopulationsResult, name: str, units: str) -> list[str]:
             both = "both repeats" if int(t["repeats"]) == 2 else f"{int(t['repeats'])} repeats"
             inside = f" ({inside})" if inside else ""
             parts.append(f"{t['condition']} {side} in {both}{inside}, not tested")
+        elif index == first:
+            parts.append(f"most different share in {_enriched_words(t, units)}")
     return parts
 
 
@@ -391,6 +426,26 @@ def _groups_table(result: PopulationsResult, units: str, relative: bool = False)
             row.insert(3, listing([space_words(x) for x in r.found_in], 8))
         columns.insert(3, "found in")
     return table(rows, columns, indent=4)
+
+
+def groups_details(result: PopulationsResult, setup: Setup, said: str) -> str:
+    """``said``, the text report's answer, without what the page's table shows already
+    (``_html_groups``): how many groups there are, their size, definition, fields and shares."""
+    pops, relative = result.populations, relative_rules(result, setup)
+    full = _groups_table(result, setup.unit_words, relative)
+    if not pops.names or full not in said:
+        return said
+    columns, spaces = ["population", "neighbours inside", "in largest field"], []
+    if pops.settings.get("spaces"):
+        columns, spaces = [*columns, "found in"], [r.found_in for r in pops.table.itertuples()]
+    rows = [
+        [r.population, percent(r.purity) if pd.notna(r.purity) else "–", percent(r.largest_field)]
+        for r in pops.table.itertuples()
+    ]
+    for row, found in zip(rows, spaces, strict=False):
+        row.append(listing([space_words(x) for x in found], 8))
+    method = wrap(f"{population_method(result, setup)}.", 2, hang=4)
+    return "\n".join([method, table(rows, columns, indent=4)]) + said.partition(full)[2]
 
 
 def _group_row(

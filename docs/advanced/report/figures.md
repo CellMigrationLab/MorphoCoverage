@@ -28,11 +28,11 @@ the bottom. Under the plot (panel A), with two or more conditions, the matrices 
 every pair of conditions, as Plot&Stats draws them (`plots(..., pairwise=False)`
 leaves them out), side by side when the figure is wide enough, else one under the
 other, the legend then lettered (A) to (D) (owner, 28 December 2026: one heatmap for each
-number, and one d and one p for each comparison). Each pair is drawn once, its row's condition against its column's. Panel B: Cohen's d
+number, and one d and one p for each comparison). With one value for each repeat (a blot), only the paired t-test is drawn, as panel B. Each pair is drawn once, its row's condition against its column's. Panel B: Cohen's d
 on the observations, the row's condition minus the column's (blue lower, red higher). Panel C:
 the p of the randomization test on d, not
 corrected for the number of tests, green at 0.05 or less. Both follow the rule of the report's
-tables ([“Do the conditions differ?”](conditions.md)), on the repeats that imaged both conditions:
+tables ([“Do the features differ between conditions?”](conditions.md)), on the repeats that imaged both conditions:
 each repeat is divided by the mean of the column's condition when possible, and the same number of
 observations is taken from each repeat when their numbers differ. A pair with the control shows
 the numbers of the report's tables; the other pairs are tested with 1999 shuffles seeded from
@@ -43,7 +43,7 @@ with, never read as not significant (#90). The test of panel C compares the obse
 does not show that the difference is reproducible. When the repeats differ it passes more often
 than 5% without an effect. A pair imaged in different repeats is marked †, since the
 difference between batches is in it; when no condition shares a repeat with its control
-(an unpaired design, “Do the conditions differ?” "nothing compared"), such pairs are left out of the
+(an unpaired design, “Do the features differ between conditions?” "nothing compared"), such pairs are left out of the
 matrix and of `<feature>_pairs.csv` instead, and with no pair left the figure has no
 such panels and no pairs table (`plots_pairwise.pairwise_contrasts` gives
 the table, and each figure carries it as `figure.pairwise`). Every object is a
@@ -72,7 +72,7 @@ control" (`plots_of_data(..., value_note=...)` adds any such note). With `folder
 Without `features`, the readout is plotted; given the report's
 discovery (`plots(objects, fovs, setup, ranking=result.discovery)`), the five
 best-ranked features are plotted instead (`top=`): those that pass the cell-level
-gate, those reproducible across repeats first, then the largest |d|, as [“Do the conditions differ?”](conditions.md#many-features) describes, the readout among them
+gate, those reproducible across repeats first, then the largest |d|, as [“Do the features differ between conditions?”](conditions.md#many-features) describes, the readout among them
 only when it ranks (and alone when none does: the report is neutral) (`ranking=result.ranking`
 takes the ranking over whole technical repeats instead).
 
@@ -96,8 +96,7 @@ gives the report's result for that feature:
 - a feature whose control mean is zero, negative or undefined in a repeat cannot be normalised:
   the report then used raw values too, and the table says so with the reason, for the
   conditions concerned. A condition without an exploratory test is named with its reason, and
-  no values are given for it;
-- with one feature the report makes no such table: the panels show the numbers of its result.
+  no values are given for it.
 
 `figure.report_result` holds the table of a figure made with `ranking=result.discovery` (`None`
 without it).

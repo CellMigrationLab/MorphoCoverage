@@ -1,5 +1,5 @@
-"""“Do the conditions differ?” read condition by condition: one verdict and its evidence
-(``reading_text``)."""
+"""“Do the features differ between conditions?” read condition by condition: one verdict and its
+evidence (``reading_text``)."""
 
 import sys
 from pathlib import Path
@@ -70,11 +70,12 @@ def test_each_verdict_follows_the_direction_and_the_paired_test():
     assert "paired t-test on the 3 repeat means p 0.010" in readings.loc["A", "reading"]
 
 
-def test_the_normalised_paired_test_is_read_and_a_disagreeing_raw_one_named():
+def test_the_normalised_paired_test_is_read_alone():
+    """The raw one is in the table of the full form."""
     readings = condition_readings(_contrast([_row("A", 3, 0, 0.2, 0.01)]))
     [text] = readings["reading"]
     assert readings["verdict"].iloc[0] == CONFIRMED
-    assert "paired t-test on the 3 repeat means p 0.010; on raw values p 0.20" in text
+    assert "paired t-test on the 3 repeat means p 0.010" in text and "raw" not in text
 
 
 def test_three_equal_repeat_changes_are_not_read_as_too_few_repeats():
@@ -125,7 +126,8 @@ def test_the_glioma_reading_names_why_the_raw_test_differs(glioma):
         "(siCCT7#3 and siCCT7#6; siCCT8#5 and siCCT8#8). Reading, condition by condition"
     )
     # The control shift between the CCT7 and CCT8 repeats is named where it matters.
-    assert "The control means differ up to 1.8x between biological repeats" in short
+    full = " ".join(glioma.summary("full").split())
+    assert "The control means differ up to 1.8x between biological repeats" in full
 
 
 def test_a_pilot_headline_counts_the_cell_level_test():
@@ -164,13 +166,13 @@ def test_the_short_note_names_the_q_the_readings_use():
         assert joined.endswith(f" {NOT_CORRECTED}")
         return joined.removesuffix(f" {NOT_CORRECTED}")
 
-    assert note(_row("A", 3, 0, 0.1, 0.1)).endswith("uses the normalised values.")
+    assert note(_row("A", 3, 0, 0.1, 0.1)).endswith("with zero or negative values.")
     assert note(_row("A", 3, 0, 0.1, np.nan)).endswith(
         "uses the raw values: a value of the feature is not positive, so there is no ratio to the "
         "control."
     )
     assert note(_row("A", 3, 0, 0.1, 0.1), _row("B", 3, 0, 0.1, np.nan)).endswith(
-        "uses the normalised values, the raw values for B where a repeat mean is not positive."
+        "zero or negative values; here for B, where a repeat mean is not positive."
     )
     readings = condition_readings(_contrast([_row("B", 3, 0, 0.01, np.nan)]))
     assert "(raw values)" in readings["reading"].iloc[0]

@@ -53,7 +53,7 @@ SHORT = {  # the report's question -> the short name shown
     "The data": "Data clean?",
     "Fields to check (quality control)": "Fields to check?",
     "Are there distinct groups of cells?": "Groups of cells?",
-    "Do the conditions differ?": "Conditions differ?",
+    "Do the features differ between conditions?": "Conditions differ?",
     "Did I image enough?": "Imaged enough?",
     "What limits the sampling?": "Sampling limit?",
     "Why count fields, and not only cells?": "Why count fields?",

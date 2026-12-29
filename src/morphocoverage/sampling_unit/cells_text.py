@@ -1,5 +1,5 @@
-"""The words of the cell-level test (Plot&Stats), part of “Do the conditions differ?”
-(``contrast_cells``).
+"""The words of the cell-level test (Plot&Stats), part of “Do the features differ between
+conditions?” (``contrast_cells``).
 
 One sentence on the balance check (whether one repeat weighs more than the
 others, and whether the control comes from repeats a condition was not
@@ -8,8 +8,8 @@ observations and its randomization p, on raw and on normalised values, and
 the chance the test gives p <= 0.05 without an effect at the variation
 between repeats seen here. When the data are unbalanced, a second table gives
 the same balanced over the repeats; with a repeat too small to balance to, every
-observation is used and a warning names the repeat. The full form adds the observations per
-repeat each balanced draw takes. The notes state the assumptions and limitations of the test, of the
+observation is used and a warning names the repeat. The short form has one table, with the d
+and p of the page. The notes state the assumptions and limitations of the test, of the
 normalisation and of the balancing.
 """
 
@@ -39,10 +39,11 @@ from .._wording import (
 )
 from ..schema import observation_words
 from ._experiments import control_only
-from ._few_observations import few_in_test, few_observations
+from ._few_observations import few_in_test, few_of
 from ._reading_cells import (
     FIELDS_NOT_COUNTED,
     ONE_REPEAT_SCREEN,
+    _cell_version,
     decided_by,
     too_few_words,
     unresolved_columns,
@@ -222,8 +223,8 @@ def _sparse(contrast: Any, cells: pd.DataFrame, said: str | None) -> list[str]:
     repeats; empty without."""
     conditions = {identity_key(c) for c in cells["condition"]}
     if said is None:
-        few = [f.named for f in few_observations(contrast) if f.condition in conditions]
-        said = unequal_words(few, observation_words(contrast.settings)[1])
+        few = few_of(contrast, conditions)
+        said = unequal_words([few], observation_words(contrast.settings)[1])
     return [f"⚠️ {said} {few_in_test(contrast, conditions)}".strip()] if said else []
 
 
@@ -288,9 +289,9 @@ def _pooled_note(contrast: Any, cells: pd.DataFrame, pooled: list[str], indent: 
     )
 
 
-def _balanced_table(cells: pd.DataFrame, words: str, full: bool, indent: int) -> list[str]:
-    """The test balanced over the repeats: its title and table, the observations per repeat of
-    each draw in the full form."""
+def _balanced_table(cells: pd.DataFrame, words: str, indent: int) -> list[str]:
+    """The test balanced over the repeats: its title and table, with the observations per repeat
+    of each draw."""
     rows = []
     for row in cells[cells["p_balanced"].notna()].to_dict("records"):
         values = [
@@ -301,12 +302,11 @@ def _balanced_table(cells: pd.DataFrame, words: str, full: bool, indent: int) ->
                 row["p_balanced_normalised"],
             ),
         ]
-        if full:
-            values.append(f"{int(row['balanced_cells'])} / {int(row['balanced_control_cells'])}")
+        values.append(f"{int(row['balanced_cells'])} / {int(row['balanced_control_cells'])}")
         values.append(_chance(row, "chance_balanced"))
         rows.append(values)
     names = ["condition", "raw: d, p", "normalised: d, p"]
-    names += [f"{words} per repeat, condition / control"] if full else []
+    names += [f"{words} per repeat, condition / control"]
     names.append(f"gives p ≤ {ALPHA:g} with no effect")
     return [
         wrap("Balanced over the repeats:", indent, hang=indent + 2),
@@ -322,6 +322,26 @@ def _family_note(settings: dict[str, Any], indent: int) -> list[str]:
 
 # The chance column with one biological repeat: what the p is for (owner decision 91).
 ONE_REPEAT_CHANCE = f"p ≤ {ALPHA:g} where conditions do not differ (typical repeats)"
+
+
+# Under the short form's table.
+OTHER_VERSIONS = (
+    "The same test on raw values, on normalised values and balanced over the repeats, and the d "
+    "of each repeat, are in the full report (report_full.txt)."
+)
+
+
+def _version_read(cells: pd.DataFrame, single: bool, indent: int) -> str:
+    """The table of the short form: the d and p of the page (``_cell_version``) and which
+    version of the test they are."""
+    rows = []
+    for row in cells.to_dict("records"):
+        label, d, p, low, high = _cell_version(pd.Series(row))
+        tested = _test(d, p, bool(label) and pd.isna(p))
+        chance = chance_words(low, high) or "–"
+        rows.append([versus(row["condition"], row["control_condition"]), tested, label, chance])
+    chance = ONE_REPEAT_CHANCE if single else f"gives p ≤ {ALPHA:g} with no effect"
+    return table(rows, ["condition", "d, p", "values", chance], indent=indent)
 
 
 def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list[str], list[str]]:
@@ -345,6 +365,16 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
         f"Cohen's d on every {_unit(contrast)} against the "
         f"control, the randomization test shuffling the labels over the {words}:"
     )
+    if not full:
+        few = _sparse(contrast, cells, None)
+        lines = [
+            wrap(heading, indent, hang=indent + 2),
+            _version_read(cells, single, indent + 2),
+            *(wrap(line, indent + 2, hang=indent + 4) for line in [OTHER_VERSIONS, *few]),
+        ]
+        return lines + _family_note(contrast.settings, indent + 2) + left, _short_notes(
+            contrast, balanced
+        )
     lines = [
         wrap(heading, indent, hang=indent + 2),
         *(wrap(line, indent + 2, hang=indent + 4) for line in balance_lines(contrast)),
@@ -366,9 +396,9 @@ def cells_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[lis
     if pooled:
         lines.append(_pooled_note(contrast, cells, pooled, indent + 2))
     if balanced:
-        lines += _balanced_table(cells, words, full, indent + 2)
+        lines += _balanced_table(cells, words, indent + 2)
     lines += _family_note(contrast.settings, indent + 2) + left
-    return lines, _notes(contrast, cells, balanced) if full else _short_notes(contrast, balanced)
+    return lines, _notes(contrast, cells, balanced)
 
 
 def _short_notes(contrast: Any, balanced: bool) -> list[str]:

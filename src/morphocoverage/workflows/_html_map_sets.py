@@ -96,7 +96,8 @@ TOP_LOADINGS = 3
 
 def _held(result: Report) -> str:
     """How many PCs hold ``VARIANCE`` of the variance of the declared values, as the
-    populations counted them (``populations._components``), as a clause; empty without."""
+    populations counted them (``populations._components``: on other values than the map's), as a
+    line; empty without."""
     found = result.results.get("populations")
     if found is None:
         return ""
@@ -104,7 +105,10 @@ def _held(result: Report) -> str:
     if not k:
         return ""
     many = f"{k} or more" if k >= MAX_COMPONENTS else str(k)
-    return f", {many} PCs hold {percent(VARIANCE)} of it"
+    return (
+        f"The groups were judged on {many} PCs, which hold {percent(VARIANCE)} of the variance of "
+        "the robustly standardised values."
+    )
 
 
 def _loading_lines(loadings: pd.DataFrame, explained: tuple[float, float]) -> list[str]:
@@ -147,10 +151,10 @@ def _set(
     labels = [" · ".join(str(v) for v in row if pd.notna(v)) for row in points[named].values]
     n = _space_words(embedding.settings, explainable)
     if method == "pc":
-        arrows, caption, labels_xy = _pca(embedding, points, n, values, held)
+        arrows, caption, labels_xy = _pca(embedding, points, n, values)
     else:
         arrows, caption, labels_xy = _umap(embedding.settings, n, values)
-    caption = f"{caption}\n{line}" if line else caption
+    caption = "\n".join(filter(None, [caption, held if method == "pc" else "", line]))
     return {
         "x": [round(float(v), 4) for v in points[x]],
         "y": [round(float(v), 4) for v in points[y]],
@@ -189,7 +193,7 @@ def _space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> s
 
 
 def _pca(
-    embedding: Embedding, points: pd.DataFrame, n: str, values: str, held: str
+    embedding: Embedding, points: pd.DataFrame, n: str, values: str
 ) -> tuple[list[list[Any]], str, tuple[str, str]]:
     """A PCA map's arrows, caption and axis titles."""
     first, second = embedding.explained
@@ -198,7 +202,7 @@ def _pca(
     arrows, drawn = _arrows(loadings, points)
     head = (
         f"PCA of {n} ({values} values): PC1 {percent(first)} and "
-        f"PC2 {percent(second)} of the variance{held}; arrows: {drawn}."
+        f"PC2 {percent(second)} of the variance; arrows: {drawn}."
     )
     # The combined map: each table's share of each axis, not loadings of a table's
     # columns under arrows of explainable ones (owner, 2026-10-06).

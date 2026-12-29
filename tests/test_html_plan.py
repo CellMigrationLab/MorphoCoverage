@@ -216,7 +216,7 @@ def test_with_one_feature_the_readouts_own_verdicts_say_what_is_significant(plai
     contrast = result.results["contrast"]
     one = SimpleNamespace(
         setup=SimpleNamespace(readout=result.setup.readout, columns=(result.setup.readout,)),
-        discovery=None,
+        discovery=result.discovery,
         settings={},
         results={"contrast": contrast},
     )
@@ -356,8 +356,9 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
         "<p>Optimise plans each well&#x27;s own measurements, not a comparison. A difference "
         "from the control is planned in biological repeats. For each condition not yet "
         "reproducible across repeats, the repeats a paired t-test on the repeat means needs for "
-        "80% power, if the change and the variation seen here recur, each repeat with its own "
-        "control. Reproducible across repeats already: area (a). Not assessable: these data give "
+        "80% power, times 1.5 because what was seen is uncertain, if the change and the "
+        "variation seen here recur, each repeat with its own control. Reproducible across "
+        "repeats already: area (a). Not assessable: these data give "
         "no plan, for the reason in its row.</p>"
         '<div class="table-wrap"><table class="sortable"><thead><tr><th>feature</th>'
         "<th>condition</th><th>change seen</th><th>repeats needed</th><th>with twice "

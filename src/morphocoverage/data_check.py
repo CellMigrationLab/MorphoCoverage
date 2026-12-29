@@ -42,6 +42,7 @@ from ._data_rules import (
 )
 from ._design_rules import check_control_repeats, check_unpaired_design
 from ._feature_rules import _check_features
+from ._gels import check_gels
 from ._repeat_groups import (
     FOLDER_CONTROL,
     INVALID,
@@ -271,7 +272,8 @@ def _checked(
     if control is not None and not c.has_errors():
         # Once the tables are valid: the pairing every analysis reading the control makes,
         # on the tables as given and the columns as declared (bx B1).
-        _check_pairing(c, given, control, (fov_col, arguments.group_cols), design, own)
+        columns = (fov_col, arguments.group_cols)
+        _check_pairing(c, given, control, columns, design, own, arguments.observation_unit)
     _understand_uncompared(c, control, design)
     return _found(c)
 
@@ -378,6 +380,33 @@ def _pairs_nothing(
     return pairs_nothing_declared(fovs, None, dict(own))
 
 
+def _check_shared_gels(
+    c: Collector,
+    objects: pd.DataFrame,
+    unit: str | None,
+    control: Mapping[str, Any],
+    own: Mapping[Any, Any] | None,
+    donors: bool,
+) -> None:
+    """``check_gels`` of the paired ``objects``; with different ``donors``, over the whole table."""
+    of = None if own is None else {name: (name, other) for name, other in own.items()}
+    within = None if donors or REPEAT_COLUMN not in objects.columns else REPEAT_COLUMN
+    check_gels(c, objects, unit, control, of, within)
+
+
+def _holds_screen_column(
+    c: Collector, given: tuple[pd.DataFrame, pd.DataFrame | None], where: str
+) -> bool:
+    """Record that the tables hold the screen's column, refused as the run refuses it (cd B4)."""
+    try:
+        refuse_screen_column(*given)
+    except PairingRefused as held:  # fallback: the refusal is a problem of the check
+        said = f"The tables hold the column of the {EXPLORATORY_SCREEN} screen ({held.code})."
+        c.error(said, where, f"{_sentence(held)}.", code=held.code)
+        return True
+    return False
+
+
 def _check_pairing(
     c: Collector,
     given: tuple[pd.DataFrame, pd.DataFrame | None],
@@ -385,6 +414,7 @@ def _check_pairing(
     columns: tuple[Any, Any],
     design: str = PAIRED,
     own: Mapping[Any, Any] | None = None,
+    unit: str | None = None,
 ) -> None:
     """Record why the repeats cannot be paired, as the report pairs them
     (``_repeat_groups.paired_or_named``, #617): a control is read in the control of each
@@ -395,11 +425,12 @@ def _check_pairing(
     an error, as the run refuses them. The tables are paired as ``given`` (a lean
     observation table's identity attached by the pairing itself), by the one routine, with
     no rule of this check's own. Paired, the control is looked for in every repeat group
-    (``check_control_repeats``), each condition's own (``own``) with several controls."""
+    (``check_control_repeats``), each condition's own (``own``) with several controls, and on the
+    gels of blots (``check_gels``; ``unit``: what one row is)."""
     objects, fovs = given
-    table = objects if fovs is None else fovs
+    table, read = (objects, "observation") if fovs is None else (fovs, "FOV")
     title = "The biological repeats cannot be paired to their control"
-    where = f"control={dict(control)}; the {'observation' if fovs is None else 'FOV'} table."
+    where = f"control={dict(control)}; the {read} table."
     names = [*declared_conditions(control, CONDITION_COLUMN), *(own or {})]
     try:
         paired = paired_or_named(objects, table, names=names, field=columns)
@@ -408,14 +439,12 @@ def _check_pairing(
         return
     refused = paired[4]
     declared = design == UNPAIRED_DESIGN
+    if refused is None:
+        _check_shared_gels(c, paired[0], unit, control, own, declared)
     unpaired = declared or (refused is None and _pairs_nothing(paired[1], control, own))
-    if (refused is not None or unpaired) and CONDITION_COLUMN in control:
-        try:  # the screen's column, refused as the run refuses it (cd B4)
-            refuse_screen_column(objects, fovs)
-        except PairingRefused as held:  # fallback: the refusal is a problem of the check
-            said = f"The tables hold the column of the {EXPLORATORY_SCREEN} screen ({held.code})."
-            c.error(said, where, f"{_sentence(held)}.", code=held.code)
-            return
+    screened = (refused is not None or unpaired) and CONDITION_COLUMN in control
+    if screened and _holds_screen_column(c, given, where):
+        return
     if declared:
         if refused is None and REPEAT_COLUMN not in paired[1].columns:
             refused = without_repeat_group()

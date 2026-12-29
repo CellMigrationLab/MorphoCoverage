@@ -29,15 +29,17 @@ def test_a_live_rule_optimise_cannot_check_is_not_said_to_be_checked():
 def test_the_fields_to_check_count_those_the_acquisition_names():
     """The page lists them in the same table; only its answer left them out."""
     fields = pd.DataFrame({"field": ["1", "2", "3"], "feature": "area", "z": 6.0, "relative": 0.25})
+    fields["features"] = 1
     anomalies = SimpleNamespace(
         found=3,
         settings={"fov_key": ["field"]},
         fields=fields,
         checked="all",
+        in_features=lambda many: 0,
     )
     result = Report({"acquisition": anomalies}, None, _setup())
     said = result.said.sections["inspect"]
-    assert said.status is Status.CAUTION and said.text.startswith("To check: 3 of ")
+    assert said.status is Status.CAUTION and said.text.startswith("3 of ")
 
 
 def test_copies_that_could_not_be_compared_are_not_said_to_be_absent():

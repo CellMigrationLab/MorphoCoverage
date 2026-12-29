@@ -27,11 +27,11 @@ the declared control, pooled over the biological repeats:
 
 The cell-level gate compares the observations themselves: it finds candidates,
 and when the difference varies between repeats it passes more often than ``alpha`` without
-an effect (“Do the conditions differ?” gives that chance for the readout). The paired test holds its
-rate but needs ``MIN_REPEATS`` repeats and, with three, has little power. A feature with one value
-everywhere is not tested. Where the condition or its control holds too few values
-(``contrast_cells.too_few_values``: one a repeat, as a western blot gives) the cell-level test is
-not run, has no d or p, and the paired test alone says whether the feature
+an effect (“Do the features differ between conditions?” gives that chance for the readout). The
+paired test holds its rate but needs ``MIN_REPEATS`` repeats and, with three, has little power. A
+feature with one value everywhere is not tested. Where the condition or its control holds too few
+values (``contrast_cells.too_few_values``: one a repeat, as a western blot gives) the cell-level
+test is not run, has no d or p, and the paired test alone says whether the feature
 is reproducible (owner, 2026-12-22, #788). The features reproducible across repeats are ranked first
 (owner, 2026-12-23), by |d|, then those without a d by their paired p."""
 
@@ -44,8 +44,9 @@ from typing import Any
 import pandas as pd
 
 from .._caveats import assumption, caveat_lines
-from .._control import compared_name, control_name
+from .._control import compared_name, comparison_pairs, control_name
 from .._frozen import owned
+from .._gels import gel_settings, without_reproducible
 from .._parallel import check_n_jobs
 from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN, P_UNPAIRED, screen_caution
 from .._style import check_detail, span, table, wrap
@@ -127,7 +128,7 @@ TEST_COLUMNS = [
     "repeat_sd",
     "fields_sd",
     "near_identical",
-    # The repeats with very few observations, in words (``_unequal_words.few_named``).
+    # The repeats with very few observations (``_unequal_words.FewRepeats``).
     "few_repeats",
     # Each test's role label (decision 69): ``EVIDENCE_LEVELS``.
     EVIDENCE_COLUMN,
@@ -530,6 +531,8 @@ def _discovered(
         "observation_unit_declared": data.observation_unit_declared,
         "scales": scales,
     }
+    own = comparison_pairs(screen.comparisons) if screen.comparisons else None
+    settings |= gel_settings(data.observations, data.observation_unit, control, own, repeat_col)
     contrasts = contrasts_of(described)
     rows, held = tested_rows(
         (all_groups, described, contrasts, technical_col, scales),
@@ -548,7 +551,7 @@ def _discovered(
         empty = pd.DataFrame(columns=RANKING_COLUMNS)  # its columns, for top and the page
         return FeatureDiscovery(pd.DataFrame(columns=TEST_COLUMNS), empty, settings), data
     tests = pd.DataFrame(rows).reindex(columns=TEST_COLUMNS)
-    tests = _gated(tests, held, alpha)
+    tests = without_reproducible(_gated(tests, held, alpha), settings)
     return FeatureDiscovery(tests, rank_features(tests, features), settings), data
 
 

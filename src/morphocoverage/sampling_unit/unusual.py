@@ -76,6 +76,7 @@ from .._acquisition import ACQUISITION, acquisition_identity
 from .._caveats import caveat_lines
 from .._checks import as_count, check_seed
 from .._frozen import owned
+from .._parallel import check_n_jobs
 from .._repeat_groups import pair_by_repeat_group
 from .._seeds import group_key, group_rng
 from .._single_values import SINGLE_VALUES, single_values
@@ -85,7 +86,7 @@ from ..schema import ValidatedInput, fov_positions, observation_words
 from ..transforms import Standardize
 from ._common import groups, matching_groups, validated
 from ._experiments import repeat_experiments, same_experiment
-from ._outliers import reference_sample, score
+from ._outliers import ReferenceGroup, reference_group, reference_sample, score
 from ._state_text import SEED_AGREEMENT_WARNING, unusual_full, unusual_parts
 
 
@@ -138,6 +139,7 @@ def unusual_objects(
     observation_unit: str | None = None,
     own: Mapping[Any, Any] | None = None,
     weights: Mapping[str, float] | None = None,
+    n_jobs: int = 1,
 ) -> UnusualObjects:
     """Label observations that lie outside a declared reference population.
 
@@ -155,7 +157,8 @@ def unusual_objects(
     then scored against its own control's groups only, among ``reference``'s. ``weights``
     multiply the standardised features, a fixed weight per feature (the others 1); the
     report gives none, as unusual observations read the explainable features only (owner,
-    2026-10-06).
+    2026-10-06). ``n_jobs``: the processor cores of the search; the result is the same with any
+    number.
     """
     group_cols = column_names(group_cols, "group_cols")  # read once: may be a generator
     # The sub-experiments are found from the repeat groups (#617); conditions by their IDs.
@@ -168,20 +171,22 @@ def unusual_objects(
     n_neighbors = as_count(n_neighbors, "n_neighbors", 1)
     per_fov = as_count(per_fov, "per_fov", 1)
     seed_checks = as_count(seed_checks, "seed_checks", 0)
-    random_state = check_seed(random_state)
+    random_state, n_jobs = check_seed(random_state), check_n_jobs(n_jobs)
     data = validated(objects, fovs, feature_cols, fov_col, group_cols, observation_unit)
     all_groups = groups(data)
     reference_groups = matching_groups(all_groups, reference, "reference")
-    by_key = {group_key(g): d for g, d in all_groups}
     matrix = data.feature_matrix()
     scale = np.array([float(weights.get(c, 1.0)) for c in data.feature_cols]) if weights else None
-    context = _Scoring(quantile, n_neighbors, per_fov, random_state, seed_checks, scale)
+    context = _Scoring(quantile, n_neighbors, per_fov, random_state, seed_checks, scale, n_jobs)
     positions_all = np.arange(len(data.objects))
     labels = np.full(len(data.objects), np.nan)
     distances = np.full(len(data.objects), np.nan)
     observation_group = _observation_groups(data, all_groups)
     rows = []
     reference_keys = {group_key(g) for g in reference_groups}
+    read = {
+        group_key(g): reference_group(d) for g, d in all_groups if group_key(g) in reference_keys
+    }
     block = _experiment_block(all_groups, reference_groups, within_experiment)
     for g_index, (group, _) in enumerate(all_groups):
         others = _others(group, reference_groups, block, own)
@@ -192,7 +197,7 @@ def unusual_objects(
         if not others:
             rows.append({**row, "status": _no_reference(group, reference_groups, block)})
             continue
-        refs = [by_key[group_key(g)] for g in others]
+        refs = [read[group_key(g)] for g in others]
         results = _fits(group, refs, matrix, mine, data.feature_cols, context)
         columns, scores = _scored(group, others, results, data)
         if scores is not None:
@@ -221,6 +226,7 @@ class _Scoring(NamedTuple):
     random_state: int
     seed_checks: int
     scale: np.ndarray | None
+    n_jobs: int
 
 
 def _observation_groups(
@@ -287,7 +293,7 @@ def _no_reference(
 
 def _fits(
     group: dict[str, Any],
-    refs: list[ValidatedInput],
+    refs: list[ReferenceGroup],
     matrix: np.ndarray,
     mine: np.ndarray,
     feature_cols: Sequence[str],
@@ -310,6 +316,7 @@ def _fits(
                 rng,
                 feature_cols,
                 context.scale,
+                context.n_jobs,
             )
         )
     return results

@@ -21,8 +21,9 @@ under each plot: the effect size and the test, in one matrix.
   different repeats.
 
 The randomization test finds differences between these cells; when the difference varies between
-repeats it passes more often than ``ALPHA`` without an effect ("Do the conditions differ?" gives
-that chance for the readout). The paired test holds its rate but needs the repeats.
+repeats it passes more often than ``ALPHA`` without an effect ("Do the features differ between
+conditions?" gives that chance for the readout). The paired test holds its rate but needs the
+repeats.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from matplotlib.figure import Figure
 
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
+from ._gels import APART_COLUMN, APART_MARK, APART_WHY, with_apart
 from ._palette import MUTED
 from ._plain_words import held, plain
 from ._repeat_groups import named_by_id, repeat_level
@@ -160,17 +162,23 @@ def unpaired_words(pair: Any) -> tuple[str, str]:
 
 
 def paired_square(pair: Any) -> tuple[float, str, str]:
-    """A square of the paired panel: its p, its text and, without a p, why."""
+    """A square of the paired panel: its p, its text and, without a p, why. A pair without a
+    shared gel shows its p, marked and never coloured."""
     value = float(pair.p_paired)
+    if np.isfinite(value) and getattr(pair, APART_COLUMN, False):
+        return np.nan, f"{format_p(value)}{APART_MARK}", f"p {format_p(value)}, but {APART_WHY}"
     if np.isfinite(value):
         return value, format_p(value), ""
     return np.nan, *unpaired_words(pair)
 
 
-def panel_letters(across: bool = True) -> dict[str, str]:
-    """The letter of each panel under the plot (which is A), in the order they are drawn; the
-    randomization panel alone without ``across`` (no biological repeat declared)."""
-    shown = [p for p in PANEL_TITLES if across or p != PAIRED_PANEL]
+def panel_letters(table: pd.DataFrame, across: bool = True) -> dict[str, str]:
+    """The letter of each panel under the plot (which is A), in the order they are drawn: without
+    the paired test when no biological repeat is declared (``across``), and that test alone when
+    each square of the others is a dash (one value for each repeat)."""
+    alone = across and len(table) > 0 and table["status"].eq(TOO_FEW).all()
+    shown = [p for p in PANEL_TITLES if p == PAIRED_PANEL or not alone]
+    shown = shown if across else [p for p in shown if p != PAIRED_PANEL]
     return dict(zip(shown, "BCD", strict=False))
 
 
@@ -274,7 +282,8 @@ def pairwise_contrasts(
         settings = n_permutations, random_state, reported or {}
         rows.append(_pair(feature, (first, second), a, b, log, settings))
     table = pd.DataFrame(rows, columns=PAIR_COLUMNS)
-    return table
+    within = repeat if repeat in data.observations else None
+    return with_apart(table, data.observations, data.observation_unit, within)
 
 
 def _pair(
@@ -361,7 +370,7 @@ def p_colour(p: float) -> tuple[float, float, float]:
 
 
 def format_p(p: float) -> str:
-    """A p-value in a cell, written as in a sentence (``_wording.p_value``: ``< 0.001``, two
+    """A p-value in a cell, written as in a sentence (``_wording.p_value``: ``≤ 0.001``, two
     significant digits below 0.01, four decimals near 0.05; owner, 2026-10-12)."""
     return p_value(p)
 
@@ -486,7 +495,7 @@ def add_pairwise(
     slot = max(side, 2.6)  # room for a panel's title
     width = figure.get_size_inches()[0]
     # The cells, the slanted labels and the panel title (two lines, more when it wraps).
-    letters = panel_letters(across)
+    letters = panel_letters(table, across)
     beside = label_w + 0.3 + len(letters) * (slot + 0.4) <= width
     lines = max(_title(p, slot).count("\n") + 1 for p in letters)
     # Above the cells, the panel title (0.16 inch a wrapped line) and a gap that clears panel
@@ -509,6 +518,7 @@ def add_pairwise(
         panel_letter(ax, letter, pad=8)
     units = rows[1] if rows else None
     notes = {PAIRED_PANEL: PAIRED_NOTE, CELL_PANEL: pair_note(table, units or many)}
+    notes[PAIRED_PANEL] += f" {APART_MARK}: {APART_WHY}." * (APART_COLUMN in table)
     notes[SIZE_PANEL] = SIZE_NOTE_SEVERAL if several else SIZE_NOTE
     legend = [sentences(caption), *(plain(notes[panel], units) for panel in letters)]
     set_legend(figure, legend if imaged else [held(text) for text in legend])

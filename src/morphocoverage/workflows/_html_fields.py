@@ -82,13 +82,18 @@ def todo_table(rows: Sequence[Sequence[str]], *heads: str) -> str:
     )
 
 
-def fields_table(rows: Sequence[tuple[str, str]], annotate: Callable[[str], str]) -> str:
-    """One row per field with why, sortable."""
+def fields_table(
+    rows: Sequence[tuple[str, str]],
+    annotate: Callable[[str], str],
+    heads: tuple[str, str] = fields.FIELDS_HEADS,
+) -> str:
+    """One row per field with why (or the field it is a copy of), sortable."""
     body = "".join(
         f"<tr><td>{html.escape(field)}</td><td>{annotate(html.escape(why))}</td></tr>"
         for field, why in rows
     )
-    inside = f"<thead><tr><th>field</th><th>why</th></tr></thead><tbody>{body}</tbody>"
+    head = "".join(f"<th>{text}</th>" for text in heads)
+    inside = f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody>"
     return folded_rows(inside, len(rows), "rows", "fields", FIRST_FIELDS)
 
 
@@ -145,19 +150,21 @@ def fields_body(
     tables: Sequence[tuple[str, str]],
     annotate: Callable[[str], str],
     unnamed: bool | None = None,
-) -> tuple[str, str]:
-    """The card's tables, the fields (``flagged``: ``flagged_fields``'s) then what is to check in
-    the ``tables``, and its Details, with the code that leaves fields out (``unnamed``:
-    ``fields_next``'s)."""
+) -> str:
+    """The card's Details: the copies, the other fields (``flagged``: ``flagged_fields``'s) and
+    what is to check in the ``tables``, then what was not judged and the code that leaves fields
+    out (``unnamed``: ``fields_next``'s)."""
     flags, key = flagged
     results = result.results or {}
     identities = given_identities(result, [f.identity for f in flags if f.identity], key)
     view = ""
-    if flags:
-        view = general(fields.FIELDS_TABLE)
-        view += fields_table([(f.field, f.why) for f in flags], annotate)
+    if copies := [(f.field, f.same_as) for f in flags if f.same_as]:
+        view = general(fields.COPIES_TABLE)
+        view += fields_table(copies, str, fields.COPIES_HEADS)
+    if others := [(f.field, f.why) for f in flags if not f.same_as]:
+        view += general(fields.FIELDS_TABLE) + fields_table(others, annotate)
     if tables:
         rows = [(html.escape(what), html.escape(todo)) for what, todo in tables]
         view += general(fields.TABLES_TABLE) + todo_table(rows, "In the tables", "What to do")
     details = _unusual_words(results.get("acquisition")) + _not_judged(results.get("inspection"))
-    return view, details + fields_next(identities, key, unnamed)
+    return view + details + fields_next(identities, key, unnamed)

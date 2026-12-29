@@ -33,7 +33,7 @@ from morphocoverage.sampling_unit.reading_text import (
     condition_readings,
 )
 from morphocoverage.sampling_unit.repeat_plan import DEGENERATE, MISSING_VALUE
-from morphocoverage.sampling_unit.repeats_verdict import across_frame
+from morphocoverage.sampling_unit.repeats_verdict import verdict_said
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._html_plan import _difference_goal
 from morphocoverage.workflows._html_plotly import _pairwise
@@ -104,45 +104,11 @@ def test_the_other_reading_verdicts_are_unchanged() -> None:
     assert readings.loc["C", "verdict"] == NOT_TESTED
 
 
-def _repeats_row(condition: str, n: int, higher: int, p: float) -> dict:
-    return {
-        "condition": condition,
-        "control_condition": "CTRL",
-        "repeats": n,
-        "lower": n - higher,
-        "higher": higher,
-        "fold_change": 1.1,
-        "mean_difference": 1.0,
-        "p_paired_t": p,
-        "p_paired_t_normalised": p,
-        "d_mean": 1.0,
-        "d_min": 1.0,
-        "d_max": 1.0,
-        "repeat_contrasts": "",
-        "ci_low": np.nan,
-        "ci_high": np.nan,
-    }
-
-
 def test_the_page_table_says_not_assessed_with_the_reason() -> None:
-    contrast = SimpleNamespace(
-        settings={"repeat_col": None},
-        repeats=pd.DataFrame(
-            [
-                _repeats_row("A", 3, 3, np.nan),
-                _repeats_row("B", 6, 6, np.nan),
-                _repeats_row("C", 3, 3, 0.4),
-                _repeats_row("D", 2, 2, np.nan),
-            ]
-        ),
-    )
-    frame = across_frame(None, contrast, "x")
-    verdicts = dict(zip(*frame[["condition", "verdict"]].T.to_numpy(), strict=True))
-    for condition in ("A", "B"):
-        assert verdicts[condition] == f"{NOT_ASSESSED}: {NO_SPREAD}"
-        assert "not significant" not in verdicts[condition]
-    assert verdicts["C"] == NOT_SIGNIFICANT
-    assert verdicts["D"] == "not tested (needs 3 repeats)"
+    for n in (3, 6):
+        assert verdict_said(np.nan, 0, n, n) == f"{NOT_ASSESSED}: {NO_SPREAD}"
+    assert verdict_said(0.4, 0, 3, 3) == NOT_SIGNIFICANT
+    assert verdict_said(np.nan, 0, 2, 2) == "not tested (needs 3 repeats)"
 
 
 def test_the_paired_panel_marks_equal_repeat_changes_apart_from_too_few_repeats() -> None:

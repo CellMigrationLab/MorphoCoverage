@@ -61,6 +61,10 @@ help = "The share the covariance of the standardised features must stay within."
 unit = ""
 help = "A true/false column marking a phenotype: its share is the rare target."
 
+[entry.new_kinds]
+unit = ""
+help = "true: list the fields that hold a kind of observation that no other field shows (exploratory)."
+
 [entry.scales]
 unit = ""
 help = "Each feature's test scale, ratio or difference (Setup.scales)."

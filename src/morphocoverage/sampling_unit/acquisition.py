@@ -50,6 +50,7 @@ from scipy import stats
 
 from .._frozen import owned
 from .._repeat_statistics import log_scale
+from .._single_values import rows_are_units
 from .._style import check_detail, group_label, table, wrap
 from .._wording import count, listing, number, percent_fine
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
@@ -76,7 +77,9 @@ TITLE = "Acquisition anomalies"
 class AcquisitionAnomalies:
     """Fields far from the other fields of their condition and repeat (see the module).
 
-    - ``fields``: one row per field judged anomalous: its key, its group, the feature of
+    - ``fields``: one row per field judged anomalous, those far on most features first (owner,
+      29 December 2026): its key, its group, on how many features it is far (``features``), the
+      feature of
       the largest ``|z|``, the field's median, the other fields' median, ``z``, the fold
       between the two medians (when both are positive), the relative difference
       (``relative``, on a feature on the log scale) and the difference;
@@ -95,6 +98,10 @@ class AcquisitionAnomalies:
     def found(self) -> int:
         """How many fields are anomalies."""
         return len(self.fields)
+
+    def in_features(self, many: int) -> int:
+        """How many fields are far on ``many`` features or more."""
+        return int((self.fields["features"] >= many).sum()) if self.found else 0
 
     @property
     def judged(self) -> int:
@@ -329,7 +336,8 @@ def acquisition_anomalies(
         mine = z[members]
         judged = ~np.isnan(mine).all(axis=1)
         mine = np.where(_within_step(raw[members], steps), 0.0, mine)
-        far = (np.nan_to_num(np.abs(mine)) >= ANOMALY_Z).any(axis=1)
+        features = (np.nan_to_num(np.abs(mine)) >= ANOMALY_Z).sum(axis=1)
+        far = features > 0
         for i in np.flatnonzero(judged & far):
             j = int(np.nanargmax(np.abs(mine[i])))
             field = identity[members[i]]
@@ -337,13 +345,15 @@ def acquisition_anomalies(
                 {**field, "field": group_label(field), **_flag(raw[members, j], i, mine[i, j])}
             )
             found[-1].update(feature=data.feature_cols[j], log_scale=bool(logged[j]))
+            found[-1]["features"] = int(features[i])
             if not logged[j]:
                 found[-1]["relative"] = None
         rows.append({**group, "fields": len(members), "judged": int(judged.sum())})
         rows[-1]["anomalies"] = int((judged & far).sum())
     fields = pd.DataFrame(found)
     if len(fields):
-        fields = fields.reindex(fields["z"].abs().sort_values(ascending=False).index)
+        first = fields.assign(z=fields["z"].abs()).sort_values(["features", "z"], ascending=False)
+        fields = fields.loc[first.index]
     judged_values = int(np.isfinite(z).sum())
     settings = {
         "feature_cols": list(data.feature_cols),
@@ -358,7 +368,7 @@ def acquisition_anomalies(
         "compared": bool(np.isfinite(residuals).any()),
         "values_judged": judged_values,
         "expected_by_chance": EXPECTED_RATE * judged_values,
-        "one_per_field": one_per_field(data),
+        "one_per_field": one_per_field(data) and not rows_are_units(data.objects, data.fovs),
         "unit": observation_words(data),
     }
     return AcquisitionAnomalies(fields, pd.DataFrame(rows), tuple(own), settings)

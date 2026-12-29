@@ -60,8 +60,7 @@ def test_p7_8_findings_are_grouped_capped_and_named_among_the_fields_to_look_at(
     rows = [line for line in result.summary().splitlines() if "copied field" in line]
     assert len(rows) == 1 and "3 pairs" in rows[0]
     document = _with_integrity(microscopist_report(), result)
-    assert "name 6 fields in 3 findings" in document.sections["inspect"]
-    assert any("Data integrity" in note for note in document.notes)
+    assert any("found 3 copies of fields, and" in note for note in document.notes)
     assert "Data integrity" in document.limits()
 
 
@@ -103,7 +102,7 @@ def test_p1_9_the_limits_say_what_was_not_read_or_not_recorded():
     kinds = {n.split(" ")[0]: is_assumption(n) for n in notes}
     assert kinds == {"How": True, "No": True}
     # Nothing left unassessed still reads as "on the assumptions stated", never "everything".
-    assessed = MicroscopistReport({}, pd.DataFrame(), inputs={})
+    assessed = MicroscopistReport({"enough": "Enough."}, pd.DataFrame(), inputs={})
     closing = assessed.limits()
     assert "Every question could be answered; the assumptions each answer rests on" in closing
     assert "everything" not in closing
@@ -189,8 +188,6 @@ def test_assemble_puts_the_integrity_checks_in_the_overview_without_one():
     assert document.overview.startswith(
         "❌ Data integrity — 1 finding in 2 fields (structure to inspect, not a judgment)\n"
     )
-    inspect = " ".join(document.sections["inspect"].split())
-    assert "The data-integrity checks (in the overview) name 2 fields" in inspect
     assert any(note.startswith("Data integrity: ") for note in document.notes)
 
 

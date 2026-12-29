@@ -208,7 +208,7 @@ def test_the_page_holds_the_question_its_figures_and_its_numbers(page):
     assert drawn == np.tri(4, k=-1, dtype=bool).tolist()  # each pair once
     table = pd.read_csv(next(page.parent.rglob(CSV)))
     assert len(table) == 6 and table["distance_sd"].is_monotonic_increasing
-    assert "Closest: " in text and "Furthest: " in text and "reproducibly different" in text
+    assert "Closest: " in text and "Furthest: " in text and "further apart than chance" in text
 
 
 def test_the_heatmap_can_be_ordered_by_similarity(page):
@@ -231,5 +231,5 @@ def test_two_conditions_get_no_section(tmp_path):
 
 def test_repeats_that_cannot_be_paired_are_not_compared(tmp_path):
     text = _page(tmp_path, SHIFTS, paired=False).read_text()
-    assert overall.ANSWERS["unshared"] in text and overall.SIMILAR_TITLE not in text
+    assert overall.ANSWERS["unshared"] in text and overall.SIMILAR_TITLE in text
     assert 'id="similar-data"' not in text and not list(tmp_path.rglob(CSV))

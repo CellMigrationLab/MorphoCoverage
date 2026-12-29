@@ -26,7 +26,7 @@ from ..schema import observation_words, unit_plural
 from ._few_observations import few_in_plan
 from ._fields_text import fields_within_reach, rounded_fields, wells_a_side
 from .contrast_sampling import LESS_OFTEN, MORE_WELLS, PRACTICAL, WELLS_DIFFER, units_said
-from .repeat_plan import ALPHA, MAX_REPEATS, POWER
+from .repeat_plan import ALPHA, MARGIN, MAX_REPEATS, POWER
 
 
 def field_words(contrast: Any) -> tuple[str, str]:
@@ -116,7 +116,7 @@ def plan_parts(contrast: Any, indent: int = 2, full: bool = False) -> tuple[list
     few = few_in_plan(contrast)
     lines = [
         _plan_head(contrast, plan, fields, indent),
-        _plan_table(contrast, plan, fields, indent + 2),
+        _plan_table(contrast, plan, fields, indent + 2, full),
         *_unplanned(plan, fields, indent),
         *([wrap(few, indent, hang=indent + 2)] if few else []),
     ]
@@ -139,7 +139,7 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
         f"Planning the next experiment on {feature} (for a new experiment, if the "
         "difference and the variation seen here recur; not what the current result "
         "needs): the biological repeats a paired t-test on the repeat means needs for "
-        f"{percent(POWER)} power, with the "
+        f"{percent(POWER)} power, times {MARGIN:g} because what was seen is uncertain, with the "
         f"{fields} per repeat as now and with twice as many; then the {fields} a side "
         f"{each} needs to show the difference on its own:",
         indent,
@@ -147,8 +147,8 @@ def _plan_head(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> s
     )
 
 
-def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> str:
-    """The plan's table, one row per condition."""
+def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int, full: bool) -> str:
+    """The plan's table, one row per condition; the full form adds the mean d of each repeat."""
     words = observation_words(contrast.settings)[1]
     rows = []
     for row in plan.to_dict("records"):
@@ -157,7 +157,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
             [
                 versus(row["condition"], row["control_condition"]),
                 change_cell(row),
-                "–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}",
+                *(["–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}"] if full else []),
                 _repeats_cell(row["repeats_needed"]),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
                 _fields_cell(
@@ -175,7 +175,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int) -> 
     columns = [
         "condition",
         "change across repeats",
-        f"mean d per repeat ({words})",
+        *([f"mean of the d of each repeat ({words})"] if full else []),
         "repeats needed",
         f"with twice the {fields}",
         f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5{less})",
