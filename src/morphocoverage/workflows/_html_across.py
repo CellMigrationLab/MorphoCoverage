@@ -17,7 +17,6 @@ from typing import Any
 
 import pandas as pd
 
-from .._statistics_roles import REPRODUCIBILITY_ROLE
 from .._style import low_to_high
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import change, contrasts_words, p_value, unpaired_code
@@ -27,13 +26,9 @@ from ..sampling_unit.reading_text import LIMITED_REPLICATION
 from ..sampling_unit.repeats_verdict import across_frame, medians_differ
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import folded_rows
+from .answers import conditions
 
-# Under the table: what the change of the median adds (owner, 26 December 2026).
-MEDIAN_NOTE = (
-    "Change of the median: calculated in each repeat, then averaged. When it is far from "
-    "the change, a few very high or very low values move the mean. The tests compare the means."
-)
-
+TEXT = conditions.TEXT.repeats
 # The verdict's cells: never broken within a word (``_html_style``).
 WHOLE_WORDS = ' class="words"'
 
@@ -97,16 +92,10 @@ def _limited(row: Any) -> list[str]:
 
 def _caption(result: Any, medians: bool, three: bool) -> str:
     """What the table across repeats compares, and how to read its columns."""
+    declared, many = html.escape(_declared(result)), html.escape(result.setup.unit_words)
     return (
-        "<p>Each condition against the control of the same biological repeats, on the "
-        "repeat means divided by that control's mean. Change: the condition's mean over the "
-        "control's, a fold change (the geometric mean over the repeats; the difference of the "
-        "means for a feature with a value that is not positive, the same scale for every "
-        f"condition{html.escape(_declared(result))}), so a significant change can be read for "
-        "its size. Significant: p ≤ 0.05. d: Cohen's d of the "
-        f"{html.escape(result.setup.unit_words)}, as in the figures and the "
-        "heatmap; the d of each repeat is calculated within that repeat.</p>"
-        + (f"<p>{html.escape(MEDIAN_NOTE)}</p>" if medians else "")
+        f"<p>{TEXT['table'].format(declared=declared, many=many)}</p>"
+        + (f"<p>{html.escape(TEXT['median'])}</p>" if medians else "")
         + (f"<p>{html.escape(LIMITED_REPLICATION)}</p>" if three else "")
     )
 
@@ -119,10 +108,7 @@ def _on_raw_values(frame: pd.DataFrame, many: bool) -> str:
         if r.values == "normalised" and pd.notna(r.p_raw)
     ]
     return (
-        "<details><summary>On raw values</summary><p>The same test on the raw differences "
-        "between the repeat means (not divided by each repeat's control mean): a shift shared "
-        "by a whole repeat, such as a staining batch, stays in it. Shown for comparison; the "
-        "verdict uses the normalised values.</p>"
+        f"<details><summary>On raw values</summary><p>{TEXT['raw']}</p>"
         + _table((["feature"] if many else []) + ["condition", "p"], raw_rows, "rows")
         + "</details>"
         if raw_rows
@@ -140,16 +126,8 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
     if code is not None:
         # The exploratory screen of an unpaired table (owner decision 68): no repeat was
         # paired, so there is no row to give, never "higher in 1 of 1" or "needs 3 repeats".
-        said = (
-            "No paired test: the design is declared unpaired. The test across biological "
-            "repeats, Welch's t-test on their means, is in “Unpaired design, declared”."
-            if declared_unpaired(code)
-            else f"No test across repeats: {not_paired(code)}, so the paired "
-            "t-test on the repeat means, which "
-            f"{REPRODUCIBILITY_ROLE}, was skipped. The conditions were compared over the "
-            "whole table: see the screen's tab."
-        )
-        return f"<p>{html.escape(said)}</p>", 0
+        said = TEXT["declared unpaired" if declared_unpaired(code) else "not paired"]
+        return f"<p>{html.escape(said.format(why=not_paired(code)))}</p>", 0
     many = frame["feature"].nunique() > 1
     # Exactly 3 repeats: each repeat's change and the 95% t interval (plan v2).
     three = bool((frame["repeats"] == MIN_REPEATS).any())

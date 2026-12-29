@@ -40,7 +40,7 @@ from morphocoverage.sampling_unit.reading_text import CONFIRMED, CONSISTENT
 from morphocoverage.sampling_unit.repeat_plan import repeats_needed
 from morphocoverage.workflows import Setup, optimise
 from morphocoverage.workflows._enough_targets import NO_TARGET
-from morphocoverage.workflows._html_map_text import NEIGHBOURS, ONE_CONDITION
+from morphocoverage.workflows.answers import overall
 
 SCENARIOS = Path(__file__).resolve().parents[1] / "data" / "scenarios"
 sys.path.insert(0, str(SCENARIOS))
@@ -306,7 +306,7 @@ def test_the_page_of_one_condition_says_there_is_nothing_to_separate(tmp_path: P
     result = _report(loaded, Setup(**loaded.setup))
     _page(result, loaded, {"table_column": False}, tmp_path)
     page = (tmp_path / "report.html").read_text()
-    assert ONE_CONDITION in page and NEIGHBOURS not in page
+    assert overall.TEXT.one_condition in page and overall.TEXT.counted not in page
 
 
 def test_the_rows_across_experiments_of_the_acquisition_block_scenario() -> None:

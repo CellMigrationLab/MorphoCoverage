@@ -18,6 +18,25 @@ samples_assume = """
 Your samples are typical. More fields cannot show whether other samples would differ."""
 like = "{PLANNED_REPEATS} repeats like {these}."
 more_rows = "{n} more in {file}."
+# In Details: how it is calculated, then the precise mean of each well.
+how = [
+  """
+In each draw, whole fields are taken at random inside each well. The same field can be taken
+again. The difference from the control is calculated in each repeat, divided by the SD of the
+{many} of both conditions (as in Cohen's d), and averaged over the repeats. The number in the
+table is half the width of the middle 95% of these differences.""",
+  """
+The limits ({STABLE_SD} SD, or {SHARE_WORDS} of the difference) are a choice. “Close to the
+limit”: less than {NEAR} away from it. A new calculation could give the other answer.""",
+  """
+With fewer than {PLANNED_REPEATS} repeats, the number is the one expected with {PLANNED_REPEATS}
+repeats like yours.""",
+]
+precise_question = "This is another question. You do not need it to see a difference."
+precise_table = """
+A mean is precise when its error is at most {limit}, also at the upper limit of that error,
+counting fields. The numbers of fields are a guide: they assume that more fields vary as these
+do."""
 
 [answers]
 "not known" = "Not known: {reason}."

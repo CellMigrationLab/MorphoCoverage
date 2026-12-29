@@ -34,10 +34,7 @@ import pandas as pd
 from .._caveats import _SENTENCE_END, _assumption_block, assumption, assumption_lines
 from .._statistics_roles import (
     EVIDENCE_NOTE,
-    EXPLORATORY_SCREEN,
-    REPRODUCIBILITY_ROLE,
     UNPAIRED_EVIDENCE_NOTE,
-    UNPAIRED_ROLE,
     across_column,
     compares_the,
     comparing_observations,
@@ -45,7 +42,7 @@ from .._statistics_roles import (
 from .._too_few import TOO_FEW
 from .._unequal_words import unequal_words
 from .._unpaired_declared import declared_unpaired
-from .._wording import NOT_CORRECTED, count, listing, p_value, unpaired_code
+from .._wording import count, listing, p_value, unpaired_code
 from ..sampling_unit._discovery_ranking import none_screened
 from ..sampling_unit._reading_cells import (
     FIELDS_NOT_COUNTED,
@@ -60,7 +57,6 @@ from ..sampling_unit.cells_text import (
     not_run_lines,
     still_run,
 )
-from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import shift_words, spread_words
 from ..sampling_unit.legend_text import feature_counts, figure_legend
 from ..sampling_unit.reading_text import one_repeat
@@ -76,6 +72,7 @@ from ._html_tabs import OFF_PAGE, tabs_html, test_blocks
 from ._rare_share import share_column, with_share
 from ._sampling_unit import UNIT_KEY, no_field
 from ._unpaired_screen import report_inputs
+from .answers.conditions import TEXT
 
 # The readout's cell-level versions: (label, column suffix, chance columns), the suffixes
 # the discovery's (``_families``).
@@ -228,13 +225,9 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     how often the test gives p <= 0.05 with no effect, for the readout."""
     readout = result.setup.readout
     versions = [v for v in dict.fromkeys(frame["version"]) if v != NOT_RUN]
-    caption = (
-        ""
-        if not versions
-        else f"<p>The {html.escape(result.setup.unit_words)} against the control's, "
-        f"{listing(versions, 3)}. A candidate: "
-        "p ≤ 0.05.</p>"
-    )
+    many_words = html.escape(result.setup.unit_words)
+    said = TEXT.tests["screen"].format(many=many_words, versions=listing(versions, 3))
+    caption = f"<p>{said}</p>" if versions else ""
     # The balance of the repeats, once, here (owner, 2026-10-02).
     warning = unequal_words(frame["few_repeats"], result.setup.unit_words)
     lines = balance_lines(result.results.get("contrast"), warning)
@@ -243,12 +236,10 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     known = [(r.condition, c) for r, c in zip(frame.itertuples(), chance, strict=True) if c != "–"]
     if known and many:
         rates = "; ".join(f"{condition}: {c}" for condition, c in known)
-        caption += (
-            f"<p>How often this test gives p ≤ 0.05 when there is no effect at all, computed "
-            f"for the readout ({html.escape(readout)}): {html.escape(rates)}: "
-            f"{FIELDS_NOT_COUNTED}. It is at least 5% where the averages do not change between "
-            "repeats; above it, more false positives.</p>"
+        said = TEXT.tests["chance"].format(
+            readout=readout, rates=rates, not_counted=FIELDS_NOT_COUNTED
         )
+        caption += f"<p>{html.escape(said)}</p>"
     return caption
 
 
@@ -324,24 +315,13 @@ def _other_versions(
     if not rows and not skipped:
         return ""
     names = html.escape(listing(sorted(set(skipped)), 4))
-    note = (
-        f"<p>Not shown as provided for {names}: its control "
-        "would include repeats the condition was not imaged in.</p>"
-        if skipped
-        else ""
-    )
+    note = f"<p>{TEXT.tests['withheld'].format(conditions=names)}</p>" if skipped else ""
+    how = TEXT.tests["other versions, unpaired" if unpaired else "other versions"]
     columns = ["condition", "version", f"d ({unit})", "p"]
     columns.append(chance_column)
     return (
         f"<details><summary>The other versions, for the readout ({html.escape(readout)})</summary>"
-        f"<p>As provided: the {html.escape(unit)} pooled as imaged, "
-        "so the repeat with most weighs most. "
-        + (
-            "Raw: not divided by the control's mean. "
-            if unpaired
-            else "Raw: not divided by each repeat's control mean. "
-        )
-        + "</p>"
+        f"<p>{how.format(many=html.escape(unit))} </p>"
         + note
         + (_table(columns, rows, "rows") if rows else "")
         + "</details>"
@@ -374,12 +354,7 @@ def _beyond(result: Any, folder: Path) -> str:
         )
     frame = with_table(tests.drop(columns=["values"]), result.setup)
     files = [(write_csv(frame, folder, "tests_beyond_the_mean.csv"), "Data (CSV)")]
-    caption = (
-        "<p>Per biological repeat against its own control: the spread (the condition's SD "
-        "over the control's) and the 10%, 50% and 90% quantiles (their shift in control SDs), "
-        "each tested across the repeats like a mean. Differs: p ≤ 0.05.</p>"
-        + exploratory_html(result, "conditions")
-    )
+    caption = f"<p>{TEXT.tests['beyond the mean']}</p>" + exploratory_html(result, "conditions")
     columns = [
         "feature",
         "condition",
@@ -391,81 +366,30 @@ def _beyond(result: Any, folder: Path) -> str:
     return caption + _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>'
 
 
-def _versions(result: Any) -> str:
-    """The screen's versions in a sentence: balanced and normalised within each repeat, or, for
-    the exploratory screen of unpaired tables (owner decision 68), normalised to the control
-    over the whole table and never balanced, since no repeat is paired."""
-    if unpaired_code(getattr(result, "settings", None)) is not None:
-        return (
-            "Normalised: divided by the control's mean over the whole table; the repeats are "
-            "not paired, so there is no repeat to balance over or to take a control from."
-        )
-    return "Balanced: as many from each repeat; normalised: divided by each repeat's control mean."
-
-
-def _across_explained(unit: str, unpaired: bool) -> tuple[str, str]:
-    """The test across biological repeats, named and explained: the paired t-test, or under a
-    declared unpaired design Welch's (``unit``: the observations' plural word)."""
-    if unpaired:
-        return "Welch's t-test on the biological repeat means: a difference", (
-            f"The mean of the {unit} of each biological repeat counts once, and the means of the "
-            "condition's biological repeats are compared with those of the control's, which are "
-            f"different ones: it {UNPAIRED_ROLE}. It needs {MIN_REPEATS} biological "
-            "repeats on each side, and with so few only large, consistent changes reach "
-            "p ≤ 0.05. Its results are in \u201cUnpaired design, declared\u201d."
-        )
-    return "Paired t-test on the biological repeat means: reproducibility", (
-        f"In each biological repeat, the mean of the condition's {unit} is divided by the "
-        "mean of the control of the same repeat; the repeats' ratios are tested against no "
-        f"change. Each repeat counts once, so it {REPRODUCIBILITY_ROLE}. It needs "
-        f"{MIN_REPEATS} repeats, and with 3 only large, consistent effects reach "
-        f"p ≤ 0.05: from {TREND_REPEATS} repeats, the same direction in every repeat without "
-        "it is a trend, not evidence of no effect; with fewer it happens by chance too often "
-        "(1 experiment in 4 with 3 repeats)."
-    )
-
-
 def _explainer(result: Any, kinds: Sequence[str]) -> str:
-    """The tests, in short: one paragraph per test on the page, then p."""
+    """The tests, in short: one paragraph per test on the page, then d and p. The test across
+    biological repeats is the paired t-test, or Welch's under a declared unpaired design; the
+    screen is balanced and normalised within each repeat, or, of unpaired tables (owner decision
+    68), normalised to the control over the whole table and never balanced."""
     unit, one = result.setup.unit_words, result.setup.unit_word
-    unpaired = declared_unpaired(unpaired_code(getattr(result, "settings", None)))
-    evidence = UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE
+    code = unpaired_code(getattr(result, "settings", None))
+    unpaired = declared_unpaired(code)
     in_fields = not no_field((getattr(result, "settings", None) or {}).get(UNIT_KEY))
-    screen = (
-        f"Cohen's d of the {unit} against the control's, and a randomization test that "
-        f"shuffles the condition labels over them. It {compares_the(unit)}. "
-        "It finds candidates, and runs with one or two repeats. "
-        f"{comparing_observations(unit, in_fields)} {_versions(result)} {evidence}"
-    )
-    parts = [
-        _across_explained(unit, unpaired),
-        (f"{one.capitalize()}-level screen: {EXPLORATORY_SCREEN}", screen),
+    places = {
+        "many": unit,
+        "One": one.capitalize(),
+        "compares": compares_the(unit),
+        "comparing": comparing_observations(unit, in_fields),
+        "versions": TEXT.versions["paired" if code is None else "not paired"],
+        "evidence": UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE,
+    }
+    keys = ["across, unpaired" if unpaired else "across", "screen"]
+    keys += [kind for kind in ("Beyond the mean", "Reagents") if kind in kinds]
+    said = [
+        [html.escape(text.format(**places)) for text in TEXT.explained[key]]
+        for key in (*keys, "d", "p")
     ]
-    if "Beyond the mean" in kinds:
-        beyond = (
-            "The spread and 10%, 50% and 90% quantiles of each feature the fingerprint reads, per "
-            "repeat on as many fields and observations a field on each side, tested like the means."
-        )
-        parts.append(("Beyond the mean", beyond))
-    if "Reagents" in kinds:
-        reagents = (
-            "Whether independent reagents for one target go the same way in every repeat; "
-            "described, not tested (they share the control)."
-        )
-        parts.append(("Reagents of one target", reagents))
-    effect = (
-        "The difference in means in units of the spread. \u2018d\u2019 is the one of the figures "
-        "and the heatmap, over all the repeats; \u2018mean of the d of each repeat\u2019 is "
-        "computed in each repeat and averaged. They differ when the repeats differ."
-    )
-    adjusted = (
-        "Each test's own probability of a difference this large with no effect: read it against "
-        f"0.05. {NOT_CORRECTED} A randomization p cannot fall below 1 in the number of shuffles."
-    )
-    parts += [("Cohen's d", effect), ("p", adjusted)]
-    items = "".join(
-        f"<dt>{html.escape(name)}</dt><dd>{html.escape(text)}</dd>" for name, text in parts
-    )
+    items = "".join(f"<dt>{name}</dt><dd>{text}</dd>" for name, text in said)
     return f'<h4>The tests, in short</h4><dl class="tests-explained">{items}</dl>'
 
 
