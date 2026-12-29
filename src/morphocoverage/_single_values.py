@@ -46,6 +46,12 @@ READINGS_COLUMN = "readings_averaged"
 # readings averaged into one row.
 GEL_COLUMN = "gel"
 TOGETHER = " + "
+# The columns that name what a lane shows, read to warn of two proteins in one column of values.
+PROTEIN_COLUMNS = ("protein", "antibody", TARGET_COLUMN)
+# The true/false column of the bands marked as saturated.
+SATURATED_COLUMN = "saturated"
+_TRUE, _FALSE = {"true", "yes", "1", "1.0"}, {"false", "no", "0", "0.0"}
+_JOINED = {GEL_COLUMN, SATURATED_COLUMN, *PROTEIN_COLUMNS}
 _SAMPLE = [CONDITION_COLUMN, REPEAT_COLUMN]
 # The units, and their plurals, whose rows can be one value per condition and repeat.
 SINGLE_UNITS = frozenset(
@@ -125,6 +131,38 @@ def several_rows(objects: pd.DataFrame, unit: Any) -> int:
     return int((objects.groupby(_SAMPLE, observed=True).size() > 1).sum())
 
 
+def names_in(cells: pd.Series) -> set[str]:
+    """The names that ``cells`` hold; a mean of readings has the name of each (``TOGETHER``)."""
+    return {name for cell in cells[~empty_values(cells)] for name in str(cell).split(TOGETHER)}
+
+
+def mixed_proteins(objects: pd.DataFrame, unit: Any) -> tuple[str, list[str]] | None:
+    """The first of ``PROTEIN_COLUMNS`` with several names for one sample of a table of
+    ``SINGLE_UNITS``, and the names; ``None`` without: their values are averaged together."""
+    if not several_rows(objects, unit) and READINGS_COLUMN not in objects.columns:
+        return None
+    for column in PROTEIN_COLUMNS:
+        if column in objects.columns:
+            held = objects.groupby(_SAMPLE, observed=True)[column].agg(names_in)
+            if mixed := [names for names in held if len(names) > 1]:
+                return column, sorted(set().union(*mixed))
+    return None
+
+
+def saturated(objects: pd.DataFrame, unit: Any) -> pd.Series | None:
+    """The rows of a table of ``SINGLE_UNITS`` marked as saturated; ``None`` without a true/false
+    column ``saturated``."""
+    if not column_has_values(objects, SATURATED_COLUMN) or not _single_unit(objects, unit):
+        return None
+    marks = objects[SATURATED_COLUMN].map(
+        lambda cell: {name.strip().casefold() for name in str(cell).split(TOGETHER)}
+    )
+    known = marks[~empty_values(objects[SATURATED_COLUMN])]
+    if not set().union(*known) <= _TRUE | _FALSE:
+        return None
+    return marks.map(lambda names: bool(names & _TRUE)).astype(bool)
+
+
 def averaged_readings(
     objects: pd.DataFrame, unit: Any, groups: Sequence[str] | None = None
 ) -> pd.DataFrame:
@@ -132,8 +170,8 @@ def averaged_readings(
     into one row, and how many in ``READINGS_COLUMN``; ``objects`` itself unless the ``unit`` is
     one of ``SINGLE_UNITS``, no image is named, every row has a ``technical_repeat`` that holds
     this one row, and some sample has several. Numbers that differ within a sample are averaged
-    (missing ones aside), their gels are joined, other columns that do are left out; one of
-    ``groups`` or of the canonical IDs that does keeps the table as it is."""
+    (missing ones aside), their gels, proteins and marks are joined, other columns that do are
+    left out; one of ``groups`` or of the canonical IDs that does keeps the table as it is."""
     technical = TECHNICAL_REPEAT_COLUMN
     if not _single_unit(objects, unit) or technical not in objects.columns:
         return objects
@@ -147,14 +185,13 @@ def averaged_readings(
     varied = {c for c in others if (samples[c].nunique(dropna=False) > 1).any()}
     if varied & {REPEAT_GROUP_COLUMN, CONDITION_ID_COLUMN, TARGET_COLUMN, *(groups or ())}:
         return objects
-    numbers = varied & set(objects.select_dtypes("number").columns) - {GEL_COLUMN}
+    numbers = varied & set(objects.select_dtypes("number").columns) - _JOINED
     found = samples[others].head(1).drop(columns=list(varied - numbers))
     first = objects.loc[found.index, _SAMPLE]
     for column in numbers:
         found[column] = samples[column].mean().to_numpy()
-    if GEL_COLUMN in varied:
-        each = samples[GEL_COLUMN]
-        found[GEL_COLUMN] = [TOGETHER.join(map(str, g.dropna().unique())) for _, g in each]
+    for column in sorted(varied & _JOINED):
+        found[column] = [TOGETHER.join(map(str, g.dropna().unique())) for _, g in samples[column]]
     found[READINGS_COLUMN] = samples.size().to_numpy()
     found = pd.concat([first, found], axis=1)
     if ADDED_FOV_COLUMN in objects.columns:

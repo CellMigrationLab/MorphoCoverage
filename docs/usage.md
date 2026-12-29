@@ -163,6 +163,10 @@ control = {condition = "control"}
   report shows the values with a warning and never calls the difference reproducible: it can come from the
   gel. If this is so in some repeats only, the warning names them; leave their rows out to use the others.
   Without the column, the report assumes that each gel has its own control lane.
+- **Two proteins:** give each protein its own column of values. With both in one column, and their names in
+  a column `protein`, `antibody` or `target`, the values are averaged together, and the report warns.
+- **Saturated bands:** mark them in a column `saturated` (`true` or `false`). The report names them in a
+  warning and keeps their values in the test.
 - **Normalised values:** divide by the loading control before. Values already divided by the control (the
   control is 1 or 100 in every repeat) are read too; the report then says that the control has no spread.
 - **Decimal point:** write `1.25`, with `,` between the columns. Where Excel writes `1,25`, it puts `;`

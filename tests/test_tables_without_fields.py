@@ -341,14 +341,14 @@ def test_the_entry_averages_the_readings_and_the_check_says_so(tmp_path):
 def test_several_lanes_without_a_technical_repeat_and_unused_columns_are_said(tmp_path):
     path = tmp_path / "blot.csv"
     twice = _read_twice().drop(columns="technical_repeat")
-    twice.assign(saturated=False, gel="g1").to_csv(path, index=False)
+    twice.assign(operator="AB", gel="g1").to_csv(path, index=False)
     given = {"features": ["signal", "loading"], "observation_unit": "lane", "control": CONTROL}
     check = check_table(path, {"entry": given})
     codes = [problem.code for problem in check.problems]
     assert "several_rows" in codes and "no_fov_table" not in codes
     said = " ".join(check.summary(detail="full").split())
     assert "Several lanes for one condition and repeat." in said and "technical_repeat" in said
-    assert "Columns that are not used: saturated." in said
+    assert "Columns that are not used: operator." in said
     # The report's own check, on the same rows, warns too.
     unit = {"observation_unit": "lane"}
     found = check_tables(
@@ -386,9 +386,11 @@ def test_only_the_readings_of_single_values_are_averaged():
     }
     for unit, table in kept.items():
         assert averaged_readings(table, unit) is table, unit
-    split = twice.assign(antibody=twice["technical_repeat"])
+    reading = twice["technical_repeat"]
+    split = twice.assign(antibody=reading, operator="AB" + reading.astype(str))
     assert averaged_readings(split, "band", ["antibody"]) is split
-    assert "antibody" not in averaged_readings(split, "band")
+    mean = averaged_readings(split, "band")  # both antibodies named, never averaged
+    assert set(mean["antibody"]) == {"1 + 2"} and "operator" not in mean
     cells = _scan(twice, "cell")
     assert len(cells.objects) == 16 and "readings" not in cells.summary("full")
 

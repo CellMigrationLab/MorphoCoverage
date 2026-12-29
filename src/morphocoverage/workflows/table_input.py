@@ -59,9 +59,11 @@ from .._single_values import (
     ADDED_FOV_COLUMN,
     GEL_COLUMN,
     READINGS_COLUMN,
+    SATURATED_COLUMN,
     averaged_readings,
     readings_said,
     reads_gels,
+    saturated,
     single_values,
 )
 from .._wording import listing
@@ -428,8 +430,9 @@ def _checked(read: _Read) -> DataCheck:
 def _unused(read: _Read) -> tuple[str, ...]:
     """The columns of the observation table that no setting names and no step looks for."""
     named = {*_READ_BY_NAME, *read.features, *map(str, _values(read.given))}
-    if reads_gels(read.objects, read.given.get("entry.observation_unit")):
-        named.add(GEL_COLUMN)
+    unit = read.given.get("entry.observation_unit")
+    named |= {GEL_COLUMN} if reads_gels(read.objects, unit) else set()
+    named |= {SATURATED_COLUMN} if saturated(read.objects, unit) is not None else set()
     return tuple(c for c in map(str, read.objects.columns) if c not in named)
 
 

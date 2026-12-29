@@ -23,7 +23,7 @@ import pandas as pd
 from ._control import control_mask
 from ._data_problems import Collector, _names
 from ._observation_units import normalize_observation_unit, unit_words
-from ._single_values import GEL_COLUMN, TOGETHER, reads_gels
+from ._single_values import GEL_COLUMN, names_in, reads_gels
 from ._statistics_roles import (
     EVIDENCE_COLUMN,
     EVIDENCE_NOTE_COLUMN,
@@ -31,7 +31,7 @@ from ._statistics_roles import (
     NOT_REPRODUCIBLE,
 )
 from ._wording import listing
-from .metadata import CONDITION_COLUMN, REPEAT_COLUMN, empty_values
+from .metadata import CONDITION_COLUMN, REPEAT_COLUMN
 
 # The setting of a comparison: ``{condition: Apart}``, or ``None`` for blots without the column.
 GELS = "gels"
@@ -59,11 +59,6 @@ class Apart(NamedTuple):
         return len(self.repeats) == self.held
 
 
-def _gels(cells: pd.Series) -> set[str]:
-    """The gels that ``cells`` name; a mean of readings names the gel of each (``TOGETHER``)."""
-    return {gel for cell in cells[~empty_values(cells)] for gel in str(cell).split(TOGETHER)}
-
-
 def apart(
     objects: pd.DataFrame,
     unit: Any,
@@ -89,7 +84,7 @@ def apart(
     for name, (treated, reference) in sides.items():
         both = [r for r in repeats[treated].unique() if r in set(repeats[reference])]
         gels = [
-            tuple(_gels(objects.loc[side & repeats.eq(r), GEL_COLUMN]) for side in sides[name])
+            tuple(names_in(objects.loc[side & repeats.eq(r), GEL_COLUMN]) for side in sides[name])
             for r in both
         ]
         lacking = [r for r, (mine, other) in zip(both, gels, strict=True) if not mine & other]

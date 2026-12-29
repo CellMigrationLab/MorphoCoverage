@@ -215,3 +215,32 @@ def test_the_check_reads_the_column_of_blots_only(tmp_path):
     check = check_table(path, settings)
     assert "no_shared_gel" not in [p.code for p in check.warnings]
     assert "Columns that are not used: gel." in check.understood
+
+
+def test_two_proteins_in_one_column_are_warned_of_and_still_averaged():
+    both = [
+        _blot().assign(protein=p, band=v * _blot()["band"]) for p, v in (("pERK", 1), ("GAPDH", 3))
+    ]
+    table = pd.concat(both, ignore_index=True)
+    numbered = table.assign(technical_repeat=np.repeat([1, 2], 9))
+    for given in (table, numbered):
+        found = report(given, None, _setup())
+        warned = {p.code: p.title for p in found.results["overview"].warnings}
+        title = "Several proteins in one column of values: GAPDH and pERK."
+        assert warned == {"several_proteins": title}
+        change = found.results["contrast"].repeats.set_index("condition")["mean_difference"]
+        assert change["drugB"] == pytest.approx(2 * 59947 / 3)  # the mean of both proteins
+    one = numbered.assign(protein="pERK")
+    assert report(one, None, _setup()).results["overview"].warnings == ()
+
+
+def test_saturated_bands_are_named_and_keep_their_values(reports):
+    table = _blot().assign(saturated="no")
+    table.loc[[3, 8], "saturated"] = "yes"
+    found = report(table, None, _setup())
+    warned = {p.code: p.title for p in found.results["overview"].warnings}
+    assert warned == {"bands_saturated": "Marked as saturated: drugA in rep1 and drugB in rep3."}
+    pd.testing.assert_frame_equal(_answers(found), _answers(reports["none"]))
+    for marks in ("no", "3 of 5"):  # none marked; not a true/false column
+        table["saturated"] = marks
+        assert report(table, None, _setup()).results["overview"].warnings == ()

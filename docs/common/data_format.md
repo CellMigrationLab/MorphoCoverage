@@ -81,7 +81,7 @@ fields, still need the FOV table in Python.
 Several rows of one condition and repeat, of a unit such as `lane` or `animal`, give a warning:
 number the readings of one sample in a column `technical_repeat`, and their mean is used; without
 it each row counts on its own. The columns of a table that no setting names and nothing reads (a
-column `saturated`, for example) are named by `check` and at the top of the report: every row
+column `operator`, for example) are named by `check` and at the top of the report: every row
 counts, whatever they say.
 
 The column `gel` of a table of blots (or of another unit of the list in the
@@ -422,7 +422,7 @@ is expected. No value is removed and no statistic changes.
 is reworded. These are the codes that the check gives itself:
 
 `column_misspelt`, `columns_not_a_list`, `condition_not_found`, `condition_without_control`,
-`control_column_absent`, `control_invalid`, `control_not_found`,
+`bands_saturated`, `control_column_absent`, `control_invalid`, `control_not_found`,
 `feature_absent`, `feature_complex`, `feature_infinite`, `feature_is_coordinate`,
 `feature_is_identifier`, `feature_looks_random`, `feature_named_twice`, `feature_not_numeric`,
 `feature_values_missing`, `field_identifier_absent`, `field_identifier_in_one_table`,
@@ -434,7 +434,7 @@ is reworded. These are the codes that the check gives itself:
 `no_feature`, `no_field_identifier`, `no_fov_table`, `no_observations`, `no_shared_gel`,
 `observation_unit_invalid`, `observation_unit_undeclared`, `observations_not_a_table`,
 `planes_as_fields`, `repeated_column`, `repeated_observations`, `repeated_rows`,
-`repeats_almost_alike`, `repeats_without_control`, `several_rows`, `tables_refused`,
+`repeats_almost_alike`, `repeats_without_control`, `several_proteins`, `several_rows`, `tables_refused`,
 `stain_settings_mixed`, `technical_repeats_without_observations`, `unpaired_repeat_in_both_arms`,
 `W_REFERENCE_UNPAIRED`, `well_in_several_conditions`, `white_partly_missing`.
 

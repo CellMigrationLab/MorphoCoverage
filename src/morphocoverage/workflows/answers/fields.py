@@ -65,6 +65,11 @@ TABLES = {
         "If they are readings of the same sample, number them in a column technical_repeat: "
         "their mean is then used."
     ),
+    "proteins": (
+        "Give each protein its own column of values: the values of one condition and repeat are "
+        "averaged now."
+    ),
+    "saturated": "The values are used as they are. Measure again with a shorter exposure.",
     "gels": "Put the control on each gel, or leave out the repeats without it.",
     "controls": "Check the staining and the exposure. Use the normalised values.",
     "other": "Look at the table. If it is an error, correct it and run the report again.",
@@ -78,6 +83,8 @@ CODES = {
     "feature_values_missing": "missing",
     "several_rows": "readings",
     "no_shared_gel": "gels",
+    "several_proteins": "proteins",
+    "bands_saturated": "saturated",
 }
 CHECKS = {FEW_VALUES: "few values", DERIVED: "computed"}
 
