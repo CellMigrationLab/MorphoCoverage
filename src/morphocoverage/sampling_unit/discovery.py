@@ -342,7 +342,7 @@ class FeatureDiscovery:
             [
                 rank,
                 row["feature"],
-                f"{row['d']:+.2f}" if pd.notna(row["d"]) else "–",
+                f"{row['d']:+z.2f}" if pd.notna(row["d"]) else "–",
                 f"{row['condition']}",
                 change(row["change"], row["paired_values"]),
                 change(row["median_change"], row["paired_values"]),

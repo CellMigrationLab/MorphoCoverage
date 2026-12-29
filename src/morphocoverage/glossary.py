@@ -9,11 +9,10 @@ only where there is one."""
 from __future__ import annotations
 
 import re
-import tomllib
 from dataclasses import dataclass, replace
-from importlib.resources import files
 from typing import Any
 
+from ._report_text import section
 from ._statistics_roles import (
     EVIDENCE_NOTE,
     REPRODUCIBILITY_ROLE,
@@ -52,27 +51,23 @@ _PLACES = {
     "UNPAIRED_EVIDENCE_NOTE": UNPAIRED_EVIDENCE_NOTE,
     "UNPAIRED_ROLE": UNPAIRED_ROLE,
 }
-# Read here and not by ``sampling_unit._text_bank``, which the core may not import.
-_BANK = tomllib.loads(
-    files("morphocoverage").joinpath("report_text", "glossary.toml").read_text("utf-8")
-)
+_BANK = vars(section("glossary", _PLACES))
 
 
 def _said(held: dict[str, Any]) -> dict[str, str]:
-    """The texts of an entry of the bank, each on one line and with its places filled."""
-    texts = {key: text for key, text in held.items() if isinstance(text, str)}
-    return {key: text.replace("\n", " ").strip().format(**_PLACES) for key, text in texts.items()}
+    """The texts of an entry of the bank, without its list of references."""
+    return {key: text for key, text in held.items() if isinstance(text, str)}
 
 
 _REFERENCES = {name: Reference(**_said(held)) for name, held in _BANK["references"].items()}
 GLOSSARY: tuple[Term, ...] = tuple(
     Term(
-        section,
+        group,
         name,
         **_said(held),
         references=tuple(_REFERENCES[r] for r in held.get("references", ())),
     )
-    for section, terms in _BANK["terms"].items()
+    for group, terms in _BANK["terms"].items()
     for name, held in terms.items()
 )
 # The words the report uses for each term, for its inline tooltips (``html_report``): a term
@@ -114,7 +109,7 @@ def glossary_markdown() -> str:
     lines = [
         "# Glossary",
         "",
-        _said(_BANK)["intro"],
+        _BANK["intro"],
     ]
     section = None
     for term in GLOSSARY:

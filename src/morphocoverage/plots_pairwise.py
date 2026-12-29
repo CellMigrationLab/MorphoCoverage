@@ -388,7 +388,7 @@ def _ink(colour: tuple[float, float, float]) -> str:
 def _cells_d(pair: Any, row: Any) -> tuple[str, tuple, str]:
     """The size panel: d of the row's condition minus the column's."""
     d = pair.d if pair.first == row else -pair.d
-    text = "–" if not np.isfinite(d) else f"{d:+.2f}"
+    text = "–" if not np.isfinite(d) else f"{d:+z.2f}"
     if np.isfinite(d) and pair.shared_repeats == 0:
         text += "†"  # different repeats: the batch is in d too
     return text, d_colour(d), "normal"

@@ -134,7 +134,7 @@ def report_result(
 
 def _exploratory(row: dict[str, Any]) -> list[str]:
     """The cells of one condition's exploratory test: d and its p."""
-    return ["–" if pd.isna(row["d"]) else f"{row['d']:+.2f}", p_value(row["p_cells"])]
+    return ["–" if pd.isna(row["d"]) else f"{row['d']:+z.2f}", p_value(row["p_cells"])]
 
 
 def _title(settings: dict[str, Any], ran: pd.DataFrame, raw: pd.DataFrame, folds: bool) -> str:

@@ -227,7 +227,7 @@ def _values(rows: pd.DataFrame, scale: str | None = None) -> str:
 
 def _condition(row: Any) -> str:
     """``siCCT8#5, 0.77-fold (d = -0.57, p = 0.26)``, as the table has them."""
-    tests = [f"d = {row.d:+.2f}".replace("-", "−")] if pd.notna(row.d) else []
+    tests = [f"d = {row.d:+z.2f}".replace("-", "−")] if pd.notna(row.d) else []
     if pd.notna(row.p):
         p = p_value(row.p)
         tests.append(f"p {p}" if p.startswith("≤") else f"p = {p}")

@@ -245,7 +245,7 @@ def _said(row: Any, feature: Any, condition: Any) -> tuple[float, str, str]:
         mark = " ✓"
     elif row is not None and bool(row.passes):
         mark = " ●"
-    shown = "–" if not np.isfinite(d) else f"{d:+.2f}"
+    shown = "–" if not np.isfinite(d) else f"{d:+z.2f}"
     tip = f"{feature}, {condition}: d {shown}"
     if row is not None and np.isfinite(row.p_cells):
         tip += f"; p, randomization test {p_value(row.p_cells)}"

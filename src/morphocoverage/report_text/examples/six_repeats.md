@@ -496,7 +496,7 @@ feature | condition | verdict | in the repeats | change | change of the median |
 
 area | strong | reproducible across repeats | higher in 6 of 6 | ×2.19 | ×2.16 | +3.46 | +3.63 (+2.74 to +4.34) | ≤ 0.001
 
-area | vehicle | no consistent direction | lower in 3, higher in 3 of 6 | ×0.99 | ×0.997 | -0.02 | -0.00 (-0.33 to +0.32) | 0.82
+area | vehicle | no consistent direction | lower in 3, higher in 3 of 6 | ×0.99 | ×0.997 | -0.02 | +0.00 (-0.33 to +0.32) | 0.82
 
 length | strong | reproducible across repeats | higher in 6 of 6 | ×1.15 | ×1.16 | +1.50 | +1.54 (+0.93 to +2.19) | ≤ 0.001
 
@@ -698,7 +698,7 @@ This assumes: The repeats are independent experiments. “Not seen” and “Not
 
 Fields: not known. Image at least 5 for each condition in each repeat. Repeats: with up to 12 for each condition (you have 6), no more results are expected to be reproducible than now (3 of 8 results).
 
-First correct what is listed under “To check first”. The numbers go together: image each new repeat, with its own control, in this number of wells and fields. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer fields can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist.
+First correct what is listed under “To check first”. The numbers go together: image each new repeat, with its own control, in this number of wells and fields. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer fields can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist. If these repeats gave you the idea, test it on new repeats only.
 
 Your aim | you need | you have
 
@@ -708,7 +708,7 @@ Smaller differencesBy 0.1 SD. | Not known: at least 5 fields for each condition 
 
 A precise mean in every sampleOf area. Error of 5% or less, also at its upper limit. In simulated data, this number of fields was enough about 4 times in 10. This number is a minimum. Image more if you can. | Not known: fewer than 5 fields each | 3
 
-More reproducible differencesEach with about a 4 in 5 chance. | Even with 12 repeats, no more reproducible results are expected. | 6 repeats: 3 of 8
+More reproducible differencesEach with about a 4 in 5 chance. For small differences (0.2 SD) the chance is lower, about 6 in 10 in simulated data. | Even with 12 repeats, no more reproducible results are expected. | 6 repeats: 3 of 8
 
 Rare cells, found in 1 of 10 fieldsSeen in 2 fields, with a 95% chance. | 46 fields for each condition | 18
 

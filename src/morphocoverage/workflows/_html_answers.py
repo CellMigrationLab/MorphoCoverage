@@ -148,9 +148,9 @@ def _symbol(row: Any, control: str) -> str:
     if row.shows in (rules.HIGHER, rules.LOWER):
         said += f" than {control}"
     if np.isfinite(row.difference):
-        said += f", d {row.difference:+.2f}"
+        said += f", d {row.difference:+z.2f}"
     if np.isfinite(row.low):
-        said += f" ({row.low:+.2f} to {row.high:+.2f})"
+        said += f" ({row.low:+z.2f} to {row.high:+z.2f})"
     return f'<span class="{css}" title="{_t(said)}">{mark}</span>'
 
 
@@ -243,8 +243,8 @@ def _one_feature(rows: pd.DataFrame) -> str:
 def _range(row: Any) -> str:
     if not np.isfinite(row.difference):
         return "–"
-    ends = f" ({row.low:+.2f} to {row.high:+.2f})" if np.isfinite(row.low) else ""
-    return f"{row.difference:+.2f}{ends}"
+    ends = f" ({row.low:+z.2f} to {row.high:+z.2f})" if np.isfinite(row.low) else ""
+    return f"{row.difference:+z.2f}{ends}"
 
 
 def next_table(words: Words, needs: pd.DataFrame) -> str:

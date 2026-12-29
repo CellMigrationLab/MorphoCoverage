@@ -542,7 +542,7 @@ This assumes: The repeats are independent experiments. “Not seen” and “Not
 
 Fields: not known. Image at least 5 for each condition in each repeat. Repeats: at least 3 in all, each with its control; more than 6 for 1 result.
 
-First correct what is listed under “To check first”. The numbers go together: image each new repeat, with its own control, in this number of wells and fields. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer fields can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist.
+First correct what is listed under “To check first”. The numbers go together: image each new repeat, with its own control, in this number of wells and fields. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer fields can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist. If these repeats gave you the idea, test it on new repeats only.
 
 Your aim | you need | you have
 
@@ -552,7 +552,7 @@ Smaller differencesBy 0.1 SD. | Not known: at least 5 fields for each condition 
 
 A precise mean in every sampleOf area. Error of 5% or less, also at its upper limit. In simulated data, this number of fields was enough about 4 times in 10. This number is a minimum. Image more if you can. | Not known: fewer than 5 fields each | 3
 
-More reproducible differencesEach with about a 4 in 5 chance. | Not known: at least 3 repeats are needed | 2 repeats: not tested yet
+More reproducible differencesEach with about a 4 in 5 chance. For small differences (0.2 SD) the chance is lower, about 6 in 10 in simulated data. | Not known: at least 3 repeats are needed | 2 repeats: not tested yet
 
 Rare cells, found in 1 of 10 fieldsSeen in 2 fields, with a 95% chance. | 46 fields for each condition | 6
 

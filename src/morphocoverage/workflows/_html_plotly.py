@@ -123,7 +123,7 @@ def _d_cell(pair: Any, row: Any, column: Any) -> _Cell:
     value = pair.d if pair.first == row else -pair.d
     d = _number(value, 3)
     batch = pair.shared_repeats == 0
-    text = "–" if d is None else f"{value:+.2f}" + ("†" if batch else "")
+    text = "–" if d is None else f"{value:+z.2f}" + ("†" if batch else "")
     mine, theirs = (pair.observations, pair.second_observations)
     if pair.first != row:
         mine, theirs = theirs, mine

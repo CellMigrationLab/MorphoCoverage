@@ -195,7 +195,7 @@ def _cells_rows(frame: pd.DataFrame, chance: list[str], many: bool) -> list[list
         + [
             r.condition,
             f"{int(r.cells)} vs {int(r.control_cells)}" if pd.notna(r.cells) else "–",
-            f"{r.d:+.2f}" if pd.notna(r.d) else "–",
+            f"{r.d:+z.2f}" if pd.notna(r.d) else "–",
             p_value(r.p),
             "not run" if r.version == NOT_RUN else "yes" if r.candidate else "no",
         ]
@@ -314,7 +314,7 @@ def _other_versions(
                 [
                     condition,
                     label,
-                    f"{row[f'd_{suffix}']:+.2f}",
+                    f"{row[f'd_{suffix}']:+z.2f}",
                     p_value(row[f"p_{suffix}"]),
                     _chance(row, chance),
                 ]

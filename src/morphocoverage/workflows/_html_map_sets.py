@@ -122,7 +122,7 @@ def _loading_lines(loadings: pd.DataFrame, explained: tuple[float, float]) -> li
         column = loadings[f"pc{axis}"]
         strongest = column.abs().sort_values(ascending=False, kind="stable").index
         named = ", ".join(
-            f"{loadings.at[i, 'feature']} {column[i]:+.2f}" for i in strongest[:TOP_LOADINGS]
+            f"{loadings.at[i, 'feature']} {column[i]:+z.2f}" for i in strongest[:TOP_LOADINGS]
         )
         lines.append(AXES["loadings"].format(axis=axis, named=named, side=side))
     return lines

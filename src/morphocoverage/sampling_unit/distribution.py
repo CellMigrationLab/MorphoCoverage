@@ -464,8 +464,8 @@ def spread_words(row: Mapping[str, Any]) -> str:
 def shift_words(row: Mapping[str, Any]) -> str:
     """``10% quantile +0.36 SD (+0.29 to +0.51)``."""
     name = f"{row['statistic'][1:]}% quantile"
-    spread = low_to_high(f"{row['low']:+.2f}", f"{row['high']:+.2f}")
-    return f"{name} {row['mean']:+.2f} SD ({spread})"
+    spread = low_to_high(f"{row['low']:+z.2f}", f"{row['high']:+z.2f}")
+    return f"{name} {row['mean']:+z.2f} SD ({spread})"
 
 
 def tests_words(result: DistributionContrast) -> str:

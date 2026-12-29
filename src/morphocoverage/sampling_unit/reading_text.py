@@ -300,7 +300,7 @@ def _effect_words(contrast: Any, condition: Any) -> str:
     """Cohen's d of the exploratory test, the one of the page, and the change, as far as they
     are known (the full form's table gives the d of each repeat)."""
     size = trusted_d(contrast).get(condition, np.nan)
-    d = "" if pd.isna(size) else f"Cohen's d {size:+.2f}"
+    d = "" if pd.isna(size) else f"Cohen's d {size:+z.2f}"
     change = change_words(contrast, condition)
     return ", ".join(x for x in (d, change) if x)
 

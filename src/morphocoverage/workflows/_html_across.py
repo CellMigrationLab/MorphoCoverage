@@ -65,10 +65,10 @@ def d_per_repeat(row: Any) -> str:
     mean, low, high = row.d_per_repeat_mean, row.d_per_repeat_min, row.d_per_repeat_max
     if pd.isna(mean):
         return "–"
-    low_text, high_text = f"{low:+.2f}", f"{high:+.2f}"
+    low_text, high_text = f"{low:+z.2f}", f"{high:+z.2f}"
     if low_text == high_text:
-        return f"{mean:+.2f}"
-    return f"{mean:+.2f} ({low_to_high(low_text, high_text)})"
+        return f"{mean:+z.2f}"
+    return f"{mean:+z.2f} ({low_to_high(low_text, high_text)})"
 
 
 def _declared(result: Any) -> str:
@@ -139,7 +139,7 @@ def _across(result: Any, folder: Path) -> tuple[str, int]:
         row += [change(r.change, r.values)]
         row += [change(r.median_change, r.values)] if medians else []
         row += _limited(r) if three else []
-        row += [f"{r.d:+.2f}" if pd.notna(r.d) else "–", d_per_repeat(r), p_value(r.p)]
+        row += [f"{r.d:+z.2f}" if pd.notna(r.d) else "–", d_per_repeat(r), p_value(r.p)]
         rows.append(row)
     columns = (["feature"] if many else []) + ["condition", "verdict", "in the repeats", "change"]
     columns += ["change of the median"] if medians else []

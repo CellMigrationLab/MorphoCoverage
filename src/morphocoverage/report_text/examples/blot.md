@@ -208,11 +208,11 @@ This assumes: The repeats are independent experiments. “Not seen” and “Not
 
 Repeats: with up to 12 for each condition (you have 5), no more results are expected to be reproducible than now (1 of 2 results).
 
-First correct what is listed under “To check first”. The numbers go together: measure each new repeat, with its own control, in the number given below. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer lanes can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist.
+First correct what is listed under “To check first”. The numbers go together: measure each new repeat, with its own control, in the number given below. Choose the row that fits your aim. The table gives what you need and what you have; the section above gives it for each result. Fewer lanes can lower the number of reproducible differences. Choose the number of repeats before you test again: testing after each new repeat finds a few more differences that do not exist. If these repeats gave you the idea, test it on new repeats only.
 
 Your aim | you need | you have
 
-More reproducible differencesEach with about a 4 in 5 chance. | Even with 12 repeats, no more reproducible results are expected. | 5 repeats: 1 of 2
+More reproducible differencesEach with about a 4 in 5 chance. For small differences (0.2 SD) the chance is lower, about 6 in 10 in simulated data. | Even with 12 repeats, no more reproducible results are expected. | 5 repeats: 1 of 2
 
 This assumes: The next experiment varies like this one.
 

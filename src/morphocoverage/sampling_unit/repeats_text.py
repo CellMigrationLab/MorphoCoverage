@@ -74,7 +74,7 @@ def _repeat_rows(contrast: Any, full: bool = False) -> tuple[list[list[str]], li
         d = (
             "–"
             if pd.isna(row["d_mean"])
-            else f"{row['d_mean']:+.2f} ({_range(pd.Series([row['d_min'], row['d_max']]))})"
+            else f"{row['d_mean']:+z.2f} ({_range(pd.Series([row['d_min'], row['d_max']]))})"
         )
         cells.append(d)
         if tested:

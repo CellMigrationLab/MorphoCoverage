@@ -85,7 +85,7 @@ def _short_statistic(value: float) -> str:
     """As ``statistic``, in a table cell: ``inf`` for a perfect separation."""
     if np.isinf(value):
         return "inf" if value > 0 else "-inf"
-    return "–" if np.isnan(value) else f"{value:+.2f}"
+    return "–" if np.isnan(value) else f"{value:+z.2f}"
 
 
 def _name(row: dict[str, Any], repeat_col: str | None) -> str:

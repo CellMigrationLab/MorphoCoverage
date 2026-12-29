@@ -121,6 +121,10 @@
     "data.lab.cct8_cdm_morphology.convert = f'https://zenodo.org/api/records/{RECORD}/files/Fig5%20and%20FigS5.zip/content'",
     "data.lab.cct8_filopodia_screen.convert = f'https://zenodo.org/api/records/{RECORD}/files/Fig2%20and%20FigS2.zip/content'"
    ],
+   "AXES": [
+    "data.scenarios.scenario_axes = (('tagged', 'several', False, 'image', 'none', 'rare'), ('expl', 'several', True",
+    "workflows._html_map_sets = overall.TEXT.axes"
+   ],
    "BASE": [
     "data.simulations.decisions.p2_contrasts = {'distribution': 'lognormal', 'cv': 0.3, 'scale': 'ratio'}",
     "data.simulations.decisions.p3_embedding = {'dims': 32, 'batch': 'additive', 'batch_size': 1.0}"
@@ -233,11 +237,11 @@
    ],
    "FEW_NOTE": [
     "plots_pairwise = f'–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values ",
-    "retrospective.effort_text = 'with few independent units the shares are point estimates (in a simulation with"
+    "retrospective.effort_text = TEXT['few units']"
    ],
    "FEW_REPEATS": [
-    "sampling_unit.class_contrast = f'fewer than {MIN_REPEATS} biological repeats hold both classes'",
-    "sampling_unit.contrast_repeats = f'fewer than {MIN_REPEATS} biological repeats hold both the condition and the co"
+    "sampling_unit.class_contrast = TEXT['few repeats']",
+    "sampling_unit.contrast_repeats = TEXT['few repeats'].format(MIN_REPEATS=MIN_REPEATS)"
    ],
    "FEW_UNITS": [
     "retrospective.protocol_text = 5",
@@ -400,8 +404,8 @@
     "sampling_unit.result_rules = 'more repeats'"
    ],
    "MORE_WELLS": [
-    "sampling_unit.contrast_sampling = 'more wells in the same repeat'",
-    "sampling_unit.result_rules = 'more wells in the next repeats'"
+    "sampling_unit.contrast_sampling = TEXT['more wells']",
+    "sampling_unit.result_rules = TEXT['more wells']"
    ],
    "NAME": [
     "data.simulations.decisions.manifest = 'run.json'",
@@ -419,9 +423,9 @@
     "sampling_unit.populations = 10",
     "workflows._label_control = 64"
    ],
-   "NOTHING": [
-    "sampling_unit.result_rules = 'shown with the data you have'",
-    "workflows._html_tabs = 'Nothing to plan here: without explainable features the targets are the fingerpr"
+   "NONE": [
+    "sampling_unit.contrast = section('discovery').nothing",
+    "workflows._guided_controls = 'none'"
    ],
    "NOT_ASSESSED": [
     "_statistics_roles = 't test not assessed'",
@@ -429,7 +433,7 @@
     "sampling_unit.repeats_verdict = 'not assessed across repeats'"
    ],
    "NOT_JUDGED": [
-    "retrospective.controls_text = 'Small-state representation not assessed: the declared control could not be judg",
+    "retrospective.controls_text = TEXT['not judged']",
     "sampling_unit.result_rules = 'not judged'",
     "sufficiency_short = 'not judged'"
    ],
@@ -452,9 +456,9 @@
    ],
    "NO_SPREAD": [
     "plots_pairwise = 'one value everywhere'",
-    "sampling_unit._discovery_tests = 'no spread within the condition and the control'",
-    "sampling_unit.class_contrast = 'the values do not vary inside the fields, or each field holds one cell of each ",
-    "sampling_unit.contrast_repeats = 'the repeat effects are identical, so the paired test has no variance to test wi",
+    "sampling_unit._discovery_tests = TEXT['no spread']",
+    "sampling_unit.class_contrast = TEXT['no spread']",
+    "sampling_unit.contrast_repeats = TEXT['no variance']",
     "sampling_unit.result_rules = 'too few different values'"
    ],
    "N_BOOT": [
@@ -487,11 +491,11 @@
    ],
    "ONE_REPEAT": [
     "sampling_unit.reading_text = 'one repeat'",
-    "sampling_unit.result_rules = 'an embedding is judged by comparing repeats, and there is only 1'"
+    "sampling_unit.result_rules = TEXT['one repeat']"
    ],
    "ONE_VALUE": [
     "retrospective._value_checks = 0.9",
-    "sampling_unit.result_rules = 'the same value everywhere: this feature cannot show a difference'"
+    "sampling_unit.result_rules = TEXT['one value']"
    ],
    "PAPER": [
     "data.crick_idr.jcs_effect_fovs = {'idr0139': ('1093711385', 'J05', {'DMSO': 'O02', 'SN0212398523': 'E22', 'Leptom",
@@ -526,7 +530,7 @@
    ],
    "READERS": [
     "data.simulations.decisions.manifest = frozenset({'summary.py', 'colab.py', 'manifest.py', 'real_parameters.py'})",
-    "workflows._missing_features = 'the analyses that read every feature at once (the maps, the populations, the se"
+    "workflows._missing_features = TEXT.missing['readers']"
    ],
    "READOUT": [
     "data.crick_idr.benchmark = {'idr0028_screenB': YAPTAZ_RATIO, 'idr0139': FASCIN_RATIO}",
@@ -550,7 +554,7 @@
    ],
    "REPEATS_VARY": [
     "sampling_unit.experiment_needs = 'the repeats vary too much'",
-    "sampling_unit.result_rules = 'not known: the direction or the size changes between repeats'"
+    "sampling_unit.result_rules = TEXT['repeats vary']"
    ],
    "REPEAT_COLUMNS": [
     "sampling_unit.class_contrast = ['feature', 'condition', REPEAT_COLUMN, 'class', 'fields', 'fields_one_class', '",
@@ -585,7 +589,7 @@
    ],
    "ROWS": [
     "workflows._entry_measured = 'applicability_rows'",
-    "workflows._sampling_unit = 'Sampling unit: each row, as no column names a field of view and none was chosen"
+    "workflows._sampling_unit = TEXT.unit['rows']"
    ],
    "RULES": [
     "_packaged_rules = {name: kind for name, kind in PACKAGED.items() if isinstance(kind, type) and iss",
@@ -648,7 +652,7 @@
    ],
    "SINGLE_REPEAT": [
     "retrospective.effort_text = 'single repeat'",
-    "sampling_unit.trial_score = 'single biological repeat: within-repeat separation only, not its reproducibilit"
+    "sampling_unit.trial_score = TEXT['one repeat']"
    ],
    "SINGLE_VALUES": [
     "_single_values = 'single_values'",
@@ -696,19 +700,109 @@
     "workflows.measurements = ['feature', 'condition', 'control', 'test', 'replicate', 'n', 'control_n', 'valu"
    ],
    "TEXT": [
+    "_gels = section('tests').gels",
+    "_integrity_text = section('integrity').integrity",
+    "_plots_text = section('plots').split",
+    "_statistics_roles = section('roles').roles",
+    "_too_few = section('roles').too_few",
+    "_unequal_words = section('roles').unequal",
+    "_unpaired = section('unpaired').unpaired",
+    "_unpaired_declared = section('unpaired').declared",
+    "order_check = section('order').check",
+    "retrospective._report_assembly = section('report').limits",
+    "retrospective.adequacy_text = section('replay').adequacy",
+    "retrospective.controls_text = section('controls').recognized",
+    "retrospective.effort_text = section('effort').effort",
+    "retrospective.frontier_text = section('replay').frontier",
+    "retrospective.inspection_text = section('inspection').inspection",
+    "retrospective.order_text = section('replay').order",
+    "retrospective.overview = section('dataset').dataset",
+    "retrospective.protocol_text = section('replay').protocol",
+    "retrospective.reliability_text = section('replay').reliability",
+    "retrospective.report = section('report').page",
+    "retrospective.report_answers = section('report').answered",
+    "retrospective.report_enough = section('report').enough",
+    "retrospective.report_profile = section('profile').profile",
+    "retrospective.report_sampling = section('profile').sampling",
+    "retrospective.report_status = section('status').status",
+    "retrospective.report_status_conditions = section('status').conditions",
+    "retrospective.report_status_controls = section('status').controls",
+    "retrospective.report_status_plan = section('status').plan",
+    "retrospective.sampling_frame_text = section('frame').frame",
+    "sampling_unit._control_means = section('tests').control_means",
+    "sampling_unit._discovery_tests = section('discovery').tests",
+    "sampling_unit._experiments = section('tests').experiments",
+    "sampling_unit._few_observations = section('tests').few_observations",
+    "sampling_unit._null_counts = section('tests').shuffles",
+    "sampling_unit._outliers = section('states').outliers",
+    "sampling_unit._reach = section('tests').shuffles",
+    "sampling_unit._reading_cells = section('tests').reading_cells",
+    "sampling_unit._units = section('tests').units",
+    "sampling_unit._whole_field_draws = section('sampling').draws",
+    "sampling_unit.acquisition = section('sampling').acquisition",
     "sampling_unit.across_text = section('tests').across",
     "sampling_unit.cells_text = section('tests').cells",
+    "sampling_unit.class_contrast = section('classes').classes",
+    "sampling_unit.contrast_cells = section('tests').normalised",
+    "sampling_unit.contrast_repeats = section('tests').across_repeats",
+    "sampling_unit.contrast_sampling = section('results').more_wells",
     "sampling_unit.contrast_text = section('tests').contrast",
+    "sampling_unit.contrast_unpaired = section('tests').unpaired",
+    "sampling_unit.distribution = section('tests').distribution",
+    "sampling_unit.experiment_needs = section('results').needs",
     "sampling_unit.legend_text = section('feature_legend')",
+    "sampling_unit.object_rules = section('sampling').not_applicable",
     "sampling_unit.reading_text = section('tests').reading",
     "sampling_unit.reagents_text = section('tests').reagents",
+    "sampling_unit.repeat_plan = section('tests').repeats_needed",
     "sampling_unit.repeat_plan_text = section('tests').plan",
     "sampling_unit.repeats_text = section('tests').repeats",
+    "sampling_unit.repeats_verdict = section('tests').verdict",
+    "sampling_unit.result_rules = section('results').rules",
+    "sampling_unit.trial_reference = section('states').reference",
+    "sampling_unit.trial_score = section('states').score",
     "sampling_unit.unpaired_text = section('tests').unpaired",
+    "sampling_unit.unusual = section('states').unusual",
+    "sampling_unit.whole_table = section('tests').whole_table",
+    "separation = section('states').separation",
+    "sufficiency_full = section('sufficiency').full",
+    "sufficiency_short = section('sufficiency').short",
+    "sufficiency_text = section('sufficiency').answers",
+    "workflows._contrasts = section('declared')",
+    "workflows._declaration = section('declared')",
+    "workflows._declaration_rare = section('declared')",
+    "workflows._document = section('document')",
+    "workflows._effect_plan = section('document')",
+    "workflows._embedding_report = section('tables')",
+    "workflows._enough_targets = section('targets')",
+    "workflows._feature_space = section('tables')",
+    "workflows._fingerprint_space = section('tables')",
     "workflows._html_across = conditions.TEXT.repeats",
+    "workflows._html_curves = enough.TEXT.curves_legend",
+    "workflows._html_enough_targets = enough.TEXT.declared",
     "workflows._html_next = section('next_time')",
     "workflows._html_page = texts('page')",
     "workflows._html_plan = section('next_time')",
+    "workflows._html_plan_rarest = section('next_time').rarest",
+    "workflows._label_control = section('targets')",
+    "workflows._missing_features = section('declared')",
+    "workflows._normalised = section('declared')",
+    "workflows._one_per_field = section('targets')",
+    "workflows._pairing = section('document')",
+    "workflows._population_context = section('populations')",
+    "workflows._population_rule_words = section('populations')",
+    "workflows._population_spaces = section('populations')",
+    "workflows._population_text_parts = section('populations')",
+    "workflows._populations = section('populations')",
+    "workflows._precision_now = section('targets')",
+    "workflows._report_beside = section('document')",
+    "workflows._result_influence = section('document')",
+    "workflows._results = section('document')",
+    "workflows._rule_values = section('declared')",
+    "workflows._sampling_unit = section('declared')",
+    "workflows._shared = section('document')",
+    "workflows._unusual_values = section('tables')",
+    "workflows._whole_table = section('tables')",
     "workflows.answers.compared = section('compared')",
     "workflows.answers.conditions = section('conditions')",
     "workflows.answers.enough = section('enough')",
@@ -721,11 +815,14 @@
     "workflows.answers.overall = section('overall')",
     "workflows.answers.overview = section('overview')",
     "workflows.answers.plan = section('plan')",
-    "workflows.answers.short = section('short')"
+    "workflows.answers.short = section('short')",
+    "workflows.answers.words = section('words')",
+    "workflows.population_shares = section('populations')",
+    "workflows.sampling_plan = section('document')"
    ],
    "TITLE": [
     "_integrity_text = 'Data integrity'",
-    "retrospective.sampling_frame_text = 'Were the imaged positions a fair choice?'",
+    "retrospective.sampling_frame_text = TEXT['question']",
     "sampling_unit.acquisition = 'Acquisition anomalies'"
    ],
    "TOLERANCE": [
@@ -746,7 +843,7 @@
     "data.simulations.whole_table = {'image per field': (6, 1), 'cells per field': (5, 20)}"
    ],
    "UNRESOLVED": [
-    "sampling_unit._null_counts = \"numerically unresolved: the spread is at the zero-spread threshold of the value",
+    "sampling_unit._null_counts = TEXT['unresolved']",
     "sampling_unit.trial_reference = 'unresolved'"
    ],
    "VALUES": [
@@ -851,7 +948,7 @@
     "workflows._scan_rules = ('cell', 'nucleus', 'track', 'patch', 'object')"
    ],
    "_UNJUDGED": [
-    "retrospective.controls_text = 'some fields could not be judged (missing feature values or too few fields)'",
+    "retrospective.controls_text = TEXT['unjudged fields']",
     "workflows._shared = OutcomeCriterion(_Unjudged(), 0.0, 'lower_is_better')"
    ],
    "_UNTESTED": [
