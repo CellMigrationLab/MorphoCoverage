@@ -1,4 +1,4 @@
-"""The three scores of one parameter-search trial, per pair of conditions and biological
+"""The four scores of one parameter-search trial, per pair of conditions and biological
 repeat (``trial_score``; ported from fiberfeatures' optimizer study, draft PR #363).
 
 - ``neighbour`` (A): the observations' features robustly standardised over the compared
@@ -13,11 +13,14 @@ repeat (``trial_score``; ported from fiberfeatures' optimizer study, draft PR #3
 - ``whole_table`` (C): the whole-table test's mean projection of each repeat's shift on the
   other repeats' (``whole_table.whole_table_tests``); weights are not applied, as its
   scaling by the within-group residuals would cancel them.
+- ``distance`` (D): the fields' means as in B; per repeat, Cohen's d between the two conditions'
+  fields along the direction of the shift in the other repeats. It has no upper limit, is 0 when
+  the repeats show no shift in common, and does not grow with the number of columns.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -29,9 +32,10 @@ from ..distances import energy_distance
 from ..embedding import _sample, robust_scale
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..separation import _blocks, _scores, lift
+from ..statistics import cohen_d
 from .whole_table import _table_rows, whole_table_tests
 
-# Fields a side the energy distance needs in a repeat (its within-side term needs a pair).
+# Fields a side the energy distance and the distance need in a repeat (a spread needs a pair).
 MIN_FIELDS = 2
 
 
@@ -109,20 +113,51 @@ def neighbour_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
     ]
 
 
-def energy_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
-    """Score B per pair to score and shared repeat; NaN with fewer than ``MIN_FIELDS``
-    fields a side."""
+Sides = dict[Any, tuple[np.ndarray, np.ndarray]]
+
+
+def _field_sides(trial: Trial, plan: pd.DataFrame) -> Iterator[tuple[Any, Any, Sides]]:
+    """Each pair to score with, per shared repeat, the standardised means of the fields of its two
+    conditions."""
     means = pd.DataFrame(trial.values).groupby(trial.fields, sort=True).mean()
     meta = trial.meta.groupby(trial.fields, sort=True)[[CONDITION_COLUMN, REPEAT_COLUMN]].first()
     z = scaled(means.to_numpy(float), trial.weights)
-    rows = []
+    condition, repeat = (meta[c].to_numpy() for c in (CONDITION_COLUMN, REPEAT_COLUMN))
     for a, b, shared in plan[["condition", "reference", "shared"]].itertuples(index=False):
-        for r in shared:
-            in_repeat = meta[REPEAT_COLUMN].to_numpy() == r
-            x = z[in_repeat & (meta[CONDITION_COLUMN] == a).to_numpy()]
-            y = z[in_repeat & (meta[CONDITION_COLUMN] == b).to_numpy()]
-            enough = min(len(x), len(y)) >= MIN_FIELDS
-            value = energy_distance(x, y) if enough else np.nan
+        yield (
+            a,
+            b,
+            {r: tuple(z[(repeat == r) & (condition == side)] for side in (a, b)) for r in shared},
+        )
+
+
+def energy_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
+    """Score B per pair to score and shared repeat; NaN with fewer than ``MIN_FIELDS``
+    fields a side."""
+    return [
+        {
+            "condition": a,
+            "reference": b,
+            "repeat": r,
+            "value": energy_distance(x, y) if min(len(x), len(y)) >= MIN_FIELDS else np.nan,
+        }
+        for a, b, sides in _field_sides(trial, plan)
+        for r, (x, y) in sides.items()
+    ]
+
+
+def distance_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
+    """Score D per pair to score and shared repeat; NaN with fewer than ``MIN_FIELDS`` fields a
+    side, or without another repeat to show the direction."""
+    rows = []
+    for a, b, sides in _field_sides(trial, plan):
+        shifts = {r: x.mean(axis=0) - y.mean(axis=0) for r, (x, y) in sides.items()}
+        for r, (x, y) in sides.items():
+            others = [shift for other, shift in shifts.items() if other != r]
+            value = np.nan
+            if others:
+                direction = np.mean(others, axis=0)
+                value = cohen_d(x @ direction, y @ direction)
             rows.append({"condition": a, "reference": b, "repeat": r, "value": value})
     return rows
 

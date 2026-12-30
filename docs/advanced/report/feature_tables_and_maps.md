@@ -199,11 +199,12 @@ says how to name them.
 
 **The methods compared** (owner, 30 December 2026). "Do the conditions look different overall?" has
 two tabs when there are two sets of features or more. *Side by side*: the closest neighbours of each
-condition in each set. *Ranking*: the sets in the order of their separation score, the one of a
-parameter search (`score_parameter_trial`, method `neighbour`, the mean over the conditions,
+condition in each set. *Ranking*: the sets in the order of two scores of a parameter
+search (`score_parameter_trial`, methods `distance` and `neighbour`, the mean over the conditions,
 [its rules](../optimise/parameter_search_scores.md)), on the values as measured. Every set is scored on the same
 fields: a field that one set cannot read is left out for all of them, and counted. The numbers are in
-`figures/method_scores.csv`. The order holds for these data; test the features you choose on new
+`figures/method_scores.csv`. The neighbours stop at 1 when the conditions are well apart; the distance does
+not, but it needs two repeats in common with the control. The order holds for these data; test the features you choose on new
 repeats.
 
 **The embeddings in clustered order.** Under "Each embedding against the control", two rows

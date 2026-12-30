@@ -1,9 +1,10 @@
-"""How well each set of features separates the conditions, one number for each, to compare the
-extraction methods (private; ``html_report``; owner, 30 December 2026).
+"""How well each set of features separates the conditions, to compare the extraction methods
+(private; ``html_report``; owner, 30 December 2026).
 
-The score is the one of a parameter search (``score_parameter_trial``, method ``neighbour``, the
-mean over the conditions), on the values as measured, so a number here and one of an Optuna search
-mean the same. Every set is scored on the same fields: a field where one of them has no complete
+Two scores of a parameter search (``score_parameter_trial``, the mean over the conditions), on the
+values as measured, so a number here and one of an Optuna search mean the same: ``distance``, how
+far apart the conditions are, without an upper limit, and ``neighbour``, the share of neighbours,
+which stops at 1. Every set is scored on the same fields: a field where one of them has no complete
 observation is left out for all of them, and counted. The combined space has its own weights
 (``_feature_space``). A description: nothing is tested, and no method is called the best.
 """
@@ -18,7 +19,14 @@ import pandas as pd
 from .._control import comparison_label
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
-from ..sampling_unit.trial_score import SCORED, TrialScoreOptions, score_parameter_trial
+from ..sampling_unit.trial_score import (
+    SCORED,
+    Compared,
+    Scoring,
+    TrialScoreOptions,
+    compared_trial,
+    scored_trial,
+)
 from ..schema import fov_positions
 from ._feature_space import space_names, space_weights
 from ._missing_features import read_together
@@ -28,12 +36,16 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 
-class MethodScores(NamedTuple):
-    """The ``scores`` of the methods, the highest first; the score of each comparison
-    (``pairs``: method, condition, reference, score, repeats); how many fields were left out; the
-    neighbours read (``k``)."""
+MEASURES = ("distance", "neighbour")
+_KEPT = ["condition", "reference", "score", "repeats"]
 
-    scores: dict[str, float]
+
+class MethodScores(NamedTuple):
+    """The ``scores`` of the methods for each measure that could be read (``MEASURES``), the highest
+    first; the score of each comparison (``pairs``: measure, method, condition, reference, score,
+    repeats); how many fields were left out; the neighbours read (``k``)."""
+
+    scores: dict[str, dict[str, float]]
     pairs: pd.DataFrame
     left_out: int
     k: int
@@ -73,7 +85,7 @@ def _shared_pairs(setup: Setup, fovs: pd.DataFrame) -> list[tuple[Any, Any]] | N
 
 
 def method_scores(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> MethodScores | None:
-    """The score of every space of features (see the module); ``None`` with fewer than two scored,
+    """The scores of every space of features (see the module); ``None`` with fewer than two scored,
     or without conditions or repeats to compare."""
     setup = read_together(setup)
     spaces = space_names(setup)
@@ -84,22 +96,29 @@ def method_scores(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Me
         return None
     pairs = _shared_pairs(setup, fields)
     options = TrialScoreOptions(aggregate="mean", random_state=setup.random_state, **setup.common)
-    scores, rows = {}, []
+    scores: dict[str, dict[str, float]] = {measure: {} for measure in MEASURES}
+    rows = []
     for name, (columns, blocks) in spaces.items():
         weights = blocks and space_weights(kept, fields, setup, columns, blocks)
-        found = score_parameter_trial(
-            kept, fields, features=columns, pairs=pairs, weights=weights, options=options
-        )
-        if found.status == SCORED:
-            scores[name] = found.score
-            held = found.pairs[found.pairs["status"] == SCORED]
-            rows.append(held[["condition", "reference", "score", "repeats"]].assign(method=name))
-    if len(scores) < 2:
+        scoring = Scoring(columns, pairs=pairs, weights=weights, options=options)
+        compared = compared_trial(kept, fields, scoring)
+        for measure in MEASURES if isinstance(compared, Compared) else ():
+            asked = compared.scoring._replace(method=measure)
+            found = scored_trial(compared._replace(scoring=asked))
+            if found.status == SCORED:
+                scores[measure][name] = found.score
+                held = found.pairs.loc[found.pairs["status"] == SCORED, _KEPT]
+                rows.append(held.assign(measure=measure, method=name))
+    ranked = {
+        measure: dict(sorted(found.items(), key=lambda item: -item[1]))
+        for measure, found in scores.items()
+        if len(found) > 1
+    }
+    if not ranked:
         return None
-    ranked = dict(sorted(scores.items(), key=lambda item: -item[1]))
-    return MethodScores(
-        ranked, pd.concat(rows, ignore_index=True), len(fovs) - len(fields), options.k
-    )
+    read = pd.concat(rows, ignore_index=True)[["measure", "method", *_KEPT]]
+    read = read[read["measure"].isin(list(ranked))].reset_index(drop=True)
+    return MethodScores(ranked, read, len(fovs) - len(fields), options.k)
 
 
-__all__ = ["MethodScores", "method_scores"]
+__all__ = ["MEASURES", "MethodScores", "method_scores"]

@@ -20,7 +20,7 @@ The scores were tried in fiberfeatures' optimizer study (draft PR #363) and are 
 with one change: the field is the sampling unit, so the neighbour score weighs fields equally
 and the energy score reads field means.
 
-## The three scores
+## The four scores
 
 Every score is read **within a biological repeat**, so a batch between repeats never passes for
 a separation; a pair's score is the median over the repeats it shares, and the trial's the worst
@@ -31,8 +31,11 @@ pair's (`aggregate="worst"`, the default) or their mean (`"mean"`).
 | `neighbour` (A, default) | The features robustly standardised over the compared observations; per repeat, the share of each observation's `k` nearest neighbours (none from its own field or well) with its condition, against chance, as `separation` reads it. Shares and chances are averaged per field, then over fields; the lift `(share - chance) / (1 - chance)` is 0 at chance and 1 when perfect. | applied after standardisation |
 | `energy` (B) | Each field's mean, robustly standardised over the compared fields; per repeat, the energy distance between the two conditions' fields (two fields a side at least). | applied after standardisation |
 | `whole_table` (C) | The [whole-table test](../report/questions.md)'s mean projection of each repeat's shift on the other repeats' shift (`whole_table_tests`, one permutation). Needs two shared repeats. | not applied: its scaling by the within-group residuals would cancel them |
+| `distance` (D) | Each field's mean, robustly standardised over the compared fields; per repeat, Cohen's d between the two conditions' fields along the direction of their shift in the other repeats. In SD, no upper limit, about 0 when the repeats share no shift. Two fields a side and two shared repeats at least. | applied after standardisation |
 
 ## Which score when
+
+`neighbour` and `distance` answer two questions; the report ranks the sets of features by both.
 
 Use `neighbour`, the default. In a [simulated and real-plate comparison](../../../data/simulations/settings_search/REPORT.md)
 of five scores, none was clearly better at finding the best settings, for named features or for
@@ -41,6 +44,11 @@ embeddings.
 - `neighbour` reads any difference in the distribution, not only a shift of the centre, and is
   bounded (0 at chance, 1 when perfect), so trials compare on one scale; it saturates at 1 when
   the conditions are far apart.
+- `distance` keeps rising then: twice the difference gives twice the score. It does not grow with the
+  number of columns, so it can compare different extraction methods. On one plate-based data set (3 compounds, 3
+  repeats, 18 fields a condition) a difference 25% larger raised it by about 3 times its own spread, one 10%
+  larger by 1.2 to 1.5 times: small gains need more fields. It reads the field means and a shift
+  the repeats share, not a change within the fields.
 - `energy` reads the field means: it sees a shift of whole fields, not a change within them. It
   chose worse settings than `neighbour` with named features.
 - `whole_table` rewards a shift that repeats the same way in every repeat, the question the

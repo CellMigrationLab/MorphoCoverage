@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
+from matplotlib.ticker import MaxNLocator
 
 from ._palette import GREY, INK, MUTED, style_axes
 from ._wording import percent
@@ -78,37 +79,62 @@ def neighbours_figure(panels: Mapping[str, Sequence[Bar]]) -> Figure:
     return figure
 
 
-def score_ticks(ranks: Sequence[Rank]) -> list[float]:
-    """The marks of the ranking's axis, the first and the last its ends: from 0, chance, to 1; from
-    lower when a comparison is below chance."""
-    lowest = min(score for rank in ranks for score in rank.each.values())
-    return [i / 4 for i in range(min(0, math.floor(lowest * 4)), 5)]
+class Ranking(NamedTuple):
+    """One graph of the ranking: its ``title``, the words under its ``axis``, its rows (``ranks``)
+    and whether the score has a ``limit`` of 1."""
+
+    title: str
+    axis: str
+    ranks: list[Rank]
+    limit: bool
+
+    @property
+    def ticks(self) -> list[float]:
+        """The marks of the axis, the first and the last its ends: always with 0, and lower when a
+        comparison is below it."""
+        scores = [score for rank in self.ranks for score in rank.each.values()]
+        if self.limit:
+            return [i / 4 for i in range(min(0, math.floor(min(scores) * 4)), 5)]
+        marks = MaxNLocator(5, steps=[1, 2, 5, 10]).tick_values(min(0, *scores), max(0, *scores))
+        return [round(float(mark), 6) for mark in marks]
+
+    def said(self, score: float) -> str:
+        """``score`` as written: the one with a limit needs its second decimal."""
+        return f"{score:.2f}" if self.limit else f"{score:.1f}"
 
 
-def ranking_figure(ranks: Sequence[Rank]) -> Figure:
-    """How well each set of features separates the conditions, a row each: a large dot for its
-    score, written at the right, and a small one for each comparison."""
-    ticks = score_ticks(ranks)
-    figure = Figure(figsize=(5.6, 0.85 + 0.36 * len(ranks)), layout="constrained")
-    ax = figure.add_subplot()
+def ranking_figure(rankings: Sequence[Ranking]) -> Figure:
+    """How well each set of features separates the conditions, a graph for each score."""
+    rows = [len(ranking.ranks) + 2 for ranking in rankings]
+    figure = Figure(figsize=(5.6, 0.36 * sum(rows)), layout="constrained")
+    axes = figure.subplots(len(rankings), 1, squeeze=False, height_ratios=rows).ravel()
+    for ax, ranking in zip(axes, rankings, strict=True):
+        _draw_ranking(ax, ranking)
+    return figure
+
+
+def _draw_ranking(ax: Any, ranking: Ranking) -> None:
+    """A row for each set of features: a large dot for its score, written at the right, and a small
+    one for each comparison."""
     ring = {"markeredgecolor": "white", "clip_on": False, "zorder": 3}
+    ranks, ticks = ranking.ranks, ranking.ticks
     for y, rank in enumerate(ranks):
         each = list(rank.each.values())
         ax.plot([min(each), max(each)], [y, y], color=_EACH, linewidth=2, zorder=2)
         ax.plot(each, [y] * len(each), "o", color=_EACH, markersize=6, markeredgewidth=1, **ring)
         ax.plot(rank.score, y, "o", color=_MEAN, markersize=9.5, markeredgewidth=1.5, **ring)
         ax.annotate(
-            f"{rank.score:.2f}", (1, y), (16, 0), xycoords=("axes fraction", "data"),
+            ranking.said(rank.score), (1, y), (16, 0), xycoords=("axes fraction", "data"),
             textcoords="offset points", va="center", fontsize=10, fontweight="bold", color=INK,
         )  # fmt: skip
     style_axes(ax, grid="x")
+    ax.set_title(ranking.title, fontsize=10, fontweight="bold", loc="left", color=INK)
     ax.set_yticks(range(len(ranks)), [rank.name for rank in ranks], fontsize=10)
     ax.set_ylim(len(ranks) - 0.4, -0.6)
     ax.set_xlim(ticks[0], ticks[-1])
     ax.set_xticks(ticks, [f"{tick:g}" for tick in ticks], fontsize=9, color=MUTED)
     ax.spines["bottom"].set_visible(False)
-    ax.set_xlabel("separation of the conditions (0: chance, 1: perfect)", fontsize=9, color=MUTED)
-    return figure
+    ax.set_xlabel(ranking.axis, fontsize=9, color=MUTED)
 
 
 def _draw_neighbours(

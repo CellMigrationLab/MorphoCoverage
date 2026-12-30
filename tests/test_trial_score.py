@@ -11,9 +11,10 @@ from morphocoverage.sampling_unit.trial_score import (
     TrialScoreOptions,
     score_parameter_trial,
 )
+from morphocoverage.statistics import cohen_d
 
 FEATURES = ["f1", "f2", "f3"]
-METHODS = ["neighbour", "energy", "whole_table"]
+METHODS = ["neighbour", "energy", "whole_table", "distance"]
 
 
 def _tables(shifts, repeats=("r1", "r2", "r3"), fields=4, cells=12, seed=0, batch=None):
@@ -201,6 +202,39 @@ def test_weights_change_a_and_not_c():
         plain = _score(objects, fovs, method=method, control="ctrl")
         weighted = _score(objects, fovs, method=method, control="ctrl", weights=weights)
         assert (weighted.score != plain.score) is changes
+
+
+def test_the_distance_keeps_rising_when_every_neighbour_is_alike():
+    def scored(shift, method, columns=1):
+        objects, fovs = _tables({"ctrl": 0.0, "drug": shift}, fields=8)
+        copies = {f"{f}_{i}": objects[f] for f in FEATURES for i in range(columns)}
+        names = list(copies)
+        objects = objects[["fov_id"]].assign(**copies)
+        return _score(objects, fovs, features=names, method=method, control="ctrl").score
+
+    assert scored(10.0, "neighbour") == scored(20.0, "neighbour") == pytest.approx(1.0)
+    assert scored(20.0, "distance") == pytest.approx(2 * scored(10.0, "distance"), rel=0.05)
+    assert abs(scored(0.0, "distance")) < 1.5  # no shift in common: about 0
+    # More columns saying the same do not make the conditions further apart.
+    assert scored(10.0, "distance", columns=20) == pytest.approx(scored(10.0, "distance"))
+
+
+def test_the_distance_is_cohens_d_along_the_direction_of_the_other_repeats():
+    objects, fovs = _tables({"ctrl": 0.0, "drug": 2.0})
+    found = _score(objects, fovs, features=["f1"], method="distance", control="ctrl")
+    means = objects.merge(fovs).groupby(["biological_repeat", "condition", "fov_id"])["f1"].mean()
+    expected = [
+        cohen_d(means[r, "drug"].to_numpy(), means[r, "ctrl"].to_numpy())
+        for r in ("r1", "r2", "r3")
+    ]
+    assert found.repeats["value"].tolist() == pytest.approx(expected)
+    assert found.score == pytest.approx(np.median(expected))
+
+
+def test_the_distance_needs_two_repeats():
+    alone = _tables({"ctrl": 0.0, "drug": 2.0}, repeats=("r1",))
+    found = _score(*alone, method="distance", control="ctrl")
+    assert found.status == ts.NOT_ASSESSED and np.isnan(found.score) and "repeats" in found.reason
 
 
 def test_bad_arguments_raise():

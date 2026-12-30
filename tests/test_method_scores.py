@@ -73,18 +73,29 @@ def _scored(objects, fovs, tables, setup):
 def test_the_methods_are_ordered_by_the_score_of_a_parameter_search():
     objects, fovs, tables, setup = _tables()
     joined, setup, found = _scored(objects, fovs, tables, setup)
-    assert next(iter(found.scores)) == "clear"
-    assert set(found.scores) == {"Combined", "Named features", "clear", "blind"}
-    alone = score_parameter_trial(
-        joined,
-        fovs,
-        features=setup.feature_tables["clear"],
-        control="ctrl",
-        options=TrialScoreOptions(aggregate="mean", observation_unit="cell"),
-    )
-    assert found.scores["clear"] == pytest.approx(alone.score, abs=0)
-    drug = found.pairs[found.pairs["condition"].eq("drug")].set_index("method")["score"]
+    assert list(found.scores) == ["distance", "neighbour"]
+    for measure, scores in found.scores.items():
+        assert next(iter(scores)) == "clear"
+        assert set(scores) == {"Combined", "Named features", "clear", "blind"}
+        alone = score_parameter_trial(
+            joined,
+            fovs,
+            features=setup.feature_tables["clear"],
+            method=measure,
+            control="ctrl",
+            options=TrialScoreOptions(aggregate="mean", observation_unit="cell"),
+        )
+        assert scores["clear"] == pytest.approx(alone.score, abs=0)
+    near = found.pairs[found.pairs["measure"].eq("neighbour") & found.pairs["condition"].eq("drug")]
+    drug = near.set_index("method")["score"]
     assert drug["clear"] > 0.9 and abs(drug["blind"]) < 0.2
+
+
+def test_one_repeat_ranks_by_the_neighbours_alone():
+    objects, fovs, tables, setup = _tables()
+    one = {n: (t[t["biological_repeat"].eq("r0")], tag) for n, (t, tag) in tables.items()}
+    first = [table[table["biological_repeat"].eq("r0")] for table in (objects, fovs)]
+    assert list(_scored(*first, one, setup)[2].scores) == ["neighbour"]
 
 
 def test_a_field_without_cells_is_left_out_for_all_and_counted():
@@ -96,7 +107,7 @@ def test_a_field_without_cells_is_left_out_for_all_and_counted():
     kept = fovs[fovs["image_file"].ne("drug00.tif")]
     _, _, without = _scored(objects[held], kept, fewer, setup)
     assert without.left_out == 0
-    assert found.scores == pytest.approx(without.scores, abs=0)
+    assert found.scores == without.scores
 
 
 def test_one_set_of_features_has_no_ranking():
@@ -177,6 +188,6 @@ def test_the_page_compares_the_methods_and_clusters_the_embeddings(tmp_path):
         "whole_tables_clustered.png",
     ):
         assert (tmp_path / "figures" / name).is_file(), name
-    assert page.count('class="rank-track"') == 4 and page.count('class="rank-score"') == 4
+    assert page.count('class="rank-track"') == 8 and page.count('class="rank-score"') == 8
     scores = pd.read_csv(tmp_path / "figures" / "method_scores.csv")
     assert set(scores["method"]) == {"Combined", "Named features", "clear", "blind"}

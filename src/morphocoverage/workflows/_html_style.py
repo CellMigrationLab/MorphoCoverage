@@ -356,8 +356,11 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .alike .mark { position: absolute; top: -3px; width: 3px; height: 22px; margin-left: -1px;
   background: var(--text); }
 .rank, .rank-key { --mean: #1c5cab; --each: #84b9f3; }
+.ranks { display: flex; flex-wrap: wrap; gap: 14px 48px; margin: 14px 0 8px; }
+.ranks > div { flex: 1 1 420px; max-width: 760px; }
+.ranks h5 { margin: 0 0 6px; font-size: 14.5px; }
 .rank { display: grid; grid-template-columns: max-content minmax(160px, 1fr) max-content;
-  column-gap: 20px; align-items: center; max-width: 760px; margin: 14px 0 8px; }
+  column-gap: 20px; align-items: center; }
 .rank-name { font-size: 14px; }
 .rank-score { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
 .rank-track { position: relative; height: 34px; }

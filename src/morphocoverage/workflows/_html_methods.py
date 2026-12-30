@@ -10,7 +10,7 @@ import html
 from pathlib import Path
 
 from .._wording import count
-from ..plots_overview import Rank, ranking_figure, score_ticks
+from ..plots_overview import Rank, Ranking, ranking_figure
 from ._html_choice import choice
 from ._html_data import write_csv
 from ._html_map_text import Neighbours
@@ -39,17 +39,23 @@ def with_ranking(
     return alike._replace(markup=choice(tabs, label=TEXT["tabs_label"]))
 
 
-def _ranks(scored: MethodScores) -> list[Rank]:
-    """Each set of features with its comparisons, the highest score first."""
+def _rankings(scored: MethodScores) -> list[Ranking]:
+    """A graph for each measure: each set of features with its comparisons, the highest first."""
     pairs = scored.pairs.assign(shown=scored.names)
-    held = {name: own.set_index("shown")["score"] for name, own in pairs.groupby("method")}
-    return [Rank(name, score, held[name].to_dict()) for name, score in scored.scores.items()]
+    found = []
+    for measure, scores in scored.scores.items():
+        own = pairs[pairs["measure"] == measure]
+        held = {name: rows.set_index("shown")["score"] for name, rows in own.groupby("method")}
+        ranks = [Rank(name, score, held[name].to_dict()) for name, score in scores.items()]
+        texts = TEXT[measure]
+        found.append(Ranking(texts["title"], texts["axis"], ranks, measure == "neighbour"))
+    return found
 
 
 def _ranking(scored: MethodScores, drawn: tuple[Words, dict[str, str]], folder: Path) -> str:
-    """The figure, a bar for the mean and a dot for each comparison, with its legend and files."""
+    """The graphs, a row for each set of features, with their legend and files."""
     words, _ = drawn
-    ranks = _ranks(scored)
+    rankings = _rankings(scored)
     legend = legend_line('<span class="rank-key"></span>', TEXT["mean"])
     legend += legend_line('<span class="rank-key each"></span>', TEXT["each"])
     few, most = int(scored.pairs["repeats"].min()), int(scored.pairs["repeats"].max())
@@ -59,66 +65,72 @@ def _ranking(scored: MethodScores, drawn: tuple[Words, dict[str, str]], folder: 
     paper = words(
         TEXT["paper"],
         against=against,
-        n=count(len(ranks[0].each), "comparison"),
-        k=scored.k,
+        n=count(len(rankings[0].ranks[0].each), "comparison"),
         repeats=repeats,
     )
+    kept = {"against": against, "k": scored.k}
+    paper += "".join(" " + words(TEXT[measure]["paper"], **kept) for measure in scored.scores)
+    paper += " " + TEXT["no test"]
     paper += TEXT["left out"].format(n=scored.left_out) if scored.left_out else ""
     data = Path(write_csv(scored.pairs, folder, "method_scores.csv")).name
-    files = printed({"method_ranking": (ranking_figure(ranks), "")}, folder, [(data, "Data (CSV)")])
+    files = printed(
+        {"method_ranking": (ranking_figure(rankings), "")}, folder, [(data, "Data (CSV)")]
+    )
+    alone = "" if "distance" in scored.scores else f'<p class="note">{TEXT["one repeat"]}</p>'
     return (
         f'<p class="note">{html.escape(TEXT["ranking"].format(against=against))}</p>'
-        f"{_graph(ranks)}{_numbers(ranks)}"
+        f'<div class="ranks">{"".join(map(_graph, rankings))}</div>{alone}{_numbers(rankings)}'
         f"{legend_box(('', legend), more=legend_text(html.escape(paper)))}{files}"
         f'<p class="note">{html.escape(TEXT["read"])}</p>'
     )
 
 
-def _graph(ranks: list[Rank]) -> str:
-    """The graph: a row for each set of features, from chance (0) to perfect (1)."""
-    ticks = score_ticks(ranks)
+def _graph(ranking: Ranking) -> str:
+    """One graph: a row for each set of features, on an axis from 0."""
+    ticks, said = ranking.ticks, ranking.said
 
     def at(score: float) -> str:
         return f"{100 * (score - ticks[0]) / (ticks[-1] - ticks[0]):.2f}%"
 
-    def dot(score: float, said: str, kind: str = "") -> str:
-        return f'<i{kind} style="left:{at(score)}" data-said="{html.escape(said)}"></i>'
+    def dot(score: float, name: str, kind: str = "") -> str:
+        shown = html.escape(f"{said(score)} {name}")
+        return f'<i{kind} style="left:{at(score)}" data-said="{shown}"></i>'
 
     lines = "".join(f'<b style="left:{at(tick)}"></b>' for tick in ticks)
     rows = ""
-    for rank in ranks:
+    for rank in ranking.ranks:
         first, last = min(rank.each.values()), max(rank.each.values())
-        each = "".join(dot(score, f"{score:.2f} {name}") for name, score in rank.each.items())
-        mean = dot(rank.score, f"{rank.score:.2f} {TEXT['said']}", ' class="mean"')
+        each = "".join(dot(score, name) for name, score in rank.each.items())
+        mean = dot(rank.score, TEXT["said"], ' class="mean"')
         rows += (
             f'<div class="rank-name">{html.escape(rank.name)}</div><div class="rank-track">{lines}'
-            f'<span style="left:{at(first)};right:calc(100% - {at(last)})"></span>{each}{mean}'
-            f'</div><div class="rank-score">{rank.score:.2f}</div>'
+            f'<span style="left:{at(first)};right:calc(100% - {at(last)})"></span>{each}'
+            f"{mean}</div>"
+            f'<div class="rank-score">{said(rank.score)}</div>'
         )
     axis = "".join(f'<span style="left:{at(tick)}">{tick:g}</span>' for tick in ticks)
     return (
-        f'<div class="rank">{rows}<div></div><div class="rank-axis">{axis}</div><div></div>'
-        f'<div></div><div class="rank-title">{html.escape(TEXT["axis"])}</div><div></div></div>'
+        f'<div><h5>{html.escape(ranking.title)}</h5><div class="rank">{rows}<div></div>'
+        f'<div class="rank-axis">{axis}</div><div></div><div></div>'
+        f'<div class="rank-title">{html.escape(ranking.axis)}</div><div></div></div></div>'
     )
 
 
-def _numbers(ranks: list[Rank]) -> str:
-    """The score of each comparison for each set of features, folded."""
-    names = list(ranks[0].each)
-    head = "".join(f"<th>{html.escape(name)}</th>" for name in (TEXT["head"], *names))
-    rows = "".join(
-        f"<tr><td>{html.escape(rank.name)}</td>"
-        + "".join(
-            f"<td>{rank.each[name]:.2f}</td>" if name in rank.each else "<td>–</td>"
-            for name in names
+def _numbers(rankings: list[Ranking]) -> str:
+    """The scores of each comparison for each set of features, folded: a table for each graph."""
+    tables = ""
+    for ranking in rankings:
+        names = list(ranking.ranks[0].each)
+        head = "".join(f"<th>{html.escape(name)}</th>" for name in (TEXT["head"], *names))
+        rows = ""
+        for rank in ranking.ranks:
+            cells = [ranking.said(rank.each[n]) if n in rank.each else "–" for n in names]
+            rows += f"<tr><td>{html.escape(rank.name)}</td><td>{'</td><td>'.join(cells)}</td></tr>"
+        tables += (
+            f"<p>{html.escape(ranking.title)}</p>"
+            f'<div class="scroll"><table><tr>{head}</tr>{rows}</table></div>'
         )
-        + "</tr>"
-        for rank in ranks
-    )
-    return (
-        f"<details><summary>{html.escape(TEXT['numbers'])}</summary>"
-        f'<div class="scroll"><table><tr>{head}</tr>{rows}</table></div></details>'
-    )
+    return f"<details><summary>{html.escape(TEXT['numbers'])}</summary>{tables}</details>"
 
 
 __all__ = ["with_ranking"]
