@@ -192,7 +192,9 @@ def features_figure(
     colours = np.array([[d_colour(float(d)) for d in line] for line in grid.d])
     empty = [j for j in range(columns) if not any(line[j] for line in grid.text)]
     colours[:, empty] = _SAME  # the control's column
-    written = grid.text if is_written(rows, columns - len(empty)) else None
+    own = [i for i in range(rows) if not any(grid.text[i])]
+    colours[own] = _SAME  # or its row, with the conditions as rows
+    written = grid.text if is_written(rows - len(own), columns - len(empty)) else None
     _squares(main, colours, written, (grid.features, grid.conditions))
     for cut in cuts:
         main.axhline(cut - 0.5, color=INK, linewidth=1)

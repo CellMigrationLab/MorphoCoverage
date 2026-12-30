@@ -125,14 +125,14 @@ SIMILAR_SCRIPT = r"""
     // What is drawn: the rows and columns in the order asked; a null column is the control.
     function drawnIn(field, empty) {
       var rows = clustered ? all.rows : numbers(all.features);
-      var cols = clustered ? all.cols : numbers(all.conditions);
+      var cols = clustered ? all.cols : all.best;
       return rows.map(function (r) {
         return cols.map(function (c) { return c === null ? empty : all[field][r][c]; });
       });
     }
     var again = resizable(block, function (large) {
       var t = theme(), rows = clustered ? all.rows : numbers(all.features);
-      var cols = clustered ? all.cols : numbers(all.conditions);
+      var cols = clustered ? all.cols : all.best;
       var m = rows.length, n = cols.length, size = large ? 13 : m > 16 ? 10.5 : 12;
       var features = rows.map(function (r) { return cutName(all.features[r], large ? 60 : 44); });
       var conditions = cols.map(function (c) {
@@ -155,12 +155,12 @@ SIMILAR_SCRIPT = r"""
           shapes.push({ type: 'line', xref: 'paper', yref: 'y', x0: tree / inner, x1: 1,
             y0: r - 0.5, y1: r - 0.5, line: { color: t.muted, width: 0.8 } });
         });
-        cols.forEach(function (c, i) {
-          if (c === null) shapes.push({ type: 'rect', xref: 'x2', yref: 'y', x0: i - 0.47,
-            x1: i + 0.47, y0: -0.5, y1: m - 0.5, fillcolor: 'rgba(128,128,128,.28)',
-            line: { width: 0 } });
-        });
       }
+      cols.forEach(function (c, i) {
+        if (c === null) shapes.push({ type: 'rect', xref: 'x2', yref: 'y', x0: i - 0.47,
+          x1: i + 0.47, y0: -0.5, y1: m - 0.5, fillcolor: 'rgba(128,128,128,.28)',
+          line: { width: 0 } });
+      });
       var traces = [{ type: 'heatmap', x: numbers(cols), y: numbers(rows),
         z: drawnIn('d', null), customdata: drawnIn('hover', '').map(function (row) {
           return row.map(escape);
