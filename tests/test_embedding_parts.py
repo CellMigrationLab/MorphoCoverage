@@ -112,7 +112,10 @@ def test_every_section_read_from_several_tables_has_the_same_choice(tmp_path):
     switches = re.findall(r'<div class="choice.*?</span></div>', page)
     names = [re.findall(r">([^<]+)</button>", switch) for switch in switches]
     each = ["Combined", "Named features", "model"]
-    assert names.count(each) == 2  # the closest neighbours, the similarity
+    assert names.count(each) == 1  # the similarity
+    side = re.search(r'<table class="alikes methods">.*?</table>', page, re.DOTALL)
+    assert side is not None  # the closest neighbours: a column each, without a choice
+    assert re.findall(r"<th>([^<]+)</th>", side.group(0))[1:] == each
     held = made.results["similarity"]
     assert list(held.alone) == each[1:]
     # Each one alone is the comparison that a report on that table alone makes.

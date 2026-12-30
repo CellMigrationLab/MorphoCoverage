@@ -129,7 +129,7 @@ from ._entry_settings import (
     template,
     with_changes,
 )
-from ._guided_tables import entries, tagged
+from ._guided_tables import entries, tagged, versions
 from ._pairing import paired_inputs
 from ._scan_fields import check_lines
 from ._setup_checks import live_only
@@ -364,7 +364,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     scan = scan_declared(tables.objects, tables.fovs, told)
     # Every feature of the object set, by "all" or typed, is taken whole (owner, 2026-12-25).
     whole = exported.taken_whole(answers.features, tables.dropped)
-    read = {"unnamed_features": whole, "units": exported.units, "table_models": exported.models}
+    read = {"unnamed_features": whole, "units": exported.units, "table_models": versions(exported)}
     setup = _setup(values, answers, scan, exported.folder, read)
     run_folder = {
         "path": str(exported.output.path),
