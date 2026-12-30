@@ -19,8 +19,8 @@ observations, which read the named features only (owner, 2026-10-06). Here:
   and the separation score read each apart (``space_names``), and the result tables name
   each feature's table (``with_table``);
 - ``space``: the weighted combined space of the maps and the populations, its columns and
-  its tables (``blocks``: the named features first, each table then divided by its
-  first singular value, ``feature_tables.mfa_weights``); without other tables, the
+  its tables (``blocks``: the named features first, one half of the weight, then the
+  other tables, together the other half, ``_table_weights``); without other tables, the
   named features alone, as before;
 - ``attached``: the observation table with the tables' columns and the ``Setup`` naming them,
   with the features often missing left out of what reads all at once (``_missing_features``).
@@ -36,6 +36,7 @@ import numpy as np
 import pandas as pd
 
 from .._identity import one_label_each
+from .._table_weights import Tables
 from .._wording import count, listing
 from ..embedding import MIN_FEATURES, robust_z
 from ..feature_tables import (
@@ -60,7 +61,7 @@ from ._missing_features import dropped_reason, read_together, table_columns, wit
 if TYPE_CHECKING:
     from .setup import Setup
 
-TEXT = section("tables")
+TEXT, WEIGHT = section("tables"), section("sources").weight
 
 
 # The one space of declared features alone, as the page and the CSV name it.
@@ -120,18 +121,14 @@ def check_feature_tables(setup: Setup) -> None:
     object.__setattr__(setup, "explainable_tables", explainable or None)
 
 
-# The tables of a space, by name: the named features first, then each other table.
-Blocks = dict[str, tuple[str, ...]]
-
-
-def explainable_blocks(setup: Setup) -> Blocks:
+def explainable_blocks(setup: Setup) -> Tables:
     """The declared named features by table (owner, 2026-10-06): the observation
     table's own first (``OBSERVATION_TABLE``), then each explainable table's, a table none
     of whose columns is declared left out. One block, or none, without explainable tables."""
     tables = setup.explainable_tables or {}
     declared = setup.columns
     inside = {c for columns in tables.values() for c in columns}
-    blocks: Blocks = {}
+    blocks: dict[str, tuple[str, ...]] = {}
     own = tuple(c for c in declared if c not in inside)
     if own:
         blocks[OBSERVATION_TABLE] = own
@@ -140,7 +137,7 @@ def explainable_blocks(setup: Setup) -> Blocks:
         mine = tuple(c for c in declared if c in chosen)
         if mine:
             blocks[name] = mine
-    return blocks
+    return Tables(blocks, named=blocks)
 
 
 def table_of(setup: Setup) -> dict[str, str]:
@@ -173,31 +170,39 @@ def copy_tables(setup: Setup) -> dict[str, tuple[str, ...]]:
 
 def explainable_space(
     setup: Setup, features: Sequence[str] | None = None
-) -> tuple[list[str], Blocks | None]:
+) -> tuple[list[str], Tables | None]:
     """The named features (``features``, default ``Setup.columns``) and their tables,
     ``None`` (not weighted) unless they come from two tables or more (MFA)."""
     columns = list(setup.columns if features is None else features)
-    chosen = set(columns)
-    blocks = {
-        name: kept
-        for name, block in explainable_blocks(setup).items()
-        if (kept := tuple(c for c in block if c in chosen))
-    }
+    blocks = explainable_blocks(setup).placed({c: c for c in columns})
     return columns, (blocks if len(blocks) > 1 else None)
 
 
 def space(
     setup: Setup, explainable: Sequence[str] | None = None
-) -> tuple[list[str], Blocks | None]:
+) -> tuple[list[str], Tables | None]:
     """The columns of the weighted combined space and its tables (``None``, not weighted,
     without other tables): each explainable table, or the named features as one
-    block, then each other table. ``explainable`` defaults to ``Setup.columns``."""
+    block, one half of the weight, then each other table, together the other half
+    (``_table_weights``). ``explainable`` defaults to ``Setup.columns``."""
     columns, blocks = explainable_space(setup, explainable)
     if not setup.feature_tables:
         return columns, blocks
     first = blocks if blocks is not None else {EXPLAINABLE: tuple(columns)}
-    every = {**first, **dict(setup.feature_tables)}
+    every = Tables({**first, **setup.feature_tables}, named=first)
     return [c for block in every.values() for c in block], every
+
+
+def weight_words(setup: Setup) -> str:
+    """How much each table counts in the combined space, as a clause; empty with one table."""
+    columns, tables = space(setup)
+    if tables is None or len(held := tables.placed({c: c for c in columns})) < 2:
+        return ""
+    others = [name for name in held if name not in held.named]
+    if len(others) in (0, len(held)):
+        return WEIGHT["same"]
+    several = WEIGHT["several"].format(n=len(others))
+    return WEIGHT["halves"].format(others=several if len(others) > 1 else others[0])
 
 
 def novelty_space(setup: Setup) -> tuple[SupportNoveltyEstimator | None, list[str]]:
@@ -291,7 +296,8 @@ def table_lines(
         read = "the copy checks, unusual observations" if unusual else "the copy checks"
         lines.append(TEXT.features["no features"].format(tables=features_words(setup), read=read))
         return [*lines, *([centring] if centring else [])]
-    lines.append(TEXT.features["others"].format(tables=features_words(setup)))
+    said = TEXT.features["others"]
+    lines.append(said.format(tables=features_words(setup), weight=weight_words(setup)))
     return [*lines, *([centring] if centring else [])]
 
 
@@ -311,7 +317,7 @@ def features_words(setup: Setup) -> str:
     return f"{explainable} and {columns} of {len(declared)} other tables"
 
 
-def space_names(setup: Setup) -> dict[str, tuple[list[str], Blocks | None]]:
+def space_names(setup: Setup) -> dict[str, tuple[list[str], Tables | None]]:
     """Each feature space of the maps and the separation score, by the name the page shows:
     with other tables the combined space first, then the named features (weighted by
     MFA across their tables), each explainable table when there are two or more, and each
@@ -320,7 +326,7 @@ def space_names(setup: Setup) -> dict[str, tuple[list[str], Blocks | None]]:
     several = len(blocks) > 1
     if not setup.feature_tables and not several:
         return {ONE_SPACE: (list(setup.columns), None)}
-    spaces: dict[str, tuple[list[str], Blocks | None]] = {}
+    spaces: dict[str, tuple[list[str], Tables | None]] = {}
     # Without named features (owner, 2026-10-06), one table is its own combined space.
     if setup.feature_tables and (setup.columns or len(setup.feature_tables) > 1):
         spaces[COMBINED.capitalize()] = space(setup)
@@ -333,7 +339,7 @@ def space_names(setup: Setup) -> dict[str, tuple[list[str], Blocks | None]]:
 
 
 def _mfa(
-    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, columns: list[str], blocks: Blocks
+    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, columns: list[str], blocks: Tables
 ) -> dict[str, float]:
     """Each column's MFA weight in the space of ``blocks``, on every complete observation
     robustly standardised (``feature_tables.mfa_weights``)."""

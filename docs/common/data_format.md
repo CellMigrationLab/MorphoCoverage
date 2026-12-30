@@ -593,8 +593,11 @@ Every problem is raised at once, naming the table; a column with one value
 everywhere is accepted and listed, as no analysis can use it. In the combined
 space, each table, robustly standardised, is divided by its own first singular
 value over `sqrt(n - 1)` (MFA; owner, 2026-10-06), so every table's first axis
-has variance 1 and none outweighs another, whatever their order (with several
-explainable tables, each is a table of its own there). An explainable
+has variance 1, whatever its number of columns and the order of the tables. The
+named features then count for one half and all the non-explainable tables
+together for the other half; the tables of a half share it equally, so a second
+image model takes nothing from the named features (owner, 30 December 2026).
+With tables of one kind only, each has the same weight. An explainable
 table follows the features' normalisation (`Setup.normalize`); a
 non-explainable table is never divided by a control: an embedding has no ratio
 scale; it is centred per repeat instead

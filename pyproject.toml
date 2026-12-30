@@ -146,6 +146,7 @@ extend-select = ["E501"]
 "morphocoverage._statistics_roles" = "pure"
 "morphocoverage._style" = "pure"
 "morphocoverage._stopping_settings" = "pure"
+"morphocoverage._table_weights" = "pure"
 "morphocoverage._unpaired" = "pure"
 "morphocoverage._too_few" = "pure"
 "morphocoverage._unequal_words" = "pure"

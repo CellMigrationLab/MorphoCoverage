@@ -40,6 +40,7 @@ from ._feature_space import (
     features_words,
     separation_in_report,
     space_names,
+    weight_words,
 )
 from ._file_names import unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
@@ -585,5 +586,7 @@ def maps_notes(setup: Any) -> str:
     if setup.feature_tables and len(space_names(setup)) > 1:
         tables = ", ".join(setup.feature_tables)
         named = f" ({tables})" if len(setup.feature_tables) > 1 else ""
-        intro = overall.TEXT.tables.format(features=features_words(setup), tables=named)
+        intro = overall.TEXT.tables.format(
+            features=features_words(setup), tables=named, weight=weight_words(setup)
+        )
     return "".join(f'<p class="note">{html.escape(line)}</p>' for line in (intro, left) if line)

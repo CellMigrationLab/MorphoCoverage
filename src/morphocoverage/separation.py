@@ -48,7 +48,7 @@ chance) / (1 - chance)``; the repeats separate more when theirs is larger and at
 
 The features of a space are robustly standardised (``embedding``'s median and MAD, a
 feature with one value left out), then weighted when the space is the combined one
-(``blocks``: each table divided by its first singular value, ``feature_tables.mfa_weights``)
+(``blocks``: its feature tables, ``feature_tables.mfa_weights``)
 or has fixed ``weights``; distances are Euclidean. An observation missing a value of the
 space is left out (counted); a repeat holding one condition says nothing and is left out
 (counted). Above ``MAX_POINTS`` observations a group is scored on a seeded sample of the

@@ -4,16 +4,16 @@
 [uses]
 inspect = "Unusual values: the named features only. Copied rows: every table."
 neighbours = """
-“Combined”: {all} together, each table with the same weight.{more} The answer is
+“Combined”: {all} together. {Weight}. The answer is
 for “Combined”. The other buttons show one table alone."""
 map = """
-“Combined” is made from {all}, each table with the same weight.{more} Its arrows are named features only, since
-one column of an embedding means nothing on its own."""
+“Combined” is made from {all}. Its arrows are named features only, since one column
+of an embedding means nothing on its own."""
 groups = """
 Groups are searched separately in each table ({all}), and in all of them together
 (“Combined”). Choose where a group was found with the buttons."""
 similar = """
-“Combined”: {all} together, each table with the same weight.{more} The answer is
+“Combined”: {all} together. {Weight}. The answer is
 for “Combined”. The other buttons show one table alone."""
 new-states = "The named features only."
 conditions = """
@@ -28,9 +28,11 @@ plan = """
 Each named feature has an answer. Each embedding ({tables}) has one answer for all its columns together, on
 the lines with its name."""
 
-# After the weight, with several tables beside the named features.
+# How much each table counts in “Combined”: with named features and others, then with one kind.
 [weight]
-several = " Together, the {n} other tables count more than the named features."
+halves = "the named features count for one half, {others} for the other half"
+several = "the {n} image models together"
+same = "each table has the same weight"
 
 # The switch of the sections that can be read from each table: its buttons beside the tables' names.
 [choice]

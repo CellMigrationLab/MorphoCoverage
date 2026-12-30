@@ -263,8 +263,9 @@ neighbours, the map and the groups.
   fields a large difference reads smaller than it is (a shift of 2 SD reads about 1.5 with 8
   fields).
 - **Features that say nearly the same count once.** Features whose rank correlation is about 0.7
-  or more form a group, and each group has the same weight. No feature is dropped. Each feature
-  table counts the same.
+  or more form a group, and each group has the same weight. No feature is dropped. With
+  other feature tables, the named features count for one half and all the other tables
+  together for the other half.
 - **The tree** joins the closest conditions first. It is not a test: a tree always draws groups.
   A blue branch comes back in 80% or more of 1,000 trees made from fields drawn again.
 - **B, exploratory p:** the fields of the two conditions are mixed at random within each repeat

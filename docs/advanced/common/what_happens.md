@@ -251,9 +251,11 @@ comparison on the within-group residuals of its two sides (owner, 2026-10-06). N
 reference. MFA weighting divides each table by its first singular value over `sqrt(n - 1)`,
 so every table's first axis has variance 1 whatever the order of the tables and a wide or
 correlated table does not outweigh another (owner, 2026-10-06, audit 8; with one table
-nothing is weighted): the explainable tables among themselves when there are two or more,
-for novelty, unusual observations, the populations and the label check; every table in the
-combined space of the maps, the populations and the separation. Novelty's radius `sqrt(d)`
+nothing is weighted). In the combined space the named features count for one half and the
+non-explainable tables together for the other half (owner, 30 December 2026).
+These weights are used among the explainable tables when there are two or more, for novelty,
+unusual observations, the populations and the label check, and for every table in the combined
+space of the maps, the populations, the separation and the similarity of the conditions. Novelty's radius `sqrt(d)`
 then reads as the square root of the weighted space's total inertia. It changes no statistic
 of the whole-table test.
 

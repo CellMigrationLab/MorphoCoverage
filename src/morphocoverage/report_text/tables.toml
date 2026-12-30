@@ -7,8 +7,8 @@ explainable = """
 Named features by table: {tables}. Each is tested one by one when declared in features, every
 column of these tables when none is declared{weighted}."""
 weighted = """
-; novelty, unusual observations and the populations give each table the same weight, so a table of
-many columns does not outweigh one of few"""
+; novelty, unusual observations and the populations of the named features give each of these tables
+the same weight, so a table of many columns does not outweigh one of few"""
 "no features" = """
 {tables}. With no named features, each table is tested whole (“Do the features differ
 between conditions?”) and read by the maps, the populations, {read} and its own fingerprint;
@@ -17,8 +17,7 @@ others = """
 {tables}. The other tables are never tested feature by feature: they are tested whole, beside
 the features, and join the maps, the populations, the copy checks and their own fingerprints,
 not novelty or unusual observations, which read the named features only; in the combined
-space each table counts as much as the named features, its first axis weighing as much as
-theirs."""
+space {weight}."""
 combined = """
 the weighted combined space of {tables} (each table given the same weight; there are no
 named features)"""

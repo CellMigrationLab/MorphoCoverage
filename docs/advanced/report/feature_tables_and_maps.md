@@ -54,8 +54,8 @@ implicit explainable table, as before.
   ("length from fiberfeatures, int0 from CellProfiler").
 - **Maps and separation**: with two or more explainable tables, each has its own map and
   separation line; the "Named features" map is all the named features MFA-weighted
-  across their tables; the "Combined" map is MFA over every table, each explainable and each
-  non-explainable table its own block. The declared fingerprint reads the named
+  across their tables; the "Combined" map is MFA over every table, the explainable
+  tables together one half of the weight and the non-explainable ones the other half. The declared fingerprint reads the named
   features as before; each non-explainable table keeps its own fingerprint, and only the
   non-explainable tables are tested whole.
 - **Normalisation**: the explainable tables follow the features' control normalisation
@@ -159,12 +159,20 @@ and the report says which space.
 
 In the weighted combined space each table, robustly standardised, is divided by its own
 first singular value over `sqrt(n - 1)`, as in multiple factor analysis (MFA; owner,
-2026-10-06): each table's first axis has variance 1, so none outweighs another, however
+2026-10-06): each table's first axis has variance 1, however
 many columns it has, however correlated they are and whatever the order of the tables
 (audit 8: when the first table kept weight 1 and set the others' scale, the share of new
 cells went from 2.3% to 8.6% by swapping two tables; the order no longer matters, 3.5%
 either way against 3.6% for the same columns as one table). With one table nothing is
-weighted. Equal total variance per table, the
+weighted.
+
+**Named features one half, the other tables the other half** (owner, 30 December 2026). With
+several image models of equal weight beside one table of named features, the models together
+outweighed it. So each table is then divided by the square root of the number of tables on its
+side (explainable or not): over a side, the variances of the first axes add up to 1, whatever
+the number of tables. With one table on each side, or tables on one side only, this changes
+nothing. The maps, the closest neighbours, the groups and the similarity of the conditions all
+read these weights (`_table_weights.Tables`, which holds the tables with their side). Equal total variance per table, the
 earlier weighting, gave the combined PCA to the more correlated table. Under the combined
 PCA, each table's share of each axis shown is said ("PC1: named features 42%, DINOv2 58%"):
 the sum of its columns' squared loadings. The robust standardisation divides each column by

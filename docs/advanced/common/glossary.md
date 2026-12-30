@@ -175,7 +175,7 @@ Every test, rule and term the report uses, in plain words, with where it appears
 
 *Where:* The names of the features.
 
-**Other feature tables and the combined map.** Features not read one by one, such as a deep-learning embedding, loaded as named tables beside the named features and never tested feature by feature: each is tested whole instead, its centre against its control's in every repeat. Each has its own map; in the combined map every table has the same weight, however many columns it has (each is divided by its first singular value). Under each map, the share of each cell's nearest neighbours in its biological repeat, outside its field, that have its condition, against chance: how far the conditions separate in that table; and within each condition, the share that have its repeat: how far the repeats do. Describes, does not test.
+**Other feature tables and the combined map.** Features not read one by one, such as a deep-learning embedding, loaded as named tables beside the named features and never tested feature by feature: each is tested whole instead, its centre against its control's in every repeat. Each has its own map; in the combined map the named features count for one half and all the other tables together for the other half, however many columns they have. Under each map, the share of each cell's nearest neighbours in its biological repeat, outside its field, that have its condition, against chance: how far the conditions separate in that table; and within each condition, the share that have its repeat: how far the repeats do. Describes, does not test.
 
 *Where:* Do the conditions look different overall?.
 

@@ -47,7 +47,7 @@ VIEW_ORDER = {"normalised": 0, "raw": 1, "centred": 2}
 
 def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
     """The combined map's columns in words: ``17 named features and 768 columns of 2
-    other tables, standardised, each table given the same weight``
+    other tables, standardised, one half of the weight on the named features ...``
     (``explainable``: the names of the tables of named features, when several)."""
     named = {EXPLAINABLE, *explainable}
     explained = sum(c for n, c in columns.items() if n in named)

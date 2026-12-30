@@ -5,7 +5,8 @@ conditions are more similar to each other?"; owner, 28 December 2026).
   control's SD; without the control there, by the SD within that repeat's conditions. A feature
   without a spread in one of the repeats is left out.
 - **Weights** (``feature_weights``): the features of a table whose rank correlation is about
-  ``ALIKE`` or more (average linkage) form a group; each group counts once, each table the same.
+  ``ALIKE`` or more (average linkage) form a group; each group counts once, and each table as in
+  the combined space (``_table_weights.Tables.sharing``).
 - **Distance**: in each repeat holding both conditions with ``MIN_FIELDS`` fields or more, the
   distance between their mean observations, minus its mean when their fields are mixed (what
   chance gives), never below 0; then the mean over the repeats.
@@ -33,6 +34,7 @@ from scipy.spatial.distance import squareform
 
 from .._repeat_statistics import column_spreads, paired_t, rank_correlations
 from .._seeds import group_rng
+from .._table_weights import Tables
 from ..statistics import ALPHA, monte_carlo_p, resample_indices, spread_is_zero_at
 from ._label_shuffles import MIN_ASSIGNMENTS, assignments, count_at_least, permuted_within
 from .contrast_repeats import MIN_REPEATS
@@ -157,13 +159,12 @@ def feature_groups(tree: Tree) -> np.ndarray:
     return fcluster(tree.links, 1.0 - ALIKE, "distance")
 
 
-def feature_weights(
-    z: np.ndarray, tables: Sequence[Sequence[int]], random_state: int = 0
-) -> tuple[np.ndarray, int]:
+def feature_weights(z: np.ndarray, tables: Tables, random_state: int = 0) -> tuple[np.ndarray, int]:
     """Each column's weight in the squared distance (they sum to 1), and how many groups there
-    are; ``tables``: the column numbers of each feature table."""
-    weights, found = np.zeros(z.shape[1]), 0
-    for columns in tables:
+    are; ``tables``: the column numbers of each feature table, none empty."""
+    weights, found, sharing = np.zeros(z.shape[1]), 0, tables.sharing()
+    counted = sum(1.0 / n for n in sharing.values())
+    for name, columns in tables.items():
         index = np.asarray(columns, dtype=int)
         groups = (
             feature_groups(feature_tree(z[:, index], random_state))
@@ -172,7 +173,7 @@ def feature_weights(
         )
         sizes = np.bincount(groups)
         held = int((sizes > 0).sum())
-        weights[index] = 1.0 / sizes[groups] / held / len(tables)
+        weights[index] = 1.0 / sizes[groups] / held / sharing[name] / counted
         found += held
     return weights, found
 
@@ -382,7 +383,7 @@ def condition_similarity(
     *,
     conditions: Sequence[Any],
     control: Any = None,
-    tables: Sequence[Sequence[int]] | None = None,
+    tables: Tables | None = None,
     permutations: int = PERMUTATIONS,
     redraws: int = REDRAWS,
     random_state: int = 0,
@@ -394,8 +395,8 @@ def condition_similarity(
     usable = np.isfinite(z).any(axis=0)
     for name in np.unique(repeat):
         usable &= np.isfinite(z[repeat == name]).any(axis=0)
-    tables = [[c for c in t if usable[c]] for t in (tables or [range(z.shape[1])])]
-    tables = [t for t in tables if t]
+    tables = tables or Tables({"": range(z.shape[1])}, named=())
+    tables = tables.placed({c: c for c in np.flatnonzero(usable)})
     if not tables or len(names) < MIN_CONDITIONS:
         return None
     weights, groups = feature_weights(z, tables, random_state)
