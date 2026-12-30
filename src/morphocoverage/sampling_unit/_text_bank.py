@@ -17,7 +17,7 @@ from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES
 from .._wording import NOT_CORRECTED, percent, rate
 from ..embedding import MIN_FEATURES
-from ..separation import K
+from ..separation import MAX_POINTS, K
 from ..statistics import ALPHA, POWER
 from . import _condition_similarity, contrast_cells, repeat_plan
 from . import result_rules as rules
@@ -50,6 +50,7 @@ RULES = {
     "RARE_FIELDS_IN": f"{1 / rules.RARE_SHARE:g}",
     "REPRODUCIBILITY_ROLE": REPRODUCIBILITY_ROLE,
     "SIMILARITY_FIELDS": f"{_condition_similarity.MIN_FIELDS}",
+    "MAX_POINTS": f"{MAX_POINTS:,}",
     "SMALL_D": f"{rules.SMALL_D:g}",
     "STABLE_SD": f"{rules.STABLE_SD:g}",
     "TREND_REPEATS": f"{TREND_REPEATS}",

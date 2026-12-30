@@ -144,9 +144,7 @@ SETUP_FIELDS = MappingProxyType(
         "explainable_tables": Inventoried(
             FROM_EXPORT, (), "the export's explainable tables (coverage.json's tags)"
         ),
-        "table_models": Inventoried(
-            FROM_EXPORT, (), "the model of each table of coverage.json that is a version of one"
-        ),
+        "table_models": Inventoried(FROM_EXPORT, (), "each versioned table's model"),
         "scales": _setting("entry.scales"),
         "design": _setting("entry.design"),
         "described": Inventoried(

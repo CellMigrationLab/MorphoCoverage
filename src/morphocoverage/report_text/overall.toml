@@ -83,24 +83,30 @@ tabs = ["Side by side", "Ranking"]
 "each alone" = "{name}, and each table alone"
 more = "And {n} more."
 ranking = """
-Which features separate the conditions best? The large dot is the mean, a small dot is one condition or two
-conditions compared (the median of the repeats). “Both together” is one score made from the two others."""
-"one repeat" = "The distance and both together are not shown: they need conditions that share at least two repeats."
+Which features separate the conditions best? A small dot is one condition, or two conditions compared. The
+large dot is the mean of the small dots. “Both together” is made from the two other scores."""
+"no ranking" = "The features are not ranked. {why}"
+"few repeats" = "No two sets of features could be scored."
+unpaired = """
+Without a distance, as they do not share two repeats with at least two fields of each: {pairs}."""
+unscored = "{name} has no score: {why}."
 read = """
-The order is for these data only. When two means are close, compare the small dots. When most neighbours are alike, only the distances can still rise. Test the chosen features on new
+The order is for these data and these conditions only. When two means are close, compare the small dots. When
+most neighbours are alike, only the distance and both together can still rise. “Side by side” reads normalised or
+centred values, this ranking the values as measured, so the two can differ. Test the chosen features on new
 repeats. A condition that is always in the same wells can also look separated."""
 pair = "{one} and {other}"
-"dots, pairs" = "every two conditions"
-"dots, conditions" = "each condition, its mean distance from the others"
+"dots, pairs" = "two conditions, median of the repeats"
+"dots, conditions" = "one condition, mean over its pairs of the median of the repeats"
 tabs_label = "How the features are compared"
-mean = "The mean, written at the right."
-each = "One condition, or two conditions compared (median of the repeats). Point at it for its name."
+mean = "The mean of the small dots, written at the right."
+each = "One condition or two conditions compared. Point at it for its name."
 said = "mean"
-numbers = "The score of each condition"
+numbers = "The scores of the conditions and of every two conditions"
 head = "compared"
 paper = """
-Separation of the conditions by each set of features, on the values as measured. Large dots, mean; small dots,
-median of n = {repeats}."""
+Separation of the conditions by each set of features, on the values as measured (n = {repeats}). Large dots,
+mean of the small dots."""
 "no test" = "No statistical test was performed."
 "left out" = " Fields left out for every set, because one set has no complete values there: {n}."
 
@@ -108,24 +114,27 @@ median of n = {repeats}."""
 title = "Is each condition like itself?"
 axis = "closest neighbours from the same condition (0: chance, 1: all)"
 paper = """
-Like itself (small dots, each condition), share of the {k} nearest neighbours of {a} {one} that belong to the same
-condition, corrected for the share expected by chance, among the {many} of all conditions in the same biological
-repeat, excluding the same field or technical repeat."""
+Like itself (small dots, one condition, median of the repeats), share of the nearest neighbours of {a} {one} that
+belong to the same condition, corrected for the share expected by chance (0, chance; 1, all). At most {k}
+neighbours are read, fewer when a condition has fewer {many} to offer, among the {many} of all conditions in the
+same biological repeat (at most {MAX_POINTS} drawn at random), excluding the same field or technical repeat. Every
+field counts the same."""
 
 [methods.apart]
 title = "Are the conditions different from each other?"
-axis = "distance in SD (0: none; no upper limit)"
+axis = "distance between field means, in SD between fields (0: none; no upper limit)"
 paper = """
-Different from each other (small dots, {dots}), Cohen's d between the mean values of the fields of two conditions
-in one biological repeat, along the direction of their mean difference in the other repeats (features scaled by
-their median and MAD)."""
+Different from each other (small dots, {dots}), Cohen's d between the field means of two conditions in one
+biological repeat, along the direction of their mean difference in the other repeats (features scaled by their
+median and MAD). Below 0: the repeats do not differ in the same direction."""
 
 [methods.both]
 title = "Both together"
 axis = "log2(1 + like itself x distance) (0: none; no upper limit)"
 paper = """
-Both together (small dots, {dots}), log2(1 + s x d) in one biological repeat, s being the mean like-itself score of
-the two conditions and d the distance between them in SD."""
+Both together (small dots, {dots}), log2(1 + s x d), s being the mean like-itself score of the two conditions (0
+when below chance) and d the distance between them, as shown in the two other graphs. When d is below 0, the
+score is as much below 0."""
 
 [answers]
 neighbours = """

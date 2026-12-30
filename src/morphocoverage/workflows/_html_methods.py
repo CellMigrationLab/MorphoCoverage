@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .._wording import count
+from .._wording import count, listing
 from ..plots_overview import Rank, Ranking, ranking_figure
 from ._html_choice import choice
 from ._html_data import write_csv
@@ -33,19 +33,32 @@ def with_ranking(
     drawn: tuple[Words, dict[str, str]],
     folder: Path,
 ) -> Neighbours:
-    """``alike`` with its figure in a tab beside the ranking of the sets of features; as it is
-    without two sets scored. ``drawn``: the words and each condition's colour; the files in
-    ``folder``."""
+    """``alike`` with its figure in a tab beside the ranking of the sets of features; without
+    two sets scored, with the reason below it. ``drawn``: the words and each condition's
+    colour; the files in ``folder``."""
     if not alike.markup or scored is None:
         return alike
+    if not scored.scores:
+        note = TEXT["no ranking"].format(why=_missing(scored) or TEXT["few repeats"])
+        return alike._replace(markup=f'{alike.markup}<p class="note">{html.escape(note)}</p>')
     ranking = _ranking(scored, drawn, folder)
     tabs = list(zip(TEXT["tabs"], (alike.markup, ranking), strict=True))
     return alike._replace(markup=choice(tabs, label=TEXT["tabs_label"]))
 
 
+def _missing(scored: MethodScores) -> str:
+    """What the graphs leave out, and why: pairs of conditions, sets of features."""
+    said = []
+    if scored.unpaired:
+        named = listing([TEXT["pair"].format(one=a, other=b) for a, b in scored.unpaired])
+        said.append(TEXT["unpaired"].format(pairs=named))
+    said += [TEXT["unscored"].format(name=n, why=why) for n, why in scored.unscored.items()]
+    return " ".join(said)
+
+
 def _each(rows: pd.DataFrame, few: bool) -> dict[str, float]:
     """The small dots of a method: each condition, or each two conditions when there are ``few``,
-    else each condition by its mean distance from the others."""
+    else each condition by the mean of its pairs."""
     if rows["reference"].eq("").all():
         return {str(c): float(v) for c, v in zip(rows["condition"], rows["score"], strict=True)}
     if few:
@@ -93,7 +106,8 @@ def _ranking(scored: MethodScores, drawn: tuple[Words, dict[str, str]], folder: 
     files = printed(
         {"method_ranking": (ranking_figure(rankings), "")}, folder, [(data, "Data (CSV)")]
     )
-    alone = "" if "apart" in scored.scores else f'<p class="note">{TEXT["one repeat"]}</p>'
+    left = _missing(scored)
+    alone = f'<p class="note">{html.escape(left)}</p>' if left else ""
     return (
         f'<p class="note">{html.escape(TEXT["ranking"])}</p>'
         f'<div class="ranks">{"".join(map(_graph, rankings))}</div>{alone}{_numbers(rankings)}'

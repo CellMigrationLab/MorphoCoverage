@@ -101,7 +101,7 @@
  "constants": {
   "names": {
    "AGGREGATES": [
-    "sampling_unit.trial_score = ('worst', 'mean', 'mean_log')",
+    "sampling_unit.trial_score = ('worst', 'mean')",
     "strategies.fov_bootstrap = ('max', 'rms')"
    ],
    "ALIKE": [
@@ -383,7 +383,7 @@
     "data.simulations.decisions.p6_rare_frequency = (*(Method(name, _share(run), role, 'share', simplicity, 'missed', intervals=Fals",
     "data.simulations.decisions.scout = tuple((Method(name, _scored(policy, part), role, 'main', rank, 'share_ratio', in",
     "normalize = (CONTROL_MEAN,)",
-    "sampling_unit.trial_score = ('neighbour', 'neighbour_all', 'energy', 'whole_table', 'distance')"
+    "sampling_unit.trial_score = ('neighbour', 'neighbour_all', 'energy', 'whole_table', 'distance', 'both')"
    ],
    "MIN_FIELDS": [
     "order_check = 5",

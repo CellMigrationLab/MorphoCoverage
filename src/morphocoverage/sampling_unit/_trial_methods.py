@@ -17,10 +17,11 @@ repeat (``trial_score``; ported from fiberfeatures' optimizer study, draft PR #3
   scaling by the within-group residuals would cancel them.
 - ``distance`` (D): the fields' means as in B; per repeat, Cohen's d between the two conditions'
   fields along the direction of the shift in the other repeats. It has no upper limit, is 0 when
-  the repeats show no shift in common, and does not grow with the number of columns.
-- ``both`` (F): per repeat, log2(1 + s x d), ``s`` the mean of the two conditions' E (0 when below
-  chance) and ``d`` their D. It rises with either; a pair that does not differ adds about 0, and
-  an easy pair adds less and less as it moves further apart.
+  the repeats show no shift in common. Copies of a column do not change it; new columns that
+  differ raise it and columns of noise lower it.
+- ``both`` (F): log2(1 + s x d) of a pair's scores, ``s`` the mean of its two conditions' E (0 when
+  below chance) and ``d`` its D, each the median of its repeats; as much below 0 when ``d`` is
+  below 0 (the repeats do not shift the same way). It depends on the conditions compared, as E does.
 """
 
 from __future__ import annotations
@@ -214,16 +215,13 @@ def distance_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
     return rows
 
 
-def both_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
-    """Score F per pair to score and shared repeat."""
-    own = own_neighbour_values(trial, alone(plan))
-    itself = {(row["condition"], row["repeat"]): row["value"] for row in own}
-    rows = distance_values(trial, plan)
-    for row in rows:
-        held = [itself[row[side], row["repeat"]] for side in ("condition", "reference")]
-        product = max(float(np.mean(held)), 0.0) * row["value"]
-        row["value"] = float(np.sign(product) * np.log2(1 + abs(product)))
-    return rows
+def both_together(own: pd.DataFrame, apart: pd.DataFrame) -> pd.DataFrame:
+    """Score F of each pair of ``apart`` (D's pairs, with their scores) from the scores E of its two
+    conditions (``own``): log2(1 + s x d) of the two medians, so it can be checked from them."""
+    itself = own.set_index("condition")["score"]
+    s = (apart["condition"].map(itself) + apart["reference"].map(itself)) / 2
+    product = s.clip(lower=0) * apart["score"]
+    return apart.assign(score=np.sign(product) * np.log2(1 + product.abs()))
 
 
 def whole_table_values(

@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from morphocoverage.sampling_unit import trial_score as ts
+from morphocoverage.sampling_unit._trial_methods import both_together
 from morphocoverage.sampling_unit.trial_score import (
     SINGLE_REPEAT,
     TrialScoreOptions,
@@ -216,19 +217,29 @@ def test_two_conditions_alike_lower_the_neighbours_among_all_conditions():
     assert set(found.pairs["reference"]) == {""} and found.score == own.min()
 
 
-def test_both_together_reads_the_two_scores_and_forces_no_difference():
+def test_both_together_is_made_from_the_two_other_scores():
     tables = _tables({"ctrl": 0.0, "same": 0.0, "drug": 3.0})
     read = {m: _score(*tables, method=m) for m in ("neighbour_all", "distance", "both")}
-    values = {m: found.repeats.set_index(["condition", "repeat"]) for m, found in read.items()}
-    itself, both = values["neighbour_all"]["value"], read["both"].repeats
-    apart = read["distance"].repeats["value"]
-    for row, distance in zip(both.itertuples(), apart, strict=True):
-        own = max((itself[row.condition, row.repeat] + itself[row.reference, row.repeat]) / 2, 0)
-        assert abs(row.value) == pytest.approx(np.log2(1 + abs(own * distance)))
-        assert row.value * distance >= 0
+    itself = read["neighbour_all"].pairs.set_index("condition")["score"]
+    apart = read["distance"].pairs["score"]
+    for row, distance in zip(read["both"].pairs.itertuples(), apart, strict=True):
+        own = max((itself[row.condition] + itself[row.reference]) / 2, 0)
+        assert abs(row.score) == pytest.approx(np.log2(1 + abs(own * distance)))
+        assert row.score * distance >= 0
     pairs = read["both"].pairs.set_index(["condition", "reference"])["score"]
     alike = [k for k in pairs.index if "drug" not in k]
     assert abs(pairs[alike].item()) < pairs.drop(alike).min() / 2
+
+
+def test_both_together_is_0_below_chance_and_negative_when_the_repeats_disagree():
+    own = pd.DataFrame({"condition": list("abc"), "score": [-0.4, 0.2, 0.6]})
+    apart = pd.DataFrame(
+        [("a", "b", 5.0), ("b", "c", 5.0), ("b", "c", -5.0)],
+        columns=["condition", "reference", "score"],
+    )
+    assert both_together(own, apart)["score"].tolist() == pytest.approx(
+        [0.0, np.log2(3), -np.log2(3)]
+    )
 
 
 def test_the_distance_keeps_rising_when_every_neighbour_is_alike():
