@@ -120,9 +120,10 @@ declared on the ratio scale or, undeclared, every value is positive, else as a d
 title = "Each embedding against the control"
 rows = "embedding"
 split = """
-First row: all the columns of the embedding together. This row gives the answer in the report. The
-other rows: the columns of one channel alone. They show in which channels the difference is seen."""
-one = "All the columns of the embedding are read together, as one answer for each condition."
+A row with the name of an embedding alone: all its columns together. This row gives the answer in the
+report. A row with a channel: the columns of that channel alone. These rows show in which channels the
+difference is seen."""
+one = "All the columns of an embedding are read together, as one answer for each condition."
 hover = "{table}, {condition}: {distance} SD from the control"
 "hover, p" = "; p on the repeats {p}"
 distance = """

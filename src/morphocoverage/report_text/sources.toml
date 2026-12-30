@@ -4,29 +4,33 @@
 [uses]
 inspect = "Unusual values: the named features only. Copied rows: every table."
 neighbours = """
-“Combined”: the named features and {tables} together, each table with the same weight. The answer is
-for “Combined”. The other buttons show one kind alone (“Explainable”: the named features)."""
+“Combined”: {all} together, each table with the same weight.{more} The answer is
+for “Combined”. The other buttons show one table alone (“Explainable”: the named features)."""
 map = """
-“Combined” is made from the named features and {tables}. Its arrows are named features only, since
+“Combined” is made from {all}, each table with the same weight.{more} Its arrows are named features only, since
 one column of an embedding means nothing on its own."""
 groups = """
-Groups are searched separately in the named features, in {tables}, and in all of them together
+Groups are searched separately in each table ({all}), and in all of them together
 (“Combined”). Choose where a group was found with the buttons."""
 similar = """
-“Combined”: the named features and {tables} together, each table with the same weight. The answer is
-for “Combined”. The other buttons show one kind alone (“Explainable”: the named features)."""
+“Combined”: {all} together, each table with the same weight.{more} The answer is
+for “Combined”. The other buttons show one table alone (“Explainable”: the named features)."""
 new-states = "The named features only."
 conditions = """
-Each named feature has an answer. An embedding ({tables}) has one answer for all its columns together, in
+Each named feature has an answer. Each embedding ({tables}) has one answer for all its columns together, in
 a figure of its own."""
 heatmap = "The named features only."
 features = "The named features only."
 enough = """
-Each named feature has an answer. An embedding ({tables}) has one answer for all its columns together, on
+Each named feature has an answer. Each embedding ({tables}) has one answer for all its columns together, on
 the lines with its name."""
 plan = """
-Each named feature has an answer. An embedding ({tables}) has one answer for all its columns together, on
+Each named feature has an answer. Each embedding ({tables}) has one answer for all its columns together, on
 the lines with its name."""
+
+# After the weight, with several tables beside the named features.
+[weight]
+several = " Together, the {n} other tables count more than the named features."
 
 # The switch of the sections that can be read from each table: its buttons beside the tables' names.
 [choice]

@@ -138,7 +138,11 @@ class _Built:
         setup = self.result.setup
         if not (setup.columns and setup.feature_tables):
             return ""
-        return SOURCES.uses.get(key, "").format(tables=listing(list(setup.feature_tables), 4))
+        tables = list(setup.feature_tables)
+        more = SOURCES.weight["several"].format(n=len(tables)) if len(tables) > 1 else ""
+        return SOURCES.uses.get(key, "").format(
+            tables=listing(tables, 4), all=listing(["the named features", *tables], 5), more=more
+        )
 
 
 @contextmanager

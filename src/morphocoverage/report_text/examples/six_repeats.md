@@ -118,7 +118,7 @@ Not checked whether one field changes the result: fewer than 4 fields in 18 grou
 
 ### Do the conditions look different overall?
 
-“Combined”: the named features and DINO1 together, each table with the same weight. The answer is for “Combined”. The other buttons show one kind alone (“Explainable”: the named features).
+“Combined”: the named features and DINO1 together, each table with the same weight. The answer is for “Combined”. The other buttons show one table alone (“Explainable”: the named features).
 
 The bar is the share of a cell's closest neighbours that come from its own condition, in the same repeat. The line is the share that chance gives.
 
@@ -206,7 +206,7 @@ How it is counted: of each observation's 10 nearest neighbours among the other o
 
 ### Which cells are alike?
 
-“Combined” is made from the named features and DINO1. Its arrows are named features only, since one column of an embedding means nothing on its own.
+“Combined” is made from the named features and DINO1, each table with the same weight. Its arrows are named features only, since one column of an embedding means nothing on its own.
 
 One dot is one cell. Dots close together are similar in the two directions shown. A map is not a test. Use “Highlight” to see the repeats: if they separate, staining or imaging can be the reason.
 
@@ -264,7 +264,7 @@ Data behind the maps:
 
 #### Are there distinct groups of cells?
 
-Groups are searched separately in the named features, in DINO1, and in all of them together (“Combined”). Choose where a group was found with the buttons.
+Groups are searched separately in each table (the named features and DINO1), and in all of them together (“Combined”). Choose where a group was found with the buttons.
 
 Cells that are alike are put in groups, whatever their condition. All groups are exploratory. The number of groups can change with more cells or more repeats. They are searched on a UMAP with up to 5 dimensions. The map shows 2, so a group can look split there, or lie over another.
 
@@ -334,7 +334,7 @@ The comparison of the groups between conditions is exploratory: the method is no
 
 ### Which conditions are more similar to each other?
 
-“Combined”: the named features and DINO1 together, each table with the same weight. The answer is for “Combined”. The other buttons show one kind alone (“Explainable”: the named features).
+“Combined”: the named features and DINO1 together, each table with the same weight. The answer is for “Combined”. The other buttons show one table alone (“Explainable”: the named features).
 
 How far apart two conditions are over all the features together. The distance says how much. p says how often chance alone would give a distance this large.
 
@@ -384,7 +384,7 @@ This assumes: The measured features are enough to describe the cells.
 
 ## ✅ Differs Do the features differ between conditions?
 
-Each named feature has an answer. An embedding (DINO1) has one answer for all its columns together, in a figure of its own.
+Each named feature has an answer. Each embedding (DINO1) has one answer for all its columns together, in a figure of its own.
 
 Reproducible: strong: 2 of 3 features; vehicle: 0 of 3 features; strong, DINO1: yes; vehicle, DINO1: no.
 
@@ -430,7 +430,7 @@ Not a candidate for any condition (1 feature): ecc.
 
 ### Each embedding against the control
 
-All the columns of the embedding are read together, as one answer for each condition.
+All the columns of an embedding are read together, as one answer for each condition.
 
 **Legend**
 
@@ -670,7 +670,7 @@ Candidates come from the cell-level screen, which is exploratory: it compares th
 
 ## ➖ Not known Did I image enough?
 
-Each named feature has an answer. An embedding (DINO1) has one answer for all its columns together, on the lines with its name.
+Each named feature has an answer. Each embedding (DINO1) has one answer for all its columns together, on the lines with its name.
 
 If you had imaged other fields of the same samples, would the result stay almost the same?
 
@@ -766,7 +766,7 @@ Assumptions A state the reference already holds, at any share, is not unusual: o
 
 ## Is the difference from the control seen, and what should I add?
 
-Each named feature has an answer. An embedding (DINO1) has one answer for all its columns together, on the lines with its name.
+Each named feature has an answer. Each embedding (DINO1) has one answer for all its columns together, on the lines with its name.
 
 The result, then what you can add. Before you add repeats, compare the repeats in the figures of “Do the features differ between conditions?”: if one differs from the others, find out why first. The numbers are a guide: they assume that the next repeats are like these. Each new repeat needs its own control.
 
