@@ -402,6 +402,8 @@ Each square compares one condition with ctrl. The values are divided by the mean
 
 Cohen's d, the size of the difference. Blue: lower than ctrl. Red: higher. The colour is full from 2. The grey middle: almost no difference. Point at a square for its numbers.
 
+The control, ctrl: the others are compared with it.
+
 ✓ Reproducible: also the paired t-test on the means of 6 repeats gives p ≤ 0.05.
 
 “Clustered”: how the order is made
@@ -410,7 +412,7 @@ Type In the clustered version, features are ordered by agglomerative hierarchica
 
 Rows Features that rise and fall together in the cells stand side by side: the shorter the branch that joins them, the closer they are.
 
-Columns Similar conditions stand side by side, by their distance over all the features: see “Which conditions are more similar to each other?”. Grey: the control.
+Columns Similar conditions stand side by side, by their distance over all the features: see “Which conditions are more similar to each other?”.
 
 Lines Features between two lines (blue branches) say nearly the same: a correlation of about 0.7 or more (3 features, 3 groups). Each such group counts once in the distance between conditions.
 
@@ -420,7 +422,7 @@ Ranked by the largest difference (|d|).
 
 For a figure legend
 
-Difference of each feature from ctrl. Colours and numbers show Cohen's d of the cells, calculated after dividing their values by the mean of ctrl in the same repeat (red, higher; blue, lower; full colour at |d| ≥ 2). Ticks (✓), p ≤ 0.05 in a randomization test on the cells (exploratory) and in a two-sided paired t-test on the means of n = 6 biological repeats. P values were not corrected for multiple comparisons. In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Conditions are ordered by their distance over all features. Black lines separate groups of features with a rank correlation of about 0.7 or more (blue branches). Blue branches between conditions were recovered in at least 80% of the trees when the data were resampled. Grey column, the control.
+Difference of each feature from ctrl. Colours and numbers show Cohen's d of the cells, calculated after dividing their values by the mean of ctrl in the same repeat (red, higher; blue, lower; full colour at |d| ≥ 2). Ticks (✓), p ≤ 0.05 in a randomization test on the cells (exploratory) and in a two-sided paired t-test on the means of n = 6 biological repeats. P values were not corrected for multiple comparisons. Grey, the control (ctrl). In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Conditions are ordered by their distance over all features. Black lines separate groups of features with a rank correlation of about 0.7 or more (blue branches). Blue branches between conditions were recovered in at least 80% of the trees when the data were resampled.
 
 Best-ranked first: Clustered:
 
@@ -990,7 +992,7 @@ figures/feature_discovery.csv | 3 kB
 
 figures/heatmap.pdf | 12 kB
 
-figures/heatmap.png | 29 kB
+figures/heatmap.png | 31 kB
 
 figures/heatmap_clustered.pdf | 13 kB
 

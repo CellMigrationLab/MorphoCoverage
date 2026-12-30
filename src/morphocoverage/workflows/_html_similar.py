@@ -78,14 +78,15 @@ class Clusters:
         ordered, said = self.ordered(conditions), section("conditions").legends
         lines = [clustering_words(ordered), said["clustered lines"]]
         if ordered:
-            grey = self.control in self.similar.conditions
-            lines += [said["conditions lines"], *([said["grey"]] if grey else [])]
+            lines.append(said["conditions lines"])
         return " ".join(lines)
 
-    def data(self, features: Sequence[Any], conditions: Sequence[Any]) -> dict[str, Any]:
+    def data(
+        self, features: Sequence[Any], conditions: Sequence[Any], best: list[int | None]
+    ) -> dict[str, Any]:
         """What the script reads beside the values of ``features`` by ``conditions``: the order of
-        both (``None`` for the control, a grey column), their trees and where a group ends. A
-        feature outside the tree comes last."""
+        both (``None`` for the control, a grey column; ``best``: the conditions' own order), their
+        trees and where a group ends. A feature outside the tree comes last."""
         place = {str(f): i for i, f in enumerate(features)}
         inside = [place[self.features[leaf]] for leaf in self.tree.order]
         rows = [*inside, *(i for i in range(len(features)) if i not in set(inside))]
@@ -94,17 +95,18 @@ class Clusters:
         cuts = [i for i in range(1, len(ordered)) if ordered[i] != ordered[i - 1]]
         cuts += [len(ordered)] if len(rows) > len(ordered) else []
         near = [height <= 1.0 - ALIKE for height in self.tree.links[:, 2]]
-        cols: list[int | None] = list(range(len(conditions)))
+        cols = best
         above: list[dict[str, Any]] = []
         found = self.similar
         if found is not None and self.ordered(conditions):
             at = {c: i for i, c in enumerate(conditions)}
             cols = [at.get(found.conditions[leaf]) for leaf in found.tree.order]
+            cols += [None] if None in best and None not in cols else []
             above = branches(found.tree, found.trusted)
         return {
             "rows": rows,
             "cols": cols,
-            "control": str(self.control),
+            "best": best,
             "tree": branches(self.tree, near),
             "above": above,
             "cuts": cuts,
@@ -120,8 +122,7 @@ class Clusters:
         )
         lines = {"Type": capital(how), "Rows": said["Rows"].format(many=html.escape(many))}
         if self.similar is not None and ordered:
-            grey = f" {said['grey']}" if self.control in self.similar.conditions else ""
-            lines["Columns"], near = f"{said['Columns']}{grey}", f"{near} {said['once']}"
+            lines["Columns"], near = said["Columns"], f"{near} {said['once']}"
         lines |= {"Lines": near, "": said["order"]}
         return said["title"], _lines(lines)
 

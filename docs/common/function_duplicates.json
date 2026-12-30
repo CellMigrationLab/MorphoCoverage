@@ -268,6 +268,10 @@
     "data.crick_idr.frequency_control = (5, 10, 20)",
     "data.crick_idr.positive_control = (5, 10, 20)"
    ],
+   "GREY": [
+    "_palette = '#bdbcb6'",
+    "workflows._html_heatmap = '#dcdcdc'"
+   ],
    "GROUPS": [
     "data.crick_idr.benchmark = ['condition', 'biological_repeat', 'technical_repeat']",
     "data.crick_idr.datasets = ('condition', 'biological_repeat', 'technical_repeat')",

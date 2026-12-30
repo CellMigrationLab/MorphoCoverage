@@ -115,7 +115,7 @@ branches)."""
 "conditions lines" = """
 Blue branches between conditions were recovered in at least {TRUSTED} of the trees when the data
 were resampled."""
-"grey" = "Grey column, the control."
+"grey" = "Grey, the control ({control})."
 
 # The legend of the clustered order of the heatmap.
 [clustered]
@@ -126,7 +126,6 @@ that joins them, the closer they are."""
 Columns = """
 Similar conditions stand side by side, by their distance over all the features: see “Which
 conditions are more similar to each other?”."""
-grey = "Grey: the control."
 Lines = """
 Features between two lines (blue branches) say nearly the same: a correlation of about {ALIKE}
 or more ({features}, {groups})."""
@@ -251,6 +250,7 @@ squares = "Each square compares one condition with {against}. {how}"
 colours = """
 Cohen's d, the size of the difference. Blue: lower than {against}. Red: higher. The colour is
 full from {cap}. The grey middle: almost no difference. Point at a square for its numbers."""
+grey = "The control, {against}: the others are compared with it."
 "●" = """
 Candidate: the randomization test gives p ≤ 0.05. Exploratory: risk of false positives when
 repeats are different."""

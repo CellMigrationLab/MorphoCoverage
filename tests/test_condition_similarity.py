@@ -221,6 +221,8 @@ def test_the_heatmap_can_be_ordered_by_similarity(page):
     # The control is a column of its own there, and every condition appears once.
     assert data["cols"].count(None) == 1
     assert sorted(c for c in data["cols"] if c is not None) == [0, 1, 2]
+    # In the conditions' own order it is the first.
+    assert data["best"] == [None, 0, 1, 2] and data["control"] == "ctrl"
     # Two features that copy each other stand together.
     order = [data["features"][i] for i in data["rows"]]
     assert abs(order.index("area") - order.index("size")) == 1
@@ -229,6 +231,9 @@ def test_the_heatmap_can_be_ordered_by_similarity(page):
 def test_two_conditions_get_no_section(tmp_path):
     text = _page(tmp_path, {"ctrl": 0.0, "far": 2.0}).read_text()
     assert overall.TEXT.similar_title not in text and overall.TEXT.answers["few fields"] not in text
+    # The heatmap shows the control all the same, in both orders.
+    data = json.loads(re.search(r'class="hm-data">(.*?)</script>', text, re.DOTALL)[1])
+    assert data["best"] == data["cols"] == [None, 0] and data["control"] == "ctrl"
 
 
 def test_repeats_that_cannot_be_paired_are_not_compared(tmp_path):

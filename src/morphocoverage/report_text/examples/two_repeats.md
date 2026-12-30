@@ -302,6 +302,8 @@ Each square compares one condition with ctrl. The values are divided by the mean
 
 Cohen's d, the size of the difference. Blue: lower than ctrl. Red: higher. The colour is full from 2. The grey middle: almost no difference. Point at a square for its numbers.
 
+The control, ctrl: the others are compared with it.
+
 ● Candidate: the randomization test gives p ≤ 0.05. Exploratory: risk of false positives when repeats are different.
 
 “Clustered”: how the order is made
@@ -318,7 +320,7 @@ Ranked by the largest difference (|d|).
 
 For a figure legend
 
-Difference of each feature from ctrl. Colours and numbers show Cohen's d of the cells, calculated after dividing their values by the mean of ctrl in the same repeat (red, higher; blue, lower; full colour at |d| ≥ 2). Dots (●), p ≤ 0.05 in a randomization test on the cells (exploratory). No test was performed across repeats (fewer than 3 repeats). P values were not corrected for multiple comparisons. In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Black lines separate groups of features with a rank correlation of about 0.7 or more (blue branches).
+Difference of each feature from ctrl. Colours and numbers show Cohen's d of the cells, calculated after dividing their values by the mean of ctrl in the same repeat (red, higher; blue, lower; full colour at |d| ≥ 2). Dots (●), p ≤ 0.05 in a randomization test on the cells (exploratory). No test was performed across repeats (fewer than 3 repeats). P values were not corrected for multiple comparisons. Grey, the control (ctrl). In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Black lines separate groups of features with a rank correlation of about 0.7 or more (blue branches).
 
 Best-ranked first: Clustered:
 
@@ -788,11 +790,11 @@ figures/feature_discovery.csv | 1 kB
 
 figures/heatmap.pdf | 11 kB
 
-figures/heatmap.png | 17 kB
+figures/heatmap.png | 19 kB
 
 figures/heatmap_clustered.pdf | 11 kB
 
-figures/heatmap_clustered.png | 18 kB
+figures/heatmap_clustered.png | 21 kB
 
 figures/heatmap_d.csv | 0 kB
 
