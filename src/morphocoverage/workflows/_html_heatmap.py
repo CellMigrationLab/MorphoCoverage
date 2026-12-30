@@ -92,22 +92,8 @@ def heatmap(
     across = [against if c is None else columns[c] for c in best]
     rows, cols = (across, features) if transposed else (features, across)
     titles = (condition_title, feature_title) if transposed else (feature_title, condition_title)
-    left, top, parts = _frame(rows, cols, titles)
     lookup = {(r.feature, r.condition): r for r in tests.itertuples()}
-    for i, name in enumerate(rows):
-        y = top + i * _CELL_H
-        at = left - 8, y + _CELL_H / 2 + 4
-        parts.append(_label(*at, name, "hm-row", ' text-anchor="end"', ROW_NAME))
-        for j, other in enumerate(cols):
-            feature, condition = (other, name) if transposed else (name, other)
-            corner = left + j * _CELL_W, y
-            if best[i if transposed else j] is None:
-                parts.append(_control_square(against, corner))
-                continue
-            row = lookup.get((feature, condition))
-            parts.append(_square(row, feature, condition, corner))
-    parts.append("</svg>")
-    svg = "".join(parts)
+    svg = _grid(rows, cols, titles, (transposed, best, against), lookup)
     # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
     drawn = f'<div class="heatmap-scroll">{svg}</div>'
     said = [[_said(lookup.get((f, c)), f, c) for c in columns] for f in features]
@@ -122,6 +108,34 @@ def heatmap(
         paper = _legend_text(discovery, against, many, order_of, columns, _marks(svg))
         order += legend_text(html.escape(paper))
     return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
+
+
+def _grid(
+    rows: list[Any],
+    cols: list[Any],
+    titles: tuple[str, str],
+    held: tuple[bool, list[int | None], str],
+    lookup: dict[tuple[Any, Any], Any],
+) -> str:
+    """The SVG of the heatmap: a square for each of ``lookup``'s tests, grey for the control.
+    ``held``: whether the conditions are the rows, their order (``None``: the control) and the
+    control's name."""
+    transposed, best, against = held
+    left, top, parts = _frame(rows, cols, titles)
+    for i, name in enumerate(rows):
+        y = top + i * _CELL_H
+        at = left - 8, y + _CELL_H / 2 + 4
+        parts.append(_label(*at, name, "hm-row", ' text-anchor="end"', ROW_NAME))
+        for j, other in enumerate(cols):
+            feature, condition = (other, name) if transposed else (name, other)
+            corner = left + j * _CELL_W, y
+            if best[i if transposed else j] is None:
+                parts.append(_control_square(against, corner))
+            else:
+                row = lookup.get((feature, condition))
+                parts.append(_square(row, feature, condition, corner))
+    parts.append("</svg>")
+    return "".join(parts)
 
 
 def _control(tests: Any) -> list[str]:
