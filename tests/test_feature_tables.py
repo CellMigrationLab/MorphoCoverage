@@ -422,8 +422,6 @@ def test_the_page_draws_a_map_per_table_the_combined_one_first(combined_report, 
         data["other_tables"] == ["sep", "noise"] and "differ most" in data["drawn_words"]["title"]
     )
     assert "Each named feature has an answer. An embedding (sep and noise) has" in text
-        '<p class="uses">Each named feature has an answer. An embedding (sep and noise) has' in text
-    )
     # Beside raw and normalised, the other tables centred per repeat (owner, 2026-10-06):
     # on the median of the condition medians of those in every repeat, said in one line
     # (audit 8, owner 2026-10-06).
