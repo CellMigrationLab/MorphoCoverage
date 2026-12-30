@@ -168,6 +168,7 @@ SETUP_FIELDS = MappingProxyType(
 OTHER_SETTINGS = MappingProxyType(
     {
         "entry.object_set": "the exported object set read",
+        "entry.images": "the page's images, or none",
         "entry.format": "a feature table's format (else its extension)",
         "entry.fovs": "a feature table's FOV table (else rebuilt from the observations)",
         "entry.columns": "a feature table's columns under other names, renamed",

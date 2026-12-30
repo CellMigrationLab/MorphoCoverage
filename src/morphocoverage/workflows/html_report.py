@@ -88,6 +88,7 @@ from ._html_page import (
     save_tables,
     settings_line,
 )
+from ._html_pictures import pictures_card
 from ._html_plan import plan_card
 from ._html_render import screen_named, text_html
 from ._html_sections import limits_lines, what_checked
@@ -242,6 +243,7 @@ def _cards(built: _Built, notes: Sequence[str]) -> tuple[dict[str, str], dict[st
         "dataset": _dataset_card,
         "new-states": _new_kinds_card,
         "conditions": _conditions_card,
+        "pictures": pictures_card,
         "enough": _enough_card,
         "plan": _plan_card,
         "next": _next_card,

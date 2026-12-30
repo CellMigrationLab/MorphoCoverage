@@ -6,11 +6,9 @@ brick's entry has (the one contract; ADR 0007 "MorphoCoverage", owner decision o
 2026). Its one required path is a **feature output**, not a run folder: MorphoFeature's run
 folder holding its MorphoCoverage export (``_entry_export``), or a **feature table**, one file
 of observations from any brick or software (``table_input``), decided by what the path is
-(``_entry_input``). It opens no preprocessing run folder, reads no image and imports neither
-preprocessing nor normalization: upstream validation is the feature brick's, done before, and
-MorphoCoverage verifies each file of an export against the digests of MorphoFeature's
-``run_manifest.json``, validates its tables' structure and goes on. The command line's
-``morphocoverage run`` and ``morphocoverage check`` call it (``cli``).
+(``_entry_input``). No value is read from an image (the page's pictures: ``_cell_images``); each
+file of an export is verified against the digests of MorphoFeature's ``run_manifest.json``, then
+its tables' structure. ``morphocoverage run`` and ``morphocoverage check`` call it (``cli``).
 
 The steps; every refusal comes before anything is computed or written:
 
@@ -99,6 +97,7 @@ from ..settings import (
     stopping_rules,
 )
 from ._before_compare import NOT_PASSED_ON, Findings
+from ._cell_images import recorded_images
 from ._entry_export import (
     ExportedSet,
     ExportTables,
@@ -532,6 +531,9 @@ def _write_report(prepared: Prepared, folder: Path) -> None:
         findings=prepared.findings,
         # A FOV table rebuilt from the observations is never passed on as the acquisition's (T5).
         fovs_from_observations=bool(prepared.run_folder.get("fovs_from_observations")),
+        images=recorded_images(
+            Path(prepared.run_folder["path"]), *map(prepared.values.entry, ("object_set", "images"))
+        ),
     )
 
 

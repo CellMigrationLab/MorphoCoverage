@@ -43,6 +43,7 @@ SECTIONS = {
     "populations": _section("groups", general=False),
     "new-states": _section("groups", "new_", badges="enough"),
     "conditions": _section("conditions", badges="conditions", general=False),
+    "pictures": _section("pictures"),
     "enough": _section("enough", badges="enough"),
     "plan": _section("plan"),
     "next": _section("next_time"),
