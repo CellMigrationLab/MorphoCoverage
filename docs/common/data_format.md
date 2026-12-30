@@ -821,4 +821,10 @@ result = report(objects, fovs, setup)
   control (`experiment_block_missing`) and never guesses one from the folder names, but
   controls declared by their IDs are accepted. Nothing is read from a folder name.
 
+**Versions of one model.** When a run measured one image model with several settings (two input or crop
+sizes), each version is a table of its own and its entry in `coverage.json` names the model
+(`"model": "morphoembed:dinov2_vits14_reg4"`). The report reads it as
+[`Setup.table_models`](setup.md#features-from-explainable-tables): the versions share the weight of one
+model. An entry without `model` is a model of its own.
+
 Without a `coverage.json`, the tables are read as before: nothing is defaulted.

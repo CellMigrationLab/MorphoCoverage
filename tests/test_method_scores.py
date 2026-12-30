@@ -7,11 +7,13 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from _helpers_entry import SET, coverage_record, feature_output, write_manifest, write_record
 
 from morphocoverage._table_weights import Tables
 from morphocoverage.sampling_unit import TrialScoreOptions, score_parameter_trial
 from morphocoverage.sampling_unit._condition_similarity import feature_groups, table_tree
 from morphocoverage.workflows import Setup, html_report, report
+from morphocoverage.workflows._entry_export import open_feature_output, read_set
 from morphocoverage.workflows._feature_space import attached, space, weight_words
 from morphocoverage.workflows._method_scores import method_scores
 from morphocoverage.workflows._whole_table import rows_of_tables
@@ -152,6 +154,16 @@ def test_the_report_says_which_tables_are_versions_of_one_model():
     assert space(declared)[1].models == models
     with pytest.raises(ValueError, match="table_models names tables that were not given: gone"):
         attached(objects, fovs, Setup(readout="area", table_models={"gone": "dino"}), tables)
+
+
+def test_the_versions_of_a_model_are_read_from_a_morphofeature_run(tmp_path):
+    folder = feature_output(tmp_path)
+    record = coverage_record(folder)
+    record["tables"]["shape"]["model"] = "morphoembed:dino"
+    write_record(folder / "coverage" / SET, record)
+    write_manifest(folder)
+    output = open_feature_output(folder)
+    assert read_set(output, SET).models == {"shape": "morphoembed:dino"}
 
 
 def test_the_rows_of_a_table_whose_columns_carry_its_name_say_it_once():

@@ -529,6 +529,8 @@ src/morphocoverage/
         _html_map_script.py  # private: the script of the map: points drawn around, their conditions and groups
         _html_map_legend_script.py  # private: the script of the legend under the map, written again at each draw
         _html_map_text.py  # private: the words around the maps: the comparison of the tables, the neighbours and centred notes, each table's share of an axis
+        _html_methods.py   # private: the ranking of the sets of features, a graph for each score (tab "Ranking")
+        _method_scores.py  # private: the scores of each set of features, those of a parameter search
         _html_plotly.py    # private: plotly.js (assets/) and the feature figures' data for it
         _html_plotly_script.py  # private: the script drawing the Plotly figures
         _html_style.py     # private: the page's style sheet (light/dark, drawer, lightbox)

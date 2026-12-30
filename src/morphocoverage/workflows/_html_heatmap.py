@@ -6,7 +6,7 @@ discovery's gates marked and its legend.
 from __future__ import annotations
 
 import html
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from math import ceil
 from pathlib import Path
 from typing import Any
@@ -110,6 +110,29 @@ def heatmap(
     return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
 
 
+def _squares_drawn(
+    rows: Sequence[Any],
+    columns: int,
+    start: tuple[float, float],
+    against: str,
+    said: Callable[[int, int], Any],
+) -> str:
+    """The rows of a heatmap from its corner ``start``: each name, then its squares; ``said`` gives
+    one's content by its row and column, ``None`` in the control's place (``against``: its name)."""
+    left, top = start
+    parts = []
+    for i, name in enumerate(rows):
+        y = top + i * _CELL_H
+        at = left - 8, y + _CELL_H / 2 + 4
+        parts.append(_label(*at, name, "hm-row", ' text-anchor="end"', ROW_NAME))
+        for j in range(columns):
+            corner, held = (left + j * _CELL_W, y), said(i, j)
+            parts.append(
+                _control_square(against, corner) if held is None else _square(held, corner)
+            )
+    return "".join(parts)
+
+
 def _grid(
     rows: list[Any],
     cols: list[Any],
@@ -122,20 +145,15 @@ def _grid(
     control's name."""
     transposed, best, against = held
     left, top, parts = _frame(rows, cols, titles)
-    for i, name in enumerate(rows):
-        y = top + i * _CELL_H
-        at = left - 8, y + _CELL_H / 2 + 4
-        parts.append(_label(*at, name, "hm-row", ' text-anchor="end"', ROW_NAME))
-        for j, other in enumerate(cols):
-            feature, condition = (other, name) if transposed else (name, other)
-            corner = left + j * _CELL_W, y
-            if best[i if transposed else j] is None:
-                parts.append(_control_square(against, corner))
-            else:
-                row = lookup.get((feature, condition))
-                parts.append(_square(_said(row, feature, condition), corner))
-    parts.append("</svg>")
-    return "".join(parts)
+
+    def said(i: int, j: int) -> Any:
+        if best[i if transposed else j] is None:
+            return None
+        named = (cols[j], rows[i]) if transposed else (rows[i], cols[j])
+        return _said(lookup.get(named), *named)
+
+    drawn = _squares_drawn(rows, len(cols), (left, top), against, said)
+    return "".join(parts) + drawn + "</svg>"
 
 
 def _control(tests: Any) -> list[str]:

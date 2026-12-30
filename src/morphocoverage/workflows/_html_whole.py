@@ -16,13 +16,8 @@ from .._control import comparison_label
 from .._wording import p_value
 from ..sampling_unit.whole_table import WholeTable
 from ._html_heatmap import (
-    _CELL_H,
-    _CELL_W,
-    ROW_NAME,
-    _control_square,
     _frame,
-    _label,
-    _square,
+    _squares_drawn,
     _static,
     _switched,
 )
@@ -118,16 +113,12 @@ def _drawn(
     title = f"condition, against {html.escape(against)}"
     across = [against if c is None else cols[c] for c in best]
     left, top, parts = _frame(rows, across, (SAID["rows"], title), SAID["title"])
-    for i, name in enumerate(rows):
-        y = top + i * _CELL_H
-        at = left - 8, y + _CELL_H / 2 + 4
-        parts.append(_label(*at, name, "hm-row", ' text-anchor="end"', ROW_NAME))
-        for j, c in enumerate(best):
-            corner = left + j * _CELL_W, y
-            parts.append(
-                _control_square(against, corner) if c is None else _square(said[i][c], corner)
-            )
-    return f'<div class="heatmap-scroll">{"".join(parts)}</svg></div>'
+
+    def held(i: int, j: int) -> tuple[float, str, str] | None:
+        return None if best[j] is None else said[i][best[j]]
+
+    drawn = _squares_drawn(rows, len(best), (left, top), against, held)
+    return f'<div class="heatmap-scroll">{"".join(parts)}{drawn}</svg></div>'
 
 
 _LEGEND = (("0.00", "distance"), ("✓", "tick"), ("–", "dash"))
