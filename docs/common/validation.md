@@ -559,6 +559,13 @@ runs P0's tests into `p0/p0.txt`; when they fail, no module after it in the same
     were.
   - The winner of a module is proposed to the owner; it no longer ships by itself.
   - The benchmark runs on one computer with one command; the Colab notebook is removed.
+- **2026-12-30, P7 to P11 run as measurements, and P3 extended, after P0 to P2 and P4 to P6 were
+  run.** The scripts `p7_groups.py` to `p11_separation.py` read what the report says today, with the
+  package's own functions, and choose nothing: the choices planned above (the enrichment test, the
+  fingerprint's covariance, the claim beyond the mean) stay open. P3 adds the report's
+  shuffle test, power with 3, 4 and 6 repeats and with wells that differ more, and runs its
+  questions on the distribution and the centring on 1,000 replicates instead of 10,000. The runner
+  stops when a worker is killed or the hours are over while it waits, and counts processor time.
 
 ## References
 - Anderson MJ (2001). A new method for non-parametric multivariate analysis of variance.

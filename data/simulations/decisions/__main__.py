@@ -36,6 +36,11 @@ MODULES = {
     "P4-TISSUE": "decisions.p4_tissue",
     "P5": "decisions.p5_multiple_testing",
     "P6": "decisions.p6_rare_frequency",
+    "P7": "decisions.p7_groups",
+    "P8": "decisions.p8_fingerprint",
+    "P9": "decisions.p9_beyond_mean",
+    "P10": "decisions.p10_unusual",
+    "P11": "decisions.p11_separation",
     "SCOUT": "decisions.scout",
 }
 ROOT = Path(__file__).resolve().parents[3]

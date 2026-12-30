@@ -37,6 +37,7 @@ import sys
 import time
 import zlib
 from collections.abc import Callable, Iterable, Iterator, Sequence
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from multiprocessing import get_context
@@ -272,7 +273,7 @@ def _work(args: tuple[str, str, int, int, int, bool, str]) -> dict[str, Any]:
     script, point_name, first, last, seed, smoke, out = args
     module = importlib.import_module(script).MODULE
     point = next(p for p in module.points if p.name == point_name)
-    start = time.perf_counter()
+    start = time.process_time()
     rows = []
     for replicate in range(first, last):
         rows += run_replicate(module, point, replicate, seed, smoke)
@@ -280,7 +281,7 @@ def _work(args: tuple[str, str, int, int, int, bool, str]) -> dict[str, Any]:
     temporary = path.with_suffix(".tmp")
     pd.DataFrame(rows).to_csv(temporary, index=False)
     os.replace(temporary, path)
-    seconds = time.perf_counter() - start
+    seconds = time.process_time() - start
     return {
         "point": point_name,
         "replicates": last - first,
@@ -317,13 +318,24 @@ def full_hours(module: Module, out: Path) -> float:
 
 
 @contextmanager
-def _results(jobs: list[tuple], workers: int) -> Iterator[Iterable[dict[str, Any]]]:
-    """The chunks as they finish; leaving stops the workers at once."""
+def _results(
+    jobs: list[tuple], workers: int, seconds: float = math.inf
+) -> Iterator[Iterable[dict[str, Any]]]:
+    """The chunks as they finish; leaving stops the workers at once. A worker that is killed ends
+    the run (``BrokenProcessPool``), and so do ``seconds`` over while waiting (``TimeoutError``)."""
     if workers == 1 or len(jobs) <= 1:
         yield map(_work, jobs)
         return
-    with get_context("spawn").Pool(min(workers, len(jobs))) as pool:
-        yield pool.imap_unordered(_work, jobs)
+    pool = ProcessPoolExecutor(min(workers, len(jobs)), mp_context=get_context("spawn"))
+    try:
+        futures = [pool.submit(_work, job) for job in jobs]
+        wait = seconds if math.isfinite(seconds) else None
+        yield (future.result() for future in as_completed(futures, timeout=wait))
+    finally:
+        started = list((pool._processes or {}).values())
+        pool.shutdown(wait=False, cancel_futures=True)
+        for process in started:
+            process.terminate()
 
 
 def run(
@@ -358,18 +370,21 @@ def run(
     workers = max(1, workers or os.cpu_count() or 1)
     start, done = time.perf_counter(), 0
     cost = out / module.name / COST
-    with _results(jobs, workers) as results:
-        for line in results:
-            done += 1
-            pd.DataFrame([line]).to_csv(cost, mode="a", header=not cost.exists(), index=False)
-            elapsed = time.perf_counter() - start
-            left = elapsed / done * (len(jobs) - done)
-            if done % math.ceil(len(jobs) / 100) == 0 or done == len(jobs):
-                say(
-                    f"{module.name}: {done}/{len(jobs)} chunks, {elapsed / 60:.1f} min, "
-                    f"about {left / 60:.1f} min left"
-                )
-            if elapsed > hours * 3600 and done < len(jobs):
-                say(f"{module.name}: the hours are over; the same command goes on from here")
-                break
+    try:
+        with _results(jobs, workers, hours * 3600) as results:
+            for line in results:
+                done += 1
+                pd.DataFrame([line]).to_csv(cost, mode="a", header=not cost.exists(), index=False)
+                elapsed = time.perf_counter() - start
+                left = elapsed / done * (len(jobs) - done)
+                if done % math.ceil(len(jobs) / 100) == 0 or done == len(jobs):
+                    say(
+                        f"{module.name}: {done}/{len(jobs)} chunks, {elapsed / 60:.1f} min, "
+                        f"about {left / 60:.1f} min left"
+                    )
+                if elapsed > hours * 3600 and done < len(jobs):
+                    say(f"{module.name}: the hours are over; the same command goes on from here")
+                    break
+    except TimeoutError:
+        say(f"{module.name}: the hours are over; the same command goes on from here")
     return done

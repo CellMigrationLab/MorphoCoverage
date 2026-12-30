@@ -16,6 +16,7 @@ Questions and methods:
   on unscaled field means), ``u_normal`` and ``u_sign_flip`` (the paired high-dimensional
   U-statistic), ``pc_hotelling``, ``shrinkage_hotelling`` and ``min_p`` (non-invariant
   negative comparator);
+- ``exploratory``: ``shuffled_fields`` (ours: the package's shuffle test of the fields);
 - ``distribution``: ``permanova``, ``energy``, ``mmd`` (labels of fields permuted within
   repeats);
 - ``centring``: ``coordinate_median`` (ours), ``centroid``, ``geometric_median``,
@@ -46,7 +47,10 @@ from .runner import Method, Module, Point, Rule
 
 TREATED, CONTROL = "treated", "control"
 INVARIANCE_CHECKS = 5
-HARMONY_REPLICATES = 1_000  # slow, and a reference only
+# The questions 10,000 replicates would not change: the tests of a change of distribution reject
+# about 70% of the null data sets in the pilot, and the centrings matter where the biology moves.
+OTHER_REPLICATES = 1_000
+SHUFFLES = 999  # the exploratory p of the report (``whole_table.PERMUTATIONS``)
 REAL = "DECISIONS_REAL_EMBEDDING"
 
 
@@ -121,6 +125,19 @@ def whole_table(arrays: dict[str, np.ndarray], context: dict[str, Any], rng: Any
     )
     rows = _table_rows("table", arrays["values"], meta, [(TREATED, CONTROL)], 9, 0)
     return float(rows[0].get("p_repeats", np.nan))
+
+
+def shuffled_fields(arrays: dict[str, np.ndarray], context: dict[str, Any], rng: Any) -> float:
+    """The report's exploratory p of the same table: the labels of the fields shuffled within each
+    repeat (the wells not named)."""
+    codes = np.unique(arrays["field"], return_inverse=True)[1]
+    meta = pd.DataFrame(
+        {CONDITION_COLUMN: arrays["condition"], REPEAT_COLUMN: arrays["repeat"], "field": codes}
+    )
+    draws, seed = 19 if context["smoke"] else SHUFFLES, int(rng.integers(2**31))
+    pairs = [(TREATED, CONTROL)]
+    rows = _table_rows("table", arrays["values"], meta, pairs, draws, seed)
+    return float(rows[0].get("p_shuffle", np.nan))
 
 
 def loo_unscaled(arrays: dict[str, np.ndarray], context: dict[str, Any], rng: Any) -> float:
@@ -228,14 +245,21 @@ MEAN = (
 )
 METHODS = (
     *(Method(n, _with_invariance(f), role=r, question="mean", simplicity=s) for n, f, r, s in MEAN),
+    Method(
+        "shuffled_fields", _with_invariance(shuffled_fields), "ours", "exploratory",
+        max_replicates=OTHER_REPLICATES, intervals=False,
+    ),
     *(
-        Method(k, _with_invariance(_permutation(k)), question="distribution", simplicity=s)
+        Method(
+            k, _with_invariance(_permutation(k)), question="distribution", simplicity=s,
+            max_replicates=OTHER_REPLICATES,
+        )
         for k, s in (("permanova", 1), ("energy", 2), ("mmd", 3))
     ),
     *(
         Method(
             n, _centring(n), r, "centring", s, "biology_error",
-            max_replicates=HARMONY_REPLICATES if n == "harmony" else None,
+            max_replicates=OTHER_REPLICATES,
         )
         for n, r, s in (
             ("coordinate_median", "ours", 1),
@@ -255,6 +279,13 @@ UNITS = {"cells": {"cells": 20.0}, "image": {"cells": 1.0, "fixed_cells": True, 
 def points() -> tuple[Point, ...]:
     """The design points of P3."""
     out = []
+    # How often a real shift is called reproducible at 3 repeats, and where the wells differ more.
+    for n in (3, 4, 6):
+        for shift in (0.3, 0.6):
+            for well in (0.05, 0.15):
+                params = {**BASE, "repeats": n, **UNITS["cells"], "shift": shift, "icc_well": well}
+                name = f"power_n{n}_shift{shift:g}_well{well:g}"
+                out.append(Point(name, "stress", params, False, "power"))
     for n in (3, 4, 6):
         for dims in (32, 128):
             for unit, change in UNITS.items():
