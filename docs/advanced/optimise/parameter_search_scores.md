@@ -13,7 +13,7 @@ found = score_parameter_trial(
 )
 found.score, found.status, found.reason, found.limitation, found.batch_flag
 found.pairs     # one row per pair of conditions: shared repeats, score, status, batch
-found.repeats   # per pair and biological repeat (neighbour and energy)
+found.repeats   # per pair and biological repeat (every method but `whole_table`; for `both`, those of its two parts)
 ```
 
 The scores were tried in fiberfeatures' optimizer study (draft PR #363) and are ported here
@@ -33,6 +33,7 @@ pair's (`aggregate="worst"`, the default) or their mean (`"mean"`).
 | `energy` (B) | Each field's mean, robustly standardised over the compared fields; per repeat, the energy distance between the two conditions' fields (two fields a side at least). | applied after standardisation |
 | `whole_table` (C) | The [whole-table test](../report/questions.md)'s mean projection of each repeat's shift on the other repeats' shift (`whole_table_tests`, one permutation). Needs two shared repeats. | not applied: its scaling by the within-group residuals would cancel them |
 | `distance` (D) | Each field's mean, robustly standardised over the compared fields; per repeat, Cohen's d between the two conditions' fields along the direction of their shift in the other repeats. In SD, no upper limit, about 0 when the repeats share no shift. Two fields a side and two shared repeats at least. | applied after standardisation |
+| `both` (F) | Made from E and D: log2(1 + s × d) of each pair, `s` the mean of E for its two conditions (0 when below chance) and `d` its D, each already the median of its repeats. As much below 0 when `d` is below 0. | as E and D |
 
 ## Which score when
 
@@ -41,7 +42,7 @@ over every two of them (`control=None`):
 
 - *Is each condition like itself?* `method="neighbour_all"`.
 - *Are the conditions different from each other?* `method="distance"`.
-- *Both together*, the one advised for a search: `method="both"`, log2(1 + s × d), with s the mean like-itself score
+- *Both together*: `method="both"`, log2(1 + s × d), with s the mean like-itself score
   of the two conditions and d their distance in SD.
 
 ```python
@@ -51,20 +52,33 @@ options = TrialScoreOptions(aggregate="mean")
 objective = score_parameter_trial(objects, fovs, features=columns, method="both", options=options).score
 ```
 
-`both` rises when the conditions differ more and when each is more like itself. On the log scale an easy pair adds
-less and less as it moves further apart, so it cannot carry the score. Two conditions that do not differ add about 0,
-so little is gained by forcing them apart. A technical effect that is the same in every repeat (a condition always in the same wells) counts as a
+The report's scores are these, with `aggregate="mean"` (the default of a search is `"worst"`) and only the pairs that
+share two repeats with two fields a side; a search with a pair that cannot be scored is `not_assessed`. "Combined"
+also needs the report's `weights=` (one per column): each table is divided by its first singular value, then the
+named features count for one half and the image models for the other. Without them the score of all tables together
+differs from the report's.
+
+**How the two parts share the influence.** Relative changes count the same: when the conditions are hardly like
+themselves (s from 0.2 to 0.3, +50 %), it moves the score as much as a distance going from 4 to 6 SD; once they are
+like themselves (0.8 to 0.9, +12 %), as much as from 8 to 9 SD. So `s` leads when it is weak and the distance leads
+afterwards. At or below chance the score is 0, whatever the distance. When the repeats do not shift the same way the
+distance, and the score, are below 0.
+
+On the log scale a pair adds less and less as it moves further apart, but an easy pair still raises the mean.
+The value depends on the conditions included, because the neighbours are searched among all of them: compare
+scores only on the same conditions and fields. Whether settings chosen with `both` also work on new repeats has not been tested
+yet. A technical effect that is the same in every repeat (a condition always in the same wells) counts as a
 difference in every one of these scores: check the chosen settings on new repeats.
 
-Use `neighbour`, the default. In a [simulated and real-plate comparison](../../../data/simulations/settings_search/REPORT.md)
+`neighbour` is the default. In a [simulated and real-plate comparison](../../../data/simulations/settings_search/REPORT.md)
 of five scores, none was clearly better at finding the best settings, for named features or for
 embeddings.
 
 - `neighbour` reads any difference in the distribution, not only a shift of the centre, and is
   bounded (0 at chance, 1 when perfect), so trials compare on one scale; it saturates at 1 when
   the conditions are far apart.
-- `distance` keeps rising then: twice the difference gives twice the score. It does not grow with the
-  number of columns, so it can compare different extraction methods. On one plate-based data set (3 compounds, 3
+- `distance` keeps rising then: twice the difference gives twice the score. Copies of a column do not
+  change it; new columns that differ raise it and columns of noise lower it. On one plate-based data set (3 compounds, 3
   repeats, 18 fields a condition) a difference 25% larger raised it by about 3 times its own spread, one 10%
   larger by 1.2 to 1.5 times: small gains need more fields. It reads the field means and a shift
   the repeats share, not a change within the fields.
@@ -115,7 +129,7 @@ Repeats are paired by `repeat_group`, as every paired analysis pairs them.
 
 ### Repeats that cannot be scored
 
-`energy` needs two fields a side in a repeat, and `neighbour` a possible neighbour outside an
+`energy`, `distance` and `both` need two fields a side in a repeat (the last two also two shared repeats), and `neighbour` a possible neighbour outside an
 observation's own field or well. A shared repeat without them has no value (NaN in
 `found.repeats`) and the pair's median leaves it out, which can move the score a lot when the
 repeats differ. The trial stays `scored`, and `limitation` and the pair's `reason` name the

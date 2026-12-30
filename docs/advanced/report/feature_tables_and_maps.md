@@ -202,9 +202,10 @@ two tabs when there are two sets of features or more. *Side by side*: the closes
 condition in each set. *Ranking*: the sets in the order of their answers to two questions, then of
 both together. *Is each condition like itself?* is the share of the closest neighbours from the same condition
 among all conditions, against chance. *Are the conditions different from each other?* is the distance in SD
-between every two conditions. *Both together* is made from the two: log2(1 + like itself × distance), for every two conditions. They are scores
+between every two conditions. *Both together* is made from the two: log2(1 + like itself × distance), for every two conditions, from the two scores shown. They are scores
 of a parameter search ([their rules](../optimise/parameter_search_scores.md)), on the values as measured. With more
-than 6 conditions a small dot of the distance is one condition, its mean distance from the others. Every set is scored on the same
+than 6 conditions a small dot of the last two graphs is one condition, the mean of its pairs. Pairs of conditions and sets
+of features that could not be scored are named below the graphs. Every set is scored on the same
 fields: a field that one set cannot read is left out for all of them, and counted. The numbers are in
 `figures/method_scores.csv`. The neighbours stop at 1 when the conditions are well apart; the distance does
 not, but it needs conditions that share two repeats. The order holds for these data; test the features you choose on new

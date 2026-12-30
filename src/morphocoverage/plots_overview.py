@@ -78,10 +78,8 @@ def neighbours_figure(panels: Mapping[str, Sequence[Bar]]) -> Figure:
             ax.set_title(name, fontsize=9)
     for ax in axes[len(panels) :]:
         ax.axis("off")
-    if len(panels) == 1:
-        axes[0].set_xlabel("closest neighbours from its own condition", fontsize=9)
-    else:
-        figure.supxlabel("closest neighbours from its own condition", fontsize=9)
+    label = axes[0].set_xlabel if len(panels) == 1 else figure.supxlabel
+    label("closest neighbours from its own condition", fontsize=9)
     return figure
 
 

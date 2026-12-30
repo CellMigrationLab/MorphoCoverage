@@ -118,7 +118,7 @@ For a figure legend
 
 Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 2 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, and each table alone, normalised values; embeddings, values centred in each biological repeat), within the same biological repeat, excluding the same field. No statistical test was performed.
 
-Which features separate the conditions best? The large dot is the mean, a small dot is one condition or two conditions compared (the median of the repeats). “Both together” is one score made from the two others.
+Which features separate the conditions best? A small dot is one condition, or two conditions compared. The large dot is the mean of the small dots. “Both together” is made from the two other scores.
 
 Is each condition like itself?
 
@@ -154,27 +154,27 @@ DINO1
 
 0123
 
-distance in SD (0: none; no upper limit)
+distance between field means, in SD between fields (0: none; no upper limit)
 
 Both together
 
 Named features
 
-1.07
+1.08
 
 Combined
 
-1.00
+1.01
 
 DINO1
 
-0.38
+0.37
 
 00.511.5
 
 log2(1 + like itself x distance) (0: none; no upper limit)
 
-**The score of each condition**
+**The scores of the conditions and of every two conditions**
 
 Is each condition like itself?
 
@@ -194,19 +194,19 @@ Both together
 
 compared | Named features | Combined | DINO1
 
-ctrl and a | 1.07 | 1.00 | 0.38
+ctrl and a | 1.08 | 1.01 | 0.37
 
 **Legend**
 
-The mean, written at the right.
+The mean of the small dots, written at the right.
 
-One condition, or two conditions compared (median of the repeats). Point at it for its name.
+One condition or two conditions compared. Point at it for its name.
 
 For a figure legend
 
-Separation of the conditions by each set of features, on the values as measured. Large dots, mean; small dots, median of n = 2 biological repeats. Like itself (small dots, each condition), share of the 10 nearest neighbours of a cell that belong to the same condition, corrected for the share expected by chance, among the cells of all conditions in the same biological repeat, excluding the same field or technical repeat. Different from each other (small dots, every two conditions), Cohen's d between the mean values of the fields of two conditions in one biological repeat, along the direction of their mean difference in the other repeats (features scaled by their median and MAD). Both together (small dots, every two conditions), log2(1 + s x d) in one biological repeat, s being the mean like-itself score of the two conditions and d the distance between them in SD. No statistical test was performed.
+Separation of the conditions by each set of features, on the values as measured (n = 2 biological repeats). Large dots, mean of the small dots. Like itself (small dots, one condition, median of the repeats), share of the nearest neighbours of a cell that belong to the same condition, corrected for the share expected by chance (0, chance; 1, all). At most 10 neighbours are read, fewer when a condition has fewer cells to offer, among the cells of all conditions in the same biological repeat (at most 2,000 drawn at random), excluding the same field or technical repeat. Every field counts the same. Different from each other (small dots, two conditions, median of the repeats), Cohen's d between the field means of two conditions in one biological repeat, along the direction of their mean difference in the other repeats (features scaled by their median and MAD). Below 0: the repeats do not differ in the same direction. Both together (small dots, two conditions, median of the repeats), log2(1 + s x d), s being the mean like-itself score of the two conditions (0 when below chance) and d the distance between them, as shown in the two other graphs. When d is below 0, the score is as much below 0. No statistical test was performed.
 
-The order is for these data only. When two means are close, compare the small dots. When most neighbours are alike, only the distances can still rise. Test the chosen features on new repeats. A condition that is always in the same wells can also look separated.
+The order is for these data and these conditions only. When two means are close, compare the small dots. When most neighbours are alike, only the distance and both together can still rise. “Side by side” reads normalised or centred values, this ranking the values as measured, so the two can differ. Test the chosen features on new repeats. A condition that is always in the same wells can also look separated.
 
 **Details**
 
@@ -858,9 +858,9 @@ figures/length_pairs.csv | 0 kB
 
 figures/length_repeats.csv | 0 kB
 
-figures/method_ranking.pdf | 31 kB
+figures/method_ranking.pdf | 33 kB
 
-figures/method_ranking.png | 161 kB
+figures/method_ranking.png | 164 kB
 
 figures/method_scores.csv | 0 kB
 

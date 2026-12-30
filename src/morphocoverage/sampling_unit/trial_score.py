@@ -71,7 +71,7 @@ from ._trial_methods import (
     ALL,
     Trial,
     alone,
-    both_values,
+    both_together,
     distance_values,
     energy_values,
     neighbour_values,
@@ -139,7 +139,8 @@ class TrialScore:
     """``score`` (NaN unless ``status`` is ``scored``), why not (``reason``), what a scored
     value cannot say (``limitation``), whether a pair is confounded with a batch
     (``batch_flag``); ``pairs``: one row per pair (shared repeats, score, status, reason,
-    batch); ``repeats``: per pair and repeat, the value of A, B or D; ``settings``."""
+    batch); ``repeats``: per pair and repeat, the value of all but C (F: those of E and D);
+    ``settings``."""
 
     score: float
     status: str
@@ -487,14 +488,26 @@ def _pairs_scored(
         "neighbour_all": own_neighbour_values,
         "energy": energy_values,
         "distance": distance_values,
-        "both": both_values,
     }
+    if found.scoring.method == "both":
+        own = own_neighbour_values(trial, alone(found.to_score))
+        apart = distance_values(trial, found.to_score)
+        pairs = _pair_rows(found.plan, apart, found.design)
+        return _both_scored(_pair_rows(alone(found.plan), own, found.design), pairs), own + apart
     scored = read.get(found.scoring.method)
     values = scored(trial, found.to_score) if scored and len(found.to_score) else []
     pairs = _pair_rows(found.plan, values, found.design)
     if found.scoring.method == "whole_table":
         pairs = _whole_table_pairs(pairs, whole)
     return pairs, values
+
+
+def _both_scored(own: pd.DataFrame, apart: pd.DataFrame) -> pd.DataFrame:
+    """The pairs of F; one is not assessed when E could not be scored for one of its conditions."""
+    pairs = both_together(own, apart)
+    lost = pairs["status"].eq(SCORED) & pairs["score"].isna()
+    pairs.loc[lost, ["status", "reason"]] = [NOT_ASSESSED, TEXT["no repeat scored"]]
+    return pairs
 
 
 def scored_trial(found: Compared) -> TrialScore:

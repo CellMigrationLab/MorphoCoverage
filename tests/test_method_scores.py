@@ -17,8 +17,8 @@ from morphocoverage.sampling_unit._condition_similarity import feature_groups, t
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._entry_export import open_feature_output, read_set
 from morphocoverage.workflows._feature_space import attached, space, weight_words
-from morphocoverage.workflows._html_methods import _each
-from morphocoverage.workflows._method_scores import MEASURES, method_scores
+from morphocoverage.workflows._html_methods import _each, _missing
+from morphocoverage.workflows._method_scores import method_scores
 from morphocoverage.workflows._whole_table import rows_of_tables
 
 KEY = ["condition", "biological_repeat", "image_file", "label_id"]
@@ -81,9 +81,8 @@ def test_the_methods_are_ordered_by_the_scores_of_a_parameter_search():
     assert list(found.scores) == ["itself", "apart", "both"]
     options = TrialScoreOptions(aggregate="mean", observation_unit="cell")
     asked = {"features": setup.feature_tables["clear"], "options": options}
-    alone = [
-        score_parameter_trial(joined, fovs, method=m, **asked).score for m in MEASURES.values()
-    ]
+    methods = ("neighbour_all", "distance", "both")  # written out: the page's order and meaning
+    alone = [score_parameter_trial(joined, fovs, method=m, **asked).score for m in methods]
     for scores, own in zip(found.scores.values(), alone, strict=True):
         assert next(iter(scores)) == "clear"
         assert set(scores) == {"Combined", "Named features", "clear", "blind"}
@@ -112,6 +111,40 @@ def test_one_repeat_ranks_by_the_first_question_alone():
     one = {n: (t[t["biological_repeat"].eq("r0")], tag) for n, (t, tag) in tables.items()}
     first = [table[table["biological_repeat"].eq("r0")] for table in (objects, fovs)]
     assert list(_scored(*first, one, setup)[2].scores) == ["itself"]
+
+
+def _without(setting, dropped):
+    """The scores of ``_tables`` without the ``dropped`` images."""
+    objects, fovs, tables, setup = setting
+    held = [t[~t["image_file"].isin(dropped)] for t in (objects, fovs)]
+    fewer = {n: (t[~t["image_file"].isin(dropped)], tag) for n, (t, tag) in tables.items()}
+    return _scored(*held, fewer, setup)[2]
+
+
+def test_a_condition_in_one_repeat_keeps_its_first_score_and_is_named():
+    lost = [f"other{r}{f}.tif" for r in (1, 2) for f in range(3)]
+    found = _without(_tables(), lost)
+    own = found.pairs[found.pairs["method"].eq("clear")].groupby("measure").size()
+    assert own.to_dict() == {"itself": 3, "apart": 1, "both": 1}
+    assert found.unpaired == [("ctrl", "other"), ("drug", "other")]
+    assert "ctrl and other" in _missing(found) and "drug and other" in _missing(found)
+
+
+def test_a_condition_with_one_field_a_repeat_does_not_take_the_ranking_away():
+    lost = [f"other{r}{f}.tif" for r in range(3) for f in (1, 2)]
+    found = _without(_tables(), lost)
+    assert list(found.scores) == ["itself", "apart", "both"]
+    assert set(found.pairs["condition"]) | set(found.pairs["reference"]) == {"", "ctrl", "drug"}
+    assert found.unpaired == [("ctrl", "other"), ("drug", "other")]
+
+
+def test_a_set_that_cannot_be_scored_is_named_with_the_reason():
+    objects, fovs, tables, setup = _tables()
+    flat = tables["blind"][0].copy()
+    flat[[c for c in flat if c not in KEY]] = 1.0
+    found = _scored(objects, fovs, {**tables, "blind": (flat, "non-explainable")}, setup)[2]
+    assert "blind" not in found.scores["both"] and found.unscored["blind"]
+    assert _missing(found).startswith("blind has no score")
 
 
 def test_a_field_without_cells_is_left_out_for_all_and_counted():
