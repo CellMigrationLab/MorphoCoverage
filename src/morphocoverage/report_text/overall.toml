@@ -174,11 +174,25 @@ The groups were judged on {pcs}, which {hold} {share} of the variance of the rob
 standardised values."""
 pca = "PCA of {n} ({values} values): PC1 {first} and PC2 {second} of the variance; arrows: {drawn}."
 loadings = "PC{axis}, strongest loadings: {named}; a feature with + is higher {side}."
+named = """
+PC{axis} goes {strength} with the named features. Nearest: {named} (+: higher {side})."""
+"named, how" = """
+The number is the rank correlation within each repeat, then averaged: 0, not at all; 1 or -1,
+completely. It describes the map. It is not a test."""
 "arrows, ranked" = "the loadings of the features ranked first by their difference between the conditions"
 arrows = "the {n} largest loadings"
 umap = """
 UMAP of {n} ({values} values), {umap_points} observations (n_neighbors {n_neighbors}, min_dist
 {min_dist:g}); its axes have no units."""
+
+# In the panel beside the map: the named features of the points drawn around.
+[drawn]
+title = "Named features that differ most"
+apart = "median inside less outside, in SD"
+other = "This map was made without these features, so they help to say what it shows."
+own = "This map was also made from these features, so some difference is expected."
+few = "Few points: chance alone can give a large difference."
+none = "No named feature has values for these points."
 
 # The values that a map shows: in its legend, then in the menu and in Details.
 [views]

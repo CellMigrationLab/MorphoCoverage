@@ -231,9 +231,7 @@ def _tied(tree: Any, member: np.ndarray, point: np.ndarray, radius: float, k: in
     return float(tied_count(nearer, level, k - all_nearer, all_level))
 
 
-def _defining(
-    z: np.ndarray, member: np.ndarray, features: Sequence[str]
-) -> list[tuple[str, float]]:
+def defining(z: np.ndarray, member: np.ndarray, features: Sequence[str]) -> list[tuple[str, float]]:
     """The features that set ``member`` apart, by Cohen's d against the other observations."""
     inside, outside = z[member], z[~member]
     if len(inside) < 2 or len(outside) < 2:
@@ -473,7 +471,7 @@ def _population_row(
     kind, purity = judged
     named = space.named
     field_keys = pd.Series(keys)
-    pairs = _defining(space.z[:, named], member, [space.kept[i] for i in named]) if named else []
+    pairs = defining(space.z[:, named], member, [space.kept[i] for i in named]) if named else []
     # The rule on the features in their own units, for a group (the main one is the rest).
     rule = (
         population_rule(

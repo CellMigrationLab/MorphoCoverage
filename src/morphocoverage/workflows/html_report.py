@@ -35,7 +35,8 @@ from .._rule_tallies import undefined_rules
 from .._single_levels import with_single_levels
 from .._single_values import of_samples
 from .._style import Status
-from .._wording import plural, unpaired_code
+from .._wording import listing, plural, unpaired_code
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ._feature_space import attached, with_table
@@ -57,6 +58,7 @@ from ._html_card import (
     text_markup,
     title_of,
     use_words,
+    uses,
     without_code,
 )
 from ._html_data import (
@@ -130,6 +132,13 @@ class _Built:
     def results(self) -> dict[str, Any]:
         """The results of the report."""
         return self.result.results
+
+    def read(self, key: str) -> str:
+        """Which tables section ``key`` reads, with both named features and other tables."""
+        setup = self.result.setup
+        if not (setup.columns and setup.feature_tables):
+            return ""
+        return SOURCES.uses[key].format(tables=listing(list(setup.feature_tables), 4))
 
 
 @contextmanager
@@ -239,6 +248,7 @@ def _cards(built: _Built, notes: Sequence[str]) -> tuple[dict[str, str], dict[st
 
 
 Card = tuple[str, Status | None] | None
+SOURCES = section("sources")
 
 
 def _imaged_card(built: _Built) -> Card:
@@ -306,6 +316,7 @@ def _fields_card(built: _Built) -> Card:
         said = f"{said} {fields.TEXT.answers['details']}"
     values = {"assumes": fields.TEXT.values_assume, "about": fields.TEXT.values_general}
     own = {} if built.words.fields else values
+    own["read"] = built.read("inspect")
     return card("inspect", said, details=details, status=status, **own), status
 
 
@@ -324,15 +335,15 @@ def _dataset_card(built: _Built) -> Card:
             alike.markup,
             general(overall.TEXT.neighbours_read) + alike.details,
             about=overall.TEXT.neighbours,
+            read=built.read("neighbours"),
         )
     ]
     if maps.markup:
         # Without neighbours to count, why is said with the maps.
         grouped = grouped if alike.markup else alike.details + grouped
         view = maps_notes(built.result.setup) + maps.markup
-        parts.append(
-            part(overall.TEXT.map_title, maps.left, view, maps.details + grouped, about=about)
-        )
+        said = {"about": about, "read": built.read("map")}
+        parts.append(part(overall.TEXT.map_title, maps.left, view, maps.details + grouped, **said))
     else:
         parts.append(grouped)
     pairs = built.said("similar").text
@@ -343,6 +354,7 @@ def _dataset_card(built: _Built) -> Card:
             built.drawn.similar,
             general(overall.TEXT.distances_read) if built.drawn.similar else "",
             about=overall.TEXT.distances,
+            read=built.read("similar"),
         )
     )
     view = "".join(parts)
@@ -362,7 +374,8 @@ def _groups_part(built: _Built, level: int) -> str:
     details = f"{general(groups.TEXT.assumes) if view else ''}{text_markup(details)}"
     details += declare_group(result, built.fovs, built.objects) if view else ""
     answer = built.said("populations").text
-    return part(groups.TEXT.title, answer, view, details, about=groups.TEXT.general, level=level)
+    said = {"about": groups.TEXT.general, "read": built.read("groups")}
+    return part(groups.TEXT.title, answer, view, details, level=level, **said)
 
 
 def _new_kinds_card(built: _Built) -> Card:
@@ -372,7 +385,8 @@ def _new_kinds_card(built: _Built) -> Card:
     view = fields_table(listed, TERMS.annotate) if listed else ""
     details = _inside(built.result, "inspect")
     said, status, _ = built.said("new-states")
-    return card("new-states", said, view, details, status=status), status
+    read = built.read("new-states")
+    return card("new-states", said, view, details, status=status, read=read), status
 
 
 def _checked(built: _Built) -> str:
@@ -418,7 +432,8 @@ def _condition_extras(built: _Built, across: str) -> str:
         if result.discovery.settings.get("shares"):  # a mark, but no feature counted
             said = conditions.TEXT.heatmap["share"].format(label=result.setup.rare_label)
             unranked += f'<p class="note">{html.escape(said)}</p>'
-        extra += f"<h3>Every feature against the control</h3>{grid}{unranked}"
+        read = uses(built.read("heatmap"))
+        extra += f"<h3>Every feature against the control</h3>{read}{grid}{unranked}"
     extra += across
     # Every other table tested whole (owner, 2026-10-06), its data as CSV.
     if named := save_whole_table(result.results.get("whole_table"), folder):
@@ -429,7 +444,7 @@ def _condition_extras(built: _Built, across: str) -> str:
         title = "The best-ranked features" if ranked else "The main feature"
         title = "The feature" if len(result.setup.columns) == 1 else title
         extra += (
-            f"<h3>{title}</h3>{'' if grid else order}"
+            f"<h3>{title}</h3>{uses(built.read('features'))}{'' if grid else order}"
             f'<div class="feature-grid">{"".join(feature_blocks)}</div>'
         )
     return extra
@@ -477,6 +492,7 @@ def _conditions_card(built: _Built) -> Card:
     details += "" if tested else across
     view = _condition_extras(built, across if tested else "")
     given = {"status": status, "assumes": assumes, "badge": badge}
+    given["read"] = built.read("conditions")
     return card("conditions", answer, view, details, **given), status
 
 
@@ -507,7 +523,7 @@ def _enough_card(built: _Built) -> Card:
     assumes = None if words.wells else enough.TEXT.samples_assume
     details = TERMS.annotate(details)
     badge = enough.badge(built.results.get("answers"))
-    own = {"assumes": assumes, "about": about, "badge": badge}
+    own = {"assumes": assumes, "about": about, "badge": badge, "read": built.read("enough")}
     made = card("enough", said, view, details, status=status, **own)
     return made, status
 
@@ -522,7 +538,7 @@ def _plan_card(built: _Built) -> Card:
     view, details, texts = plan_view(built.words, answers)
     view = lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
-    return card("plan", view=view, details=details, **texts), None
+    return card("plan", view=view, details=details, read=built.read("plan"), **texts), None
 
 
 def _next_card(built: _Built) -> Card:

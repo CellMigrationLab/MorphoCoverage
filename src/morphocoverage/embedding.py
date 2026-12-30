@@ -46,6 +46,7 @@ import pandas as pd
 
 from ._checks import as_count, check_seed
 from ._frozen import owned
+from ._repeat_statistics import rank_correlations
 from .feature_tables import mfa_weights, table_shares
 from .metadata import CONDITION_COLUMN, REPEAT_COLUMN, column_names
 from .schema import ValidatedInput, fov_positions, validate_input_tables
@@ -174,6 +175,19 @@ def _pca(z: np.ndarray) -> tuple[np.ndarray, np.ndarray, tuple[float, float]]:
     return scores, loadings, shares
 
 
+def axis_correlations(points: pd.DataFrame, features: Sequence[str]) -> pd.DataFrame:
+    """How each of ``features`` (its ``z:`` column of ``points``) goes with PC1 and PC2:
+    Spearman's correlation within each biological repeat, then the mean of the repeats, so a
+    difference between repeats gives none. It describes the map: no test."""
+    held = (
+        [points] if REPEAT_COLUMN not in points else [g for _, g in points.groupby(REPEAT_COLUMN)]
+    )
+    read = ["pc1", "pc2", *(f"z:{f}" for f in features)]
+    each = [rank_correlations(g[read].to_numpy(float))[2:, :2] for g in held if len(g) > 2]
+    mean = np.mean(each, axis=0) if each else np.full((len(features), 2), np.nan)
+    return pd.DataFrame(mean, index=list(features), columns=["pc1", "pc2"])
+
+
 def _sample(conditions: np.ndarray, max_points: int, rng: np.random.Generator) -> np.ndarray:
     """Indices of a sample of the same share of every condition, at least one observation of
     each, ``max_points`` in all but for the rounding (half an observation per condition).
@@ -261,9 +275,13 @@ def embed(
             f"an embedding needs at least {MIN_FEATURES} features that vary; "
             f"{len(kept_features)} of {len(features)} do"
         )
+    # What rides on the points is in SD: taken before the tables or features are weighted.
+    carried = set(kept_features if standardised is None else standardised)
+    shown = [i for i, f in enumerate(kept_features) if f in carried]
+    own = {f"z:{kept_features[i]}": z[:, i].copy() for i in shown}
     z = combined(z, kept_features, weights, blocks)
     scores, loadings, explained = _pca(z)
-    points = _points(data, positions, complete, kept_features, z, scores, carry, standardised)
+    points = _points(data, positions, complete, own, scores, carry)
     sampled = 0
     if umap:
         sampled = _add_umap(points, z, max_points, (n_neighbors, min_dist, random_state), umap)
@@ -305,16 +323,14 @@ def _points(
     data: ValidatedInput,
     positions: np.ndarray,
     complete: np.ndarray,
-    kept_features: list[str],
-    z: np.ndarray,
+    own: dict[str, np.ndarray],
     scores: np.ndarray,
     carry: Sequence[str],
-    standardised: Sequence[str] | None,
 ) -> pd.DataFrame:
     """One row per complete observation: its condition, repeat, field and the other columns
     that name its field (``fov_key``: two wells may each have a field 1), where it came
-    from, the ``carry`` columns, the standardised features, the PCA scores and UMAP columns
-    still empty."""
+    from, the ``carry`` columns, the standardised features (``own``), the PCA scores and UMAP
+    columns still empty."""
     meta = data.fovs.iloc[positions[complete]].reset_index(drop=True)
     columns = [c for c in (CONDITION_COLUMN, REPEAT_COLUMN) if c in meta]
     # Every column at once: inserted one by one, hundreds of features fragment the frame.
@@ -332,13 +348,10 @@ def _points(
     for column in carry:
         if column in kept_rows:
             built[column] = kept_rows[column].to_numpy()
-    carried = set(kept_features if standardised is None else standardised)
-    for i, feature in enumerate(kept_features):
-        if feature in carried:
-            built[f"z:{feature}"] = z[:, i]
+    built |= own
     built["pc1"], built["pc2"] = scores[:, 0], scores[:, 1]
-    built["umap1"], built["umap2"] = np.full(len(z), np.nan), np.full(len(z), np.nan)
-    return pd.DataFrame(built, index=pd.RangeIndex(len(z)))
+    built["umap1"], built["umap2"] = np.full(len(scores), np.nan), np.full(len(scores), np.nan)
+    return pd.DataFrame(built, index=pd.RangeIndex(len(scores)))
 
 
 def with_umap(embedding: Embedding, index: np.ndarray, coordinates: np.ndarray) -> Embedding:

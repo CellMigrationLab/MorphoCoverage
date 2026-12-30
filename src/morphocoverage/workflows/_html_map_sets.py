@@ -14,7 +14,7 @@ import pandas as pd
 
 from .._identity import row_keys
 from .._wording import count, percent
-from ..embedding import Embedding
+from ..embedding import Embedding, axis_correlations
 from ..metadata import CONDITION_COLUMN
 from ..sampling_unit.populations import MAX_COMPONENTS, VARIANCE
 from ._html_map_text import combined_words, share_lines
@@ -95,6 +95,8 @@ def _ids(values: pd.Series) -> list[Any]:
 
 # The strongest loadings named under the PCA for each axis (#75).
 TOP_LOADINGS = 3
+# How strongly an axis goes with the named feature nearest to it, by its rank correlation.
+AXIS_WORDS = ((0.7, "strongly"), (0.5, "in part"), (0.0, "weakly"))
 
 
 def _held(result: Report) -> str:
@@ -130,6 +132,22 @@ def _loading_lines(loadings: pd.DataFrame, explained: tuple[float, float]) -> li
     return lines
 
 
+def _named_lines(points: pd.DataFrame, features: Sequence[str]) -> list[str]:
+    """One line per PC of another table's map: the ``TOP_LOADINGS`` named features that go most
+    with it, and how strongly (``AXIS_WORDS``); none without named features."""
+    features = [f for f in features if f"z:{f}" in points and points[f"z:{f}"].notna().any()]
+    if not features:
+        return []
+    found, lines = axis_correlations(points, features), []
+    for axis, side in ((1, "to the right"), (2, "towards the top")):
+        column = found[f"pc{axis}"]
+        first = column.abs().sort_values(ascending=False, kind="stable").index[:TOP_LOADINGS]
+        strength = next(word for least, word in AXIS_WORDS if abs(column[first[0]]) >= least)
+        named = ", ".join(f"{f} {column[f]:+.2f}" for f in first)
+        lines.append(AXES["named"].format(axis=axis, strength=strength, named=named, side=side))
+    return lines
+
+
 def _set(
     embedding: Embedding,
     method: str,
@@ -139,10 +157,12 @@ def _set(
     held: str = "",
     line: str = "",
     explainable: Sequence[str] = (),
+    along: Sequence[str] = (),
 ) -> dict[str, Any] | None:
     """One map's data: its points, caption (with ``line``, how far the conditions separate in
     it, last), axis titles, arrows and what rides on each point (``_extras``); ``explainable``:
-    the names of the tables of explainable features."""
+    the names of the tables of explainable features; ``along``: the named features to set beside
+    the axes of another table's PCA."""
     x, y = (f"{method}1", f"{method}2")
     points = embedding.points.dropna(subset=[x, y])
     if points.empty:
@@ -156,6 +176,7 @@ def _set(
         arrows, caption, labels_xy = _pca(embedding, points, n, values)
     else:
         arrows, caption, labels_xy = _umap(embedding.settings, n, values)
+    beside = _named_lines(points, along) if method == "pc" else []
     caption = "\n".join(filter(None, [caption, held if method == "pc" else "", line]))
     return {
         "x": [round(float(v), 4) for v in points[x]],
@@ -168,6 +189,7 @@ def _set(
         "xlabel": labels_xy[0],
         "ylabel": labels_xy[1],
         "arrows": arrows,
+        **({"along": beside} if beside else {}),
         **_extras(points, *extras),
     }
 

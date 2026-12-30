@@ -76,6 +76,8 @@ Guide of morphobricks-preprocessing
 
 ## ➖ Not known Any issues with your measurements?
 
+Unusual values: the named features only. Copied rows: every table.
+
 Not known: too few fields in each repeat to compare them.
 
 Each field is compared with the other fields of the same condition and repeat. Your tables are checked for errors.
@@ -89,6 +91,8 @@ Not checked whether one field changes the result: fewer than 4 fields in 4 group
 ## Your dataset at a glance
 
 ### Do the conditions look different overall?
+
+The named features, DINO1 and all of them together: a bar for each.
 
 The bar is the share of a cell's closest neighbours that come from its own condition, in the same repeat. The line is the share that chance gives.
 
@@ -129,6 +133,8 @@ Combined: all the tables at once, not ranked | 11 | 66% | 40% | 2 | 42% | 40%
 How it is counted: of each observation's 10 nearest neighbours among the other observations of its biological repeat, never from its own field (nor its own well, when its condition has another well in the repeat), the share that have its condition, against that condition's share of those it could have, which is what chance gives; the median over the repeats, so a batch between repeats cannot pass for a separation. Each median is calculated separately, so the value of all conditions together can be outside those of the conditions. Where a condition has fewer than 10 such observations in a repeat, the neighbours are as many as the fewest it has, so a perfect separation reads 100%. Within a condition, the same with the repeat, always on the raw values: how far the repeats separate, a batch effect. A description, not a test. The wells are not given, so a difference between the wells of the conditions reads here as a separation of the conditions.
 
 ### Which cells are alike?
+
+Choose the table above the map: “Combined” gives each one the same weight.
 
 One dot is one cell. Dots close together are similar in the two directions shown. A map is not a test. Use “Highlight” to see the repeats: if they separate, staining or imaging can be the reason.
 
@@ -186,17 +192,19 @@ Data behind the maps:
 
 #### Are there distinct groups of cells?
 
+The named features, DINO1 and all of them together are searched apart.
+
 Cells that are alike are put in groups, whatever their condition. All groups are exploratory. The number of groups can change with more cells or more repeats.
 
 2 groups (exploratory).
 
-Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). P1, when it is there, is all the rest: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
+Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). P1, when it is there, is all the rest: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
-G1 | 25 (42%) | found in the combined space only | 7 | 2 | 52% | a: higher in 2 of 2, 80% vs 3.3%, the mean of 2026_01_05 and 2026_01_12, not tested | a · 2026_01_05 · field_01.tif (5); a · 2026_01_05 · field_02.tif (4); a · 2026_01_05 · field_03.tif (4)
+G1 | 25 (42%) | found in the combined space only; named features that differ most: high area (d +2.3), high length (d +1.1) | 7 | 2 | 52% | a: higher in 2 of 2, 80% vs 3.3%, the mean of 2026_01_05 and 2026_01_12, not tested | a · 2026_01_05 · field_01.tif (5); a · 2026_01_05 · field_02.tif (4); a · 2026_01_05 · field_03.tif (4)
 
-G2 | 23 (38%) | found in the combined space only | 6 | 2 | 52% | a: lower in 2 of 2, 0% vs 77%, the mean of 2026_01_05 and 2026_01_12, not tested | ctrl · 2026_01_12 · field_03.tif (5); ctrl · 2026_01_05 · field_01.tif (4); ctrl · 2026_01_05 · field_02.tif (4)
+G2 | 23 (38%) | found in the combined space only; named features that differ most: low area (d -1.9), low length (d -1.5) | 6 | 2 | 52% | a: lower in 2 of 2, 0% vs 77%, the mean of 2026_01_05 and 2026_01_12, not tested | ctrl · 2026_01_12 · field_03.tif (5); ctrl · 2026_01_05 · field_01.tif (4); ctrl · 2026_01_05 · field_02.tif (4)
 
 **Details**
 
@@ -224,9 +232,13 @@ This assumes: The measured features are enough to describe the cells.
 
 ## ➖ Not known Do the features differ between conditions?
 
+The named features, one by one. DINO1: as a whole, one answer.
+
 Not known: at least 3 repeats with the control are needed. The figures show the differences so far.
 
 ### Every feature against the control
+
+The named features only.
 
 Colour, and number where it fits: Cohen's d · ● candidate (exploratory)
 
@@ -261,6 +273,8 @@ Best-ranked first: Clustered:
 Not a candidate for any condition (1 feature): ecc.
 
 ### The best-ranked features
+
+The named features only.
 
 #### area: best-ranked feature 1, the main feature
 
@@ -450,6 +464,8 @@ Candidates come from the cell-level screen, which is exploratory: it compares th
 
 ## ➖ Not known Did I image enough?
 
+The named features, one by one. DINO1: as a whole, one answer.
+
 If you had imaged other fields of the same samples, would the result stay almost the same?
 
 a | Not known: at least 5 fields for each condition in each repeat are needed.
@@ -513,6 +529,8 @@ Unusual cells (exploratory, farther from the ctrl reference than all but 1% of i
 Assumptions A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there distinct groups of cells?”) compare each condition's share of such a state with its control's.
 
 ## Is the difference from the control seen, and what should I add?
+
+The named features, one by one. DINO1: as a whole, one answer.
 
 The result, then what you can add. Before you add repeats, compare the repeats in the figures of “Do the features differ between conditions?”: if one differs from the others, find out why first. The numbers are a guide: they assume that the next repeats are like these. Each new repeat needs its own control.
 

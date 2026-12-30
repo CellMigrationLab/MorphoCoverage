@@ -66,6 +66,7 @@ mostly {condition}, {share} of its {many}: the difference between the conditions
 reason"""
 "few values" = """
 its rule uses {features}, {what} with few distinct values: many {many} share the same value"""
+"named traits" = "; named features that differ most: {traits}"
 "no rule" = "found in {spaces} only; no rule in the explainable features describes it"
 undescribed = """
 Not found on the named features alone, so no rule on them describes these groups: {groups}."""

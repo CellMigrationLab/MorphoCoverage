@@ -3,8 +3,10 @@ function, whose helpers it uses).
 
 The points are coloured by condition, population or a feature; the populations and the labelled
 observations are ringed. The panel beside the map always stands there: it says which conditions
-and groups the points drawn around come from. Another map or other values clear the selection;
-"Colour by" and "Highlight" keep it. The legend under the map is written again at each draw.
+and groups the points drawn around come from, and which named features differ most between them
+and the other points shown (medians, in SD; every d is made in Python). Another map or other
+values clear the selection; "Colour by" and "Highlight" keep it. The legend under the map is
+written again at each draw.
 """
 
 MAP_SCRIPT = r"""
@@ -30,6 +32,7 @@ MAP_SCRIPT = r"""
     var node = viz.querySelector('.pl-embed'), panel = viz.querySelector('.selection');
     var caption = viz.closest('section').querySelector('.map-caption');
     var outside = viz.closest('section').querySelector('.map-outside');
+    var along = viz.querySelector('.map-along');
     var menu = viz.querySelector('select.colour-by'), find = viz.querySelector('input.find');
     // Past 12 conditions most are grey: the legend names the coloured ones, and the search
     // highlights the condition picked.
@@ -136,13 +139,47 @@ MAP_SCRIPT = r"""
         escape(whole(total[most] / shown)) + ' of the whole map.';
       panel.innerHTML = PANELTITLE + head + '</p>' + (!n ?
         '<p class="note">No point is inside. Draw again.</p>' :
-        table('condition', data.conditions, data.colours, mine, total) + pops +
+        table('condition', data.conditions, data.colours, mine, total) +
+        namedFeatures(set, seen, hidden, n) + pops +
         '<p class="note">This describes the map. It is not a test.</p>' +
         '<p><button type="button" class="dl save-points">Save these points (CSV)</button></p>');
       if (!n) return;
       var button = panel.querySelector('.save-points');
       button.disabled = !n;
       button.addEventListener('click', function () { save(set, picked); });
+    }
+    // The median of a feature in the points picked, less that of the others shown: its values are
+    // in SD already.
+    function apart(values, inside, hidden, set) {
+      var sides = [[], []];
+      values.forEach(function (v, i) {
+        if (v !== null && !hidden[set.cond[i]]) sides[inside[i] ? 0 : 1].push(v);
+      });
+      if (!sides[0].length || !sides[1].length) return null;
+      var middle = sides.map(function (side) {
+        return quantile(side.sort(function (a, b) { return a - b; }), 0.5);
+      });
+      return middle[0] - middle[1];
+    }
+    function namedFeatures(set, inside, hidden, n) {
+      var say = data.drawn_words, own = data.other_tables.indexOf(state.table) < 0;
+      if (!data.features.length) return '';
+      var top = data.features.filter(function (f) { return set.z[f]; }).map(function (f) {
+        return [f, apart(set.z[f], inside, hidden, set)];
+      }).filter(function (e) { return e[1] !== null; }).sort(function (a, b) {
+        return Math.abs(b[1]) - Math.abs(a[1]);
+      }).slice(0, 5);
+      if (!top.length) return '<p class="note">' + escape(say.none) + '</p>';
+      var most = Math.max(1, Math.abs(top[0][1]));
+      return '<table class="named"><thead><tr><th>' + escape(say.title) + '</th><th>' +
+        escape(say.apart) + '</th></tr></thead><tbody>' + top.map(function (e) {
+          var wide = 50 * Math.abs(e[1]) / most, up = e[1] > 0;
+          return '<tr><td>' + escape(e[0]) + '</td><td><b>' + (up ? 'higher +' :
+            'lower \u2212') + Math.abs(e[1]).toFixed(1) + '</b><span class="track"><span ' +
+            'class="bar" style="left:' + (up ? 50 : 50 - wide).toFixed(1) + '%;width:' +
+            wide.toFixed(1) + '%"></span></span></td></tr>';
+        }).join('') + '</tbody></table><p class="note">' + escape(own ? say.own : say.other) +
+        (n < 10 ? ' ' + escape(say.few) : '') + '</p>';
     }
     // The points drawn around as a CSV, one row each: which map, which observation and field
     // (every column that names the field, and one key that keeps 1 and "1" apart), and where
@@ -334,6 +371,7 @@ MAP_SCRIPT = r"""
         out += line('', 'Close together: ' + units + ' with similar features.') +
           line('', 'Far apart: the distance has no meaning in a UMAP. Its axes have no units.');
       }
+      if (set.along && set.along.length) out += line('', escape(data.along_how));
       if (set.arrows && set.arrows.length) {
         out += line(svg(30, '<path d="M1 7H24" stroke="currentColor" stroke-width="2"/>' +
           '<path d="M22 2.5 29 7 22 11.5z" fill="currentColor"/>'), 'One feature: it is ' +
@@ -462,6 +500,7 @@ MAP_SCRIPT = r"""
         });
       } else layout.selections = [];
       caption.textContent = set.caption;
+      along.textContent = (set.along || []).join('\n');
       outside.textContent = !shown.out ? '' : thousands(shown.out) + ' of ' +
         thousands(set.x.length) + ' points ' + (shown.out === 1 ? 'is' : 'are') +
         ' outside this view. Zoom out (\u2212) to see ' + (shown.out === 1 ? 'it.' : 'them.');

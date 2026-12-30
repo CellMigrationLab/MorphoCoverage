@@ -1,0 +1,15 @@
+# With named features and an image model (or another table read as a whole), what each section
+# reads, under its question. Without both, nothing is said.
+
+[uses]
+inspect = "Unusual values: the named features only. Copied rows: every table."
+neighbours = "The named features, {tables} and all of them together: a bar for each."
+map = "Choose the table above the map: “Combined” gives each one the same weight."
+groups = "The named features, {tables} and all of them together are searched apart."
+similar = "The named features and {tables} together, each table with the same weight."
+new-states = "The named features only."
+conditions = "The named features, one by one. {tables}: as a whole, one answer."
+heatmap = "The named features only."
+features = "The named features only."
+enough = "The named features, one by one. {tables}: as a whole, one answer."
+plan = "The named features, one by one. {tables}: as a whole, one answer."

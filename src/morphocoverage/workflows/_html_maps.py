@@ -135,7 +135,8 @@ class _Legend(NamedTuple):
 class _Sets:
     """What every map's data shares: the separations by values, the values whose PCs the
     populations counted (``declared``), the first space, the held clause, the extras riding
-    on the points, the conditions' order, and the names of the explainable tables."""
+    on the points, the conditions' order, and the names of the explainable tables, the
+    named features and the names of the other tables."""
 
     separations: dict[str, Any]
     declared: str
@@ -144,6 +145,8 @@ class _Sets:
     extras: Extras
     order: dict[Any, int]
     explainable: tuple[str, ...]
+    named: tuple[str, ...]
+    own: tuple[str, ...]
 
 
 def _with_groups(
@@ -264,7 +267,14 @@ def _section(
     declared = _declared(setup, maps)
     extras, tables_named = (features, populations, label, column), tuple(explainable_blocks(setup))
     shared = _Sets(
-        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named
+        separations,
+        declared,
+        spaces[0],
+        _held(result),
+        extras,
+        legend.order,
+        tables_named,
+        *(tuple(setup.columns), tuple(own)),
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
     only_features(sets, setup.columns)
@@ -281,6 +291,8 @@ def _section(
     batch = batch_words(setup, fovs, unnormalisable, shown_views)
     notes = (neighbours, centring, batch)
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
+    data |= {"other_tables": own, "drawn_words": overall.TEXT.drawn}
+    data["along_how"] = overall.TEXT.axes["named, how"]
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
     alike = neighbours_part(
@@ -356,7 +368,8 @@ def _built(maps: dict[str, dict[str, Embedding]], shared: _Sets, values: str, sp
     scored = shared.separations[values]
     line = scored.notes(space) if scored is not None else ""
     here = shared.held if values == shared.declared and space == shared.first_space else ""
-    given = (shared.order, values, shared.extras, here, line, shared.explainable)
+    along = shared.named if space in shared.own else ()
+    given = (shared.order, values, shared.extras, here, line, shared.explainable, along)
     return {
         method: _set(maps[values][space], short, *given)
         for method, short in (("PCA", "pc"), ("UMAP", "umap"))
@@ -540,7 +553,7 @@ def _body(data: dict[str, Any], note: str, paper: str) -> str:
     lines = '<div class="map-legend" aria-live="polite"></div>'
     return (
         '<div class="viz-body"><div class="map-side"><div class="pl-embed"></div>'
-        '<p class="note map-outside" aria-live="polite"></p>'
+        '<p class="note map-along"></p><p class="note map-outside" aria-live="polite"></p>'
         f'<p class="note hide-tip">{how}</p></div>'
         '<div class="selection" aria-live="polite"></div></div>'
         + legend_box((question, lines), more=said + paper)

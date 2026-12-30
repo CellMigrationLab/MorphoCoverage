@@ -20,6 +20,7 @@ from morphocoverage.embedding import embed
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.sampling_unit import find_populations
 from morphocoverage.sampling_unit.populations import _COLUMNS, Populations
+from morphocoverage.statistics import cohen_d
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._feature_space import attached
 from morphocoverage.workflows._population_spaces import _merged, found_words, populations_in_spaces
@@ -319,7 +320,11 @@ def test_a_group_found_in_two_spaces_is_reported_once_naming_both():
         # Jaccard 11/20 with DINO's second group: the same.
         "combined": _found(index, {"G1": (range(50, 61), "group")}),
     }
-    merged = _merged(results, index)
+    values = pd.DataFrame(
+        {"area": np.r_[np.zeros(50), np.full(20, 3.0), np.zeros(30)]}, index=index
+    )
+    values["area"] += np.tile([0.0, 1.0], 50)
+    merged = _merged(results, values, index)
     table = merged.table.set_index("population")
     assert list(table.index) == ["G1", "G2"]
     assert table.loc["G1", "found_in"] == ["explainable", "DINO"]
@@ -330,6 +335,16 @@ def test_a_group_found_in_two_spaces_is_reported_once_naming_both():
     assert found_words(table.loc["G2"]) == (
         "found in DINO and the combined space only; no rule in the explainable features "
         "describes it"
+    )
+    # How the named features differ in a group they did not find (owner, 2026-12-30).
+    assert table.loc["G1", "named_traits"] == []
+    ((feature, d),) = table.loc["G2", "named_traits"]
+    assert feature == "area" and d == cohen_d(
+        values["area"][50:70], values["area"].drop(range(50, 70))
+    )
+    assert found_words(table.loc["G2"], rule=False) == (
+        "found in DINO and the combined space only; named features that differ most: "
+        f"high area (d {d:+.1f})"
     )
 
 

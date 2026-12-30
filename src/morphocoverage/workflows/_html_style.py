@@ -355,6 +355,12 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
   background: var(--text); }
 .selection .track { position: relative; display: block; width: 100%; max-width: 110px; height:
   8px; margin: 3px 0 0 auto; background: var(--surface-2); border-radius: 2px; }
+.selection .named th:first-child { width: 62%; }
+.selection .named .bar { background: var(--accent, #0072b2); }
+.map-along { white-space: pre-line; }
+.map-along:empty { display: none; }
+.uses { display: inline-block; margin: 0 0 6px; padding: 1px 8px; border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text-2); font-size: 13px; }
 .selection .track .bar { position: absolute; left: 0; top: 0; height: 8px; max-width: none;
   min-width: 0; border-radius: 2px; }
 .card .table-wrap table.care td { white-space: normal; vertical-align: top; }

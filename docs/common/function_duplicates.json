@@ -671,6 +671,10 @@
     "data.crick_idr.jcs_effect_fovs = list(range(10, 501, 10))",
     "data.simulations.decisions.runner = ('smoke', 'pilot', 'full')"
    ],
+   "SOURCES": [
+    "_generator_match = {(f'{_NUMPY}, normal', 0): lambda seed, n: _numpy_normal(seed, n, 0), (f'{_NUMPY",
+    "workflows.html_report = section('sources')"
+   ],
    "SOURCE_COLUMNS": [
     "data.lab.cct7_cct8_glioma_cdm_tracks.convert = [*IDENTIFIERS, *METRICS]",
     "data.lab.cct8_cdm_morphology.convert = ['Condition', 'Repeat', ' ', *MEASUREMENTS, 'Ch', 'Slice', *FERET]",
