@@ -83,8 +83,8 @@ lower = "Shifted away from {control}, in another direction than the other repeat
 # Words of the table that need a line in its legend.
 [result_notes]
 "the repeats go in different directions" = """
-At least one repeat is higher than the control and another is lower. One of them can be unsure
-(“?”)."""
+One repeat is higher than the control and another is lower, and their likely ranges (95%) do not
+overlap. One of them can be unsure (“?”). Repeats whose ranges overlap do not count as opposite."""
 "the size differs between repeats" = """
 One repeat shows the difference (▲ or ▼), another almost none (○)."""
 
