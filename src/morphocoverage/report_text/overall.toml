@@ -132,7 +132,7 @@ median and MAD). Below 0: the repeats do not differ in the same direction."""
 title = "Both together"
 axis = "log2(1 + like itself x distance) (0: none; no upper limit)"
 paper = """
-Both together (small dots, {dots}), log2(1 + s x d), s being the mean like-itself score of the two conditions (0
+Both together (small dots, as for the distance), log2(1 + s x d), s being the mean like-itself score of the two conditions (0
 when below chance) and d the distance between them, as shown in the two other graphs. When d is below 0, the
 score is as much below 0."""
 
