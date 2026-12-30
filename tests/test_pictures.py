@@ -268,3 +268,15 @@ def test_the_section_stops_at_its_size(drawn, tmp_path, monkeypatch) -> None:
     section = _section(_page(drawn, tmp_path))
     assert pd.read_csv(tmp_path / FILES)["feature"].nunique() == 1  # the first one always
     assert "Not shown: " in section
+    # The feature left out leaves no file behind: two views of one feature, PDF and PNG.
+    assert len(list((tmp_path / "figures").glob("pictures_*"))) == 4
+
+
+def test_the_size_counts_the_files_to_download(drawn, tmp_path, monkeypatch) -> None:
+    """More than both features' markup, less than their markup and files."""
+    section = _section(_page(drawn, tmp_path / "a"))
+    files = sum(p.stat().st_size for p in (tmp_path / "a/figures").glob("pictures_*"))
+    monkeypatch.setattr(_html_pictures, "MOST_BYTES", len(section) + files // 2)
+    _page(drawn, tmp_path / "b")
+    assert pd.read_csv(tmp_path / "a" / FILES)["feature"].nunique() == 2
+    assert pd.read_csv(tmp_path / "b" / FILES)["feature"].nunique() == 1

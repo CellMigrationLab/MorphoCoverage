@@ -47,7 +47,7 @@ from ._html_static import legend_text, printed
 
 TEXT = section("pictures")
 PICTURES_CSV = "pictures.csv"
-MOST_BYTES = 6 * 1024 * 1024  # the most the section adds to the page
+MOST_BYTES = 12 * 1024 * 1024  # the most the section adds to the page, with its files
 QUALITY = 85  # of the JPEG pictures
 LINE, OUTSIDE = "#ffd60a", "#26344f"
 VIEWS = ("typical", "range")
@@ -95,9 +95,16 @@ def _section(built: Any, images: CellImages) -> tuple[str, str]:
     paired = not declared_unpaired(unpaired_code(built.result.settings))
     taken = take_pictures(fields, shown, paired)
     blocks: list[str] = []
+    size = 0
     for pictures in taken:
+        before = set(built.figures.glob("*"))
         block = _feature(built, pictures, paired)
-        if blocks and sum(map(len, blocks)) + len(block) > MOST_BYTES:
+        made = set(built.figures.glob("*")) - before
+        # The page also holds the files to download, in base64 (4 characters for 3 bytes).
+        size += len(block) + sum(path.stat().st_size for path in made) * 4 // 3
+        if blocks and size > MOST_BYTES:
+            for path in made:
+                path.unlink()
             break
         blocks.append(block)
     taken = taken[: len(blocks)]
@@ -113,8 +120,8 @@ def _section(built: Any, images: CellImages) -> tuple[str, str]:
     limits = {"features": FEATURES, "conditions": CONDITIONS, "repeats": REPEATS}
     said = [say(TEXT.shown, file=PICTURES_CSV)]
     if left:
-        size = MOST_BYTES // 1024**2
-        said.append(say(TEXT.more, names=listing(list(left)), size=size, **limits))
+        most = MOST_BYTES // 1024**2
+        said.append(say(TEXT.more, names=listing(list(left)), size=most, **limits))
     return view, "".join(f"<p>{line}</p>" for line in said)
 
 
