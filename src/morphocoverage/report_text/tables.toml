@@ -75,6 +75,9 @@ a typical {group} holds {median}, and at least {least} are needed"""
 
 # The tests on all the columns of a table at once, in “Do the features differ between conditions?”.
 [whole]
+parts = """
+Each channel alone, tested in the same way (within-group SDs between the centres; ✓: p ≤ {ALPHA}
+across the repeats). It says where the difference is seen."""
 title = """
 The whole tables, each condition against its own control on all of a table's columns at once:"""
 how = """
@@ -111,3 +114,27 @@ centred = "centred per biological repeat, against each condition's own control"
 relative = """
 each relative to its own control's mean in its repeat, as a log ratio when the feature is
 declared on the ratio scale or, undeclared, every value is positive, else as a difference"""
+
+# The figure of the other tables against the control.
+[whole_figure]
+title = "Each embedding against the control"
+rows = "embedding"
+split = """
+First row: all the columns of the embedding together. This row gives the answer in the report. The
+other rows: the columns of one channel alone. They show in which channels the difference is seen."""
+one = "All the columns of the embedding are read together, as one answer for each condition."
+hover = "{table}, {condition}: {distance} SD from the control"
+"hover, p" = "; p on the repeats {p}"
+distance = """
+How far the mean of the condition is from the mean of the control, over all the columns of the row,
+in SD of the observations inside a condition. It has no direction (never below 0), and chance alone
+gives some distance. Compare the rows with one another, not with Cohen's d of one feature."""
+tick = """
+Reproducible: the condition moves away from the control in the same direction in the repeats (one-sided
+paired t-test on the repeats, p ≤ {ALPHA}, not corrected for the number of tests)."""
+dash = "Not tested."
+paper = """
+Distance between each condition and {against} in the embeddings, in units of the pooled standard deviation
+within conditions (mean of the repeats).{parts} Ticks (✓), p ≤ {ALPHA} in a one-sided paired t-test on the
+repeats, not corrected for multiple comparisons."""
+"paper, parts" = " Rows show all columns together, then the columns of each channel alone."

@@ -25,7 +25,8 @@ looks at each feature or embedding alone, and at its direction, so its answer ca
 assumes = "The measured features are enough to describe the {many}."
 # Above the maps with other feature tables, under a map, and for a table without one.
 tables = """
-“Combined” shows all {features}{tables} at once, each table with the same weight. The other
+“Combined” uses all {features}{tables}. First, every column is put on the same scale. Then each table
+is given the same weight, so a table with many columns does not count more than one with few. The other
 buttons show one table alone."""
 click = """
 Click a name under the map to hide it. Double-click to show it alone."""

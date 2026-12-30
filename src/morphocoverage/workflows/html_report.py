@@ -28,7 +28,7 @@ from typing import Any
 
 import pandas as pd
 
-from .._brick_settings import write_atomic, write_via_temp
+from .._brick_settings import write_atomic
 from .._control import NO_CONTROL
 from .._gels import lanes_assumed
 from .._rule_tallies import undefined_rules
@@ -91,6 +91,7 @@ from ._html_plan import plan_card
 from ._html_render import screen_named, text_html
 from ._html_sections import limits_lines, what_checked
 from ._html_tests import page_assumptions, ranking_note, tests_section
+from ._html_whole import whole_section
 from ._pairing import paired_inputs
 from ._populations import groups_details
 from ._result_answers import ANSWERS_CSV, as_saved
@@ -100,7 +101,6 @@ from ._source import verify_rows, verify_source, verify_tables
 from ._unit_names import markup_in_unit_names, names_of
 from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
-from ._whole_table import save_whole_table
 from .answers import conditions, enough, fields, groups, limits, next_time, overall, overview, short
 from .answers.sections import SECTIONS
 from .answers.words import Words
@@ -434,10 +434,7 @@ def _condition_extras(built: _Built, across: str) -> str:
         read = uses(built.read("heatmap"))
         extra += f"<h3>Every feature against the control</h3>{read}{grid}{unranked}"
     extra += across
-    # Every other table tested whole (owner, 2026-10-06), its data as CSV.
-    if named := save_whole_table(result.results.get("whole_table"), folder):
-        buttons = data_buttons([(f"figures/{named}", "The whole tables (CSV)")])
-        extra += f'<p class="tools">{buttons}</p>'
+    extra += whole_section(result, folder)
     if feature_blocks:
         ranked = result.discovery is not None and len(result.discovery.top())
         title = "The best-ranked features" if ranked else "The main feature"
@@ -582,30 +579,4 @@ def _limits_card(built: _Built) -> Card:
     return card("limits", view=view, details=full + code), None
 
 
-def zip_results(folder: str | Path, *, since: float | None = None) -> Path:
-    """Every file of ``folder`` (its subfolders included) in ``folder/<name>.zip``, for
-    archiving or sending as one file; that zip, when already there, is replaced, never
-    included, and any other zip (an attachment) is included. With
-    ``since`` (a ``time.time()``), the figures modified before it are an earlier run's,
-    left out as the page leaves them out. Hidden files and folders, those a run is writing
-    among them, are left out; the zip is written whole or not at all."""
-    folder = Path(folder)
-    target = folder / f"{folder.name}.zip"
-    return write_via_temp(target, lambda temporary: _zip(folder, target, temporary, since))
-
-
-def _zip(folder: Path, target: Path, temporary: Path, since: float | None) -> None:
-    import zipfile
-
-    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(folder.rglob("*")):
-            inside = path.relative_to(folder)
-            hidden = any(part.startswith(".") for part in inside.parts)
-            if hidden or not path.is_file() or path == target:
-                continue
-            earlier = since is not None and path.parent == folder / "figures"
-            if not (earlier and path.stat().st_mtime < since):
-                archive.write(path, Path(folder.name) / inside)
-
-
-__all__ = ["REPORT_FILE", "html_report", "zip_results"]
+__all__ = ["REPORT_FILE", "html_report"]

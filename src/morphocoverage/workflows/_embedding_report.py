@@ -56,7 +56,7 @@ from ._said import with_said
 from ._sampling_unit import rows_are_units
 from ._shared import control_checks, rare_clustering
 from ._similarity import similarity_in_report
-from ._whole_table import whole_table_in_report
+from ._whole_table import parts_in_report, whole_table_in_report
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -195,6 +195,7 @@ def embedding_report(
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     # The only test of "Do the features differ between conditions?" (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
+    results["whole_parts"] = parts_in_report(objects, fovs, setup)
     if setup.fingerprint:
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
     results["populations"] = populations_in_report(analysed, fovs, setup, objects)

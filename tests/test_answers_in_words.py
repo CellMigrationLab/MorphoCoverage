@@ -484,7 +484,7 @@ def test_a_difference_of_uncertain_size_has_the_fields_for_its_size():
     [
         (1, 1, 3, "Fields: the 4 that you have are enough for 1 of 3 results; for the other 2, "),
         (3, 3, 3, "Fields: you have enough (4 in each well). With 1 field in each well, all "),
-        (1, 1598, 1598, "Fields: about 1 in each well make 1,598 of 1,598 results stable."),
+        (1, 1598, 1598, "To trust the size of the differences that you see now, you need"),
     ],
 )
 def test_the_fields_of_the_next_experiment(now, results, of, said):

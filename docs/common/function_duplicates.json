@@ -604,6 +604,10 @@
     "_packaged_rules = {name: kind for name, kind in PACKAGED.items() if isinstance(kind, type) and iss",
     "sampling_unit._text_bank = {'ALIKE': f'{_condition_similarity.ALIKE:g}', 'ALPHA': f'{ALPHA:g}', 'BALANCED_D"
    ],
+   "SAID": [
+    "workflows._html_sections = limits.TEXT.checked",
+    "workflows._html_whole = TEXT.whole_figure"
+   ],
    "SAME": [
     "data.simulations.group_free = 0.5",
     "data.simulations.group_repeatability = 0.5"
@@ -927,7 +931,8 @@
    ],
    "_NUMBER": [
     "_style = re.compile('(?<![\\\\w.])[-+]?\\\\d+(?:\\\\.\\\\d+)?(?:[eE][-+]?\\\\d+)?')",
-    "workflows._html_render = re.compile('^[−+-]?[<>≤≥]?\\\\d[\\\\d.,]*%?$')"
+    "workflows._html_render = re.compile('^[−+-]?[<>≤≥]?\\\\d[\\\\d.,]*%?$')",
+    "workflows._whole_table = re.compile('_\\\\d+$')"
    ],
    "_PLAIN": [
     "_plain_words = (('the observations imaged', 'the {units} measured'), ('biological repeats with ",

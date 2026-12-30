@@ -77,7 +77,7 @@ from ._unpaired_answer import (
 )
 from ._unpaired_screen import described_only, unpaired_design, unpaired_screen
 from ._unshared_repeats import unshared_in_report, with_unshared
-from ._whole_table import whole_table_in_report
+from ._whole_table import parts_in_report, whole_table_in_report
 from .setup import Setup
 
 # What the exploratory screen of unpaired tables computes (``comparisons``).
@@ -287,6 +287,7 @@ def _compared(
         results["unshared"] = unshared_in_report(paired, found["contrast"], *read)
     # Every other table tested whole, beside the features (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
+    results["whole_parts"] = parts_in_report(objects, fovs, setup)
     if setup.fingerprint:
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
     return gaps

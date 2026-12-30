@@ -54,6 +54,7 @@ def fields(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
         values |= {"now": f"{row.now:,}", "left": f"{row.of - row.now:,}"}
         return words(TEXT.fields["many, rest" if row.now else "many"], **values) + left
     values |= {"n": f"{row.fields_per_well:.0f}", "judged": TEXT.fields["judged"] if left else ""}
+    values["needed"] = count(round(row.fields_per_well), "field")
     values["planned"] = words(_planned(judged), these=called)
     if row.now == row.of:
         values["fields"] = count(int(row.fields_per_well), "field")
@@ -64,6 +65,7 @@ def fields(words: Words, needs: pd.DataFrame, table: pd.DataFrame) -> str:
     rest = words(TEXT.fields["some, rest"], left=f"{row.of - row.results:,}")
     values |= {"results": f"{row.results:,}", "now": f"{row.now:,}", "total": f"{row.of:,}"}
     values["rest"] = rest if row.results < row.of else ""
+    values["results"] = values["results"] if row.results < row.of else f"all {row.of:,}"
     return words(TEXT.fields["some"], **values) + left
 
 
@@ -213,18 +215,18 @@ def answer(
     *,
     brief: bool = False,
 ) -> str:
-    """The answer: the wells where only one was recorded, the fields, then the repeats; ``brief``:
-    the first sentence of each."""
+    """The answer, a line for each aim: the wells where only one was recorded, the fields, the
+    repeats, then more wells; ``brief``: the first sentence of each, on one line."""
     said = []
     if len(table) and table["advice"].str.contains(rules.TWO_WELLS, regex=False).any():
         advice = section("plan").in_words[rules.TWO_WELLS]
         said.append(words(TEXT.fields["wells"], advice=capital(advice)))
+    said += [fields(words, needs, table), repeats(words, needs, table, conditions)]
     if wells := int(table["advice"].str.contains(rules.MORE_WELLS).sum()) if len(table) else 0:
         said.append(words(TEXT.fields["more wells"], of=count(wells, "result")))
-    said += [fields(words, needs, table), repeats(words, needs, table, conditions)]
     if brief:
         said = [f"{part.split('. ')[0].removesuffix('.')}." for part in said if part]
-    return " ".join(part for part in said if part)
+    return ("\n" if not brief else " ").join(part for part in said if part)
 
 
 def _need_repeats(words: Words, row: Any, there: str, none: str) -> tuple[str, str]:

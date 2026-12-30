@@ -48,9 +48,10 @@ from ``Setup.random_state``. See ``docs/advanced/README.md``.
 
 from ..feature_tables import FeatureTables, attach_feature_tables
 from ._described import described_setup
+from ._report_zip import zip_results
 from .figures import embedding_plots, plots
 from .guided import Answers, GuidedResult, guide, load_answers, save_answers
-from .html_report import html_report, zip_results
+from .html_report import html_report
 from .live import LiveFolder, LiveTables, LiveUpdate, live_session, write_fov
 from .population_shares import PopulationShares, population_shares
 from .retrospective import (

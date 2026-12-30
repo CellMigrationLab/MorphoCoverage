@@ -284,7 +284,7 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .tools > span { margin-right: 14px; white-space: nowrap; }
 .vignette p.note:empty { display: none; }
 .vignette details { margin: 8px 0 0; }
-.answer { font-size: 16px; }
+.answer { white-space: pre-line; font-size: 16px; }
 .card .table-wrap th { white-space: normal; vertical-align: bottom; min-width: 4.5em; }
 .card .table-wrap td:nth-child(-n+2) { white-space: nowrap; overflow-wrap: normal; }
 .card .table-wrap .findings td { white-space: normal; overflow-wrap: anywhere; min-width: 16ch; }

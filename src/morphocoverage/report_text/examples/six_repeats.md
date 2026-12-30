@@ -162,11 +162,11 @@ How it is counted: of each observation's 10 nearest neighbours among the other o
 
 ### Which cells are alike?
 
-Choose the table above the map: “Combined” gives each one the same weight.
+“Combined” is made from the named features and DINO1. Its arrows are named features only, since one column of an embedding means nothing on its own.
 
 One dot is one cell. Dots close together are similar in the two directions shown. A map is not a test. Use “Highlight” to see the repeats: if they separate, staining or imaging can be the reason.
 
-“Combined” shows all 3 explainable features and 8 columns of the other table DINO1 at once, each table with the same weight. The other buttons show one table alone.
+“Combined” uses all 3 explainable features and 8 columns of the other table DINO1. First, every column is put on the same scale. Then each table is given the same weight, so a table with many columns does not count more than one with few. The other buttons show one table alone.
 
 Map Values Method Colour by
 
@@ -220,9 +220,9 @@ Data behind the maps:
 
 #### Are there distinct groups of cells?
 
-The named features, DINO1 and all of them together are searched apart.
+Groups are searched separately in the named features, in DINO1, and in all of them together. The table says where each group was found.
 
-Cells that are alike are put in groups, whatever their condition. All groups are exploratory. The number of groups can change with more cells or more repeats.
+Cells that are alike are put in groups, whatever their condition. All groups are exploratory. The number of groups can change with more cells or more repeats. They are searched on a UMAP with up to 5 dimensions. The map shows 2, so a group can look split there, or lie over another.
 
 4 groups (exploratory).
 
@@ -312,7 +312,7 @@ This assumes: The measured features are enough to describe the cells.
 
 ## ✅ Differs Do the features differ between conditions?
 
-The named features, one by one. DINO1: as a whole, one answer.
+Each named feature has an answer. DINO1: one answer for all the columns together, in a figure of its own.
 
 Reproducible: strong: 2 of 3 features; vehicle: 0 of 3 features; strong, DINO1: yes; vehicle, DINO1: no.
 
@@ -353,6 +353,22 @@ Difference of each feature from ctrl. Colours and numbers show Cohen's d of the 
 Best-ranked first: Clustered:
 
 Not a candidate for any condition (1 feature): ecc.
+
+### Each embedding against the control
+
+All the columns of the embedding are read together, as one answer for each condition.
+
+**Legend**
+
+0.00 How far the mean of the condition is from the mean of the control, over all the columns of the row, in SD of the observations inside a condition. It has no direction (never below 0), and chance alone gives some distance. Compare the rows with one another, not with Cohen's d of one feature.
+
+✓ Reproducible: the condition moves away from the control in the same direction in the repeats (one-sided paired t-test on the repeats, p ≤ 0.05, not corrected for the number of tests).
+
+– Not tested.
+
+For a figure legend
+
+Distance between each condition and ctrl in the embeddings, in units of the pooled standard deviation within conditions (mean of the repeats). Ticks (✓), p ≤ 0.05 in a one-sided paired t-test on the repeats, not corrected for multiple comparisons.
 
 ### The best-ranked features
 
@@ -580,7 +596,7 @@ Candidates come from the cell-level screen, which is exploratory: it compares th
 
 ## ➖ Not known Did I image enough?
 
-The named features, one by one. DINO1: as a whole, one answer.
+Each named feature has an answer. DINO1: one answer for all the columns together, on the lines with its name.
 
 If you had imaged other fields of the same samples, would the result stay almost the same?
 
@@ -676,7 +692,7 @@ Assumptions A state the reference already holds, at any share, is not unusual: o
 
 ## Is the difference from the control seen, and what should I add?
 
-The named features, one by one. DINO1: as a whole, one answer.
+Each named feature has an answer. DINO1: one answer for all the columns together, on the lines with its name.
 
 The result, then what you can add. Before you add repeats, compare the repeats in the figures of “Do the features differ between conditions?”: if one differs from the others, find out why first. The numbers are a guide: they assume that the next repeats are like these. Each new repeat needs its own control.
 
@@ -848,7 +864,7 @@ With a settings file: write new_kinds = true under [entry].
 
 ## Where are my results?
 
-In 58 files. Open Details to save them.
+In 60 files. Open Details to save them.
 
 **Details**
 
@@ -975,6 +991,10 @@ figures/umap_raw_DINO1.png | 107 kB
 figures/umap_raw_Explainable.pdf | 23 kB
 
 figures/umap_raw_Explainable.png | 105 kB
+
+figures/whole_tables.pdf | 11 kB
+
+figures/whole_tables.png | 19 kB
 
 report_short.txt | 28 kB
 
