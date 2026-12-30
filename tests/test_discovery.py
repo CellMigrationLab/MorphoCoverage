@@ -16,7 +16,10 @@ from _helpers_workflows import SCREEN, _sets
 
 from morphocoverage.embedding import embed
 from morphocoverage.plots_embedding import embedding_figures
-from morphocoverage.sampling_unit import EFFECT_CAP, feature_discovery
+from morphocoverage.plots_pairwise import pairwise_contrasts
+from morphocoverage.sampling_unit import EFFECT_CAP, condition_contrast, feature_discovery
+from morphocoverage.sampling_unit._reading_cells import trusted_d
+from morphocoverage.statistics import cohen_d
 from morphocoverage.workflows import Setup, report
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -55,6 +58,30 @@ def test_a_consistent_difference_passes_both_gates_and_noise_neither():
         "The paired t-test on the repeat means (3 or more repeats) assesses whether the "
         "difference is reproducible across biological repeats" in text
     )
+
+
+def test_a_feature_with_negative_values_is_compared_on_its_raw_values():
+    """Its control mean is positive, so a division is possible, but would change d (owner, 29
+    December 2026): the table, the figure's pairs and the contrast give the d of the raw values;
+    a feature without negative values, also with zeros, is still divided."""
+    objects, fovs = _tables()
+    level = objects["repeat_group"].map({"r0": 0.0, "r1": 1.0, "r2": 2.0})
+    objects["speed"] = objects["area"] - 9 + level
+    objects["count"] = objects["area"].round().clip(lower=8) - 8
+    assert objects["speed"].min() < 0 < objects["speed"].groupby(objects["condition"]).mean().min()
+    assert objects["count"].min() == 0
+    tests = _discovery(objects, fovs, ("speed", "count")).tests.set_index("feature")
+    treated, control = (objects[objects["condition"] == c]["speed"] for c in ("drug", "ctrl"))
+    raw = cohen_d(treated.to_numpy(), control.to_numpy())
+    assert tests.loc["speed", "d"] == pytest.approx(raw) and not tests.loc["speed", "normalised"]
+    assert tests.loc["count", "normalised"]
+    settings = {"control": CONTROL, "n_permutations": 99}
+    [pair] = pairwise_contrasts(
+        objects, fovs, feature="speed", control="ctrl", n_permutations=99
+    ).to_dict("records")
+    assert abs(pair["d"]) == pytest.approx(raw) and not pair["normalised"]
+    contrast = condition_contrast(objects, fovs, feature="speed", n_draws=5, **settings)
+    assert trusted_d(contrast)["drug"] == pytest.approx(raw)
 
 
 def test_a_condition_with_nothing_to_balance_meets_the_control_of_its_own_repeats():
@@ -105,6 +132,10 @@ def test_the_paired_test_note_is_the_report_caution_and_public():
     assert " ".join(note.split()) in " ".join(few.summary().split())
     assert paired_test_note(_discovery(*_tables()).tests) is None
     assert paired_test_note(few.tests.iloc[:0]) is None
+    # Each condition with its own reason: "b" has 3 repeats, "a" only 2.
+    tests = pd.DataFrame({"condition": ["a", "b"], "repeats": [2, 3], "p_paired": [np.nan] * 2})
+    note = paired_test_note(tests)
+    assert "a: fewer than 3 biological repeats" in note and "b: the repeat effects do not" in note
 
 
 def test_cdm_shape_ranks_features_with_one_well_per_condition():

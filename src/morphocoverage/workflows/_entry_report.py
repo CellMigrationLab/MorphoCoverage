@@ -14,6 +14,7 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
+from .._observation_units import rows_are_fields
 from .._progress import stage
 from .._wording import count
 from ._before_compare import NOT_PASSED_ON, Findings, findings_text, with_findings
@@ -49,7 +50,11 @@ def write_report(
     rebuilt = fovs_from_observations
     held = [count(len(setup.columns), "measurement")] if setup.columns else []
     held.append(count(len(scan.objects), setup.unit_word, setup.unit_words))
-    held += [] if scan.fovs is None else [count(len(scan.fovs), "field")]
+    held += (
+        []
+        if scan.fovs is None or rows_are_fields(setup.unit_word, len(scan.objects), len(scan.fovs))
+        else [count(len(scan.fovs), "field")]
+    )
     stage(f"checking the data ({', '.join(held)})")
     with many_features_said():
         result = report(

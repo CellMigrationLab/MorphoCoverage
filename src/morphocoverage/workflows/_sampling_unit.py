@@ -32,6 +32,7 @@ from ..metadata import (
     column_has_values,
 )
 from ..retrospective.report import NO_FIELD, REPORT_TITLE
+from ..sampling_unit._text_bank import section
 from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._scan_fields import ADDED_FOV_COLUMN, fov_column, row_names, rows_are_units
 from ._scan_parts import groups_with_values
@@ -41,14 +42,13 @@ if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
 
+TEXT = section("declared")
+
 UNIT_KEY = "sampling_unit"  # the setting that says it
-ROWS = "Sampling unit: each row, as no column names a field of view and none was chosen."
+ROWS = TEXT.unit["rows"]
 # What was measured on the fields themselves, and what the report says in its place.
 FIELD_RESULTS = ("variability", "object_rules", "sufficiency")
-NO_FIELD_TEXT = (
-    "Not assessed: no field recorded. Each row counts as one field for comparing the conditions "
-    "only."
-)
+NO_FIELD_TEXT = TEXT.unit["not assessed"]
 
 
 # Names that are likely a field's, though not read as one ("FOV", "image name", ...).
@@ -106,14 +106,11 @@ def _rows_said(objects: pd.DataFrame, setup: Setup, readings: str | None) -> str
     found = f" {readings}" if readings else ""
     if like:
         named = listing([repr(c) for c in like], 3)
-        found += (
-            f" The table has {named}: if it names the field, choose it as the sampling unit "
-            f"(in Python, Setup(fov_col={like[0]!r}))."
-        )
+        found += " " + TEXT.unit["named"].format(columns=named, first=like[0])
     if empty:
         found += f" The table's {listing([repr(c) for c in empty], 3)} is empty."
     if row_names_for(objects, setup) is None:  # the report keeps its own words
-        found = f" Where this report says field, read row.{found}"
+        found = TEXT.unit["say row"].format(found=found)
     return ROWS + found
 
 
@@ -222,8 +219,8 @@ def _unit_said(column: str, objects: pd.DataFrame) -> tuple[str | None, Any]:
         return None, None
     names, said = unit_names(column, objects), f"Sampling unit: {column!r}"
     if names is None:
-        return f"{said}. Where this report says field, read {column}.", None
-    return f"{said}, in place of the field of view.", names
+        return TEXT.unit["say it"].format(said=said, column=column), None
+    return TEXT.unit["in place"].format(said=said), names
 
 
 def _units_table(objects: pd.DataFrame, column: str, setup: Setup) -> pd.DataFrame:

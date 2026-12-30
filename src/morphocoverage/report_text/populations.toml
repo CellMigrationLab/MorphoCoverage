@@ -1,0 +1,111 @@
+# “Are there distinct groups of cells?” in the text report, and the legend of population_shares.
+# The page has its own sentences: groups.toml.
+
+# How the groups were searched.
+[method]
+pooled = """
+{observations} in all, every condition pooled, clustered on the {features} (HDBSCAN on a
+{components}-dimensional UMAP of their robust standardisation; a cluster holds at least
+{min_cells} {many}), each cluster then judged on all the features"""
+spaces = """
+Every condition pooled, clustered {spaces}; in each, HDBSCAN on a UMAP of the robust
+standardisation, each cluster then judged on all its features; groups found in two spaces are
+one when their {many} overlap with a Jaccard index of {overlap:g} or more"""
+"not normalised" = """
+Clustered on the values as given, not normalised to each condition's own control"""
+"experiments differ" = """
+on values normalised to each condition's own control, as the experiments have their own controls"""
+
+# When no group could be searched, or none was found.
+[none]
+missing = """
+{method}: not assessed: no {one} has a value of every feature ({missing} with a missing value)."""
+few = """
+{method}: not clustered: too few {many} (or no feature that varies) for two clusters of
+{min_cells}."""
+"one cloud" = "{method}. The {many} make one cloud: no smaller cluster was found in it."
+
+# The conditions against the control.
+[compared]
+"not compared" = "Not compared: {conditions} (no biological repeat shared with the control)."
+"control unused" = "the control is declared, but was not used because {why}"
+"not paired" = "the biological repeats could not be paired with it"
+
+# What the text assumes; {compared} is one of the two after it.
+[assumes]
+tested = ", and every group's share was tested against the control's, none with p ≤ {ALPHA}"
+text = """
+Assumptions: The {many} of every condition are clustered together{compared}; the main
+population, holding most of them, is the rest, listed and not tested. Every other cluster on the
+UMAP is a group: exploratory, none is rejected. It stands clearly apart when {purity} or more of
+the {neighbours} nearest neighbours of its {many} are in it too (neighbours inside); below, it
+can be a part of a continuum. The answer is that no group stands clearly apart only when none
+reaches this share, the clustering, allowed to answer one group, finds no other{tested}. Whether a group is a
+separate state or the end of a continuum (the most extreme {many} of a gradient) is not decided
+from the numbers: no test of a gap told the two apart reliably at these sizes, so open the
+images of its fields to validate it. Its rule is the simplest one on the features (at most two
+thresholds, a decision tree) that picks out its {many}, fitted on all of them; the share of
+them it finds and the share right of those it picks describe that procedure refitted with whole
+fields held out ({many} held out for a group in one field), not the exact thresholds shown.
+Groups that overlap strongly on every feature are not told apart. The clusters depend on the
+declared features and their standardisation; a group held by few fields, or most of whose
+{many} are in one (in largest field), may be an artefact of those images."""
+compared = """
+, then each condition is compared with its own control on its share of {many} in each, per
+biological repeat (paired t-test on the log odds of the repeat shares)"""
+"not compared" = ", and no condition is compared, as {why}"
+
+# What is said of one group.
+[group]
+against = """
+Defined by: each group's {many} against those of the control they are compared with, a group
+mostly of a control against every other {one}."""
+"one image" = "all in one image: the image can be the reason"
+mostly = """
+mostly {condition}, {share} of its {many}: the difference between the conditions can be the
+reason"""
+"few values" = """
+its rule uses {features}, {what} with few distinct values: many {many} share the same value"""
+"no rule" = "found in {spaces} only; no rule in the explainable features describes it"
+undescribed = """
+Not found on the named features alone, so no rule on them describes these groups: {groups}."""
+"no features" = "There are no named features, so no rule describes the groups."
+"rare phenotype" = """
+{group} is the declared rare phenotype, {label}: most of its {many} carry the label ({purity}
+of them; it holds {held} of the labelled ones); its share is compared in “Do the features
+differ between conditions?”, so it is not tested again here."""
+labelled = "The {many} labelled {label}: {held} of them in {group}, which they make {purity} of."
+"rule column" = "rule ({relative}held-out fields: found, right)"
+"own label" = "the declared label (not tested again)"
+
+# The rule that picks out a group: {held} is one of the two after it.
+[rule]
+text = """
+picked by {rule}, a rule fitted on all the {many}. {held}, and {right} of those it picks are in the
+group"""
+"one field" = """
+Fitted again without some {many} (the group is in one field), such a rule finds {found} of the
+group's {many} among them"""
+"whole fields" = """
+Fitted again without some whole fields, such a rule finds {found} of the group's {many} in them"""
+
+# The legend of the figure of population_shares.
+[figure]
+title = "Share of each condition's {many} in each group{named}."
+repeats = "Point: one biological repeat ({sizes} {many}); {line}bar: the mean of the repeats."
+"one repeat" = "Point: all the {many} of the condition ({sizes})."
+test = """
+p: {tests} (exploratory: paired t-test on the log odds of the share in each repeat, n =
+{repeats} biological repeats). {untested}"""
+
+# Why no share, or not this one, was tested ("Not tested: ...").
+[untested]
+"no pair" = "no biological repeat holds it and its control"
+"few repeats" = "fewer than {MIN_REPEATS} biological repeats hold it and its control"
+"same change" = "the change is the same in every repeat"
+"the label" = "this group is the declared label, whose share the report compares"
+unpaired = "the biological repeats could not be paired with the control ({code})"
+"one condition" = "the table holds one condition only"
+"other control" = "the declared control does not compare single conditions"
+pooled = "conditions or biological repeats are pooled (group_cols)"
+"no shared repeat" = "no biological repeat holds a condition and its control"

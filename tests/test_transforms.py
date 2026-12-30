@@ -53,7 +53,7 @@ def test_standardize_uses_visible_mean_and_sd():
 
 @pytest.mark.parametrize(
     ("values", "reason"),
-    [([[1.0, 2.0]], "fewer than 2"), ([[1.0, 2.0], [1.0, 3.0]], "zero SD")],
+    [([[1.0, 2.0]], "fewer than 2"), ([[1.0, 2.0], [1.0, 3.0]], "the same value everywhere")],
 )
 def test_standardize_refuses_to_guess_a_scale(values, reason):
     fitted = Standardize().fit(_data(values))
@@ -255,7 +255,9 @@ def test_p9_7_near_constant_features_are_refused_and_named():
     noisy = np.c_[rng.normal(size=50), 7 + 1e-9 * rng.normal(size=50)]
     for transform in (Standardize(), RobustStandardize()):
         reason = transform.fit_matrix(noisy, ("area", "texture"))
-        assert isinstance(reason, str) and "['texture']" in reason
+        assert isinstance(reason, str) and reason.startswith(
+            "texture has the same value everywhere"
+        )
     # The unusual-objects message names the feature, not its column index.
     rows, fields = [], []
     for repeat in ("R1", "R2", "R3"):
@@ -286,7 +288,7 @@ def test_p9_7_near_constant_features_are_refused_and_named():
         reference={"condition": "MOCK"},
     )
     statuses = " ".join(result.groups["status"])
-    assert "['texture']" in statuses and "['1']" not in statuses
+    assert "texture has the same value everywhere" in statuses and "1 has" not in statuses
 
 
 def test_the_novelty_radius_reads_the_square_root_of_the_weighted_inertia():

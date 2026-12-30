@@ -93,13 +93,23 @@ def test_a_line_is_at_most_a_group_to_validate():
     assert set(table["kind"]) <= {"main", "group"}
 
 
+def test_a_slice_of_features_that_repeat_one_another_does_not_stand_clearly_apart():
+    """Ten features that measure two things: a slice of the flat cloud holds 91% or more of its
+    neighbours, without any group."""
+    rng = np.random.default_rng(1)
+    values = rng.normal(size=(2400, 2)) @ rng.normal(size=(2, 10))
+    table = _found(values + rng.normal(0, 0.1, (2400, 10)))
+    purity = table.loc[table["kind"] == "group", "purity"]
+    assert 0.91 <= purity.max() < CLEAR
+
+
 def test_a_separate_blob_is_a_group_with_a_rule_that_finds_it():
     rng = np.random.default_rng(1)
     values = np.vstack([rng.normal(size=(2160, 4)), rng.normal(size=(240, 4)) + [5, 0, 0, 0]])
     table = _found(values).set_index("population")
     assert list(table["kind"]) == ["main", "group"]
     assert table.loc["G1", "observations"] == pytest.approx(240, abs=12)
-    assert table.loc["G1", "purity"] >= 0.94
+    assert table.loc["G1", "purity"] >= CLEAR
     # One threshold on the feature that sets it apart, right on held-out cells.
     assert table.loc["G1", "rule"].startswith("f0 >")
     assert table.loc["G1", "rule_recall"] > 0.95 and table.loc["G1", "rule_precision"] > 0.95
@@ -195,7 +205,7 @@ def test_a_group_in_one_field_is_checked_on_held_out_cells_and_says_so():
     # The numbers are the procedure's, the rule shown fitted on every cell.
     words = rule_words(row, "cells")
     assert "fitted on all the cells" in words
-    assert "refitted with cells held out (the group is in one field)" in words
+    assert "Fitted again without some cells (the group is in one field)" in words
     assert "whole fields" in rule_words(row.replace("cells", "fields"), "cells")
 
 

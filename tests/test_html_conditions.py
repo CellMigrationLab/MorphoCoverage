@@ -14,7 +14,7 @@ from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report
 from _helpers_reports import across_of
 
 from morphocoverage._wording import change, p_value
-from morphocoverage.sampling_unit.legend_text import _wells, n_sentence
+from morphocoverage.sampling_unit.legend_text import _wells, fold, n_sentence
 from morphocoverage.workflows import html_report
 from morphocoverage.workflows._html_across import d_per_repeat
 
@@ -75,7 +75,10 @@ def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_t
     for block in blocks:
         feature = html.unescape(re.search(r"<h4>([^<]*)</h4>", block).group(1)).rsplit(": ", 1)[0]
         legend = re.search(
-            r'<summary>For a figure legend</summary><p class="legend-box">(.*?)</p>', block
+            r'<details class="vignette">.*?For a figure legend</strong></p>'
+            r'<p class="paper">(.*?)</p></details>',
+            block,
+            re.DOTALL,
         )
         assert legend, feature
         words = _text(re.sub(r'<span class="tip".*?</span>', "", legend.group(1)))
@@ -89,12 +92,15 @@ def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_t
         least = int(rows["repeat_observations_min"].min())
         words = re.sub(r" ([,;.])", r"\1", words)  # the tags' spaces before punctuation
         assert words.startswith(f"{feature} in "), words[:120]
-        head = f"{shown} cells from n = {repeats} biological repeats, 2 wells per "
-        assert f"{head}condition in each repeat, at least {least} per condition and repeat" in words
-        assert "p of a two-sided paired t-test on the means of the repeats" in words
+        n = f"n = {repeats} biological repeats ({shown:,} cells in total, at least {least} per "
+        assert f"{n}condition and repeat; 2 wells per condition in each repeat)" in words
+        assert (
+            "P values of two-sided paired t-tests on the means of the biological repeats" in words
+        )
         for r in rows.itertuples():
             p = f"= {p_value(r.p)}".replace("= ≤", "≤")
-            clause = f"{r.condition}, {change(r.change, r.values)}, d {r.d:+.2f}, p {p}"
+            d = f"{r.d:+z.2f}".replace("-", "−")
+            clause = f"{r.condition}, {fold(change(r.change, r.values))} (d = {d}, p {p})"
             assert clause in words
 
 
@@ -169,8 +175,8 @@ def test_wells_and_the_correction_family_are_said_as_the_legend_says_them():
     )
     assert n_sentence(counts, "ctrl", "cells", _wells(contrast)) == (
         (
-            "315 cells from n = 3 biological repeats, 3 wells per condition in each "
-            "repeat, at least 40 per condition and repeat"
+            "n = 3 biological repeats (315 cells in total, at least 40 per condition and "
+            "repeat; 3 wells per condition in each repeat)"
         ),
         False,
     )
@@ -190,10 +196,10 @@ def test_the_legend_counts_only_repeats_holding_the_condition_and_the_control():
     text, by_condition = n_sentence(counts, "ctrl", "cells")
     assert by_condition
     assert text == (
-        "295 cells. a: 93 cells from n = 3 repeats, at least 30 per repeat, and 33 "
-        "in repeats without the control, not compared; b: 63 cells from n = 3 repeats, at "
-        "least 20 per repeat; ctrl: 78 cells from n = 3 repeats, at least 25 per repeat, and "
-        "28 in repeats without another condition, not compared"
+        "295 cells in total. Biological repeats: ctrl, n = 3 (78 cells, at least 25 per repeat; "
+        "28 cells in repeats without another condition, not compared); a, n = 3 (93 cells, at "
+        "least 30 per repeat; 33 cells in repeats without the control, not compared); b, n = 3 "
+        "(63 cells, at least 20 per repeat)"
     )
     table = pd.DataFrame(
         {

@@ -26,6 +26,7 @@ _NEAR, _FAR = to_rgb("#1f5fa8"), to_rgb("#f0efec")
 _SAME = to_rgb("#dcdcdc")  # a condition with itself
 # With more squares than this, a heatmap shows its colours only.
 _WRITTEN = 1500
+PAGE = 7.0  # inches, the width of a journal page
 Branches = Sequence[Mapping[str, Any]]
 
 
@@ -42,20 +43,29 @@ class Bar(NamedTuple):
 
 def neighbours_figure(bars: Sequence[Bar]) -> Figure:
     """The share of the closest neighbours from the same condition, a bar for each condition."""
-    figure = Figure(figsize=(6.4, 1.1 + 0.36 * len(bars)), layout="constrained")
+    figure = Figure(figsize=(5.0, 0.9 + 0.28 * len(bars)), layout="constrained")
     ax = figure.add_subplot()
     for y, bar in enumerate(bars):
         ax.barh(y, bar.share, height=0.6, color=bar.colour, alpha=0.8)
         ax.plot([bar.chance] * 2, [y - 0.4, y + 0.4], color=INK, linewidth=2)
         if len(bar.repeats) > 1:
-            ax.plot(bar.repeats, [y] * len(bar.repeats), "o", color=INK, markersize=3.5)
+            ax.plot(
+                bar.repeats, [y] * len(bar.repeats), "o", color=INK, markersize=3.5, clip_on=False
+            )
     style_axes(ax, grid="x")
+    ax.tick_params(labelsize=9)
+    ax.xaxis.label.set_size(9)
     ax.set_yticks(range(len(bars)), [bar.name for bar in bars])
     ax.set_ylim(len(bars) - 0.4, -0.6)
     ax.set_xlim(0, 1)
     ax.set_xticks(np.linspace(0, 1, 6), [percent(x) for x in np.linspace(0, 1, 6)])
     ax.set_xlabel("closest neighbours from its own condition")
     return figure
+
+
+def is_written(rows: int, columns: int) -> bool:
+    """Whether a heatmap of ``rows`` by ``columns`` holds its numbers and marks."""
+    return rows * columns <= _WRITTEN
 
 
 def _draw_tree(ax: Any, tree: Branches, *, above: bool = False) -> None:
@@ -78,8 +88,10 @@ def _squares(
     colours: np.ndarray,
     text: Sequence[Sequence[str]] | None,
     names: tuple[Sequence[str], Sequence[str]],
+    font: float = 7,
 ) -> None:
-    """A heatmap of ``colours`` (rows by columns by RGB) with its ``text`` and ``names``."""
+    """A heatmap of ``colours`` (rows by columns by RGB) with its ``text`` (in ``font`` points) and
+    ``names``."""
     ax.imshow(colours, aspect="auto", interpolation="nearest")
     rows, columns = names
     ax.set_yticks(range(len(rows)), rows, fontsize=8)
@@ -93,18 +105,22 @@ def _squares(
         for j, said in enumerate(line):
             if said:
                 ink = _ink(tuple(colours[i, j]))
-                ax.text(j, i, said, ha="center", va="center", fontsize=7, color=ink)
+                ax.text(j, i, said, ha="center", va="center", fontsize=font, color=ink)
 
 
 def similarity_figure(
     names: Sequence[str], panels: Mapping[str, np.ndarray], tree: Branches
 ) -> Figure:
     """The distance between every two conditions with their tree, its exploratory p and its
-    reproducible p (``panels``: ``distance``, ``p`` and ``p_repeats``, NaN where not drawn), the
-    conditions in the order of the tree."""
+    reproducible p (``panels``: ``distance``, ``p`` and ``p_repeats``, NaN where not drawn;
+    ``through``: the distances through the control, marked †), the conditions in the order of the
+    tree."""
     n = len(names)
-    side = max(2.4, 0.5 * n + 1.0)
-    figure = Figure(figsize=(3 * side + 1.4, side + 0.5), layout="constrained")
+    # The width of a journal page where the squares can still be read.
+    named = 0.075 * max(map(len, names)) + 0.9
+    side = max(1.7, min(max((PAGE - named) / 3, 0.36 * n), 0.42 * n + 0.6))
+    figure = Figure(figsize=(3 * side + named, side + named), layout="constrained")
+    font = min(7.0, 14 * side / n)  # "≤ 0.001" inside its square
     axes = figure.subplots(1, 4, gridspec_kw={"width_ratios": [0.25, 1, 1, 1]})
     _draw_tree(axes[0], tree)
     axes[0].set_ylim(n - 0.5, -0.5)
@@ -125,12 +141,14 @@ def similarity_figure(
                 if key == "distance":
                     share = value / most if most and np.isfinite(value) else 1.0
                     colours[i, j] = [a + (b - a) * share for a, b in zip(_NEAR, _FAR, strict=True)]
-                    text[i][j] = f"{value:.2f}" if np.isfinite(value) else "–"
+                    mark = "†" if panels["through"][i, j] else ""
+                    text[i][j] = f"{value:.2f}{mark}" if np.isfinite(value) else "–"
                 else:
                     colours[i, j] = p_colour(value)
                     text[i][j] = format_p(value) if np.isfinite(value) else "–"
-        _squares(ax, colours, text if n * n <= _WRITTEN else None, (names, names))
-        ax.set_title(title, loc="left", fontsize=10)
+        rows = names if key == "distance" else [""] * n  # the rows are the same in all three
+        _squares(ax, colours, text if is_written(n, n) else None, (rows, names), font)
+        ax.set_title(title, loc="left", fontsize=9)
     return figure
 
 
@@ -153,8 +171,10 @@ def features_figure(
     longest = max(map(len, grid.features), default=0)
     beside = 1.0 if len(tree) else 0.01
     over = 0.6 if len(above) else 0.01
-    wide, high = max(1.6, 0.62 * columns), max(1.2, 0.24 * rows)
-    size = (0.075 * longest + beside + wide + 0.4, high + over + 1.1)
+    named = 0.075 * longest + beside + 0.4
+    wide = max(1.6, min(max(PAGE - named, 0.45 * columns), 0.62 * columns))
+    high = max(1.2, min(0.24, max(0.12, 9 / rows)) * rows)
+    size = (named + wide, high + over + 1.1)
     figure = Figure(figsize=size, layout="constrained")
     axes = figure.subplots(
         2, 2, gridspec_kw={"width_ratios": [beside, wide], "height_ratios": [over, high]}
@@ -172,7 +192,7 @@ def features_figure(
     colours = np.array([[d_colour(float(d)) for d in line] for line in grid.d])
     empty = [j for j in range(columns) if not any(line[j] for line in grid.text)]
     colours[:, empty] = _SAME  # the control's column
-    written = grid.text if rows * columns <= _WRITTEN else None
+    written = grid.text if is_written(rows, columns - len(empty)) else None
     _squares(main, colours, written, (grid.features, grid.conditions))
     for cut in cuts:
         main.axhline(cut - 0.5, color=INK, linewidth=1)
@@ -190,7 +210,9 @@ def moves_figure(
     ``top``; ``labels``: the words under the axis, and how a movement is written."""
     across = min(3, len(curves))
     down = -(-len(curves) // across)
-    figure = Figure(figsize=(3.4 * across, 2.7 * down), layout="constrained")
+    figure = Figure(
+        figsize=(2.2 * across + 0.4 + 0.6 * (across < 2), 2.2 * down), layout="constrained"
+    )
     axes = np.atleast_1d(figure.subplots(down, across, sharey=True)).ravel()
     for ax in axes[len(curves) :]:
         ax.axis("off")
@@ -202,11 +224,12 @@ def moves_figure(
         ax.axhline(1.0, color=_LIMIT, linewidth=1.2)
         ax.axvline(have, color=INK, linewidth=1, linestyle="--")
         style_axes(ax, grid="")
+        ax.tick_params(labelsize=8)
         ax.set_ylim(0, top)
         ax.yaxis.set_major_formatter(lambda value, _: labels[1](value))
         ax.set_title(name, loc="left", fontsize=10)
-        ax.set_xlabel(labels[0])
-    figure.supylabel("movement (% of the limit)", fontsize=9)
+    figure.supxlabel(labels[0], fontsize=9)
+    figure.supylabel("expected change (% of the limit)", fontsize=9)
     return figure
 
 
@@ -214,6 +237,7 @@ __all__ = [
     "Bar",
     "Grid",
     "features_figure",
+    "is_written",
     "moves_figure",
     "neighbours_figure",
     "similarity_figure",

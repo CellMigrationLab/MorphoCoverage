@@ -13,16 +13,12 @@ from ..._wording import count
 from ...sampling_unit import result_rules as rules
 from ...sampling_unit._text_bank import section
 from ...sampling_unit.experiment_needs import MEANS
-from .next_time import most, unit, where
+from .next_time import most, these, unit, where
 from .words import Words, about, capital, held, of
 
 TEXT = section("enough")
 
 YES = (rules.ENOUGH, rules.WELLS_UNKNOWN)
-
-
-def _these(judged: int) -> str:
-    return "this one" if judged == 1 else "these"
 
 
 def _unknown(words: Words, reason: str, condition: Any) -> str:
@@ -41,13 +37,12 @@ def answer(words: Words, row: Any) -> str:
     if row.imaged in YES:
         planned = row.repeats_judged < rules.PLANNED_REPEATS
         kind = "yes, planned" if planned else "yes"
-        said = words(TEXT.answers[kind], these=_these(row.repeats_judged))
-        extra += [_one_well(words, [row.one_well])] if row.one_well else []
+        said = words(TEXT.answers[kind], these=these(row.repeats, row.repeats_judged))
     else:
         known = np.isfinite(row.fields_needed)
         more = words(TEXT.more["fields" if known else "many"], n=f"{row.fields_needed:.0f}")
         kind = "uncertain" if row.imaged == rules.SIZE_UNCERTAIN else "no"
-        said = words(TEXT.answers[kind], more=more, More=capital(more))
+        said = words(TEXT.answers[kind], more=more)
     return " ".join([said, *extra])
 
 
@@ -69,9 +64,17 @@ def line(words: Words, rows: pd.DataFrame, word: str = "feature") -> str:
         kind = "one yes" if yes.all() else "one no"
     if held < rules.PLANNED_REPEATS:
         kind += ", planned"
-    said = [words(TEXT.lines[kind], **of(int(yes.sum()), len(judged), word), these=_these(held))]
-    if unsure := int(judged["imaged"].eq(rules.SIZE_UNCERTAIN).sum()):
-        said.append(words(TEXT.lines["uncertain"], n=unsure))
+    unsure = int(judged["imaged"].eq(rules.SIZE_UNCERTAIN).sum())
+    if unsure and len(judged) == 1:
+        kind, unsure = "one uncertain", 0
+    like = these(int(judged["repeats"].max()), held)
+    said = [words(TEXT.lines[kind], **of(int(yes.sum()), len(judged), word), these=like)]
+    if unsure:
+        counted = words(
+            TEXT.lines["uncertain" if yes.any() else "only uncertain"],
+            **of(unsure, len(judged), word),
+        )
+        said = [*said, counted] if yes.any() else [counted]
         if others := len(judged) - int(yes.sum()) - unsure:
             said.append(words(TEXT.lines["others"], n=others))
     if judged["one_well"].ne("").any():
@@ -84,22 +87,45 @@ def precise(words: Words, needs: pd.DataFrame) -> str:
     row: Any = next(needs[needs["about"].eq(MEANS)].itertuples(), None)
     if row is None or not row.of:
         return TEXT.answers["no control"]
+    if row.reason:
+        return words(TEXT.precise["not known"], feature=row.feature, reason=row.reason)
     total = count(int(row.of), unit(words))
     have = "has" if 1 in (row.now, row.of) else "have"
     kind = "now" if row.of > 1 else "one yes" if row.now else "one no"
     said = [words(TEXT.precise[kind], n=row.now, of=total, have_=have, feature=row.feature)]
-    if row.reason:
-        said.append(words(TEXT.precise["not known"], reason=row.reason))
-    elif row.fields_per_well > row.have_fields:
-        have = held(row.have_fields, row.fields_per_well)
+    if row.fields_per_well > row.have_fields:
+        have = held(row.have_fields)
         numbers = {"Fields": capital(most(row.fields_per_well)), "have": have}
         said.append(words(TEXT.precise["needs"], where=where(words, row), **numbers))
     return " ".join(said)
 
 
-def status(table: pd.DataFrame) -> Status:
-    """Whether every result has enough fields, not all of them, or none can be judged."""
-    imaged = table["imaged"][table["imaged"].ne(rules.NOT_JUDGED)]
-    if imaged.empty:
+def precise_status(needs: pd.DataFrame) -> Status:
+    """Without a comparison: whether every well has a precise mean, not all, or none is judged."""
+    row: Any = next(needs[needs["about"].eq(MEANS)].itertuples(), None)
+    if row is None or not row.of or row.reason:
         return Status.NOT_ASSESSED
-    return Status.OK if imaged.isin(YES).all() else Status.CAUTION
+    return Status.OK if row.now == row.of else Status.CAUTION
+
+
+def status(table: pd.DataFrame) -> Status:
+    """Whether every result has enough fields, not all of them, or none can be judged. Nor is it
+    enough for all when nothing is known of a condition."""
+    judged = table[table["imaged"].ne(rules.NOT_JUDGED)]
+    if judged.empty:
+        return Status.NOT_ASSESSED
+    every = judged["condition"].nunique() == table["condition"].nunique()
+    return Status.OK if every and judged["imaged"].isin(YES).all() else Status.CAUTION
+
+
+def badge(answers: Any) -> str:
+    """The word of the badge when the ``answers`` are no everywhere; else empty: the status has
+    its own."""
+    if answers is None:
+        return ""
+    if len(table := answers.table):
+        none = status(table) is Status.CAUTION and not table["imaged"].isin(YES).any()
+    else:
+        means = answers.needs[answers.needs["about"].eq(MEANS)]
+        none = precise_status(answers.needs) is Status.CAUTION and means["now"].iloc[0] == 0
+    return TEXT.badge_no if none else ""

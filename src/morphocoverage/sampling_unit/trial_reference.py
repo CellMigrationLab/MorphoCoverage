@@ -56,6 +56,7 @@ from ._label_shuffles import (
     every_assignment,
     permuted_within,
 )
+from ._text_bank import section
 from ._units import FIELD, is_exact
 from .trial_score import (
     NOT_ASSESSED,
@@ -69,6 +70,8 @@ from .trial_score import (
     scored_trial,
 )
 from .whole_table import _units
+
+TEXT = section("states").reference
 
 N_SHUFFLES = 200
 UNRESOLVED = "unresolved"
@@ -203,36 +206,18 @@ def _limitation(
     notes = [best.limitation] if best.limitation else []
     conditions = len(np.unique(shuffled.labels))
     if conditions > 2:
-        notes.append(
-            f"{conditions} conditions compared: the p is against no difference between any of "
-            "them; a low p does not say that the worst pair, or every pair, differs. For one "
-            "pair, give pairs=[(condition, control)]"
-        )
+        notes.append(TEXT["several conditions"].format(conditions=conditions))
     if shuffled.name == FIELD:
         # Always: wells that were not declared cannot be told from the tables.
-        notes.append(
-            f"fields shuffled one by one: if fields share a well, name it "
-            f"({TECHNICAL_REPEAT_COLUMN!r} or unit_col), or the p is too small"
-        )
+        notes.append(TEXT["fields shuffled"].format(column=TECHNICAL_REPEAT_COLUMN))
     if distinct < MIN_ASSIGNMENTS:
-        notes.append(
-            f"{distinct} distinct assignments, fewer than {MIN_ASSIGNMENTS}: the shuffles cannot "
-            "resolve a difference"
-        )
+        notes.append(TEXT["few assignments"].format(assignments=distinct, least=MIN_ASSIGNMENTS))
     elif drawn is not None and monte_carlo_p(0, drawn) > REACHABLE:
-        notes.append(
-            f"too few shuffles: raise n_shuffles ({drawn} random ones give no p below "
-            f"{monte_carlo_p(0, drawn):.2g})"
-        )
+        notes.append(TEXT["few shuffles"].format(shuffles=drawn, p=monte_carlo_p(0, drawn)))
     elif smallest > REACHABLE:
-        notes.append(
-            f"many assignments score alike: the smallest p they can give is {smallest:.2g}, so a "
-            "difference cannot reach a low p"
-        )
+        notes.append(TEXT["alike"].format(smallest=smallest))
     if unscored:
-        notes.append(
-            f"{unscored} shuffles left a trial without a score, counted as at least the best"
-        )
+        notes.append(TEXT["unscored"].format(unscored=unscored))
     return "; ".join(notes)
 
 

@@ -22,6 +22,7 @@ from morphocoverage.multivariate_outcomes import QuantileError
 from morphocoverage.retrospective import OutcomeCriterion
 from morphocoverage.sampling_unit.distribution import distribution_contrast
 from morphocoverage.workflows import Setup, html_report
+from morphocoverage.workflows._html_enough import without_rare
 from morphocoverage.workflows._label_control import _robust, label_control, label_text
 from morphocoverage.workflows._rare_share import share_by_field, with_share
 
@@ -113,7 +114,7 @@ def test_the_label_checks_what_the_features_see(screen):
     rng = np.random.default_rng(3)
     blind = objects.assign(mitotic=rng.random(len(objects)) < 0.05)
     said = label_text(label_control(blind, fovs, _setup()))
-    assert "the features see this state only in part" in said
+    assert "a phenotype like it may be missed" in said
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
@@ -139,14 +140,19 @@ def test_the_targets_have_their_own_tabs_after_the_features(screen, tmp_path):
     tabs = re.findall(r'role="tab" id="enough-tab-\d+"[^>]*>([^<]+)<', card)
     assert tabs == ["rare phenotype", "fingerprint"]
     top = html.unescape(re.sub(r"<[^>]+>", "", card[: card.index("<summary>Details")]))
-    assert "The rare phenotype, mitotic, was seen in at least 3 fields in" in top
-    assert "The fingerprint is within its tolerance in" in top
+    assert "The rare phenotype “mitotic” was seen in at least 3 fields in" in top
+    assert "The fingerprint is measured precisely enough in" in top
     last = len(tabs) - 1
     fingerprint = card[card.index(f'id="enough-panel-{last}"') :]
-    assert "The fingerprint, the 10-90% quantiles within 0.1 SD: its error" in html.unescape(
-        fingerprint
+    assert ", the 10-90% quantiles within 0.1 SD: its error" in html.unescape(
+        re.sub(r"<[^>]+>", "", fingerprint)
     )
     assert "Optimise judges it" not in card and "held-back" not in card
+    # The labelled share is not counted as a feature: it has no rank.
+    assert "<h4>mitotic share</h4>" in page
+    # The text report's sentence is left out where the targets give it.
+    said = "<p>The rare phenotype, mitotic (pH3), to be seen in at least 3 fields: x.</p>"
+    assert without_rare(result, f"{said}\n<p>Other.</p>") == "<p>Other.</p>"
 
 
 def test_issue_145_a_comparison_not_tested_is_not_called_not_significant():
@@ -193,7 +199,7 @@ def test_issue_147_the_table_keeps_the_smallest_p_when_it_is_cut():
 
 def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     # Regression (#333): a well with fewer than 4 fields left the tally, so the fingerprint
-    # read "within it in 17 of 17 wells" and "in every well" with 18 wells declared.
+    # read "17 of 17 wells reach it" and "in every well" with 18 wells declared.
     from types import SimpleNamespace
 
     from morphocoverage.workflows._enough_targets import fingerprint_lines, fingerprint_precision
@@ -211,11 +217,11 @@ def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     precision = fingerprint_precision(objects, fovs, setup)
     assert precision["met"].isna().sum() == 1 and precision["met"].dropna().all()
     text = " ".join(" ".join(fingerprint_lines(precision, "well", "fields")).split())
-    assert "within it in 17 of 17 wells: enough in the wells judged. Not judged in 1 well" in text
+    assert "17 of 17 wells reach it: enough in the wells judged. Not judged in 1 well" in text
     assert "fewer than 4" in text
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
-    assert lines == ["The fingerprint is within its tolerance in 17 of 17 wells judged."]
+    assert lines == ["The fingerprint is measured precisely enough in 17 of 17 wells judged."]
     assert [mark for _, mark, _ in tabs] == ["⚠️"]  # not ✅ with a well not judged (#333)
     result.results["fingerprint_precision"] = precision[precision["met"].notna()]
     assert [mark for _, mark, _ in _targets(result, "well", "field")[1]] == ["✅"]
@@ -306,7 +312,7 @@ def test_the_assessed_denominator_is_given_with_the_answer():
     assert not check.reason and check.assessed == check.labelled == 10
     assert check.recognized == pytest.approx(1.0)
     assert "the features see this state" in label_text(check)
-    assert "only in part" not in label_text(check)
+    assert "may be missed" not in label_text(check)
 
 
 def test_the_label_check_reads_within_each_condition():

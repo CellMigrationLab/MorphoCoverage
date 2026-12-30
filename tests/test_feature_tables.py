@@ -99,6 +99,9 @@ def test_missing_values_are_counted_and_kept():
     assert "3 missing values in 2 rows, which every analysis reading DINO leaves out" in (
         result.summary()
     )
+    # The rows stay when the columns with the gaps are left out instead.
+    (line,) = result.lines(left_out=("e0", "e2"))
+    assert line.endswith("; 3 missing values in 2 rows.")
 
 
 @pytest.mark.parametrize(
@@ -408,7 +411,7 @@ def test_the_page_draws_a_map_per_table_the_combined_one_first(combined_report, 
     # (No normalised view here: the explainable features hold negative values.)
     assert data["values"] == ["raw", "centred"]
     assert set(data["sets"]["centred"]) == {"sep", "noise"}
-    assert "Centred: each column of an other feature table minus a median" in text
+    assert "Each column of another feature table (an embedding) minus a median" in text
     assert "centred per biological repeat on the median of the per-condition medians" in text
     # In the interactive maps only: no static figure or CSV of its own.
     assert not (tmp_path / "figures" / "pca_centred_sep.png").exists()

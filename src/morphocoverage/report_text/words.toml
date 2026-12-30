@@ -1,0 +1,23 @@
+# What a sentence takes from what was recorded: {place} and {compare}; then the
+# analyses that are exploratory.
+
+[place]
+wells = "in each well"
+"no wells" = "for each condition in each repeat"
+
+# Where to compare the repeats.
+[compare]
+plotted = "in the figures of “Do the features differ between conditions?”"
+"not plotted" = "on the map (“Highlight”)"
+
+# The analyses not validated by the benchmark yet, and what is said of them.
+[exploratory]
+one = "{names} is exploratory: the method is not validated yet."
+several = "{names} are exploratory: the methods are not validated yet."
+covariance = "the covariance fingerprint"
+fingerprint = "the fingerprint"
+rare = "the rare target"
+novelty = "the search for new kinds"
+positive = "the positive control's check, on the definition of new"
+distribution = "beyond the mean"
+populations = "the comparison of the groups between conditions"

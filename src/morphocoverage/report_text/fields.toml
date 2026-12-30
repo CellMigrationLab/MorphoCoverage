@@ -5,7 +5,7 @@ general = """
 Each field is compared with the other fields of the same condition and repeat. Your tables are
 checked for errors."""
 assumes = "The other fields are good. Focus and outlines are not checked here."
-values_general = "Your tables are checked for errors. Single {many} are not compared."
+values_general = "Your tables are checked for errors."
 # Above the table of the copies: every answer counts them.
 copies_table = """
 These fields hold the same data as another field, all of it or a part. Their {many} are counted
@@ -39,6 +39,10 @@ some = "Not all repeats could be checked."
 alone = "With so few {many} for each condition and repeat, no {one} is compared with others."
 tables = "{things} to check in the tables."
 details = "See Details."
+"per field" = """
+The number of {many} per field in {conditions} is far from that of the control: see “Do the features
+differ between conditions?”."""
+many = " ({n} of them in {features} features or more)"
 
 # Why a field is listed.
 [reasons]

@@ -93,7 +93,11 @@ def test_a_group_is_planned_where_it_is_rarest_with_its_rule(plain, monkeypatch)
     name, panel = next((o, p) for o, p in choices.items() if " seen in at least 2 fields" in o)
     group = name.split()[0]
     words = re.sub(r"<[^>]+>", " ", panel)
-    assert "Once" in words and "validated on the images" in words and "rarest" in words
+    assert (
+        "First look at the images" in words
+        and "label its cells with its rule" in words
+        and "rarest" in words
+    )
     exec(_code(panel), {"result": result, "objects": objects.copy(), "fovs": fovs})  # noqa: S102
     setup, labelled = seen["setup"], seen["objects"][group]
     assert setup.rare_label == group and labelled.dtype == bool
@@ -112,7 +116,9 @@ def test_live_on_a_group_stops_on_the_group_alone(plain, monkeypatch):
     name, panel = next(iter(choices.items()))
     assert "has been seen in 2 fields" in name
     # max_risk is a posterior risk, not the false-stop rate at 3 occurrences (#345, in #343).
-    assert "the posterior risk of stopping too early is 5%" in re.sub(r"\s+", " ", panel)
+    assert "Given the fields seen, the risk of stopping too early is 5%" in re.sub(
+        r"\s+", " ", panel
+    )
     exec(_code(panel), {"result": result, "objects": objects, "fovs": fovs})  # noqa: S102
     session = _Folder.seen["session"]
     assert _Folder.seen["watch"]["until_stop"] == "latest_group"
@@ -248,7 +254,10 @@ def test_a_pilot_condition_is_named_and_the_others_still_planned(plain):
     assert "With 2 biological repeats for narrow" in words
     listed = {c for _, c in re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td>", panel)}
     assert "narrow" not in listed
-    assert listed or "Every condition with 3 or more repeats is reproducible" in words
+    assert (
+        listed
+        or "Every condition with 3 or more repeats differs reproducibly from its control" in words
+    )
 
 
 def test_the_incidence_counts_the_fields_without_observations():
@@ -289,13 +298,13 @@ def test_the_plan_names_the_conditions_that_never_show_the_phenotype():
     result = SimpleNamespace(setup=_setup(fingerprint=(), rare=None, rare_label=None))
     shown = _incidence(result, objects, fovs, objects["mitotic"])
     _, panel = _live_rare(result, fovs, "mitotic", shown, None, "mitotic", None)
-    assert f"as in {shown.condition}, where it is rarest here;" in panel
+    assert f"as in {shown.condition}, where it is rarest here." in panel
     label = objects["mitotic"] & (objects["condition"] != "arrest")
     found = _incidence(result, objects, fovs, label)
     _, panel = _live_rare(result, fovs, "mitotic", found, None, "mitotic", None)
     assert (
         f"as in {found.condition}, where it is rarest among those that show it here "
-        "(not seen in arrest, so not planned for there);"
+        "(not seen in arrest, so not planned for there)."
     ) in panel
 
 
@@ -354,12 +363,12 @@ def test_a_condition_without_a_repeat_plan_is_said_not_assessable_in_the_table()
     assert option == "A difference from the control"
     assert panel == (
         "<p>Optimise plans each well&#x27;s own measurements, not a comparison. A difference "
-        "from the control is planned in biological repeats. For each condition not yet "
-        "reproducible across repeats, the repeats a paired t-test on the repeat means needs for "
-        "80% power, times 1.5 because what was seen is uncertain, if the change and the "
-        "variation seen here recur, each repeat with its own control. Reproducible across "
-        "repeats already: area (a). Not assessable: these data give "
-        "no plan, for the reason in its row.</p>"
+        "from the control is planned in biological repeats. The number, for each "
+        "difference of area not yet reproducible, is the repeats that a paired t-test on the "
+        "repeat means needs for 80% power, times 1.5 because the difference seen is uncertain. It "
+        "assumes that the difference and the variation seen here come back. Each repeat needs "
+        "its own control. Reproducible across repeats already: area (a). Not assessable: these "
+        "data give no plan, for the reason in its row.</p>"
         '<div class="table-wrap"><table class="sortable"><thead><tr><th>feature</th>'
         "<th>condition</th><th>change seen</th><th>repeats needed</th><th>with twice "
         "the fields per repeat</th></tr></thead><tbody><tr><td>area</td>"

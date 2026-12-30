@@ -11,7 +11,11 @@ import pandas as pd
 from .._identity import typed_frame, typed_labels
 from .._wording import listing
 from ..data_check import validate_input_tables
+from ..sampling_unit._text_bank import section
 from ._feature_space import table_columns
+from ._pairing import paired_inputs
+
+TEXT = section("next_time").rarest
 
 
 class _Rarest(NamedTuple):
@@ -28,18 +32,15 @@ class _Rarest(NamedTuple):
         if not self.absent:
             return "", ""
         unseen = listing(list(self.absent), 4)
-        return " among those that show it", f" (not seen in {unseen}, so not planned for there)"
+        return TEXT["among"], TEXT["unseen"].format(names=unseen)
 
     def everywhere(self, name: str) -> str:
         """Why there is nothing to plan when every field of those conditions holds ``name``: a
         ``RareTarget`` needs a share below 1 (written with 4 decimals); empty otherwise."""
         if round(self.incidence, 4) < 1:
             return ""
-        shows = " that shows it" if self.absent else ""
-        return (
-            f"Nothing to plan for {name}: every field of every condition{shows} holds it"
-            f"{self.words()[1]}."
-        )
+        said = TEXT["nothing, some" if self.absent else "nothing"]
+        return said.format(name=name, unseen=self.words()[1])
 
 
 def _incidence(
@@ -71,7 +72,11 @@ def _incidence(
     fields = pd.DataFrame({"condition": typed_labels(data.fovs["condition"])})
     fields = fields.assign(_held=index.isin(held))[~index.isin(unknown)]
     by = fields.groupby("condition", sort=False)["_held"].mean()
-    absent = tuple(str(c) for c in by.index[by == 0])
+    # Named by its ID, as everywhere on the page, never by its folder.
+    named = paired_inputs(objects, fovs, result.setup).fovs["condition"]
+    ids = dict(zip(typed_labels(fovs["condition"]), named, strict=True))
+    by.index = [str(ids.get(c, c)) for c in by.index]
+    absent = tuple(by.index[by == 0])
     by = by[by > 0]
     if by.empty:
         return None

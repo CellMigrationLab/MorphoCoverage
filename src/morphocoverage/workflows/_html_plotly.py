@@ -25,6 +25,7 @@ import pandas as pd
 
 from .._palette import COLOURS
 from .._repeat_groups import repeat_level
+from .._style import condition_name
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from ..plots_pairwise import (
@@ -39,8 +40,11 @@ from ..plots_pairwise import (
     paired_square,
 )
 from ..sampling_unit._null_counts import UNRESOLVED
+from ..sampling_unit._text_bank import section
 from ..schema import fov_positions
 from ._rare_share import plotted_values
+
+HOVER = section("conditions").hover
 
 ASSET = Path(__file__).with_name("assets") / "plotly-cartesian.min.js"
 MAX_POINTS = 4000
@@ -120,13 +124,12 @@ def _d_cell(pair: Any, row: Any, column: Any) -> _Cell:
     value = pair.d if pair.first == row else -pair.d
     d = _number(value, 3)
     batch = pair.shared_repeats == 0
-    text = "–" if d is None else f"{value:+.2f}" + ("†" if batch else "")
+    text = "–" if d is None else f"{value:+z.2f}" + ("†" if batch else "")
     mine, theirs = (pair.observations, pair.second_observations)
     if pair.first != row:
         mine, theirs = theirs, mine
-    hover = f"{row} minus {column}: Cohen's d {text} ({mine} vs {theirs} observations)" + (
-        "; imaged in different repeats, so d holds the batch too" if batch else ""
-    )
+    hover = f"{row} minus {column}: Cohen's d {text} ({mine} vs {theirs} observations)"
+    hover += HOVER["batch"] if batch else ""
     return 0.0 if d is None else d, text, hover
 
 
@@ -148,14 +151,8 @@ def _paired_cell(pair: Any, row: Any, column: Any) -> _Cell:
     value, text, words = paired_square(pair)
     if not np.isfinite(value):
         return 0.0, text, f"{row} and {column}: {words}"
-    return (
-        round(p_shade(value), 3),
-        text,
-        (
-            f"{row} and {column}: paired t-test on {pair.shared_repeats} repeats' means "
-            f"({pair.paired_values}), p {text}"
-        ),
-    )
+    held = {"n": pair.shared_repeats, "values": pair.paired_values, "p": text}
+    return round(p_shade(value), 3), text, HOVER["paired"].format(row=row, column=column, **held)
 
 
 def _points(frame: pd.DataFrame, summaries: pd.DataFrame, seed: int) -> dict[str, Any]:
@@ -254,7 +251,7 @@ def caption_lines(figure: Any) -> list[str]:
     """The clauses of the static figure's title, with what hovering a point gives."""
     lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
     if len(lines) > 1:
-        lines[1] += "; hover for where it comes from"
+        lines[1] += HOVER["dot"]
     return lines
 
 
@@ -285,7 +282,7 @@ def feature_specs(
                 "ylabel": figure.axes[0].get_ylabel(),
                 "conditions": [
                     {
-                        "name": "all fields" if c is None else str(c),
+                        "name": condition_name(c),
                         "centre": round(float(centres.loc[c].mean()), 3),
                         # The static figure's own colours: each part colours its own.
                         "colour": own.get(c, colours.get(c, COLOURS[0])),

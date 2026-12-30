@@ -280,6 +280,8 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .vignette .vh { margin: 9px 0 3px; }
 .vignette .vh:first-of-type { margin-top: 0; }
 .vignette p.note, .vignette p.caption { margin: 3px 0; color: var(--text); font-size: 13.5px; }
+.vignette p.paper { margin: 6px 0; user-select: all; }
+.tools > span { margin-right: 14px; white-space: nowrap; }
 .vignette p.note:empty { display: none; }
 .vignette details { margin: 8px 0 0; }
 .answer { font-size: 16px; }
@@ -341,6 +343,7 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .selection th:nth-child(1) { width: 38%; }
 .selection td:nth-child(2) { min-width: 0; }
 .selection .swatch { margin-right: 6px; }
+.alikes .swatch { margin-right: 6px; }
 .alikes td:nth-child(2) { width: 55%; min-width: 180px; }
 .alike { position: relative; display: block; height: 16px; background: var(--surface-2);
   border-radius: 3px; }

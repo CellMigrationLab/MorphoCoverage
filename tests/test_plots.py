@@ -16,7 +16,7 @@ from scenarios import FEATURE_COLS
 import morphocoverage.workflows.figures as figures_module
 from morphocoverage import _figure_layout, validate_input_tables
 from morphocoverage._palette import COLOURS
-from morphocoverage._plots_text import axis_name
+from morphocoverage._plots_text import axis_name, in_lines
 from morphocoverage.plots import _layout
 from morphocoverage.retrospective import dataset_overview
 from morphocoverage.sampling_unit import FeatureRanking
@@ -137,7 +137,7 @@ def test_many_conditions_split_and_many_repeats_are_pooled():
     figures = plots_of_data(objects, fovs, features=["x"], group_cols=GROUPS, technical_col="well")
     ax = figures["x"][0].axes[0]
     assert ax.get_legend() is None
-    assert any("9 wells per biological repeat" in t.get_text() for t in ax.texts)
+    assert "9 wells per biological repeat" in figures["x"][0].caption
 
 
 def test_limits_and_declarations_are_enforced():
@@ -343,8 +343,9 @@ def test_h5_the_palette_note_and_limit_say_what_is_drawn():
     with pytest.raises(ValueError, match="max_technical can be at most 8"):
         plots_of_data(*_pooled_wells(), features=["x"], max_technical=9)
     figure = plots_of_data(*_pooled_wells(), features=["x"], max_technical=1)["x"][0]
-    texts = [t.get_text() for t in figure.axes[0].texts]
-    assert any("the first 1 shaped in order, the others small dots" in t for t in texts)
+    # In the figure's words, never over its points.
+    assert "the first 1 shaped in order, the others small dots" in figure.caption.lower()
+    assert not any("small dots" in t.get_text() for t in figure.axes[0].texts)
 
 
 def test_h10_df2_plots_give_the_top_places_to_the_best_ranked(monkeypatch):
@@ -421,6 +422,7 @@ def test_the_axis_names_the_unit_and_the_n_leaves_out_what_is_not_counted():
     # Normalised values have no unit left.
     assert label(units={"x": "um^2"}, value_note="relative to control") == "x (relative to control)"
     assert axis_name("Nuclei__area", None, "um^2") == "Nuclei area (µm²)"
+    assert in_lines("Cells__area (relative to control)") == "Cells__area\n(relative to control)"
     one = objects.drop_duplicates("image_file").assign(biological_repeat="single")
     alone = fovs.assign(biological_repeat="single")
     for table in (one, alone):

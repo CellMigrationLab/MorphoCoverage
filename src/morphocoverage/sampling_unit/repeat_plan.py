@@ -62,12 +62,15 @@ import pandas as pd
 from scipy import stats
 
 from .._checks import is_integer, is_number
+from .._report_text import section
 from ..metadata import REPEAT_COLUMN as REPEAT
 from ..statistics import ALPHA, POWER, describe, repeat_values
 from ._cell_chance import equal_sides
 from ._experiments import experiments
 from .contrast_repeats import MIN_REPEATS, with_both_means
 from .contrast_sampling import PRACTICAL, projected_fields
+
+TEXT = section("tests").repeats_needed
 
 MAX_REPEATS = 30
 # The repeats advised, as a multiple of the fewest that reach the power (see the module).
@@ -99,11 +102,8 @@ PLAN_COLUMNS = [
 ]
 
 
-MISSING_VALUE = "a value the plan needs is missing, so the repeats needed are not planned"
-DEGENERATE = (
-    "the estimated variance of the repeat effects is zero: the plan is not defined there, "
-    "which is not evidence of no power"
-)
+MISSING_VALUE = TEXT["missing value"]
+DEGENERATE = TEXT["no variance"]
 
 
 def _check_plan(**values: Any) -> None:
@@ -281,12 +281,9 @@ def _plan_row(
         "status": "ok",
     }
     if len(d) < 2:
-        row["status"] = "one biological repeat: the variation between repeats is unknown"
+        row["status"] = TEXT["one repeat"]
     elif len(block) < 2:
-        row["status"] = (
-            f"{len(block)} of {len(d)} repeats with an interval of d (two fields a side): "
-            "the variation between repeats is not estimated"
-        )
+        row["status"] = TEXT["few intervals"].format(with_interval=len(block), repeats=len(d))
     return row
 
 

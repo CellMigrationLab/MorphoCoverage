@@ -14,10 +14,13 @@ from .._gels import apart_in
 from .._too_few import not_run
 from ..statistics import ALPHA
 from ._reading_cells import _cell_version
+from ._text_bank import section
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS, untested_reason
 
+TEXT = section("tests").verdict
+
 CONFIRMED = "reproducible across repeats"
-CONSISTENT = "same direction in every repeat, not significant"
+CONSISTENT = TEXT["consistent"]
 NOT_SIGNIFICANT = "not significant across repeats"
 NOT_TESTED = "not tested across repeats"
 # Enough repeats, but the paired test gives no p: every repeat's change is the same, so it has
@@ -27,16 +30,11 @@ MIXED = "no consistent direction"
 # Significant on the repeats, but the randomization test makes the feature no candidate.
 NO_CANDIDATE = "p ≤ 0.05, but not a candidate"
 # No gel of any repeat holds both sides (``_gels``): the difference can come from the gel.
-GELS_APART = "not known: no gel shared with the control"
+GELS_APART = TEXT["gels apart"]
 # What a reading adds to a verdict, about the ``units`` of the table.
 VERDICT_WHY = {
-    NO_CANDIDATE: (
-        "the change is consistent across the repeats, but the screen does not tell it from the "
-        "spread between the {units}"
-    ),
-    GELS_APART: (
-        "no gel holds both the condition and its control, so the difference can come from the gel"
-    ),
+    NO_CANDIDATE: TEXT["no candidate"],
+    GELS_APART: TEXT["gels apart, why"],
 }
 
 

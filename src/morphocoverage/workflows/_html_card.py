@@ -10,6 +10,7 @@ import html
 from typing import TYPE_CHECKING, Any
 
 from .._style import Status
+from .._unpaired import UNPAIRED
 from .._unpaired_declared import declared_unpaired
 from .._wording import unpaired_code
 from ._html_render import Terms, chip, text_html
@@ -52,6 +53,13 @@ def text_markup(text: str) -> str:
     return TERMS.annotate(page_titles(text_html(text), _Page.words))
 
 
+def without_code(page: str) -> str:
+    """The ``page`` without the code of tables that pair nothing: the text report and the CSV
+    files have it."""
+    page = page.replace(f"({UNPAIRED}, ", "(").replace(f" ({UNPAIRED})", "")
+    return page.replace(f", {UNPAIRED}", "")
+
+
 def general(text: str) -> str:
     """What a figure or a table shows and how to read it."""
     return f'<p class="general">{TERMS.annotate(say(text))}</p>'
@@ -89,12 +97,15 @@ def card(
     status: Status | None = None,
     assumes: str | None = None,
     about: str = "",
+    badge: str = "",
 ) -> str:
-    """The card of a section, the same for every one: its badge and its question, the ``answer``
-    (text), the general text (``about`` in its place, when these data need another), what shows
-    the answer (``view``, markup), what it assumes and the rest folded (``details``, markup)."""
+    """The card of a section, the same for every one: its badge (``badge``: in other words) and its
+    question, the ``answer`` (text), the general text (``about`` in its place, when these data need
+    another), what shows the answer (``view``, markup), what it assumes and the rest folded
+    (``details``, markup)."""
     section = SECTIONS[key]
-    badge = chip(status, section.badges[status]) + " " if status in section.badges else ""
+    said = badge or section.badges.get(status) if status else ""
+    badge = f"{chip(status, said)} " if status and said else ""
     parts = [
         f'<section class="card" id="{key}"><h2>{badge}{html.escape(title_of(key))}</h2>',
         f'<p class="answer">{TERMS.annotate(html.escape(answer))}</p>' if answer else "",

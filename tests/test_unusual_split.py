@@ -231,7 +231,7 @@ def test_the_fields_far_on_most_features_come_first_and_none_is_left_out():
 
 def test_the_answer_counts_the_fields_that_differ_in_many_features():
     said = fields.answer(Words(), 168, 7280, most=36)[1]
-    assert said == "168 of 7280 fields (36 of them in 10 features or more) to check."
+    assert said == "168 of 7,280 fields (36 of them in 10 features or more) to check."
     # Said only when it sets some apart.
     for most in (0, 5):
         assert "features or more" not in fields.answer(Words(), 5, 40, most=most)[1]
@@ -282,7 +282,9 @@ def test_acquisition_qc_reads_the_test_scale_and_one_scale_pooled_over_groups():
     assert 3.5 < row["fold"] < 4.5 and row["log_scale"]
     line = _flat(planted.line())
     assert "(area, 9.3 SDs above, ×3.9)" in line
-    assert "about 0.00017 expected by chance in the 288 values of a field and feature" in line
+    assert (
+        "by chance, almost none of the 288 values checked would be this far (about 0.00017" in line
+    )
     # A null log-normal, field medians of skewed cells: none on the log scale.
     rng = np.random.default_rng(3)
     rows = [
@@ -353,12 +355,12 @@ def test_unusual_shares_read_against_the_controls_and_say_when_they_restate_a_sh
     # A group with no unusual observation: no agreement, the refits' count instead.
     none = found.groups[(found.groups["status"] == "ok") & (found.groups["unusual"] == 0)]
     assert len(none) and none["seed_agreement"].isna().all()
-    assert "– (none unusual" in short and "agree on only 0%" not in short
+    assert "– (none unusual" in short and "only 0% of the unusual" not in short
     # One feature: the shares restate the shift; no table, no stability caution.
     one = unusual_objects(objects, fovs, feature_cols=["area"], reference=CTRL)
     text = _flat(one.summary())
     assert "not informative beyond the difference of the means, so no share is given" in text
-    assert "refits agree" not in text and "unstable" not in text and "Background" not in text
+    assert "calculated again" not in text and "unstable" not in text and "Background" not in text
 
 
 def test_the_glance_reads_each_scored_group_and_one_feature_says_nothing():
@@ -368,7 +370,7 @@ def test_the_glance_reads_each_scored_group_and_one_feature_says_nothing():
     found = unusual_objects(objects, fovs, feature_cols=list(FEATURES), reference=CTRL)
     glance = unusual_alone(found)
     assert "of each group that is not a control, against " in glance
-    assert "of the controls' own (exploratory)" in glance
+    assert "each scored against the other controls (exploratory)" in glance
     assert "images)" not in glance and "cells)" not in glance  # three groups: a range of shares
     alone = found.groups["reference_group"].astype(bool).copy()
     alone[alone.index[~alone][0]] = True  # the controls and one other group

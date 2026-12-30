@@ -13,30 +13,28 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._style import low_to_high
-from .._too_few import MIN_PER_REPEAT, MIN_VALUES, none_run
+from .._too_few import none_run
 from .._unpaired_declared import declared_unpaired, not_paired
 from .._wording import listing, p_value, percent, unpaired_code
 from ..schema import observation_words
+from ._text_bank import section
 from .contrast_cells import ALPHA
 from .contrast_repeats import MIN_REPEATS, TREND_REPEATS
 
+TEXT = section("tests").reading_cells
+
 _VALUES = {
-    None: "values normalised to each repeat's control",
-    "ratio": "values normalised to each repeat's control, as declared in the Setup",
-    "difference": "the differences from each repeat's control, as declared in the Setup",
+    None: TEXT["normalised"],
+    "ratio": TEXT["normalised, declared"],
+    "difference": TEXT["difference, declared"],
 }
 
 
 def too_few_words(words: tuple[str, str], conditions: str = "") -> str:
     """That the cell-level screen was not run, for which ``conditions``, and the limits
     (``contrast_cells.too_few_values``); ``words``: the observations' singular and plural."""
-    return (
-        f"The {words[0]}-level screen (exploratory) was not run{conditions}: it needs at least "
-        f"{MIN_PER_REPEAT} {words[1]} in a typical repeat (the median) and {MIN_VALUES} in "
-        "total, for the condition and for its control"
-    )
+    return TEXT["not run"].format(unit=words[0], conditions=conditions, units=words[1])
 
 
 def decided_by(repeats: int, code: str | None = None) -> str:
@@ -44,22 +42,13 @@ def decided_by(repeats: int, code: str | None = None) -> str:
     repeat means, or with too few a description, and what would allow a test. ``code``: why
     the repeats were not paired."""
     if declared_unpaired(code):
-        return (
-            "Only Welch's t-test on the biological-repeat means can say whether the feature "
-            "differs."
-        )
+        return TEXT["unpaired decides"]
     if code is None and repeats >= MIN_REPEATS:
-        return "The paired t-test on the repeat means decides alone."
+        return TEXT["paired decides"]
     more = (
-        f"With {MIN_REPEATS} biological repeats"
-        if code is None
-        else f"With {MIN_REPEATS} biological repeats that each hold the condition and its control "
-        "(or an unpaired design, declared)"
+        f"With {MIN_REPEATS} biological repeats" if code is None else TEXT["enough repeats, paired"]
     )
-    return (
-        f"The values are described. {more}, a test on the repeat means can say whether the "
-        "difference is reproducible."
-    )
+    return TEXT["described"].format(more=more)
 
 
 def decided_for(rows: pd.DataFrame, code: str | None = None) -> str:
@@ -140,7 +129,7 @@ def trusted_d(contrast: Any) -> dict[Any, float]:
 
 
 # What the chance of p <= 0.05 without an effect leaves out (owner, 25 December 2026).
-FIELDS_NOT_COUNTED = "differences between fields are not counted here"
+FIELDS_NOT_COUNTED = TEXT["fields not counted"]
 
 
 def chance_words(low: float, high: float) -> str:
@@ -155,7 +144,7 @@ def chance_words(low: float, high: float) -> str:
 
 # One biological repeat (owner decision 91): the cell-level comparison describes the cells
 # imaged; its p check the data's distribution; reproducibility needs biological repeats.
-ONE_REPEAT_SCREEN = "a check of the data's distribution, not of reproducibility"
+ONE_REPEAT_SCREEN = TEXT["one repeat"]
 
 
 # The screen over a whole table (repeats not paired, ``repeat_col=None``), as main read it:
@@ -169,31 +158,21 @@ def _chance_sentence(chance: str, single: bool | str = False) -> str:
     says what the p is for (decision 91). ``single=WHOLE_TABLE_CHANCE``: a whole table, which
     cannot show the variation between repeats either (the caution ``_whole`` rewrites)."""
     if single == WHOLE_TABLE_CHANCE:
-        return (
-            f"one repeat cannot show how much repeats vary: at typical variation, with no real "
-            f"effect this test gives p ≤ {ALPHA:g} in {chance} of experiments"
-        )
+        return TEXT["chance, whole table"].format(chance=chance)
     if single:
-        return (
-            f"what its p is for: at typical variation between biological repeats, which one "
-            f"repeat cannot show, it gives p ≤ {ALPHA:g} in {chance} of experiments whose "
-            "conditions do not differ"
-        )
+        return TEXT["chance, one repeat"].format(chance=chance)
     least = chance if chance.startswith("at least") else f"at least {chance}"
-    return (
-        f"with no real effect it gives p ≤ {ALPHA:g} in {least} of experiments like this one: "
-        f"{FIELDS_NOT_COUNTED}"
-    )
+    return TEXT["chance"].format(least=least, fields_not_counted=FIELDS_NOT_COUNTED)
 
 
 def _why_raw(row: pd.Series, label: str, units: str) -> str:
     """What the raw pooled test does that the version read does not (``units``: the
     observations' plural word)."""
     if row["withheld"]:
-        return "it pools the control of repeats this condition was not imaged in"
+        return TEXT["pools"]
     if label.startswith("balanced"):
-        return f"it lets the repeat with most {units} weigh more"
-    return "it keeps a scale shared within each repeat"
+        return TEXT["weighs"].format(units=units)
+    return TEXT["keeps a scale"]
 
 
 def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = False) -> str:
@@ -203,14 +182,11 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = F
     if row is None:
         return ""
     if bool(row.get("too_few_values", False)):
-        return f"{words[0]}-level screen (exploratory) not run: too few values"
+        return TEXT["too few values"].format(unit=words[0])
     label, _, p, low, high = _cell_version(row)
     if pd.isna(p):
         if label:  # the version read is numerically unresolved (_cell_version)
-            return (
-                f"{words[0]}-level screen (exploratory) unresolved ({label}: beyond the "
-                "precision of the values)"
-            )
+            return TEXT["unresolved"].format(unit=words[0], version=label)
         return ""
     chance = chance_words(low, high)
     one = single is True
@@ -221,7 +197,7 @@ def _cells(row: pd.Series | None, words: tuple[str, str], single: bool | str = F
     # A withheld test as provided is never reported: its p says whether to explain.
     raw = row["p_cells"]
     if label != "raw" and p > ALPHA and pd.notna(raw) and raw <= ALPHA:
-        text += f"; the raw pooled test is not read here: {_why_raw(row, label, words[1])}"
+        text += TEXT["raw not read"].format(why=_why_raw(row, label, words[1]))
     return text
 
 
@@ -241,57 +217,37 @@ def reading_head(contrast: Any, control: str, screen: str, held: int, word: str)
     size = "the change" if none_run(contrast.cells) else "Cohen's d"
     if contrast.settings.get("repeat_col") is None:
         code = unpaired_code(contrast.settings)
-        why = "the table holds no biological repeats to pair" if code is None else not_paired(code)
+        why = TEXT["no repeats"] if code is None else not_paired(code)
         if declared_unpaired(code):  # its own test is said before (``unpaired_text``)
-            return (
-                f"Reading, condition by condition, against {control}, over the whole table: the "
-                f"direction and {size}, a description; the design is declared unpaired, so "
-                f"Welch's t-test on the biological-repeat means {UNPAIRED_ROLE}. The "
-                f"{screen}"
-            )
-        head = (
-            f"Reading, condition by condition, against {control}, over the whole table: the "
-            f"direction and {size}; {why}, so the paired t-test on the repeat means, which "
-            f"{REPRODUCIBILITY_ROLE}, is not run (it needs {MIN_REPEATS} paired repeats). The "
-            f"{screen}"
-        )
+            return TEXT["head, declared unpaired"].format(control=control, size=size, screen=screen)
+        head = TEXT["head, whole table"].format(control=control, size=size, why=why, screen=screen)
     elif held == 1:
         # One repeat (owner decision 91): a description of the cells imaged; reproducibility,
         # what needs biological repeats, not assessed; the screen's p for the distribution.
         unit, units = observation_words(contrast.settings)
-        head = (
-            f"Reading, condition by condition, against {control}, in one {word}: the direction "
-            f"and {size} of the {units} imaged in it, a description of these {units}. "
-            "Whether a difference is reproducible across independent experiments needs "
-            f"biological repeats, at least {MIN_REPEATS} (the paired t-test on the repeat "
-            f"means); with one it is not assessed. "
-            f"The {_one_repeat_screen(contrast, screen, unit)}"
+        head = TEXT["head, one repeat"].format(
+            control=control,
+            word=word,
+            size=size,
+            units=units,
+            one_screen=_one_repeat_screen(contrast, screen, unit),
         )
     elif held < MIN_REPEATS:
         # One or two repeats: no verdict, no trend; only what applies (audit 10, A22, C24).
         where = f"one {word}" if held == 1 else f"{held} {word}s"
-        head = (
-            f"Reading, condition by condition, against {control}, in {where}: the direction "
-            f"and {size} of {'that repeat' if held == 1 else 'each'}; whether a difference "
-            f"holds across repeats needs {MIN_REPEATS} of them (the paired t-test on the "
-            f"repeat means). The {screen}"
+        head = TEXT["head, few repeats"].format(
+            control=control,
+            where=where,
+            size=size,
+            each="that repeat" if held == 1 else "each",
+            screen=screen,
         )
     else:
         # The scale declared said (plan v2); the trend, the 3-repeat clause where they apply.
         values = _VALUES.get(contrast.settings.get("scale"), _VALUES[None])
-        few = " (with 3 repeats only large, consistent effects reach it)" if held == 3 else ""
-        trend = (
-            "Same direction, not significant: on one side of the control in every repeat without "
-            "reaching p ≤ 0.05, a consistent trend and not evidence of no effect, said from "
-            f"{TREND_REPEATS} repeats"
-            if held >= TREND_REPEATS
-            else "All repeats going the same way is not evidence by itself: with 3 repeats this "
-            f"happens by chance 1 time in 4. A trend is called from {TREND_REPEATS} repeats"
-        )
-        head = (
-            f"Reading, condition by condition, against {control}. Reproducible across repeats: "
-            f"the paired t-test on the biological repeat means (as SuperPlots; {values}) gives "
-            f"p ≤ 0.05{few}, and so does the exploratory screen beside it, where it was run. "
-            f"{trend}. The {screen}"
+        few = TEXT["three repeats"] if held == 3 else ""
+        trend = TEXT["trend"] if held >= TREND_REPEATS else TEXT["no trend"]
+        head = TEXT["head"].format(
+            control=control, values=values, few=few, trend=trend, screen=screen
         )
     return head

@@ -36,15 +36,15 @@ import pandas as pd
 
 from .._wording import count, listing, percent, percent_fine, rate
 from ..metadata import CONDITION_COLUMN
+from ..sampling_unit._text_bank import section
 from ..schema import validate_input_tables
+
+TEXT = section("declared")
 
 # The largest share of the observations measured in its table that a feature may have no
 # value for (owner, 2026-12-22).
 MAX_MISSING = 0.01
-READERS = (
-    "the analyses that read every feature at once (the maps, the populations, the separation, "
-    "unusual observations, the whole-table tests)"
-)
+READERS = TEXT.missing["readers"]
 _NAMED = 12  # the features a sentence names; Setup.left_out_features holds them all
 
 
@@ -127,7 +127,7 @@ def constant_features(objects: pd.DataFrame, setup: Any) -> dict[str, str]:
     found = {}
     for column in low.index[(low == high) & (high <= 0) & values.notna().all()]:
         value = float(low[column]) or 0.0  # never "-0"
-        why = ", so its control mean is negative" if value < 0 else ""
+        why = TEXT.missing["negative"] if value < 0 else ""
         found[column] = f"{value:.3g} in every {setup.unit_word}{why}"
     return found
 
@@ -186,29 +186,32 @@ def left_out_line(setup: Any) -> str:
     left = {c: share for c, share in (setup.left_out_features or {}).items() if share > 0}
     if not left:
         return ""
-    text = (
-        f"{count(len(left), 'feature')} left out of {READERS}, with no value for more than "
-        f"{rate(MAX_MISSING)} of the {setup.unit_words} measured in their table, which stay: "
-        f"{_shares(left)}."
+    text = TEXT.missing["left out"].format(
+        features=count(len(left), "feature"),
+        readers=READERS,
+        share=rate(MAX_MISSING),
+        many=setup.unit_words,
+        shares=_shares(left),
     )
     remaining = read_together(setup).feature_tables or {}
     gone = [name for name in setup.feature_tables or {} if name not in remaining]
     if gone:
-        text += f" No column of {listing(gone)} is left, so they do not read it."
+        text += TEXT.missing["table gone"].format(tables=listing(gone))
     return text
 
 
 def _by_condition(rows: pd.DataFrame, lost: pd.Series) -> str:
-    """The observations ``lost`` in each condition, the largest share first, so a loss mostly
-    in one condition shows: ``drug 12 of 300 (4%), ctrl 0 of 600 (0%)``."""
+    """The observations ``lost`` in each condition that loses some, the largest share first, so a
+    loss mostly in one condition shows: ``drug 12 of 300 (4%); none in the others``."""
     if CONDITION_COLUMN not in rows or rows[CONDITION_COLUMN].nunique() < 2:
         return ""
     found = lost.groupby(rows[CONDITION_COLUMN], sort=False).agg(["sum", "size", "mean"])
-    found = found.sort_values("mean", ascending=False, kind="stable")
+    others = found["sum"].eq(0).any()
+    found = found[found["sum"] > 0].sort_values("mean", ascending=False, kind="stable")
     each = [
         f"{c} {r['sum']:.0f} of {r['size']:.0f} ({percent(r['mean'])})" for c, r in found.iterrows()
     ]
-    return f": {listing(each, 8)}"
+    return f": {listing(each, 8)}{TEXT.missing['others'] if others else ''}"
 
 
 def missing_notes(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any) -> list[str]:
@@ -228,11 +231,15 @@ def missing_notes(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any) -> list
         lost = objects[list(named)].isna().any(axis=1) & objects[others].notna().all(axis=1)
         cost = int(lost.sum())
         notes.append(
-            f"Kept although more than {rate(MAX_MISSING)} of the {units} measured in their table "
-            f"have no value, as the "
-            f"Setup names them: {_shares(named)}. This costs {READERS} "
-            f"{count(cost, unit, units)} of {len(objects)} ({percent(cost / len(objects))}); "
-            f"without these features they would keep them."
+            TEXT.missing["kept"].format(
+                share=rate(MAX_MISSING),
+                many=units,
+                shares=_shares(named),
+                readers=READERS,
+                cost=count(cost, unit, units),
+                total=len(objects),
+                cost_share=percent(cost / len(objects)),
+            )
         )
     read = {*view.columns, *table_columns(view)}
     for name, columns in _tables(setup).items():
@@ -245,7 +252,7 @@ def missing_notes(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any) -> list
         unmeasured = _unmeasured(rows, columns)
         partly = rows[kept].isna().any(axis=1) & ~unmeasured
         for lost, words in (
-            (unmeasured, f"without any value of {name}, not measured there,"),
+            (unmeasured, TEXT.missing["not measured"].format(name=name)),
             (partly, f"with a missing value of {name}"),
         ):
             if lost.any():

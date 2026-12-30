@@ -32,6 +32,9 @@ unchanged; pooled over repeats it does not. The paired t on normalised values
 is run on the log of each repeat's ratio of the condition's mean to the
 control's.
 
+A feature with negative values (a deep feature, a signed speed) has no meaningful ratio to its
+control. Its Cohen's d, its exploratory p and its paired test are calculated on the raw values.
+
 The findings of the report, and the statistics under each plot, use normalised values whichever
 values a figure shows ([The report's result beside the plot](figures.md#the-reports-result-beside-the-plot)).
 
@@ -532,7 +535,8 @@ that files read the same under both designs (`confirmed`, `p_unpaired` and the h
 same); else `evidence_note` says `unpaired test not significant`, or `unpaired test not
 assessed:` with the code. When both pass in opposite directions, the note and the report say so.
 When one individual's images are in several folders (`repeat_group_merged`) the test is refused, and
-wherever the report counts or resamples the folders it says that they are not independent.
+wherever the report counts or resamples the folders it says that they are not independent. In
+`results_and_advice.csv` the `result` is `differs between these biological repeats` or `not shown to differ`.
 
 These answers read the control of the same biological repeat, which this design does not have.
 The report gives each as "not assessed under the unpaired design (needs_paired_design)":

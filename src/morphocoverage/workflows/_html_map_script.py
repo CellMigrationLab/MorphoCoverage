@@ -13,16 +13,12 @@ MAP_SCRIPT = r"""
   var RINGS = ['#111111', '#7a1fa2', '#b8860b', '#00695c', '#ad1457', '#37474f'];
   var GROUPS = ['#1b9e77', '#d95f02', '#7570b3', '#e7298a', '#66a61e', '#e6ab02', '#a6761d'];
   function ringColour(k) { return RINGS[k % RINGS.length]; }
-  function quantile(sorted, q) {
-    if (!sorted.length) return 0;
-    var i = Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))));
-    return sorted[i];
-  }
   function popName(k) {
     var p = data.populations[k];
     // What defines a group is in the card on groups.
     return escape(p.name + ' (' + Math.round(p.share * 1000) / 10 + '%)');
   }
+  function ringName(k) { return 'ring: group ' + popName(k); }
   document.querySelectorAll('.viz[data-viz]').forEach(function (viz) {
     if (!data) return;
     // With other feature tables, a map per table, the combined one first (data.tables).
@@ -160,7 +156,7 @@ MAP_SCRIPT = r"""
           return map.concat([set.obs[i], set.lid ? set.lid[i] : ''], set.fields[set.fov[i]],
             [set.x[i], set.y[i]]);
         }));
-      var text = lines.map(function (line) { return line.map(cell).join(','); }).join('\n');
+      var text = lines.map(function (line) { return line.map(csvCell).join(','); }).join('\n');
       var url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/csv' }));
       var link = document.createElement('a');
       link.href = url;
@@ -168,10 +164,6 @@ MAP_SCRIPT = r"""
         .join('_').replace(/[^A-Za-z0-9_-]+/g, '-') + '.csv';
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    }
-    function cell(value) {
-      var text = value === null || value === undefined ? '' : String(value);
-      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
     }
     function points(index) {
       var set = current();
@@ -205,7 +197,7 @@ MAP_SCRIPT = r"""
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
           if (!index.length || k >= NAMED) return;
-          traces.push(scatter(popName(k), index, { symbol: 'circle-open',
+          traces.push(scatter(ringName(k), index, { symbol: 'circle-open',
             size: 10, color: ringColour(k), line: { width: 1.6 } },
             { visible: 'legendonly' }));
         });
@@ -229,7 +221,7 @@ MAP_SCRIPT = r"""
         });
         var between = [];
         set.pop.forEach(function (v, i) { if (v < 0) between.push(i); });
-        return [scatter('between populations (' + between.length + ')', between,
+        return [scatter('between groups (' + between.length + ')', between,
           { color: '#9e9e9e', size: 6, opacity: 0.35 })].concat(groups);
       }
       if (state.colour !== 'condition' && set.z && set.z[state.colour]) {
@@ -254,7 +246,7 @@ MAP_SCRIPT = r"""
           opacity: state.pick === null ? (grey ? 0.45 : 0.7) : 0.2 };
         var extra = { meta: { condition: c } };
         // A long name is cut in the legend, whole in the hover.
-        var label = escape(cutName(name, 40)) + ' (' + index.length + ')';
+        var label = escape(cutName(name, 40)) + ' (' + thousands(index.length) + ')';
         extra.hovertemplate = '<b>' + escape(name) + '</b><br>%{text}<extra></extra>';
         if (c === state.pick) {
           // The condition picked: on top, in its colour (ink when grey), larger.
@@ -348,7 +340,7 @@ MAP_SCRIPT = r"""
           'higher in the direction of the arrow. A longer arrow weighs more. Drawn: ' +
           set.arrows.map(function (a) { return escape(a[0]); }).join(', ') + '.');
       }
-      out += line('', set.x.length.toLocaleString('en-US') + ' ' + units + ', ' +
+      out += line('', thousands(set.x.length) + ' ' + units + ', ' +
         escape(set.about) + '. ' + escape(data.view_words[state.values]));
       if (set.pop && state.colour !== '@population' && data.populations.length) {
         var several = data.populations.length > NAMED;
@@ -377,9 +369,9 @@ MAP_SCRIPT = r"""
         return data.colours[c] !== data.grey || c === state.pick;
       }).map(function (n) { return cutName(n, 40) + ' (00000)'; });
       if (greyed) names.push('the other ' + greyed + ' conditions, grey');
-      var groups = data.populations.slice(0, NAMED).map(function (p, k) { return popName(k); });
+      var groups = data.populations.slice(0, NAMED).map(function (p, k) { return ringName(k); });
       var wide = Math.max(200, node.clientWidth - 160);
-      [names.concat(groups), groups.length ? groups.concat(['between populations (00000)']) : []
+      [names.concat(groups), groups.length ? groups.concat(['between groups (00000)']) : []
       ].forEach(function (list) {
         if (!list.length) return;
         var most = 0, tall = 1;
@@ -431,12 +423,13 @@ MAP_SCRIPT = r"""
       if (!isFinite(fit)) fit = 1;
       var traces = base_traces(set).concat(rings(set));
       var annotations = [];
-      var short = distinct((set.arrows || []).map(function (a) { return a[0]; }), 24);
+      var short = distinct((set.arrows || []).map(function (a) { return a[0]; }), 24, '\u2026');
       (set.arrows || []).forEach(function (a, k) {
-        var x = a[1] * fit, y = a[2] * fit, name = cutName(short[k], 30);
+        var x = a[1] * fit, y = a[2] * fit, lines = wrapName(short[k], 30);
         annotations.push({ x: x, y: y, ax: 0, ay: 0, axref: 'x', ayref: 'y', text: '',
           showarrow: true, arrowhead: 2, arrowwidth: 1.8, arrowcolor: t.text });
-        annotations.push({ x: x, y: y, name: name, text: '<b>' + escape(name) + '</b>',
+        annotations.push({ x: x, y: y, lines: lines,
+          text: '<b>' + lines.map(escape).join('<br>') + '</b>',
           hovertext: escape(a[0]), showarrow: false, xanchor: x >= 0 ? 'left' : 'right',
           yanchor: 'bottom', font: { size: 13, color: t.text }, bgcolor: t.surface,
           opacity: 0.9 });
@@ -469,8 +462,9 @@ MAP_SCRIPT = r"""
         });
       } else layout.selections = [];
       caption.textContent = set.caption;
-      outside.textContent = shown.out ? shown.out + ' of ' + set.x.length + ' points lie ' +
-        'outside this view. Zoom out (\u2212) to see them.' : '';
+      outside.textContent = !shown.out ? '' : thousands(shown.out) + ' of ' +
+        thousands(set.x.length) + ' points ' + (shown.out === 1 ? 'is' : 'are') +
+        ' outside this view. Zoom out (\u2212) to see ' + (shown.out === 1 ? 'it.' : 'them.');
       light.describe(set);
       Plotly.react(node, traces, layout, config);
       mapLegend(set);
@@ -486,27 +480,30 @@ MAP_SCRIPT = r"""
     // above one another, the lowest staying, so each can be read; whether one was moved.
     function spread(annotations) {
       var axes = node._fullLayout, pen = document.createElement('canvas').getContext('2d');
-      var tall = 20, placed = [], moved = false;
+      var placed = [], moved = false;
       pen.font = 'bold 13px ' + axes.font.family;
       annotations.filter(function (a) { return !a.showarrow; }).map(function (a) {
-        var wide = pen.measureText(a.name).width + 4, x = axes.xaxis.l2p(a.x);
+        var wide = 4 + Math.max.apply(null, a.lines.map(function (s) {
+          return pen.measureText(s).width;
+        })), x = axes.xaxis.l2p(a.x);
         var left = a.xanchor === 'left' ? x : x - wide;
         // A name that would leave the plot is moved back inside it, beyond its arrow's tip.
         var into = Math.max(0, -left) || Math.min(0, axes.xaxis._length - left - wide);
         var at = axes.yaxis.l2p(a.y), beyond = into ? (a.y > 0 ? -16 : 16) : 0;
         moved = moved || Math.abs((a.xshift || 0) - into) > 1;
         a.xshift = into; left += into;
-        return { label: a, left: left, right: left + wide, at: at, y: at + beyond };
+        return { label: a, left: left, right: left + wide, at: at, y: at + beyond,
+          tall: 3 + 17 * a.lines.length };
       }).sort(function (a, b) { return b.y - a.y; }).forEach(function (box) {
         var y = box.y;
         function covers(other) {
           return box.left < other.right && other.left < box.right &&
-            Math.abs(y - other.y) < tall - 0.5;
+            y - box.tall < other.y - 0.5 && other.y - other.tall < y - 0.5;
         }
         for (var under = placed.find(covers); under; under = placed.find(covers)) {
-          y = under.y - tall;
+          y = under.y - under.tall;
         }
-        placed.push({ left: box.left, right: box.right, y: y });
+        placed.push({ left: box.left, right: box.right, y: y, tall: box.tall });
         moved = moved || Math.abs((box.label.yshift || 0) - (box.at - y)) > 1;
         box.label.yshift = box.at - y;
       });

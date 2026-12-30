@@ -17,6 +17,7 @@ import pandas as pd
 from .._identity import identity_key
 from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
 from .._progress import steps
+from .._repeat_statistics import has_negative
 from .._seeds import group_rng
 from .._statistics_roles import EVIDENCE_NOTE_COLUMN, OPPOSITE_NOTE
 from .._too_few import TOO_FEW
@@ -33,16 +34,19 @@ from ..statistics import (
     sd_upper_bound_factor,
 )
 from ._null_counts import UNRESOLVED
+from ._text_bank import section
 from ._units import control_label, side_units, sides, values_per_repeat
 from .contrast_cells import trusted_test
 from .contrast_repeats import MIN_REPEATS
+
+TEXT = section("discovery").tests
 
 # Why a condition was not tested, beyond one value everywhere: there is no Cohen's d (each side
 # holds one value of its own), or the test is numerically unresolved (_null_counts.UNRESOLVED: a
 # d, no p); UNTESTED for mixed reasons.
 # TOO_FEW (contrast_cells): below the fewest values the test runs with, not the same as no
 # spread (ChatGPT review bs; owner, 2026-12-22, #788).
-NO_SPREAD = "no spread within the condition and the control"
+NO_SPREAD = TEXT["no spread"]
 # A verdict on exactly MIN_REPEATS repeats rests on near-identical repeats when they agree more
 # closely than the scatter of their own fields allows: by chance this happens at most this often
 # (owner, 26 December 2026; before, a fifth of the median over the family, which measurements
@@ -90,6 +94,7 @@ def _pooled(
                 "reference": reference,
                 "who": pairs[condition][0] if pairs else condition,
                 "log": log,
+                "signed": has_negative(values),
             },
         )
         side["by_t"][repeat] = t_values
@@ -191,21 +196,17 @@ def paired_test_note(tests: pd.DataFrame, code: str | None = None) -> str | None
     if declared_unpaired(code):
         return None
     if code is not None:
-        return (
-            f"No paired test: {not_paired(code)}, so the test across repeats, the test of "
-            "reproducibility, was skipped."
-        )
+        return TEXT["not paired"].format(why=not_paired(code))
     if not len(tests) or tests["p_paired"].notna().any():
         return None
-    if bool((tests["repeats"] < MIN_REPEATS).all()):
-        return (
-            f"No paired test: fewer than {MIN_REPEATS} biological repeats hold a condition "
-            "and the control."
-        )
-    return (
-        "No paired test: the repeat effects do not vary (or a value is missing), "
-        "so the test has no variance to use."
-    )
+    enough = tests["repeats"] >= MIN_REPEATS
+    if not enough.any():
+        return TEXT["few repeats"]
+    flat = list(dict.fromkeys(tests.loc[enough, "condition"].astype(str)))
+    few = [c for c in dict.fromkeys(tests["condition"].astype(str)) if c not in flat]
+    if few:  # each condition with its own reason
+        return TEXT["few and flat"].format(few=listing(few, 4), flat=listing(flat, 4))
+    return TEXT["no variance"]
 
 
 def resting(tests: pd.DataFrame, alpha: float) -> pd.DataFrame:
@@ -227,14 +228,7 @@ def resting_words(rows: pd.DataFrame) -> list[str]:
         for r in rows.itertuples()
     ]
     shown = listing(named, 4)
-    return [
-        (
-            f"Rests on {MIN_REPEATS} near-identical repeats: {shown}. The repeats agree more "
-            "closely than the scatter of their own fields allows (by chance this happens 1 time "
-            f"in {round(1 / NEAR_IDENTICAL)}), so the small p may be luck: confirm with another "
-            "repeat."
-        )
-    ]
+    return [TEXT["near identical"].format(named=shown, times=round(1 / NEAR_IDENTICAL))]
 
 
 def opposite_words(tests: pd.DataFrame, unit: str) -> list[str]:
@@ -244,13 +238,7 @@ def opposite_words(tests: pd.DataFrame, unit: str) -> list[str]:
     if not len(rows):
         return []
     named = listing([f"{r.feature} ({r.condition})" for r in rows.itertuples()], 4)
-    return [
-        (
-            f"The {unit}-level screen and the test on the repeat means both pass, but in opposite "
-            f"directions: {named}. The test on the repeat means counts each biological repeat "
-            "once: read its direction, and look at the repeats that hold most observations."
-        )
-    ]
+    return [TEXT["opposite"].format(unit=unit, named=named)]
 
 
 def _per_repeat(by_t: dict, by_c: dict) -> dict[str, float]:
@@ -298,7 +286,9 @@ def _row(
     values = np.concatenate([*by_t.values(), *side["every"].values()])
     if np.ptp(values) == 0:
         return {**row, "d": np.nan, "p_cells": np.nan, "status": "one value everywhere"}
-    test = trusted_test(by_t, by_c, side["every"], n_permutations, rng, side.get("held"))
+    test = trusted_test(
+        by_t, by_c, side["every"], n_permutations, rng, side.get("held"), side["signed"]
+    )
     if test["too_few"]:  # no exploratory d, in one repeat either
         row.update(dict.fromkeys(("d_repeat_mean", "d_repeat_min", "d_repeat_max"), np.nan))
     if test["unresolved"]:

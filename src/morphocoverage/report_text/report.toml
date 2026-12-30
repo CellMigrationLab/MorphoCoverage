@@ -1,0 +1,98 @@
+# What the whole report cannot tell.
+[limits]
+"no control" = """
+No representation control: a 'nothing new' answer says nothing about phenotypes these features and
+this definition of new cannot see."""
+"not excluded" = ", so the answers below cannot exclude a phenotype like it."
+questions = "Every answer holds for the stated {stated}."
+"not experiments" = """
+Drawing the fields again describes these samples; it does not replace new experiments.
+Statements across samples count samples or repeats."""
+protocol = """
+A number of fields that was enough here must be tested on new samples before you use it as a rule."""
+gate = "{gate}, so the answers on the number of fields {ending}"
+positions = """
+Whether these were the right positions needs every candidate position from an overview (not
+available: sampling-frame bias is not assessed)."""
+drift = """
+Slow technical changes between repeats, batches or plates are not checked: each group is analysed
+alone, so a shift shared by all its fields is not seen."""
+
+# The titles, the questions and the key of the report.
+[page]
+declaration = "What this acquisition was asked to preserve"
+limits = "What can this report not tell?"
+key = """
+Key: ✅ yes, or a clear answer · ⚠️ partly, not yet, a trend only, or something to look at · ❌ check
+the data first · ➖ no conclusion possible here. The word beside each marker says which."""
+
+# The questions, in the words of the observations.
+[page.questions]
+unit = "Why count fields, and not only {units}?"
+controls = "Would I see a known effect?"
+enough = "Did I image enough?"
+profile = "What limits my sampling?"
+next_time = "How many fields should I image next time?"
+bought = "What did the extra fields buy?"
+inspect = "Any issues with your measurements?"
+effort = "More fields or more samples?"
+order = "Could I have sampled more efficiently?"
+conditions = "Do the features differ between conditions?"
+populations = "Are there distinct groups of {units}?"
+
+# What the report could not answer.
+[answered]
+all = "Every question could be answered; the assumptions each answer rests on are listed with it."
+reason = "{state} (the reason is in that section)"
+"in part" = "{title} Answered in part: the reason is in that section."
+
+# “Did I image enough?”, when a positive control was declared.
+[enough]
+rules = "The stopping rules, as optimise and live run them (on the readout):"
+"whole fields" = """
+the detection-adjusted bound holds for whole-field phenotypes like the control only: a small state
+in an ordinary field is recognized less often (declare planted_objects to measure it)"""
+independent = "the detection-adjusted bound assumes detection is independent between fields"
+adjusted = """
+Adjusted for detection ({what} recognized in {share} of {checks} checks, at least {low} at
+{confidence} confidence{pooled}): a phenotype seen as well as the control, and shown by no field
+yet, could still be in up to {most} of fields (the {bounds} bound divided by {low})."""
+"full report" = "The cautions on these rules are in the full report."
+
+# What a question not assessed needs: in a few words for its "In short" line, and in a sentence.
+[needs.short]
+unit = "needs fov_variability"
+controls = "needs a positive control: a condition known to change the phenotype"
+enough = "needs sufficiency_report or a stopping calibration"
+profile = "needs the controls, variability, clustering or effort analyses"
+next_time = "needs sampling_reliability and protocol_reliability"
+bought = "needs adequacy_points on a replay"
+inspect = "needs inspect_fovs"
+effort = "needs technical repeats or a sampling hierarchy"
+order = "needs stage coordinates and an order replay"
+conditions = "needs a control condition and another condition to compare with it"
+populations = "needs at least two declared features"
+
+[needs.sentence]
+unit = """
+run fov_variability (and object_rule_check or descriptor_spread_check) from
+morphocoverage.sampling_unit"""
+controls = """
+name a condition known to change the phenotype as the positive control (the guided session asks for
+it; in Python, Setup(positive=PositiveControl(...))) and run the report again; it can be added
+after the acquisition, whenever such a condition was imaged"""
+enough = "run sufficiency_report, or stopping_calibration on a replay"
+profile = """
+run representation_control, fov_variability, fov_clustering, effort_projection, redundancy_distance
+or inspect_fovs; the profile lists what they measured"""
+next_time = "run sampling_reliability, then protocol_reliability across samples"
+bought = "run adequacy_points on a replay"
+inspect = "run inspect_fovs"
+effort = """
+declare a sampling hierarchy, or give the FOV table a technical_repeat column (a well, a dish) kept
+among the group columns, and run optimise (effort_projection)"""
+order = "give stage coordinates and run order_efficiency on a replay with dispersed orders"
+conditions = """
+name the control condition and run the report again, on data with more than one condition and with
+analysis groups that keep conditions and repeats apart"""
+populations = "declare at least two features: the populations are found on all of them"

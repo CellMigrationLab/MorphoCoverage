@@ -72,7 +72,7 @@ def limits_lines(
         mapped=mapped,
     )
     code = _NEW_KINDS.replace("{many}", html.escape(words.many))
-    return lines, code if words.fields and named and not asked else ""
+    return lines, code if words.fields and not words.alone and named and not asked else ""
 
 
 def _rules(setup: Any, undefined: Sequence[str] = ()) -> str:
@@ -159,15 +159,15 @@ def _values_line(setup: Any, several: str) -> list[str]:
 
 def not_declared(setup: Any, imaged: bool = True) -> list[str]:
     """What the setup does not declare, so the report does not check."""
-    missing = []
+    missing, said = [], limits.TEXT.undeclared
     if setup.positive is None:
-        missing.append("a positive control")
+        missing.append(said["positive"])
     if not setup.fingerprint:
-        missing.append("a phenotypic fingerprint")
+        missing.append(said["fingerprint"])
     if setup.rare is None:
-        missing.append("a rare population")
+        missing.append(said["rare"])
     if imaged and setup.acquisition_order_col is None and setup.stage_cols is None:
-        missing.append("the acquisition order and stage positions")
+        missing.append(said["order"])
     return missing
 
 

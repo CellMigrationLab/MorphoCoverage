@@ -82,11 +82,14 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._binary_scale import RELATIVE_TOLERANCE, exponent_of, largest, mean_and_var
+from .._report_text import section
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..bounds import normal_quantile
 from ..statistics import POWER, d_of_sides, resample_indices
 from ._cell_chance import equal_sides, few_fields_widening
 from ._fields_se import fields_per_well, fields_se, one_in_each
+
+TEXT = section("results").more_wells
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
@@ -102,11 +105,11 @@ PRACTICAL = 4
 SMALL_D = 0.2
 # Why more fields will not resolve a difference, and what would (owner, 25 December 2026): wells
 # of the same repeat.
-WELLS_DIFFER = "the wells differ too much to tell"
-MORE_WELLS = "more wells in the same repeat"
+WELLS_DIFFER = TEXT["wells differ"]
+MORE_WELLS = TEXT["more wells"]
 # The wells resampled show too little of the variation between wells: of the experiments said to
 # show a difference, in fact fewer do.
-LESS_OFTEN = "less often if the wells differ"
+LESS_OFTEN = TEXT["less often"]
 # The same on an unpaired table, whose units above the field are its repeat folders (the
 # exploratory screen, owner decision 68): there is no well to add, only repeats.
 MORE_FOLDERS = "more repeat folders (biological repeats)"

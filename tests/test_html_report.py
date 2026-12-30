@@ -93,8 +93,8 @@ def test_the_page_holds_every_answer_and_its_figures(tmp_path):
     # Embedded images are base64, which can spell anything: left out with the scripts.
     text = re.sub(r"<script.*?</script>|data:[\w/+.-]+;base64,[\w+/=]+", "", page, flags=re.DOTALL)
     assert "None" not in text
-    # Every figure is embedded and saved as PNG and PDF.
-    assert page.count("data:image/png;base64,") >= 4
+    # Every figure is carried as PNG and PDF, by its buttons; none is shown a second time.
+    assert "<img" not in text and "The static figure" not in page
     for name in ("area", "pca_raw", "umap_raw", "pca_normalised", "umap_normalised"):
         assert (tmp_path / "figures" / f"{name}.pdf").exists()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', page).group(1))
@@ -107,6 +107,7 @@ def test_the_page_holds_every_answer_and_its_figures(tmp_path):
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
     assert {"report_short.txt", "report_full.txt", "figures/feature_discovery.csv"} <= set(files)
     assert base64.b64decode(files["figures/area.pdf"][1]).startswith(b"%PDF")
+    assert base64.b64decode(files["figures/area.png"][1]).startswith(b"\x89PNG")
     assert 'data-file="figures/area.pdf"' in page and 'href="figures/' not in page
     assert 'id="glossary"' in page and "Many tests" in page
     # Every figure carries the data it draws, to draw it again outside (owner, 2026-10-02).
@@ -408,7 +409,7 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     )
     cells = matrix[SIZE_PANEL]["text"]
     assert cells[1][0].startswith("+") and not cells[0][1]
-    assert 'class="pl-pair"' in page and "The static figure (as in the PDF)" in page
+    assert 'class="pl-pair"' in page
     # Its caption says how the interactive figure is coloured.
     assert "a point in its condition&#x27;s colour" in page
 
@@ -426,7 +427,7 @@ def test_a_missing_attachment_is_named_and_two_of_one_name_are_both_carried(tmp_
     taken.write_text("attached")
     missing = tmp_path / "answers.json"
     attach = [first, second, first, taken, missing]
-    files, _ = page_files(tmp_path, {"report_short.txt": "text"}, attach)
+    files = page_files(tmp_path, {"report_short.txt": "text"}, attach)
     carried = {name: base64.b64decode(entry[1]).decode() for name, entry in files.items()}
     assert carried == {
         "report_short.txt": "text",
@@ -498,7 +499,7 @@ def test_the_maps_have_raw_and_normalised_buttons_and_a_method_menu(tmp_path):
         page = html_report(result, objects, fovs, tmp_path, feature_tables={"DINO": table})
     text = page.read_text()
     assert 'data-value="@corrected"' in text and 'data-value="raw"' in text
-    assert "Divided by the control mean" in text or "Minus the repeat median" in text
+    assert "Normalised:" in text or "Centred per repeat:" in text
     assert 'aria-label="Values"' in text
 
 
@@ -618,10 +619,7 @@ def test_no_declared_target_judged_is_said_among_the_targets():
     setup = SimpleNamespace(rare=None, mean_target=False, unit_word="cell")
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
-    assert lines == [
-        "The fingerprint is not assessable: too few fields for its components.",
-        "No declared target can be judged on these data.",
-    ]
+    assert lines == ["The fingerprint: not known, as too few fields for its components."]
     assert [(name, mark) for name, mark, _ in tabs] == [("fingerprint", "➖")]
 
 

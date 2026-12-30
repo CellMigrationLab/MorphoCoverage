@@ -94,7 +94,8 @@ def _gap_note(block: pd.DataFrame, gaps: list[dict], indent: int) -> list[str]:
                 joined += found
         if not named:
             continue
-        joins, they = ("joins", "it") if len(named) == 1 else ("join", "they")
+        named = list(dict.fromkeys(named))  # once, not once for each feature
+        joins, they = ("compares", "it") if len(named) == 1 else ("compare", "they")
         text = TEXT["gap, normalised" if normalised else "gap, raw"].format(
             joins=f"{listing(named, 3)}: {joins}",
             controls=listing(list(dict.fromkeys(joined)), 3),
@@ -147,8 +148,8 @@ def contrast_lines(contrast: Any, indent: int = 2) -> list[str]:
     features = _features(contrast)
     over = f" over the {features} features" if features > 1 else ""
     head = wrap(TEXT["contrasts"].format(over=over), indent, hang=indent + 2)
-    cells = [[r["kind"], r["label"]] for r in rows.to_dict("records")]
-    return [head, table(cells, ["kind", "contrast"], indent=indent + 2)]
+    cells = [[TEXT["kinds"][r["kind"]], r["label"]] for r in rows.to_dict("records")]
+    return [head, table(cells, ["kind", "comparison"], indent=indent + 2)]
 
 
 def _others(contrast: Any, word: str, indent: int) -> list[str]:
@@ -165,7 +166,9 @@ def _others(contrast: Any, word: str, indent: int) -> list[str]:
         lines.append(wrap(TEXT["others"], indent, hang=indent + 2))
         columns = ["feature", "comparison", f"by {word}", "change", "paired t: p", f"{word}s"]
         lines.append(table(_rows(hits, feature=True), columns, indent=indent + 2))
-        lines += _gap_note(hits, contrast.settings.get("acquisition_gaps", []), indent + 2)
+        shown = contrast.across.loc[contrast.across["status"] == "ok", "comparison"]
+        hits_left = hits[~hits["comparison"].isin(shown)]  # the others are said above
+        lines += _gap_note(hits_left, contrast.settings.get("acquisition_gaps", []), indent + 2)
     if not len(others):
         return [wrap(TEXT["others not compared"].format(word=word), indent)]
     n_features = every["feature"].nunique() - 1
@@ -196,7 +199,8 @@ def _across_head(contrast: Any, word: str, indent: int) -> str:
     are several features."""
     first = TEXT["the readout"].format(feature=contrast.settings["feature"])
     first = first if _features(contrast) > 1 else ""
-    return wrap(TEXT["head"].format(word=word, first=first), indent, hang=indent + 2)
+    text = f"{TEXT['title']}: {TEXT['head'].format(word=word, first=first)}"
+    return wrap(text, indent, hang=indent + 2)
 
 
 def _normalised_lines(
@@ -282,6 +286,7 @@ def across_parts(contrast: Any, indent: int = 2) -> list[str]:
 
 __all__ = [
     "ACROSS_CSV",
+    "TEXT",
     "across_parts",
     "contrast_lines",
     "own_gap_lines",

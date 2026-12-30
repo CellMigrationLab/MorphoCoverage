@@ -29,7 +29,7 @@ def lines(
         "position": same_wells,
         "order": words.fields and not order,
         "neighbours": words.fields and not positions,
-        "new kinds": words.fields and features and not new_kinds,
+        "new kinds": words.fields and not words.alone and features and not new_kinds,
         "overall": not mapped,
     }
     return [words(TEXT.answers[key]) for key, say in told.items() if say]

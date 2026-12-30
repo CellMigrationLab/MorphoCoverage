@@ -40,9 +40,11 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._identity import typed_frame
+from .._plain_words import alone
 from .._single_values import SAMPLES
 from .._wording import NO_FIELD_KEY, count
 from ..data_check import validate_input_tables
+from ..sampling_unit._text_bank import section
 from ..schema import OBJECT_LIKE_UNITS, resolve_observation_unit
 from ..strategies.support_novelty import (
     SupportNoveltyStrategy,
@@ -55,6 +57,8 @@ if TYPE_CHECKING:
     from ..retrospective.inspection import InspectionResult
     from ..sampling_unit.acquisition import AcquisitionAnomalies
     from .setup import Setup
+
+TEXT = section("targets")
 
 # The word for an observation that is a whole field (one cell per image).
 FIELD_UNIT = "image"
@@ -73,7 +77,7 @@ def field_unit(setup: Setup) -> str | None:
     nuclei or undeclared objects (an unusual cell is an unusual image), else the declared
     unit (a patch, a field summary)."""
     unit, declared = resolve_observation_unit(setup.observation_unit)
-    return FIELD_UNIT if not declared or unit in OBJECT_LIKE_UNITS else setup.observation_unit
+    return FIELD_UNIT if not declared or unit in OBJECT_LIKE_UNITS else setup.unit_word
 
 
 def field_setup(setup: Setup) -> Setup:
@@ -107,22 +111,18 @@ def one_per_field_reasons(
     unit, words, rows = setup.unit_word, setup.unit_words, seen.get(NO_FIELD_KEY, False)
     reasons: dict[str, str] = {}
     if not rows and setup.mean_target and setup.reference_control is not None:
-        reasons["unit"] = (
-            f"the mean-precision count rule is not checked with whole fields: each field holds "
-            f"one {unit}, so random {words} and whole fields are the same draws"
-        )
+        reasons["unit"] = alone(TEXT.one_per_field, "rule", unit).format(one=unit, many=words)
     clustered = [
         *(["the labelled state"] if setup.rare_label is not None else []),
         *([f"unusual {words}"] if setup.reference_control is not None else []),
     ]
     if clustered:
         verb = "clusters" if clustered[-1] == "the labelled state" else "cluster"  # C13
-        said = f"whether {' or '.join(clustered)} {verb} in "
-        reasons["profile"] = said + (
-            "a few fields of view is not assessed: no field recorded"
+        states = " or ".join(clustered)
+        reasons["profile"] = (
+            TEXT.one_per_field["no field"].format(states=states, verb=verb)
             if rows
-            else f"a few fields is not applicable: each field holds one {unit}, so a field holds a "
-            "state or not"
+            else alone(TEXT.one_per_field, "state", unit).format(states=states, verb=verb, one=unit)
         )
     return reasons
 
@@ -145,10 +145,9 @@ def listed_once(
         return inspection
     fields = len(set(own[drop]))
     unit, units = setup.unit_word, setup.unit_words
-    sentence = (
-        f"{count(fields, 'field')} named among the acquisition anomalies "
-        f"{'is' if fields == 1 else 'are'} not listed again as new states: each field holds one "
-        f"{unit}, so both read the same single {units}."
+    are = "is" if fields == 1 else "are"
+    sentence = alone(TEXT.one_per_field, "listed once", unit).format(
+        fields=count(fields, "field"), are=are, one=unit, many=units
     )
     settings = {**inspection.settings, "listed_elsewhere": sentence}
     kept = inspection.fovs[~drop].reset_index(drop=True)

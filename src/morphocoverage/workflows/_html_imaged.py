@@ -10,6 +10,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._style import condition_name
 from .._wording import count
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from .answers.words import Words
@@ -30,7 +31,7 @@ def imaged_table(objects: pd.DataFrame, fovs: pd.DataFrame, words: Words) -> str
         many = words("{one}" if len(held) == 1 else "{many}")
         lines = [f"<strong>{len(held):,} {many}</strong>"]
         if words.fields:
-            lines.insert(0, count(len(fields), "FOV", "FOV"))
+            lines.insert(0, count(len(fields), "field"))
             if TECHNICAL_REPEAT_COLUMN in fields:
                 wells = fields.drop_duplicates([*keys, TECHNICAL_REPEAT_COLUMN])
                 lines.insert(1, count(len(wells), "well"))
@@ -40,7 +41,7 @@ def imaged_table(objects: pd.DataFrame, fovs: pd.DataFrame, words: Words) -> str
         squares = "".join(square({**inside, REPEAT_COLUMN: repeat}) for repeat in repeats)
         return f"<tr><th>{html.escape(name)}</th>{squares}{square(inside)}</tr>"
 
-    body = [row(str(c), {CONDITION_COLUMN: c}) for c in conditions]
+    body = [row(condition_name(c), {CONDITION_COLUMN: c}) for c in conditions]
     if len(conditions) > 1:
         body.append(row("All conditions", {}))
     return (

@@ -165,7 +165,7 @@ def _cell(row: pd.Series, statistic: str) -> str:
         return spread_words(row)  # the condition's values do not vary
     if statistic == "spread":
         return f"{np.exp(row['mean']):.2f}x (p {p})"
-    return f"{row['mean']:+.2f} (p {p})"
+    return f"{row['mean']:+z.2f} (p {p})"
 
 
 def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:

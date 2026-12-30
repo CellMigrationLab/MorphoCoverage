@@ -50,6 +50,7 @@ from ..feature_tables import (
 )
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit._experiments import experiments
+from ..sampling_unit._text_bank import section
 from ..schema import validate_input_tables
 from ..separation import Separation, separation
 from ..strategies import SupportNoveltyEstimator
@@ -58,6 +59,8 @@ from ._missing_features import dropped_reason, read_together, table_columns, wit
 
 if TYPE_CHECKING:
     from .setup import Setup
+
+TEXT = section("tables")
 
 
 # The one space of declared features alone, as the page and the CSV name it.
@@ -262,17 +265,8 @@ def explainable_line(setup: Setup) -> str:
     if not setup.explainable_tables:
         return ""
     by_table = listing([f"{name} {len(c)}" for name, c in blocks.items()], 8)
-    weighted = (
-        "; novelty, unusual observations and the populations weigh each table by MFA, so a "
-        "table of many columns does not outweigh one of few"
-        if len(blocks) > 1
-        else ""
-    )
-    return (
-        f"Explainable features by table: {by_table}. The columns of an explainable table are "
-        "explainable features, each tested one by one when declared in features, every column "
-        f"of these tables when none is declared; one correction family over them all{weighted}."
-    )
+    weighted = TEXT.features["weighted"] if len(blocks) > 1 else ""
+    return TEXT.features["explainable"].format(tables=by_table, weighted=weighted)
 
 
 def table_lines(
@@ -285,7 +279,7 @@ def table_lines(
         return []
     declared = {**(setup.explainable_tables or {}), **(setup.feature_tables or {})}
     lines = (
-        tables.lines()
+        tables.lines(left_out=setup.left_out_features or ())
         if tables is not None
         else [f"{name}: {count(len(c), 'feature column')}." for name, c in declared.items()]
     )
@@ -295,21 +289,10 @@ def table_lines(
         return lines
     if not setup.columns:  # an embedding-only report (owner, 2026-10-06)
         read = "the copy checks, unusual observations" if unusual else "the copy checks"
-        lines.append(
-            f"{features_words(setup)}. With no explainable features, each table is tested "
-            f"whole (“Do the features differ between conditions?”) and read by the maps, the "
-            f"populations, "
-            f"{read} and its own fingerprint; never feature by feature."
-        )
+        lines.append(TEXT.features["no features"].format(tables=features_words(setup), read=read))
         return [*lines, *([centring] if centring else [])]
     others = "non-explainable" if setup.explainable_tables else "other"
-    lines.append(
-        f"{features_words(setup)}. The {others} tables are never tested feature by feature: "
-        "they are tested whole, beside the features, and join the maps, the populations, the "
-        "copy checks and their own fingerprints, not novelty or unusual observations, which "
-        "read the explainable features only; in the combined space each table counts as much "
-        "as the explainable features, its first axis weighing as much as theirs."
-    )
+    lines.append(TEXT.features["others"].format(tables=features_words(setup), others=others))
     return [*lines, *([centring] if centring else [])]
 
 
@@ -377,17 +360,16 @@ def unusual_space(
         words = f"the {count(len(columns), 'explainable feature')}"
         if blocks is None:
             return columns, None, words
-        words += f", each of their {len(blocks)} tables weighted by MFA"
+        words += TEXT.features["each weighted"].format(tables=len(blocks))
         return columns, _mfa(objects, fovs, setup, columns, blocks), words
     if setup.columns:  # the readout, with no features declared
         return list(setup.columns), None, f"the readout {setup.readout} alone"
     columns, blocks = space(setup)
     names = listing(list(setup.feature_tables), 4)
     words = (
-        f"the weighted combined space of {names} (each table given the same "
-        "weight; there are no explainable features)"
+        TEXT.features["combined"].format(tables=names)
         if len(setup.feature_tables) > 1
-        else f"the {count(len(columns), 'column')} of {names} (there are no explainable features)"
+        else TEXT.features["one table"].format(columns=count(len(columns), "column"), tables=names)
     )
     return columns, _mfa(objects, fovs, setup, columns, blocks or {}), words
 
@@ -519,8 +501,8 @@ def _centre_words(found: Centring) -> str:
     ]
     # Each centred on one condition: those conditions differ by nothing there (audit 10, C33).
     one = all(len(common) == 1 for _, common in found.centres)
-    erased = ", so the centred view shows no difference between these conditions" if one else ""
-    return f"of the conditions in every repeat of its sub-experiment: {'; '.join(parts)}{erased}"
+    erased = TEXT.batch["erased"] if one else ""
+    return TEXT.batch["centres"].format(conditions="; ".join(parts), erased=erased)
 
 
 def centring_line(
@@ -534,23 +516,16 @@ def centring_line(
     if found is None:
         return ""
     if not found.centres:  # nothing to centre on: no centred values (``centred_tables``)
-        return (
-            "Batch: the other tables are not centred, as no condition is in every repeat of a "
-            "sub-experiment; they are read as given."
-        )
-    how = "centred per biological repeat on the median of the per-condition medians "
-    how += _centre_words(found)
+        return TEXT.batch["not centred"]
+    how = TEXT.batch["centred"].format(conditions=_centre_words(found))
     if found.uncentred and found.centres:
         named = listing([str(r) for r in found.uncentred], 8)
         verb = "is" if len(found.uncentred) == 1 else "are"
-        how += (
-            f"; {named} {verb} left out of the centred values, as no condition is in every "
-            "repeat of its sub-experiment"
-        )
+        how += TEXT.batch["left out"].format(repeats=named, verb=verb)
     unusual = unusual and not setup.columns
     readers = ["the centred map", "the populations", "unusual observations"]
     readers.append("the separation of the conditions")
     readers = [r for r in readers if unusual or r != "unusual observations"]
     reads = f"{listing(readers)} read them" if setup.normalize is not None else ""
     reads = reads or "the centred map reads them"
-    return f"Batch: the other tables {how}; {reads}, never a test."
+    return TEXT.batch["text"].format(how=how, reads=reads)

@@ -9,7 +9,6 @@ process's matplotlib settings, fonts and fixed date.
 
 from __future__ import annotations
 
-import html
 import os
 import warnings
 from collections.abc import Callable
@@ -81,10 +80,8 @@ def drawings(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
     folder: Path,
-    annotate: Callable[[str], str],
 ) -> Drawings:
-    """Every figure and map of the page, saved in ``folder``; ``annotate`` marks the
-    glossary's terms in a figure's legend."""
+    """Every figure and map of the page, saved in ``folder``."""
     mappable = len(space(read_together(result.setup))[0]) >= MIN_FEATURES
     with (
         own_workers(result.setup, objects, fovs) as workers,
@@ -98,8 +95,7 @@ def drawings(
         # This process is one of the report's.
         given = (result, objects, fovs, folder, start, max(1, workers.n_jobs - 1))
         maps = embeddings(*given) if mappable else None
-        legends = figure_legends(result, objects, fovs)
-        legends = {f: annotate(html.escape(t)) for f, t in legends.items()}
+        legends = partial(figure_legends, result, objects, fovs)
         blocks, specs = feature_figures(result, objects, fovs, folder, legends, start)
         shown = maps() if maps is not None else NO_MAPS
     similar, clusters = similar_section(result, folder)

@@ -125,9 +125,10 @@ def number(value: float) -> str:
 
 
 def count(n: float, word: str, plural: str | None = None) -> str:
-    """``1 field``, ``3 fields``, ``2.5 fields`` (``plural`` defaults to ``plural(word)``)."""
+    """``1 field``, ``2.5 fields``, ``12,294 fields`` (``plural`` defaults to ``plural(word)``)."""
     many = plural if plural is not None else _plural(word)
     written = number(n)  # singular when the number as written is 1 (1.04 reads "1 field")
+    written = f"{int(written):,}" if written.isdigit() else written
     return f"{written} {word if written == '1' else many}"
 
 

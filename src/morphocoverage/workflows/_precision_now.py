@@ -29,7 +29,7 @@ import pandas as pd
 
 from .._style import low_to_high, wrap
 from .._wording import count, percent_fine, rate
-from ..sampling_unit._fields_text import rounded_fields
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..sampling_unit.experiment_needs import MOST_FIELDS
 from ..statistics import sd_upper_bound_factor
@@ -40,6 +40,8 @@ from ..sufficiency import rules_on_acquired
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
+
+TEXT = section("targets")
 
 
 def fields_in_all(error: float, fields: int, target: float, filled: int | None = None) -> float:
@@ -131,13 +133,13 @@ def _without_number(mine: pd.DataFrame, word: str, fields: str) -> str:
         return ""
     unit = mine["unit"].iloc[0]
     holding = "" if unit in (fields, "fields", "images") else f" with {unit}"
-    why = f"from fewer than {MIN_FIELDS} {fields}{holding} it is often far too low"
+    why = TEXT.precision["few fields"].format(least=MIN_FIELDS, fields=fields, holding=holding)
     if unestimated == missing:
-        why = "no standard error can be estimated"
+        why = TEXT.precision["no error"]
     elif unestimated:
-        why += f"; {unestimated} of them without a standard error either"
+        why += TEXT.precision["no error either"].format(unestimated=unestimated)
     where = "The" if len(mine) == 1 else f"For {count(missing, word)} the"
-    return f" {where} number of {fields} the rule needs in all is not given: {why}."
+    return TEXT.precision["not given"].format(where=where, fields=fields, why=why)
 
 
 def now_line(now: Any, feature: str, word: str, fields: str) -> str:
@@ -151,18 +153,18 @@ def now_line(now: Any, feature: str, word: str, fields: str) -> str:
     one = len(every) == 1
     errors = [percent_fine(e) for e in (mine["error"].min(), mine["error"].max())]
     imaged = sorted({int(n) for n in mine["fields"]})
-    said = (
-        f"The standard error of {'the' if one else f'each {word}'}{'' if one else chr(8217) + 's'}"
-        f" mean is now {low_to_high(*errors)} of the mean, "
-        f"with {low_to_high(str(imaged[0]), str(imaged[-1]))} {fields}"
-        f"{'' if one else f' per {word}'}"
-        f"{'' if len(mine) == len(every) else f', in {len(mine)} of {count(len(every), word)}'}."
+    whose, per = ("the", "") if one else (f"each {word}’s", f" per {word}")
+    where = "" if len(mine) == len(every) else f", in {len(mine)} of {count(len(every), word)}"
+    said = TEXT.precision["text"].format(
+        whose=whose,
+        error=low_to_high(*errors),
+        fields_now=low_to_high(str(imaged[0]), str(imaged[-1])),
+        fields=fields,
+        per=per,
+        where=where,
     )
     if ((mine["error"] <= mine["target"]) & mine["needs"].notna()).any():
-        said += (
-            " The rule asks more: that the upper limit of this error, not the error itself, be at "
-            f"most {rate(mine['target'].iloc[0])}."
-        )
+        said += " " + TEXT.precision["limit"].format(most=rate(mine["target"].iloc[0]))
     return said + _still_needed(mine, every, word, fields)
 
 
@@ -175,17 +177,20 @@ def _still_needed(mine: pd.DataFrame, every: pd.DataFrame, word: str, fields: st
     if not len(open_):
         return missing
     if not len(known):
-        return f" The rule would need more than {MOST_FIELDS} {fields}.{missing}"
-    ends = [rounded_fields(n) for n in (known.min(), known.max())]
+        return TEXT.precision["too many"].format(most=MOST_FIELDS, fields=fields, missing=missing)
+    ends = [f"{n:.0f}" for n in (known.min(), known.max())]
     more = " or more" if len(known) < len(open_) else ""
     where = "" if one else f" per {word}"
     still = "" if len(open_) == len(every) else f" in the {count(len(open_), word)} not there yet"
     if missing and still:  # those without a number are not there yet either
         still = f" in {count(len(open_), word)}"
-    return (
-        f" If further {fields} vary as these do, the rule needs about "
-        f"{low_to_high(str(ends[0]), str(ends[1]))}{more} {fields}{where} in all{still}: "
-        f"a guide.{missing}"
+    return " " + TEXT.precision["needed"].format(
+        fields=fields,
+        needed=low_to_high(*ends),
+        more=more,
+        where=where,
+        still=still,
+        missing=missing,
     )
 
 

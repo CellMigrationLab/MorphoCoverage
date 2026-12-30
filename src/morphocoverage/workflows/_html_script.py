@@ -100,8 +100,8 @@ SCRIPT = """
     var saved = localStorage.getItem('mc-theme');
     if (saved) document.documentElement.setAttribute('data-theme', saved);
   } catch (e) {}
-  // Downloads: every file the page carries, saved from the data inside it (a PNG from its
-  // image's data); a file past what the page carries opens from the folder beside it.
+  // Downloads: every file the page carries, saved from the data inside it; a file past what the
+  // page carries opens from the folder beside it.
   var store = document.getElementById('files-data');
   var files = store ? JSON.parse(store.textContent) : {};
   document.addEventListener('click', function (event) {
@@ -111,11 +111,6 @@ SCRIPT = """
     if (!entry) return;
     var link = document.createElement('a'), data = entry[1];
     link.download = path.split('/').pop();
-    if (data === 'img') {
-      var image = Array.prototype.filter.call(document.querySelectorAll('img[data-file]'),
-        function (node) { return node.dataset.file === path; })[0];
-      data = image && image.src.indexOf('data:') === 0 ? image.src.split(',')[1] : '';
-    }
     if (!data) {
       link.href = path; link.target = '_blank'; link.rel = 'noopener';
       document.body.appendChild(link); link.click(); link.remove();

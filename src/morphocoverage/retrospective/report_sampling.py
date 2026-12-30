@@ -47,6 +47,7 @@ from ..sampling_unit._state_text import (
     unusual_parts,
 )
 from ..sampling_unit._state_text import clustered as clustered_rows
+from ..sampling_unit._text_bank import section
 from ..sampling_unit._unit_text import (
     descriptor_spread_full,
     descriptor_spread_parts,
@@ -59,6 +60,8 @@ from ..sampling_unit._unit_text import (
 from ..schema import observation_words
 from .controls_text import control_full, control_parts, named_stratum
 from .effort_text import level_words, share_caveat, unit_word
+
+TEXT = section("profile").sampling
 
 _LARGEST = "largest source of uncertainty of the mean"
 
@@ -162,7 +165,7 @@ def spread_headline(descriptor_spread: Any, word: str) -> tuple[bool, str]:
             else f"{missed} of the {count(total, word)} assessed"
         )
         apart = f"; {skipped} more not assessed ({why})" if skipped else ""
-        return True, f"descriptors from whole fields never settled in {never}{apart}"
+        return True, TEXT["never settled"].format(groups=never, apart=apart)
     if skipped:
         return (
             False,
@@ -270,14 +273,14 @@ def _variance_line(effort: Any, observations: str) -> tuple[str | None, list[str
         levels.setdefault(level, []).append((where, float(first["share"])))
         caveat = share_caveat(first, int(first["units"]), unit_word(hierarchy, str(first["unit"])))
         if caveat:
-            cautions.append(f"the largest share of the variance of the mean is {caveat[2:]}")
+            cautions.append(TEXT["not established"].format(reason=caveat[2:]))
     if not levels:
         return None, []
     entries = [
         f"{level} in {listing([w for w, _ in found])} ({span([v for _, v in found], 'percent')})"
         for level, found in levels.items()
     ]
-    return f"Largest share of the variance of the mean: {'; '.join(entries)}.", cautions
+    return TEXT["largest share"].format(levels="; ".join(entries)), cautions
 
 
 def _fields_line(profile: pd.DataFrame, variability: Any, observations: str) -> list[str]:
@@ -292,16 +295,16 @@ def _fields_line(profile: pd.DataFrame, variability: Any, observations: str) -> 
         effects = ok["design_effect"].astype(float) ** 0.5  # of the error, not the variance
         shares = pd.to_numeric(ok["unusual_fov_share"], errors="coerce").dropna()
         differ = (
-            f"; {percent(shares.median())} of fields differ more than random {observations} "
-            "would (5% expected)"
+            TEXT["fields that differ"].format(
+                share=percent(shares.median()), observations=observations
+            )
             if len(shares)
             else ""
         )
         ends = low_to_high(f"{effects.min():.1f}", f"{effects.max():.1f}")
         spread = f"{ends} over {count(len(ok), 'group')}"
-        text = (
-            f"Fields: the error of a mean from whole fields is {effects.median():.1f} times that "
-            f"from as many random {observations} (median; {spread}){differ}."
+        text = TEXT["fields"].format(
+            times=effects.median(), observations=observations, spread=spread, differ=differ
         )
         return [text]
     return _pooled_fields(profile)
@@ -313,11 +316,15 @@ def _pooled_fields(profile: pd.DataFrame) -> list[str]:
     return [f"Fields ({row.where}): {row.statement}." for row in rows.itertuples()]
 
 
-def _against_controls(unusual: Any) -> str:
-    """``, against 4% of the controls' own``: the background every share reads against (audit
-    A5); empty when the controls are not scored."""
+def _against_controls(unusual: Any, words: str) -> str:
+    """``, against 4% of the controls' own cells, ...``: the background every share reads against
+    (audit A5); empty when the controls are not scored."""
     background = background_share(unusual)
-    return "" if background is None else f", against {percent(background)} of the controls' own"
+    return (
+        ""
+        if background is None
+        else TEXT["controls"].format(share=percent(background), words=words)
+    )
 
 
 def _unusual_share(unusual: Any, words: str) -> str:
@@ -327,19 +334,24 @@ def _unusual_share(unusual: Any, words: str) -> str:
     if not len(ok):
         return ""
     if single_feature(unusual):  # it restates the mean shift (audit 10)
-        return " (on one feature: not informative beyond the difference of the means)"
+        return TEXT["one feature"]
     shares = span(scored_shares(unusual), "percent")
     settings = unusual.settings
     # Each against its own control with several; names joined by "/", never a tuple.
     reference = (
-        "each against its own control, farther from it"
+        TEXT["own control"]
         if settings.get("own")
         else f"farther from the {control_name(settings['reference'])} reference"
     )
     exploratory = "exploratory, " if settings.get("exploratory") else ""
-    return (
-        f" ({exploratory}{reference} than all but {percent(settings['quantile'])} of its "
-        f"{words}; {shares} of {scored_label(unusual)}{_against_controls(unusual)})"
+    return " " + TEXT["unusual"].format(
+        exploratory=exploratory,
+        reference=reference,
+        share=percent(settings["quantile"]),
+        words=words,
+        shares=shares,
+        groups=scored_label(unusual),
+        controls=_against_controls(unusual, words),
     )
 
 
@@ -363,22 +375,20 @@ def states_lines(clustering: Any, unusual: Any, words: str) -> list[str]:
         where = f" ({listing(named, limit=3)})" if named else ""
         run = int(tested(seen).sum())
         text = (
-            f"clustered in a few fields (p ≤ {CLUSTER_ALPHA:g}) in {len(hits)} of the "
-            f"{count(run, 'group')} where tested{where}"
+            TEXT["clustered"].format(
+                alpha=CLUSTER_ALPHA, clustered=len(hits), groups=count(run, "group"), where=where
+            )
             if run
-            else "not tested: too few in any group for a p that can reach 0.05"
+            else TEXT["not tested"]
         )
         if run and len(seen) > run:
-            text += f", {len(seen) - run} more where seen too few to reach 0.05"
+            text += TEXT["too few seen"].format(groups=count(len(seen) - run, "group"))
         factor = (
             pd.to_numeric(hits["fovs_needed"], errors="coerce")
             / pd.to_numeric(hits["fovs_needed_if_random"], errors="coerce")
         ).dropna()
         if len(factor):
-            text += (
-                f"; there, seeing them takes about {factor.median():.1f} times the fields a "
-                f"count of {words} predicts"
-            )
+            text += TEXT["clustered fields"].format(times=factor.median(), words=words)
         # The True state of the unusual labels is the unusual objects the share describes.
         own = share if isinstance(state, bool | np.bool_) and state else ""
         name = state_words(clustering, state, words)
@@ -424,7 +434,7 @@ def profile_short(
             statement = _short_statement(row)
             texts.append(f"{statement[:1].upper()}{statement[1:]}.")
     if len(profile) and (profile["source"] == "representation_control").any():
-        texts.append("How well the declared control is seen: “Would I see a known effect?”.")
+        texts.append(TEXT["control"])
     lines = [wrap(f"- {text}", indent, hang=indent + 2) for text in texts]
     if clustering is not None:
         cautions += clustering_parts(clustering, indent)[1]
@@ -449,7 +459,7 @@ def profile_full(
     if len(profile):
         lines = [
             wrap(
-                "Measured quantities (the sampling profile), each with where it holds:",
+                TEXT["measured"],
                 indent,
                 hang=indent + 2,
             )
@@ -504,7 +514,7 @@ def unusual_alone(unusual: Any, clustering: Sequence[Any] = ()) -> str:
         return ""
     shares = span(scored_shares(unusual), "percent")
     words = unusual.settings.get("words") or observation_words(unusual.settings)[1]
-    against = _against_controls(unusual)
+    against = _against_controls(unusual, words)
     tested = ok[~ok["reference_group"].astype(bool)] if "reference_group" in ok else ok
     if len(tested) == 1:  # the counts behind the one share: 11% of 9 images is one image
         shares += f" ({int(tested['unusual'].iloc[0])} of {int(tested['scored'].iloc[0])} {words})"
@@ -530,12 +540,12 @@ def profile_answer(
             effect = (groups.loc[ok, "design_effect"].astype(float) ** 0.5).median()
         # One observation per field: fields and observations coincide, no ratio to give (B21).
         single = str(fields["statement"].iloc[0]).startswith("each field holds one of")
-        parts.append(
-            f"one of the {words} per field"
-            if single
-            else f"the error of a mean from whole fields is {effect:.1f}x that from as many random "
-            f"{words}"
-        )
+        if words != "fields":
+            parts.append(
+                f"one of the {words} per field"
+                if single
+                else TEXT["whole fields"].format(times=effect, words=words)
+            )
     parts += [alone] if (alone := unusual_alone(unusual, clustering)) else []
     parts += names
     if seen and not clustered:

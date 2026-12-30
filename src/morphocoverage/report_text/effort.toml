@@ -1,0 +1,60 @@
+# “More fields or more samples?”: where the uncertainty of the mean sits.
+[effort]
+failed = "no interval, as {failed} of {resamples} resamples could not be estimated"
+"no ratio" = """
+no interval, as {failed} of {resamples} resamples gave no standard error to compare with"""
+"one sample" = """
+Every {repeat} holds a single {sample} here, so the repeat is not a variance level in this stratum
+(its variance is counted with the {sample}'s) and the {sample} is the independent unit."""
+"one repeat read" = """
+Only one of the {repeats} {repeat}s here holds {observations}, so the variance between repeats
+cannot be estimated: the components describe that {repeat} only, and the {sample} is the
+independent unit."""
+"one repeat" = """
+There is a single {repeat} here, so the variance between repeats cannot be estimated: the
+components describe this {repeat} only, and the {sample} is the independent unit."""
+imbalance = """
+The acquired {unequal} differ in size: the standard error of the mean is {acquired:.3g} as acquired
+and would be {balanced:.3g} with the same {sample}s, fields and {observations} spread evenly
+({share} {direction} as acquired); the comparisons below are with the balanced version."""
+smallest = """
+At the same total number of fields, the smallest standard error that resolved here is with
+{samples} {sample}s of about {fields:.3g} fields: {share} {direction} than the acquired
+{current_samples} {sample}s of about {current_fields:.3g}, made balanced."""
+"no such total" = "no allocation compared has the acquired total of fields"
+"no change" = "the intervals of the alternatives at the same total include no change"
+"cannot tell" = "More fields or more {sample}s: cannot tell from these data ({reason})."
+"empty fields" = """
+{empty} of {fields} acquired fields had no {observations}; projections assume the same share would
+be empty again."""
+"empty samples" = """
+{without} of {samples} {sample}s held no {observations} with a value: their fields count as
+acquired effort, not as {sample}s."""
+"failed resamples" = """
+{failed} of {resamples} could not be estimated (their levels could not be separated) and are left
+out of the intervals."""
+question = "{group}: more fields or more {sample}s, for the mean {feature}?"
+largest = """
+{lead} the uncertainty of the mean is {level} ({share} of its variance with the acquired
+design{caveat})."""
+compared = """
+Allocations compared: the standard error against the acquired design made balanced (resolved: its
+95% interval excludes no change)."""
+"not estimable" = "more fields or more {sample}s, for the mean {feature}? Not estimable: {reason}."
+"few units" = """
+with few independent units the shares are point estimates (in a simulation with 3 samples and no
+variance between them, most variance was put between samples in 4 of 20 runs), so a leaning is a
+reading, not a result"""
+"leans to fields" = "leans to more fields (not established)"
+"smallest, short" = """
+{samples} {sample}s of about {fields:.3g} fields: {share} {direction} SE, the smallest that
+resolved here"""
+"question, short" = """
+For the mean {feature}: where most of the uncertainty of the mean sits (its share of the variance
+with the acquired design), and whether more fields or more {sample}s would help at the same total
+of fields:"""
+"no largest" = "the largest share is not established"
+"cannot tell, short" = "cannot tell whether more fields or more {sample}s would help"
+"next time" = """
+To answer it next time, image at least 2 {sample}s of each condition in one biological repeat: the
+variance between them is what this experiment cannot measure."""

@@ -6,6 +6,7 @@ discovery's gates marked and its legend.
 from __future__ import annotations
 
 import html
+from collections.abc import Sequence
 from math import ceil
 from pathlib import Path
 from typing import Any
@@ -17,13 +18,14 @@ from .._too_few import TOO_FEW
 from .._unequal_words import HOW_COUNTED, unequal_words
 from .._unpaired_declared import declared_unpaired
 from .._wording import count, p_value, shortened, unpaired_code
-from ..plots_overview import Grid, features_figure
+from ..plots_overview import Grid, features_figure, is_written
 from ..plots_pairwise import D_CAP, HIGHER, LOWER, MIDDLE
-from ..sampling_unit.legend_text import where
+from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit.legend_text import same_number, same_text, where, without_repeats
 from ._html_data import json_island
 from ._html_render import legend_box, legend_line
 from ._html_similar import Clusters
-from ._html_static import clustering_words, heatmap_text, printed
+from ._html_static import heatmap_text, legend_text, marks_text, printed
 from .answers.conditions import TEXT
 from .answers.words import capital
 
@@ -61,6 +63,7 @@ def heatmap(
     order: str = "",
     clusters: Clusters | None = None,
     folder: Path | None = None,
+    data: Sequence[tuple[str, str]] = (),
 ) -> str:
     """Cohen's d of every feature (best-ranked first) and condition against the control, as
     an SVG at a readable size that scrolls sideways rather than shrinks: the features are the
@@ -68,8 +71,9 @@ def heatmap(
     ● a candidate of the screen (``many``: the word for the observations),
     ✓ also confirmed across repeats; ``order``: the key's line on it. With ``clusters`` the
     page's script draws it instead, small, with a switch between this order and the clustered
-    one (``_html_similar_script``). Its text for a figure legend and its static figures, saved in
-    ``folder``, are under it. Empty without tests."""
+    one (``_html_similar_script``). Its text for a figure legend is in its
+    legend; its static figures, saved in ``folder``, and its ``data`` are under it. Empty without
+    tests."""
     if discovery is None or discovery.tests is None or not len(discovery.tests):
         return ""
     tests = discovery.tests
@@ -102,11 +106,12 @@ def heatmap(
     order_of = None if transposed else clusters
     if order_of is not None:
         drawn = _switched(drawn, said, features, columns, order_of)
-    how = [] if order_of is None else [order_of.legend(many)]
+    how = [] if order_of is None else [order_of.legend(many, columns)]
     under = ""
     if folder is not None:
-        text = _legend_text(discovery, against, many, order_of)
-        under = printed(_static(said, features, columns, transposed, order_of), folder, text)
+        under = printed(_static(said, features, columns, transposed, order_of), folder, data)
+        paper = _legend_text(discovery, against, many, order_of, columns, _marks(svg))
+        order += legend_text(html.escape(paper))
     return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
 
 
@@ -117,14 +122,35 @@ def _against(tests: Any) -> str:
     return controls.pop() if len(controls) == 1 else "its control"
 
 
-def _legend_text(discovery: Any, against: str, many: str, clusters: Clusters | None) -> str:
-    """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn."""
+def _marks(svg: str) -> str:
+    """The marks that the squares of ``svg`` hold."""
+    return "".join(mark for mark in "●✓–" if f"{mark}</text>" in svg)
+
+
+def _legend_text(
+    discovery: Any,
+    against: str,
+    many: str,
+    clusters: Clusters | None,
+    conditions: list[Any],
+    marks: str,
+) -> str:
+    """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn;
+    ``marks``: those that the figure draws."""
+    clustered = "" if clusters is None else clusters.words(conditions)
     test = "Welch's t-test" if _unpaired(discovery) else "paired t-test"
-    clustered = "" if clusters is None else clustering_words(clusters.similar is not None)
     tests = discovery.tests
-    divided = where(discovery.settings) if tests["normalised"].all() else ""
-    repeats = int(tests["repeats"].max())
-    return heatmap_text(many, against, divided, repeats, f"a two-sided {test}", clustered)
+    kinds = tests.loc[tests["d"].notna(), "normalised"].astype(bool)
+    divided = where(discovery.settings) if kinds.any() else ""
+    divided += TEXT.legends["raw for some"] if divided and not kinds.all() else ""
+    repeats = _repeats(discovery, "biological repeat", "n = ")
+    same = same_text(same_number(tests["balanced"].astype(bool)), many)
+    written = is_written(discovery.tests["feature"].nunique(), len(conditions))
+    settings, absent = discovery.settings, TEXT.legends["not tested"]
+    if settings.get("repeat_col") is None:  # not for lack of repeats
+        absent = without_repeats(settings)
+    said = marks_text(many, marks, f"a two-sided {test}", repeats, absent)
+    return heatmap_text(many, against, divided, said, clustered, same, written)
 
 
 def _static(
@@ -160,6 +186,20 @@ def _unpaired(discovery: Any) -> bool:
     return declared_unpaired(unpaired_code(getattr(discovery, "settings", None)))
 
 
+def _repeats(discovery: Any, word: str, n: str = "") -> str:
+    """How many repeats the test across them reads (``n``: before the number), of all the
+    conditions that have one; without the number of an unpaired design, whose two sides differ;
+    empty when no condition has enough."""
+    if _unpaired(discovery):
+        return f"the {word}s"
+    held = discovery.tests["repeats"]
+    held = held[held >= MIN_REPEATS]
+    if held.empty:
+        return ""
+    low, high = int(held.min()), int(held.max())
+    return n + (count(high, word) if low == high else f"{low} to {count(high, word)}")
+
+
 def _key(
     discovery: Any, svg: str, against: str, many: str, order: str, *more: tuple[str, str]
 ) -> str:
@@ -167,8 +207,8 @@ def _key(
     tests = discovery.tests
     unpaired = _unpaired(discovery)
     few = TEXT.heatmap["alone"] if (tests["status"] == TOO_FEW).any() else ""
-    marks = "".join(mark for mark in "●✓–" if f"{mark}</text>" in svg)
-    said = (count(int(tests["repeats"].max()), "repeat"), unpaired, few)
+    marks = _marks(svg)
+    said = (_repeats(discovery, "repeat"), unpaired, few)
     warning = unequal_words(tests["few_repeats"], many) if "few_repeats" in tests else ""
     counted = (
         # No repeat holds a condition and its control: the whole table is compared.
@@ -242,7 +282,7 @@ def _said(row: Any, feature: Any, condition: Any) -> tuple[float, str, str]:
         mark = " ✓"
     elif row is not None and bool(row.passes):
         mark = " ●"
-    shown = "–" if not np.isfinite(d) else f"{d:+.2f}"
+    shown = "–" if not np.isfinite(d) else f"{d:+z.2f}"
     tip = f"{feature}, {condition}: d {shown}"
     if row is not None and np.isfinite(row.p_cells):
         tip += f"; p, randomization test {p_value(row.p_cells)}"
@@ -310,7 +350,7 @@ def _legend(
     explained = {
         "●": TEXT.heatmap["●"],
         "✓": f"<strong>{capital(said)}:</strong> {passed}",
-        "–": "Not tested." if not few else "Too few values for d and its test.",
+        "–": "Not tested." if not few else TEXT.heatmap["few"],
     }
     lines += [legend_line(mark, explained[mark]) for mark in marks]
     how, warning = counted
@@ -318,7 +358,7 @@ def _legend(
     first += f"<p>⚠️ {warning}</p>" if warning else ""
     # Said in sight, as the legend is closed at first (owner, 2026-12-29).
     named = {"●": "● candidate (exploratory)", "✓": f"✓ {said}", "–": "– not tested"}
-    seen = " · ".join(["Number: Cohen's d", *(named[mark] for mark in marks)])
+    seen = " · ".join([TEXT.heatmap["number"], *(named[mark] for mark in marks)])
     box = legend_box((TEXT.heatmap["question"], first + "".join(lines)), *more, more=order)
     return f'<p class="note">{seen}</p>{box}'
 

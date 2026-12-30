@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..._wording import count, listing
+from ...sampling_unit._text_bank import section
+
+TEXT = section("words")
 
 # Names written out before "and N more".
 NAMED = 3
@@ -29,22 +32,14 @@ class Words:
     def __call__(self, text: str, **values: Any) -> str:
         """``text`` with its places filled: ``{one}``, ``{many}``, ``{image}`` (measure, without
         fields), ``{place}`` (in each well, when wells were recorded),
-        ``{number}`` (of what the next experiment images), ``{compare}`` (where to
-        compare the repeats) and the ``values``."""
+        ``{compare}`` (where to compare the repeats) and the ``values``."""
         one, many = (word.replace("_", " ") for word in (self.one, self.many))
         image = "image" if self.fields else "measure"
-        place = "in each well" if self.wells else "for each condition in each repeat"
         named = {"one": one, "many": many, "Many": capital(many), "a": _article(one)}
         named |= {"image": image, "Image": capital(image), "imaged": f"{image}d"}
-        named |= {"Imaged": f"{capital(image)}d", "place": place}
-        named["number"] = (
-            "this number of wells and fields" if self.fields else "the number given below"
-        )
-        plots, on_map = (
-            "in the figures of “Do the features differ between conditions?”",
-            "on the map (“Highlight”)",
-        )
-        named["compare"] = plots if self.plotted else on_map
+        named["Imaged"] = f"{capital(image)}d"
+        named["place"] = TEXT.place["wells" if self.wells else "no wells"]
+        named["compare"] = TEXT.compare["plotted" if self.plotted else "not plotted"]
         return text.format(**{**named, **values})
 
 
@@ -63,10 +58,10 @@ def about(text: str, condition: Any) -> str:
     return text.replace("the condition", str(condition).split(" vs ")[0], 1)
 
 
-def held(have: float, needed: float) -> str:
-    """The fields that are there, beside those ``needed``: never the same number for both."""
-    close = have < needed and f"{have:.0f}" == f"{needed:.0f}"
-    return f"{have:.1f} on average" if close else f"{have:.0f}"
+def held(have: float) -> str:
+    """The fields that are there: a mean over wells keeps a decimal, so that each result says the
+    same and never the number that is needed (``21.6``, needed 22)."""
+    return f"{have:.1f}".removesuffix(".0")
 
 
 def names(found: Sequence[Any]) -> str:

@@ -24,10 +24,7 @@ from ._sampling_unit import UNIT_KEY, no_field
 from .answers.images import TEXT, answer
 from .answers.words import Words
 
-OUTLINES = (
-    "Only these signs of wrong outlines were looked for: open some images with their outlines to "
-    "see whether they fit."
-)
+OUTLINES = TEXT.said["outlines"]
 RUN_WIDE = frozenset({"uneven_light", "repeat_intensity_shift"})
 
 
@@ -58,7 +55,7 @@ class Findings:
         return list(dict.fromkeys(PurePath(path).stem for path in paths))
 
 
-NOT_PASSED_ON = Findings((), (), unknown="no report_findings.json was read with the measurements")
+NOT_PASSED_ON = Findings((), (), unknown=TEXT.said["no file"])
 
 
 def findings_of(found: Any, run_folder: str | None) -> Findings:
@@ -104,56 +101,6 @@ def findings_text(findings: Findings | None, words: Words) -> list[str]:
     return ["\n".join([*lines, *(wrap(line, "  ") for line in unchecked)])]
 
 
-# What each code of preprocessing (its contract) may mean and what to do, in the page's words; a
-# code not listed is named by its own title.
-_OUTLINE = "Open some images with their outlines. If outlines are wrong, repeat the segmentation."
-_BRIGHTNESS = (
-    "Check the staining and the exposure. Compare the conditions inside each repeat: choose "
-    "“Normalised” in the figures."
-)
-_WRONG = {
-    "outlines_missing": (
-        "{Many} without an outline",
-        (
-            "Open some images with their outlines. If many outlines are missing, repeat the "
-            "segmentation."
-        ),
-    ),
-    "mask_without_outline": ("Images without any outline", _OUTLINE),
-    "outlines_may_not_match": (
-        "Outlines that do not match the image",
-        (
-            "Open the image with its outlines. If they are wrong, use the right outline "
-            "file or repeat the segmentation."
-        ),
-    ),
-    "uneven_light": (
-        "Uneven light or a fixed shadow: some parts of the image are darker",
-        (
-            "Look at the pattern in the preprocessing report. If it comes from the light, "
-            "correct it before you measure brightness (flat-field correction)."
-        ),
-    ),
-    "repeat_intensity_shift": ("Brightness differs between repeats", _BRIGHTNESS),
-    "different_sizes": (
-        "The images do not all have the same size",
-        "Check that every image was taken with the same settings.",
-    ),
-    "different_pixel_sizes": (
-        "The images do not all have the same pixel size",
-        "Check the magnification. Sizes in pixels cannot be compared between these images.",
-    ),
-    "missing_pixel_size": (
-        "Images without a pixel size",
-        "Give the pixel size to preprocessing. Without it, sizes stay in pixels.",
-    ),
-    "same_image_twice": (
-        "The same image is there twice",
-        "Keep one copy, then measure again. A copy counts as a second field.",
-    ),
-}
-_SEE = "The preprocessing report says what to do."
-_OPEN = "Open these images and compare them with the others. The preprocessing report says more."
 IMAGES_SHOWN = 6
 
 
@@ -162,15 +109,17 @@ def finding_rows(findings: Findings, words: Words) -> list[tuple[str, list[str],
     in one row."""
     by_code: dict[str, list[Listed]] = {}
     for found in findings.listed:
-        known = found.code in _WRONG
+        known = found.code in TEXT.problems
         by_code.setdefault(found.code if known else found.title, []).append(found)
     rows = []
     for code, held in by_code.items():
-        what, todo = _WRONG.get(code, (held[0].title, _OPEN if held[0].images else _SEE))
+        images = {image for found in held for image in found.images}
+        todo = TEXT.said["see" if not images else "open" if len(images) > 1 else "open one"]
+        what, todo = TEXT.problems.get(code, (held[0].title, todo))
         said = [_place(found) for found in held]
-        if code not in _WRONG:
+        if code not in TEXT.problems:
             said = [_place(found) if found.images else found.where for found in held]
-        what = words(what) if code in _WRONG else what
+        what = words(what) if code in TEXT.problems else what
         rows.append((what, list(dict.fromkeys(s for s in said if s)), todo))
     return rows
 

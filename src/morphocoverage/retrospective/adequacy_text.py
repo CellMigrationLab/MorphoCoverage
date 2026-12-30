@@ -29,6 +29,7 @@ import pandas as pd
 from .._caveats import caveat_lines
 from .._style import check_detail, group_columns, group_label, span, table, wrap
 from .._wording import listing
+from ..sampling_unit._text_bank import section
 from ._text import (
     median_beyond,
     number,
@@ -39,15 +40,13 @@ from ._text import (
     skipped_labels,
 )
 
+TEXT = section("replay").adequacy
+
 if TYPE_CHECKING:
     from .adequacy import AdequacyResult
 
 ALL_CRITERIA = "all criteria"
-RELIABLY = (
-    "'Reliably' means every later field count, up to the last available field, also preserved "
-    "it; each hold-out is a random set of held-back fields, and with few fields two can be "
-    "the same."
-)
+RELIABLY = TEXT["reliably"]
 # The order kinds as the short tables name them, in the order the summaries give them.
 # The order kinds in the order of the tables' columns (``_text.order_name`` names them).
 _ORDER_KINDS = ("dispersed", "permuted", "recorded")
@@ -64,9 +63,7 @@ def _median_point(values: pd.Series, streams: pd.Series) -> str:
     """
     median = median_beyond(values)
     if median is None:
-        return (
-            f"not within the fields available (up to {int(streams.max())}) in half or more of runs"
-        )
+        return TEXT["not in half"].format(most=int(streams.max()))
     return f"field {number(median)}"
 
 
@@ -89,7 +86,7 @@ def _tail_point(values: pd.Series, streams: pd.Series) -> str:
     tail = _tail_value(values)
     if tail is None:
         limit = int(streams.max())
-        return f"not within the fields available (up to {limit}) in more than 10% of runs"
+        return TEXT["not in 90%"].format(most=limit)
     return f"by field {int(tail)} in 90% of runs"
 
 
@@ -120,34 +117,27 @@ def _realized_sentence(rows: pd.DataFrame) -> str:
     """When everything wanted was first, and reliably, preserved over the judged runs."""
     unjudged = _unjudged(rows)
     if unjudged.all():
-        return (
-            "judged on held-back fields, what you wanted could not be judged at any field count "
-            "(the outcome was undefined in every run)."
-        )
+        return TEXT["none judged"]
     rows = rows[~unjudged]
     stream = rows["stream_fovs"]
     first = _median_point(rows["first_realized"], stream)
     lasting = _median_point(rows["sustained_realized"], stream)
     tail = _tail_point(rows["sustained_realized"], stream)
     if first.startswith("not"):
-        text = f"everything you wanted was not preserved {first.removeprefix('not ')}"
+        text = TEXT["not preserved"].format(missed=first.removeprefix("not "))
     else:
-        text = (
-            f"everything you wanted was first preserved at {first} and "
-            f"{_reached(lasting, 'reliably from', 'not reliably')}"
+        text = TEXT["preserved"].format(
+            first=first, lasting=_reached(lasting, "reliably from", "not reliably")
         )
     skipped = (
-        f"; {int(unjudged.sum())} of {len(unjudged)} runs could not be judged and are left out"
+        TEXT["unjudged"].format(runs_out=int(unjudged.sum()), runs=len(unjudged))
         if unjudged.any()
         else ""
     )
     cut = _tail_unjudged(rows)
     if cut.any():
-        skipped += (
-            f"; in {int(cut.sum())} of {len(cut)} runs the last fields could not be judged, "
-            "so it was not confirmed reliably there"
-        )
-    return f"judged on held-back fields, {text} (medians; {tail}{skipped})."
+        skipped += TEXT["not confirmed"].format(runs_cut=int(cut.sum()), runs=len(cut))
+    return TEXT["judged"].format(text=text, tail=tail, skipped=skipped)
 
 
 def _groups(result: AdequacyResult) -> list[dict[str, Any]]:
@@ -197,8 +187,7 @@ def adequacy_short_parts(result: AdequacyResult, indent: int = 2) -> tuple[list[
     if len(everything):
         lines.append(
             wrap(
-                f"Judged on held-back fields ({wanted}): the field from which everything wanted "
-                f"was preserved (medians over hold-outs and orders{over}):",
+                TEXT["judged, table"].format(wanted=wanted, over=over),
                 indent,
                 hang=indent + 2,
             )
@@ -260,13 +249,15 @@ def _realized_cautions(
     cautions = []
     if unjudged:
         cautions.append(
-            f"{_named(unjudged, total)}{runs_out} of {runs} runs could not be judged at any "
-            "field count and are left out"
+            TEXT["unjudged, table"].format(
+                groups=_named(unjudged, total), runs_out=runs_out, runs=runs
+            )
         )
     if cut:
         cautions.append(
-            f"{_named(cut, total)}in {runs_cut} of {runs} runs the last fields could not be "
-            "judged, so 'reliably' was not confirmed there"
+            TEXT["not confirmed, table"].format(
+                groups=_named(cut, total), runs_cut=runs_cut, runs=runs
+            )
         )
     return cautions
 
@@ -297,7 +288,7 @@ def _criteria_table(
         rows.append(cells)
     if not rows:
         return []
-    head = wrap("Each target on its own, reliably preserved from:", indent, hang=indent + 2)
+    head = wrap(TEXT["each target"], indent, hang=indent + 2)
     columns = ["to preserve", *(order_name(o) for o in orders)]
     return [head, table(rows, columns, indent=indent + 2)]
 
@@ -322,8 +313,7 @@ def _rules_table(
             cells.append(first if kept == first else f"{first} (kept from {kept})")
         rows.append(cells)
     head = wrap(
-        f"When each rule would have first said stop (median field{over}; 'kept from': the field "
-        "from which it kept saying stop):",
+        TEXT["stops"].format(over=over),
         indent,
         hang=indent + 2,
     )
@@ -346,7 +336,7 @@ def adequacy_full_parts(result: AdequacyResult, indent: int = 0) -> tuple[list[s
         if lines:
             lines.append("")
         head = f"{group_label(group)}: " if keys else ""
-        lines.append(f"{pad}{head}when was it enough? (medians over hold-outs and orders)")
+        lines.append(pad + TEXT["head"].format(group=head))
         for order, rows in realized[realized["criterion"] == ALL_CRITERIA].groupby("order"):
             sentence = f"{order_phrase(order, capital=True)}: {_realized_sentence(rows)}"
             lines.append(wrap(sentence, indent + 2, hang=indent + 4))
@@ -383,10 +373,7 @@ def _full_rules(apparent: pd.DataFrame, names: Mapping[str, str], indent: int) -
             chosen = own[own["order"] == order]
             cells.append(_stop_cell(chosen) if len(chosen) else "–")
         rows.append(cells)
-    head = (
-        "When each rule would have first said stop (medians; 'kept from': from which field it "
-        "kept saying stop; never: not within the fields available in half or more of runs):"
-    )
+    head = TEXT["stops, full"]
     columns = ["rule", *(order_name(o) for o in orders)]
     return [wrap(head, indent, hang=indent + 2), table(rows, columns, indent=indent + 2)]
 
@@ -401,7 +388,9 @@ def _criterion_lines(
         label = labels.get(criterion, criterion)
         judged = own[~_unjudged(own)]
         if judged.empty:
-            lines.append(wrap(f"{label}: could not be judged in any run.", indent, hang=indent + 2))
+            lines.append(
+                wrap(TEXT["target not judged"].format(label=label), indent, hang=indent + 2)
+            )
             continue
         point = _median_point(judged["sustained_realized"], judged["stream_fovs"])
         reached = _reached(point, "reliably from", "not reliably")

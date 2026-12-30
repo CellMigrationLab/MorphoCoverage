@@ -269,5 +269,5 @@ def test_a_fingerprint_judged_in_no_well_is_said_and_not_assessed():
     )
     result = SimpleNamespace(setup=_setup(), results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
-    assert lines == ["The fingerprint is not judged in any well."]
+    assert lines == ["The fingerprint: not known in any well."]
     assert [(name, mark) for name, mark, _ in tabs] == [("fingerprint", "➖")]

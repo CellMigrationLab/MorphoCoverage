@@ -25,8 +25,10 @@ features:
   none is rejected, since a group is where a hypothesis starts. Its ``purity`` says how far it
   stands apart: the share of its observations' ``NEIGHBOURS`` nearest neighbours that are in it
   too, observations tied at the last distance sharing the places left. From ``CLEAR`` it stands
-  clearly apart; on fewer than five features, a slice of data without any group can reach it too
-  (``data/simulations/group_free.py``). Below, it can be a part of a continuum.
+  clearly apart: a slice of data without any group stays below it in most data sets, also when
+  many features repeat one another, where slices reach 91% to 95%; with two features, or cells
+  along a line, it can reach it (``data/simulations/group_free.py``). Below, it can be a part of
+  a continuum, or a real group that overlaps the rest.
 
 HDBSCAN must cut its points into two clusters or none, so data without any group are cut into
 many. ``one_cloud`` (in ``settings``) says when they may be such data: no group reaches
@@ -90,7 +92,7 @@ MAP_COMPONENTS = 5
 MAIN_SHARE = 0.5
 # A group: this share of its observations' nearest neighbours is inside it.
 NEIGHBOURS = 10
-CLEAR = 0.91
+CLEAR = 0.96
 # The principal components the clusters and their purity are read on.
 DIRECTIONS = 30
 KINDS = ("main", "group")

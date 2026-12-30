@@ -188,8 +188,8 @@ def test_fingerprint_precision_without_an_error_to_lower_is_none():
 def test_adequacy_short_tables_the_rules_and_full_keeps_every_sentence():
     result = _adequacy()
     short, full = result.summary(), result.summary(detail="full")
-    assert "fixed 3 fields" in short and "fixed 1000 fields" in short
-    assert "never" in short  # a rule waiting for 1000 fields never says stop
+    assert "fixed 3 fields" in short and "fixed 1,000 fields" in short
+    assert "never" in short  # a rule waiting for 1,000 fields never says stop
     assert "Each target on its own" in short and "mean b" in short
     assert "condition=" not in short and "condition=" not in full
     assert _flat(short).count("'Reliably' means") == 1

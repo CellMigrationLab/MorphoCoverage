@@ -39,6 +39,7 @@ from ..retrospective.report_status import (
     profile_status,
 )
 from ..sampling_unit._state_text import clustering_parts
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.repeat_plan_text import field_words
 from ..schema import observation_words
 from ._declaration import declaration, declaration_short
@@ -56,6 +57,8 @@ from ._whole_table import with_whole_table
 
 if TYPE_CHECKING:
     from .setup import Setup
+
+TEXT = section("document")
 
 # Results of the report that ``microscopist_report`` does not take; ``assemble`` adds them.
 _EXTRA_RESULTS = (
@@ -81,10 +84,11 @@ _EXTRA_RESULTS = (
 def pooling_reason(analyses: str, setup: Setup, pooled: Sequence[str]) -> str:
     """Why ``analyses`` were not run: the analysis groups pool the columns they need apart."""
     named = ", ".join(repr(c) for c in pooled)
-    return (
-        f"{analyses} not assessed: group_cols {tuple(setup.group_cols or ())} pool {named} "
-        f"(an analysis group holds several of its values), and they compare within one "
-        f"{' and one '.join(pooled)}; add {named} to group_cols to assess them"
+    return TEXT.not_assessed["pooled"].format(
+        analyses=analyses,
+        groups=tuple(setup.group_cols or ()),
+        columns=named,
+        within=" and one ".join(pooled),
     )
 
 
@@ -159,10 +163,7 @@ def assemble(
         document = _with_clustering(document, rare)
     controls = results.get("controls")
     if controls is not None and controls.status != "not assessed" and not controls.pair_cols:
-        paired = (
-            "Positive and reference fields were paired across the whole table (pair_cols=()): "
-            "every repeat is pooled, so a shift between repeats can read as detection."
-        )
+        paired = TEXT.notes["positive pooled"]
         brief = "\n".join(caveat_lines([paired], indent=2))
         document = with_text(document, "controls", paired, status=Status.CAUTION, short_text=brief)
     if results.get("effect") is not None:
@@ -203,10 +204,7 @@ def _with_integrity(document: MicroscopistReport, integrity: Any) -> Microscopis
     independent fields. They are listed among the measurements to check (``_said``)."""
     if integrity.findings.empty:
         return document
-    note = (
-        f"Data integrity: the checks found {count(len(integrity.findings), *COPIES)}, and every "
-        "answer counts them as independent fields."
-    )
+    note = TEXT.notes["copies"].format(copies=count(len(integrity.findings), *COPIES))
     return replace(document, notes=(*document.notes, note))
 
 
@@ -231,27 +229,15 @@ def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any])
             return document
         low, high = int(per_group.min()), int(per_group.max())
         span = f"{low}" if low == high else f"{low} to {high}"
-        text = (
-            f"Each analysis group pools the technical repeats of its condition and repeat "
-            f"({span} per group: the analysis groups {tuple(variability.group_cols)} leave "
-            f"{technical!r} out), so every answer above counts their fields together, as if "
-            "they came from one sample: fields of one technical repeat are not independent "
-            "draws of the condition, and the variation between technical repeats is not seen "
-            f"by any field count here; add {technical!r} to group_cols to judge each apart."
+        text = TEXT.technical["pooled"].format(
+            span=span, groups=tuple(variability.group_cols), technical=technical
         )
-        note = (
-            f"Each 'enough' is for a group that pools technical repeats ({span} per group), "
-            "so it counts fields, not independent technical repeats."
-        )
+        note = TEXT.technical["pooled, note"].format(span=span)
         document = with_text(document, "enough", text, status=Status.CAUTION)
         return replace(document, notes=(*document.notes, note))
     outer = [c for c in variability.group_cols if c != technical]
     found, left = between_technical_repeats(variability.fovs, technical, outer)
-    note = assumption(
-        "Each well's own 'enough' is for that well alone; the condition mean also varies between "
-        "technical repeats, which more fields of one technical repeat cannot reduce "
-        "(workflows.optimise compares more fields with more technical repeats)."
-    )
+    note = assumption(TEXT.technical["apart"])
     if found:
         ratios = sorted(r for r, _, _ in found)
         errors = sorted(e for _, e, _ in found)
@@ -259,19 +245,16 @@ def _technical_repeats(document: MicroscopistReport, results: Mapping[str, Any])
         feature = variability.settings.get("feature")
         few = min(n for _, _, n in found)
         groups = count(len(found), "condition and repeat group")
-        uncertain = (
-            f"; with {few} technical repeats the spread itself is uncertain" if few < 5 else ""
-        )
-        text = (
-            f"Between technical repeats ({feature}): in {groups} with 2 or more technical "
-            f"repeats, their means spread {number(ratio)} times (median; "
-            f"{low_to_high(number(ratios[0]), number(ratios[-1]))}) as much as their fields alone "
-            f"predict, and the mean over them has a relative standard error of about "
-            f"{percent(error)} (median; {low_to_high(percent(errors[0]), percent(errors[-1]))}) "
-            "from that spread. Each well's own 'enough' "
-            "says nothing about this variation, "
-            f"which only more technical repeats reduce (workflows.optimise){uncertain}."
-            f"{_left_out(left)}"
+        uncertain = TEXT.technical["uncertain"].format(few=few) if few < 5 else ""
+        text = TEXT.technical["between"].format(
+            feature=feature,
+            groups=groups,
+            ratio=number(ratio),
+            ratio_range=low_to_high(number(ratios[0]), number(ratios[-1])),
+            error=percent(error),
+            error_range=low_to_high(percent(errors[0]), percent(errors[-1])),
+            uncertain=uncertain,
+            left_out=_left_out(left),
         )
         brief = "\n".join(caveat_lines([text], indent=2))
         document = with_text(document, "profile", text, status=Status.CAUTION, short_text=brief)
@@ -285,14 +268,11 @@ def _left_out(left: Mapping[str, list[str]]) -> str:
     if left["one_field"]:
         many = len(left["one_field"]) > 1
         named = f"technical repeat{'s' if many else ''} {listing(left['one_field'], 4)}"
-        each = " each" if many else ""
-        parts.append(f"{named}, with one field{each}, whose field variance cannot be estimated")
+        parts.append(TEXT.technical["one field"].format(named=named, each=" each" if many else ""))
     if left["fewer"]:
-        parts.append(
-            f"{listing(left['fewer'], 4)}, with fewer than 2 technical repeats of 2 or more fields"
-        )
+        parts.append(TEXT.technical["too few"].format(groups=listing(left["fewer"], 4)))
     if left["flat"]:
-        parts.append(f"{listing(left['flat'], 4)}, whose fields do not vary or average 0")
+        parts.append(TEXT.technical["flat"].format(groups=listing(left["flat"], 4)))
     return f" Left out: {'; '.join(parts)}." if parts else ""
 
 
@@ -311,36 +291,22 @@ def coverage_notes(results: Mapping[str, Any], setup: Setup) -> list[str]:
         names = ("novelty", "the representation control", "the unusual", "the feature ranking")
         uses = [n for n, r in zip(names, found, strict=True) if r is not None]
         uses = listing([f"{n} {setup.unit_words}" if n == "the unusual" else n for n in uses])
-        spread = "a heavy tail or a between-well spread in"
-        rest = f"the other declared features ({listing(others)})"
-        rest = f"; {rest} enter {uses}, so {spread} them" if uses else f", so {spread} {rest}"
-        rules = setup.rules is None
+        rules, judges = "", "them"
+        if setup.rules is None:
+            rules, judges = ", the stopping rules", "any stopping rule"
+        rest = TEXT.notes["entered" if uses else "not entered"].format(
+            others=listing(others), uses=uses, judges=judges
+        )
         notes.append(
-            assumption(
-                f"How much the fields differ{', the stopping rules' if rules else ''} and the "
-                "reasons to inspect a field (influence, neighbours) read the readout "
-                f"({setup.readout}) only{rest}"
-                f" is not judged by {'any stopping rule' if rules else 'them'}."
-            )
+            assumption(TEXT.notes["fields"].format(rules=rules, readout=setup.readout, rest=rest))
         )
     if of_samples(results):
         return notes
     # Options left at their defaults: what they leave unassessed, as notes, not cautions.
     if setup.stage_cols is None:
-        notes.append(
-            assumption(
-                "No stage coordinates: neighbouring fields were not compared, and "
-                "spatial redundancy and dispersed orders were not assessed."
-            )
-        )
+        notes.append(assumption(TEXT.notes["no stage"]))
     if setup.acquisition_order_col is None:
-        notes.append(
-            assumption(
-                "No acquisition order: the recorded order was not "
-                "replayed, and the random orders treat the fields as exchangeable, so a drift "
-                "or a raster along the acquisition is not seen."
-            )
-        )
+        notes.append(assumption(TEXT.notes["no order"]))
     return notes
 
 
@@ -470,13 +436,13 @@ def _orders_text(recorded: bool, permuted: int, dispersed: int | None = None) ->
 
 def held_back_text(settings: Mapping[str, Any]) -> str:
     """The fields each group actually held back, and the ``reservoir_fraction`` asked."""
-    asked = f"reservoir_fraction {percent(settings['reservoir_fraction'])}"
+    asked = percent(settings["reservoir_fraction"])
     sizes = settings.get("reservoir_fovs")
     if not sizes:
-        return f"no field held back ({asked}: no group had enough fields)"
+        return TEXT.settings["none held back"].format(asked=asked)
     low, high = sizes
     held = fields(low) if low == high else f"{low} to {high} fields"
-    return f"{held} of each group held back ({asked}, rounded up to whole fields)"
+    return TEXT.settings["held back"].format(held=held, asked=asked)
 
 
 def report_settings(settings: Mapping[str, Any]) -> str:
@@ -487,7 +453,7 @@ def report_settings(settings: Mapping[str, Any]) -> str:
     said = [settings.get(k) for k in ("single_levels", "repeat_pairing", "folder_repeats")]
     if "random_state" in settings:  # an embedding-only report replays nothing
         orders = _orders_text(settings["recorded_order"], settings["permuted_orders"])
-        replays = f"'Did I image enough?' replays each rule in {orders} (seeded from random_state)"
+        replays = TEXT.settings["orders"].format(orders=orders)
         replays = "" if no_field(settings.get(UNIT_KEY)) else f"{replays}; "
         said.insert(0, f"Settings: {replays}random_state {settings['random_state']}.")
     return " ".join(note for note in said if note)
@@ -500,13 +466,13 @@ def plan_settings(settings: Mapping[str, Any]) -> str:
         settings["permuted_orders"],
         settings["dispersed_orders"],
     )
-    return (
-        f"Settings: a sample counts as adequately represented at k fields when "
-        f"{percent(settings['protocol_threshold'])} of random acquisitions of k fields "
-        f"preserved the criterion (protocol_threshold, a provisional preset); "
-        f"{held_back_text(settings)}, {settings['n_splits']} hold-outs, "
-        f"{settings['draws']} draws per field count, {orders}; "
-        f"random_state {settings['random_state']}."
+    return TEXT.settings["plan"].format(
+        threshold=percent(settings["protocol_threshold"]),
+        held_back=held_back_text(settings),
+        splits=settings["n_splits"],
+        draws=settings["draws"],
+        orders=orders,
+        seed=settings["random_state"],
     )
 
 
@@ -519,15 +485,11 @@ def protocol_reason(
     if not levels and not apart:
         return None
     named = ", ".join(repr(c) for c in [*levels, *apart])
-    reason = (
-        f"protocol reliability across samples is not assessed: group_cols {tuple(groups)} pool "
-        f"{named}, so the reliability has no result per sample ({hierarchy.sample}"
+    stratum = f" and per stratum ({', '.join(strata)})" if apart else ""
+    reason = TEXT.not_assessed["reliability"].format(
+        groups=tuple(groups), columns=named, sample=hierarchy.sample, stratum=stratum
     )
-    reason += f") and per stratum ({', '.join(strata)}); " if apart else "); "
-    reason += f"add {named} to group_cols"
-    if apart:
-        reason += " (or pass effort_strata=() to pool the strata explicitly)"
-    return reason
+    return TEXT.not_assessed["or strata"].format(text=reason) if apart else reason
 
 
 def no_hierarchy_reasons(setup: Setup, fovs: pd.DataFrame) -> dict[str, str]:
@@ -536,20 +498,10 @@ def no_hierarchy_reasons(setup: Setup, fovs: pd.DataFrame) -> dict[str, str]:
     technical = setup.technical_col(fovs)
     if technical is None:
         return {}  # the generic need (a technical_repeat column or a hierarchy) holds
-    pooled = (
-        f"group_cols {tuple(setup.group_cols or ())} leave {technical!r} out, so the "
-        "technical repeats are pooled"
-    )
+    groups = tuple(setup.group_cols or ())
     return {
-        "effort": (
-            f"not assessed: {pooled} and no sampling hierarchy is derived; add {technical!r} "
-            "to group_cols, or declare hierarchy to model them anyway"
-        ),
-        "next_time": (
-            f"protocol reliability across samples is not assessed: {pooled}, and the "
-            f"reliability then has no result per technical repeat; add {technical!r} to "
-            "group_cols"
-        ),
+        "effort": TEXT.not_assessed["no hierarchy"].format(groups=groups, technical=technical),
+        "next_time": TEXT.not_assessed["no reliability"].format(groups=groups, technical=technical),
     }
 
 

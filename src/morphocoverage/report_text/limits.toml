@@ -1,8 +1,9 @@
-# “What can this report not tell?”, “Where are my results?” and “About the input” (private;
+# “What can this report not tell?”, “Where are my results?” and “About the input”.
 
 title = "What can this report not tell?"
 general = "What was not checked, or cannot be known from these data."
 files_title = "Where are my results?"
+files_checked = "What was checked, and the settings"
 input_title = "About the input"
 input_general = "What the program left out, renamed or could not read before the analysis."
 
@@ -22,6 +23,9 @@ files = "In {files}. Open Details to save them."
 linked = """
 The {n} largest ({size}) open from the figures folder beside this page: keep the page with its
 folder."""
+"linked, one" = """
+The largest ({size}) opens from the figures folder beside this page: keep the page with its
+folder."""
 missing = "Not found, so not attached: {files}."
 
 [input]
@@ -29,7 +33,7 @@ missing = "Not found, so not attached: {files}."
 border = "Large {many} touch the border more often."
 small = """
 {n} of {total} {many} are very small and have no nucleus. Look at the outlines first."""
-rows = "Each row is one measurement: no fields are recorded."
+rows = "Each row is one {one}: no fields are recorded."
 "name fields" = """
 To use a field, a well or an animal instead, name its column in the settings file, under
 [entry.columns]: position_id = "..."."""
@@ -40,6 +44,14 @@ whatever they say."""
 # The reasons of the feature extraction in plain words; any other is given as it is.
 [reasons]
 border = "cut by the image border"
+"fewer than min_region_size=" = "with fewer than "
+
+# Why a value was not measured, by the reason that the feature extraction records.
+[not_measured]
+no_overlapping_nucleus = "in {many} with no overlapping nucleus"
+nucleus_below_min_overlap = "in {many} with too little overlap with a nucleus"
+nucleus_assigned_to_other_cell = "in {many} whose nucleus belongs to another cell"
+zero_perimeter = "in {many} with a perimeter of zero"
 
 # What the run checked, a line each, in the Details of “Where are my results?”.
 [checked]
@@ -69,3 +81,9 @@ rules = "Stopping rules checked: {rules}."
 "not applicable" = """
 Not applicable to {many}: {rules} (it counts objects such as cells), so it was not used."""
 "not declared" = "Not declared, so not checked: {what}."
+
+[undeclared]
+positive = "a positive control"
+fingerprint = "a phenotypic fingerprint"
+rare = "a rare population"
+order = "the acquisition order and stage positions"

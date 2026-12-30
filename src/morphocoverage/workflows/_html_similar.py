@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 
 from .._wording import count, listing, percent
-from ..plots_overview import similarity_figure
+from ..plots_overview import is_written, similarity_figure
 from ..plots_pairwise import format_p, p_shade
 from ..sampling_unit._condition_similarity import (
     ALIKE,
@@ -31,9 +31,9 @@ from ..sampling_unit._condition_similarity import (
     feature_groups,
 )
 from ..sampling_unit._text_bank import section
-from ._html_data import data_buttons, json_island, write_csv
+from ._html_data import json_island, write_csv
 from ._html_render import legend_box, legend_line
-from ._html_static import clustering_words, printed, similarity_text
+from ._html_static import clustering_words, legend_text, printed, similarity_text
 from .answers.overall import TEXT
 from .answers.words import capital
 
@@ -64,6 +64,20 @@ class Clusters:
     similar: Similarity | None
     control: Any
 
+    def ordered(self, conditions: Sequence[Any]) -> bool:
+        """Whether the ``conditions`` are clustered too: the similarity holds each of them."""
+        found = self.similar
+        return found is not None and set(conditions) == set(found.conditions) - {self.control}
+
+    def words(self, conditions: Sequence[Any]) -> str:
+        """How the clustered order is made and what its lines are, for a figure legend."""
+        ordered, said = self.ordered(conditions), section("conditions").legends
+        lines = [clustering_words(ordered), said["clustered lines"]]
+        if ordered:
+            grey = self.control in self.similar.conditions
+            lines += [said["conditions lines"], *([said["grey"]] if grey else [])]
+        return " ".join(lines)
+
     def data(self, features: Sequence[Any], conditions: Sequence[Any]) -> dict[str, Any]:
         """What the script reads beside the values of ``features`` by ``conditions``: the order of
         both (``None`` for the control, a grey column), their trees and where a group ends. A
@@ -79,7 +93,7 @@ class Clusters:
         cols: list[int | None] = list(range(len(conditions)))
         above: list[dict[str, Any]] = []
         found = self.similar
-        if found is not None and set(conditions) == set(found.conditions) - {self.control}:
+        if found is not None and self.ordered(conditions):
             at = {c: i for i, c in enumerate(conditions)}
             cols = [at.get(found.conditions[leaf]) for leaf in found.tree.order]
             above = branches(found.tree, found.trusted)
@@ -92,18 +106,20 @@ class Clusters:
             "cuts": cuts,
         }
 
-    def legend(self, many: str) -> tuple[str, str]:
-        """How the clustered order of the heatmap is made, for its legend."""
-        how, said = clustering_words(self.similar is not None), section("conditions").clustered
+    def legend(self, many: str, conditions: Sequence[Any]) -> tuple[str, str]:
+        """How the clustered order of the heatmap of the ``conditions`` is made, for its legend."""
+        ordered, said = self.ordered(conditions), section("conditions").clustered
+        how = clustering_words(ordered)
         near = said["Lines"].format(
             features=count(len(self.features), "feature"),
             groups=count(len(set(feature_groups(self.tree))), "group"),
         )
         lines = {"Type": capital(how), "Rows": said["Rows"].format(many=html.escape(many))}
-        if self.similar is not None:
-            lines["Columns"], near = said["Columns"], f"{near} {said['once']}"
+        if self.similar is not None and ordered:
+            grey = f" {said['grey']}" if self.control in self.similar.conditions else ""
+            lines["Columns"], near = f"{said['Columns']}{grey}", f"{near} {said['once']}"
         lines |= {"Lines": near, "": said["order"]}
-        return "“Clustered”: how the order is made", _lines(lines)
+        return said["title"], _lines(lines)
 
 
 def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
@@ -122,14 +138,17 @@ def similar_section(result: Any, folder: Path) -> tuple[str, Clusters | None]:
     if shown != held.conditions:  # too many to draw
         which = "furthest apart" if held.control is None else "furthest from the control"
         left = TEXT.similar[which].format(shown=shown, every=held.conditions)
-    markup = _markup(found, held.control, left, folder, held.tables)
-    text = similarity_text(
-        result.said.words,
-        held.control is not None,
-        bool(found.reproducible()[1]),
-        int(found.repeats.max()),
-    )
-    return markup + printed(_static(found), folder, text), clusters
+    pair = np.tril_indices(len(found.conditions), -1)
+    tested = bool(np.isfinite(found.p[pair]).any()), bool(found.reproducible()[1])
+    drawn = zip((found.p, found.p_repeats), tested, strict=True)
+    dashes = any(np.isnan(p[pair]).any() for p, held in drawn if held)
+    repeats = int(found.repeats.max())
+    marked = found.through.any() and is_written(*found.through.shape)
+    through = f" {TEXT.legends['similar, †'].format(control=held.control)}" if marked else ""
+    scaled = held.control is not None
+    text = similarity_text(result.said.words, scaled, tested, repeats, dashes, through)
+    paper = legend_text(html.escape(text))
+    return _markup(found, held.control, left, folder, held.tables, paper), clusters
 
 
 def _lines(lines: dict[str, str]) -> str:
@@ -137,15 +156,15 @@ def _lines(lines: dict[str, str]) -> str:
     return "".join(legend_line(symbol, text) for symbol, text in lines.items())
 
 
-def _legend(found: Similarity, control: Any, tables: int) -> str:
-    """How each figure is made and reads."""
+def _legend(found: Similarity, control: Any, tables: int, paper: str) -> str:
+    """How each figure is made and reads, and the text for a ``paper``."""
     said = TEXT.similar
     lines = {key: said[key] for key in ("A", "Tree", "B", "C")}
     lines["A"] = said["A"].format(
         scale="the control's SD" if control is not None else "the SD within the conditions",
         features=count(found.features, "feature"),
         groups=count(found.groups, "group"),
-        tables=" Each feature table counts the same." if tables > 1 else "",
+        tables=said["tables"] if tables > 1 else "",
     )
     if found.through.any():
         lines["†"] = said["†"].format(control=html.escape(str(control)))
@@ -154,11 +173,13 @@ def _legend(found: Similarity, control: Any, tables: int) -> str:
     why = [said[f"not tested {key}"] for key, p in untested.items() if np.isnan(p[held]).any()]
     if why:
         lines["–"] = " ".join(["Not tested.", *why])
-    return legend_box(("", f"<p>{said['how']}</p>{_lines(lines)}"))
+    return legend_box(("", f"<p>{said['how']}</p>{_lines(lines)}"), more=paper)
 
 
-def _markup(found: Similarity, control: Any, left: str, folder: Path, tables: int) -> str:
-    """The section: the three figures, their legend and their numbers."""
+def _markup(
+    found: Similarity, control: Any, left: str, folder: Path, tables: int, paper: str
+) -> str:
+    """The section: the three figures, their legend with the text for a ``paper``, their files."""
     notes = [left]
     if found.apart:
         named = listing([str(c) for c in found.apart], 6)
@@ -176,8 +197,8 @@ def _markup(found: Similarity, control: Any, left: str, folder: Path, tables: in
     files = [(write_csv(found.table(), folder, CSV), "Data (CSV)")]
     return (
         "".join(f'<p class="note">{html.escape(note)}</p>' for note in notes if note)
-        + f'<div class="sims">{panels}</div>{_legend(found, control, tables)}'
-        + f'<p class="tools">{data_buttons(files)}</p>'
+        + f'<div class="sims">{panels}</div>{_legend(found, control, tables, paper)}'
+        + printed(_static(found), folder, files)
         + '<script type="application/json" id="similar-data">'
         + json_island(_figure_data(found, control))
         + "</script>"
@@ -190,7 +211,7 @@ def _static(found: Similarity) -> dict[str, tuple[Any, str]]:
     here = np.ix_(order, order)
     panels = {
         key: np.asarray(getattr(found, key), dtype=float)[here]
-        for key in ("distance", "p", "p_repeats")
+        for key in ("distance", "p", "p_repeats", "through")
     }
     names = [str(found.conditions[i]) for i in order]
     figure = similarity_figure(names, panels, branches(found.tree, found.trusted))
@@ -219,7 +240,7 @@ def _figure_data(found: Similarity, control: Any) -> dict[str, Any]:
                 data[key]["text"][a][b] = said[key]
             first, second = (str(found.conditions[i]) for i in pair)
             tests = (
-                f"never in one repeat: through {control}, no p"
+                TEXT.similar["† hover"].format(control=control)
                 if through
                 else f"exploratory p {said['p']}\nreproducible p {said['p_repeats']}"
             )

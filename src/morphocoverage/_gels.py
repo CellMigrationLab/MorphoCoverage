@@ -24,6 +24,7 @@ import pandas as pd
 from ._control import control_mask
 from ._data_problems import Collector, _names
 from ._observation_units import normalize_observation_unit, unit_words
+from ._report_text import section
 from ._single_values import GEL_COLUMN, names_in, reads_gels
 from ._statistics_roles import (
     EVIDENCE_COLUMN,
@@ -34,14 +35,16 @@ from ._statistics_roles import (
 from ._wording import listing
 from .metadata import CONDITION_COLUMN, REPEAT_COLUMN
 
+TEXT = section("tests").gels
+
 # The setting of a comparison: ``{condition: Apart}``, or ``None`` for blots without the column.
 GELS = "gels"
 # The mark of a pair of conditions without a shared gel under a figure, what it means, and the
 # column of the figure's table that says so (never in its CSV file).
 APART_MARK = "‡"
-APART_WHY = "no gel holds both conditions, so the difference can come from the gel"
+APART_WHY = TEXT["why"]
 APART_COLUMN = "gels_apart"
-APART_NOTE = "test across repeats not read: no shared gel"
+APART_NOTE = TEXT["not read"]
 BLOTS = frozenset(("blot", "western_blot", "band", "lane", "gel"))
 
 

@@ -87,6 +87,7 @@ from ..statistics import (
 )
 from ._common import groups, matching_groups, validated
 from ._control_means import _pooled_by_repeat, _repeat_caution, _repeats_of
+from ._text_bank import section
 from ._unit_text import (
     descriptor_spread_full,
     descriptor_spread_parts,
@@ -97,23 +98,15 @@ from ._unit_text import (
 from ._whole_field_draws import beyond_draw_limit, fovs_until
 from .contrast_sampling import MIN_FIELDS
 
+TEXT = section("sampling").not_applicable
+
 DESCRIPTORS = ("mean", "median", "SD", "IQR")
 RANDOM_OBJECTS = "random objects"
 WHOLE_FOVS = "whole FOVs"
-_NEGATIVE = (
-    "not applicable: the feature takes negative values here or in the control, and an error "
-    "relative to the mean depends on where zero lies; the mean-precision rule applies to "
-    "non-negative measurements"
-)
-_ZERO_REFERENCE = "not applicable: the reference mean is 0, so an error relative to it is undefined"
-_NO_REFERENCE = (
-    "not applicable: no control object in this group's repeat, so there is no reference mean "
-    "of the same repeat"
-)
-_CONSTANT = (
-    "the feature does not vary, so the mean of any objects is exact and the rule has "
-    "nothing to average"
-)
+_NEGATIVE = TEXT["negative"]
+_ZERO_REFERENCE = TEXT["zero"]
+_NO_REFERENCE = TEXT["no control"]
+_CONSTANT = TEXT["no variation"]
 
 
 @owned("table", "settings")
@@ -185,7 +178,7 @@ def _reference_means(
         means[group_key(group)] = float(values.mean()) if len(values) else None
         negative[group_key(group)] = bool((values < 0).any())
     within = f" of the same {column_word(repeat_col)}" if repeat_col else ""
-    label = f"mean of all objects of the control groups, {control_name(control)}{within}"
+    label = TEXT["reference"].format(control=control_name(control), within=within)
     return means, label, negative, _repeat_caution(all_groups, chosen, pooled, repeat_col)
 
 

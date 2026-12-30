@@ -82,9 +82,12 @@ from ..statistics import (
     repeat_effect,
     repeat_values,
 )
+from ._text_bank import section
 from ._within_fields import Pairs, field_means, field_test
 from .contrast_cells import few_repeats
 from .contrast_repeats import MIN_REPEATS, directions, untested_reason
+
+TEXT = section("classes").classes
 
 N_PERMUTATIONS = 9999  # the shuffles of the cell-level test, as in ``discovery``
 
@@ -94,10 +97,10 @@ _WHERE = {
     *MORPHOBRICKS_FOV_CANDIDATES,
     *WITHIN_FOV_METADATA_COLUMNS,
 }
-FEW_REPEATS = f"fewer than {MIN_REPEATS} biological repeats hold both classes"
+FEW_REPEATS = TEXT["few repeats"]
 NO_SHARED_FIELD = "no field holds both classes"
-NO_SPREAD = "the values do not vary inside the fields, or each field holds one cell of each class"
-DEFINES_THE_CLASS = "the classes were made from this feature"
+NO_SPREAD = TEXT["no spread"]
+DEFINES_THE_CLASS = TEXT["defines the class"]
 TEST_COLUMNS = [
     "feature",
     "condition",
@@ -423,7 +426,7 @@ def _reading(row: Mapping[str, Any]) -> str:
     if level == EXPLORATORY_SCREEN and row["repeats"] < MIN_REPEATS:
         return f"differs here ({EXPLORATORY_SCREEN})"
     if level == EXPLORATORY_SCREEN:
-        return f"differs here ({EXPLORATORY_SCREEN}), not shown to be reproducible"
+        return TEXT["exploratory"].format(exploratory=EXPLORATORY_SCREEN)
     return "no clear difference" if level == NOT_A_CANDIDATE else level
 
 
@@ -463,13 +466,12 @@ def _text(result: ClassContrast) -> str:
     one, units = observation_words(settings)
     lines = [
         wrap(
-            f"Classes of {settings['class_col']}, each against {settings['class_reference']}, "
-            "compared inside each field that holds both, then averaged over the fields of a "
-            "biological repeat. A field with one of them gives no difference. d and p cells "
-            f"compare the {units} imaged, which is "
-            f"{EXPLORATORY_SCREEN}; p repeats is the paired t-test on the means of the biological "
-            "repeats that hold both. Higher in: how many of these repeats have the higher mean in "
-            "the class."
+            TEXT["head"].format(
+                classes=settings["class_col"],
+                reference=settings["class_reference"],
+                units=units,
+                exploratory=EXPLORATORY_SCREEN,
+            )
         ),
         "",
         *_share_lines(result, units),
@@ -480,21 +482,10 @@ def _text(result: ClassContrast) -> str:
     unequal = unequal_words(result.tests["few_repeats"], units, weigh=ALIKE)
     notes = [unequal] if unequal else []
     if result.tests["repeats"].between(1, MIN_REPEATS - 1).any():
-        notes.append(
-            f"With 1 or 2 biological repeats, the comparison of the {units} imaged shows which "
-            "features are worth following. To know whether a difference is reproducible, image at "
-            f"least {MIN_REPEATS} biological repeats that hold both classes."
-        )
+        notes.append(TEXT["1 or 2 repeats"].format(units=units))
     if not settings["defined_by"]:
-        notes.append(
-            "A class made from a marker differs in that marker by construction: name such features "
-            "in defined_by, so that they are not tested."
-        )
-    notes.append(
-        "The report pools the cells of all fields, so its size of a difference can be another. "
-        "Inside a field, a class may still sit where the cells are crowded: look at the images. "
-        "The shares are described, not tested."
-    )
+        notes.append(TEXT["marker"])
+    notes.append(TEXT["other sizes"])
     return "\n".join([*lines, *(line for note in notes for line in ("", wrap(note)))])
 
 

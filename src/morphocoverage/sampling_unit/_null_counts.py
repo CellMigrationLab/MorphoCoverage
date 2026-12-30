@@ -82,7 +82,10 @@ from typing import NamedTuple
 import numpy as np
 import pandas as pd
 
+from .._report_text import section
 from ..statistics import RELATIVE_TOLERANCE, _scale, mean_is_zero_at, spread_is_zero_at
+
+TEXT = section("tests").shuffles
 
 # The allowance of a tie between two |d|, in d units (ChatGPT review bl): absolute, so a
 # shuffled |d| of 0 ties an observed |d| that is rounding noise of 0, and relative to the
@@ -90,11 +93,7 @@ from ..statistics import RELATIVE_TOLERANCE, _scale, mean_is_zero_at, spread_is_
 TIE_ABSOLUTE = 1e-12
 TIE_RELATIVE = 1e-12
 # Why a test has no p although its d is defined (see the module): the reason its row says.
-UNRESOLVED = (
-    "numerically unresolved: the spread is at the zero-spread threshold of the values' level, "
-    "or a shuffled |d| at the observed one, where the arithmetic cannot tell which side it is "
-    "(no p)"
-)
+UNRESOLVED = TEXT["unresolved"]
 # The unit roundoff's step: a float64 sum of k terms, in any order, is within
 # (k - 1) * EPSILON / 2 of exact, relative to the sum of their absolute values (Higham).
 EPSILON = float(np.finfo(float).eps)

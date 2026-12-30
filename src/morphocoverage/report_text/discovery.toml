@@ -1,0 +1,91 @@
+# The ranking within repeats: which features pass the gate.
+[ranking]
+"units out" = ", so those technical repeats cannot pass the gate however large the difference"
+"fields out" = """
+, above the gate of {alpha:g}, so those tests cannot pass it however large the difference"""
+"unknown wells" = "the fields' wells or dishes are unknown"
+"units floor" = """
+{tests} of the tests shuffled whole technical repeats; with as few as {assignments} distinct
+assignments a p-value cannot fall below {floor:.2g}{out}."""
+"fields floor" = """
+{tests} of the tests shuffled so few whole fields that a p-value cannot fall below
+{floor:.2g}{out}."""
+"independent fields" = "fields, where the fields are declared independent,"
+head = """
+{name}: each of the {n} declared features, {each}{within}: Cohen's d on field means and a
+randomization test over whole {units} as in the contrast above, {tests}; a test passes the gate
+when p <= {alpha:g} (fiberfeatures' gated effect size). Features are ranked by the largest |d|
+among their passing contrasts (|d| above {cap:g} counts as {cap:g})."""
+"own control" = "each condition against its own control"
+"no test" = "though no contrast could be tested"
+"none ranked" = "{name}. None is ranked: no contrast could be tested for the {n} features."
+"head, short" = """
+{name}: {passing} of {what} pass the gate (p <= {alpha:g}; {tests}: Cohen's d on field means, each
+condition against {control}, and a randomization test over whole {units}), ranked by |d| (capped at
+{cap:g}):"""
+"none passes" = "No contrast passes the gate for {features}: {named}."
+"not ranked" = "Not ranked because no contrast could be tested ({features}: {named}): {reason}."
+assumes = """
+Tests over whole fields treat the fields as independent samples, as declared (fields_independent);
+if they came from a few wells or dishes, those tests test the wells, not the condition."""
+
+# “Which features separate the conditions?”.
+[discovery]
+"none tested" = "Which features separate the conditions? None of the {n} could be tested."
+"tests in each" = "{tests} tests in each of {experiments} sub-experiments"
+head = """
+Which features separate the conditions? {passing} of {features} {are} in the exploratory
+{unit}-level screen: they differ for at least one condition (each condition against {against}:
+Cohen's d on the observations normalised to {scale}raw for a feature with negative values,
+randomization test, p ≤ {alpha:g}:
+{tests}).{partly}{unpaired} {ranked}; change: the condition's mean over the control's, {compared}
+(the difference of the means for a feature with a value that is not positive, the same scale for
+every condition{declared}); a {reproducible}"""
+"whole table" = "the control over the whole table, "
+"without d" = ", then the features without a d, by the p of {test} on the repeat means"
+"across first" = """
+Ranked with the features {across} first, {size}{without}; then the other candidates, by |d|"""
+"by the p" = """
+Ranked by the p of that test; change: the condition's mean over the control's (the difference of
+the means for a feature with a value that is not positive):"""
+"when reproducible" = "is reproducible across repeats when the paired t-test on the repeat means"
+"when different" = "differs between these biological repeats when the unpaired test"
+"over all" = "over every {unit}, so not the unpaired test's own change"
+"fold change" = "the fold change the paired t-test compares"
+reproducible = """
+Reproducible across repeats (paired t-test on the repeat means, p ≤ {alpha:g}): {counted}{where}"""
+mixed = """
+Candidates that are lower in some repeats and higher in others: {named}. Compare the repeats in the
+figures."""
+plotted = "Plotted by default: up to {most} best-ranked features (the readout when none ranks)."
+
+# The test across repeats of each feature: why it was not run, and what to look at.
+[tests]
+"no spread" = "no spread within the condition and the control"
+"not paired" = """
+No paired test: {why}, so the test across repeats, the test of reproducibility, was skipped."""
+"few repeats" = """
+No paired test: fewer than {MIN_REPEATS} biological repeats hold a condition and the control."""
+"no variance" = """
+No paired test: the repeat effects do not vary (or a value is missing), so the test has no variance
+to use."""
+# Some conditions have too few repeats, the others no variance.
+"few and flat" = """
+No paired test. {few}: fewer than {MIN_REPEATS} biological repeats hold the condition and the
+control. {flat}: the repeat effects do not vary (or a value is missing), so the test has no variance
+to use."""
+"near identical" = """
+Rests on {MIN_REPEATS} near-identical repeats: {named}. The repeats agree more closely than the
+scatter of their own fields allows (by chance this happens 1 time in {times}), so the small p may
+be luck: confirm with another repeat."""
+opposite = """
+The {unit}-level screen and the test on the repeat means both pass, but in opposite directions:
+{named}. The test on the repeat means counts each biological repeat once: read its direction, and
+look at the repeats that hold most observations."""
+
+# No comparison: the control alone.
+[nothing]
+"no condition" = "No condition to compare with the control."
+"no condition, named" = "No condition to compare with the control, {control}."
+"only the control" = """
+Every analysis group is the control, {control}: no other condition to compare."""

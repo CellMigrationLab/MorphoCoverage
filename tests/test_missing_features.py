@@ -90,7 +90,7 @@ def test_a_feature_often_missing_is_left_out_and_every_cell_stays():
     said = _said(result)
     assert "1 feature left out of the analyses that read every feature at once" in said
     assert "texture (5.0%)" in said and "with a missing value of" not in said
-    assert "(shape and length) enter the unusual cells" in said
+    assert "(shape and length) are used for the unusual cells" in said
     # Tested feature by feature as before, on its own values.
     assert "texture" in set(result.discovery.tests["feature"])
 
@@ -111,7 +111,7 @@ def test_below_the_share_the_cells_are_left_out_and_counted_by_condition():
     assert result.results["populations"].populations.settings["incomplete_observations"] == 6
     assert (
         "6 cells with a missing value of the explainable features left out of these analyses: "
-        "drug 6 of 300 (2%) and ctrl 0 of 300 (0%)." in _said(result)
+        "drug 6 of 300 (2%); none in the others." in _said(result)
     )
 
 
@@ -123,7 +123,7 @@ def test_a_named_feature_is_kept_and_its_cost_is_said():
     settings = result.results["populations"].populations.settings
     assert "texture" in settings["features"] and settings["incomplete_observations"] == 30
     said = _said(result)
-    assert "as the Setup names them: texture (5.0%)" in said
+    assert "your settings name them" in said and "have no value: texture (5.0%)" in said
     assert "30 cells of 600 (5%)" in said
 
 
@@ -189,8 +189,8 @@ def test_all_the_features_of_an_output_keep_every_cell(output_with_missing):
     text = (result.output / "report_full.txt").read_text(encoding="utf-8")
     said = " ".join(text.split())
     assert "1 feature left out of the analyses that read every feature at once" in said
-    assert f"which stay: {left}" in said
-    assert "with a missing value of" not in said and "as the Setup names them" not in said
+    assert f"observations, the whole-table tests): {left}. This is the share" in said
+    assert "with a missing value of" not in said and "your settings name them" not in said
     page = (result.output / "report.html").read_text(encoding="utf-8")
     assert left in page
     tested = (result.output / "figures" / "tests_cell_level.csv").read_text(encoding="utf-8")
@@ -250,7 +250,7 @@ def test_cells_without_any_embedding_keep_the_table_and_are_left_out_of_it():
     assert whole["tables"] == {"DINO": 5} and whole["left_out"] == {"DINO": 12}
     assert (
         "12 cells without any value of DINO, not measured there, left out of these analyses: "
-        "drug 12 of 300 (4%) and ctrl 0 of 300 (0%)." in _said(result)
+        "drug 12 of 300 (4%); none in the others." in _said(result)
     )
 
 
@@ -389,7 +389,7 @@ def test_a_named_feature_costs_only_the_measured_cells():
     setup = Setup(readout=FEATURES[1], features=FEATURES, control=CONTROL, observation_unit="cell")
     merged, setup, _ = attached(objects, fovs, setup, None)
     notes = missing_notes(merged, fovs, setup)
-    assert any("This costs" in n and "20 cells of 600" in n for n in notes)
+    assert any("your settings name them" in n and "So 20 cells of 600" in n for n in notes)
     assert any(n.startswith("10 cells without any value of the explainable") for n in notes)
 
 
@@ -447,7 +447,7 @@ def test_a_left_out_feature_without_a_control_mean_never_stops_the_report(tmp_pa
     assert list(result.setup.left_out_features) == ["texture"]
     said = _said(result)
     assert said.count("Not assessed on the values normalised to the control: texture (in") == 1
-    assert "the control mean of 'texture' is undefined" in said
+    assert "the control mean is undefined for texture" in said
     assert _quiet(html_report, result, objects, fovs, tmp_path).exists()
     values = _quiet(result.setup.prepared, objects, fovs)
     assert values["texture"].isna().all()

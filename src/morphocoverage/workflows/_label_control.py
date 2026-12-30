@@ -48,6 +48,7 @@ from .._wording import count, listing, percent, plural
 from ..embedding import robust_z
 from ..feature_tables import mfa_weights
 from ..metadata import CONDITION_COLUMN
+from ..sampling_unit._text_bank import section
 from ..schema import fov_positions, validate_input_tables
 from ..statistics import cohen_d
 from ._feature_space import explainable_space
@@ -56,6 +57,8 @@ from ._missing_features import read_together
 if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
+
+TEXT = section("targets")
 
 # Neighbours first looked up per labelled cell for the nearest one of another field.
 NEIGHBOURS = 64
@@ -94,14 +97,14 @@ def _robust(matrix: np.ndarray, setup: Setup) -> np.ndarray:
 def _reason(matrix: np.ndarray, marked: np.ndarray, label: str, unit: str) -> str:
     """Why the check cannot run on these observations, or empty."""
     if not matrix.shape[1]:
-        return "every explainable feature is left out for its missing values"
+        return TEXT.label["no features"]
     missing = int(np.isnan(matrix).any(axis=1).sum())
     if missing:
-        return f"{count(missing, unit)} with a missing feature value, which has no nearest one"
+        return TEXT.label["missing values"].format(missing=count(missing, unit))
     if marked.sum() < MIN_LABELLED:
         return f"{count(int(marked.sum()), 'labelled ' + unit)}, at least {MIN_LABELLED} needed"
     if marked.all():
-        return f"every {unit} with a label is {label}, so none to compare"
+        return TEXT.label["all labelled"].format(one=unit, label=label)
     return ""
 
 
@@ -145,7 +148,7 @@ def label_control(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> La
     recognized, chance, assessed = _within_conditions(points, positions, marked, conditions)
     declared["chance"] = chance
     # Every labelled cell of one field only: no other field to recognize it from.
-    reason = "" if assessed else f"no labelled {unit} has a {unit} of another field"
+    reason = "" if assessed else TEXT.label["no other field"].format(one=unit)
     values = pd.DataFrame(matrix[known], columns=features)
     values = values - _unlabelled_centres(values, marked, conditions)
     inside, outside = values[marked].to_numpy(), values[~marked].to_numpy()
@@ -229,30 +232,34 @@ def label_text(check: LabelControl) -> str:
     """The text of “Would I see a known effect?” (unindented) from the label check."""
     unit, units = check.unit, plural(check.unit)
     if check.reason:
-        return (
-            f"Can the features see the labelled state? {check.label.capitalize()} {units}, "
-            f"{check.phenotype}: declared, but not assessable: {check.reason}. Assessed: "
-            f"{check.assessed} of {count(check.labelled, 'labelled ' + unit)}, among "
-            f"{check.observations} with a label. No other positive control was declared, so "
-            f"the representation is not checked.{_not_read(check)}"
+        return TEXT.label["not checked"].format(
+            labels=check.label.capitalize(),
+            many=units,
+            name=check.phenotype,
+            reason=check.reason,
+            assessed=check.assessed,
+            labelled=count(check.labelled, "labelled " + unit),
+            observations=check.observations,
+            left_out=_not_read(check),
         )
     seen = check.recognized >= check.minimum
     named = [f"{f} (d {d:+.1f})" for f, d in check.separation.head(3).items()]
-    verdict = (
-        "the features see this state"
-        if seen
-        else "the features see this state only in part: a phenotype like it may be missed"
-    )
-    return (
-        f"Can the features see the labelled state? {check.label.capitalize()} {units}, "
-        f"{check.phenotype}: {count(check.labelled, 'labelled ' + unit)} of "
-        f"{check.observations}. For {percent(check.recognized)} of {_assessed(check)}, the "
-        f"nearest {unit} of another field and the same condition on the "
-        f"{count(check.features, 'declared feature')} (robustly standardized) is labelled too, "
-        f"against {percent(check.chance)} labelled within their conditions; "
-        f"{percent(check.minimum)} is asked (minimum_detection): {verdict}. The features that "
-        f"separate it most within its conditions: {listing(named, 3)}. No other positive "
-        f"control was declared, so this is the check of the representation.{_not_read(check)}"
+    verdict = "the features see this state" if seen else TEXT.label["in part"]
+    return TEXT.label["text"].format(
+        labels=check.label.capitalize(),
+        many=units,
+        name=check.phenotype,
+        labelled=count(check.labelled, "labelled " + unit),
+        observations=check.observations,
+        recognized=percent(check.recognized),
+        assessed=_assessed(check),
+        one=unit,
+        features=count(check.features, "declared feature"),
+        chance=percent(check.chance),
+        minimum=percent(check.minimum),
+        verdict=verdict,
+        best=listing(named, 3),
+        left_out=_not_read(check),
     )
 
 
@@ -260,14 +267,14 @@ def _not_read(check: LabelControl) -> str:
     """The features left out of the check, as a sentence; empty without any."""
     if not check.left_out:
         return ""
-    return f" Not assessed: {listing(check.left_out, 6)}, left out for missing values."
+    return TEXT.label["left out"].format(features=listing(check.left_out, 6))
 
 
 def _assessed(check: LabelControl) -> str:
     """``them``, or ``the 12 with a cell of another field`` when fewer were assessed."""
     if check.assessed >= check.labelled:
         return "them"
-    return f"the {check.assessed} with a {check.unit} of another field and their condition"
+    return TEXT.label["assessed"].format(assessed=check.assessed, one=check.unit)
 
 
 def with_label_check(

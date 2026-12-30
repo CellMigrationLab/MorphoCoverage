@@ -148,6 +148,15 @@ def log_scale(values: np.ndarray, declared: str | None = None, feature: str = ""
     return positive if declared is None else declared == "ratio"
 
 
+def has_negative(values: np.ndarray) -> bool:
+    """Whether a feature has negative values (a deep feature, a signed speed). Its zero is a
+    place on a scale, not an absence, so dividing by the mean of the control has no meaning:
+    Cohen's d and the exploratory p are calculated on its raw values, as the paired test is
+    (owner, 29 December 2026). From all its observations, the same for every condition; a count
+    with zeros is divided."""
+    return bool((np.asarray(values, dtype=float) < 0).any())
+
+
 def repeat_values(
     means: np.ndarray, controls: np.ndarray, log: bool | None = None
 ) -> tuple[str, np.ndarray, float]:

@@ -37,9 +37,17 @@ class Group(NamedTuple):
 
 def groups(table: pd.DataFrame) -> list[Group]:
     """The conditions of ``ResultAnswers.table``, those with a reproducible result first, then by
-    the size of their differences; an image embedding has its own row, by its name."""
+    the size of their differences; then the image embeddings, each with its own row, in the same
+    order of the conditions."""
     found = [Group(*part, part[2]["kind"].iloc[0] != "feature") for part in _parts(table)]
-    return sorted(found, key=lambda g: (not _reproducible(g.rows).any(), -_size(g.rows)))
+    best = sorted(found, key=lambda g: (g.whole, not _reproducible(g.rows).any(), -_size(g.rows)))
+    order = list(dict.fromkeys(g.condition for g in best))
+    return sorted(found, key=lambda g: (g.whole, order.index(g.condition)))
+
+
+def ordered(table: pd.DataFrame) -> pd.DataFrame:
+    """``ResultAnswers.table`` in the order of ``groups``."""
+    return pd.concat([group.rows for group in groups(table)])
 
 
 def _parts(table: pd.DataFrame) -> Iterator[tuple[str, Any, pd.DataFrame]]:
@@ -56,8 +64,11 @@ def _reproducible(rows: pd.DataFrame) -> pd.Series:
 
 
 def _size(rows: pd.DataFrame) -> float:
-    sizes = rows["difference"].abs().where(_reproducible(rows)).dropna()
-    sizes = sizes if len(sizes) else rows["difference"].abs().dropna()
+    """The largest d shown of the reproducible results, else of all; without a d, the largest
+    mean of the d of each repeat."""
+    shown = rows["d"].astype(float).fillna(rows["difference"]).abs()
+    sizes = shown.where(_reproducible(rows)).dropna()
+    sizes = sizes if len(sizes) else shown.dropna()
     return float(sizes.max()) if len(sizes) else -1.0
 
 
@@ -95,21 +106,39 @@ def total(words: Words, held: list[Group]) -> str:
     """The answer for all the conditions together: a count for each when they are few."""
     rows = [group.rows for group in held if not why_not(words, group.rows)]
     if not rows:
-        return why_not(words, held[0].rows) if len(held) == 1 else TEXT.answers["not known"]
+        if len(held) == 1:
+            return why_not(words, held[0].rows)
+        few = all(group.rows["compared"].eq(rules.FEW_REPEATS).all() for group in held)
+        shown = TEXT.answers["figures"] if few and words.plotted else ""
+        return f"{TEXT.answers[rules.FEW_REPEATS if few else 'not known']} {shown}".strip()
     if len(held) <= FEW:
-        return words(TEXT.answers["each"], each="; ".join(_count(words, group) for group in held))
-    yes = sum(int(_reproducible(own).sum()) for own in rows)
-    return words(TEXT.answers["total"], **of(yes, sum(map(len, rows)), "result"))
+        each = "; ".join(_count(words, group) for group in held)
+        return words(TEXT.answers[_kind("each", rows[0])], each=each)
+    yes, known = sum(int(_reproducible(own).sum()) for own in rows), sum(map(len, rows))
+    left = sum(len(group.rows) for group in held) - known
+    others = TEXT.answers["others"].format(left=left) if left else ""
+    said = TEXT.answers[_kind("total", rows[0])]
+    return words(said, **of(yes, known, "result"), others=others)
+
+
+def unpaired(table: pd.DataFrame) -> bool:
+    """Whether the design is declared unpaired: a difference is never called reproducible."""
+    return bool(table["compared"].isin(rules.DECLARED_DONORS).any())
+
+
+def _kind(kind: str, rows: pd.DataFrame) -> str:
+    """The key of an answer in the words of the design of ``rows``."""
+    return f"{kind}, unpaired" if unpaired(rows) else kind
 
 
 def _count(words: Words, group: Group) -> str:
-    """``BI-2536 9 of 14 features``; an image embedding: yes or no."""
+    """``BI-2536: 9 of 14 features``; an image embedding: yes or no."""
     if why_not(words, group.rows):
-        return f"{group.name} not known"
+        return f"{group.name}: not known"
     yes = _reproducible(group.rows)
     if group.whole:
-        return f"{group.name} {'yes' if yes.all() else 'no'}"
-    return f"{group.name} {yes.sum()} of {words('{of}', **of(1, len(yes), group.word))}"
+        return f"{group.name}: {'yes' if yes.all() else 'no'}"
+    return f"{group.name}: {yes.sum()} of {words('{of}', **of(1, len(yes), group.word))}"
 
 
 def answer(words: Words, group: Group) -> str:
@@ -126,7 +155,8 @@ def answer(words: Words, group: Group) -> str:
         shown = f" (p {p_value(p)})" if np.isfinite(p) else ""
         return words(TEXT.answers["whole yes" if yes.all() else "whole no"], p=shown)
     kind = "one" if len(yes) == 1 else "reproducible"
-    said = words(TEXT.answers[kind if yes.any() else "none"], **counted(group.rows))
+    kind = _kind(kind if yes.any() else "none", group.rows)
+    said = words(TEXT.answers[kind], **counted(group.rows))
     row: Any = next(group.rows.itertuples())
     if row.compared == rules.DONORS:
         said += " " + words(TEXT.answers["donors"], donors=row.donors, control=row.control_donors)
@@ -184,6 +214,16 @@ def status(table: pd.DataFrame) -> Status:
         return Status.OK
     known = table["compared"].isin((rules.COMPARED, rules.DONORS)).any()
     return Status.CAUTION if known else Status.NOT_ASSESSED
+
+
+def about(table: pd.DataFrame | None, status: Status | None) -> tuple[str, str]:
+    """The general text, by the tests that were run and the design, and the badge when an unpaired
+    design needs other words than the section's (else empty)."""
+    donors = table is not None and unpaired(table)
+    badge = TEXT.badge["unpaired"] if donors and status is Status.CAUTION else ""
+    if table is not None and not table["candidate"].notna().any():
+        return TEXT.paired_only, badge
+    return vars(TEXT)["general, unpaired" if donors else "general"], badge
 
 
 def assumes(table: pd.DataFrame | None, lanes: bool = False) -> str:

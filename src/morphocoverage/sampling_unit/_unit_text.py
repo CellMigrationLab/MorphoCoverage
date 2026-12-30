@@ -24,6 +24,7 @@ from typing import Any
 import pandas as pd
 
 from .._caveats import caveat_lines
+from .._plain_words import alone
 from .._style import among, group_columns, span, table, wrap
 from .._wording import column_word, count, listing, number, percent, percent_fine, rate
 from ..schema import observation_words
@@ -122,7 +123,7 @@ def _single_parts(result: Any, rows: Sequence[Mapping[str, Any]], indent: int) -
     keys = list(result.group_cols)
     feature = result.settings["feature"]
     cvs = [c for c in (_cv(r) for r in rows) if c is not None]
-    answer = FIELDS["one per field"].format(feature=feature, unit=unit, words=words)
+    answer = alone(FIELDS, "one per field", unit).format(feature=feature, unit=unit, words=words)
     if cvs:
         median, groups = percent(float(pd.Series(cvs).median())), count(len(rows), "group")
         spread = span(cvs, "percent")
@@ -154,7 +155,9 @@ def one_per_field_rows(result: Any, observations: str) -> list[dict]:
             "item": "fields against random objects",
             "where": count(len(single), "group"),
             "value": 1.0,
-            "statement": FIELDS["one per field, statement"].format(words=observations),
+            "statement": alone(FIELDS, "one per field, statement", observations).format(
+                words=observations
+            ),
             "source": "fov_variability",
         }
     ]
@@ -285,9 +288,7 @@ def object_rule_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str
     rows = result.table.to_dict("records")
     ok = [r for r in rows if r["status"] == "ok"]
     groups = count_groups(rows, keys)
-    head = RULE["head"].format(words=words, reference=rule_reference(result.settings, words))
-    lines = [wrap(head, indent, hang=indent + 2)]
-    cells, missed = [], []
+    lines, cells, missed = [], [], []
     for target in result.settings["targets"]:
         own = [r for r in ok if float(r["target"]) == float(target)]
         if not own:
@@ -312,11 +313,11 @@ def object_rule_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str
             ]
         )
     if cells:
-        columns = ["target", "held in", f"{words} asked", "fields taken"]
-        columns += ["error: SD/sqrt(n) → real", "as fields (upper-95 SD)"]
+        head = RULE["head"].format(words=words, reference=rule_reference(result.settings, words))
+        lines.append(wrap(head, indent, hang=indent + 2))
+        columns = [column.format(words=words) for column in RULE["heads"]]
         lines.append(table(cells, columns, indent=indent + 2, align="llrrll"))
-        ranges = "Ranges are over the groups; as" if groups > 1 else "As"
-        text = RULE["columns"].format(As=ranges, words=words)
+        text = (RULE["ranges"] if groups > 1 else "") + RULE["columns"].format(words=words)
         lines.append(wrap(text, indent, hang=indent + 2))
     if missed:
         text = RULE["missed"].format(where="; ".join(missed))

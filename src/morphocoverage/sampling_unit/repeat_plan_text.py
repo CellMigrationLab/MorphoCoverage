@@ -22,7 +22,7 @@ from .._control import versus
 from .._single_values import SINGLE_VALUES
 from .._style import table, wrap
 from .._wording import change, count, listing
-from ..schema import observation_words, unit_plural
+from ..schema import observation_words, unit_words
 from ._few_observations import few_in_plan
 from ._fields_text import fields_within_reach, rounded_fields, wells_a_side
 from ._text_bank import section
@@ -43,7 +43,7 @@ def field_words(contrast: Any) -> tuple[str, str]:
         and (table["fields"] == table["observations"]).all()
         and (table["control_fields"] == table["control_observations"]).all()
     )
-    return (unit, unit_plural(unit)) if single else ("field", "fields")
+    return unit_words(unit) if single else ("field", "fields")
 
 
 def _plan(contrast: Any) -> pd.DataFrame:
@@ -147,7 +147,7 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int, ful
             [
                 versus(row["condition"], row["control_condition"]),
                 change_cell(row),
-                *(["–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+.2f}"] if full else []),
+                *(["–" if pd.isna(row["d_mean"]) else f"{row['d_mean']:+z.2f}"] if full else []),
                 _repeats_cell(row["repeats_needed"]),
                 _repeats_cell(row["repeats_needed_twice_fields"]),
                 _fields_cell(
@@ -165,10 +165,10 @@ def _plan_table(contrast: Any, plan: pd.DataFrame, fields: str, indent: int, ful
     columns = [
         "condition",
         "change across repeats",
-        *([f"mean of the d of each repeat ({words})"] if full else []),
+        *([TEXT["column, d"].format(words=words)] if full else []),
         "repeats needed",
         f"with twice the {fields}",
-        f"{fields} a side per repeat, for 1 experiment of 2 (4 of 5{less})",
+        TEXT["column, fields"].format(fields=fields, less=less),
     ]
     return table(rows, columns, indent=indent)
 

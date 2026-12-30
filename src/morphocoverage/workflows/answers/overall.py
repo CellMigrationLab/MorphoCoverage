@@ -21,9 +21,12 @@ def left_out(words: Words, n: int) -> str:
     )
 
 
-def neighbours(words: Words, share: float, chance: float) -> str:
-    """The share of the closest neighbours of its own condition, and what chance gives."""
-    return words(TEXT.answers["neighbours"], share=percent(share), chance=percent(chance))
+def neighbours(words: Words, share: float, chance: float, several: bool) -> str:
+    """The share of the closest neighbours of its own condition, and what chance gives (``several``
+    repeats: their median)."""
+    median = TEXT.answers["median"] if several else ""
+    shares = {"share": percent(share), "chance": percent(chance)}
+    return words(TEXT.answers["neighbours"], median=median, **shares)
 
 
 def similar(words: Words, alike: Any) -> str:
@@ -39,7 +42,7 @@ def similar(words: Words, alike: Any) -> str:
         return TEXT.answers["few fields"]
     named = [" and ".join(str(found.conditions[i]) for i in pair) for pair in (pairs[0], pairs[-1])]
     far = [f"{found.distance[pair]:.2f}" for pair in (pairs[0], pairs[-1])]
-    where = "In the same repeats. " if found.through.any() else ""
+    where = TEXT.answers["where"] if found.through.any() else ""
     said = words(
         TEXT.answers["distances"],
         where=where,

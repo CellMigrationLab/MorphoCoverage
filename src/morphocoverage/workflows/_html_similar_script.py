@@ -64,41 +64,45 @@ SIMILAR_SCRIPT = r"""
       var names = similar.names.map(function (s) { return cutName(s, large ? 40 : 16); });
       var size = large ? 14 : 12, longest = longestOf(names);
       var room = Math.ceil(longest * size * 0.6) + 10;
-      var tree = far ? (large ? 230 : 70) : 0;
+      var tree = far ? (large ? 230 : 56) : 0;
       var left = tree + room;
+      // The three figures in one row, unless their squares would be too small.
+      var fit = (block.parentNode.clientWidth - 90 - 3 * (room + 8)) / 3;
       var cell = large ? Math.max(34, Math.min(74, Math.floor(620 / n))) :
-        Math.max(9, Math.floor((far ? 190 : 186) / n));
+        Math.max(9, Math.floor((fit < 120 ? 186 : Math.min(186, fit)) / n));
       var side = cell * n, width = left + side + 8, below = Math.ceil(longest * size * 0.42) + 20;
       var inner = width - 8;
       var most = Math.max.apply(null, panel.z.map(function (row) {
         return Math.max.apply(null, row.map(function (v) { return v === null ? 0 : v; }));
       }));
-      // Too small for the numbers: only the squares without a test keep their sign.
-      var numbered = large ? cell > 40 : n <= 5;
+      // The numbers fit their squares, or only the squares without a test keep their sign.
+      var widest = Math.max.apply(null, panel.text.map(longestOf));
+      var letters = Math.min(large ? 13 : 11, (cell - 2) / (0.56 * widest));
+      var numbered = letters >= 9 && (large || n <= 5);
       var texts = panel.text.map(function (row) {
         return row.map(function (s) { return numbered || s === '\u2013' ? s : ''; });
       });
-      var traces = [{ type: 'heatmap', x: at, y: at, z: panel.z, text: texts,
+      var traces = [{ type: 'heatmap', x: at, y: at, z: panel.z,
         customdata: similar.hover.map(function (row) { return row.map(lines); }),
-        texttemplate: '%{text}',
-        textfont: { size: large ? 13 : 11 }, xaxis: 'x2', yaxis: 'y', xgap: large ? 4 : 2,
+        xaxis: 'x2', yaxis: 'y', xgap: large ? 4 : 2,
         ygap: large ? 4 : 2, showscale: false, hoverongaps: false,
         zmin: 0, zmax: far ? most || 1 : 1,
         colorscale: far ? [[0, 'rgb(31,95,168)'], [1, 'rgb(240,239,236)']] :
           GREENS.map(function (stop) { return stop.slice(); }),
         hovertemplate: '%{customdata}<extra></extra>' }];
-      if (far) {
-        traces = traces.concat(branchTraces(similar.tree, false, 'x', 'y'));
-        var inside = similar.tree.slice(0, -1);
-        if (large) traces.push({ type: 'scatter', mode: 'text', xaxis: 'x', yaxis: 'y',
-          x: inside.map(function (b) { return b.h[1]; }),
-          y: inside.map(function (b) { return (b.p[0] + b.p[2]) / 2 - 0.16; }),
-          text: similar.support, textposition: 'middle left', hoverinfo: 'skip',
-          textfont: { size: 12, color: t.muted } });
-      }
+      traces.push(merge(squareText(panel.z, texts, Math.max(letters, 9), traces[0].colorscale, 0,
+        traces[0].zmax, t.text), { xaxis: 'x2', yaxis: 'y' }));
+      if (far) traces = traces.concat(branchTraces(similar.tree, false, 'x', 'y'));
+      // How often each branch comes back, on a ground that no line crosses.
+      var support = (far && large ? similar.support : []).map(function (share, i) {
+        var b = similar.tree[i];
+        return { x: b.h[1], y: (b.p[0] + b.p[2]) / 2, xref: 'x', yref: 'y', text: share,
+          showarrow: false, xanchor: 'right', yanchor: 'bottom', xshift: -2, yshift: 1,
+          borderpad: 0, bgcolor: css('--bg'), font: { size: 12, color: t.muted } };
+      });
       Plotly.react(node, traces, merge(base(t), {
         width: width, height: side + below + 8, margin: { l: 0, r: 8, t: 8, b: below },
-        showlegend: false, dragmode: large ? 'zoom' : false,
+        showlegend: false, dragmode: large ? 'zoom' : false, annotations: support,
         shapes: at.map(function (i) {
           return { type: 'rect', xref: 'x2', yref: 'y', x0: i - 0.46, x1: i + 0.46,
             y0: i - 0.46, y1: i + 0.46, fillcolor: 'rgba(128,128,128,.28)', line: { width: 0 } };
@@ -171,10 +175,12 @@ SIMILAR_SCRIPT = r"""
         cols.forEach(function (c, x) {
           if (c === null) return;
           var d = all.d[r][c];
-          said.x.push(x); said.y.push(y);
-          said.text.push(full ? all.text[r][c] : all.text[r][c].replace(/^[^●✓–]*/, ''));
+          var mark = full ? all.text[r][c] : all.text[r][c].replace(/^[^●✓–]*/, '');
+          // Plotly takes an empty text away and never draws in its place again.
+          if (!mark) return;
+          said.x.push(x); said.y.push(y); said.text.push(mark);
           said.hover.push(escape(all.hover[r][c]));
-          said.ink.push(d === null ? t.muted : Math.abs(d) > 0.8 * all.cap ? '#fff' : '#0b0b0b');
+          said.ink.push(d === null ? t.muted : inkOn(DIVERGING, (d / all.cap + 1) / 2));
         });
       });
       traces.push({ type: 'scatter', mode: 'text', x: said.x, y: said.y, text: said.text,

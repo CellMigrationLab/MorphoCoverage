@@ -20,6 +20,30 @@ _FIGURES = r"""
   // The technical repeats' shapes, by rank, as matplotlib's markers in the static figures.
   var SHAPES = ['circle', 'square', 'triangle-up', 'diamond', 'triangle-down', 'cross', 'x',
     'star'];
+  // Black or white on a colour of a scale, by the rule of the static figures.
+  function inkOn(stops, share) {
+    share = Math.max(0, Math.min(1, share));
+    var i = 1;
+    while (i < stops.length - 1 && share > stops[i][0]) i += 1;
+    var a = stops[i - 1], b = stops[i], far = (share - a[0]) / (b[0] - a[0]), sum = 0;
+    var low = a[1].match(/\d+/g), high = b[1].match(/\d+/g);
+    low.forEach(function (v, k) { sum += +v + far * (high[k] - v); });
+    return sum / 765 < 0.55 ? '#fff' : '#0b0b0b';
+  }
+  // The text of a heatmap's squares, each in its ink: a heatmap has one colour for all.
+  function squareText(z, texts, size, stops, low, high, none) {
+    var out = { type: 'scatter', mode: 'text', x: [], y: [], text: [], hoverinfo: 'skip',
+      showlegend: false, textfont: { size: size, color: [] } };
+    texts.forEach(function (row, y) {
+      row.forEach(function (s, x) {
+        if (!s) return;
+        out.x.push(x); out.y.push(y); out.text.push(s);
+        out.textfont.color.push(z[y][x] === null ? none :
+          inkOn(stops, (z[y][x] - low) / (high - low)));
+      });
+    });
+    return out;
+  }
   function css(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
@@ -98,7 +122,8 @@ _FIGURES = r"""
         node.hidden = node.dataset.view !== state;
       });
       block.querySelector('.sampled').textContent = points.shown < points.total ?
-        points.shown + ' of ' + points.total + ' points are drawn, picked at random in each ' +
+        points.shown.toLocaleString('en-US') + ' of ' +
+        points.total.toLocaleString('en-US') + ' points are drawn, picked at random in each ' +
         'condition and repeat. The lines use all of them.' : '';
       var t = theme(), traces = [];
       spec.conditions.forEach(function (c, ci) {
@@ -140,10 +165,16 @@ _FIGURES = r"""
       var span = Math.max.apply(null, xs) - Math.min.apply(null, xs) + 1.4;
       // The repeats named above the plot: one for each cluster, or each point alone in its repeat.
       var alone = spec.named && spec.named.length, named = alone ? spec.named : spec.clusters;
-      var repeats = distinct(named.map(function (k) { return k.biological_repeat || ''; }), 12);
+      var repeats = distinct(named.map(function (k) { return k.biological_repeat || ''; }), 12, '');
       named.forEach(function (k, i) { k.name = repeats[i]; });
       var longest = longestOf(repeats);
       var room = (plot.clientWidth || 900) / span * (alone ? 0.6 / new Set(repeats).size : 1);
+      // A repeat's line stays inside its column: Plotly draws it 1.4 times its size.
+      var column = Math.min.apply(null, spec.clusters.map(function (k) { return k.width; }));
+      var wide = ((plot.clientWidth || 900) - 120) / span * column;
+      traces.slice(spec.conditions.length).forEach(function (trace) {
+        trace.marker.size = Math.min(30, 0.8 * wide / 1.4);
+      });
       var slant = room < 8 * longest + 6, upright = slant && room < 20;
       // The slanted condition names, cut at 30 characters, take this much room below.
       var names = Math.max.apply(null, spec.conditions.map(function (c) {
@@ -200,8 +231,9 @@ _FIGURES = r"""
   }
   function shortName(s) { return cutName(s, 24); }
   // Names without the words that all of them start or end with, when one is longer than
-  // ``most``: what is left tells them apart. The hover and the legend have the whole names.
-  function distinct(names, most) {
+  // ``most``: what is left tells them apart (``mark``: in place of what is left out). The hover
+  // and the legend have the whole names.
+  function distinct(names, most, mark) {
     if (new Set(names).size < 2 || longestOf(names) <= most) return names;
     var parts = names.map(function (s) { return s.split(/(?<=[_\s])/); }), a = 0, b = 0;
     var least = Math.min.apply(null, parts.map(function (p) { return p.length; }));
@@ -211,9 +243,19 @@ _FIGURES = r"""
     while (a < least - 1 && same(function (p) { return p[a]; })) a += 1;
     while (b < least - a - 1 && same(function (p) { return p[p.length - 1 - b]; })) b += 1;
     return parts.map(function (p) {
-      return (a ? '\u2026' : '') + p.slice(a, p.length - b).join('').replace(/_$/, '') +
-        (b ? '\u2026' : '');
+      return (a ? mark : '') + p.slice(a, p.length - b).join('').replace(/_$/, '') +
+        (b ? mark : '');
     });
+  }
+  function thousands(n) { return n.toLocaleString('en-US'); }
+  function quantile(sorted, q) {
+    if (!sorted.length) return 0;
+    var i = Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))));
+    return sorted[i];
+  }
+  function csvCell(value) {
+    var text = value === null || value === undefined ? '' : String(value);
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
   }
   // A long name on several lines, broken after a "_" or a space.
   function wrapName(s, most) {
@@ -236,17 +278,23 @@ _FIGURES = r"""
     });
     var hovers = panel.hover.map(function (row) { return row.map(escape); });
     var common = { type: 'heatmap', x: at, y: at, showscale: false, xgap: 4,
-      ygap: 4, hoverongaps: false, customdata: hovers, texttemplate: '%{text}',
-      textfont: { size: n > 3 ? 11 : 14 }, hovertemplate: '%{customdata}<extra></extra>' };
+      ygap: 4, hoverongaps: false, customdata: hovers,
+      hovertemplate: '%{customdata}<extra></extra>' };
     function scale(stops) { return stops.map(function (stop) { return stop.slice(); }); }
     var colours = panel.scale === 'd' ?
       { zmin: -pw.cap, zmax: pw.cap, colorscale: scale(DIVERGING) } :
       { zmin: 0, zmax: 1, colorscale: scale(GREENS) };
     var traces = [merge(merge(merge({}, common), colours),
-      { z: panel.z, text: panel.text })];
+      { z: panel.z })];
     // Each cell reads its row's condition against its column's: the axes say so.
     var cell = n > 8 ? 52 : n > 3 ? 44 : n > 2 ? 60 : 80;
     var left = Math.min(48 + 8.5 * longest, 250);
+    // Smaller cells when all the panels then stand in one row (the gap between two: 22).
+    var row = node.parentNode.parentNode, each = row.children.length;
+    var fits = Math.floor(((row.clientWidth - 22 * (each - 1)) / each - left - 13) / n);
+    if (fits >= 44) cell = Math.min(cell, fits);
+    traces.push(squareText(panel.z, panel.text, cell < 56 ? 11 : 14, colours.colorscale,
+      colours.zmin, colours.zmax, t.text));
     var side = cell * n, below = 54 + 8.5 * longest * 0.7;
     var title = { font: { size: 13 }, standoff: 10 };
     var layout = merge(base(t), {

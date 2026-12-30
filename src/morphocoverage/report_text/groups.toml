@@ -18,7 +18,8 @@ none_apart = """
 differs from the control with p ≤ 0.05. A small or weak group can still be in the table."""
 one_repeat = """
 When nearly all of the {many} of a group come from one repeat, a technical difference can be the
-reason: choose the repeat in “Highlight”, above the map."""
+reason."""
+highlight = "Choose the repeat in “Highlight”, above the map."
 middle = """
 The shares are those of the repeat in the middle, which is named, or the mean of the two in the
 middle when the number of repeats is even."""
@@ -49,5 +50,6 @@ found = "{groups} (exploratory)."
 [new_answers]
 few = "Not known: too few fields."
 none = "No field listed."
+some = "No field listed. Not all repeats could be checked."
 listed = "{fields} listed."
 chance = "{fields} listed. By chance: about {chance}."

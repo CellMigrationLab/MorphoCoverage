@@ -78,7 +78,9 @@ def glossary_drawer(page: str, terms: Terms, titled: Callable[[str], str]) -> st
             if section is not None:
                 parts.append("</dl>")
             section = term.section
-            parts.append(f'<h3>{html.escape(section)}</h3><dl class="glossary">')
+            parts.append(
+                f'<h3>{titled(html.escape(terms.words(section)))}</h3><dl class="glossary">'
+            )
         refs = "; ".join(
             f'<a href="{html.escape(r.url)}" target="_blank" rel="noopener">'
             f"{html.escape(r.text)}</a>"

@@ -44,7 +44,8 @@ def _things(copies: int, listed: int, fields: int, most: int) -> str:
     in ``MANY_FEATURES`` features or more, said when they are not all."""
     things = [count(copies, *COPIES)] if copies else []
     if listed:
-        many = f" ({most} of them in {MANY_FEATURES} features or more)" if 0 < most < listed else ""
+        many = TEXT.answers["many"].format(n=most, features=MANY_FEATURES)
+        many = many if 0 < most < listed else ""
         things.append(f"{listed} of {count(fields, 'field')}{many}")
     return listing(things)
 
@@ -77,6 +78,15 @@ def answer(
     status = Status.OK if known else Status.NOT_ASSESSED
     status = Status.CAUTION if listed or tables else status
     return Status.PROBLEM if copies else status, " ".join(said)
+
+
+def with_per_field(words: Words, said: tuple[Status, str], conditions: int) -> tuple[Status, str]:
+    """The answer ``said`` with the ``conditions`` whose number of observations per field is far
+    from the control's."""
+    text = TEXT.answers["per field"], count(conditions, "condition")
+    first = said[1].removeprefix(TEXT.answers["nothing"])
+    status = said[0] if said[0] is Status.PROBLEM else Status.CAUTION
+    return status, f"{first} {words(text[0], conditions=text[1])}".strip()
 
 
 def unusual(feature: str, spread: float, difference: str, features: int = 1) -> str:

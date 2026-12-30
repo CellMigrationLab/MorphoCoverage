@@ -57,6 +57,9 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..schema import fov_values, observation_words, one_per_field
 from ..statistics import MAD_TO_SD_ROUNDED, robust_sd
 from ._common import validated
+from ._text_bank import section
+
+TEXT = section("sampling").acquisition
 
 # SDs from the other fields of the group: the quality-control threshold (see module).
 ANOMALY_Z = 5.0
@@ -122,18 +125,21 @@ class AcquisitionAnomalies:
         within = int((groups["judged"] > 0).sum()) if len(groups) else 0
         small = groups[groups["judged"] == 0] if len(groups) else groups
         apart = (
-            f"; {count(int(small['fields'].sum()), 'field')} in {count(len(small), 'group')} "
-            f"of fewer than {MIN_OTHER_FIELDS + 1} fields counted, not judged"
+            TEXT["too few fields"].format(
+                fields=count(int(small["fields"].sum()), "field"),
+                groups=count(len(small), "group"),
+                least=MIN_OTHER_FIELDS + 1,
+            )
             if len(small) and judged
             else ""
         )
         if not judged:
             fields = MIN_OTHER_FIELDS + 1
             if self.settings.get("compared"):  # fields enough, their medians all tied (#445)
-                tied = "the field medians do not vary within a condition and repeat"
+                tied = TEXT["tied"]
                 return f"no field judged, as {tied}"
             held = " with a value" if len(groups) and groups["fields"].max() >= fields else ""
-            return f"no field judged, as no condition and repeat holds {fields} fields{held}"
+            return TEXT["none judged"].format(fields=fields, held=held)
         return f"{count(judged, 'field')} judged in {count(within, 'group')}{apart}"
 
     def _how(self) -> str:
@@ -142,40 +148,46 @@ class AcquisitionAnomalies:
         logged = [f for f, s in scales.items() if s == "log"]
         if logged and len(logged) == len(scales):
             return "on the log scale"
-        return f"on the log scale for {listing(logged)}, else on the values" if logged else ""
+        return TEXT["log scale"].format(features=listing(logged)) if logged else ""
 
     def _single(self) -> str:
         """With one observation per field, that this reads single observations."""
         if not self.settings.get("one_per_field"):
             return ""
         unit, units = self.settings.get("unit", ("observation", "observations"))
-        return f"; each field holds one {unit}, so this reads single {units}"
+        if unit == "field":
+            return ""
+        return TEXT["one per field"].format(unit=unit, units=units)
 
     def chance(self) -> str:
-        """``about 0.0017 expected by chance in 3,000 values judged ...``."""
+        """``by chance, about 0.0017 of the 3,000 values checked would be this far ...``."""
         values = int(self.settings.get("values_judged", 0))
         expected = float(self.settings.get("expected_by_chance", 0.0))
-        return (
-            f"about {expected:.2g} expected by chance in the {values} values of a field and "
-            "feature judged, were the differences Gaussian on these scales"
-        )
+        # As many digits as before, never as 3.7e-05.
+        shown = np.format_float_positional(float(f"{expected:.2g}"), trim="-")
+        text = TEXT["chance" if expected >= 0.01 else "chance, none"]
+        return text.format(expected=shown, values=f"{values:,}")
 
     def line(self) -> str:
         """The finding in one sentence (the report's short block): ``none: ...`` or ``2 fields
         ...: <the fields>; ...``, the first clause the finding (``The data``'s row)."""
-        far = f"{number(ANOMALY_Z)} SDs or more from the other fields of"
+        far = TEXT["far"].format(sds=number(ANOMALY_Z))
         how = f" {self._how()}" if self._how() else ""
         scope = f"{self._scope()}{self._single()}"
         if not self.found:
-            return f"none: no field {far} its condition and repeat{how}, {scope}"
+            return TEXT["none"].format(far=far, how=how, scope=scope)
         named = [_field_words(row) for row in self.fields.head(_NAMED).to_dict("records")]
         more = self.found - len(named)
         listed = listing([*named, *([f"{more} more"] if more > 0 else [])])
-        return (
-            f"{count(self.found, 'field')} {far} {'its' if self.found == 1 else 'their'} "
-            f"condition and repeat{how}: {listed}; {self.chance()}; an engineering "
-            "quality-control threshold, never a biological verdict: "
-            f"open {'its image' if self.found == 1 else 'their images'}, {scope}"
+        return TEXT["found"].format(
+            fields=count(self.found, "field"),
+            far=far,
+            its="its" if self.found == 1 else "their",
+            how=how,
+            listed=listed,
+            chance=self.chance(),
+            images="its image" if self.found == 1 else "their images",
+            scope=scope,
         )
 
     def summary(self, detail: str = "short") -> str:

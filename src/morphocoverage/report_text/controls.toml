@@ -1,0 +1,33 @@
+# “Would I see a known effect?”: the fields of the declared positive control.
+[recognized]
+"not planted" = "Small-state representation not assessed: the planted check could not run"
+"not judged" = "Small-state representation not assessed: the declared control could not be judged"
+"missed kinds" = "The check for new kinds of {words} misses the positive control"
+"unjudged fields" = "some fields could not be judged (missing feature values or too few fields)"
+"no reference" = "no reference field could be judged"
+"unjudged stratum" = "not judged after {seen} reference fields in {stratum}: {reason}"
+assumes = """
+this holds for this definition of new and these features, on these controls; a phenotype unlike the
+control may be seen better or worse: a whole-field phenotype says little about a small or sparse
+state in an ordinary field{planted}"""
+"empty fields" = """
+{fields} without {cells} {were} not judged: an empty field cannot show the phenotype, so it is not
+a miss."""
+"cannot tell" = """
+Cannot tell the positive control from the reference with this definition of new: recognized in
+{rate} of checks, no more often than the false alarms ({alarms}), so it is not judged. The
+comparison with the control is another test"""
+"planted fields" = "ordinary fields with {planted} planted positive-control objects"
+"control fields" = "fields of the declared positive control"
+missed = "{missed}: {seen} were recognized in only {rate} of checks{pooled} (below {least})"
+"no stratum" = "a control was declared, but no stratum could be judged ({strata})"
+"no check" = "a control was declared, but no check could be made (missing values?)"
+"not assessed" = """
+Representation sensitivity: not assessed: {why}. A 'nothing new' answer says nothing about
+phenotypes these features and this definition of new cannot see."""
+question = "Another question: would the fields with this phenotype be noticed as new{declared}?"
+method = """
+After {fields} reference fields with {cells}: as a stopping rule judges the next field. Against all
+the others: each field against every other reference field of {within}."""
+heads = ["recognized as different", "after {seen} reference fields", "{others}"]
+others = "against all the others"

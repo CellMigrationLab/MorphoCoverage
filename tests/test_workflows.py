@@ -389,7 +389,7 @@ def test_i5_every_preset_is_printed_and_minimum_detection_reaches_the_report(mon
     plan = optimise(objects, fovs, setup, **{**QUICK, "fov_counts": [2]}, protocol_threshold=0.8)
     merged = document(first, plan).summary()
     assert "(protocol_threshold, a provisional preset)" in merged
-    assert "'Did I image enough?' replays each rule" in merged
+    assert "“Did I image enough?” replays each rule" in merged
     # benchmark: n_boot, min_fovs, the grids and the families' seed.
     captured = {}
     families = benchmarks_module.default_families

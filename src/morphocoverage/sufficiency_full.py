@@ -29,6 +29,7 @@ from typing import Any
 import pandas as pd
 
 from ._caveats import assumption, caveat_lines
+from ._report_text import section
 from ._rule_tallies import _group, _warning_list, awaits_fields, rule_tallies
 from ._style import (
     group_columns,
@@ -45,6 +46,8 @@ from .bounds import EXTRA_TRIALS_LIMIT
 from .sufficiency_null import is_uninformative, known_count
 from .sufficiency_short import NOT_JUDGED, _novelty_lines, _present, _rule_cautions, _rules_table
 from .sufficiency_text import not_reached
+
+TEXT = section("sufficiency").full
 
 
 def _stop_cell(stops: pd.DataFrame, row: Mapping[str, Any], kind: str) -> str | None:
@@ -184,23 +187,25 @@ def _next_field_lines(row: Mapping[str, Any], target: float | None) -> list[str]
     fields, confidence = int(row["fovs_imaged"]), percent(row["confidence"])
     empty = known_count(row.get("fovs_without_observations"))
     without = f" ({count(empty, 'field')} without observations)" if empty else ""
-    chance = (
-        f"One more field: chance {percent(row['chance_new'])} (nominal {confidence} bound "
-        f"{percent(row['chance_new_at_most'])}); {int(row['fovs_with_new'])} of "
-        f"{count(fields, 'field')}{without} showed a state counted as new."
+    chance = TEXT["chance"].format(
+        chance=percent(row["chance_new"]),
+        confidence=confidence,
+        bound=percent(row["chance_new_at_most"]),
+        new=int(row["fovs_with_new"]),
+        fields=count(fields, "field"),
+        without=without,
     )
     lines = [chance]
     successes = -math.log(1 - float(row["confidence"]))
-    unseen = (
-        f"Not yet seen: at most {percent(row['unseen_state_max_frequency'])} of fields "
-        f"({confidence} confidence, about {successes:.2g} / {fields})"
+    unseen = TEXT["unseen"].format(
+        share=percent(row["unseen_state_max_frequency"]),
+        confidence=confidence,
+        successes=successes,
+        fields=fields,
     )
     technical, share = row.get("technical_repeats"), row.get("unseen_state_max_technical_share")
     if _present(technical) and int(technical) > 1 and _present(share):
-        unseen += (
-            f"; over its {int(technical)} technical repeats, at most {percent(share)} of them "
-            f"({int(technical)} independent technical repeats)"
-        )
+        unseen += TEXT["technical"].format(technical=int(technical), share=percent(share))
     lines.append(f"{unseen}.")
     lines += _few_line(row, confidence)
     if target is not None:
@@ -215,28 +220,25 @@ def _few_line(row: Mapping[str, Any], confidence: str) -> list[str]:
         return []
     seen = row.get("fovs_with_state_in_few")
     if not _present(seen):
-        return [f"Seen in few fields: not estimable ({row['few_reason']})."]
+        return [TEXT["few fields, not estimable"].format(reason=row["few_reason"])]
     fewest = int(row["fewest_recurrent_fovs"])
     span = f"{fewest}" if fewest == int(few) else f"{fewest} to {int(few)}"
-    text = (
-        f"Seen in few fields: {int(seen)} of {count(int(row['fovs_imaged']), 'field')} hold a "
-        f"state seen in {span} fields"
+    text = TEXT["few fields"].format(
+        held=int(seen), fields=count(int(row["fovs_imaged"]), "field"), few=span
     )
     if int(seen):
-        text += (
-            f"; together {percent(row['few_state_incidence'])} of fields ({confidence} interval "
-            + low_to_high(
+        text += TEXT["planning"].format(
+            share=percent(row["few_state_incidence"]),
+            confidence=confidence,
+            interval=low_to_high(
                 percent(row["few_state_incidence_low"]), percent(row["few_state_incidence_high"])
-            )
-            + ")"
-            f": to see it once with {confidence} probability, about "
-            f"{int(row['fovs_to_see_again'])} independent representative fields, up to "
-            f"{int(row['fovs_to_see_again_low_end'])} at the low end of the interval"
+            ),
+            fields=int(row["fovs_to_see_again"]),
+            most=int(row["fovs_to_see_again_low_end"]),
         )
         if int(seen) >= 2 * fewest and _present(row.get("fovs_to_see_fewest")):
-            text += (
-                f"; they may hold several states, each rarer: one seen in only {fewest} fields "
-                f"needs about {int(row['fovs_to_see_fewest'])}"
+            text += TEXT["several states"].format(
+                fewest=fewest, fields=int(row["fovs_to_see_fewest"])
             )
     return [f"{text}."]
 
@@ -246,22 +248,18 @@ def _needed_line(row: Mapping[str, Any], target: float) -> str:
     goal = percent(target)
     extra = row.get("extra_fovs_to_rule_out_target")
     rule_out = (
-        f"unseen states in more than {goal} of fields already ruled out"
+        TEXT["ruled out"].format(goal=goal)
         if _present(extra) and int(extra) == 0
-        else f"at least {count(int(extra), 'more field')} with nothing new to rule out unseen "
-        f"states in more than {goal} of fields"
+        else TEXT["rule out"].format(fields=count(int(extra), "more field"), goal=goal)
         if _present(extra)
-        else f"more than {count(EXTRA_TRIALS_LIMIT, 'more field')} with nothing new to rule out "
-        f"unseen states in more than {goal} of fields"
+        else TEXT["rule out more"].format(fields=count(EXTRA_TRIALS_LIMIT, "more field"), goal=goal)
     )
     if float(row["chance_new_at_most"]) <= target:
-        bound = f"the next-field bound is already below {goal}"
+        bound = TEXT["below"].format(goal=goal)
     else:
         rate = row.get("extra_fovs_at_current_rate")
         at_rate = (
-            f"{number(rate)} at the current rate of new fields"
-            if _present(rate)
-            else "never, at the current rate of new fields"
+            TEXT["at this rate"].format(rate=number(rate)) if _present(rate) else TEXT["never"]
         )
         best = row.get("extra_fovs_if_nothing_new")
         least = (
@@ -269,10 +267,7 @@ def _needed_line(row: Mapping[str, Any], target: float) -> str:
             if _present(best)
             else f"more than {count(EXTRA_TRIALS_LIMIT, 'more field')}"
         )
-        bound = (
-            f"to bring the next-field bound below {goal}, {least} if none shows "
-            f"anything new ({at_rate})"
-        )
+        bound = TEXT["bound"].format(goal=goal, least=least, at_rate=at_rate)
     return f"Fields still needed: {'; '.join(p for p in (rule_out, bound) if p)}."
 
 
@@ -286,10 +281,12 @@ def _check_line(report: Any, group: Mapping[str, Any]) -> list[str]:
     if rows.empty:
         return []
     best = rows.sort_values("fovs_imaged").iloc[-1]
-    check = (
-        f"Check on this dataset: from {int(best['fovs_imaged'])} random fields, predicted "
-        f"{percent(best['predicted'])}, actual {percent(best['actual'])}; the bound held in "
-        f"{percent(best['bound_held'])} of {int(best['draws'])} draws."
+    check = TEXT["check"].format(
+        fields=int(best["fovs_imaged"]),
+        predicted=percent(best["predicted"]),
+        actual=percent(best["actual"]),
+        bound_held=percent(best["bound_held"]),
+        draws=int(best["draws"]),
     )
     return [check]
 
@@ -300,25 +297,14 @@ def _full_cautions(report: Any) -> list[str]:
     frame = report.next_fov
     if frame.empty:
         return cautions
-    cautions.append(
-        assumption("a state below the not-yet-seen bound can remain: rarer states can remain")
-    )
+    cautions.append(assumption(TEXT["rarer"]))
     if "few_fovs" in frame and frame["few_fovs"].map(_present).any():
         cautions += [
-            assumption(
-                "a state seen in few fields (fields counted as new are not among them) is not "
-                "new to the next field but is not established either: it counts as recurrent, "
-                "so look at those fields before calling the sample settled"
-            ),
-            assumption("fields that cluster a state need more fields than the planning numbers"),
+            assumption(TEXT["seen in few"]),
+            assumption(TEXT["clustered"]),
         ]
     if report.calibration is not None and not report.calibration.empty:
-        cautions.append(
-            assumption(
-                "the check on this dataset draws random subsets, which break the acquisition "
-                "order and the neighbours, so it cannot reveal neighbour correlation"
-            )
-        )
+        cautions.append(assumption(TEXT["shuffled"]))
     return cautions
 
 
@@ -367,10 +353,7 @@ def _head(
     ]
     head.append(
         wrap(
-            "Per group below: whether each rule was met by its own threshold, where it was "
-            "first met, and the fields imaged beyond that point (beyond: a median over the "
-            "random orders, or the recorded one without them; only where the acquired "
-            "fields are enough).",
+            TEXT["per group"],
             0,
             hang=2,
         )

@@ -326,7 +326,7 @@ def test_a_screen_that_was_not_run_is_never_said_to_run(tmp_path):
     # How to declare that each row is its own animal; nothing was declared.
     for shown in (_flat(result.summary()), full):
         assert DECLARE_UNPAIRED in shown and "You declared" not in shown
-    assert 'different patients or animals, declare design = "unpaired"' in page
+    assert 'different patients or animals, write design = "unpaired" under [entry]' in page
     # With enough values the screen runs, and its candidates are named.
     more = _blot(5, each=lambda c, r: 6, unpaired=True)
     result, page = _report(more, tmp_path / "enough")
@@ -342,8 +342,8 @@ def test_several_controls_one_with_too_few_values(tmp_path):
     # Four groups of repeats: siA and its control hold 6 values each, siB and its own hold 1.
     controls = {"ctrlA": ["siA"], "ctrlB": ["siB"]}
     said = (
-        "no repeat holds both a condition and its control, and 8 repeats lack the control "
-        "declared for a condition they hold; only the exploratory screen can run."
+        "8 repeats lack the control declared for a condition they hold. Only the exploratory "
+        "screen can run."
     )
     for name, values in (("one", 6), ("both", 1)):
         table = _blot(
@@ -357,7 +357,7 @@ def test_several_controls_one_with_too_few_values(tmp_path):
         assert cells["too_few_values"].to_dict() == {"ctrlA": values == 1, "ctrlB": True}
         assert cells["d_cells"].notna().to_dict() == {"ctrlA": values == 6, "ctrlB": False}
         # The data check names each condition's own control, and never says that it ran.
-        assert said in _flat(result.summary(detail="full")) and said.split(";")[0] in page
+        assert said in _flat(result.summary(detail="full")) and said in page
         # One comparison was screened: the screen ran. None was: described only.
         full = _flat(result.summary(detail="full"))
         assert ("Exploratory screen only (W_REFERENCE_UNPAIRED)" in full) == (values == 6)

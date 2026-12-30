@@ -27,6 +27,10 @@ MARGIN = 0.18
 LEGEND_TEXT = {"fontsize": LEGEND_FONT, "linespacing": 1.3}
 
 
+# The most biological repeats a figure draws side by side; more are pooled in one cluster.
+SIDE_BY_SIDE = 8
+
+
 def sentences(caption: str) -> str:
     """A figure's caption (one clause per line) as sentences; the first line starts with the
     feature's own name, kept as written."""
@@ -72,7 +76,7 @@ def panel_letter(ax: Any, letter: str, *, pad: float = 6.0) -> None:
         transform=offset_copy(ax.transAxes, ax.figure, x=-10, y=pad, units="points"),
         ha="right",
         va="baseline",
-        fontsize=15,
+        fontsize=12,
         weight="bold",
         color=INK,
     )

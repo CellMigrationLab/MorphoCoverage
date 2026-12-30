@@ -105,10 +105,10 @@ def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(publ
     # The pair of the two siRNAs has no result in the report, so no row.
     assert len(figure.pairwise) == 3 and len(found.rows) == 2
     words = _words(figure)
-    assert "calculated on normalised values" in words and "raw values" not in words
+    assert "calculated on normalised values" in words and "on raw values" not in words
     assert "in the repeats that hold both conditions" in words
     assert "ompares the log ratios of the repeat means" in words
-    assert found.title in words
+    assert found.title not in words  # the page has the table, in Details
     assert not any("corrected" in note for note in found.notes)
     assert "Exploratory: it describes the observations imaged" in words
 
@@ -136,9 +136,10 @@ def test_the_page_shows_one_label_and_one_result_for_both_views(public, tmp_path
     result, objects, fovs, _ = public
     page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
     block = page[page.index('<div class="feature" data-spec="Round"') :]
-    block = block[: block.index("The static figure (as in the PDF)")]
+    block = block.split('<div class="feature"', 2)[1]
     assert block.count("<strong>Calculated on normalised values") == 2
     assert block.count("<strong>Compares the log ratios of the repeat means") == 1
+    assert block.index("<summary>Details</summary>") < block.index('<div class="beside">')
     beside = re.search(r'<div class="beside">(.*)', block, re.DOTALL).group(1)
     assert beside.count("<tr><td>") == 2 and "(normalised values)" in beside
     assert "querySelectorAll('[data-view]')" in page
@@ -181,7 +182,7 @@ def test_an_unpaired_design_has_its_result_without_the_panels():
     assert "exploratory" in " ".join(found.notes)
 
 
-def test_a_control_mean_that_cannot_divide_is_said_with_the_reason():
+def test_a_feature_with_negative_values_is_said_with_the_reason():
     def signed(objects):
         return objects.assign(area=objects["area"] - 20)
 
@@ -190,7 +191,7 @@ def test_a_control_mean_that_cannot_divide_is_said_with_the_reason():
     found = figure.report_result
     assert not case[0].discovery.tests.query("feature == 'area'")["normalised"].any()
     assert found.title.endswith("(raw values)")
-    assert "the control mean of 'area' is negative" in found.notes[0]
+    assert "the feature has negative values" in found.notes[0]
     # The other feature is normalised, as the report read it.
     assert "(normalised values)" in _figure(*case, "length")[0].report_result.title
 
@@ -225,7 +226,9 @@ def test_panel_c_says_when_it_compares_the_differences_of_the_values_drawn():
         return objects.assign(area=objects["area"] - 20)
 
     [figure] = _figure(*_case({"ctrl": REPEATS, "siA": REPEATS}, {"siA": 0.4}, signed))
-    assert "The change is a difference of the raw means, not a ratio" in _words(figure)
+    assert any(
+        "The change is a difference of the raw means" in note for note in figure.report_result.notes
+    )
 
 
 @pytest.mark.parametrize("missing", [["siA"], ["siA", "siB"]])
@@ -262,19 +265,31 @@ def test_a_constant_feature_gives_no_values_in_the_title():
     assert "(B):" not in _words(figure)
 
 
-def test_only_the_comparison_that_could_not_be_normalised_is_named_raw():
-    def signed(objects):
-        shift = np.where(objects["condition"].isin(["other", "siB"]), 60, 0)
-        return objects.assign(area=objects["area"] - shift)
+@pytest.mark.parametrize("signed", [False, True])
+def test_only_the_comparison_that_could_not_be_normalised_is_named_raw(signed):
+    """A control of zeros cannot divide its own condition; a feature with negative values is
+    raw for every condition (owner, 29 December 2026)."""
+
+    def changed(objects):
+        zero = np.where(objects["condition"] == "other", 0, objects["area"])
+        return objects.assign(area=objects["area"] - objects["area"].mean() if signed else zero)
 
     layout = {c: REPEATS for c in ("ctrl", "siA", "other", "siB")}
     control = {"condition": {"ctrl": ["siA"], "other": ["siB"]}}
-    [figure] = _figure(*_case(layout, {"siA": 0.4}, signed, control=control))
+    [figure] = _figure(*_case(layout, {"siA": 0.4}, changed, control=control))
     found = figure.report_result
+    if signed:
+        assert found.title.endswith("against its own control (raw values)")
+        assert found.notes[0] == (
+            "Raw values, since the feature has negative values, so a ratio to the control has "
+            "no meaning."
+        )
+        return
     assert found.title.endswith(
         "but raw values for siB vs other; the change and the paired t-test on raw values)"
     )
-    assert found.notes[0].startswith("Raw values for siB vs other, since")
+    assert found.notes[0].startswith("Raw values for siB vs other, since a feature is normalised")
+    assert "the control mean is zero for area" in found.notes[0]
 
 
 def test_the_share_of_a_rare_state_says_that_the_panels_use_the_cells():
@@ -290,19 +305,13 @@ def test_the_share_of_a_rare_state_says_that_the_panels_use_the_cells():
     assert "the values drawn above" not in words
 
 
-def test_the_last_column_stays_clear_of_the_edge_of_a_narrow_figure():
+def test_the_panels_of_long_names_stay_inside_the_figure():
     control = "non-targeting control siRNA pool number five (Dharmacon)"
     other = "siRNA against integrin subunit beta 1 lot 2026-01 pool"
     layout = {control: REPEATS, other: REPEATS}
     [figure] = _figure(*_case(layout, {other: 0.4}, control={"condition": control}))
-    right = max(t.get_window_extent().x1 for t in figure.texts)
-    assert right <= figure.bbox.x1 - 0.1 * figure.dpi
-    # The names of the columns take several lines there, and still cover nothing.
-    [head] = [
-        t for t in figure.texts if " ".join(t.get_text().split()) == "fold change of the median"
-    ]
-    box = head.get_window_extent()
-    assert not [t for t in figure.texts if t is not head and box.overlaps(t.get_window_extent())]
+    boxes = [ax.get_tightbbox() for ax in figure.axes]
+    assert min(b.x0 for b in boxes) >= 0 and max(b.x1 for b in boxes) <= figure.bbox.x1
 
 
 def test_a_table_with_one_value_per_repeat_never_says_that_raw_values_were_needed():

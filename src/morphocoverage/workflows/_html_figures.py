@@ -36,14 +36,16 @@ from ..plots_pairwise import (
     panel_letters,
     unpaired_words,
 )
+from ..sampling_unit._text_bank import section
+from ..sampling_unit.legend_text import Drawn, plain_legend
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
-from ._html_data import data_buttons, download, feature_data
+from ._html_data import feature_data
 from ._html_plotly import caption_lines, feature_specs, one_column, one_value
 from ._html_render import legend_box, legend_line
-from ._html_static import figure_uri, legend_text, save, static_figure
+from ._html_static import buttons, legend_text, save
 from ._pairing import figure_inputs
-from ._rare_share import with_share
+from ._rare_share import share_column, with_share
 from ._report_beside import panel_words, result_markup
 from .answers import conditions
 from .answers.words import capital
@@ -82,19 +84,20 @@ def feature_figures(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
     folder: Path,
-    legends: dict[str, str] | None = None,
+    legends: Callable[[dict[str, Any]], dict[str, str]] | None = None,
     start: Callable[..., Any] = at_once,
 ) -> tuple[list[str], list[dict[str, Any]]]:
     """The best-ranked features: each figure's block (interactive, with its static PNG and
-    PDF and its data as CSV, and the feature's text for a figure legend folded, ``legends``
-    as markup by feature) and the specs the page's script draws (``_html_plotly``). ``start``
-    saves the figures (``_parallel.work_beside``): in worker processes, or here."""
-    legends = legends or {}
+    PDF and its data as CSV, and the feature's text for a figure legend folded, which
+    ``legends`` gives by feature from the figures) and the specs the page's script draws
+    (``_html_plotly``). ``start`` saves the figures (``_parallel.work_beside``): in worker
+    processes, or here."""
     setup = result.setup
     if setup.embedding_only:  # no feature to plot one at a time (owner, 2026-10-06)
         return [], []
     discovery = result.discovery
     drawn = plots(objects, fovs, setup, ranking=discovery)
+    said_of = {str(f): html.escape(text) for f, text in (legends(drawn) if legends else {}).items()}
     # The views read the tables paired by repeat group, as ``plots`` does (#617).
     paired = figure_inputs(objects, fovs, setup)
     checked, checked_fovs, setup = paired.objects, paired.fovs, paired.setup
@@ -124,22 +127,21 @@ def feature_figures(
         for index, figure in enumerate(parts, start=1):
             name = file_stem(f"{stem}_{index}", taken) if len(parts) > 1 else stem
             names[f"{feature}#{index}"] = name
-            role = _role(feature, top, result.setup.readout, index, len(parts))
-            uri = figure_uri(name)
+            role = _role(feature, top, setup, index, len(parts))
             saved.append(start(save, figure, folder, name))
-            label = f"{feature}: {role}"
+            label = f"{feature}: {role}" if role else str(feature)
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
-            said = legends.get(feature) or _plain_legend(figure)
+            said = said_of.get(str(feature)) or _plain_legend(feature, figure, setup)
             box = _legend_box(said, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
             units = setup.unit_word, setup.unit_words
-            legend = _legend(drawn_in, views, str(feature), units) + legend_text(box)
+            legend = _legend(drawn_in, views, str(feature), units, _paper(box))
             beside = result_markup(figure.report_result)
             panels = _pair_row(feature, figure, result.setup) if paired else ""
             repeats = _repeats_shown(figure)
             under = (panels, beside)
-            blocks.append(_feature_block(name, label, switch, under, legend, uri, data, repeats))
+            blocks.append(_feature_block(name, label, switch, under, legend, data, repeats))
     control = (setup.figure_control or {}).get(CONDITION_COLUMN)
     colours = condition_colours(objects, fovs, control, highlighted(discovery)[0])
     specs = _specs(figures_by_view, prepared, checked_fovs, views, colours, names)
@@ -148,12 +150,17 @@ def feature_figures(
     return blocks, specs
 
 
-def _plain_legend(figure: Any) -> str | None:
-    """The text for a figure legend where nothing is compared: what the static figure says of
-    itself."""
-    lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
-    said = " ".join(f"{line[:1].upper()}{line[1:].removesuffix('.')}." for line in lines)
-    return html.escape(said) or None
+def _plain_legend(feature: Any, figure: Any, setup: Any) -> str | None:
+    """The text for a figure legend where nothing is compared, from what the figure drew."""
+    drawn = getattr(figure, "cluster_summaries", None)
+    if drawn is None or drawn.empty:
+        return None
+    counts = drawn.rename(columns={REPEAT_COLUMN: "repeat"})[["condition", "repeat", "n"]]
+    first = (setup.figure_control or {}).get(CONDITION_COLUMN)
+    values = "normalised" if setup.normalize else "raw"
+    kind = Drawn(setup.scale_of(feature), values=values, first=first)
+    kind = kind.of_figures([figure])
+    return html.escape(plain_legend(str(feature), counts, setup.unit_words, kind))
 
 
 def _repeats_shown(figure: Any) -> str:
@@ -166,16 +173,21 @@ def _repeats_shown(figure: Any) -> str:
     return "apart" if several else "together"
 
 
-def _role(feature: str, top: list[str], readout: Any, index: int, parts: int) -> str:
-    """What a figure shows: the feature's rank, the main feature, or a declared feature, and its
-    part of a split figure."""
+def _role(feature: str, top: list[str], setup: Any, index: int, parts: int) -> str:
+    """What a figure shows: the feature's rank, the main feature, or a declared feature (nothing
+    of the only one), and its part of a split figure."""
+    part = f"part {index} of {parts}" if parts > 1 else ""
+    if len(setup.columns) == 1:
+        return part
+    share = share_column(setup)
+    if feature == share:  # not counted as a feature: no rank
+        return part
+    top = [f for f in top if f != share]
     rank = f"best-ranked feature {top.index(feature) + 1}" if feature in top else ""
     role = rank or "a declared feature"
-    if feature == readout:
+    if feature == setup.readout:
         role = f"{rank}, the main feature" if rank else "the main feature"
-    if parts > 1:
-        role += f", part {index} of {parts}"
-    return role
+    return f"{role}, {part}" if part else role
 
 
 def _legend_box(legend: str | None, parts: int) -> str | None:
@@ -186,6 +198,12 @@ def _legend_box(legend: str | None, parts: int) -> str | None:
     if parts == 1:
         return legend
     return SAID["parts"].format(parts=parts, legend=legend)
+
+
+def _paper(legend: str | None) -> str:
+    """The text for a figure legend, and beside it that its gap is to be filled in."""
+    gap = section("feature_legend").drawn["blot"] in (legend or "")
+    return legend_text(legend) + (f'<p class="note">{SAID["gap"]}</p>' if gap else "")
 
 
 # The symbol of each line of a plot's caption, by the word it opens with.
@@ -216,10 +234,12 @@ def _legend(
     views: list[tuple[str, Any]],
     feature: str,
     units: tuple[str, str],
+    paper: str,
 ) -> str:
     """A figure's legend: the plot's caption (``figures``: the figure of each view) and,
     with several conditions, what the squares of
-    the panels under it show (``units``: the words for an observation and for several)."""
+    the panels under it show (``units``: the words for an observation and for several); at its
+    end the text for a ``paper``."""
     one, many = units
     figure = figures[views[0][0]]
     title = SAID["question"]
@@ -238,7 +258,7 @@ def _legend(
     plot += '<p class="note sampled"></p>'
     pairs = getattr(figure, "pairwise", None)
     if pairs is None or not len(pairs):
-        return legend_box((title, plot))
+        return legend_box((title, plot), more=paper)
     letters = panel_letters(pairs)
     lines = {panel: _PANEL_LINES[panel] for panel in letters}
     for panel in lines:
@@ -259,6 +279,7 @@ def _legend(
             (f"{letters[p]} {_panel_question(p, one)} ({html.escape(whole[p])})", alone + lines[p])
             for p in letters
         ),
+        more=paper,
     )
 
 
@@ -320,13 +341,11 @@ def _feature_block(
     switch: str,
     under: tuple[str, str],
     legend: str,
-    uri: str,
     data: Any,
     repeats: str,
 ) -> str:
     """One figure's block: its interactive panels, what is ``under`` them (the pairwise panels
-    and the report's result, each empty without), its legend, its
-    downloads and its static figure folded."""
+    and the report's result, in Details, each empty without), its legend and its downloads."""
     letter = "A" if under[0] else ""
     title_a = _panel_title(letter, SAID["question"], SAID[repeats]) + "</p>"
     return (
@@ -335,10 +354,9 @@ def _feature_block(
         f'{switch}<button type="button" class="dl full">Enlarge</button></span></div>'
         f'<div class="panel">{title_a}'
         f'<div class="pl-plot" id="pl-{html.escape(name)}"></div></div>{under[0]}{legend}'
-        f'{under[1]}<p class="tools">'
-        f"{download(f'figures/{name}.pdf', 'PDF')} {download(f'figures/{name}.png', 'PNG')}"
-        f" {data_buttons(data)}"
-        f"</p>{static_figure([(uri, label)])}</div>"
+        f"{buttons([(name, label)], data)}"
+        + (f"<details><summary>Details</summary>{under[1]}</details>" if under[1] else "")
+        + "</div>"
     )
 
 
