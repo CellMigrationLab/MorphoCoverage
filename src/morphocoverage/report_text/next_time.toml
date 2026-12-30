@@ -89,7 +89,7 @@ donors = "Repeats: not known, as each condition has different donors."
 # {tried}: the numbers calculated, "6 and 12".
 more = """
 To find more reproducible differences, you need {n} repeats in all for each condition{few}. You have
-{have}, and {now} of {of} are reproducible. With {n}, expect about {results}. Only {tried} repeats were
+{have}, and {now} of {of} are reproducible. With {n}, up to {results} can be. Only {tried} repeats were
 calculated: the section above gives the number for each result."""
 "more, few" = "; {MANY_GUIDE} for {of} with fewer than {PLANNED_REPEATS} repeats"
 none = """

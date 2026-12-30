@@ -142,7 +142,7 @@ vehicle | 35% | 36% | 29%
 
 For a figure legend
 
-Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, and each table alone, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
+Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, and each table alone, normalised values; embeddings, values centred in each biological repeat), within the same biological repeat, excluding the same field. No statistical test was performed.
 
 Which features separate the conditions best? The large dot is the mean, a small dot is one condition or two conditions compared (the median of the repeats). “Both together” is one score made from the two others.
 
@@ -326,7 +326,7 @@ Cells that are alike are put in groups, whatever their condition. All groups are
 
 4 groups (exploratory).
 
-Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). P1, when it is there, is all the rest: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
+Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). P1, when it is there, is the rest of one search: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
@@ -416,19 +416,19 @@ p on the repeats.
 
 Point at a square for its numbers. Enlarge a figure to read them all.
 
-A The distance over all the features, in the control's SD, the mean of the repeats. 0: no further apart than when the fields of both are mixed. Features that say nearly the same count once (11 features in 11 groups). The named features count for one half, DINO1 for the other half.
+A The typical difference of one feature (root mean square over all of them), in the control's SD, less what chance gives, the mean of the repeats. 0: no further apart than when the fields of both are mixed. With few fields, a large difference reads smaller than it is. Features that say nearly the same count once (11 features in 11 groups). The named features count for one half, DINO1 for the other half.
 
 Tree The closest conditions are joined first (agglomerative hierarchical clustering with average linkage). It is not a test: a tree always draws groups. Blue: the branch comes back in 80% or more when the fields are drawn again. Trust only these.
 
 B Exploratory: the fields of both conditions are mixed at random in each repeat. Green: p of 0.05 or less. Risk of false positives when repeats are different.
 
-C Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats. The features that differ can be others in each repeat. Green: p of 0.05 or less.
+C Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats, on the log of the distance over that of chance. The features that differ can be others in each repeat. Green: p of 0.05 or less.
 
-“Combined” reads all the feature tables together. The other buttons make the same figures from one table alone. Compare which conditions are close in each. The numbers of two tables are not on one scale.
+“Combined” reads all the feature tables together. The other buttons make the same figures from one table alone. Compare which conditions are close in each. The numbers of two tables are not on one scale, nor are the distances in SD of the other sections, which are calculated in other ways.
 
 For a figure legend
 
-Pairwise distances between conditions over all features (n = 6 biological repeats). (A) Distance between the means of two conditions, in units of the standard deviation of the control of the same repeat, after subtracting the distance expected by chance; mean of the repeats. Darker blue, more similar. Features with a rank correlation of about 0.7 or more were counted once. The tree was built by agglomerative hierarchical clustering with average linkage; blue branches were recovered in at least 80% of the trees when the fields were resampled. (B) P values of randomization tests that shuffle the fields of the two conditions within each repeat (exploratory). (C) P values of one-sided t-tests across the biological repeats. Green, p ≤ 0.05. P values were not corrected for multiple comparisons. The same was calculated from one feature table at a time (Named features and DINO1).
+Pairwise distances between conditions over all features (n = 6 biological repeats). (A) Root mean square difference between the means of two conditions per feature, in units of the standard deviation of the control of the same repeat, after subtracting the distance expected by chance; mean of the repeats. Darker blue, more similar. Features with a rank correlation of about 0.7 or more were counted once. The tree was built by agglomerative hierarchical clustering with average linkage; blue branches were recovered in at least 80% of the trees when the fields were resampled. (B) P values of randomization tests that shuffle the fields of the two conditions within each repeat (exploratory). (C) P values of one-sided t-tests across the biological repeats. Green, p ≤ 0.05. P values were not corrected for multiple comparisons. The same was calculated from one feature table at a time (Named features and DINO1).
 
 Combined: Named features: DINO1:
 
@@ -490,15 +490,15 @@ All the columns of an embedding are read together, as one answer for each condit
 
 **Legend**
 
-0.00 How far the mean of the condition is from the mean of the control, over all the columns of the row, in SD of the observations inside a condition. It has no direction (never below 0), and chance alone gives some distance. Compare the rows with one another, not with Cohen's d of one feature.
+0.00 How far the mean of the condition is from the mean of the control, over all the columns of the row, in SD of the observations inside a condition. A mean is that of the field means: each field counts the same. It has no direction (never below 0), and chance alone gives some distance. Compare the rows with one another, not with Cohen's d of one feature.
 
-✓ Reproducible: the condition moves away from the control in the same direction in the repeats (one-sided paired t-test on the repeats, p ≤ 0.05, not corrected for the number of tests).
+✓ Reproducible: the condition moves away from the control in the same direction in the repeats (one-sided t-test on the repeats, p ≤ 0.05, not corrected for the number of tests). Each repeat is measured in the direction of the other repeats. They share these directions, so t is made smaller and p larger than in a plain paired t-test. For an embedding, this test alone decides.
 
 – Not tested.
 
 For a figure legend
 
-Distance between each condition and ctrl in the embeddings, in units of the pooled standard deviation within conditions (mean of the repeats). Ticks (✓), p ≤ 0.05 in a one-sided paired t-test on the repeats, not corrected for multiple comparisons.
+Distance between each condition and ctrl in the embeddings, as the length of the mean shift over the repeats in units of the pooled standard deviation within conditions. Ticks (✓), p ≤ 0.05 in a one-sided t-test on the projections of each repeat's shift on that of the other repeats, with t multiplied by √((n − 2)/(2(n − 1))), n being the number of repeats; not corrected for multiple comparisons.
 
 ### The best-ranked features
 
@@ -744,9 +744,9 @@ This assumes: Your samples are typical. More fields cannot show whether other sa
 
 ### How it is calculated
 
-In each draw, whole fields are taken at random for each condition in each repeat. The same field can be taken again. The difference from the control is calculated in each repeat, divided by the SD of the cells of both conditions (as in Cohen's d), and averaged over the repeats. The number in the table is half the width of the middle 95% of these differences.
+In each draw, whole fields are taken at random for each condition in each repeat. The same field can be taken again. The difference from the control is calculated in each repeat, in SD of the cells of both conditions, and averaged over the repeats. The number in the table is 1.96 times the standard error of this average. The SD is that of the cells you have, the same in every draw: it can change too with other fields, most for a very large difference, and this is not counted.
 
-The limits (0.2 SD, or a fifth of the difference) are a choice. “Close to the limit”: less than 10% away from it. A new calculation could give the other answer.
+The limits (0.2 SD, or a fifth of the difference, the mean of the repeats) are a choice. “Close to the limit”: less than 10% away from it. A new calculation could give the other answer.
 
 With fewer than 3 repeats, the number is the one expected with 3 repeats like yours.
 
