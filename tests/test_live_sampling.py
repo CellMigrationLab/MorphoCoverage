@@ -60,7 +60,7 @@ def test_every_choice_gives_k_different_images():
 
 def test_equal_shares_takes_one_of_every_part():
     line = np.column_stack([np.arange(100.0), np.zeros(100)])
-    chosen = np.sort(overview_first.equal_shares(line, 10, _rng()))
+    chosen = np.sort(samples.equal_shares(line, 10, _rng()))
     assert (chosen // 10 == np.arange(10)).all()
 
 
@@ -68,13 +68,66 @@ def test_all_the_cells_of_a_well_have_no_error():
     data = samples.Experiment({}, _rng())
     everything = [np.arange(len(w.at)) for w in data.wells]
     found = samples.judged(data, everything, [576] * 6, [True] * 6)
+    assert found["off"] == found["off_0.2"] == 0
     assert found["mean_error"] == found["shape_error"] == found["wrong_stop"] == 0
     assert found["rare_share"] == pytest.approx(1)
 
 
+def test_every_order_images_the_same_wells_and_is_as_named():
+    data = one_by_one.Acquired({}, _rng())
+    xy = samples.places(data.wells[0])
+    halves = {}
+    for order, wells in data.ordered.items():
+        chosen = wells[0].chosen
+        assert len(set(chosen)) == samples.FIELDS
+        assert wells[0].feature is data.wells[0].feature
+        halves[order] = [np.bincount(_part(xy[chosen[:k]], n),
+                                     minlength=n * n) for k, n in ((4, 2), (16, 4))]  # fmt: skip
+    assert all((counts == 1).all() for counts in halves["blocks"])  # one in each quarter, ...
+    assert (halves["spread"][0] == 1).all()  # the start is random, then the corners
+    assert (halves["side_by_side"][0] == 0).any()
+
+
+def _part(xy, n):
+    return (xy // (24 // n)) @ [n, 1]
+
+
+def test_a_rule_is_compared_with_fixed_numbers_in_its_own_order():
+    names = {m.name for m in one_by_one.MODULE.methods}
+    for order in ("random", "spread", "blocks"):
+        assert {f"{order}:fixed_40", f"{order}:live_half"} <= names
+    rng = np.random.default_rng(0)
+    rows = pd.DataFrame(
+        [
+            {**dict.fromkeys(run.COLUMNS, 0.0), "point": point, "seed": 0, "replicate": i,
+             "method": f"{order}:{name}", "images": images, "off": off,
+             "mean_error": error + rng.normal(0, 1e-3)}
+            for point in run.NO_DIFFERENCE for i in range(20)
+            for order, error in zip(one_by_one.ORDERS, (0.05, 0.1, 0.04, 0.04), strict=True)
+            for name, images, off in (("fixed_40", 40, 0.03), ("fixed_60", 60, 0.01),
+                                      ("live_half", 59, 0.03 if order == "spread" else 0.01))
+        ]
+    )  # fmt: skip
+    table = rows.groupby(["point", "method"], as_index=False)[run.COLUMNS].mean()
+    table = table.assign(**{f"{c}_se": 0.0 for c in run.COLUMNS})
+    found = run.verdict_a(rows, table).set_index("method")
+    assert found.loc["spread:live_half", "off_saved"] == pytest.approx(-19)
+    assert found.loc["random:live_half", "off_saved"] == pytest.approx(1)
+    assert found.loc["spread:fixed_40", "difference"] == pytest.approx(-0.01, abs=1e-3)
+
+
+def test_a_rule_that_never_stops_is_judged_on_every_well():
+    data = samples.Experiment({}, _rng())
+    one_field = [samples.cells_in(w, w.chosen[:1]) for w in data.wells]
+    found = samples.judged(data, one_field, [60] * 6, [False] * 6)
+    assert found["wrong_stop"] == 0 < found["off"]
+    assert found["off_0.2"] <= found["off"]
+    assert run.GOALS["off"] == ("off", 0.06)
+
+
 def test_the_stops_are_those_of_the_packages_rules():
     data = one_by_one.Acquired({}, _rng())
-    stops = data.stops
+    stops = data.stops["random"]
     assert stops["rare_plan"] == [29] * 6  # 0.9 ** 29 < 0.05
     for well, seen in zip(data.wells, stops["rare_incidence"], strict=True):
         rare = [well.labels[well.at == f].any() for f in well.chosen]

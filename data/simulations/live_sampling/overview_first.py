@@ -15,7 +15,18 @@ from decisions.runner import Method, Module
 from decisions.tissue import Imaged
 from sklearn.cluster import kmeans_plusplus
 
-from .samples import EFFECT, NICHE, STRONG, Experiment, cells_in, field_map, judged, points
+from .samples import (
+    EFFECT,
+    NICHE,
+    STRONG,
+    Experiment,
+    cells_in,
+    equal_shares,
+    field_map,
+    judged,
+    places,
+    points,
+)
 
 MARKER = 4.0  # how far the low-resolution marker of a rare cell stands out, in SD, when well seen
 
@@ -30,7 +41,7 @@ class Overview(NamedTuple):
 def _scan(well: Imaged, p: dict[str, Any], rng: np.random.Generator) -> dict[str, Overview]:
     """The overview of the fields and of the cells of one well."""
     seen, n, fields = p["seen"], len(well.at), well.spec.positions**2
-    place = np.column_stack(np.unravel_index(np.arange(fields), (well.spec.positions,) * 2))
+    place = places(well)
     share = well.spec.feature_share + p["field_sd"] ** 2
     other = np.sqrt(share) * field_map(well, rng)[well.at] + np.sqrt(1 - share) * rng.normal(size=n)
     own = (well.feature - well.feature.mean()) / well.feature.std()
@@ -64,21 +75,6 @@ class Scanned(Experiment):
 
 
 Choice = Callable[[Imaged, Overview, int, np.random.Generator], np.ndarray]
-
-
-def equal_shares(table: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
-    """One row at random from each of ``k`` groups of equal size, made by cutting ``table`` again
-    and again across its widest column."""
-    groups, picked = [(np.arange(len(table)), k)], []
-    while groups:
-        rows, parts = groups.pop()
-        if parts == 1:
-            picked.append(rng.choice(rows))
-            continue
-        rows = rows[np.argsort(table[rows, table[rows].std(axis=0).argmax()])]
-        cut = round(len(rows) * (parts // 2) / parts)
-        groups += [(rows[:cut], parts // 2), (rows[cut:], parts - parts // 2)]
-    return np.array(picked)
 
 
 def _whole_range(well: Imaged, seen: Overview, k: int, rng: np.random.Generator) -> np.ndarray:

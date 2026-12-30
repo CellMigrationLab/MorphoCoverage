@@ -24,6 +24,7 @@ from morphocoverage.statistics import ALPHA
 FIELDS = 60  # the most fields of a well
 MEAN = 2.0  # of the feature, in SD of the cells: 0.1 SD is 5% of it
 TOLERANCE = 0.1
+WIDER = 0.2  # the second tolerance, read beside the first
 RARE_SHIFT = 2.0
 QUANTILES = (0.1, 0.5, 0.9)
 REPEATS = 3
@@ -56,6 +57,27 @@ def points(scenarios: dict[str, dict[str, Any]]) -> tuple[Point, ...]:
             code.update(path.read_bytes())
     digest = code.hexdigest()
     return tuple(Point(n, "screening", {**p, "code": digest}) for n, p in scenarios.items())
+
+
+def places(well: Imaged) -> np.ndarray:
+    """The row and column of every field of the well."""
+    n = well.spec.positions
+    return np.column_stack(np.unravel_index(np.arange(n * n), (n, n)))
+
+
+def equal_shares(table: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
+    """One row at random from each of ``k`` groups of equal size, made by cutting ``table`` again
+    and again across its widest column."""
+    groups, picked = [(np.arange(len(table)), k)], []
+    while groups:
+        rows, parts = groups.pop()
+        if parts == 1:
+            picked.append(rng.choice(rows))
+            continue
+        rows = rows[np.argsort(table[rows, table[rows].std(axis=0).argmax()])]
+        cut = round(len(rows) * (parts // 2) / parts)
+        groups += [(rows[:cut], parts // 2), (rows[cut:], parts - parts // 2)]
+    return np.array(picked)
 
 
 def field_map(well: Imaged, rng: np.random.Generator) -> np.ndarray:
@@ -110,7 +132,7 @@ def judged(
     rare = [w.labels[c].mean() for w, c in zip(data.wells, cells, strict=True)]
     means = np.array([v.mean() for v in values])
     bias = means - [w.truth["mean"] for w in data.wells]
-    off = np.abs(bias) > TOLERANCE
+    off, off_wider = np.abs(bias) > TOLERANCE, np.abs(bias) > WIDER
     shape = [
         np.abs(np.quantile(v, QUANTILES) - t) for v, t in zip(values, data.quantiles, strict=True)
     ]
@@ -122,6 +144,8 @@ def judged(
         "bias": float(bias.mean()),
         "wrong_stop": float((off & stopped).mean()),
         "off": float(off.mean()),
+        "wrong_stop_0.2": float((off_wider & stopped).mean()),
+        "off_0.2": float(off_wider.mean()),
         "shape_error": float(np.mean(shape)),
         "rare_missed": float(np.mean(np.array(rare) == 0)),
         "rare_share": float(

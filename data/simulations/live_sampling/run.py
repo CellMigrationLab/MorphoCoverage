@@ -20,12 +20,21 @@ import pandas as pd
 from decisions import runner
 from decisions.summary import _markdown, load, point_table
 
+from .one_by_one import ORDERS
+
 A, B = "one_by_one", "overview_first"
-RANDOM_ORDER = ["even", "usual", "strong", "mixed", "niche", "wells_differ"]
+NO_DIFFERENCE = ["even", "usual", "strong", "mixed", "niche", "wells_differ"]
 SEEN = ["seen", "strong_seen", "niche_seen", "artefact_seen"]
 NOT_SEEN = ["not_seen", "niche_not_seen", "artefact_not_seen"]
-COLUMNS = ["images", "mean_error", "bias", "wrong_stop", "off", "never_stopped", "shape_error",
-           "rare_missed", "rare_share", "claimed", "claimed_cells"]  # fmt: skip
+GROUPS = {"seen": SEEN, "half_seen": ["half_seen"], "not_seen": NOT_SEEN}
+COLUMNS = ["images", "mean_error", "bias", "wrong_stop", "off", "wrong_stop_0.2", "off_0.2",
+           "never_stopped", "shape_error", "rare_missed", "rare_share", "claimed",
+           "claimed_cells"]  # fmt: skip
+
+
+def _pooled(errors: pd.Series) -> float:
+    """The standard error of the mean of independent means."""
+    return float(np.sqrt((errors**2).sum()) / max(1, len(errors)))
 
 
 def averaged(table: pd.DataFrame, scenarios: Sequence[str]) -> pd.DataFrame:
@@ -34,46 +43,66 @@ def averaged(table: pd.DataFrame, scenarios: Sequence[str]) -> pd.DataFrame:
     by = chosen.groupby("method", sort=False)
     out = by[COLUMNS].mean()
     for column in COLUMNS:
-        out[f"{column}_se"] = by[f"{column}_se"].agg(lambda s: np.sqrt((s**2).sum()) / len(s))
+        out[f"{column}_se"] = by[f"{column}_se"].agg(_pooled)
     return out
 
 
-def verdict_a(table: pd.DataFrame, most: float = 0.06, most_missed: float = 0.05) -> pd.DataFrame:
-    """The criteria of mode A, for the mean and for the rare phenotype. ``same_risk``: the fixed
-    number of fields (between those run) that is wrong as often, at most 60; ``saved``: the
-    fields saved against it. ``off_``: the same, counting also the wells that never stopped."""
-    found = averaged(table, RANDOM_ORDER)
-    fixed = found[found.index.str.startswith("fixed_")].sort_values("images")
-    falling = fixed[::-1]
-    for goal, risk, limit in (("mean", "wrong_stop", most), ("rare", "rare_missed", most_missed)):
-        upper = found[risk] + 1.645 * found[f"{risk}_se"]
-        enough = fixed[upper[fixed.index] <= limit]["images"]
-        fewest = enough.min() if len(enough) else np.inf
-        found[f"{goal}_upper"] = upper
-        found[f"{goal}_same_risk"] = np.interp(found[risk], falling[risk], falling["images"])
-        found[f"{goal}_saved"] = found[f"{goal}_same_risk"] - found["images"]
-        found[f"{goal}_fewest_fixed"] = fewest
-        found[f"{goal}_preferred"] = (upper <= limit) & (found["images"] <= fewest - 1)
-    found["off_same_risk"] = np.interp(found["off"], falling["off"], falling["images"])
-    found["off_saved"] = found["off_same_risk"] - found["images"]
-    return found.reset_index()
+GOALS = {  # the measure each goal reads, and its limit
+    "mean": ("wrong_stop", 0.06),
+    "off": ("off", 0.06),  # as "mean", counting also the wells that never stopped
+    "mean_0.2": ("wrong_stop_0.2", 0.06),
+    "off_0.2": ("off_0.2", 0.06),
+    "rare": ("rare_missed", 0.05),
+}
 
 
-def _against_random(rows: pd.DataFrame) -> pd.DataFrame:
-    """Per scenario and method, the paired difference of ``mean_error`` from random (same unit and
-    number of images): its mean, standard error and size relative to random."""
+def verdict_a(rows: pd.DataFrame, table: pd.DataFrame) -> pd.DataFrame:
+    """The criteria of mode A for every goal of ``GOALS``, each rule against the fixed numbers
+    of the same order. ``same_risk``: the fixed number of fields (between those run) that is wrong
+    as often, at most 60; ``saved``: the fields saved against it. ``difference``: the paired
+    difference of the error of the mean from the same rule in random order."""
+    out = []
+    for order in ORDERS:
+        found = averaged(table[table["method"].str.startswith(f"{order}:")], NO_DIFFERENCE)
+        fixed = found[found.index.str.contains(":fixed_")].sort_values("images")
+        falling = fixed[::-1]
+        for goal, (risk, limit) in GOALS.items():
+            upper = found[risk] + 1.645 * found[f"{risk}_se"]
+            enough = fixed[upper[fixed.index] <= limit]["images"]
+            fewest = enough.min() if len(enough) else np.inf
+            rising = fixed[risk].cummin()[::-1]
+            found[f"{goal}_upper"] = upper
+            found[f"{goal}_same_risk"] = np.interp(found[risk], rising, falling["images"])
+            found[f"{goal}_saved"] = found[f"{goal}_same_risk"] - found["images"]
+            found[f"{goal}_fewest_fixed"] = fewest
+            found[f"{goal}_preferred"] = (upper <= limit) & (found["images"] <= fewest - 1)
+        out.append(found)
+    against = _against(rows[rows["point"].isin(NO_DIFFERENCE)]).groupby("method")
+    paired = pd.DataFrame(
+        {"difference": against["difference"].mean(),
+         "difference_se": against["difference_se"].agg(_pooled)}
+    )  # fmt: skip
+    return pd.concat(out).join(paired).reset_index()
+
+
+def _against(rows: pd.DataFrame, other: str = "random") -> pd.DataFrame:
+    """Per scenario and method, the paired difference of ``mean_error`` from the same method with
+    ``other`` as its order or choice: its mean, standard error and relative size."""
     wide = rows.pivot_table(
         index=["point", "seed", "replicate"], columns="method", values="mean_error"
     )
     out = []
     for method in wide:
-        unit, _, k = method.split(":")
-        random = wide[f"{unit}:random:{k}"]
-        by = (wide[method] - random).groupby("point")
+        *unit, _, last = method.split(":")
+        name = ":".join([*unit, other, last])
+        if name not in wide:
+            continue
+        reference = wide[name]
+        by = (wide[method] - reference).groupby("point")
         out.append(
             pd.DataFrame(
                 {"method": method, "difference": by.mean(), "difference_se": by.sem(),
-                 "relative": by.mean() / random.groupby("point").mean()}
+                 "relative": by.mean() / reference.groupby("point").mean()}
             )
         )  # fmt: skip
     return pd.concat(out).reset_index()
@@ -81,22 +110,25 @@ def _against_random(rows: pd.DataFrame) -> pd.DataFrame:
 
 def verdict_b(rows: pd.DataFrame, table: pd.DataFrame) -> pd.DataFrame:
     """The criteria of mode B, one row per choice and number of images."""
-    against = _against_random(rows)
+    against, against_even = _against(rows), _against(rows, "even_in_space")
     out = []
     for method, mine in against.groupby("method", sort=False):
         here = table[table["method"] == method].set_index("point")
         unit, choice, k = method.split(":")
         seen, row = mine[mine["point"].isin(SEEN)], {"unit": unit, "choice": choice, "k": int(k)}
-        for name, scenarios in (("seen", SEEN), ("not_seen", NOT_SEEN)):
+        for name, scenarios in GROUPS.items():
+            even = against_even[
+                (against_even["method"] == method) & against_even["point"].isin(scenarios)
+            ]
+            row[f"from_even_{name}"] = even["difference"].mean()
+            row[f"from_even_{name}_se"] = _pooled(even["difference_se"])
             part, values = mine[mine["point"].isin(scenarios)], here.loc[here.index.isin(scenarios)]
             row[f"relative_{name}"] = part["relative"].mean()
             for column in ("mean_error", "rare_missed", "rare_share", "shape_error"):
                 row[f"{column}_{name}"] = values[column].mean()
-                row[f"{column}_{name}_se"] = np.sqrt((values[f"{column}_se"] ** 2).sum()) / max(
-                    1, len(values)
-                )
+                row[f"{column}_{name}_se"] = _pooled(values[f"{column}_se"])
         row["difference"] = seen["difference"].mean()
-        row["difference_se"] = np.sqrt((seen["difference_se"] ** 2).sum()) / max(1, len(seen))
+        row["difference_se"] = _pooled(seen["difference_se"])
         row["better"] = row["difference"] < -2 * row["difference_se"]
         worse = (mine["difference"] > 2 * mine["difference_se"]) & (mine["relative"] > 0.1)
         row["worse_in"] = ", ".join(mine.loc[worse, "point"])
@@ -122,15 +154,19 @@ def tables(out: Path, seeds: Sequence[int]) -> None:
     kept = ["point", "method", "replicates", *(c for m in COLUMNS for c in (m, f"{m}_se"))]
     everything = pd.concat([points[m][kept].assign(mode=m) for m in (A, B)])
     everything.round(4).to_csv(out / "summary.csv", index=False)
-    a, b = verdict_a(points[A]), verdict_b(rows[B], points[B])
+    a, b = verdict_a(rows[A], points[A]), verdict_b(rows[B], points[B])
     a.round(4).to_csv(out / f"verdict_{A}.csv", index=False)
     b.round(4).to_csv(out / f"verdict_{B}.csv", index=False)
     text = [f"# Seeds {', '.join(map(str, seeds))}", "## One field at a time", _markdown(a, [
-        "method", "images", "never_stopped", "mean_error", "wrong_stop", "wrong_stop_se", "off",
-        "mean_same_risk", "mean_saved", "mean_preferred", "off_saved", "rare_missed",
-        "rare_same_risk", "rare_saved", "rare_preferred", "claimed", "claimed_cells"])]  # fmt: skip
+        "method", "images", "never_stopped", "mean_error", "difference", "difference_se",
+        "wrong_stop", "mean_preferred", "off", "off_se", "off_fewest_fixed", "off_saved",
+        "off_preferred", "off_0.2", "off_0.2_fewest_fixed", "off_0.2_saved",
+        "off_0.2_preferred", "rare_missed", "rare_preferred", "claimed",
+        "claimed_cells"])]  # fmt: skip
     text += ["## An overview first", _markdown(b, [
-        "unit", "choice", "k", "mean_error_seen", "relative_seen", "difference", "difference_se",
+        "unit", "choice", "k", "mean_error_seen", "relative_seen", "difference",
+        "difference_se", "from_even_seen", "from_even_seen_se", "from_even_half_seen",
+        "from_even_half_seen_se", "from_even_not_seen", "from_even_not_seen_se",
         "relative_not_seen", "worse_in", "largest_bias", "rare_share", "rare_missed_seen",
         "rare_missed_not_seen", "preferred"])]  # fmt: skip
     (out / "summary.md").write_text("\n\n".join(text) + "\n")

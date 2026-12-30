@@ -20,7 +20,8 @@ label (``labels``) and a ``feature``, both from maps over the tissue:
 at ``random``, in ``raster`` (neighbours, row by row, from a random corner) or ``dispersed``
 (each as far as possible from those before). The field's size and its place are separate
 choices. The maps join opposite edges, so opposite corners resemble each other, unless
-``open_edges`` (what a study of where to image needs). ``sensitivity`` and ``specificity`` say how often the recorded label is right.
+``open_edges`` (what a study of where to image needs). ``sensitivity`` and ``specificity`` say how
+often the recorded label is right.
 
 ``Imaged.counts_at`` gives the counts of any other choice of fields in the same tissue, so policies
 that choose positions can be compared on one truth (``scout``).
