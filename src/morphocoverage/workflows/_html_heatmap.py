@@ -68,6 +68,7 @@ def heatmap(
     """Cohen's d of every feature (best-ranked first) and condition against the control, as
     an SVG at a readable size that scrolls sideways rather than shrinks: the features are the
     rows, or the conditions when there are more of them than features (owner, 2026-10-05);
+    the control has a grey column of its own, when it is the same for all;
     ● a candidate of the screen (``many``: the word for the observations),
     ✓ also confirmed across repeats; ``order``: the key's line on it. With ``clusters`` the
     page's script draws it instead, small, with a switch between this order and the clustered
@@ -82,44 +83,66 @@ def heatmap(
     features = list(discovery.ranking["feature"])
     present = set(tests["condition"])
     columns = [c for c in conditions if c in present] or sorted(present, key=str)
-    against = _against(tests)
+    control = _control(tests)
+    against = control[0] if control else "its control"
     condition_title = f"condition, against {html.escape(against)}"
     feature_title = "feature, best-ranked first"
     transposed = len(columns) > len(features)
-    rows, cols = (columns, features) if transposed else (features, columns)
+    best: list[int | None] = [*[None for _ in control], *range(len(columns))]
+    across = [against if c is None else columns[c] for c in best]
+    rows, cols = (across, features) if transposed else (features, across)
     titles = (condition_title, feature_title) if transposed else (feature_title, condition_title)
-    left, top, parts = _frame(rows, cols, titles)
     lookup = {(r.feature, r.condition): r for r in tests.itertuples()}
+    svg = _grid(rows, cols, titles, (transposed, best, against), lookup)
+    # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
+    drawn = f'<div class="heatmap-scroll">{svg}</div>'
+    said = [[_said(lookup.get((f, c)), f, c) for c in columns] for f in features]
+    order_of = None if transposed else clusters
+    if order_of is not None:
+        drawn = _switched(drawn, said, features, columns, (order_of, best, against))
+    how = [] if order_of is None else [order_of.legend(many, columns)]
+    under = ""
+    if folder is not None:
+        made = _static(said, features, (columns, best, against), transposed, order_of)
+        under = printed(made, folder, data)
+        paper = _legend_text(discovery, against, many, order_of, columns, _marks(svg))
+        order += legend_text(html.escape(paper))
+    return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
+
+
+def _grid(
+    rows: list[Any],
+    cols: list[Any],
+    titles: tuple[str, str],
+    held: tuple[bool, list[int | None], str],
+    lookup: dict[tuple[Any, Any], Any],
+) -> str:
+    """The SVG of the heatmap: a square for each of ``lookup``'s tests, grey for the control.
+    ``held``: whether the conditions are the rows, their order (``None``: the control) and the
+    control's name."""
+    transposed, best, against = held
+    left, top, parts = _frame(rows, cols, titles)
     for i, name in enumerate(rows):
         y = top + i * _CELL_H
         at = left - 8, y + _CELL_H / 2 + 4
         parts.append(_label(*at, name, "hm-row", ' text-anchor="end"', ROW_NAME))
         for j, other in enumerate(cols):
             feature, condition = (other, name) if transposed else (name, other)
-            row = lookup.get((feature, condition))
-            parts.append(_square(row, feature, condition, (left + j * _CELL_W, y)))
+            corner = left + j * _CELL_W, y
+            if best[i if transposed else j] is None:
+                parts.append(_control_square(against, corner))
+            else:
+                row = lookup.get((feature, condition))
+                parts.append(_square(row, feature, condition, corner))
     parts.append("</svg>")
-    svg = "".join(parts)
-    # Scrolls sideways at its own size instead of shrinking to the page (owner, 2026-10-05).
-    drawn = f'<div class="heatmap-scroll">{svg}</div>'
-    said = [[_said(lookup.get((f, c)), f, c) for c in columns] for f in features]
-    order_of = None if transposed else clusters
-    if order_of is not None:
-        drawn = _switched(drawn, said, features, columns, order_of)
-    how = [] if order_of is None else [order_of.legend(many, columns)]
-    under = ""
-    if folder is not None:
-        under = printed(_static(said, features, columns, transposed, order_of), folder, data)
-        paper = _legend_text(discovery, against, many, order_of, columns, _marks(svg))
-        order += legend_text(html.escape(paper))
-    return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
+    return "".join(parts)
 
 
-def _against(tests: Any) -> str:
-    """The one control of every condition, by its name; else "its control"."""
+def _control(tests: Any) -> list[str]:
+    """The one control of every condition, by its name; none when they have several."""
     named = tests["control_condition"].dropna() if "control_condition" in tests else []
     controls = {str(c) for c in named}
-    return controls.pop() if len(controls) == 1 else "its control"
+    return list(controls) if len(controls) == 1 else []
 
 
 def _marks(svg: str) -> str:
@@ -138,6 +161,8 @@ def _legend_text(
     """The text for a figure legend; ``clusters``: of the clustered order, when it is drawn;
     ``marks``: those that the figure draws."""
     clustered = "" if clusters is None else clusters.words(conditions)
+    if against != "its control":
+        clustered = f"{TEXT.legends['grey'].format(control=against)} {clustered}".rstrip()
     test = "Welch's t-test" if _unpaired(discovery) else "paired t-test"
     tests = discovery.tests
     kinds = tests.loc[tests["d"].notna(), "normalised"].astype(bool)
@@ -156,27 +181,29 @@ def _legend_text(
 def _static(
     said: list[list[tuple[float, str, str]]],
     features: list[Any],
-    columns: list[Any],
+    shown: tuple[list[Any], list[int | None], str],
     transposed: bool,
     clusters: Clusters | None,
 ) -> dict[str, tuple[Any, str]]:
-    """The static heatmap, best-ranked first and, with ``clusters``, clustered, by file name."""
-    d = np.array([[square[0] for square in row] for row in said], dtype=float)
-    text = np.array([[square[1] for square in row] for row in said], dtype=object)
-    names = [str(f) for f in features], [str(c) for c in columns]
-    if transposed:
-        d, text, names = d.T, text.T, names[::-1]
-    figures = {"heatmap": (features_figure(Grid(*names, d, text)), "Best-ranked first")}
+    """The static heatmap, best-ranked first and, with ``clusters``, clustered, by file name;
+    ``shown``: the conditions, their order (``None``: the control, without a value) and the
+    control's name."""
+    columns, best, control = shown
+    names = [str(f) for f in features]
+
+    def grid(rows: Sequence[int], cols: Sequence[int | None]) -> Grid:
+        held = [[(np.nan, "") if c is None else said[r][c][:2] for c in cols] for r in rows]
+        d = np.array([[square[0] for square in row] for row in held], dtype=float)
+        text = np.array([[square[1] for square in row] for row in held], dtype=object)
+        down = [names[r] for r in rows]
+        across = [control if c is None else str(columns[c]) for c in cols]
+        return Grid(across, down, d.T, text.T) if transposed else Grid(down, across, d, text)
+
+    figures = {"heatmap": (features_figure(grid(range(len(names)), best)), "Best-ranked first")}
     if clusters is not None:
-        made = clusters.data(features, columns)
-        # The control's column, which the features are compared with: empty.
-        d, text = (np.column_stack([m, np.full(len(m), e)]) for m, e in ((d, np.nan), (text, "")))
-        cols = [len(columns) if c is None else c for c in made["cols"]]
-        here = np.ix_(made["rows"], cols)
-        rows = [names[0][r] for r in made["rows"]]
-        across = [[*names[1], made["control"]][c] for c in cols]
-        grid = Grid(rows, across, d[here], text[here])
-        drawn = features_figure(grid, made["tree"], made["above"], made["cuts"])
+        made = clusters.data(features, columns, best)
+        ordered = grid(made["rows"], made["cols"])
+        drawn = features_figure(ordered, made["tree"], made["above"], made["cuts"])
         figures["heatmap_clustered"] = drawn, "Clustered"
     return figures
 
@@ -220,6 +247,8 @@ def _key(
     return _legend(against, counted, said, (marks, order), more)
 
 
+# The control's squares, as in the static figure.
+GREY = "#dcdcdc"
 # A heatmap square's width and height.
 _CELL_W, _CELL_H = 72, 24
 # The room one character of an axis's title takes (``hm-axis``: 13 px, semi-bold).
@@ -274,6 +303,15 @@ def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int]) -> 
     )
 
 
+def _control_square(control: str, corner: tuple[int, int]) -> str:
+    """The control's own square at ``corner`` (x, y): grey, without a value."""
+    x, y = corner
+    return (
+        f'<g><title>{html.escape(control)}: the control</title><rect x="{x + 1}" y="{y + 1}" '
+        f'width="{_CELL_W - 2}" height="{_CELL_H - 2}" rx="3" fill="{GREY}"/></g>'
+    )
+
+
 def _said(row: Any, feature: Any, condition: Any) -> tuple[float, str, str]:
     """A square's d, its text (d and its mark) and what it says on hover."""
     d = float(row.d) if row is not None and row.d == row.d else float("nan")
@@ -297,10 +335,12 @@ def _switched(
     said: list[list[tuple[float, str, str]]],
     features: list[Any],
     columns: list[Any],
-    clusters: Clusters,
+    order: tuple[Clusters, list[int | None], str],
 ) -> str:
     """The heatmap that the page's script draws from its squares (``said``), with the switch of
-    its order; ``static`` stays without the script."""
+    its ``order`` (the clustered one, the conditions' own, and the control's name); ``static``
+    stays without the script."""
+    clusters, best, control = order
     data = {
         "features": [str(f) for f in features],
         "conditions": [str(c) for c in columns],
@@ -308,7 +348,8 @@ def _switched(
         "text": [[text for _, text, _ in row] for row in said],
         "hover": [[tip for _, _, tip in row] for row in said],
         "cap": D_CAP,
-        **clusters.data(features, columns),
+        "control": control,
+        **clusters.data(features, columns, best),
     }
     buttons = "".join(
         f'<button type="button" data-value="{key}" aria-pressed="{pressed}">{name}</button>'
@@ -346,6 +387,9 @@ def _legend(
     blue, red = (f'<span class="hm-key" style="background:{c}"></span>' for c in _POLES)
     colours = TEXT.heatmap["colours"].format(against=against, cap=f"{D_CAP:g}")
     lines = [legend_line(blue + red, colours)]
+    if against != "its control":
+        grey = f'<span class="hm-key" style="background:{GREY}"></span>'
+        lines.append(legend_line(grey, TEXT.heatmap["grey"].format(against=against)))
     passed = TEXT.heatmap["✓"].format(test=test, repeats=repeats, alone=few)
     explained = {
         "●": TEXT.heatmap["●"],
