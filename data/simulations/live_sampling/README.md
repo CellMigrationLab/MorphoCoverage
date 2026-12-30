@@ -1,19 +1,65 @@
 # Analysing while imaging: when to stop, and what to image
 
 A development study on simulated tissue; it changes nothing in the package. The questions, scenarios, measures and
-criteria are in [`PROTOCOL.md`](PROTOCOL.md), written before any result. This page has the short run
-(seed 0, 250 experiments a scenario, no failure), the commands, and public data for a next step.
+criteria are in [`PROTOCOL.md`](PROTOCOL.md), written before any result; the amendment below was written before the long run.
+This page has the short run (seed 0, 250 experiments a scenario, no failure), a pilot of the repaired study, the commands, and
+public data for a next step.
+
+## Amendment of 30 December 2026, before the long run
+
+- **Open edges.** In the short run, the maps of the tissue joined opposite edges, so the four corners of a well were the same
+  place. Orders that visit the corners first (*spread out*, *farthest point in space*) looked worse than they are. The wells now
+  have open edges. The benchmark's own tissue modules are unchanged.
+- **Every order in every tissue, on the same wells:** random, side by side, spread out, and *blocks* (one field at random in each
+  of 64 equal blocks, visiting both halves of the well, then its quarters, and so on). They replace the scenarios `usual_raster` and
+  `usual_dispersed`. Each rule is compared with the fixed numbers **of the same order**. Side by side has fixed numbers
+  only; in *spread out* and *blocks* the live rules, the bootstrap and the confidence sequence are replayed.
+- **A criterion that counts the wells that never stopped** (goal `off`): at most 6% of **all** wells more than the tolerance
+  off, and at least one field fewer than the smallest fixed number of the same order that does so. The first
+  criterion stays beside it.
+- **A second tolerance, 0.2 SD,** beside 0.1 SD, with the bootstrap and the confidence sequence also at 0.2 SD.
+- **Overview first:** every choice is also compared with fields even in space, and correlation 0.5 (`half_seen`) has its own columns.
+- The long run is seeds 1 and 2, not 1 to 8: the standard errors of the short run are already small.
+
+### The pilot of the repaired study
+
+Seed 900: 80 experiments a scenario for the orders and the choices of fields, 10 for the live rules; no failure. Mean ± standard
+error. It shows whether the main conclusions hold, not the final numbers.
+
+One field at a time, the six scenarios without a true difference (more than 0.1 SD off, % of all wells):
+
+| Order | 5 fields | 10 fields | 20 fields | 40 fields | 60 fields | Fewest fields for at most 6%: 0.1 SD, 0.2 SD |
+| --- | --- | --- | --- | --- | --- | --- |
+| random | 51.0 ± 0.9 | 37.7 ± 0.9 | 25.5 ± 0.8 | 12.7 ± 0.6 | 7.3 ± 0.5 | more than 60, 20 |
+| side by side | 60.9 ± 0.8 | 53.3 ± 0.8 | 44.6 ± 0.8 | 41.5 ± 0.8 | 39.4 ± 0.8 | more than 60, more than 60 |
+| spread out | 51.5 ± 0.8 | 36.5 ± 0.8 | 17.7 ± 0.7 | 3.1 ± 0.3 | 1.5 ± 0.2 | 35, 15 |
+| blocks | 49.0 ± 0.9 | 34.2 ± 0.8 | 18.2 ± 0.7 | 6.1 ± 0.4 | 1.4 ± 0.2 | 45, 15 |
+
+- **Spreading holds, in every uneven tissue:** at 40 fields the error is 27 to 37% smaller than in random order, and more than
+  twice as large side by side. In even tissue the order matters little. At 5 and 10 fields spreading out gains nothing, and with
+  open edges loses nothing.
+- **The live rule at 2.5% gains nothing over a fixed number of spread fields:** 49.6 fields on average, and as many wells off as 50
+  spread fields (difference 0.3 ± 0.5 points), where 35 to 40 meet the limit.
+- **Overview first, 20 fields, error against fields even in space:** *equal shares* is 0.017 ± 0.001 SD better at correlation 0.9,
+  0.008 ± 0.003 SD worse at 0.5, and 0.004 ± 0.002 SD worse when the features say nothing.
+- **Farthest point in space, judged again:** as random at 5 and 10 fields; at 20 and 40 fields 17% and 31% less error than random.
+  It now meets the criterion at 20 fields, not at 10.
 
 ## In plain words
 
 **A. One field at a time.**
 
-- **Spread the fields out first.** In the usual tissue, 40 fields spread over the well are more than 0.1 SD off in 2.5% of
-  wells, 40 in random order in 11.5%, and 40 side by side in 50%. No rule repairs fields imaged side by side.
-- **Then use the live rule at 2.5%, with a maximum of 60 fields.** It meets the criteria: it says "enough" wrongly in 0.7% of
-  wells. In uneven tissue it almost never says "enough" (12% of the `usual` wells): read a well that reaches the
-  maximum as "not precise enough". What it saves comes from even wells (20 fields instead of 60); there, 15 to 20
-  fields would do as well. Counting also the wells that never stopped, it saves about 9 fields against a fixed number.
+- **Spread the fields over the well.** In the usual tissue, 40 fields spread out are more than 0.1 SD off in 2.5% of wells, 40 in
+  random order in 11.5%, and 40 side by side in 50%. No rule repairs fields imaged side by side. In this tissue about 40
+  spread fields are enough for 0.1 SD.
+- **The live rule does not see what spreading gains.** It assumes fields at random: with spread fields, the rule at 2.5% used 59.3
+  fields for 1.4% of wells off, and never said "enough" in 92% of wells. A fixed number of spread fields is the better choice there.
+- **With fields in random order, the live rule at 2.5% meets the criteria**, the second one by default: no fixed number up to 60
+  passes the first. It says "enough" wrongly in 0.7% of wells, but in uneven tissue almost never says "enough" (12% of the
+  `usual` wells): read a well that reaches the maximum as "not precise enough". What it saves comes from even wells
+  (20 fields instead of 60); there, 15 to 20 fields would do as well. Counting also the wells that never stopped, it saves about
+  9 fields against a fixed number in random order.
+- **2.5% is not a general number.** It fits because 0.1 SD is 5% of the mean here. In general: half your tolerance.
 - **The live default (5%) stops too early for a tolerance of 0.1 SD**: 15.7% of wells. This is no fault: its 5% limits
   the standard error, and 0.1 SD is here 5% of the mean, so one standard error. Against a fixed number with the same
   risk it saves less than one field.
@@ -24,11 +70,11 @@ criteria are in [`PROTOCOL.md`](PROTOCOL.md), written before any result. This pa
 
 **B. An overview first.**
 
-- **Cut the overview into groups of equal size by their low-resolution features, and image one field of each** (*equal
-  shares*). When the features follow the high-resolution ones, 20 fields have a third less error than 20 random ones, and
-  10 are as good as 20 random ones. When they say nothing, nothing is lost.
-- **Without useful features, spread the fields evenly in space**: 14% less error at 20 fields, and 13% when the features
-  say nothing, where it is the best choice.
+- **When the overview predicts well, cut it into groups of equal size by its low-resolution features, and image one field of
+  each** (*equal shares*). At correlation 0.9, 20 fields have a third less error than 20 random ones, and 10 are as good as 20
+  random ones.
+- **Otherwise, spread the fields evenly in space**: 14% less error at 20 fields, and 13% when the features say nothing, where it is
+  the best choice. At correlation 0.5, *equal shares* is no better than that (0.062 against 0.060 SD at 20 fields).
 - **Never describe a sample from its striking images.** With 20 striking fields the error is 3.5 times that of random ones,
   and the rare cells look 7 times as frequent (up to 34 times); with 20 striking cells the mean is up to 2.6 SD too high and the
   rare cells look 60 times as frequent (up to 200 times). Adding random images in turn does not repair it. They serve to **find** a phenotype.
@@ -41,7 +87,7 @@ In both modes the test on the repeats claims a difference that is not there in 4
 exploratory test on cells does so in half to three quarters of them once whole fields are imaged. With a true
 difference of 0.4 SD, the test on the repeats finds it in 53% (live default) to 60% (60 fields): more fields do not replace repeats.
 
-## The short results
+## The short results (joined edges, before the amendment)
 
 Mean ± standard error. A: the six scenarios in random order without a true difference. B: 20 images; the error
 is given for the four scenarios `seen` and for the three where the low-resolution features say nothing, the rest is the
@@ -91,41 +137,30 @@ counts every well. Every scenario, 5, 10 and 40 images, the bias, the shape and 
   descriptor spread meets the criteria by the letter, and no fixed number up to 60 does. The column "more than 0.1 SD off" was
   measured from the start; the fields saved at the same value of it (`off_saved`: 8.6 for the live rule at
   2.5%, 7.4 for the confidence sequence, 5.0 for the bootstrap) were added after the results.
-- The advice to spread the fields out rests on one scenario for that order (`usual`), not on the criteria.
+- In these tables the advice to spread the fields out rests on one scenario for that order (`usual`), not on the criteria.
+- In these tables spread-out fields are worse than random ones at 5 and 10 fields (0.172 against 0.145 SD at 5, 0.112 against 0.100 at 10). The joined edges
+  cause it: the first fields go to the corners, which were one and the same place.
 - For single cells, *even in space* passes by a hair (3% less error, just above 2 standard errors): it may be chance.
 - With 40 striking fields the error is still 3.8 times that of 40 random ones, with 40 striking cells 16 times.
-- The exploratory test on cells is here Welch's t-test on all cells, to be fast, not the package's randomization test.
+- The exploratory test on cells is here Welch's t-test on all cells, to be fast, not the package's randomization test, and on raw
+  values, not divided by the control of each repeat.
 - Values are cut at 0 (about 2% of the cells), because the precision rules need values that are not negative.
 - The tissue is simulated: how much a real overview says about the high-resolution features decides what *equal shares* gains.
 
 ## Commands
 
-From the root of the repository, in the environment where the package is installed. The short run (75 minutes with 4 processes):
+From the root of the repository, in the environment where the package is installed. The long run (seeds 1 and 2, 500 new
+experiments a scenario; about 9 hours with 4 processes on a busy computer, 1.5 GB of memory, 0.15 GB of disk):
 
 ```bash
-PYTHONPATH=src:data/simulations python -m live_sampling.run --out live_results --workers 4
+PYTHONPATH=src:data/simulations python -m live_sampling.run --out live_results_long --seeds 1 2 --workers 4
 ```
 
-The long run, for the night (seeds 1 to 8, 2000 new experiments a scenario: about 10 hours with 4 processes, 0.4 GB):
-
-```bash
-PYTHONPATH=src:data/simulations python -m live_sampling.run --out live_results_long --seeds 1 2 3 4 5 6 7 8 --workers 4
-```
-
-In Windows PowerShell (not tried), first:
-
-```powershell
-$env:PYTHONPATH = "src;data/simulations"
-```
-
-and then:
-
-```powershell
-python -m live_sampling.run --out live_results_long --seeds 1 2 3 4 5 6 7 8 --workers 4
-```
+In Windows PowerShell (not tried), first `$env:PYTHONPATH = "src;data/simulations"`, then the same command from `python` on.
+The short run of [`results/`](results/) was made with commit `8d75b5b1` and `--out live_results --workers 4` (seed 0).
 
 Stopped at any time, the same command goes on where it was; after a change of the code it refuses, so finish a run with the code it
-began with. The tables are written at the end. For those of the seeds already done, name only these: `--seeds 1 2 3`.
+began with. The tables are written at the end. For those of the seeds already done, name only these: `--seeds 1`.
 
 ## Public data with real tile scans
 
