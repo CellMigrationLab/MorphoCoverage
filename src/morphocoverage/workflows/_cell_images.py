@@ -10,7 +10,8 @@ are only looked at: no value of the report is read from them, and nothing is mea
 (large, and not needed), and says in one line why no picture can be made (``NoPictures``: a key of
 ``why`` in the text bank). Images and outlines are read with preprocessing's ``read_plane`` and
 ``read_mask_file``. A file that is not the one the run recorded (its size and date, else its
-SHA-256) is never shown: its outline numbers may belong to other objects.
+SHA-256) is never shown: its outline numbers may belong to other objects. Preprocessing is imported
+only when it is used: importing MorphoCoverage loads no MorphoBricks library.
 """
 
 from __future__ import annotations
@@ -23,14 +24,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from morphobricks_preprocessing import (
-    ENTRY_FILENAME,
-    MANIFEST_FILENAME,
-    AxisMapping,
-    read_manifest,
-    read_mask_file,
-    read_plane,
-)
 
 IMAGES = "images"  # the report's results key
 NONE = "none"  # the setting entry.images that asks for no picture
@@ -64,6 +57,8 @@ def recorded_images(output: Path, object_set: object, asked: object = None) -> C
     none, or none are wanted: the report is then as without this section."""
     if asked == NONE:
         return None
+    from morphobricks_preprocessing import MANIFEST_FILENAME
+
     try:
         held = json.loads((output / MANIFEST_FILENAME).read_text(encoding="utf-8"))
         inputs = held["inputs"]
@@ -79,6 +74,8 @@ def recorded_images(output: Path, object_set: object, asked: object = None) -> C
 def _measured_on(output: Path) -> str | None:
     """The SHA-256 of the run's manifest when the observations of ``output`` were measured, as its
     run record holds it (its ``run_manifest.json`` holds another digest, not of the file)."""
+    from morphobricks_preprocessing import ENTRY_FILENAME
+
     try:
         held = json.loads((output / ENTRY_FILENAME).read_text(encoding="utf-8"))
         return held["run_folder"]["run_manifest_sha256"]
@@ -126,10 +123,14 @@ class Field:
 
     def labels(self) -> np.ndarray:
         """The outline numbers, one for each pixel."""
+        from morphobricks_preprocessing import read_mask_file
+
         return np.asarray(read_mask_file(self.mask))
 
     def plane(self, channel: str) -> np.ndarray:
         """The pixels of ``channel``."""
+        from morphobricks_preprocessing import AxisMapping, read_plane
+
         held = self.entry
         mapping = AxisMapping(held.axes, tuple(held.roles or ()), held.singleton_roles)
         c = self.channels.index(channel) if mapping.index_of("C") is not None else None
@@ -159,6 +160,8 @@ def _root(recorded: str, run_folder: Path) -> Path:
 def open_run(images: CellImages) -> dict[tuple[str, ...], Field]:
     """The fields of the run by ``(condition, biological_repeat, technical_repeat, position_id)``,
     those with outlines of the type asked; ``NoPictures`` when none can be shown."""
+    from morphobricks_preprocessing import MANIFEST_FILENAME, read_manifest
+
     if not images.numbered:
         raise NoPictures("no outlines")
     path = images.run_folder / MANIFEST_FILENAME
