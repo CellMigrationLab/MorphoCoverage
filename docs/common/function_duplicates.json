@@ -328,6 +328,10 @@
     "data.simulations.unpaired_welch = 10.0",
     "sampling_unit.contrast_sampling = 0.95"
    ],
+   "LIVE": [
+    "data.simulations.decisions.p4_tissue = {f\"live_{('both' if unit == 'both' else f'per_{unit}')}_{name}\": _live(unit, tol",
+    "workflows._live_rate = section('next_time').live"
+   ],
    "MANY": [
     "workflows.answers.conditions = 12",
     "workflows.answers.next_time = rules.MANY_GUIDE"

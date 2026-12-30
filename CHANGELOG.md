@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.1 - 2026-12-30
+
+### Added
+
+- **Named features beside an image model.** With both, each section of the report says which tables it reads. The points drawn around on a map, and the groups that only the image model found, list the named features that differ most in them (in SD on the map, Cohen's d for the groups). Under the PCA of an image model stand the named features that go with each axis (rank correlation within each repeat). They describe; they are not tests.
+- **Each embedding against the control.** A figure of how far each embedding lies from the control. Where the columns name one channel each (`DNA__Cells__model_000`), each channel alone is tested too, across the repeats, so the figure says where the difference is seen. A model for RGB images, or one that reads the channels together, has one row. The answers and the count of reproducible results are unchanged.
+- **How should I plan the next experiment?** The answer says what you need for each aim, a line for each.
+- **One choice of feature table.** "Do the conditions look different overall?", "Are there distinct groups?" and "Which conditions are more similar to each other?" have the buttons of the map: all the tables together, the named features alone, or each other table alone. The similarity is calculated for each; its CSV says for which (`features`).
+
+### Changed
+
+- **Several image models beside the named features.** In “Combined”, the named features now count for one half and all the other tables together for the other half, whatever their number; before, each table had the same weight, so two models counted twice as much as the named features. This holds for the maps, the closest neighbours, the groups and the similarity of the conditions. Results change with two or more image models, or with several tables of named features beside an image model. With one of each, or with tables of one kind only, the numbers are the same.
+- **One name: "Named features".** The report said "explainable features" in some places and "named features" in others. Its buttons, figures, legends and texts now all say "named features". Values in the data files changed with it: `Named features` for `Explainable` (`space` in `separation.csv`, `features` in `condition_similarity.csv`), `named features` for `explainable` (`found_in` of the populations), and the names of the map files. The tags of the Python interface stay `"explainable"` and `"non-explainable"`. "Named features" is now a reserved table name.
+- The example notebook installs MorphoCoverage 0.5.0.
+- **Pixel sizes: the warning stands beside the numbers.** When preprocessing found that the pixel sizes of the images differ, or that some are missing, the report now also says so above the differences between conditions, in the plan, and under the figure of each feature measured in µm or pixels. No number changes.
+- **Live: what the 5% rule means.** The report's page and a live stop now say that 5% is a limit on the standard error, not the chance of being wrong, that looking after every field gives more chances to stop too early, and how often this happened in simulated wells (16%; 5 to 20%, by the kind of well). They advise to spread the fields over the whole well. The rule itself is unchanged.
+
+### Fixed
+
+- The heatmap of “Do the features differ between conditions?” always shows the control, as a grey
+  column with its name. Before, only the clustered order showed it, and only with three conditions
+  or more, so a report with one condition and its control seemed to lack the control.
+- **Colour scale of the combined map and of the maps of other tables.** The values of a feature were labelled SD but were multiplied by the weight of its table, on the page and in the points CSV. They are now in SD. The colours, maps, groups and tests are unchanged.
+
 ## 0.5.0 - 2026-12-30
 
 ### Added

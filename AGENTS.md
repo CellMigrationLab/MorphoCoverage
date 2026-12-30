@@ -600,7 +600,7 @@ src/morphocoverage/
         _answers.py          # private: fills ResultAnswers from the contrasts and the whole-table shifts, one path for all data
         _result_answers.py   # private: ResultAnswers (report.results["answers"]), its columns and the name of its CSV
         _precision_now.py    # private: how precise each mean is now, and about how many fields its rule needs in all
-        _before_compare.py   # private: the card "Check first": the findings of preprocessing a feature output passes on (`report_findings.json`), and no green answer on a condition they name (owner, 2026-12-25); said as not known without the file
+        _before_compare.py   # private: the card "Check first": the findings of preprocessing a feature output passes on (`report_findings.json`), and no green answer on a condition they name (owner, 2026-12-25); said as not known without the file; the warning on pixel sizes beside the numbers they enter (`size_note`)
         _cells_per_field.py  # private: the line on the outlined cells per field of a condition far from its control's, in the answer to "Do the features differ between conditions?"; a description, no test (owner, 2026-12-25)
         _missing_features.py # private: the features missing for more than 1% of the observations measured in their table, left out of what reads every feature at once (`read_together`) and named; a named feature kept, its cost said (owner, 2026-12-22)
         _population_spaces.py # private: “Are there distinct groups of cells?” groups found in each feature space and merged by Jaccard index
@@ -616,6 +616,7 @@ src/morphocoverage/
         _manifest.py       # private: the live folder's files (write_fov, the manifest reader), re-exported by live
         _live_record.py    # private: what a live folder keeps of its answers: decisions.csv, sampling_plan.json, and the rules changed on the way
         _live_minimum.py   # private: the fields a live rule waits for before it may say "enough" (Setup.min_fovs)
+        _live_rate.py      # private: what the 5% limit of the live rules means, and how often they stop too early, measured on simulated wells (EARLY: the one place of the number)
         _live_order.py     # private: the live session that runs the order check of each group's fields so far, and refuses at the start a deciding rule that counts cells or lacks a feature or a column
         _watched_rules.py  # private: the watched rules of a live session, judged apart: one that fails says "no answer" and never blocks those that decide
         _live_repeats.py   # private: the planned biological repeats of a live session: "enough in this well, repeat 1 of 3" until all are in, the answer for a whole repeat, the warning on pooled repeats

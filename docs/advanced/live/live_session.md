@@ -46,7 +46,9 @@ yourself with the same fields.
 **Spread your fields, and read "enough" as a rough guide.** In simulated patchy tissue the mean was
 still more than 5% off when the session said stop: in 21% of samples with fields at random positions,
 17% with fields spread out and 51% with fields side by side
-([Stopping rules](stopping_rules.md)).
+([Stopping rules](stopping_rules.md)). In a second study, of six kinds of simulated wells with fields
+at random positions, it was 16% (5 to 20%, by the kind of well). The report's page and a live stop print
+this second number, and say that the 5% is a limit on the standard error, not the chance of being wrong.
 
 ### The minimum number of fields before "enough"
 

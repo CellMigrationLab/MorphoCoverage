@@ -16,6 +16,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 from _helpers_entry import SETTINGS, certain_identity, feature_output
+from _helpers_html import _tables
 from morphobricks_preprocessing import ENTRY_FILENAME, EntryError
 
 from morphocoverage.described import DescriptionRefused
@@ -27,6 +28,7 @@ from morphocoverage.workflows._before_compare import (
     Listed,
     finding_rows,
     findings_text,
+    size_note,
     with_findings,
 )
 from morphocoverage.workflows._cells_per_field import lost_cells
@@ -183,6 +185,56 @@ def test_the_page_says_each_sentence_once(tmp_path) -> None:
     page = page[: page.index('id="files-data"')]  # the text reports it carries come after
     for said in (LIGHT.title, NOT_CHECKED, "To check: 1 thing."):
         assert page.count(said) == 1
+
+
+# --- pixel sizes, beside the numbers -----------------------------------------------------------
+
+DIFFER, NONE = Listed("x", "different_pixel_sizes"), Listed("x", "missing_pixel_size")
+
+
+@pytest.mark.parametrize(
+    ("listed", "units", "feature", "begins"),
+    [
+        ((DIFFER,), {"area": "um^2", "speed": "1"}, None, "area: The images do not all have the"),
+        ((NONE,), {"area": "px^2", "speed": "px"}, None, "area and speed: Not every image has a"),
+        ((DIFFER, NONE), {"area": "um^2"}, "area", "area: The images do not all have the"),
+        ((DIFFER,), None, None, "Areas and lengths: The images do not all have the"),
+        ((DIFFER,), {"area": "um^2"}, "speed", None),  # no pixel size enters it
+        ((DIFFER,), {"area": "1"}, None, None),
+        ((DIFFER,), None, "area", None),  # not known: said once, for all
+        ((MISSING,), {"area": "um^2"}, None, None),
+    ],
+)
+def test_a_pixel_size_warning_names_the_numbers_it_enters(listed, units, feature, begins) -> None:
+    setup = SimpleNamespace(columns=("area", "speed"), units=units)
+    said = size_note(Findings(listed, ()), setup, feature)
+    assert said == "" if begins is None else said.startswith(f'<p class="note">⚠️ {begins}')
+    assert size_note(None, setup) == size_note(NOT_PASSED_ON, setup) == ""
+
+
+def test_the_pixel_size_warning_stands_beside_the_numbers_and_changes_none(tmp_path) -> None:
+    objects, fovs = _tables()
+    setup = Setup(
+        readout="area",
+        features=("area", "speed"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+        units={"area": "um^2", "speed": "1"},
+    )
+    plain, pages = report(objects, fovs, setup), {}
+    for name, found in (("plain", Findings((), ())), ("warned", Findings((DIFFER,), ()))):
+        result = with_findings(plain, found)
+        page = html_report(result, objects, fovs, tmp_path / name).read_text(encoding="utf-8")
+        pages[name] = page[: page.index('id="files-data"')]
+    note = size_note(Findings((DIFFER,), ()), setup)
+    assert note not in pages["plain"]
+    cards = re.split(r'(?=<section[^>]* id=")', pages["warned"])
+    held = {re.search(r'id="([^"]+)', c).group(1): c.count(note) for c in cards if note in c}
+    assert held == {"conditions": 2, "plan": 1}  # above every feature, and under area's figure
+    for name in ("tests_across_repeats.csv", "answers.csv"):
+        plain_csv, warned = (tmp_path / side / "figures" / name for side in pages)
+        if plain_csv.exists():
+            assert plain_csv.read_bytes() == warned.read_bytes()
 
 
 # --- through the entry -----------------------------------------------------------------------

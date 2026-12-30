@@ -161,7 +161,7 @@ and a labelled phenotype, and none can be judged here."""
 how = """
 Choose what the next experiment should get right, or what the microscope should look for. The code
 below needs your data:"""
-note = "Live decides when to stop imaging a well, not where to image."
+note = "Live decides when to stop imaging a well, not where to image. {spread}"
 right = "What should the next experiment get right?"
 "no fields" = """
 How many fields to image, and when the microscope should stop: {why}."""
@@ -238,6 +238,18 @@ fields seen, the risk of stopping too early is {risk}. {not_before} The acquisit
 mean = """
 Each well stops once its stopping rules estimate the standard error of the mean of {feature} at
 no more than {limit} of it (a 95% interval reaches about twice as far either side)."""
+"limit means" = """
+{limit} is a limit on the standard error. It is not the largest possible error of the mean, and not
+the chance of being wrong. The rules look again after every field, and each look is another chance
+to say “enough” too early."""
+# How often, measured (``_live_rate.EARLY``).
+early = """
+In simulated wells with fields at random places, the rules said “enough” in {share} of the wells
+while the mean was still more than {limit} off ({lowest} to {highest}, depending on how uneven the
+wells were; {kinds} kinds of wells, {wells} of each, at most {fields} fields in a well)."""
+spread = """
+Spread the fields over the whole well: fields side by side look alike, and the rules then say
+“enough” too early more often."""
 "declared rules" = "Each well stops once the stopping rules declared are met: {rules}."
 limit = """
 The rule per field can judge its limit from {fields} fields on."""

@@ -235,8 +235,9 @@ class Setup:
       ``normalize`` any feature but the readout that is 0, or one same negative value,
       in every observation (share 0), set by the workflows from the tables
       (``_missing_features``), never declared.
-    - ``units``: features' units (``{"Nuclei__area": "um^2"}``), for the figures' axes only; the
-      command-line entry reads them from the feature output.
+    - ``units``: features' units (``{"Nuclei__area": "um^2"}``), for the figures' axes and the
+      warning on the images' pixel sizes only; the command-line entry reads them from the feature
+      output.
 
     Per-plane features (a z-stack measured plane by plane) are split before
     the Setup: ``morphocoverage.planes_as_features`` turns ``area`` into
