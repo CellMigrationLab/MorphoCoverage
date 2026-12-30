@@ -111,17 +111,17 @@ def test_every_section_read_from_several_tables_has_the_same_choice(tmp_path):
     page = html_report(made, objects, fovs, tmp_path).read_text(encoding="utf-8")
     switches = re.findall(r'<div class="choice.*?</span></div>', page)
     names = [re.findall(r">([^<]+)</button>", switch) for switch in switches]
-    each = ["Combined", "Explainable", "model"]
+    each = ["Combined", "Named features", "model"]
     assert names.count(each) == 2  # the closest neighbours, the similarity
     held = made.results["similarity"]
     assert list(held.alone) == each[1:]
     # Each one alone is the comparison that a report on that table alone makes.
     alone = replace(setup, feature_tables=None)
     found = report(objects, fovs, alone).results["similarity"].found
-    np.testing.assert_allclose(held.alone["Explainable"].distance, found.distance)
-    np.testing.assert_allclose(held.alone["Explainable"].p, found.p)
+    np.testing.assert_allclose(held.alone["Named features"].distance, found.distance)
+    np.testing.assert_allclose(held.alone["Named features"].p, found.p)
     table = pd.read_csv(tmp_path / "figures" / "condition_similarity.csv")
     assert table.groupby("features", sort=False).size().to_dict() == dict.fromkeys(each, 3)
     # The model's columns were moved, not the named features.
     far = {n: held.alone[n].distance[0].max() for n in each[1:]}
-    assert far["model"] > far["Explainable"]
+    assert far["model"] > far["Named features"]

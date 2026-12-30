@@ -210,12 +210,12 @@ centred = "Each value minus the median of its repeat (centred)."
 [view_help]
 raw = "The values as measured, no correction."
 normalised = """
-Each explainable feature divided by the mean of its control in the same biological repeat (a
+Each named feature divided by the mean of its control in the same biological repeat (a
 fold change); other feature tables are left as measured."""
 centred = """
 Each column of another feature table (an embedding) minus a median of its biological repeat,
 which removes a shift shared by the whole repeat (batch) and keeps the differences within it; the
-explainable features are not shown in this view."""
+named features are not shown in this view."""
 
 # In Details: which values take a batch between repeats out.
 [batch]

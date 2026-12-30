@@ -362,13 +362,13 @@ def test_the_setup_declares_a_scale_per_feature_and_refuses_what_it_cannot_use()
     assert setup.scale_of("shape") is None  # undeclared: the automatic rule
     with pytest.raises(ValueError, match="'ratio' or 'difference'"):
         Setup(readout="area", features=("area",), scales={"area": "log"})
-    with pytest.raises(ValueError, match="not declared explainable features"):
+    with pytest.raises(ValueError, match="not declared named features"):
         Setup(readout="area", features=("area",), scales={"speed": "ratio"})
 
 
 # Setup.__post_init__: each message, and the first check that fires when two would.
 SETUP_ERRORS = [
-    ({"readout": ""}, TypeError, "readout must be one column name (None: no explainable features)"),
+    ({"readout": ""}, TypeError, "readout must be one column name (None: no named features)"),
     ({"features": "area"}, TypeError, "features must be a sequence, not a string"),
     ({"intensity_features": "x"}, TypeError, "intensity_features must be a sequence, not a string"),
     ({"group_cols": "x"}, TypeError, "group_cols must be a sequence of column names"),

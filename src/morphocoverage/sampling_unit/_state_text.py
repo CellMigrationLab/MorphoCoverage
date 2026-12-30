@@ -81,7 +81,7 @@ def _unusual_head(result: Any, words: str) -> str:
 
 def _space(settings: Any) -> str:
     """The space unusual observations were judged in: ``12 standardized features``, or with
-    other feature tables, which (owner, 2026-10-06: the explainable features, or without them
+    other feature tables, which (owner, 2026-10-06: the named features, or without them
     the tables' weighted combined space)."""
     space = settings.get("space")
     standardized = f"{count(len(settings['feature_cols']), 'standardized feature')}"

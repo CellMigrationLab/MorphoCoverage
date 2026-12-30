@@ -2,7 +2,7 @@
 share them.
 
 A descriptive score, with no p-value (owner, 2026-10-05), to read each map and to compare
-feature tables side by side (the explainable features, a DINOv2 and a DINOv3 embedding, and
+feature tables side by side (the named features, a DINOv2 and a DINOv3 embedding, and
 their weighted combined space):
 
 - **by condition**: per biological repeat, each observation's ``k`` nearest neighbours among

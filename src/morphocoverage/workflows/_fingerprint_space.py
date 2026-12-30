@@ -24,7 +24,7 @@ a few images cannot estimate that: the error of its fingerprint reads noise (err
   assessable in any group, and says why; so it is when no group holds ``MIN_FIELDS`` fields,
   for a table's fingerprint: ``optimise`` then says it is not assessable instead of judging
   the full width (audit 8, seed 9);
-- the explainable features keep today's form when they number at most that fifth, or when
+- the named features keep today's form when they number at most that fifth, or when
   no group holds ``MIN_FIELDS`` fields, and follow the same rule when they are wider.
 
 The criteria are rewritten in a copy of the ``Setup`` (``FingerprintSpace.setup``), so the
@@ -66,7 +66,7 @@ MIN_COMPONENTS = 2
 # The fewest fields of a group whose fingerprint is judged (``_enough_targets``).
 MIN_FIELDS = 4
 # The observation table's own features, as a sentence names them.
-EXPLAINABLE = "the explainable features"
+EXPLAINABLE = "the named features"
 
 
 def label(criterion: OutcomeCriterion) -> str:
@@ -131,7 +131,7 @@ def criterion_columns(criterion: OutcomeCriterion) -> list[str]:
 
 
 def table_of(columns: list[str], setup: Setup) -> str | None:
-    """The feature table ``columns`` belong to, as the text names it (``the explainable
+    """The feature table ``columns`` belong to, as the text names it (``the named
     features``, ``DINOv2``), when there are other tables; ``None`` without them or when the
     columns span several (owner, 2026-10-06: a fingerprint per table)."""
     if not setup.feature_tables:
@@ -287,7 +287,7 @@ def _read(
     excluded_types = tuple(item[5] for item in judged if item[2] < SHARE * k)
     complete = data.objects[columns].dropna()
     centre, scale, loadings = robust_components(complete.to_numpy(dtype=float), k)
-    prefix = table_of(columns, setup) if other else "explainable"
+    prefix = table_of(columns, setup) if other else "named features"
     names = tuple(f"{prefix} PC{i + 1}" for i in range(k))
     inner = replace(metric, features=names, standardize=False, weights=None)
     # The groups too small for k are not judged, in the report and in optimise (audit 8).

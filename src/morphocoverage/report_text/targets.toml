@@ -83,7 +83,7 @@ of the representation.{left_out}"""
 Can the features see the labelled state? {labels} {many}, {name}: declared, but not assessable:
 {reason}. Assessed: {assessed} of {labelled}, among {observations} with a label. No other
 positive control was declared, so the representation is not checked.{left_out}"""
-"no features" = "every explainable feature is left out for its missing values"
+"no features" = "every named feature is left out for its missing values"
 "missing values" = "{missing} with a missing feature value, which has no nearest one"
 "all labelled" = "every {one} with a label is {label}, so none to compare"
 "no other field" = "no labelled {one} has a {one} of another field"

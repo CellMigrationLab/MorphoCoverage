@@ -265,7 +265,7 @@ raw values a separation can be a batch between repeats."""
 where = "Do the conditions look different overall?"
 references = ["UMAP"]
 
-[terms."Figures"."Explainable features"]
+[terms."Figures"."Named features"]
 meaning = """
 Measurements with a meaning of their own, such as an area or a brightness. The numbers of an
 image embedding have none alone, so they are read only together."""
@@ -299,7 +299,7 @@ where = "The names of the features"
 [terms."Figures"."Other feature tables and the combined map"]
 meaning = """
 Features not read one by one, such as a deep-learning embedding, loaded as named tables beside
-the explainable features and never tested feature by feature: each is tested whole instead, its
+the named features and never tested feature by feature: each is tested whole instead, its
 centre against its control's in every repeat. Each has its own map; in the combined map every
 table has the same weight, however many columns it has (each is divided by its first singular
 value). Under each map, the share of each cell's nearest neighbours in its biological repeat,
@@ -412,7 +412,7 @@ UMAP = ["UMAP"]
 "Likely range (95%)" = ["likely range"]
 "Log ratios" = ["log ratios"]
 "Own control and comparison across experiments" = ["own_control", "across_normalised"]
-"Explainable features" = ["explainable features", "explainable feature"]
+"Named features" = ["named features", "named feature"]
 "Image embedding (DINOv2)" = ["DINOv2", "image embedding", "embedding"]
 HDBSCAN = ["HDBSCAN"]
 "Jaccard index" = ["Jaccard index"]

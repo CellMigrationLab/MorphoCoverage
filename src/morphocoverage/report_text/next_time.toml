@@ -156,7 +156,7 @@ for a condition's folder and its control's) and run the report again."""
 open = "first open the data in Python"
 # An embedding-only report has no mean to plan for (owner, 2026-10-06).
 nothing = """
-Nothing to plan here: without explainable features the targets are the fingerprint of each table
+Nothing to plan here: without named features the targets are the fingerprint of each table
 and a labelled phenotype, and none can be judged here."""
 how = """
 Choose what the next experiment should get right, or what the microscope should look for. The code

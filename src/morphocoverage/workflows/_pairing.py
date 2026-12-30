@@ -220,7 +220,7 @@ def said_alone(
 ) -> tuple[Setup, dict[str, Any]]:
     """An embedding-only report's record of the pairing, as the report with features records
     it (``pairing_said``, ``with_folder_labels``): the declaration to keep and the settings
-    (ChatGPT review by, B3). The Foundation's reason stays its own: it needs explainable
+    (ChatGPT review by, B3). The Foundation's reason stays its own: it needs named
     features, paired or not."""
     settings: dict[str, Any] = {}
     if paired is None:

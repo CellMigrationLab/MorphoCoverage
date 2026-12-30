@@ -6,13 +6,13 @@ allowed: ``{"fiberfeatures": (table, "explainable"), "DINOv2": (table, "non-expl
 A bare DataFrame is non-explainable, as before. The tag is read ignoring case, ``_`` or a
 space for the hyphen (``"non_explainable"``); any other tag is refused.
 
-- An **explainable** table's columns are explainable features, as the observation table's own
+- An **explainable** table's columns are named features, as the observation table's own
   numeric columns are (an implicit explainable table): declared in ``Setup.features``, each is
   tested one by one (the discovery, the heatmap, SuperPlots, "Did I image enough?").
 - A **non-explainable** table, such as the deep-learning embeddings of a DINO model, is never
-  tested feature by feature; with the explainable features it makes the maps, the
+  tested feature by feature; with the named features it makes the maps, the
   populations, the copy checks and a fingerprint of its own, never novelty, which reads the
-  explainable features only (owner, 2026-10-05 and 2026-10-06; ``workflows``,
+  named features only (owner, 2026-10-05 and 2026-10-06; ``workflows``,
   ``docs/common/data_format.md``).
 
 A column name found in two tables is kept in the observation table and prefixed with its
@@ -43,8 +43,8 @@ with one empty cell is read as decimals; ``_observation_keys``). A table must:
 - hold no infinite value; missing values are kept and counted (``missing``), never
   imputed, and each analysis that reads the table leaves out the observations missing one
   of its values, and says how many;
-- have a non-empty name of its own (``"explainable"``, ``"combined"`` and ``"observation
-  table"`` name the explainable features, the weighted combined space and the observation
+- have a non-empty name of its own (``"named features"``, ``"explainable"``, ``"combined"`` and
+  ``"observation table"`` name the named features, the weighted combined space and the observation
   table's own features beside explainable tables).
 
 Every problem is collected and raised at once (``ValueError``), naming the table. A column
@@ -100,16 +100,16 @@ from .metadata import (
     refuse_former_repeat,
 )
 
-# The names of the explainable features, of the weighted combined space, and of the
+# The names of the named features, of the weighted combined space, and of the
 # observation table's own declared features beside explainable tables (owner, 2026-10-06).
-EXPLAINABLE = "explainable"
+EXPLAINABLE = "named features"
 COMBINED = "combined"
 OBSERVATION_TABLE = "observation table"
-RESERVED_NAMES = (EXPLAINABLE, COMBINED, OBSERVATION_TABLE)
 # The two tags of a table (owner, 2026-10-06); a bare DataFrame is non-explainable.
 EXPLAINABLE_TAG = "explainable"
 NON_EXPLAINABLE_TAG = "non-explainable"
 TAGS = (EXPLAINABLE_TAG, NON_EXPLAINABLE_TAG)
+RESERVED_NAMES = (EXPLAINABLE, EXPLAINABLE_TAG, COMBINED, OBSERVATION_TABLE)
 # Columns that describe a row rather than measure it: never a feature of another table.
 _METADATA = {
     *MORPHOBRICKS_SHARED_COLUMNS,
@@ -163,9 +163,11 @@ class FeatureTables:
     def lines(self, tags: bool | None = None, left_out: Collection[str] = ()) -> list[str]:
         """One sentence per table: its columns, how it matched, the columns renamed, its
         missing values and what they remove, its constant columns. Each table's tag is said
-        with ``tags``, by default when an explainable table is among them. ``left_out``: the
-        columns that the analyses do not read, so that their gaps remove no row."""
+        with ``tags``; by default, in the report's words when an explainable table is among
+        them. ``left_out``: the columns that the analyses do not read, so that their gaps remove
+        no row."""
         key = ", ".join(self.identity)
+        said = {EXPLAINABLE_TAG: EXPLAINABLE, NON_EXPLAINABLE_TAG: "read as a whole"}
         tagged = bool(self.explainable) if tags is None else tags
         lines = []
         for name, columns in self.columns.items():
@@ -192,7 +194,8 @@ class FeatureTables:
                     f"; {listing(list(renamed), _SHOWN)} {also} in another table, so named "
                     f"{listing(finals, _SHOWN)} here"
                 )
-            label = f"{name} ({self.tags.get(name, NON_EXPLAINABLE_TAG)})" if tagged else name
+            tag = self.tags.get(name, NON_EXPLAINABLE_TAG)
+            label = f"{name} ({tag if tags else said[tag]})" if tagged else name
             lines.append(
                 f"{label}: {count(len(columns), 'feature column')}, every observation matched "
                 f"once by {key}; {gaps}."
@@ -264,7 +267,7 @@ def _name_problems(name: object, seen: list[str]) -> list[str]:
     folded = name.strip().casefold()
     if folded in RESERVED_NAMES:
         reason = (
-            f"{name!r} names the explainable features, the observation table or the combined "
+            f"{name!r} names the named features, the observation table or the combined "
             "space; "
             "give the table another name"
         )

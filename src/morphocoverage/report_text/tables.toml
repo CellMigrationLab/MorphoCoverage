@@ -4,26 +4,25 @@
 # How the feature tables are read.
 [features]
 explainable = """
-Explainable features by table: {tables}. The columns of an explainable table are explainable
-features, each tested one by one when declared in features, every column of these tables when
-none is declared{weighted}."""
+Named features by table: {tables}. Each is tested one by one when declared in features, every
+column of these tables when none is declared{weighted}."""
 weighted = """
 ; novelty, unusual observations and the populations give each table the same weight, so a table of
 many columns does not outweigh one of few"""
 "no features" = """
-{tables}. With no explainable features, each table is tested whole (“Do the features differ
+{tables}. With no named features, each table is tested whole (“Do the features differ
 between conditions?”) and read by the maps, the populations, {read} and its own fingerprint;
 never feature by feature."""
 others = """
-{tables}. The {others} tables are never tested feature by feature: they are tested whole, beside
+{tables}. The other tables are never tested feature by feature: they are tested whole, beside
 the features, and join the maps, the populations, the copy checks and their own fingerprints,
-not novelty or unusual observations, which read the explainable features only; in the combined
-space each table counts as much as the explainable features, its first axis weighing as much as
+not novelty or unusual observations, which read the named features only; in the combined
+space each table counts as much as the named features, its first axis weighing as much as
 theirs."""
 combined = """
 the weighted combined space of {tables} (each table given the same weight; there are no
-explainable features)"""
-"one table" = "the {columns} of {tables} (there are no explainable features)"
+named features)"""
+"one table" = "the {columns} of {tables} (there are no named features)"
 "each weighted" = ", each of their {tables} tables given the same weight"
 
 # “Batch”: the values of the other tables centred per biological repeat.
@@ -40,7 +39,7 @@ Batch: the other tables are not centred, as no condition is in every repeat of a
 they are read as given."""
 values = "the other feature tables centred per biological repeat (Batch, below), never divided"
 
-# A report without explainable features: what does not apply, and why.
+# A report without named features: what does not apply, and why.
 [not_applicable]
 enough = "➖ Per feature (the difference from the control, the mean's precision): "
 conditions = "➖ Per feature (the discovery, the heatmap, SuperPlots): "
@@ -101,7 +100,7 @@ apart = "; the centres {distance:.2f} within-group SDs apart"
 The rows across experiments of the contrast table are tested feature by feature only: {why}."""
 "across, not tested" = """
 The rows across experiments of the contrast table are not tested: {why}, and there are no
-explainable features to test them on."""
+named features to test them on."""
 ratios = "a difference of log ratios has no meaning in a table such as an embedding"
 masters = """
 the whole-table test compares each condition with its own control, not the controls with the

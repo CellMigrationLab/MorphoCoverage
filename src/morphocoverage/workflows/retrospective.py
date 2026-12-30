@@ -170,7 +170,7 @@ def report(
     ``feature_tables`` are other feature tables for the same observations, by name, each a
     DataFrame (non-explainable, a DINO embedding, owner 2026-10-05) or ``(DataFrame,
     "explainable" or "non-explainable")`` (owner, 2026-10-06), checked and attached
-    (``attach_feature_tables``). An explainable table's columns are explainable features,
+    (``attach_feature_tables``). An explainable table's columns are named features,
     tested one by one. The others are never tested feature by feature; they join the maps, the
     populations (in each table and in the weighted combined space, ``_feature_space``), the
     copy checks (on each table apart) and their own fingerprints, never novelty or unusual

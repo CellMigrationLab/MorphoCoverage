@@ -30,7 +30,7 @@ implicit explainable table, as before.
   prefixed with its table's name in every other table, `"fiberfeatures: area"`; a name
   found once is kept. The line of the table in the overview and the scan says the renaming
   once. Metadata names stay refused.
-- **Tests.** An explainable table's columns are explainable features: declared in
+- **Tests.** An explainable table's columns are named features: declared in
   `Setup.features` (or as the readout) under their final names, each is tested one by one
   exactly as an observation-table feature is. **With no features declared,
   every column of the explainable tables is a feature**, the readout still declared (a
@@ -41,7 +41,7 @@ implicit explainable table, as before.
   table's own features under `observation table`), and the page lists the features under
   their table (the significant features of each condition, the tabs of "Did I sample
   enough?"). With one explainable table, nothing changes.
-- **Novelty, unusual observations and the populations** read the declared explainable
+- **Novelty, unusual observations and the populations** read the declared named
   features. When they come from two tables or more, each table is weighted by MFA
   (robustly standardised, divided by its first singular value over `sqrt(n - 1)`, so its
   first axis has variance 1), so a table of many columns does not outweigh one of few:
@@ -50,12 +50,12 @@ implicit explainable table, as before.
   declared for `d` standardised features, `sqrt(d)`, then reads as the square root of the
   weighted space's total inertia, so the share of new cells stays that of one table rather
   than depending on how the features are split (owner, 2026-10-06, audit 8). A population
-  rule may use any explainable feature, and with several tables names the table of each
+  rule may use any named feature, and with several tables names the table of each
   ("length from fiberfeatures, int0 from CellProfiler").
 - **Maps and separation**: with two or more explainable tables, each has its own map and
-  separation line; the "Explainable" map is all the explainable features MFA-weighted
+  separation line; the "Named features" map is all the named features MFA-weighted
   across their tables; the "Combined" map is MFA over every table, each explainable and each
-  non-explainable table its own block. The declared fingerprint reads the explainable
+  non-explainable table its own block. The declared fingerprint reads the named
   features as before; each non-explainable table keeps its own fingerprint, and only the
   non-explainable tables are tested whole.
 - **Normalisation**: the explainable tables follow the features' control normalisation
@@ -69,7 +69,7 @@ implicit explainable table, as before.
 
 ## Other feature tables: embeddings
 
-The features you test one by one (explainable features, such as the readout and the
+The features you test one by one (named features, such as the readout and the
 shape and intensity measurements) are the observation table's and the explainable tables'.
 Features that are not read one by one, such as the embedding of a deep-learning model, come
 as non-explainable tables (a bare DataFrame), each with a name, so that several models can
@@ -82,50 +82,50 @@ html_report(result, objects, fovs, "results", feature_tables=tables)
 ```
 
 Each table is checked against the observation table at loading
-([its rules](../../common/data_format.md#other-feature-tables-embeddings-beside-the-explainable-features):
+([its rules](../../common/data_format.md#other-feature-tables-embeddings-beside-the-named-features):
 every observation matched exactly once by the same identity, numeric columns, no column
 without a value, missing values counted, constant columns listed, a name found twice
 prefixed, a name of its own), and `result.setup.feature_tables` names their columns. They are never tested
 feature by feature: the discovery, the heatmap, the SuperPlots, "Did I image enough?" and
-the contrasts read the explainable features as before. Each table is **tested whole**
+the contrasts read the named features as before. Each table is **tested whole**
 instead, beside the per-feature tests (owner, 2026-10-06): for each condition against its
 own control, does its centre in the table move away from the control's, the same way in
 every biological repeat? The test, its calibration and its words are in
 [Do the features differ between conditions?](conditions.md#the-whole-table-test-other-feature-tables). The
 report says once what the tables join: the whole-table test, the maps, the populations, the
 copy checks and their own fingerprints, not novelty or unusual observations, which read the
-explainable features only (with a readout and no `features` declared, unusual observations
+named features only (with a readout and no `features` declared, unusual observations
 read the readout alone; owner, 2026-10-06, audit 8). With novelty on all the columns, an
 audit found 99.6% of the cells of null data called new and a planted new state missed: in hundreds of dimensions the
 distance to the nearest cell of another field does not follow a radius set for the
-explainable features. A report with **no explainable feature** at all (an embedding-only
+named features. A report with **no named feature** at all (an embedding-only
 Setup, `readout=None`, owner 2026-10-06) reads the tables alone: see
-[the Setup](../../common/setup.md#embedding-only-reports-no-explainable-features); its unusual
+[the Setup](../../common/setup.md#embedding-only-reports-no-named-features); its unusual
 observations are judged on the tables' weighted combined space (one table: its columns),
 and the report says which space.
 
 - **The maps**: one per table and a weighted combined map, shown first (below).
-- **The populations** are searched in each space apart: the explainable features, each
+- **The populations** are searched in each space apart: the named features, each
   table, and the weighted combined space (owner, 2026-10-06), since a group living in one
   table is found there and can be drowned in the combined space. Each distinct group is
   reported once, naming the space or spaces that found it: groups found in two spaces are
   one when their cells overlap with a Jaccard index (the cells in both over the cells in
   either) of 0.5 or more; a group keeps the cells and description of the first space that
-  found it (explainable, each table, combined). A group the explainable features found is
+  found it (the named features, each table, combined). A group the named features found is
   described and given a rule with them; one found only in other spaces is said as "found in
-  DINOv2 only; no rule in the explainable features describes it", never named after
-  explainable features that barely differ there. The enrichment tests run on the merged
-  list. Each space other than the explainable
+  DINOv2 only; no rule in the named features describes it", never named after
+  named features that barely differ there. The enrichment tests run on the merged
+  list. Each space other than the named
   features is clustered on at most 5,000 cells (a seeded sample of the same share of every
   condition), to keep the runtime modest.
-- **The copy checks** run on the explainable features and on each table apart, and the
+- **The copy checks** run on the named features and on each table apart, and the
   report gives the union, naming the table each copy was found in: pooled, a copy confined
   to one table (an embedding computed twice for one image) was missed.
 - **A fingerprint** declared on them runs per table: the guided session declares one for the
-  explainable features and one for each table at the same tolerance, each with its own
+  named features and one for each table at the same tolerance, each with its own
   verdict and line ("The fingerprint of DINOv2 (...): ..."). A fingerprint on all the
   columns at once needed about three times the fields to meet a tolerance chosen for the
-  explainable features.
+  named features.
 - **A wide table's fingerprint reads its first k principal components** (owner,
   2026-10-06). A covariance or quantiles of 384 columns cannot be estimated from a group of
   a few images: on the ECM tables the error of the DINO fingerprint read up to 192,282 and
@@ -147,7 +147,7 @@ and the report says which space.
   is not assessable in any group, and the line says why (the median group's size, and that 2
   components need groups of 10); so it is, for a table's fingerprint, when no group holds 4
   fields: `optimise` then says it is not assessable rather than judging the full width
-  (seed 9). The explainable features keep today's form when they number at most that fifth,
+  (seed 9). The named features keep today's form when they number at most that fifth,
   or when no group holds 4 fields, and follow the same rule when they are wider. `optimise`
   judges the same number of components on held-back fields, never in a group too small for
   k (its draws not judged, the group named; `ComponentsError.excluded`)
@@ -166,7 +166,7 @@ cells went from 2.3% to 8.6% by swapping two tables; the order no longer matters
 either way against 3.6% for the same columns as one table). With one table nothing is
 weighted. Equal total variance per table, the
 earlier weighting, gave the combined PCA to the more correlated table. Under the combined
-PCA, each table's share of each axis shown is said ("PC1: explainable 42%, DINOv2 58%"):
+PCA, each table's share of each axis shown is said ("PC1: named features 42%, DINOv2 58%"):
 the sum of its columns' squared loadings. The robust standardisation divides each column by
 its MAD as an SD, or by its SD when the MAD is under a quarter of the SD (a column with just
 under half its values at one value, such as an embedding's ReLU outputs, would otherwise
@@ -231,12 +231,12 @@ condition, say, the line adds that the centred view shows no difference between 
 conditions, as each is its own centre (owner, 2026-10-06, audit 10).
 When normalisation is declared
 (`normalize="control_mean"`), the tables' analyses read these centred values, as the
-explainable features read their control-normalised ones: the populations, unusual
-observations (in a report without explainable features), the separation of the conditions
+named features read their control-normalised ones: the populations, unusual
+observations (in a report without named features), the separation of the conditions
 and the centred map; the raw map is still shown. The combined map, whose space the
 populations search, follows them (owner, 2026-10-06, audit 8, seed 15): with `normalize` its
-normalised view reads the normalised explainable features and the centred tables, and in a
-report without explainable features it has a centred view, the tables' combined space
+normalised view reads the normalised named features and the centred tables, and in a
+report without named features it has a centred view, the tables' combined space
 centred. These values never enter a test: the whole-table
 test computes its own differences within each repeat on raw values, and the fingerprint
 reads raw values too. On the ECM tables, whose repeats do not all hold the same conditions

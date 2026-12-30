@@ -431,7 +431,7 @@ def test_an_embedding_only_report_says_why_its_control_was_not_compared():
     assert result.setup.control == {"condition": "control"}  # the declaration given
     for section in ("conditions", "profile"):
         assert result.not_assessed[section].startswith("not compared (repeat_group_absent)")
-    assert result.not_assessed["unit"] == "not applicable: no explainable features"
+    assert result.not_assessed["unit"] == "not applicable: no named features"
     assert "control (folder ctrl)" in result.settings["repeat_pairing"]
     assert ("control", None, "ctrl", None) in result.settings["folder_labels"]
     assert "Not compared (repeat_group_absent)" in result.summary(detail="full")

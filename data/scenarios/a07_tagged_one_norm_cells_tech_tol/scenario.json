@@ -62,7 +62,7 @@
   "not_applicable": {},
   "table_column": true,
   "separation_spaces": [
-   "Explainable"
+   "Named features"
   ],
   "html": true,
   "null_features": [

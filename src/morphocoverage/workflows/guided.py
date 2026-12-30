@@ -159,7 +159,7 @@ class Answers:
             if self.readout is not None or self.aim not in q.TABLE_AIMS:
                 raise ValueError(
                     "choose at least one feature, or, with other feature tables and no "
-                    f"explainable feature, readout=None and an aim among {q.TABLE_AIMS}"
+                    f"named feature, readout=None and an aim among {q.TABLE_AIMS}"
                 )
             if "label" in self.aim and self.rare_label is None:
                 raise ValueError(f"aim={self.aim!r} needs the phenotype column (rare_label)")
@@ -172,7 +172,7 @@ class Answers:
         self, tables: Mapping[str, Sequence[str]] | None = None
     ) -> tuple[OutcomeCriterion, ...]:
         """The fingerprint criteria the answers declare (none for the population aim): the
-        explainable features', and with other feature tables (``tables``: each name and its
+        named features', and with other feature tables (``tables``: each name and its
         columns) one per table, each with its own verdict at the same tolerance (owner,
         2026-10-06)."""
         if self.aim in ("population", "label"):
@@ -186,7 +186,7 @@ class Answers:
                 "lower_is_better",
                 f"the covariance of the standardised features {within}",
             )
-            for _ in ([1] if self.features else [])  # none without explainable features
+            for _ in ([1] if self.features else [])  # none without named features
         ]
         for name, columns in (tables or {}).items():
             criteria.append(
@@ -266,7 +266,7 @@ class Answers:
             (
                 f"Features ({len(self.features)}): {', '.join(self.features)}".rstrip(".") + "."
                 if self.features
-                else "Features: none explainable; the other feature tables alone."
+                else "No named features; the other feature tables alone."
             ),
             f"Readout: {self.readout or 'none'}.",
             f"One row is a {self.observation_unit}.",
@@ -443,7 +443,7 @@ def _questions(
     labels = q.label_columns(scan.objects, taken)
     numeric = [c for c in scan.settings["feature_cols"] if c not in labels]
     if not numeric and tables:
-        # No explainable feature, other tables given (owner, 2026-10-06): no feature or
+        # No named feature, other tables given (owner, 2026-10-06): no feature or
         # readout question, the aim among the targets that need no readout.
         features, readout, scales = [], None, {}
         rare_label = q.ask_rare_label(ask, say, labels)

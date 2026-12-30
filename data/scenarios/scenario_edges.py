@@ -203,7 +203,7 @@ def narrow_tables() -> Scenario:
         setup,
         {
             "results": ["contrast", "whole_table", "fingerprint_precision"],
-            "separation_spaces": ["Combined", "Explainable"],
+            "separation_spaces": ["Combined", "Named features"],
             "full": ["each of their 2 tables given the same weight"],
             "order_free": True,
         },

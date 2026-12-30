@@ -12,7 +12,7 @@ combination of them. ``embed`` places every observation in two dimensions, two w
   ``min_dist``, seeded by ``random_state``), which keeps neighbourhoods rather than
   variance and so can show groups PCA mixes.
 
-With ``blocks`` (each feature table's columns, the explainable features first), each
+With ``blocks`` (each feature table's columns, the named features first), each
 standardised table is weighted by its first singular value before both: the weighted
 combined space of several feature tables (``feature_tables.mfa_weights``, owner 2026-10-06),
 and the settings give each table's share of each axis (``table_shares``). ``weights`` (a

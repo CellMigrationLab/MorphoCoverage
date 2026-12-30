@@ -139,11 +139,15 @@ def test_two_tables_sharing_columns_load_with_their_names_before_them():
         (("",), "non-empty text"),
         (
             ("combined",),
-            "names the explainable features, the observation table or the combined space",
+            "names the named features, the observation table or the combined space",
+        ),
+        (
+            ("Named features",),
+            "names the named features, the observation table or the combined space",
         ),
         (
             ("Explainable",),
-            "names the explainable features, the observation table or the combined space",
+            "names the named features, the observation table or the combined space",
         ),
         (("dino", "DINO"), "'DINO' names two tables"),
     ],
@@ -170,7 +174,7 @@ def test_every_problem_is_said_at_once():
 
 
 def test_each_table_is_divided_by_its_first_singular_value():
-    # MFA (owner, 2026-10-06): every table's first axis ends with variance 1, the explainable
+    # MFA (owner, 2026-10-06): every table's first axis ends with variance 1, the named
     # features' too (audit 8: before, the first table kept weight 1 and set the others' scale).
     rng = np.random.default_rng(0)
     explainable = rng.normal(size=(200, 4))
@@ -227,13 +231,13 @@ def test_a_readout_alone_with_another_table_has_no_novelty_to_weigh():
     assert novelty_space(setup) == (None, [])
     assert space(setup) == (
         ["area", "e0", "e1"],
-        {"explainable": ("area",), "DINO": ("e0", "e1")},
+        {"named features": ("area",), "DINO": ("e0", "e1")},
     )
 
 
 def test_novelty_reads_the_explainable_features_only():
     # Owner, 2026-10-06 (audit B, finding 1): the radius times sqrt(tables) called 99.6% of
-    # null cells new; novelty reads the explainable features, whatever the tables.
+    # null cells new; novelty reads the named features, whatever the tables.
     novelty = default_novelty(("area", "shape"))
     setup = Setup(
         readout="area",
@@ -270,7 +274,7 @@ def test_the_workflows_attach_the_tables_and_name_them_in_the_setup():
 
 
 def _experiment(seed: int = 0) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Three conditions, three repeats, four fields of 12 cells; three explainable features
+    """Three conditions, three repeats, four fields of 12 cells; three named features
     with a small shift, an embedding whose blocks separate the conditions (``sep``) and one
     of noise (``noise``)."""
     rng = np.random.default_rng(seed)
@@ -359,22 +363,22 @@ def test_the_report_names_the_tables_and_tests_only_the_explainable_features(com
     assert "sep: 6 feature columns, every observation matched once" in text
     # Said once: what the tables join, and not novelty (owner, 2026-10-06).
     assert text.count("not novelty or unusual observations") == 1
-    assert "3 explainable features and 12 columns of 2 other tables" in text
+    assert "3 named features and 12 columns of 2 other tables" in text
 
 
 def test_the_distance_analyses_read_their_spaces(combined_report):
     results = combined_report.results
     tables = [*(f"s{j}" for j in range(6)), *(f"n{j}" for j in range(6))]
-    # Unusual observations read the explainable features alone (owner, 2026-10-06).
+    # Unusual observations read the named features alone (owner, 2026-10-06).
     unusual = results["unusual"].settings
     assert unusual["feature_cols"] == ["f1", "f2", "f3"] and not unusual["weights"]
     # The populations are searched in each space; the combined one weighs each table.
     populations = results["populations"].populations.settings
-    assert list(populations["spaces"]) == ["explainable", "sep", "noise", "combined"]
+    assert list(populations["spaces"]) == ["named features", "sep", "noise", "combined"]
     assert populations["named_by"] == ["f1", "f2", "f3"]
     assert set(results["integrity"].settings["feature_cols"]) >= set(tables)
     spaces = results["separation"].spaces.set_index("space")
-    assert list(spaces.index) == ["Combined", "Explainable", "sep", "noise"]
+    assert list(spaces.index) == ["Combined", "Named features", "sep", "noise"]
     assert (
         spaces.loc["sep", "share"] > spaces.loc["Combined", "share"] > spaces.loc["noise", "share"]
     )
@@ -394,15 +398,15 @@ def test_the_page_draws_a_map_per_table_the_combined_one_first(combined_report, 
             combined_report, objects, fovs, tmp_path, feature_tables={"sep": sep, "noise": noise}
         )
     data, text = _page_data(page)
-    assert data["tables"] == ["Combined", "Explainable", "sep", "noise"]
+    assert data["tables"] == ["Combined", "Named features", "sep", "noise"]
     assert set(data["sets"]["raw"]) == set(data["tables"])
     combined = data["sets"]["raw"]["Combined"]["PCA"]["caption"]
     assert "each table given the same weight" in combined
     # Each table's share of each axis, not the loadings of a table's columns (2026-10-06).
-    assert "\nPC1: explainable " in combined and ", sep " in combined
+    assert "\nPC1: named features " in combined and ", sep " in combined
     # The shares of the neighbours are in the table, not again under the map (owner, 2026-12-29).
     assert "of neighbours share" not in combined + data["sets"]["raw"]["sep"]["UMAP"]["caption"]
-    # The explainable features colour every map, an other table's included.
+    # The named features colour every map, an other table's included.
     assert set(data["sets"]["raw"]["noise"]["PCA"]["z"]) == {"f1", "f2", "f3"}
     assert 'aria-label="Feature table"' in text
     # The named features beside the axes of another table's PCA, never of their own map's; the
@@ -411,12 +415,12 @@ def test_the_page_draws_a_map_per_table_the_combined_one_first(combined_report, 
     raw = data["sets"]["raw"]
     held = {
         name: dict(zip(raw[name]["PCA"]["obs"], raw[name]["PCA"]["z"]["f1"], strict=True))
-        for name in ("Explainable", "Combined", "sep")
+        for name in ("Named features", "Combined", "sep")
     }
-    assert held["Combined"] == held["Explainable"] == held["sep"]
+    assert held["Combined"] == held["Named features"] == held["sep"]
     lines = data["sets"]["raw"]["sep"]["PCA"]["along"]
     assert [line.split(" goes ")[0] for line in lines] == ["PC1", "PC2"]
-    for name, method in (("sep", "UMAP"), ("Explainable", "PCA"), ("Combined", "PCA")):
+    for name, method in (("sep", "UMAP"), ("Named features", "PCA"), ("Combined", "PCA")):
         assert "along" not in data["sets"]["raw"][name][method]
     assert (
         data["other_tables"] == ["sep", "noise"] and "differ most" in data["drawn_words"]["title"]
@@ -427,7 +431,7 @@ def test_the_page_draws_a_map_per_table_the_combined_one_first(combined_report, 
     # Beside raw and normalised, the other tables centred per repeat (owner, 2026-10-06):
     # on the median of the condition medians of those in every repeat, said in one line
     # (audit 8, owner 2026-10-06).
-    # (No normalised view here: the explainable features hold negative values.)
+    # (No normalised view here: the named features hold negative values.)
     assert data["values"] == ["raw", "centred"]
     assert set(data["sets"]["centred"]) == {"sep", "noise"}
     assert "Each column of another feature table (an embedding) minus a median" in text
@@ -614,7 +618,7 @@ def test_the_normalised_map_line_names_the_cells_without_their_own_control():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         prepared = setup.prepared(merged, fovs)
-    line = separation_in_report(prepared, fovs, setup, raw=merged).line("Explainable")
+    line = separation_in_report(prepared, fovs, setup, raw=merged).line("Named features")
     assert (
         "5 cells with a missing value left out. 18 cells of b1 in R1 left out: no own control."
         in line
@@ -637,7 +641,7 @@ def test_the_centred_view_subtracts_the_median_of_the_condition_medians_in_every
     for _, rows in merged.groupby("biological_repeat"):
         medians = [rows.loc[rows["condition"] == c, "d0"].median() for c in ("ctrl", "a")]
         np.testing.assert_allclose(centred.loc[rows.index, "d0"], rows["d0"] - np.median(medians))
-    assert (centred["x0"] == 1.0).all()  # the explainable features are left as they are
+    assert (centred["x0"] == 1.0).all()  # the named features are left as they are
     assert centred_tables(merged, fovs, Setup(readout="x0")) is None
 
 
@@ -669,9 +673,9 @@ def test_the_columns_are_said_as_explainable_features_and_other_tables():
         features=("a", "b"),
         feature_tables={"DINOv2": ("d0", "d1", "d2"), "DINOv3": ("v0", "v1")},
     )
-    assert features_words(setup) == "2 explainable features and 5 columns of 2 other tables"
+    assert features_words(setup) == "2 named features and 5 columns of 2 other tables"
     one = Setup(readout="a", features=("a", "b"), feature_tables={"DINOv2": ("d0",)})
-    assert features_words(one) == "2 explainable features and 1 column of the other table DINOv2"
+    assert features_words(one) == "2 named features and 1 column of the other table DINOv2"
 
 
 def test_attach_feature_tables_refusals():

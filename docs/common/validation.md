@@ -355,7 +355,7 @@ on data with one value per row, such as western blots.
   (correlation 0.9), a noisy shared control, heterogeneous effects, 10 tables.
 - **Estimand**: the false discovery rate within the family, and the false discoveries
   across the report's families.
-- **Methods**: ours, one Benjamini-Hochberg family over every explainable feature and
+- **Methods**: ours, one Benjamini-Hochberg family over every named feature and
   condition of the sub-experiment (Benjamini and Hochberg 1995); BH within each table;
   Benjamini-Yekutieli (2001) as a reference; weighted BH with weights fixed in advance (the
   readout 4) (Genovese, Roeder and Wasserman 2006); hierarchical selection over tables

@@ -58,7 +58,7 @@ zero_perimeter = "in {many} with a perimeter of zero"
 readout = """
 Readout: {readout}; its mean over all {many} is the summary compared."""
 "no readout" = """
-Readout: none; the other feature tables are compared whole (no explainable features, so the
+Readout: none; the other feature tables are compared whole (no named features, so the
 mean-precision rules are not applicable)."""
 features = "Features: {n} ({names})."
 negative = """

@@ -45,7 +45,7 @@ def test_a_wide_tables_fingerprint_reads_its_first_components_and_says_k():
     dino = precision[precision["table"] == "DINO"]
     assert set(dino["components"]) == {2}
     assert dino["met"].notna().all() and (dino["error"] < 5).all()
-    explainable = precision[precision["table"] == "the explainable features"]
+    explainable = precision[precision["table"] == "the named features"]
     assert explainable["components"].isna().all()  # 2 columns: today's form
     text = " ".join(" ".join(fingerprint_lines(precision, "well", "fields", unit="cell")).split())
     assert (

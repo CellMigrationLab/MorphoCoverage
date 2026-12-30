@@ -97,7 +97,7 @@ def _tables(
     tables = {"raw": objects}
     control = setup.figure_control
     unnormalisable = None
-    # The explainable features only are divided by a control: none in an embedding-only report.
+    # The named features only are divided by a control: none in an embedding-only report.
     if control is not None and CONDITION_COLUMN in control and setup.columns:
         if setup.own_references is None:
             aside = constant_features(objects, setup)  # no map reads them
@@ -487,7 +487,7 @@ def _legends(
     figures: Sequence[Any],
 ) -> list[str]:
     """The text for a figure legend of each map ``shown``, in the order of the static ``figures``;
-    ``named``: the tables of explainable features."""
+    ``named``: the tables of named features."""
     said, drawn = [], iter(figures)
     several = len({space for _, space, _ in shown}) > 1
     for values, name, embedding in shown:

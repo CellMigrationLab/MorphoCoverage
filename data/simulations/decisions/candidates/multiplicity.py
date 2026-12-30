@@ -2,7 +2,7 @@
 discovery rate ``q``:
 
 - ``bh``: Benjamini-Hochberg over one family (the package's ``statistics.benjamini_hochberg``;
-  today: one family over every explainable feature of every table, per sub-experiment);
+  today: one family over every named feature of every table, per sub-experiment);
 - ``by``: Benjamini-Yekutieli, valid under any dependence (a reference);
 - ``per_family``: BH within each family separately (each table its own family);
 - ``weighted_bh``: weighted BH (Genovese, Roeder and Wasserman 2006) with weights fixed in

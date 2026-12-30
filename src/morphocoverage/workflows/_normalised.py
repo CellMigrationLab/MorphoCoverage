@@ -22,7 +22,7 @@ TEXT = section("declared")
 
 
 def normalised_values(setup: Any, objects: pd.DataFrame, fovs: pd.DataFrame) -> pd.DataFrame:
-    """``objects`` with every explainable feature divided by its control mean
+    """``objects`` with every named feature divided by its control mean
     (``Setup.prepared``). A feature ``not_read`` that cannot be divided is not assessed
     there: it has no value (NaN; owner, 23 December 2026)."""
     lost = not_divided(setup, objects, fovs, not_read(objects, setup))

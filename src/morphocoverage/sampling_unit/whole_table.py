@@ -3,7 +3,7 @@ control's, the same way in every biological repeat? (owner, 2026-10-06; “Do th
 between conditions?”)
 
 A feature table that is not read one column at a time, such as a DINO embedding, is tested
-whole, beside the per-feature tests of the explainable features, for each comparison of a
+whole, beside the per-feature tests of the named features, for each comparison of a
 condition with its own control. In the table's space, scaled per comparison (owner,
 2026-10-06, audit 8): each column divided by the robust scale (``embedding.robust_scale``:
 the MAD as an SD, the SD where the MAD is under a quarter of it) of the within-group

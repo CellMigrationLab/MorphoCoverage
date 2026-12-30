@@ -46,14 +46,14 @@ VIEW_ORDER = {"normalised": 0, "raw": 1, "centred": 2}
 
 
 def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
-    """The combined map's columns in words: ``17 explainable features and 768 columns of 2
+    """The combined map's columns in words: ``17 named features and 768 columns of 2
     other tables, standardised, each table given the same weight``
-    (``explainable``: the names of the tables of explainable features, when several)."""
+    (``explainable``: the names of the tables of named features, when several)."""
     named = {EXPLAINABLE, *explainable}
     explained = sum(c for n, c in columns.items() if n in named)
-    own = count(explained, "explainable feature")
+    own = count(explained, "named feature")
     others = {n: c for n, c in columns.items() if n not in named}
-    if not others:  # the explainable features alone, weighted across their tables
+    if not others:  # the named features alone, weighted across their tables
         return overall.TEXT.combined["explainable"].format(own=own, n=len(columns))
     tables = f"{len(others)} other tables" if len(others) > 1 else f"the table {next(iter(others))}"
     held = count(sum(others.values()), "column")
@@ -65,7 +65,7 @@ def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> 
 
 
 def share_lines(shares: dict[str, list[float]], explained: tuple[float, float]) -> list[str]:
-    """Each shown axis of the combined map with each table's share of it: ``PC1: explainable
+    """Each shown axis of the combined map with each table's share of it: ``PC1: named features
     42%, DINOv2 58%.`` (an axis that holds no variance left out)."""
     lines = []
     for axis in range(2):
