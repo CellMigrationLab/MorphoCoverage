@@ -30,6 +30,7 @@ REPEATS = 3
 
 USUAL: dict[str, Any] = {
     "structure": "correlated",
+    "open_edges": True,
     "prevalence": 0.01,
     "cells": 80.0,  # before the thinning of ``_well``: about 45 stay
     "feature_share": 0.1,
@@ -61,7 +62,7 @@ def field_map(well: Imaged, rng: np.random.Generator) -> np.ndarray:
     """A smooth standard normal map over the well, read at the centre of every field."""
     n = well.spec.positions
     centre = ((np.arange(n) + 0.5) * GRID / n).astype(int)
-    return _smooth(well.spec.length, well.spec.side, rng)[np.ix_(centre, centre)].reshape(-1)
+    return _smooth(well.spec, rng)[np.ix_(centre, centre)].reshape(-1)
 
 
 def _well(p: dict[str, Any], shift: float, rng: np.random.Generator) -> Imaged:

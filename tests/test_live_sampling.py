@@ -30,6 +30,14 @@ def test_a_true_difference_and_the_rare_cells_are_those_declared():
     assert counts.std() / counts.mean() > 0.3  # uneven; 0.16 by chance alone
 
 
+def test_opposite_edges_of_a_well_are_not_the_same_place():
+    rng, well = _rng(), samples.Experiment({}, _rng()).wells[0]
+    maps = [samples.field_map(well, rng).reshape(24, 24) for _ in range(100)]
+    edges = [np.mean([m[0] * m[-1] for m in maps]), np.mean([m[:, 0] * m[:, -1] for m in maps])]
+    assert np.abs(edges).max() < 0.15  # 0.9 when the edges join
+    assert np.mean([m[0] * m[1] for m in maps]) > 0.7
+
+
 @pytest.mark.parametrize("seen", [0.9, 0.0])
 def test_the_overview_follows_the_cells_as_much_as_declared(seen):
     data = overview_first.Scanned({"seen": seen}, _rng())

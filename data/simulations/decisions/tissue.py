@@ -19,7 +19,8 @@ label (``labels``) and a ``feature``, both from maps over the tissue:
 ``acquire`` images ``fields`` squares of ``field_side`` units on a grid without overlap, placed
 at ``random``, in ``raster`` (neighbours, row by row, from a random corner) or ``dispersed``
 (each as far as possible from those before). The field's size and its place are separate
-choices. ``sensitivity`` and ``specificity`` say how often the recorded label is right.
+choices. The maps join opposite edges, so opposite corners resemble each other, unless
+``open_edges`` (what a study of where to image needs). ``sensitivity`` and ``specificity`` say how often the recorded label is right.
 
 ``Imaged.counts_at`` gives the counts of any other choice of fields in the same tissue, so policies
 that choose positions can be compared on one truth (``scout``).
@@ -36,6 +37,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields
 from functools import cached_property
+from math import ceil
 from typing import Any
 
 import numpy as np
@@ -71,6 +73,7 @@ class Tissue:
     placement: str = "random"
     sensitivity: float = 1.0
     specificity: float = 1.0
+    open_edges: bool = False
 
     def __post_init__(self) -> None:
         if self.structure not in STRUCTURES or self.placement not in PLACEMENTS:
@@ -148,9 +151,12 @@ class Imaged:
         return [self.feature[self.at == f] for f in self.chosen]
 
 
-def _smooth(length: float, side: float, rng: np.random.Generator) -> np.ndarray:
-    """A standard normal map of correlation length ``length`` (Gaussian, no edge effect)."""
-    found = gaussian_filter(rng.normal(size=(GRID, GRID)), length / side * GRID / 2, mode="wrap")
+def _smooth(spec: Tissue, rng: np.random.Generator) -> np.ndarray:
+    """A standard normal map of correlation length ``spec.length`` (Gaussian, no edge effect)."""
+    sigma = spec.length / spec.side * GRID / 2
+    margin = ceil(4 * sigma) if spec.open_edges else 0  # as far as the filter reaches: cut off
+    noise = rng.normal(size=(GRID + 2 * margin, GRID + 2 * margin))
+    found = gaussian_filter(noise, sigma, mode="wrap")[margin:, margin:][:GRID, :GRID]
     return (found - found.mean()) / found.std()
 
 
@@ -170,7 +176,7 @@ def chance_map(spec: Tissue, rng: np.random.Generator) -> np.ndarray:
         inside = distance <= np.quantile(distance, spec.niche_share)
         return np.where(inside, spec.prevalence / inside.mean(), 0.0)
     if spec.structure == "correlated":
-        waves = spec.patchiness * _smooth(spec.length, spec.side, rng)
+        waves = spec.patchiness * _smooth(spec, rng)
         level = brentq(lambda a: expit(a + waves).mean() - spec.prevalence, -40, 40)
         return expit(level + waves)
     return np.full((GRID, GRID), spec.prevalence)
@@ -197,7 +203,7 @@ def acquire(spec: Tissue, rng: np.random.Generator) -> Imaged:
     n = len(row)
     labels = rng.random(n) < chance[row, column]
     wrong = rng.random(n) >= np.where(labels, spec.sensitivity, spec.specificity)
-    waves = _smooth(spec.length, spec.side, rng)[row, column]
+    waves = _smooth(spec, rng)[row, column]
     share = spec.feature_share
     feature = np.sqrt(share) * waves + np.sqrt(1 - share) * rng.normal(size=n)
     feature += spec.feature_gradient * (_across()[row, column] - 0.5)
