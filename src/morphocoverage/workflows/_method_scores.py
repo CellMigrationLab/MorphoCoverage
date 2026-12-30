@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import numpy as np
 import pandas as pd
 
+from .._repeat_groups import PairingRefused
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit._trial_methods import MIN_FIELDS, both_together
@@ -82,7 +83,16 @@ def _shared_pairs(fovs: pd.DataFrame, least: int) -> list[tuple[Any, Any]]:
 
 def method_scores(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> MethodScores | None:
     """The scores of every space of features (see the module); ``None`` with fewer than two, or
-    without conditions or repeats to compare. Without two sets scored, ``scores`` is empty."""
+    without conditions or repeats to compare. ``scores`` is empty without two sets scored, or when
+    the repeats cannot be paired across the conditions."""
+    try:
+        return _scored(objects, fovs, setup)
+    except PairingRefused:
+        return MethodScores({}, pd.DataFrame(), 0, 0, [], {})
+
+
+def _scored(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> MethodScores | None:
+    """``method_scores`` of repeats that can be paired."""
     setup = read_together(setup)
     spaces = space_names(setup)
     if len(spaces) < 2 or not {CONDITION_COLUMN, REPEAT_COLUMN} <= set(fovs):

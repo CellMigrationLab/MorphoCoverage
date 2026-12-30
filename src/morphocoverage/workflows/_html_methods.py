@@ -39,7 +39,7 @@ def with_ranking(
     if not alike.markup or scored is None:
         return alike
     if not scored.scores:
-        note = TEXT["no ranking"].format(why=_missing(scored) or TEXT["few repeats"])
+        note = TEXT["no ranking"].format(why=_missing(scored) or TEXT["unpairable"])
         return alike._replace(markup=f'{alike.markup}<p class="note">{html.escape(note)}</p>')
     ranking = _ranking(scored, drawn, folder)
     tabs = list(zip(TEXT["tabs"], (alike.markup, ranking), strict=True))
@@ -121,7 +121,8 @@ def _graph(ranking: Ranking) -> str:
     ticks, said = ranking.ticks, ranking.said
 
     def at(score: float) -> str:
-        return f"{100 * (score - ticks[0]) / (ticks[-1] - ticks[0]):.2f}%"
+        place = 100 * (score - ticks[0]) / (ticks[-1] - ticks[0])
+        return f"{place:.2f}%"
 
     def dot(score: float, name: str, kind: str = "") -> str:
         shown = html.escape(f"{said(score)} {name}".strip())

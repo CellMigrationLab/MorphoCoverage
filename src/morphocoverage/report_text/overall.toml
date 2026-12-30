@@ -86,7 +86,7 @@ ranking = """
 Which features separate the conditions best? A small dot is one condition, or two conditions compared. The
 large dot is the mean of the small dots. “Both together” is made from the two other scores."""
 "no ranking" = "The features are not ranked. {why}"
-"few repeats" = "No two sets of features could be scored."
+unpairable = "The biological repeats cannot be paired across the conditions."
 unpaired = """
 Without a distance, as they do not share two repeats with at least two fields of each: {pairs}."""
 unscored = "{name} has no score: {why}."

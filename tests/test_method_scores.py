@@ -17,6 +17,7 @@ from morphocoverage.sampling_unit._condition_similarity import feature_groups, t
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._entry_export import open_feature_output, read_set
 from morphocoverage.workflows._feature_space import attached, space, weight_words
+from morphocoverage.workflows._guided_tables import versions
 from morphocoverage.workflows._html_methods import _each, _missing
 from morphocoverage.workflows._method_scores import method_scores
 from morphocoverage.workflows._whole_table import rows_of_tables
@@ -130,6 +131,16 @@ def test_a_condition_in_one_repeat_keeps_its_first_score_and_is_named():
     assert "ctrl and other" in _missing(found) and "drug and other" in _missing(found)
 
 
+def test_repeats_that_cannot_be_paired_give_no_ranking():
+    objects, fovs, tables, setup = _tables()
+    apart = [t.drop(columns="repeat_group") for t in (objects, fovs)]
+    fewer = {
+        n: (t.drop(columns="repeat_group", errors="ignore"), tag) for n, (t, tag) in tables.items()
+    }
+    found = _scored(*apart, fewer, setup)[2]
+    assert not found.scores and not len(found.pairs)
+
+
 def test_a_condition_with_one_field_a_repeat_does_not_take_the_ranking_away():
     lost = [f"other{r}{f}.tif" for r in range(3) for f in (1, 2)]
     found = _without(_tables(), lost)
@@ -210,7 +221,7 @@ def test_the_versions_of_a_model_are_read_from_a_morphofeature_run(tmp_path):
     write_record(folder / "coverage" / SET, record)
     write_manifest(folder)
     output = open_feature_output(folder)
-    assert read_set(output, SET).models == {"shape": "morphoembed:dino"}
+    assert versions(read_set(output, SET)) == {"shape": "morphoembed:dino"}
 
 
 def test_the_rows_of_a_table_whose_columns_carry_its_name_say_it_once():

@@ -284,8 +284,7 @@ def _section(
     said = _legends(result.said.words, shown, tables_named, [f for f, _ in static.values()])
     under, paper = printed(static, folder), legend_text(*map(html.escape, said))
     shown_views = ("normalised" in maps, "centred" in maps)
-    batch = batch_words(setup, fovs, unnormalisable, shown_views)
-    notes = (neighbours, centring, batch)
+    notes = (neighbours, centring, batch_words(setup, fovs, unnormalisable, shown_views))
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))

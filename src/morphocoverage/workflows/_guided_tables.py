@@ -128,6 +128,13 @@ def read_tables(given: Mapping[str, Any] | None, text: Sequence[str] = TEXT_IDEN
     return tables
 
 
+def versions(exported: Any) -> dict[str, str]:
+    """The model of each table of an exported set that is a version of one (``model`` in its
+    ``coverage.json``: a run that measured one model with several settings)."""
+    tables = exported.record["tables"].items()
+    return {name: str(entry["model"]) for name, entry in tables if entry.get("model")}
+
+
 def tagged(tables: Tables) -> dict[str, tuple[pd.DataFrame, str]]:
     """The tables with their tags, as ``attach_feature_tables`` takes them."""
     return {name: (table, tag) for name, (table, _, tag) in tables.items()}
