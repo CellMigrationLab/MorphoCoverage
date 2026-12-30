@@ -87,7 +87,7 @@ def method_scores(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Me
     the repeats cannot be paired across the conditions."""
     try:
         return _scored(objects, fovs, setup)
-    except PairingRefused:
+    except PairingRefused:  # fallback: no ranking, and the page says why (``with_ranking``)
         return MethodScores({}, pd.DataFrame(), 0, 0, [], {})
 
 
