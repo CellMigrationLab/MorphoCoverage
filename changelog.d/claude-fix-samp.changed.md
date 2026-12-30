@@ -1,1 +1,0 @@
-- The words of "Did I image enough?", "Would I see a known effect?" and the glossary: "not known" is no longer said beside "0 of n", the number of fields needed is said as needed, a report without a control asks how precise each mean is and has a badge, no code name is shown, and each glossary entry says what is calculated ("Fingerprint" is new).

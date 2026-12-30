@@ -1,1 +1,0 @@
-- The simulation that follows the report's advice against a known truth was run again on 0.5.0a5 (`docs/developer/proposals/does-the-advice-hold.md`): with the repeats advised, a true difference is now found in 84 of 100 new experiments, not in 51. No result of the program changes.
