@@ -118,7 +118,7 @@ Not checked whether one field changes the result: fewer than 4 fields in 18 grou
 
 ### Do the conditions look different overall?
 
-“Combined”: the named features and DINO1 together, each table with the same weight. The answer is for “Combined”. The other buttons show one table alone (“Explainable”: the named features).
+“Combined”: the named features and DINO1 together. The named features count for one half, DINO1 for the other half. The answer is for “Combined”. The other buttons show one table alone.
 
 The bar is the share of a cell's closest neighbours that come from its own condition, in the same repeat. The line is the share that chance gives.
 
@@ -144,7 +144,7 @@ For a figure legend
 
 Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
 
-Explainable alone. All conditions together (median of the repeats): 49% of a cell's closest neighbours are from its own condition. By chance: 25%.
+Named features alone. All conditions together (median of the repeats): 49% of a cell's closest neighbours are from its own condition. By chance: 25%.
 
 condition | neighbours from its own condition | share | by chance
 
@@ -164,7 +164,7 @@ vehicle | | 36% | 25%
 
 For a figure legend
 
-Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Explainable, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
+Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Named features, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
 
 DINO1 alone. All conditions together (median of the repeats): 33% of a cell's closest neighbours are from its own condition. By chance: 25%.
 
@@ -196,7 +196,7 @@ How far the conditions and the repeats separate in each feature table
 
 feature table | columns | neighbours sharing the condition | by chance | repeats | sharing the repeat, within a condition | by chance
 
-Explainable | 3 | 49% | 25% | 6 | 13% | 12%
+Named features | 3 | 49% | 25% | 6 | 13% | 12%
 
 DINO1 | 8 | 33% | 25% | 6 | 11% | 12%
 
@@ -206,11 +206,11 @@ How it is counted: of each observation's 10 nearest neighbours among the other o
 
 ### Which cells are alike?
 
-“Combined” is made from the named features and DINO1, each table with the same weight. Its arrows are named features only, since one column of an embedding means nothing on its own.
+“Combined” is made from the named features and DINO1. Its arrows are named features only, since one column of an embedding means nothing on its own.
 
 One dot is one cell. Dots close together are similar in the two directions shown. A map is not a test. Use “Highlight” to see the repeats: if they separate, staining or imaging can be the reason.
 
-“Combined” uses all 3 explainable features and 8 columns of the other table DINO1. First, every column is put on the same scale. Then each table is given the same weight, so a table with many columns does not count more than one with few. The other buttons show one table alone.
+“Combined” uses all 3 named features and 8 columns of the other table DINO1. First, every column is put on the same scale. Then the named features count for one half, DINO1 for the other half, however many columns each has. The other buttons show one table alone.
 
 Map Values Method Colour by
 
@@ -224,35 +224,35 @@ One dot is one cell
 
 For a figure legend
 
-Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 23% and 13% of the variance. Arrows show the loadings of the features ranked first by their difference between the conditions. The view leaves out 1 cell.
+Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 named features and 8 columns of the table DINO1, standardised, one half of the weight on the named features and the other half on the other columns (Combined, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 23% and 13% of the variance. Arrows show the loadings of the features ranked first by their difference between the conditions. The view leaves out 1 cell.
 
-UMAP of 270 cells from 6 biological repeats, based on 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
+UMAP of 270 cells from 6 biological repeats, based on 3 named features and 8 columns of the table DINO1, standardised, one half of the weight on the named features and the other half on the other columns (Combined, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
-Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 standardised features (Explainable, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 67% and 19% of the variance. Arrows show the loadings of the features ranked first by their difference between the conditions. The view leaves out 1 cell.
+Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 standardised features (Named features, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 67% and 19% of the variance. Arrows show the loadings of the features ranked first by their difference between the conditions. The view leaves out 1 cell.
 
-UMAP of 270 cells from 6 biological repeats, based on 3 standardised features (Explainable, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
+UMAP of 270 cells from 6 biological repeats, based on 3 standardised features (Named features, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
 Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 8 standardised features (DINO1, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 18% and 16% of the variance. Arrows show the 5 largest loadings. The view leaves out 1 cell.
 
 UMAP of 270 cells from 6 biological repeats, based on 8 standardised features (DINO1, raw values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
-Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 23% and 13% of the variance. Arrows show the loadings of the features ranked first by their difference between the conditions. The view leaves out 1 cell.
+Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 named features and 8 columns of the table DINO1, standardised, one half of the weight on the named features and the other half on the other columns (Combined, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 23% and 13% of the variance. Arrows show the loadings of the features ranked first by their difference between the conditions. The view leaves out 1 cell.
 
-UMAP of 270 cells from 6 biological repeats, based on 3 explainable features and 8 columns of the table DINO1, standardised, each table given the same weight (Combined, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
+UMAP of 270 cells from 6 biological repeats, based on 3 named features and 8 columns of the table DINO1, standardised, one half of the weight on the named features and the other half on the other columns (Combined, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
-Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 standardised features (Explainable, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 67% and 19% of the variance. Arrows show the loadings of the features ranked first by their difference between the conditions. The view leaves out 1 cell.
+Principal component analysis (PCA) of 270 cells from 6 biological repeats, based on 3 standardised features (Named features, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). PC1 and PC2 explain 67% and 19% of the variance. Arrows show the loadings of the features ranked first by their difference between the conditions. The view leaves out 1 cell.
 
-UMAP of 270 cells from 6 biological repeats, based on 3 standardised features (Explainable, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
+UMAP of 270 cells from 6 biological repeats, based on 3 standardised features (Named features, normalised values). Each dot is one cell, coloured by condition (ctrl, n = 90; strong, n = 90; vehicle, n = 90). UMAP was calculated with n_neighbors = 15 and min_dist = 0.1.
 
-PCA, raw, Combined: UMAP, raw, Combined: PCA, raw, Explainable: UMAP, raw, Explainable: PCA, raw, DINO1: UMAP, raw, DINO1: PCA, normalised, Combined: UMAP, normalised, Combined: PCA, normalised, Explainable: UMAP, normalised, Explainable:
+PCA, raw, Combined: UMAP, raw, Combined: PCA, raw, Named features: UMAP, raw, Named features: PCA, raw, DINO1: UMAP, raw, DINO1: PCA, normalised, Combined: UMAP, normalised, Combined: PCA, normalised, Named features: UMAP, normalised, Named features:
 
 **Details**
 
-Normalised: Each explainable feature divided by the mean of its control in the same biological repeat (a fold change); other feature tables are left as measured.
+Normalised: Each named feature divided by the mean of its control in the same biological repeat (a fold change); other feature tables are left as measured.
 
 Raw: The values as measured, no correction.
 
-Centred per repeat: Each column of another feature table (an embedding) minus a median of its biological repeat, which removes a shift shared by the whole repeat (batch) and keeps the differences within it; the explainable features are not shown in this view.
+Centred per repeat: Each column of another feature table (an embedding) minus a median of its biological repeat, which removes a shift shared by the whole repeat (batch) and keeps the differences within it; the named features are not shown in this view.
 
 Batch: the other tables centred per biological repeat on the median of the per-condition medians of ctrl, strong and vehicle, the conditions in every repeat; the centred map reads them, never a test.
 
@@ -308,13 +308,13 @@ G1 | 84 (31%) | high area (d +3.2), high length (d +1.9) | 20 | 6 | 19% | strong
 
 The measured features can tell such groups apart. Other features can give other groups.
 
-Every condition pooled, clustered in each feature space apart: the 3 explainable features (270 cells), DINO1, 8 columns (270 cells) and the combined space of 3 explainable features and 8 columns of the other table DINO1 (270 cells); in each, HDBSCAN on a UMAP of the robust standardisation, each cluster then judged on all its features; groups found in two spaces are one when their cells overlap with a Jaccard index of 0.5 or more.
+Every condition pooled, clustered in each feature space apart: the 3 named features (270 cells), DINO1, 8 columns (270 cells) and the combined space of 3 named features and 8 columns of the other table DINO1 (270 cells); in each, HDBSCAN on a UMAP of the robust standardisation, each cluster then judged on all its features; groups found in two spaces are one when their cells overlap with a Jaccard index of 0.5 or more.
 
 group | neighbours inside | in largest field | found in
 
-P1 | – | 3% | the explainable features and the combined space
+P1 | – | 3% | the named features and the combined space
 
-G1 | 95% | 6% | the explainable features and the combined space
+G1 | 95% | 6% | the named features and the combined space
 
 G2 | 60% | 5% | DINO1
 
@@ -334,13 +334,13 @@ The comparison of the groups between conditions is exploratory: the method is no
 
 ### Which conditions are more similar to each other?
 
-“Combined”: the named features and DINO1 together, each table with the same weight. The answer is for “Combined”. The other buttons show one table alone (“Explainable”: the named features).
+“Combined”: the named features and DINO1 together. The named features count for one half, DINO1 for the other half. The answer is for “Combined”. The other buttons show one table alone.
 
 How far apart two conditions are over all the features together. The distance says how much. p says how often chance alone would give a distance this large.
 
 Closest: ctrl and vehicle (0.01). Furthest: strong and vehicle (1.58). 2 of the 3 pairs with at least 3 repeats are further apart than chance across the repeats.
 
-Explainable alone. Closest: ctrl and vehicle (0.00). Furthest: ctrl and strong (2.22). 2 of the 3 pairs with at least 3 repeats are further apart than chance across the repeats.
+Named features alone. Closest: ctrl and vehicle (0.00). Furthest: ctrl and strong (2.22). 2 of the 3 pairs with at least 3 repeats are further apart than chance across the repeats.
 
 DINO1 alone. Closest: ctrl and vehicle (0.02). Furthest: strong and vehicle (0.37). 2 of the 3 pairs with at least 3 repeats are further apart than chance across the repeats.
 
@@ -360,7 +360,7 @@ p on the repeats.
 
 Point at a square for its numbers. Enlarge a figure to read them all.
 
-A The distance over all the features, in the control's SD, the mean of the repeats. 0: no further apart than when the fields of both are mixed. Features that say nearly the same count once (11 features in 11 groups). Each feature table counts the same.
+A The distance over all the features, in the control's SD, the mean of the repeats. 0: no further apart than when the fields of both are mixed. Features that say nearly the same count once (11 features in 11 groups). The named features count for one half, DINO1 for the other half.
 
 Tree The closest conditions are joined first (agglomerative hierarchical clustering with average linkage). It is not a test: a tree always draws groups. Blue: the branch comes back in 80% or more when the fields are drawn again. Trust only these.
 
@@ -368,13 +368,13 @@ B Exploratory: the fields of both conditions are mixed at random in each repeat.
 
 C Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats. The features that differ can be others in each repeat. Green: p of 0.05 or less.
 
-“Combined” reads all the feature tables, each with the same weight. The other buttons make the same figures from one table alone. Compare which conditions are close in each. The numbers of two tables are not on one scale.
+“Combined” reads all the feature tables together. The other buttons make the same figures from one table alone. Compare which conditions are close in each. The numbers of two tables are not on one scale.
 
 For a figure legend
 
-Pairwise distances between conditions over all features (n = 6 biological repeats). (A) Distance between the means of two conditions, in units of the standard deviation of the control of the same repeat, after subtracting the distance expected by chance; mean of the repeats. Darker blue, more similar. Features with a rank correlation of about 0.7 or more were counted once. The tree was built by agglomerative hierarchical clustering with average linkage; blue branches were recovered in at least 80% of the trees when the fields were resampled. (B) P values of randomization tests that shuffle the fields of the two conditions within each repeat (exploratory). (C) P values of one-sided t-tests across the biological repeats. Green, p ≤ 0.05. P values were not corrected for multiple comparisons. The same was calculated from one feature table at a time (Explainable and DINO1).
+Pairwise distances between conditions over all features (n = 6 biological repeats). (A) Distance between the means of two conditions, in units of the standard deviation of the control of the same repeat, after subtracting the distance expected by chance; mean of the repeats. Darker blue, more similar. Features with a rank correlation of about 0.7 or more were counted once. The tree was built by agglomerative hierarchical clustering with average linkage; blue branches were recovered in at least 80% of the trees when the fields were resampled. (B) P values of randomization tests that shuffle the fields of the two conditions within each repeat (exploratory). (C) P values of one-sided t-tests across the biological repeats. Green, p ≤ 0.05. P values were not corrected for multiple comparisons. The same was calculated from one feature table at a time (Named features and DINO1).
 
-Combined: Explainable: DINO1:
+Combined: Named features: DINO1:
 
 **Details**
 
@@ -980,13 +980,13 @@ figures/condition_similarity_2.png | 83 kB
 
 figures/embedding_normalised_Combined.csv | 27 kB
 
-figures/embedding_normalised_Explainable.csv | 27 kB
+figures/embedding_normalised_Named_features.csv | 27 kB
 
 figures/embedding_raw_Combined.csv | 27 kB
 
 figures/embedding_raw_DINO1.csv | 27 kB
 
-figures/embedding_raw_Explainable.csv | 27 kB
+figures/embedding_raw_Named_features.csv | 27 kB
 
 figures/feature_discovery.csv | 3 kB
 
@@ -1024,21 +1024,21 @@ figures/neighbours_2.png | 40 kB
 
 figures/pca_loadings_normalised_Combined.csv | 0 kB
 
-figures/pca_loadings_normalised_Explainable.csv | 0 kB
+figures/pca_loadings_normalised_Named_features.csv | 0 kB
 
 figures/pca_loadings_raw_Combined.csv | 0 kB
 
 figures/pca_loadings_raw_DINO1.csv | 0 kB
 
-figures/pca_loadings_raw_Explainable.csv | 0 kB
+figures/pca_loadings_raw_Named_features.csv | 0 kB
 
 figures/pca_normalised_Combined.pdf | 28 kB
 
 figures/pca_normalised_Combined.png | 145 kB
 
-figures/pca_normalised_Explainable.pdf | 29 kB
+figures/pca_normalised_Named_features.pdf | 29 kB
 
-figures/pca_normalised_Explainable.png | 166 kB
+figures/pca_normalised_Named_features.png | 166 kB
 
 figures/pca_raw_Combined.pdf | 28 kB
 
@@ -1048,9 +1048,9 @@ figures/pca_raw_DINO1.pdf | 30 kB
 
 figures/pca_raw_DINO1.png | 170 kB
 
-figures/pca_raw_Explainable.pdf | 29 kB
+figures/pca_raw_Named_features.pdf | 29 kB
 
-figures/pca_raw_Explainable.png | 164 kB
+figures/pca_raw_Named_features.png | 164 kB
 
 figures/results_and_advice.csv | 3 kB
 
@@ -1066,9 +1066,9 @@ figures/umap_normalised_Combined.pdf | 22 kB
 
 figures/umap_normalised_Combined.png | 103 kB
 
-figures/umap_normalised_Explainable.pdf | 23 kB
+figures/umap_normalised_Named_features.pdf | 23 kB
 
-figures/umap_normalised_Explainable.png | 107 kB
+figures/umap_normalised_Named_features.png | 107 kB
 
 figures/umap_raw_Combined.pdf | 22 kB
 
@@ -1078,9 +1078,9 @@ figures/umap_raw_DINO1.pdf | 23 kB
 
 figures/umap_raw_DINO1.png | 107 kB
 
-figures/umap_raw_Explainable.pdf | 23 kB
+figures/umap_raw_Named_features.pdf | 23 kB
 
-figures/umap_raw_Explainable.png | 105 kB
+figures/umap_raw_Named_features.png | 105 kB
 
 figures/whole_tables.pdf | 11 kB
 
@@ -1098,7 +1098,7 @@ report_full.txt | 50 kB
 
 DINO1: 8 feature columns, every observation matched once by condition, biological_repeat, image_file, label_id; no missing value.
 
-3 explainable features and 8 columns of the other table DINO1. The other tables are never tested feature by feature: they are tested whole, beside the features, and join the maps, the populations, the copy checks and their own fingerprints, not novelty or unusual observations, which read the explainable features only; in the combined space each table counts as much as the explainable features, its first axis weighing as much as theirs.
+3 named features and 8 columns of the other table DINO1. The other tables are never tested feature by feature: they are tested whole, beside the features, and join the maps, the populations, the copy checks and their own fingerprints, not novelty or unusual observations, which read the named features only; in the combined space the named features count for one half, DINO1 for the other half.
 
 Batch: the other tables centred per biological repeat on the median of the per-condition medians of ctrl, strong and vehicle, the conditions in every repeat; the centred map reads them, never a test.
 
@@ -1160,7 +1160,7 @@ Cohen's dThe difference of two means in units of their pooled standard deviation
 
 ### Figures
 
-PCA and loadingsThe two directions along which the standardised features vary most, each labelled with its share of the variance; an arrow shows how much a best-ranked feature weighs on each direction. Describes, does not test.Where: Do the conditions look different overall?.UMAPA map that keeps each cell's nearest neighbours close, so it can show groups that PCA mixes. Its axes have no units and distances between groups are not to scale. Describes, does not test; on raw values a separation can be a batch between repeats.Where: Do the conditions look different overall?.See: McInnes L, Healy J, Melville J. UMAP: Uniform Manifold Approximation and Projection for dimension reduction. arXiv:1802.03426. 2018.Explainable featuresMeasurements with a meaning of their own, such as an area or a brightness. The numbers of an image embedding have none alone, so they are read only together.Where: Do the conditions look different overall?.Image embedding (DINOv2)A long list of numbers that a trained computer model calculates for each cell from its pixels. Cells that look alike have similar numbers. DINOv2 is one such model.Where: Do the conditions look different overall?.HDBSCANThe method that finds the groups: cells that lie close together, with fewer cells around them, are one group.Where: Are there distinct groups of cells?.Jaccard indexHow much two groups overlap: the cells in both, divided by the cells in at least one. 1: the same cells. 0: none in common.Where: Are there distinct groups of cells?.Other feature tables and the combined mapFeatures not read one by one, such as a deep-learning embedding, loaded as named tables beside the explainable features and never tested feature by feature: each is tested whole instead, its centre against its control's in every repeat. Each has its own map; in the combined map every table has the same weight, however many columns it has (each is divided by its first singular value). Under each map, the share of each cell's nearest neighbours in its biological repeat, outside its field, that have its condition, against chance: how far the conditions separate in that table; and within each condition, the share that have its repeat: how far the repeats do. Describes, does not test.Where: Do the conditions look different overall?.
+PCA and loadingsThe two directions along which the standardised features vary most, each labelled with its share of the variance; an arrow shows how much a best-ranked feature weighs on each direction. Describes, does not test.Where: Do the conditions look different overall?.UMAPA map that keeps each cell's nearest neighbours close, so it can show groups that PCA mixes. Its axes have no units and distances between groups are not to scale. Describes, does not test; on raw values a separation can be a batch between repeats.Where: Do the conditions look different overall?.See: McInnes L, Healy J, Melville J. UMAP: Uniform Manifold Approximation and Projection for dimension reduction. arXiv:1802.03426. 2018.Named featuresMeasurements with a meaning of their own, such as an area or a brightness. The numbers of an image embedding have none alone, so they are read only together.Where: Do the conditions look different overall?.Image embedding (DINOv2)A long list of numbers that a trained computer model calculates for each cell from its pixels. Cells that look alike have similar numbers. DINOv2 is one such model.Where: Do the conditions look different overall?.HDBSCANThe method that finds the groups: cells that lie close together, with fewer cells around them, are one group.Where: Are there distinct groups of cells?.Jaccard indexHow much two groups overlap: the cells in both, divided by the cells in at least one. 1: the same cells. 0: none in common.Where: Are there distinct groups of cells?.Other feature tables and the combined mapFeatures not read one by one, such as a deep-learning embedding, loaded as named tables beside the named features and never tested feature by feature: each is tested whole instead, its centre against its control's in every repeat. Each has its own map; in the combined map the named features count for one half and all the other tables together for the other half, however many columns they have. Under each map, the share of each cell's nearest neighbours in its biological repeat, outside its field, that have its condition, against chance: how far the conditions separate in that table; and within each condition, the share that have its repeat: how far the repeats do. Describes, does not test.Where: Do the conditions look different overall?.
 
 ### The data
 
