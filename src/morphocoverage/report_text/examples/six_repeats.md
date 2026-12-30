@@ -204,23 +204,23 @@ mean of log2(1 + distance in SD) (0: none; no upper limit)
 
 Is each condition like itself?
 
-features | ctrl | strong | vehicle
+compared | Named features | Combined | DINO1
 
-Named features | 0.17 | 0.63 | 0.16
+ctrl | 0.17 | 0.16 | 0.08
 
-Combined | 0.16 | 0.42 | 0.13
+strong | 0.63 | 0.42 | 0.15
 
-DINO1 | 0.08 | 0.15 | 0.06
+vehicle | 0.16 | 0.13 | 0.06
 
 Are the conditions different from each other?
 
-features | ctrl and strong | ctrl and vehicle | strong and vehicle
+compared | Combined | Named features | DINO1
 
-Combined | 8.8 | -0.8 | 8.2
+ctrl and strong | 8.8 | 8.0 | 3.6
 
-Named features | 8.0 | -1.1 | 7.9
+ctrl and vehicle | -0.8 | -1.1 | -0.8
 
-DINO1 | 3.6 | -0.8 | 4.6
+strong and vehicle | 8.2 | 7.9 | 4.6
 
 **Legend**
 

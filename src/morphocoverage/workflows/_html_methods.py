@@ -134,15 +134,17 @@ def _graph(ranking: Ranking) -> str:
 
 
 def _numbers(rankings: list[Ranking]) -> str:
-    """The scores of each comparison for each set of features, folded: a table for each graph."""
+    """The scores of each comparison for each set of features, folded: a table for each graph,
+    a row for each condition or pair, so many conditions make it longer, not wider."""
     tables = ""
     for ranking in (one for one in rankings if one.ranks[0].each):
-        names = list(ranking.ranks[0].each)
-        head = "".join(f"<th>{html.escape(name)}</th>" for name in (TEXT["head"], *names))
+        ranks = ranking.ranks
+        named = (TEXT["head"], *(rank.name for rank in ranks))
+        head = "".join(f"<th>{html.escape(name)}</th>" for name in named)
         rows = ""
-        for rank in ranking.ranks:
-            cells = [ranking.said(rank.each[n]) if n in rank.each else "–" for n in names]
-            rows += f"<tr><td>{html.escape(rank.name)}</td><td>{'</td><td>'.join(cells)}</td></tr>"
+        for name in ranks[0].each:
+            cells = [ranking.said(r.each[name]) if name in r.each else "–" for r in ranks]
+            rows += f"<tr><td>{html.escape(name)}</td><td>{'</td><td>'.join(cells)}</td></tr>"
         tables += (
             f"<p>{html.escape(ranking.title)}</p>"
             f'<div class="scroll"><table><tr>{head}</tr>{rows}</table></div>'

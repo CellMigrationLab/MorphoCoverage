@@ -178,23 +178,17 @@ mean of log2(1 + distance in SD) (0: none; no upper limit)
 
 Is each condition like itself?
 
-features | ctrl | a
+compared | Named features | Combined | DINO1
 
-Named features | 0.48 | 0.40
+ctrl | 0.48 | 0.51 | 0.28
 
-Combined | 0.51 | 0.37
-
-DINO1 | 0.28 | 0.11
+a | 0.40 | 0.37 | 0.11
 
 Are the conditions different from each other?
 
-features | ctrl and a
+compared | Named features | Combined | DINO1
 
-Named features | 2.51
-
-Combined | 2.30
-
-DINO1 | 1.49
+ctrl and a | 2.51 | 2.30 | 1.49
 
 **Legend**
 

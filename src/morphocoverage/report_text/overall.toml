@@ -97,7 +97,7 @@ mean = "The mean, written at the right."
 each = "One condition, or two conditions compared (median of the repeats). Point at it for its name."
 said = "mean"
 numbers = "The score of each condition"
-head = "features"
+head = "compared"
 paper = """
 Separation of the conditions by each set of features, on the values as measured. Large dots, mean; small dots,
 median of n = {repeats}."""
