@@ -16,13 +16,17 @@ from .._wording import count, listing, percent
 from ..embedding import MIN_FEATURES, Embedding
 from ..feature_tables import EXPLAINABLE
 from ..plots_overview import Bar, neighbours_figure
+from ..sampling_unit._text_bank import section
 from ..separation import Separation, lift
 from ._contrasts import left_out_sentence
 from ._feature_space import space_names
+from ._html_choice import choice
 from ._html_render import legend_box, legend_line
 from ._html_static import legend_text, neighbours_text, printed
 from .answers import overall
 from .answers.words import Words, capital
+
+SWITCH = section("sources").choice
 
 # The conditions drawn in "How different does each condition look?", the clearest first.
 ALIKE_ROWS = 12
@@ -126,18 +130,33 @@ class Neighbours(NamedTuple):
     details: str = ""
     bars: Sequence[Bar] = ()
 
-    def under(self, table: str, how: str, folder: Path) -> Neighbours:
-        """With what is under the figure (its files in ``folder``) and, in Details, the ``table``
-        of every kind of values and ``how`` it is counted."""
-        details = f"{table}<p>{html.escape(how)}</p>"
+    def with_files(self, folder: Path, name: str = "neighbours") -> str:
+        """The figure and the row of its files (``name``, in ``folder``) under it."""
         if not self.bars:
-            return self._replace(details=details)
-        drawn = {"neighbours": (neighbours_figure(self.bars), "Closest neighbours")}
-        markup = self.markup + printed(drawn, folder)
-        return self._replace(markup=markup, details=details)
+            return self.markup
+        return self.markup + printed({name: (neighbours_figure(self.bars), "")}, folder)
 
 
 NO_NEIGHBOURS = Neighbours()
+
+
+def neighbours_of_each(
+    found: dict[str, Any], view: str, spaces: Sequence[str], drawn: tuple[Words, dict[str, str]],
+    folder: Path,
+) -> Neighbours:  # fmt: skip
+    """The closest neighbours on the map shown first (``neighbours_part``: the first of ``spaces``,
+    the values ``view``), with the switch to each other table alone, its values as measured where
+    it has no others; the files in ``folder``."""
+    first = neighbours_part(found, view, spaces[0], *drawn)
+    panels = [(spaces[0], first.with_files(folder))]
+    for i, space in enumerate(spaces[1:], start=1):
+        own = view if _space_row(found, view, space) is not None else "raw"
+        alone = neighbours_part(found, own, space, *drawn)
+        if alone.markup and first.markup:
+            said = html.escape(SWITCH["alone"].format(table=space, answer=alone.answer))
+            files = alone.with_files(folder, f"neighbours_{i}")
+            panels.append((space, f'<p class="note">{said}</p>{files}'))
+    return first._replace(markup=choice(panels))
 
 
 def neighbours_part(

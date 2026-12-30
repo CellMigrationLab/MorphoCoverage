@@ -4,14 +4,17 @@
 [uses]
 inspect = "Unusual values: the named features only. Copied rows: every table."
 neighbours = """
-The bars: the named features and {tables} together, each table with the same weight. Each one
-alone is in Details."""
+“Combined”: the named features and {tables} together, each table with the same weight. The answer is
+for “Combined”. The other buttons show one kind alone (“Explainable”: the named features)."""
 map = """
 “Combined” is made from the named features and {tables}. Its arrows are named features only, since
 one column of an embedding means nothing on its own."""
 groups = """
-Groups are searched separately in the named features, in {tables}, and in all of them together. The table says where each group was found."""
-similar = "The named features and {tables} together, each table with the same weight."
+Groups are searched separately in the named features, in {tables}, and in all of them together
+(“Combined”). Choose where a group was found with the buttons."""
+similar = """
+“Combined”: the named features and {tables} together, each table with the same weight. The answer is
+for “Combined”. The other buttons show one kind alone (“Explainable”: the named features)."""
 new-states = "The named features only."
 conditions = """
 Each named feature has an answer. An embedding ({tables}) has one answer for all its columns together, in
@@ -24,3 +27,10 @@ the lines with its name."""
 plan = """
 Each named feature has an answer. An embedding ({tables}) has one answer for all its columns together, on
 the lines with its name."""
+
+# The switch of the sections that can be read from each table: its buttons beside the tables' names.
+[choice]
+label = "Features used"
+together = "Combined"
+alone = "{table} alone. {answer}"
+every = "All groups"

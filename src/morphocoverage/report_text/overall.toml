@@ -123,6 +123,7 @@ means of two conditions, in units of the standard deviation {scale}, after subtr
 distance expected by chance{mean}. Darker blue, more similar.{through} Features with a rank correlation of about {ALIKE}
 or more were counted once. The tree was built by {CLUSTERING}; blue branches were recovered in at
 least {TRUSTED} of the trees when the {mixed} were resampled. (B) {within}. (C) {across}.{key}"""
+"similar, alone" = "The same was calculated from one feature table at a time ({tables})."
 "similar, mean" = "; mean of the repeats"
 "similar, mixed" = """
 P values of randomization tests that shuffle the {mixed} of the two conditions{each} (exploratory)"""
@@ -160,6 +161,10 @@ Never in the same repeat: the distance goes through {control} and can hold a dif
 the repeats. No test."""
 "† hover" = "never in one repeat: through {control}, no p"
 tables = " Each feature table counts the same."
+compare = """
+“Combined” reads all the feature tables, each with the same weight. The other buttons make the same
+figures from one table alone. Compare which conditions are close in each. The numbers of two tables
+are not on one scale."""
 "not tested B" = "B: too few fields to mix."
 "not tested C" = "C: fewer than {MIN_REPEATS} repeats hold both."
 "furthest from the control" = """

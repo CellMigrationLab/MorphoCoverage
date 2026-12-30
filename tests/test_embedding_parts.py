@@ -3,6 +3,9 @@ answer for the whole where they do not (``_whole_table.table_parts``)."""
 
 from __future__ import annotations
 
+import re
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -45,7 +48,7 @@ def test_the_parts_of_a_table_are_read_in_its_column_names(kind):
     assert not parts or sorted(c for held in parts.values() for c in held) == sorted(columns)
 
 
-def _tables(columns: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+def _tables(columns: list[str], conditions=("ctrl", "drug")) -> tuple[pd.DataFrame, pd.DataFrame]:
     """3 repeats of a control and a condition that moves the first 6 columns only."""
     rng = np.random.default_rng(3)
     rows = [
@@ -56,7 +59,7 @@ def _tables(columns: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
             "position_id": f"{c}{r}_{f}",
         }
         for r in range(3)
-        for c in ("ctrl", "drug")
+        for c in conditions
         for f in range(3)
         for _ in range(6)
     ]
@@ -91,3 +94,34 @@ def test_the_page_shows_each_channel_only_where_the_model_has_them(kind, tmp_pat
     if expected:  # the channel that was moved, and not the other
         assert tests["p_repeats"]["model: DNA"] <= 0.05
         assert tests["effect"]["model: DNA"] > 3 * tests["effect"]["model: ER"]
+
+
+def test_every_section_read_from_several_tables_has_the_same_choice(tmp_path):
+    columns, _ = SPLIT["joint_model"]
+    objects, fovs = _tables(columns, ("ctrl", "drug", "other"))
+    named = ("area", "perimeter", "solidity")
+    setup = Setup(
+        readout="area",
+        features=named,
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+        feature_tables={"model": columns},
+    )
+    made = report(objects, fovs, setup)
+    page = html_report(made, objects, fovs, tmp_path).read_text(encoding="utf-8")
+    switches = re.findall(r'<div class="choice.*?</span></div>', page)
+    names = [re.findall(r">([^<]+)</button>", switch) for switch in switches]
+    each = ["Combined", "Explainable", "model"]
+    assert names.count(each) == 2  # the closest neighbours, the similarity
+    held = made.results["similarity"]
+    assert list(held.alone) == each[1:]
+    # Each one alone is the comparison that a report on that table alone makes.
+    alone = replace(setup, feature_tables=None)
+    found = report(objects, fovs, alone).results["similarity"].found
+    np.testing.assert_allclose(held.alone["Explainable"].distance, found.distance)
+    np.testing.assert_allclose(held.alone["Explainable"].p, found.p)
+    table = pd.read_csv(tmp_path / "figures" / "condition_similarity.csv")
+    assert table.groupby("features", sort=False).size().to_dict() == dict.fromkeys(each, 3)
+    # The model's columns were moved, not the named features.
+    far = {n: held.alone[n].distance[0].max() for n in each[1:]}
+    assert far["model"] > far["Explainable"]

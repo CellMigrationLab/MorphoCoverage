@@ -702,6 +702,10 @@
     "data.simulations.decisions.populations = ('none', 'clear', 'weak', 'rare', 'split', 'batch')",
     "data.simulations.decisions.tissue = ('uniform', 'correlated', 'gradient', 'niche')"
    ],
+   "SWITCH": [
+    "workflows._html_map_text = section('sources').choice",
+    "workflows._html_similar = section('sources').choice"
+   ],
    "TABLE_COLUMNS": [
     "retrospective.effect_preservation = [REPEAT_COLUMN, 'condition', 'control_condition', 'fovs', 'share', 'same_directi",
     "workflows._result_answers = ['feature', 'kind', 'condition', 'control', 'compared', 'donors', 'control_donor"

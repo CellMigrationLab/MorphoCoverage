@@ -94,7 +94,7 @@ Not checked whether one field changes the result: fewer than 4 fields in 4 group
 
 ### Do the conditions look different overall?
 
-The bars: the named features and DINO1 together, each table with the same weight. Each one alone is in Details.
+“Combined”: the named features and DINO1 together, each table with the same weight. The answer is for “Combined”. The other buttons show one kind alone (“Explainable”: the named features).
 
 The bar is the share of a cell's closest neighbours that come from its own condition, in the same repeat. The line is the share that chance gives.
 
@@ -117,6 +117,46 @@ a | | 62% | 40%
 For a figure legend
 
 Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 2 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
+
+Explainable alone. All conditions together (median of the repeats): 67% of a cell's closest neighbours are from its own condition. By chance: 40%.
+
+condition | neighbours from its own condition | share | by chance
+
+ctrl | | 69% | 40%
+
+a | | 66% | 40%
+
+**Legend**
+
+▬ The share (median of the repeats).
+
+● One repeat.
+
+┃ By chance.
+
+For a figure legend
+
+Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 2 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Explainable, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
+
+DINO1 alone. All conditions together (median of the repeats): 52% of a cell's closest neighbours are from its own condition. By chance: 40%.
+
+condition | neighbours from its own condition | share | by chance
+
+ctrl | | 57% | 40%
+
+a | | 47% | 40%
+
+**Legend**
+
+▬ The share (median of the repeats).
+
+● One repeat.
+
+┃ By chance.
+
+For a figure legend
+
+Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 2 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (DINO1, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
 
 **Details**
 
@@ -194,13 +234,23 @@ Data behind the maps:
 
 #### Are there distinct groups of cells?
 
-Groups are searched separately in the named features, in DINO1, and in all of them together. The table says where each group was found.
+Groups are searched separately in the named features, in DINO1, and in all of them together (“Combined”). Choose where a group was found with the buttons.
 
 Cells that are alike are put in groups, whatever their condition. All groups are exploratory. The number of groups can change with more cells or more repeats. They are searched on a UMAP with up to 5 dimensions. The map shows 2, so a group can look split there, or lie over another.
 
 2 groups (exploratory).
 
 Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). P1, when it is there, is all the rest: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
+
+group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
+
+G1 | 25 (42%) | found in the combined space only; named features that differ most: high area (d +2.3), high length (d +1.1) | 7 | 2 | 52% | a: higher in 2 of 2, 80% vs 3.3%, the mean of 2026_01_05 and 2026_01_12, not tested | a · 2026_01_05 · field_01.tif (5); a · 2026_01_05 · field_02.tif (4); a · 2026_01_05 · field_03.tif (4)
+
+G2 | 23 (38%) | found in the combined space only; named features that differ most: low area (d -1.9), low length (d -1.5) | 6 | 2 | 52% | a: lower in 2 of 2, 0% vs 77%, the mean of 2026_01_05 and 2026_01_12, not tested | ctrl · 2026_01_12 · field_03.tif (5); ctrl · 2026_01_05 · field_01.tif (4); ctrl · 2026_01_05 · field_02.tif (4)
+
+No group was found there.
+
+No group was found there.
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
@@ -698,7 +748,7 @@ With a settings file: write new_kinds = true under [entry].
 
 ## Where are my results?
 
-In 57 files. Open Details to save them.
+In 61 files. Open Details to save them.
 
 **Details**
 
@@ -759,6 +809,14 @@ figures/length_repeats.csv | 0 kB
 figures/neighbours.pdf | 12 kB
 
 figures/neighbours.png | 31 kB
+
+figures/neighbours_1.pdf | 12 kB
+
+figures/neighbours_1.png | 31 kB
+
+figures/neighbours_2.pdf | 12 kB
+
+figures/neighbours_2.png | 31 kB
 
 figures/pca_loadings_normalised_Combined.csv | 0 kB
 

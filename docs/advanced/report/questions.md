@@ -251,7 +251,9 @@ folded under it.
 
 Under the maps, with 3 conditions or more (owner, 28 December 2026). Three small figures compare
 every two conditions over all the features at once; "Enlarge" shows every name and number, and
-`condition_similarity.csv` holds them.
+`condition_similarity.csv` holds them. With several feature tables, the buttons above the figures
+choose all of them together (“Combined”, shown first) or one alone; so do those of the closest
+neighbours, the map and the groups.
 
 - **A, how far apart?** In each repeat, the features are put on the control's scale (its mean
   and SD; without a control, the SD within the conditions). The distance is that between the

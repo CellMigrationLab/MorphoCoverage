@@ -532,6 +532,7 @@ src/morphocoverage/
         _html_plotly_script.py  # private: the script drawing the Plotly figures
         _html_style.py     # private: the page's style sheet (light/dark, drawer, lightbox)
         _html_card.py      # private: one card: title, sign, grey answer, help; the parts every card shares
+        _html_choice.py    # private: the switch between the feature tables (all together, each one alone), the same in every section
         _html_answers.py   # private: the results on the page (ResultAnswers): one line per result, its repeats, curves and legend
         _html_curves.py    # private: the curve of the smallest difference seen against the fields
         _html_imaged.py    # private: the table of what was imaged, conditions by repeats

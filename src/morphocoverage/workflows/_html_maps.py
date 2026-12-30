@@ -68,7 +68,7 @@ from ._html_map_text import (
     Neighbours,
     batch_words,
     comparison_table,
-    neighbours_part,
+    neighbours_of_each,
     separation_table,
     unmapped_note,
 )
@@ -178,7 +178,7 @@ class _Ready(NamedTuple):
 class Maps(NamedTuple):
     """The overall view of the data: the interactive maps with what is under them (empty without
     any), what they leave out, what goes in their Details, and the closest neighbours of each
-    condition (``neighbours_part``)."""
+    condition (``neighbours_of_each``)."""
 
     markup: str = ""
     left: str = ""
@@ -286,9 +286,9 @@ def _section(
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
-    alike = neighbours_part(
-        separations, data["values"][0], spaces[0], result.said.words, coloured
-    ).under(comparison, neighbours, folder)
+    drawn = result.said.words, coloured
+    alike = neighbours_of_each(separations, data["values"][0], spaces, drawn, folder)
+    alike = alike._replace(details=f"{comparison}<p>{html.escape(neighbours)}</p>")
     missing = len(objects) - len(first.points)
     left = overall.left_out(result.said.words, missing) if missing else ""
     return Maps(markup, left, _details(data["values"], data_files, notes[1:]), alike)
