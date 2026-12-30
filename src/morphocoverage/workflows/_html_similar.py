@@ -184,7 +184,7 @@ def _legend(held: Any, paper: str) -> str:
         scale="the control's SD" if control is not None else "the SD within the conditions",
         features=count(found.features, "feature"),
         groups=count(found.groups, "group"),
-        tables=said["tables"] if held.tables > 1 else "",
+        tables=said["tables"].format(Weight=capital(held.weight)) if held.weight else "",
     )
     if found.through.any():
         lines["†"] = said["†"].format(control=html.escape(str(control)))

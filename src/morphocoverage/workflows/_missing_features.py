@@ -67,7 +67,7 @@ def _tables(setup: Any) -> dict[str, list[str]]:
     observation table's own features first, then each explainable and each other table."""
     explainable = setup.explainable_tables or {}
     inside = {c for columns in explainable.values() for c in columns}
-    own = "the observation table's features" if explainable else "the explainable features"
+    own = "the observation table's features" if explainable else "the named features"
     tables = {own: [c for c in setup.columns if c not in inside]}
     tables.update({n: list(cols) for n, cols in explainable.items()})
     tables.update({n: list(cols) for n, cols in (setup.feature_tables or {}).items()})
@@ -117,7 +117,7 @@ def with_left_out(objects: pd.DataFrame, setup: Any) -> Any:
 
 
 def constant_features(objects: pd.DataFrame, setup: Any) -> dict[str, str]:
-    """The explainable features that are 0, or one same negative value, in every observation,
+    """The named features that are 0, or one same negative value, in every observation,
     each in words: no control mean divides them and no grouping reads them (owner, 23 December
     2026). Never the readout, which is what the report answers with, nor a feature with another
     value or a missing one; one same positive value divides."""
@@ -162,7 +162,7 @@ def read_together(setup: Any, left: Mapping[str, float] | None = None) -> Any:
 
 
 def refuse_nothing_left(setup: Any) -> None:
-    """Refuse (``ValueError``) a Setup without explainable features whose every column of the
+    """Refuse (``ValueError``) a Setup without named features whose every column of the
     other tables is left out: there is nothing to read."""
     view = read_together(setup)
     if view.columns or view.feature_tables:
@@ -267,7 +267,7 @@ def dropped_reason(
     values: pd.DataFrame, raw: pd.DataFrame, columns: Sequence[str], setup: Any
 ) -> str:
     """Why observations with every raw value of ``columns`` have none in ``values`` (audit 8):
-    an explainable feature normalised without the own control, a table's repeat with no
+    an named feature normalised without the own control, a table's repeat with no
     condition to centre on; empty when none is."""
     reasons = []
     for part, why in (

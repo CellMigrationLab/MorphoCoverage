@@ -135,7 +135,7 @@ def check_positive(setup: Setup) -> None:
 
 
 def check_scales(setup: Setup) -> None:
-    """``scales`` (plan v2, owner, 2026-10-06): a mapping of explainable features to
+    """``scales`` (plan v2, owner, 2026-10-06): a mapping of named features to
     ``"ratio"`` (the paired test across repeats on the log ratio to the control) or
     ``"difference"``, stored as a dict; a feature not declared keeps the automatic rule
     (``statistics.log_scale``). A name that is no declared explainable column is refused once
@@ -158,7 +158,7 @@ def check_scales(setup: Setup) -> None:
         unknown = sorted(set(setup.scales) - known)
         if unknown:
             raise ValueError(
-                f"scales names {unknown[:3]}, not declared explainable features: a scale is "
+                f"scales names {unknown[:3]}, not declared named features: a scale is "
                 "declared for the features tested one by one (readout, features)"
             )
 
@@ -302,17 +302,17 @@ def warn_novelty_dimension(setup: Setup) -> None:
 
 
 def check_embedding_only(setup: Setup) -> None:
-    """An embedding-only Setup (``readout=None``, owner 2026-10-06) declares no explainable
+    """An embedding-only Setup (``readout=None``, owner 2026-10-06) declares no named
     feature, nothing to normalise and no intensity: refused otherwise, with what to do."""
     if setup.readout is not None:
         return
     if setup.features:
         raise ValueError(
-            "features are explainable features, read one by one: declare the readout among "
+            "features are named features, read one by one: declare the readout among "
             "them (readout=None declares none, for a report on the other feature tables alone)"
         )
     if setup.intensity_features:
-        raise ValueError("intensity_features are explainable features: readout=None has none")
+        raise ValueError("intensity_features are named features: readout=None has none")
 
 
 def check_few_fovs(setup: Setup) -> None:

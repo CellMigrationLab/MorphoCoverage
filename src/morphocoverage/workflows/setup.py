@@ -120,7 +120,7 @@ class Setup:
     - ``intensity_features``: with several controls, declared columns compared between the
       controls for an acquisition gap, beside every declared column whose name contains
       "intensity" (``_acquisition_gap``, owner 2026-10-05).
-    - ``scales``: each explainable feature's scale for the tests across repeats, ``{"area":
+    - ``scales``: each named feature's scale for the tests across repeats, ``{"area":
       "ratio", "velocity": "difference"}`` (plan v2, owner, 2026-10-06; ``check_scales``);
       a feature not named keeps the automatic rule (log ratio when every value is positive).
     - ``feature_tables``: the non-explainable feature tables, each name with its columns,
@@ -128,7 +128,7 @@ class Setup:
       join the maps, the populations, the copy checks and their own fingerprints, never
       novelty or unusual observations (owner, 2026-10-06; ``_feature_space``).
       ``explainable_tables``: the explainable ones (fiberfeatures, CellProfiler), each name
-      with its final columns, explainable features to declare in ``features``; with none
+      with its final columns, named features to declare in ``features``; with none
       declared, every column of them is a feature (owner, 2026-10-06). Both are set by the
       workflows' ``feature_tables=``.
     - ``normalize``: ``"control_mean"`` divides every feature (the readout
@@ -331,13 +331,13 @@ class Setup:
         ``benchmark`` and ``live_session``, so one rule gives one verdict on the
         same data whichever workflow runs it.
         """
-        if self.readout is None:  # embedding-only: no explainable feature
+        if self.readout is None:  # embedding-only: no named feature
             return []
         return [self.readout, *(f for f in self.features if f != self.readout)]
 
     @property
     def embedding_only(self) -> bool:
-        """Whether no explainable feature is declared (no readout): the other feature tables
+        """Whether no named feature is declared (no readout): the other feature tables
         are then all the report reads (owner, 2026-10-06)."""
         return self.readout is None
 

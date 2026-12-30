@@ -10,7 +10,7 @@ Population summary: not declared (tolerances=()), the whole distribution being t
 mean-precision rules are not declared; the tests still compare the mean of {readout} between the
 conditions."""
 "no readout" = """
-Population summary: none, as there is no readout (no explainable features, an embedding-only
+Population summary: none, as there is no readout (no named features, an embedding-only
 report), so the mean-precision rules are not applicable; the targets are the fingerprint of each
 feature table and the labelled phenotype, when declared."""
 "within, short" = ", within {tolerances} (judged on held-back fields by optimise)"

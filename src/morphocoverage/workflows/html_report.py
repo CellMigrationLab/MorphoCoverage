@@ -39,7 +39,7 @@ from .._wording import listing, plural, unpaired_code
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
-from ._feature_space import attached, with_table
+from ._feature_space import attached, weight_words, with_table
 from ._html_answers import (
     across_block,
     controls_of,
@@ -103,7 +103,7 @@ from ._unpaired_answer import split_folders_html, unpaired_html
 from ._unshared_repeats import unshared_html
 from .answers import conditions, enough, fields, groups, limits, next_time, overall, overview, short
 from .answers.sections import SECTIONS
-from .answers.words import Words
+from .answers.words import Words, capital
 from .retrospective import Report
 
 REPORT_FILE = "report.html"
@@ -139,9 +139,10 @@ class _Built:
         if not (setup.columns and setup.feature_tables):
             return ""
         tables = list(setup.feature_tables)
-        more = SOURCES.weight["several"].format(n=len(tables)) if len(tables) > 1 else ""
         return SOURCES.uses.get(key, "").format(
-            tables=listing(tables, 4), all=listing(["the named features", *tables], 5), more=more
+            tables=listing(tables, 4),
+            all=listing(["the named features", *tables], 5),
+            Weight=capital(weight_words(setup)),
         )
 
 

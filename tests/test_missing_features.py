@@ -86,7 +86,7 @@ def test_a_feature_often_missing_is_left_out_and_every_cell_stays():
     assert "texture" not in populations["features"]
     space = result.results["separation"].spaces.iloc[0]
     assert (space["features"], space["left_out"]) == (3, 0)
-    assert "the 3 explainable features" in result.results["unusual"].settings["space"]
+    assert "the 3 named features" in result.results["unusual"].settings["space"]
     said = _said(result)
     assert "1 feature left out of the analyses that read every feature at once" in said
     assert "texture (5.0%)" in said and "with a missing value of" not in said
@@ -110,7 +110,7 @@ def test_below_the_share_the_cells_are_left_out_and_counted_by_condition():
     assert result.setup.left_out_features is None
     assert result.results["populations"].populations.settings["incomplete_observations"] == 6
     assert (
-        "6 cells with a missing value of the explainable features left out of these analyses: "
+        "6 cells with a missing value of the named features left out of these analyses: "
         "drug 6 of 300 (2%); none in the others." in _said(result)
     )
 
@@ -288,11 +288,11 @@ def test_a_column_of_another_table_is_left_out_of_its_map_and_its_tests(tmp_path
     whole = result.results["whole_table"].settings
     assert whole["tables"] == {"DINO": 4} and whole["left_out"] == {"DINO": 0}
     spaces = result.results["separation"].spaces.set_index("space")
-    assert spaces["features"].to_dict() == {"Combined": 8, "Explainable": 4, "DINO": 4}
+    assert spaces["features"].to_dict() == {"Combined": 8, "Named features": 4, "DINO": 4}
     assert (spaces["left_out"] == 0).all()
-    assert "4 explainable features and 4 columns of the other table DINO" in _said(result)
+    assert "4 named features and 4 columns of the other table DINO" in _said(result)
     page = _quiet(html_report, result, objects, fovs, tmp_path, feature_tables=tables).read_text()
-    assert "uses all 4 explainable features and 4 columns of the other table DINO." in page
+    assert "uses all 4 named features and 4 columns of the other table DINO." in page
     assert "d4 (5.0%)" in page
 
 
@@ -390,7 +390,7 @@ def test_a_named_feature_costs_only_the_measured_cells():
     merged, setup, _ = attached(objects, fovs, setup, None)
     notes = missing_notes(merged, fovs, setup)
     assert any("your settings name them" in n and "So 20 cells of 600" in n for n in notes)
-    assert any(n.startswith("10 cells without any value of the explainable") for n in notes)
+    assert any(n.startswith("10 cells without any value of the named") for n in notes)
 
 
 def test_the_notebook_s_prefixes_leave_out_a_measurement_and_keep_every_cell(tmp_path):

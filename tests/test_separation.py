@@ -119,17 +119,17 @@ def test_the_combined_space_is_shown_apart_under_feature_table():
     spaces = pd.DataFrame(
         [
             {"space": "Combined", "features": 9, "share": 0.9, "chance": 0.3, "repeats": 3},
-            {"space": "Explainable", "features": 3, "share": 0.4, "chance": 0.3, "repeats": 3},
+            {"space": "Named features", "features": 3, "share": 0.4, "chance": 0.3, "repeats": 3},
             {"space": "DINO", "features": 6, "share": 0.8, "chance": 0.3, "repeats": 3},
         ]
     ).assign(repeat_share=0.3, repeat_chance=0.3, conditions=3, left_out=0, single=0)
     found = Separation(pd.DataFrame(), spaces, {})
     lines = found.comparison().splitlines()
     assert lines[0].split()[:2] == ["feature", "table"]
-    assert [line.split()[0] for line in lines[1:]] == ["DINO", "Explainable", "Combined"]
+    assert [line.split()[0] for line in lines[1:]] == ["DINO", "Named", "Combined"]
     page = comparison_table(found)
     assert "<th>feature table</th>" in page and "Combined: all the tables at once" in page
-    assert page.index("DINO") < page.index("Explainable") < page.index("Combined")
+    assert page.index("DINO") < page.index("Named features") < page.index("Combined")
 
 
 def test_each_condition_alone_averages_to_the_score_of_its_repeat():

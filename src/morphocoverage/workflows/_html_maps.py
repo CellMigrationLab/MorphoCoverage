@@ -40,6 +40,7 @@ from ._feature_space import (
     features_words,
     separation_in_report,
     space_names,
+    weight_words,
 )
 from ._file_names import unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
@@ -97,7 +98,7 @@ def _tables(
     tables = {"raw": objects}
     control = setup.figure_control
     unnormalisable = None
-    # The explainable features only are divided by a control: none in an embedding-only report.
+    # The named features only are divided by a control: none in an embedding-only report.
     if control is not None and CONDITION_COLUMN in control and setup.columns:
         if setup.own_references is None:
             aside = constant_features(objects, setup)  # no map reads them
@@ -487,7 +488,7 @@ def _legends(
     figures: Sequence[Any],
 ) -> list[str]:
     """The text for a figure legend of each map ``shown``, in the order of the static ``figures``;
-    ``named``: the tables of explainable features."""
+    ``named``: the tables of named features."""
     said, drawn = [], iter(figures)
     several = len({space for _, space, _ in shown}) > 1
     for values, name, embedding in shown:
@@ -585,5 +586,7 @@ def maps_notes(setup: Any) -> str:
     if setup.feature_tables and len(space_names(setup)) > 1:
         tables = ", ".join(setup.feature_tables)
         named = f" ({tables})" if len(setup.feature_tables) > 1 else ""
-        intro = overall.TEXT.tables.format(features=features_words(setup), tables=named)
+        intro = overall.TEXT.tables.format(
+            features=features_words(setup), tables=named, weight=weight_words(setup)
+        )
     return "".join(f'<p class="note">{html.escape(line)}</p>' for line in (intro, left) if line)

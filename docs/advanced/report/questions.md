@@ -263,8 +263,9 @@ neighbours, the map and the groups.
   fields a large difference reads smaller than it is (a shift of 2 SD reads about 1.5 with 8
   fields).
 - **Features that say nearly the same count once.** Features whose rank correlation is about 0.7
-  or more form a group, and each group has the same weight. No feature is dropped. Each feature
-  table counts the same.
+  or more form a group, and each group has the same weight. No feature is dropped. With
+  other feature tables, the named features count for one half and all the other tables
+  together for the other half.
 - **The tree** joins the closest conditions first. It is not a test: a tree always draws groups.
   A blue branch comes back in 80% or more of 1,000 trees made from fields drawn again.
 - **B, exploratory p:** the fields of the two conditions are mixed at random within each repeat
@@ -358,10 +359,10 @@ So a group below the limit can be real: open its images. Groups overlapping stro
 the clustering cut no cluster, which says nothing of a
 continuum or of rare states (owner, 2026-10-05). With [other feature
 tables](feature_tables_and_maps.md#other-feature-tables-embeddings), the groups are searched
-in each space apart, the explainable features, each table and the weighted combined space,
+in each space apart, the named features, each table and the weighted combined space,
 and each distinct group is reported once, naming the spaces that found it (groups of two
-spaces merged at a Jaccard index of 0.5 or more); a group the explainable features did not
-find has no rule ("found in DINOv2 only; no rule in the explainable features describes it"),
+spaces merged at a Jaccard index of 0.5 or more); a group the named features did not
+find has no rule ("found in DINOv2 only; no rule in the named features describes it"),
 and the enrichment tests run on the merged list (owner, 2026-10-06). With `normalize`, the
 groups are searched on the normalised features; a cell whose condition has no own control
 in its repeat has no normalised value, and those cells are named once, apart from the cells
@@ -478,7 +479,7 @@ the number of fields.
 
 With a label and no positive control, “Would I see a known effect?” is answered by the label: for each labelled cell, whether
 the nearest cell of another field (on the declared features, robustly
-standardized as the other explainable spaces are, the SD where the MAD is under a quarter of
+standardized as the other spaces of named features are, the SD where the MAD is under a quarter of
 it, each explainable table weighted by MFA when there are two or more; owner, 2026-10-06,
 audit 8) and of the same condition is labelled too, against the share labelled within the
 labelled cells' own conditions, with `minimum_detection` as for a positive control; the

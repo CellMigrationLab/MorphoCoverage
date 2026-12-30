@@ -296,7 +296,7 @@ def test_the_axes_cover_every_pair_of_values_at_least_once_and_each_value_twice(
 
 def _allowed(pair: dict[str, str]) -> bool:
     """Whether two axis values can go together: normalisation and a positive control need a
-    control, and a positive control or a fingerprint on explainable features need them."""
+    control, and a positive control or a fingerprint on named features need them."""
     embedding = pair.get("tables", "").startswith("embed")
     if pair.get("normalize") == "True" and pair.get("controls") == "none":
         return False

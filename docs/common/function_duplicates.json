@@ -219,8 +219,8 @@
    ],
    "EXPLAINABLE": [
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
-    "feature_tables = 'explainable'",
-    "workflows._fingerprint_space = 'the explainable features'"
+    "feature_tables = 'named features'",
+    "workflows._fingerprint_space = 'the named features'"
    ],
    "FAMILIES": [
     "data.simulations.settings_search.fetch = ('AreaShape', 'Intensity', 'Texture', 'Granularity', 'RadialDistribution')",
@@ -455,7 +455,7 @@
     "sampling_unit.result_rules = 'not reproducible'"
    ],
    "NOT_RUN": [
-    "workflows._distribution = f'{HEAD}: not compared, as the fingerprint reads no explainable feature (the dis",
+    "workflows._distribution = f'{HEAD}: not compared, as the fingerprint reads no named feature (the distribut",
     "workflows._html_tests = 'not run: too few values'"
    ],
    "NOVELTY": [
@@ -799,7 +799,6 @@
     "workflows._effect_plan = section('document')",
     "workflows._embedding_report = section('tables')",
     "workflows._enough_targets = section('targets')",
-    "workflows._feature_space = section('tables')",
     "workflows._fingerprint_space = section('tables')",
     "workflows._html_across = conditions.TEXT.repeats",
     "workflows._html_curves = enough.TEXT.curves_legend",
@@ -989,7 +988,7 @@
     "sampling_unit.contrast_unpaired = dict.fromkeys(('effect', 'ci_low', 'ci_high', 't', 'df', 'p'), np.nan)"
    ],
    "_WORDS": [
-    "workflows._population_spaces = {EXPLAINABLE: 'the explainable features', COMBINED: 'the combined space'}",
+    "workflows._population_spaces = {EXPLAINABLE: 'the named features', COMBINED: 'the combined space'}",
     "workflows._unit_names = re.compile('|'.join([f\"(?P<kept>{'|'.join(_KEPT)})\", *_ALTERNATIVES]), re.IGNORE"
    ]
   },
@@ -1016,8 +1015,8 @@
    "1024": [
     "_generator_match: 1024",
     "_machine: 1024",
+    "_table_weights: 1024",
     "data.simulations.settings_search.run_simulations: 1024",
-    "feature_tables: 1024",
     "strategies._averaging_cv: 1024",
     "workflows._html_data: 1024",
     "workflows._setup_parts: 1024",

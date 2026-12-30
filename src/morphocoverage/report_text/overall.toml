@@ -25,9 +25,8 @@ looks at each feature or embedding alone, and at its direction, so its answer ca
 assumes = "The measured features are enough to describe the {many}."
 # Above the maps with other feature tables, under a map, and for a table without one.
 tables = """
-“Combined” uses all {features}{tables}. First, every column is put on the same scale. Then each table
-is given the same weight, so a table with many columns does not count more than one with few. The other
-buttons show one table alone."""
+“Combined” uses all {features}{tables}. First, every column is put on the same scale. Then {weight},
+however many columns each has. The other buttons show one table alone."""
 click = """
 Click a name under the map to hide it. Double-click to show it alone."""
 no_map = "No map of {names}: fewer than {MIN_FEATURES} features vary there."
@@ -160,9 +159,9 @@ The features that differ can be others in each repeat. Green: p of 0.05 or less.
 Never in the same repeat: the distance goes through {control} and can hold a difference between
 the repeats. No test."""
 "† hover" = "never in one repeat: through {control}, no p"
-tables = " Each feature table counts the same."
+tables = " {Weight}."
 compare = """
-“Combined” reads all the feature tables, each with the same weight. The other buttons make the same
+“Combined” reads all the feature tables together. The other buttons make the same
 figures from one table alone. Compare which conditions are close in each. The numbers of two tables
 are not on one scale."""
 "not tested B" = "B: too few fields to mix."
@@ -210,12 +209,12 @@ centred = "Each value minus the median of its repeat (centred)."
 [view_help]
 raw = "The values as measured, no correction."
 normalised = """
-Each explainable feature divided by the mean of its control in the same biological repeat (a
+Each named feature divided by the mean of its control in the same biological repeat (a
 fold change); other feature tables are left as measured."""
 centred = """
 Each column of another feature table (an embedding) minus a median of its biological repeat,
 which removes a shift shared by the whole repeat (batch) and keeps the differences within it; the
-explainable features are not shown in this view."""
+named features are not shown in this view."""
 
 # In Details: which values take a batch between repeats out.
 [batch]
@@ -247,4 +246,5 @@ between experiments on the raw values"""
 none = "{columns} of {n} tables ({tables}), standardised, each table given the same weight"
 explainable = "{own} of {n} tables, standardised, each table given the same weight"
 others = """
-{own} and {columns} of {tables}, standardised, each table given the same weight"""
+{own} and {columns} of {tables}, standardised, one half of the weight on the named features and
+the other half on the other columns"""

@@ -241,7 +241,7 @@ contrast's raw columns had held normalised values and now hold raw ones; a condi
 two own controls is refused; the rows across experiments are tested for every feature;
 pairwise panels compare only conditions normalised to the same control (`9048a03` to
 `2af8a46`). 7B, also called audit B, read the feature tables. With the owner's decisions
-(`b9f8aad`): novelty and unusual observations read the explainable features only, since
+(`b9f8aad`): novelty and unusual observations read the named features only, since
 the former radius called 99.6% of null cells new; the populations are searched in each
 space; the copy checks run per table; neighbours of the separation score never come from
 the same field or well; and a column whose MAD is under a quarter of its SD is scaled by

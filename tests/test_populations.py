@@ -314,7 +314,7 @@ def _found(index: pd.Index, members: dict[str, tuple[range, str]]) -> Population
 def test_a_group_found_in_two_spaces_is_reported_once_naming_both():
     index = pd.RangeIndex(100)
     results = {
-        "explainable": _found(index, {"G1": (range(20), "group")}),
+        "named features": _found(index, {"G1": (range(20), "group")}),
         # Jaccard 18/22 with the explainable G1: the same group; 50-69 is another.
         "DINO": _found(index, {"G1": (range(2, 22), "group"), "G2": (range(50, 70), "group")}),
         # Jaccard 11/20 with DINO's second group: the same.
@@ -327,14 +327,13 @@ def test_a_group_found_in_two_spaces_is_reported_once_naming_both():
     merged = _merged(results, values)
     table = merged.table.set_index("population")
     assert list(table.index) == ["G1", "G2"]
-    assert table.loc["G1", "found_in"] == ["explainable", "DINO"]
+    assert table.loc["G1", "found_in"] == ["named features", "DINO"]
     assert table.loc["G2", "found_in"] == ["DINO", "combined"]
     # Each keeps the cells of the first space that found it.
     assert merged.membership("G1").sum() == 20 and merged.membership("G2").eq(1).sum() == 20
-    assert found_words(table.loc["G1"]) == "found in the explainable features and DINO"
+    assert found_words(table.loc["G1"]) == "found in the named features and DINO"
     assert found_words(table.loc["G2"]) == (
-        "found in DINO and the combined space only; no rule in the explainable features "
-        "describes it"
+        "found in DINO and the combined space only; no rule in the named features describes it"
     )
     # How the named features differ in a group they did not find (owner, 2026-12-30).
     assert table.loc["G1", "named_traits"] == []
@@ -350,7 +349,7 @@ def test_a_group_found_in_two_spaces_is_reported_once_naming_both():
 
 def test_a_group_living_in_one_table_is_found_there_and_not_named_with_noise():
     # Audit B, finding 8: found alone (J about 1), lost in the combined space, and described
-    # by explainable features at d about 0.25. Owner, 2026-10-06: each space searched.
+    # by named features at d about 0.25. Owner, 2026-10-06: each space searched.
     objects, fovs, rng = _cells(fields=6, cells=20)
     n = len(objects)
     member = rng.random(n) < 0.06
@@ -377,12 +376,12 @@ def test_a_group_living_in_one_table_is_found_there_and_not_named_with_noise():
     inside = found.membership(best).eq(1).to_numpy()
     assert (inside & member).sum() / (inside | member).sum() > 0.9
     row = found.table.set_index("population").loc[best]
-    assert "DINO" in row["found_in"] and "explainable" not in row["found_in"]
+    assert "DINO" in row["found_in"] and "named features" not in row["found_in"]
     assert row["defining"] == [] and not row["rule"]
     result = PopulationsResult(found, None, None, None)
     text = " ".join(populations_text(result, setup).split())
     assert f"so no rule on them describes these groups: {best} (DINO" in text
-    assert "clustered in each feature space apart: the 5 explainable features" in text
+    assert "clustered in each feature space apart: the 5 named features" in text
 
 
 def test_populations_with_no_complete_observation_are_not_assessed():
@@ -607,7 +606,7 @@ def test_the_declared_labels_group_is_tested_once_as_the_label(labelled):
 
 
 def test_an_embedding_only_report_finds_and_tests_the_populations_of_its_table():
-    """With no readout and no explainable feature (the tables alone), the populations are
+    """With no readout and no named feature (the tables alone), the populations are
     found on the table, every cell is marked and tested (#649: no refusal for want of a
     feature column), the same tests as on the marks computed directly."""
     objects, fovs = _screen()

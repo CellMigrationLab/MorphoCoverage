@@ -160,7 +160,7 @@ def _set(
 ) -> dict[str, Any] | None:
     """One map's data: its points, caption (with ``line``, how far the conditions separate in
     it, last), axis titles, arrows and what rides on each point (``_extras``); ``explainable``:
-    the names of the tables of explainable features."""
+    the names of the tables of named features."""
     x, y = (f"{method}1", f"{method}2")
     points = embedding.points.dropna(subset=[x, y])
     if points.empty:
@@ -204,7 +204,7 @@ def _drawing_order(points: pd.DataFrame, order: dict) -> tuple[pd.DataFrame, lis
 
 def space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> str:
     """What a map is of: its standardised features, or the feature tables combined
-    (``explainable``: the names of those of explainable features)."""
+    (``explainable``: the names of those of named features)."""
     n = f"{len(settings['features'])} standardised features"
     shares = settings.get("table_shares")
     if shares:  # the combined space of several feature tables (owner, 2026-10-06)

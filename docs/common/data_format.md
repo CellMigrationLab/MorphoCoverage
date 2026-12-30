@@ -502,7 +502,7 @@ print(data.fov_key)  # ('condition', 'biological_repeat', 'technical_repeat', 'i
 print(len(data.fovs), "fields,", len(data.objects), "cells")  # 6 fields, 5 cells
 ```
 
-## Other feature tables: embeddings beside the explainable features
+## Other feature tables: embeddings beside the named features
 
 Feature tables come one per provenance (fiberfeatures, CellProfiler, DINOv2),
 each with a name and **tagged** explainable or non-explainable (owner,
@@ -519,7 +519,7 @@ space accepted for the hyphen (`"non_explainable"`); any other tag is refused.
 A bare DataFrame, `{"DINOv2": dino}`, is non-explainable, so a call written
 before the tags gives the same report.
 
-- An **explainable** table's columns are explainable features, as the
+- An **explainable** table's columns are named features, as the
   observation table's own numeric columns are: each is declared in
   `Setup.features` (or as the readout) under its name in the report, and tested
   one by one (the discovery, the heatmap, the SuperPlots, "Did I sample
@@ -532,12 +532,12 @@ before the tags gives the same report.
   They are never tested feature by feature: each is tested whole, beside the
   per-feature tests (owner, 2026-10-06,
   [the whole-table test](../advanced/report/conditions.md#the-whole-table-test-other-feature-tables)),
-  and a dataset may have no explainable feature at all
-  ([embedding-only reports](setup.md#embedding-only-reports-no-explainable-features)); they join the PCA and UMAP (one map per
+  and a dataset may have no named feature at all
+  ([embedding-only reports](setup.md#embedding-only-reports-no-named-features)); they join the PCA and UMAP (one map per
   table, and a weighted combined map first), the populations (searched in each
-  table, in the explainable features and in the combined space), the copy checks
+  table, in the named features and in the combined space), the copy checks
   (on each table apart) and their own fingerprints, never novelty or unusual
-  observations, which read the explainable features only (owner, 2026-10-06;
+  observations, which read the named features only (owner, 2026-10-06;
   [Feature tables and maps](../advanced/report/feature_tables_and_maps.md)).
 
 Pass them by name to `report`, `html_report`, `scan_design` and `guide`;
@@ -577,8 +577,8 @@ columns (several cells of one field need a `label_id`). Each table must:
 - hold no infinite value; missing values are kept and counted, never imputed:
   each analysis that reads the table leaves out the observations missing one of
   its values, and says how many;
-- have a non-empty name of its own, other than `explainable`, `combined` and
-  `observation table` (the names of the explainable features, of the combined
+- have a non-empty name of its own, other than `named features`, `explainable`,
+  `combined` and `observation table` (the names of the named features, of the combined
   space and of the observation table's own features beside explainable
   tables), compared ignoring case.
 
@@ -593,8 +593,11 @@ Every problem is raised at once, naming the table; a column with one value
 everywhere is accepted and listed, as no analysis can use it. In the combined
 space, each table, robustly standardised, is divided by its own first singular
 value over `sqrt(n - 1)` (MFA; owner, 2026-10-06), so every table's first axis
-has variance 1 and none outweighs another, whatever their order (with several
-explainable tables, each is a table of its own there). An explainable
+has variance 1, whatever its number of columns and the order of the tables. The
+named features then count for one half and all the non-explainable tables
+together for the other half; the tables of a half share it equally, so a second
+image model takes nothing from the named features (owner, 30 December 2026).
+With tables of one kind only, each has the same weight. An explainable
 table follows the features' normalisation (`Setup.normalize`); a
 non-explainable table is never divided by a control: an embedding has no ratio
 scale; it is centred per repeat instead

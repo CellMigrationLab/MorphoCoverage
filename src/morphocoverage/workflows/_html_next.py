@@ -205,7 +205,7 @@ def declare_group(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame) -> str
     named = _labelled(populations, name, result.setup.rare_label)
     if named or _shift(populations, name, share):
         return ""
-    # A group only another feature table found has no rule in the explainable features.
+    # A group only another feature table found has no rule in the named features.
     phenotype = f"{name}: {traits(row['defining'][:2])}" if described(row) else name
     if row["rule"]:
         # The share of cells that the rule labels, else the cluster's.

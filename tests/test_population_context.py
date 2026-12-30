@@ -331,7 +331,7 @@ def test_the_table_of_groups_says_only_what_is_true_of_it():
 
     assert about([1], [], False, False) == groups.TEXT.table
     assert about([1], [], False, False, [1]) == groups.TEXT.table
-    everything = about([1, 3], ["Explainable", "Combined"], True, True, [3], True)
+    everything = about([1, 3], ["Named features", "Combined"], True, True, [3], True)
     for sentence in (
         groups.TEXT.several,
         groups.TEXT.one_repeat,

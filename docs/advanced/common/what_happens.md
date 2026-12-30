@@ -65,7 +65,7 @@ answers are known.
   asks again. `scan_design` takes the several-controls form as the Setup does.
 
 **Normalisation.** `normalize="control_mean"` needs a control named by condition. It divides
-the explainable features and centres the non-explainable tables, both described
+the named features and centres the non-explainable tables, both described
 [below](#normalisation-in-one-place). An embedding-only Setup accepts it too and then only
 centres the tables. `intensity_features`, with several controls, names columns to compare
 between the controls besides every declared column whose name contains "intensity".
@@ -79,7 +79,7 @@ once. A declared ratio on a feature with a value that is not positive is refused
 **Targets** ([what the acquisition must preserve](../../common/setup.md#what-must-the-acquisition-preserve)).
 
 - `tolerances`, default 5% and 2.5%: the readout's mean, always declared with a readout.
-- `fingerprint=(OutcomeCriterion(...), ...)`: on explainable features or on one table's
+- `fingerprint=(OutcomeCriterion(...), ...)`: on named features or on one table's
   columns, which the Setup must name.
 - `rare=RareTarget(...)` and `rare_label`, a 0/1 or boolean column; without the label the
   target is stated and planned for, not judged.
@@ -93,7 +93,7 @@ once. A declared ratio on a feature with a value that is not positive is refused
   the declaration says so once; "averages" and "both" keep the mean target (owner,
   2026-10-06). When its fingerprint is not assessable, the report says why and that no
   declared target can be judged, and `optimise` refuses with the same words. Without
-  explainable features the aims are the whole distribution, the labelled phenotype, or both.
+  named features the aims are the whole distribution, the labelled phenotype, or both.
 
 **Repeats and wells.**
 
@@ -109,7 +109,7 @@ once. A declared ratio on a feature with a value that is not positive is refused
 ```mermaid
 flowchart TD
     IN["Tables and Setup"] --> ALL["Overview, data check; maps, populations, separation"]
-    IN --> EX{"Explainable features?"}
+    IN --> EX{"Named features?"}
     EX -- "yes" --> RUL["Stopping rules, Foundation, fields to check, duplicated features, acquisition anomalies"]
     EX -- "no" --> EMB["Embedding-only: per-feature parts not applicable"]
     IN --> NE{"Non-explainable tables?"}
@@ -117,7 +117,7 @@ flowchart TD
     IN --> CT{"Control?"}
     CT -- "none" --> NOC["No condition test; groups not compared"]
     CT -- "one or several" --> OWN["Each condition against its own control"]
-    OWN --> PF{"Explainable features?"}
+    OWN --> PF{"Named features?"}
     PF -- "yes" --> PFT["Paired t, cell-level screen, discovery, heatmap, enough per feature"]
     OWN --> WT{"Tables and a repeat column?"}
     WT -- "yes" --> WTT["Whole-table test per table"]
@@ -129,14 +129,14 @@ flowchart TD
     OWN --> NRM{"normalize?"}
     NRM -- "yes" --> NV["Populations and separation on normalised and centred values"]
     IN --> FP{"Fingerprint?"}
-    FP -- "yes" --> FPT["Fingerprint per table; beyond the mean on its explainable features, with a control"]
+    FP -- "yes" --> FPT["Fingerprint per table; beyond the mean on its named features, with a control"]
     IN --> LB{"rare_label?"}
-    LB -- "yes" --> LBT["Rare clustering; with explainable features, label share tested and label check"]
+    LB -- "yes" --> LBT["Rare clustering; with named features, label share tested and label check"]
 ```
 
 Maps need 3 columns in a space, populations 2, the separation 2 conditions and a space with
 a map; the object rules need a readout; the label check runs when no positive control is
-declared and there are explainable features.
+declared and there are named features.
 
 ## Per feature type
 
@@ -144,7 +144,7 @@ A sub-experiment is a set of conditions linked by the biological repeats they sh
 their control (`sampling_unit._experiments`). "Own control" is the condition's control in
 the contrast table, or the one control.
 
-### Explainable features
+### Named features
 
 | Analysis | Values it reads | Level | Not run, or not applicable, when |
 | --- | --- | --- | --- |
@@ -159,8 +159,8 @@ the contrast table, or the one control.
 | "Did I image enough?" per feature | per repeat, the bootstrap interval of d over wells then fields, the exact noncentral t interval with one observation per field and no wells, "not assessable" below 5 fields a side (audit 10, owner, 2026-10-06); enough when the interval excludes 0 or lies between −0.2 and +0.2, else not settled (owner, 26 December 2026); the mean-precision rules on raw values | repeat and condition; each analysis group | fewer than 2 explainable columns: the readout's answer only; no control |
 | Mean-precision stopping rules | the raw readout, upper 95% bound at the first tolerance; per field from 6 fields with observations (owner, 26 December 2026); the count across groups says how many were judged, "0 of 27 judged; 12 too few fields; 1 undefined" (audit 10, owner, 2026-10-06) | analysis group, per object and per field | no readout |
 | Fingerprint | as declared, or on the first k principal components when wider than a fifth of the median judged group; divided by the own control with `normalize`, whatever the number of controls | analysis group of at least 4 fields | groups of fewer than 4 fields: not judged; on components, groups of fewer than 5 k observations: not assessable, named |
-| Beyond the mean | the explainable features the fingerprint reads, per repeat against the own control on field-balanced subsamples (owner, 2026-10-06): SD ratio, 10%, 50% and 90% quantile shifts beyond the mean's shift, on the feature's scale, in control SDs; "not significant", never "no difference"; a trend from 6 repeats, "lower in both repeats" at 2 (audit 10, owner, 2026-10-06) | biological repeat | no fingerprint; a fingerprint reading no explainable feature, said once; no control |
-| Rare label | its share compared like a feature; the label check on the nearest cell of another field and the same condition, against the share labelled within the conditions (owner, 2026-10-06, audit 10); clustering in fields | observation, field | label check with a positive control declared; without explainable features, clustering only; one observation per field: no clustering in “What limits my sampling?”, the one-per-field reason instead (owner, 2026-10-06) |
+| Beyond the mean | the named features the fingerprint reads, per repeat against the own control on field-balanced subsamples (owner, 2026-10-06): SD ratio, 10%, 50% and 90% quantile shifts beyond the mean's shift, on the feature's scale, in control SDs; "not significant", never "no difference"; a trend from 6 repeats, "lower in both repeats" at 2 (audit 10, owner, 2026-10-06) | biological repeat | no fingerprint; a fingerprint reading no named feature, said once; no control |
+| Rare label | its share compared like a feature; the label check on the nearest cell of another field and the same condition, against the share labelled within the conditions (owner, 2026-10-06, audit 10); clustering in fields | observation, field | label check with a positive control declared; without named features, clustering only; one observation per field: no clustering in “What limits my sampling?”, the one-per-field reason instead (owner, 2026-10-06) |
 | Populations | the readout and `features` as the figures read them, MFA across two or more explainable tables; with several controls and no `normalize`, normalised to each own control; each group described against the control its cells are compared with, "mostly one condition: its shift, not a subpopulation" at 90%, enrichment ⚠️ "more common (exploratory)", a trend from 6 repeats (owner, 2026-10-06, audit 10); the page suggests a group as the rare phenotype only at 10% of the cells or fewer, an engineering threshold, and not mostly one condition; both defaults kept (owner, 2026-10-06) | observation; enrichment per repeat | fewer than 2 columns; enrichment without a control or with fewer than 3 repeats |
 | Unusual observations, biological | the declared `features` relative to each own control in its repeat: divided by its mean with `normalize`, else the log ratio to its mean or the difference, on the feature's declared scale, undeclared the log ratio when every value is positive; MFA across tables; against each own control, today's threshold, exploratory (owner, 2026-10-06, plan v2); the controls' own share flagged always printed as the background, the shares of each scored group, one feature "not informative beyond the mean shift in “Do the features differ between conditions?”" with no share (owner, 2026-10-06, audit 10) | observation; clustering per field | no control, no `features`; one observation per field: unusual images, no clustering |
 | Acquisition anomalies | field medians of the readout and `features` on each feature's test scale (the log when every value is positive, else the values, or as declared), each field against the median of the other fields of its condition and repeat: 5 SDs or more of one robust scale per feature pooled over the groups' within-group differences, engineering QC thresholds (owner, 2026-10-06, plan v2); each flag's relative difference and the count expected by chance said; with one observation per field, said to read single observations, its fields not listed again as new states (owner, 2026-10-06, audit 10) | field | no explainable column; a condition and repeat of fewer than 8 fields: counted, not judged, said beside the fields judged (owner, 2026-10-06) |
@@ -207,7 +207,7 @@ the spaces and the centred view in
 
 ## Normalisation in one place
 
-**Control normalisation.** Each explainable feature is divided by the mean of the control's
+**Control normalisation.** Each named feature is divided by the mean of the control's
 observations in the same biological repeat; the control's own values too, so they average 1.
 With several controls each condition is divided by its own control, a control by its
 parent, else by itself; a condition held in a repeat without its own control is missing
@@ -251,16 +251,18 @@ comparison on the within-group residuals of its two sides (owner, 2026-10-06). N
 reference. MFA weighting divides each table by its first singular value over `sqrt(n - 1)`,
 so every table's first axis has variance 1 whatever the order of the tables and a wide or
 correlated table does not outweigh another (owner, 2026-10-06, audit 8; with one table
-nothing is weighted): the explainable tables among themselves when there are two or more,
-for novelty, unusual observations, the populations and the label check; every table in the
-combined space of the maps, the populations and the separation. Novelty's radius `sqrt(d)`
+nothing is weighted). In the combined space the named features count for one half and the
+non-explainable tables together for the other half (owner, 30 December 2026).
+These weights are used among the explainable tables when there are two or more, for novelty,
+unusual observations, the populations and the label check, and for every table in the combined
+space of the maps, the populations, the separation and the similarity of the conditions. Novelty's radius `sqrt(d)`
 then reads as the square root of the weighted space's total inertia. It changes no statistic
 of the whole-table test.
 
 **The centred map view.** Beside each non-explainable table's raw map, its map on the
 centred values above. With `normalize` the combined map's normalised view reads the
-normalised explainable features and the centred tables, the space the populations search;
-without explainable features the combined map has a centred view instead (owner,
+normalised named features and the centred tables, the space the populations search;
+without named features the combined map has a centred view instead (owner,
 2026-10-06, audit 8).
 
 ## Testing in one place
@@ -299,7 +301,7 @@ validated, before any of them changes, is the [validation protocol](../../common
 
 ## Four worked paths
 
-**(a) Explainable features, one control, normalised.** `Setup(readout="area",
+**(a) Named features, one control, normalised.** `Setup(readout="area",
 features=(...), control={"condition": "ctrl"}, normalize="control_mean")`.
 
 - The overview, the duplicated-feature check, the Foundation, the object rules, the
@@ -334,14 +336,14 @@ given to `report`.
 - The rows across experiments, for every feature; the acquisition gap on
   intensity columns and the duplicated features within each experiment.
 - The whole-table test of DINO on the main rows only.
-- Unusual observations, the explainable populations and novelty when declared weigh the
+- Unusual observations, the populations of the named features and novelty when declared weigh the
   two explainable tables by MFA; unusual observations against each own control, the object rules and
   clustering against the controls pooled.
-- Maps: combined, explainable, each explainable table of 3 columns or more and DINO, with
+- Maps: combined, named features, each explainable table of 3 columns or more and DINO, with
   DINO's centred view.
-- The populations in the explainable, DINO and combined spaces, on values normalised to
+- The populations in the named features, DINO and combined spaces, on values normalised to
   each own control and centred, so observations in repeats without their own control are
-  left out of the spaces holding the explainable features, and named once ("36 cells of b1
+  left out of the spaces holding the named features, and named once ("36 cells of b1
   and b2 in R4 left out: no own control"), never counted as missing values.
 
 **(d) No control declared.**

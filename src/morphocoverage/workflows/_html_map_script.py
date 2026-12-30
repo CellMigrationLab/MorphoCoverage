@@ -435,7 +435,7 @@ MAP_SCRIPT = (
     }
     // The values views: "raw" and the corrected ones (the methods of the dropdown, shown only
     // when the Normalised button is on and there is more than one); a view a table lacks (the
-    // centred view of the explainable features) is off.
+    // centred view of the named features) is off.
     var methods = data.values.filter(function (v) { return v !== 'raw'; });
     var methodMenu = viz.querySelector('select.values-menu');
     // A view the table has of its own: an other table's normalised map is its raw one, so

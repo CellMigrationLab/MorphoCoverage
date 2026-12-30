@@ -1,9 +1,9 @@
 """The whole-table test in the report (private; ``retrospective``, ``_document``, the page).
 
 Every other feature table is also tested whole, beside the per-feature tests of the
-explainable features (owner, 2026-10-06; ``sampling_unit.whole_table``): for each condition
+named features (owner, 2026-10-06; ``sampling_unit.whole_table``): for each condition
 against its own control, does its centre in the table move away from the control's, the same
-way in every biological repeat? In a report without explainable features it is the only
+way in every biological repeat? In a report without named features it is the only
 test of "Do the features differ between conditions?". Here:
 
 - ``table_pairs``: the comparisons tested, each condition against its own control: the main
@@ -63,11 +63,11 @@ ACROSS_REASONS = {
 
 def across_reason(kinds: Any, features: bool) -> str:
     """Why the rows across experiments of the ``kinds`` present are not tested whole, each
-    kind's own reason; ``features``: whether explainable features test them instead."""
+    kind's own reason; ``features``: whether named features test them instead."""
     reasons = [ACROSS_REASONS[k] for k in ACROSS_REASONS if k in set(kinds)]
     if not reasons:
         return ""
-    # Without explainable features, nothing tests those rows (audit 8B).
+    # Without named features, nothing tests those rows (audit 8B).
     said = TEXT.whole["across, by feature" if features else "across, not tested"]
     return said.format(why="; ".join(reasons))
 

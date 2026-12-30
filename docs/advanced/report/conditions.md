@@ -86,7 +86,7 @@ row per test, shown in the report and saved as `contrasts.csv`:
   raw comparisons across experiments assume the experiments were imaged and processed alike.
 
 For the ECM design above that is 7 + 3 + 1 = 11 rows per feature. The secondary rows are
-tested on the repeat means, with no cell-level test, for every explainable feature (owner,
+tested on the repeat means, with no cell-level test, for every named feature (owner,
 2026-10-05), and the discovery and the heatmap still read the main verdicts only. "Compared across experiments" gives the
 readout's rows first, each with the biological repeats it used and, for an
 `across_normalised` row, which of the two ratios (differences, for a feature tested as
@@ -682,7 +682,7 @@ figures, which plot one point per field, its share of labelled cells, while the
 tests keep the cells). The share is tested with the features (the
 main rows and the rows across experiments), and every count names it apart from them: "0
 of 4 features and the mitotic share are candidates" (owner, 2026-10-06). With a fingerprint, the report also compares
-beyond the mean the distribution of each explainable feature the fingerprint reads (none
+beyond the mean the distribution of each named feature the fingerprint reads (none
 for a fingerprint declared on a DINO table alone, which the section says once): per
 biological repeat against its own control, the spread (the SD ratio) and the 10%, 50% and
 90% quantiles (their shift beyond the shift of the mean, in control SDs), each on the
@@ -734,8 +734,8 @@ whole (owner, 2026-10-06; `sampling_unit.whole_table`, words in `workflows._whol
 for each condition against its own control, does its centre in the table move away from the
 control's, the same way in every biological repeat? It runs for every other feature table
 of every report, beside the per-feature tests, and is the only test of this question in a
-report without explainable features ([embedding-only
-reports](../../common/setup.md#embedding-only-reports-no-explainable-features)). The comparisons
+report without named features ([embedding-only
+reports](../../common/setup.md#embedding-only-reports-no-named-features)). The comparisons
 are the main rows of the contrast table (each condition against its own control, a control
 against its parent); its rows across experiments are tested feature by feature only, as a
 difference of log ratios has no meaning in an embedding, and the report says so once.

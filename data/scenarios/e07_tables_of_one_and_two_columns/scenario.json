@@ -51,7 +51,7 @@
   ],
   "separation_spaces": [
    "Combined",
-   "Explainable"
+   "Named features"
   ],
   "full": [
    "each of their 2 tables given the same weight"

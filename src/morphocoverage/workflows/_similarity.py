@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._table_weights import Tables
 from .._unpaired_declared import UNPAIRED_DESIGN
 from ..embedding import MIN_FEATURES
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, sorted_labels
@@ -27,7 +28,7 @@ from ..sampling_unit._condition_similarity import (
     scaled,
 )
 from ..schema import validate_input_tables
-from ._feature_space import space, space_names
+from ._feature_space import space, space_names, weight_words
 from ._missing_features import read_together
 from ._pairing import Paired
 from .setup import Setup
@@ -42,15 +43,16 @@ MIN_CLUSTERED = 3
 class ConditionsAlike:
     """The conditions compared over all the features: what was ``found`` (None: too few of them
     or of their fields, or not ``matched``, without repeats made together), of how many
-    ``conditions`` in all, the ``control`` and the number of feature ``tables``; and the
-    ``features`` tested one by one with their ``tree`` (None: too few). ``alone``: the same found in
-    one table at a time, by the name that the maps give it, when the report reads several."""
+    ``conditions`` in all, the ``control`` and how much each feature table counts (``weight``);
+    and the ``features`` tested one by one with their ``tree`` (None: too few). ``alone``: the
+    same found in one table at a time, by the name that the maps give it, when the report reads
+    several."""
 
     found: Similarity | None
     matched: bool
     conditions: int
     control: Any
-    tables: int
+    weight: str
     features: list[str]
     tree: Tree | None
     alone: dict[str, Similarity] = field(default_factory=dict)
@@ -63,9 +65,9 @@ def _found(
     (``ConditionsAlike.alone``); ``z`` holds the ``columns``."""
     place = {c: i for i, c in enumerate(columns)}
 
-    def alike(read: list[str], blocks: Any) -> Similarity | None:
-        tables = [[place[c] for c in block] for block in (blocks or {"": read}).values()]
-        return condition_similarity(z, observed, tables=tables, **given)
+    def alike(read: list[str], blocks: Tables | None) -> Similarity | None:
+        tables = blocks if blocks is not None else Tables({"": read}, named=())
+        return condition_similarity(z, observed, tables=tables.placed(place), **given)
 
     blocks = space(setup)[1]
     each = {
@@ -86,7 +88,7 @@ def similarity_in_report(
     refused = paired is not None and paired.refused is not None
     matched = not refused and setup.design != UNPAIRED_DESIGN
     setup = read_together(setup)
-    columns, blocks = space(setup)
+    columns = space(setup)[0]
     if len(columns) < MIN_FEATURES:
         return None
     data = validate_input_tables(objects, fovs=fovs, feature_cols=columns, **setup.common)
@@ -115,8 +117,8 @@ def similarity_in_report(
     features = [str(f) for f in ranked if f in place]
     if len(features) >= MIN_CLUSTERED:
         tree = feature_tree(z[:, [place[f] for f in features]], setup.random_state)
-    several = len(blocks or [1])
-    return ConditionsAlike(found, matched, len(every), control, several, features, tree, alone)
+    weight = weight_words(setup)
+    return ConditionsAlike(found, matched, len(every), control, weight, features, tree, alone)
 
 
 __all__ = ["ConditionsAlike", "similarity_in_report"]

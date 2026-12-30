@@ -63,11 +63,11 @@ whose tolerance has no default. Nothing in the scan is estimated or tested.
 numeric feature and other feature tables are given (a table of images and a DINO
 embedding), the scan checks the tables' columns, and `scan.setup(None, goal="fingerprint"
 or "rare", ...)` builds a Setup without a readout
-([the setup](../../common/setup.md#embedding-only-reports-no-explainable-features)). The report
+([the setup](../../common/setup.md#embedding-only-reports-no-named-features)). The report
 then answers "Do the features differ between conditions?" with the
 [whole-table test](conditions.md#the-whole-table-test-other-feature-tables) of each table,
 "Did I image enough?" with the fingerprint of each table and the labelled phenotype, and
-says once per section what needs explainable features ("not applicable: no explainable
+says once per section what needs named features ("not applicable: no named
 features", ➖); a question with several reasons gives them in one sentence, "not applicable"
 once and no second ➖, and the closing section repeats that reason, never a list of functions
 to run (audit 10, owner, 2026-10-06). In every report with other feature tables, each table is also tested whole
@@ -287,10 +287,10 @@ and about 30 min; a busy machine, the novelty question below and many objects
 per field add to it. Other feature tables are never tested feature by feature, but
 each adds its populations, maps, copy checks and whole-table test (a few matrix products): the estimate counts 40 s per table and
 0.06 s per column (owner, 2026-10-06). Measured on 2026-10-06 on 3 processes, at 5,000
-cells in 72 fields with 17 explainable features and 3 conditions, the report and its page
+cells in 72 fields with 17 named features and 3 conditions, the report and its page
 took 54 s and 16 s without a table (a page of 12.5 MB), 86 s and 49 s with a table of 400
 columns, and 129 s and 70 s with one of 1,500 (pages of 23.7 MB, within the 25 MB the page
-carries its files to); on the ECM tables (236 images, 8 conditions, 17 explainable features
+carries its files to); on the ECM tables (236 images, 8 conditions, 17 named features
 and a DINO table of 384), 94 s on 1 process, a page of 7.3 MB.
 
 Measured on 2026-12-25 on one process, with 1,878 cells in 24 fields, 2 conditions and 3

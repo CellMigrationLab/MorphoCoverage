@@ -12,11 +12,11 @@ combination of them. ``embed`` places every observation in two dimensions, two w
   ``min_dist``, seeded by ``random_state``), which keeps neighbourhoods rather than
   variance and so can show groups PCA mixes.
 
-With ``blocks`` (each feature table's columns, the explainable features first), each
-standardised table is weighted by its first singular value before both: the weighted
-combined space of several feature tables (``feature_tables.mfa_weights``, owner 2026-10-06),
-and the settings give each table's share of each axis (``table_shares``). ``weights`` (a
-fixed weight per feature, the others 1) multiply the standardised features as given.
+With ``blocks`` (each feature table's columns; a ``_table_weights.Tables`` also says which are
+of named features), the standardised tables are weighted before both: the weighted combined
+space of several feature tables (``feature_tables.mfa_weights``), and the settings give each
+table's share of each axis (``table_shares``). ``weights`` (a fixed weight per feature, the
+others 1) multiply the standardised features as given.
 
 The floor on the MAD (owner, 2026-10-06): a column with just under half its values at one
 value, as an embedding's ReLU outputs, has a MAD far below its spread, and divided by it

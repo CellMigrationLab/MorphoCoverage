@@ -13,6 +13,7 @@ from matplotlib.text import Text
 from scipy import stats
 
 from morphocoverage._repeat_statistics import rank_correlations
+from morphocoverage._table_weights import Tables
 from morphocoverage.sampling_unit._condition_similarity import (
     Observed,
     condition_similarity,
@@ -121,11 +122,11 @@ def test_features_that_say_the_same_count_once():
     noise = np.random.default_rng(1).normal(size=len(table))
     values = np.column_stack([table["area"], table["size"], noise])
     z = scaled(values, condition, repeat, "ctrl")
-    weights, groups = feature_weights(z, [range(3)])
+    weights, groups = feature_weights(z, Tables({"": range(3)}, named=()))
     assert groups == 2
     np.testing.assert_allclose(weights, [0.25, 0.25, 0.5])
     # Two tables count the same, however many features each holds.
-    weights, _ = feature_weights(z, [[0, 1], [2]])
+    weights, _ = feature_weights(z, Tables({"a": [0, 1], "b": [2]}, named=()))
     np.testing.assert_allclose(weights, [0.25, 0.25, 0.5])
 
 

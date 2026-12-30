@@ -25,7 +25,7 @@ per feature from all its observations; owner, 2026-10-06).
 Across the repeats: the paired t-test and, where its rule allows (``MIN_REPEATS`` repeats
 and a floor that can reach 0.05, ``_reach``), the exact sign-flip test. A row held in fewer than
 ``MIN_REPEATS`` repeats is not compared (``status``), and the report names it once. The
-report tests them for every explainable feature (``across_features``; owner,
+report tests them for every named feature (``across_features``; owner,
 2026-10-05).
 """
 
