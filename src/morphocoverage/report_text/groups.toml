@@ -9,8 +9,9 @@ to {MAP_COMPONENTS} dimensions. The map shows 2, so a group can look split there
 table = """
 Each row is one group: its size, the features that define it, where it is, and the condition
 where its share differs most from the control, with any other one with p ≤ 0.05 (without a
-control: its share in each condition). P1, when it is there, is the rest of one search: not a group. A
-group can be a real state, the effect of a condition, or a technical difference (staining,
+control: its share in each condition). No p is given when the difference is exactly
+the same in every repeat, for example 100% against 0%: the test needs some variation. P1, when it is
+there, is the rest of one search: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining,
 imaging, handling)."""
 images = "Open the images of a group before you use it."
 none_here = "No group was found there."
