@@ -174,4 +174,4 @@ Only the descriptions were read; nothing was downloaded. Sizes and licences are 
 | [Neuronal networks, whole wells](https://data.4tu.nl/datasets/08c1ce13-63d0-4950-bb0f-93fd72c894e0) | **best for A**: 225 to 400 tiles a well, one resolution | 72 GB in 7 files | CC0 |
 | [Multiplexed tissue, cell table with positions](https://zenodo.org/records/10574085) | A and the choices in space, without images | 206 MB | CC0 |
 
-Not confirmed: how exactly the 10x and 40x scans of the first set lie on each other, and whether its download needs a free account.
+The first set needs a free Synapse account and has cell tables at 40x only; how exactly its two scans lie on each other is not confirmed.
