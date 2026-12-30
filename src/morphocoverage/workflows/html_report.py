@@ -39,6 +39,7 @@ from .._wording import listing, plural, unpaired_code
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
+from ._before_compare import size_note
 from ._feature_space import attached, weight_words, with_table
 from ._html_answers import (
     across_block,
@@ -423,7 +424,8 @@ def _condition_extras(built: _Built, across: str) -> str:
     contrast = result.results.get("contrast")
     if contrast is not None and len(contrast.table):
         named = list(dict.fromkeys(contrast.table["condition"]))
-    order, extra = ranking_note(result.discovery), ""
+    order = ranking_note(result.discovery)
+    extra = size_note(result.results.get("findings"), result.setup)
     tested = result.discovery is not None and result.discovery.tests is not None
     files = heatmap_data(result.discovery, folder, result.results.get("unpaired")) if tested else []
     unit, clusters = result.setup.unit_words, built.drawn.clusters
@@ -536,7 +538,8 @@ def _plan_card(built: _Built) -> Card:
     table = as_saved(with_table(answers.table, result.setup))
     saved = write_csv(table, built.figures, ANSWERS_CSV)
     view, details, texts = plan_view(built.words, answers)
-    view = lines(built.said("plan").lines) + view
+    sizes = size_note(built.results.get("findings"), result.setup)
+    view = sizes + lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
     return card("plan", view=view, details=details, **texts), None
 

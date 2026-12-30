@@ -38,6 +38,7 @@ from ..plots_pairwise import (
 )
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.legend_text import Drawn, plain_legend
+from ._before_compare import size_note
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
 from ._html_data import feature_data
@@ -136,7 +137,8 @@ def feature_figures(
             box = _legend_box(said, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
             units = setup.unit_word, setup.unit_words
-            legend = _legend(drawn_in, views, str(feature), units, _paper(box))
+            sizes = size_note(result.results.get("findings"), setup, feature)
+            legend = sizes + _legend(drawn_in, views, str(feature), units, _paper(box))
             beside = result_markup(figure.report_result)
             panels = _pair_row(feature, figure, result.setup) if paired else ""
             repeats = _repeats_shown(figure)

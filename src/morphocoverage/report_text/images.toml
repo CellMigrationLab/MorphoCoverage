@@ -79,6 +79,18 @@ same_image_twice = [
   "Keep one copy, then measure again. A copy counts as a second field.",
 ]
 
+# Beside a number that a pixel size enters: {names}, then what was found, by its code.
+[sizes]
+note = "{names}: {found} See “{title}”."
+unnamed = "Areas and lengths"
+different_pixel_sizes = """
+The images do not all have the same pixel size. Values in µm are right only if each pixel size is
+right. One pixel is not the same length in all of them, so a difference in pixels can come from the
+pixel size."""
+missing_pixel_size = """
+Not every image has a pixel size. One pixel may not be the same length in all of them, so a
+difference in pixels can come from the magnification."""
+
 [said]
 open = """
 Open these images and compare them with the others. The preprocessing report says more."""
