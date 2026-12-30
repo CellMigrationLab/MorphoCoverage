@@ -32,7 +32,10 @@ Declare the dataset once with a ``Setup``, then:
   biplot and the UMAP of the declared features, coloured by condition;
   ``population_shares(objects, fovs, setup)``: each group of cells of “Are there distinct groups
   of cells?”, its share per condition and biological repeat, the report's exploratory test and a
-  figure.
+  figure;
+- ``try_table_weights(objects, fovs, setup, feature_tables=...)``: other weights of the feature
+  tables in "Combined", chosen on some biological repeats and judged on another, beside the
+  report's own, which stay as they are.
 
 Each returns its results with a ``summary()`` in sentences;
 ``html_report(result, objects, fovs, folder)`` writes a report as one HTML page
@@ -68,6 +71,7 @@ from .retrospective import (
 from .sampling_plan import SamplingPlan, sampling_plan
 from .scan import DesignScan, scan_design
 from .setup import PositiveControl, Setup, default_novelty
+from .table_weights import TableWeights, try_table_weights
 
 __all__ = [
     "Answers",
@@ -85,6 +89,7 @@ __all__ = [
     "Report",
     "SamplingPlan",
     "Setup",
+    "TableWeights",
     "attach_feature_tables",
     "benchmark",
     "default_families",
@@ -103,6 +108,7 @@ __all__ = [
     "sampling_plan",
     "save_answers",
     "scan_design",
+    "try_table_weights",
     "write_fov",
     "zip_results",
 ]

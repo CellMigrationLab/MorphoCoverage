@@ -12,6 +12,7 @@ similarity of the conditions and the label check read the same weights.
   the other tables together for the other half; the models of a side share it equally (owner, 30
   December 2026). With one side only, every model counts the same. The tables that ``models``
   says are versions of one model (other settings) share the weight of that one model.
+  ``Tables.weighted`` puts given shares in the place of this rule (``try_table_weights``).
 """
 
 from __future__ import annotations
@@ -26,7 +27,8 @@ import numpy as np
 
 class Tables(dict[str, tuple[Any, ...]]):
     """The columns of each table of a space, by its name; ``named``: the tables of named
-    features; ``models``: the model of each table that is a version of one."""
+    features; ``models``: the model of each table that is a version of one; ``shares``: each
+    table's share of the space, in the place of the rule of ``sharing`` (empty: the rule)."""
 
     def __init__(
         self,
@@ -34,21 +36,31 @@ class Tables(dict[str, tuple[Any, ...]]):
         *,
         named: Collection[str],
         models: Mapping[str, str] | None = None,
+        shares: Mapping[str, float] | None = None,
     ) -> None:
         super().__init__({name: tuple(held) for name, held in columns.items()})
         self.named = frozenset(named)
         self.models = dict(models or {})
+        self.shares = dict(shares or {})
 
     def placed(self, place: Mapping[Any, Any]) -> Tables:
         """The same tables with ``place[c]`` for each column ``c``: a column without a place is
         left out, and so is a table without any."""
         found = {n: tuple(place[c] for c in held if c in place) for n, held in self.items()}
         held = {name: columns for name, columns in found.items() if columns}
-        return Tables(held, named=self.named, models=self.models)
+        return Tables(held, named=self.named, models=self.models, shares=self.shares)
 
-    def sharing(self) -> dict[str, int]:
+    def weighted(self, shares: Mapping[str, float]) -> Tables:
+        """The same tables with these ``shares`` (a table that is not named has none)."""
+        return Tables(self, named=self.named, models=self.models, shares=shares)
+
+    def sharing(self) -> dict[str, float]:
         """By how many the weight of a side is divided for each table: the models of its side (1
-        when there is one side only) times the versions of its own model."""
+        when there is one side only) times the versions of its own model; with ``shares``, 1 over
+        the table's share (infinite, so a weight of 0, without one)."""
+        if self.shares:
+            held = {name: self.shares.get(name, 0.0) for name in self}
+            return {name: 1.0 / share if share > 0 else np.inf for name, share in held.items()}
         model = {name: (name in self.named, self.models.get(name, name)) for name in self}
         versions = Counter(model.values())
         sides = Counter(side for side, _ in versions)

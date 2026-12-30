@@ -367,15 +367,22 @@ def space_names(setup: Setup) -> dict[str, tuple[list[str], Tables | None]]:
     return spaces
 
 
+def complete_z(
+    objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, columns: list[str]
+) -> np.ndarray:
+    """Every observation with a value of each of ``columns``, robustly standardised: what a space's
+    weights are measured on."""
+    data = validate_input_tables(objects, fovs=fovs, feature_cols=columns, **setup.common)
+    matrix = data.feature_matrix()
+    return robust_z(matrix[~np.isnan(matrix).any(axis=1)])
+
+
 def space_weights(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, columns: list[str], blocks: Tables
 ) -> dict[str, float]:
     """Each column's MFA weight in the space of ``blocks``, on every complete observation
     robustly standardised (``feature_tables.mfa_weights``)."""
-    data = validate_input_tables(objects, fovs=fovs, feature_cols=columns, **setup.common)
-    matrix = data.feature_matrix()
-    complete = matrix[~np.isnan(matrix).any(axis=1)]
-    weights = mfa_weights(robust_z(complete), columns, blocks)
+    weights = mfa_weights(complete_z(objects, fovs, setup, columns), columns, blocks)
     return dict(zip(columns, map(float, weights), strict=True))
 
 
