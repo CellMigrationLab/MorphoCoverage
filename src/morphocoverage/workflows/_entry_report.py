@@ -18,9 +18,10 @@ from .._observation_units import rows_are_fields
 from .._progress import stage
 from .._wording import count
 from ._before_compare import NOT_PASSED_ON, Findings, findings_text, with_findings
+from ._report_zip import zip_results
 from ._results import Report
 from ._setup_parts import many_features_said
-from .html_report import html_report, zip_results
+from .html_report import html_report
 from .retrospective import report
 from .scan import DesignScan
 from .setup import Setup

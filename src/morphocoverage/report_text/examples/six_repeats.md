@@ -102,6 +102,8 @@ Guide of morphobricks-preprocessing
 
 ## ➖ Not known Any issues with your measurements?
 
+Unusual values: the named features only. Copied rows: every table.
+
 Not known: too few fields in each repeat to compare them.
 
 Each field is compared with the other fields of the same condition and repeat. Your tables are checked for errors.
@@ -115,6 +117,8 @@ Not checked whether one field changes the result: fewer than 4 fields in 18 grou
 ## Your dataset at a glance
 
 ### Do the conditions look different overall?
+
+“Combined”: the named features and DINO1 together, each table with the same weight. The answer is for “Combined”. The other buttons show one table alone (“Explainable”: the named features).
 
 The bar is the share of a cell's closest neighbours that come from its own condition, in the same repeat. The line is the share that chance gives.
 
@@ -140,6 +144,50 @@ For a figure legend
 
 Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
 
+Explainable alone. All conditions together (median of the repeats): 49% of a cell's closest neighbours are from its own condition. By chance: 25%.
+
+condition | neighbours from its own condition | share | by chance
+
+strong | | 72% | 25%
+
+ctrl | | 36% | 25%
+
+vehicle | | 36% | 25%
+
+**Legend**
+
+▬ The share (median of the repeats).
+
+● One repeat.
+
+┃ By chance.
+
+For a figure legend
+
+Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Explainable, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
+
+DINO1 alone. All conditions together (median of the repeats): 33% of a cell's closest neighbours are from its own condition. By chance: 25%.
+
+condition | neighbours from its own condition | share | by chance
+
+strong | | 36% | 25%
+
+ctrl | | 31% | 25%
+
+vehicle | | 29% | 25%
+
+**Legend**
+
+▬ The share (median of the repeats).
+
+● One repeat.
+
+┃ By chance.
+
+For a figure legend
+
+Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (DINO1, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
+
 **Details**
 
 Compare a bar with its own line first, then with the other bars: a condition with few cells has a shorter bar, and a bar can pass its line because another condition is far away.
@@ -158,9 +206,11 @@ How it is counted: of each observation's 10 nearest neighbours among the other o
 
 ### Which cells are alike?
 
+“Combined” is made from the named features and DINO1, each table with the same weight. Its arrows are named features only, since one column of an embedding means nothing on its own.
+
 One dot is one cell. Dots close together are similar in the two directions shown. A map is not a test. Use “Highlight” to see the repeats: if they separate, staining or imaging can be the reason.
 
-“Combined” shows all 3 explainable features and 8 columns of the other table DINO1 at once, each table with the same weight. The other buttons show one table alone.
+“Combined” uses all 3 explainable features and 8 columns of the other table DINO1. First, every column is put on the same scale. Then each table is given the same weight, so a table with many columns does not count more than one with few. The other buttons show one table alone.
 
 Map Values Method Colour by
 
@@ -214,11 +264,13 @@ Data behind the maps:
 
 #### Are there distinct groups of cells?
 
-Cells that are alike are put in groups, whatever their condition. All groups are exploratory. The number of groups can change with more cells or more repeats.
+Groups are searched separately in each table (the named features and DINO1), and in all of them together (“Combined”). Choose where a group was found with the buttons.
+
+Cells that are alike are put in groups, whatever their condition. All groups are exploratory. The number of groups can change with more cells or more repeats. They are searched on a UMAP with up to 5 dimensions. The map shows 2, so a group can look split there, or lie over another.
 
 4 groups (exploratory).
 
-Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). P1, when it is there, is all the rest: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
+Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). P1, when it is there, is all the rest: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
@@ -226,11 +278,31 @@ P1 (the rest, not a group) | 186 (69%) | – | 44 | 6 | 17% | – | ctrl · 2026
 
 G1 | 84 (31%) | high area (d +3.2), high length (d +1.9) | 20 | 6 | 19% | strong: higher in 6 of 6, 87% vs 0%, the mean of 2026_01_26 and 2026_02_12, p ≤ 0.001 | strong · 2026_01_05 · field_01.tif (5); strong · 2026_01_12 · field_01.tif (5); strong · 2026_01_12 · field_02.tif (5)
 
-G2 | 56 (21%) | found in DINO1 only | 35 | 6 | 20% | vehicle: higher in 5 of 6, 33% vs 20%, the mean of 2026_01_26 and 2026_02_12, p 0.017 | strong · 2026_01_05 · field_02.tif (3); ctrl · 2026_01_12 · field_02.tif (3); vehicle · 2026_01_05 · field_03.tif (2)
+G2 | 56 (21%) | found in DINO1 only; named features that differ most: low length (d -0.2), low area (d -0.2) | 35 | 6 | 20% | vehicle: higher in 5 of 6, 33% vs 20%, the mean of 2026_01_26 and 2026_02_12, p 0.017 | strong · 2026_01_05 · field_02.tif (3); ctrl · 2026_01_12 · field_02.tif (3); vehicle · 2026_01_05 · field_03.tif (2)
 
-G3 | 44 (16%) | found in DINO1 only | 33 | 6 | 23% | strong: lower in 4 of 6, 10% vs 20%, the mean of 2026_01_26 and 2026_02_05, p 0.16 | strong · 2026_01_05 · field_03.tif (2); ctrl · 2026_01_12 · field_03.tif (2); vehicle · 2026_01_12 · field_03.tif (2)
+G3 | 44 (16%) | found in DINO1 only; named features that differ most: low area (d -0.4), low length (d -0.2) | 33 | 6 | 23% | strong: lower in 4 of 6, 10% vs 20%, the mean of 2026_01_26 and 2026_02_05, p 0.16 | strong · 2026_01_05 · field_03.tif (2); ctrl · 2026_01_12 · field_03.tif (2); vehicle · 2026_01_12 · field_03.tif (2)
 
-G4 | 38 (14%) | found in DINO1 only | 22 | 6 | 24% | strong: higher in 6 of 6, 37% vs 3.3%, the mean of 2026_01_05 and 2026_01_19, p 0.0011 | strong · 2026_01_05 · field_03.tif (3); strong · 2026_01_12 · field_03.tif (3); strong · 2026_02_05 · field_02.tif (3)
+G4 | 38 (14%) | found in DINO1 only; named features that differ most: high area (d +1.2), high length (d +0.9) | 22 | 6 | 24% | strong: higher in 6 of 6, 37% vs 3.3%, the mean of 2026_01_05 and 2026_01_19, p 0.0011 | strong · 2026_01_05 · field_03.tif (3); strong · 2026_01_12 · field_03.tif (3); strong · 2026_02_05 · field_02.tif (3)
+
+group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
+
+P1 (the rest, not a group) | 186 (69%) | – | 44 | 6 | 17% | – | ctrl · 2026_01_05 · field_01.tif (5); ctrl · 2026_01_05 · field_02.tif (5); ctrl · 2026_01_05 · field_03.tif (5)
+
+G1 | 84 (31%) | high area (d +3.2), high length (d +1.9) | 20 | 6 | 19% | strong: higher in 6 of 6, 87% vs 0%, the mean of 2026_01_26 and 2026_02_12, p ≤ 0.001 | strong · 2026_01_05 · field_01.tif (5); strong · 2026_01_12 · field_01.tif (5); strong · 2026_01_12 · field_02.tif (5)
+
+group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
+
+G2 | 56 (21%) | found in DINO1 only; named features that differ most: low length (d -0.2), low area (d -0.2) | 35 | 6 | 20% | vehicle: higher in 5 of 6, 33% vs 20%, the mean of 2026_01_26 and 2026_02_12, p 0.017 | strong · 2026_01_05 · field_02.tif (3); ctrl · 2026_01_12 · field_02.tif (3); vehicle · 2026_01_05 · field_03.tif (2)
+
+G3 | 44 (16%) | found in DINO1 only; named features that differ most: low area (d -0.4), low length (d -0.2) | 33 | 6 | 23% | strong: lower in 4 of 6, 10% vs 20%, the mean of 2026_01_26 and 2026_02_05, p 0.16 | strong · 2026_01_05 · field_03.tif (2); ctrl · 2026_01_12 · field_03.tif (2); vehicle · 2026_01_12 · field_03.tif (2)
+
+G4 | 38 (14%) | found in DINO1 only; named features that differ most: high area (d +1.2), high length (d +0.9) | 22 | 6 | 24% | strong: higher in 6 of 6, 37% vs 3.3%, the mean of 2026_01_05 and 2026_01_19, p 0.0011 | strong · 2026_01_05 · field_03.tif (3); strong · 2026_01_12 · field_03.tif (3); strong · 2026_02_05 · field_02.tif (3)
+
+group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
+
+P1 (the rest, not a group) | 186 (69%) | – | 44 | 6 | 17% | – | ctrl · 2026_01_05 · field_01.tif (5); ctrl · 2026_01_05 · field_02.tif (5); ctrl · 2026_01_05 · field_03.tif (5)
+
+G1 | 84 (31%) | high area (d +3.2), high length (d +1.9) | 20 | 6 | 19% | strong: higher in 6 of 6, 87% vs 0%, the mean of 2026_01_26 and 2026_02_12, p ≤ 0.001 | strong · 2026_01_05 · field_01.tif (5); strong · 2026_01_12 · field_01.tif (5); strong · 2026_01_12 · field_02.tif (5)
 
 **Details**
 
@@ -262,9 +334,15 @@ The comparison of the groups between conditions is exploratory: the method is no
 
 ### Which conditions are more similar to each other?
 
+“Combined”: the named features and DINO1 together, each table with the same weight. The answer is for “Combined”. The other buttons show one table alone (“Explainable”: the named features).
+
 How far apart two conditions are over all the features together. The distance says how much. p says how often chance alone would give a distance this large.
 
 Closest: ctrl and vehicle (0.01). Furthest: strong and vehicle (1.58). 2 of the 3 pairs with at least 3 repeats are further apart than chance across the repeats.
+
+Explainable alone. Closest: ctrl and vehicle (0.00). Furthest: ctrl and strong (2.22). 2 of the 3 pairs with at least 3 repeats are further apart than chance across the repeats.
+
+DINO1 alone. Closest: ctrl and vehicle (0.02). Furthest: strong and vehicle (0.37). 2 of the 3 pairs with at least 3 repeats are further apart than chance across the repeats.
 
 #### A How far apart?
 
@@ -290,9 +368,13 @@ B Exploratory: the fields of both conditions are mixed at random in each repeat.
 
 C Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats. The features that differ can be others in each repeat. Green: p of 0.05 or less.
 
+“Combined” reads all the feature tables, each with the same weight. The other buttons make the same figures from one table alone. Compare which conditions are close in each. The numbers of two tables are not on one scale.
+
 For a figure legend
 
-Pairwise distances between conditions over all features (n = 6 biological repeats). (A) Distance between the means of two conditions, in units of the standard deviation of the control of the same repeat, after subtracting the distance expected by chance; mean of the repeats. Darker blue, more similar. Features with a rank correlation of about 0.7 or more were counted once. The tree was built by agglomerative hierarchical clustering with average linkage; blue branches were recovered in at least 80% of the trees when the fields were resampled. (B) P values of randomization tests that shuffle the fields of the two conditions within each repeat (exploratory). (C) P values of one-sided t-tests across the biological repeats. Green, p ≤ 0.05. P values were not corrected for multiple comparisons.
+Pairwise distances between conditions over all features (n = 6 biological repeats). (A) Distance between the means of two conditions, in units of the standard deviation of the control of the same repeat, after subtracting the distance expected by chance; mean of the repeats. Darker blue, more similar. Features with a rank correlation of about 0.7 or more were counted once. The tree was built by agglomerative hierarchical clustering with average linkage; blue branches were recovered in at least 80% of the trees when the fields were resampled. (B) P values of randomization tests that shuffle the fields of the two conditions within each repeat (exploratory). (C) P values of one-sided t-tests across the biological repeats. Green, p ≤ 0.05. P values were not corrected for multiple comparisons. The same was calculated from one feature table at a time (Explainable and DINO1).
+
+Combined: Explainable: DINO1:
 
 **Details**
 
@@ -302,9 +384,13 @@ This assumes: The measured features are enough to describe the cells.
 
 ## ✅ Differs Do the features differ between conditions?
 
+Each named feature has an answer. Each embedding (DINO1) has one answer for all its columns together, in a figure of its own.
+
 Reproducible: strong: 2 of 3 features; vehicle: 0 of 3 features; strong, DINO1: yes; vehicle, DINO1: no.
 
 ### Every feature against the control
+
+The named features only.
 
 Colour, and number where it fits: Cohen's d · ✓ reproducible
 
@@ -316,6 +402,8 @@ Each square compares one condition with ctrl. The values are divided by the mean
 
 Cohen's d, the size of the difference. Blue: lower than ctrl. Red: higher. The colour is full from 2. The grey middle: almost no difference. Point at a square for its numbers.
 
+The control, ctrl: the others are compared with it.
+
 ✓ Reproducible: also the paired t-test on the means of 6 repeats gives p ≤ 0.05.
 
 “Clustered”: how the order is made
@@ -324,7 +412,7 @@ Type In the clustered version, features are ordered by agglomerative hierarchica
 
 Rows Features that rise and fall together in the cells stand side by side: the shorter the branch that joins them, the closer they are.
 
-Columns Similar conditions stand side by side, by their distance over all the features: see “Which conditions are more similar to each other?”. Grey: the control.
+Columns Similar conditions stand side by side, by their distance over all the features: see “Which conditions are more similar to each other?”.
 
 Lines Features between two lines (blue branches) say nearly the same: a correlation of about 0.7 or more (3 features, 3 groups). Each such group counts once in the distance between conditions.
 
@@ -334,13 +422,31 @@ Ranked by the largest difference (|d|).
 
 For a figure legend
 
-Difference of each feature from ctrl. Colours and numbers show Cohen's d of the cells, calculated after dividing their values by the mean of ctrl in the same repeat (red, higher; blue, lower; full colour at |d| ≥ 2). Ticks (✓), p ≤ 0.05 in a randomization test on the cells (exploratory) and in a two-sided paired t-test on the means of n = 6 biological repeats. P values were not corrected for multiple comparisons. In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Conditions are ordered by their distance over all features. Black lines separate groups of features with a rank correlation of about 0.7 or more (blue branches). Blue branches between conditions were recovered in at least 80% of the trees when the data were resampled. Grey column, the control.
+Difference of each feature from ctrl. Colours and numbers show Cohen's d of the cells, calculated after dividing their values by the mean of ctrl in the same repeat (red, higher; blue, lower; full colour at |d| ≥ 2). Ticks (✓), p ≤ 0.05 in a randomization test on the cells (exploratory) and in a two-sided paired t-test on the means of n = 6 biological repeats. P values were not corrected for multiple comparisons. Grey, the control (ctrl). In the clustered version, features are ordered by agglomerative hierarchical clustering with average linkage, with 1 − |Spearman's ρ| as the distance between two features. Conditions are ordered by their distance over all features. Black lines separate groups of features with a rank correlation of about 0.7 or more (blue branches). Blue branches between conditions were recovered in at least 80% of the trees when the data were resampled.
 
 Best-ranked first: Clustered:
 
 Not a candidate for any condition (1 feature): ecc.
 
+### Each embedding against the control
+
+All the columns of an embedding are read together, as one answer for each condition.
+
+**Legend**
+
+0.00 How far the mean of the condition is from the mean of the control, over all the columns of the row, in SD of the observations inside a condition. It has no direction (never below 0), and chance alone gives some distance. Compare the rows with one another, not with Cohen's d of one feature.
+
+✓ Reproducible: the condition moves away from the control in the same direction in the repeats (one-sided paired t-test on the repeats, p ≤ 0.05, not corrected for the number of tests).
+
+– Not tested.
+
+For a figure legend
+
+Distance between each condition and ctrl in the embeddings, in units of the pooled standard deviation within conditions (mean of the repeats). Ticks (✓), p ≤ 0.05 in a one-sided paired t-test on the repeats, not corrected for multiple comparisons.
+
 ### The best-ranked features
+
+The named features only.
 
 #### area: best-ranked feature 1, the main feature
 
@@ -564,6 +670,8 @@ Candidates come from the cell-level screen, which is exploratory: it compares th
 
 ## ➖ Not known Did I image enough?
 
+Each named feature has an answer. Each embedding (DINO1) has one answer for all its columns together, on the lines with its name.
+
 If you had imaged other fields of the same samples, would the result stay almost the same?
 
 strong | Not known: at least 5 fields for each condition in each repeat are needed.
@@ -657,6 +765,8 @@ Unusual cells (exploratory, farther from the ctrl reference than all but 1% of i
 Assumptions A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there distinct groups of cells?”) compare each condition's share of such a state with its control's.
 
 ## Is the difference from the control seen, and what should I add?
+
+Each named feature has an answer. Each embedding (DINO1) has one answer for all its columns together, on the lines with its name.
 
 The result, then what you can add. Before you add repeats, compare the repeats in the figures of “Do the features differ between conditions?”: if one differs from the others, find out why first. The numbers are a guide: they assume that the next repeats are like these. Each new repeat needs its own control.
 
@@ -828,7 +938,7 @@ With a settings file: write new_kinds = true under [entry].
 
 ## Where are my results?
 
-In 58 files. Open Details to save them.
+In 68 files. Open Details to save them.
 
 **Details**
 
@@ -854,11 +964,19 @@ figures/area_pairs.csv | 0 kB
 
 figures/area_repeats.csv | 2 kB
 
-figures/condition_similarity.csv | 0 kB
+figures/condition_similarity.csv | 1 kB
 
 figures/condition_similarity.pdf | 19 kB
 
 figures/condition_similarity.png | 82 kB
+
+figures/condition_similarity_1.pdf | 18 kB
+
+figures/condition_similarity_1.png | 81 kB
+
+figures/condition_similarity_2.pdf | 19 kB
+
+figures/condition_similarity_2.png | 83 kB
 
 figures/embedding_normalised_Combined.csv | 27 kB
 
@@ -874,7 +992,7 @@ figures/feature_discovery.csv | 3 kB
 
 figures/heatmap.pdf | 12 kB
 
-figures/heatmap.png | 29 kB
+figures/heatmap.png | 31 kB
 
 figures/heatmap_clustered.pdf | 13 kB
 
@@ -895,6 +1013,14 @@ figures/length_repeats.csv | 2 kB
 figures/neighbours.pdf | 12 kB
 
 figures/neighbours.png | 39 kB
+
+figures/neighbours_1.pdf | 12 kB
+
+figures/neighbours_1.png | 40 kB
+
+figures/neighbours_2.pdf | 12 kB
+
+figures/neighbours_2.png | 40 kB
 
 figures/pca_loadings_normalised_Combined.csv | 0 kB
 
@@ -955,6 +1081,10 @@ figures/umap_raw_DINO1.png | 107 kB
 figures/umap_raw_Explainable.pdf | 23 kB
 
 figures/umap_raw_Explainable.png | 105 kB
+
+figures/whole_tables.pdf | 11 kB
+
+figures/whole_tables.png | 19 kB
 
 report_short.txt | 28 kB
 

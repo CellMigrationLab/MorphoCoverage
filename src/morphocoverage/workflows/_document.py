@@ -77,6 +77,7 @@ _EXTRA_RESULTS = (
     "similarity",
     "unpaired",
     "unshared",
+    "whole_parts",
     "whole_table",
 )
 

@@ -1,0 +1,1 @@
+- **Colour scale of the combined map and of the maps of other tables.** The values of a feature were labelled SD but were multiplied by the weight of its table, on the page and in the points CSV. They are now in SD. The colours, maps, groups and tests are unchanged.

@@ -405,6 +405,25 @@ def test_the_page_draws_a_map_per_table_the_combined_one_first(combined_report, 
     # The explainable features colour every map, an other table's included.
     assert set(data["sets"]["raw"]["noise"]["PCA"]["z"]) == {"f1", "f2", "f3"}
     assert 'aria-label="Feature table"' in text
+    # The named features beside the axes of another table's PCA, never of their own map's; the
+    # panel of the points drawn around names them; each section its tables (owner, 2026-12-30).
+    # In SD on every map: never times the weight of their table (0.5.0 did on the combined one).
+    raw = data["sets"]["raw"]
+    held = {
+        name: dict(zip(raw[name]["PCA"]["obs"], raw[name]["PCA"]["z"]["f1"], strict=True))
+        for name in ("Explainable", "Combined", "sep")
+    }
+    assert held["Combined"] == held["Explainable"] == held["sep"]
+    lines = data["sets"]["raw"]["sep"]["PCA"]["along"]
+    assert [line.split(" goes ")[0] for line in lines] == ["PC1", "PC2"]
+    for name, method in (("sep", "UMAP"), ("Explainable", "PCA"), ("Combined", "PCA")):
+        assert "along" not in data["sets"]["raw"][name][method]
+    assert (
+        data["other_tables"] == ["sep", "noise"] and "differ most" in data["drawn_words"]["title"]
+    )
+    assert "Each named feature has an answer. Each embedding (sep and noise) has" in text
+    assert "“Combined”: the named features, sep and noise together, each table" in text
+    assert "Together, the 2 other tables count more than the named features." in text
     # Beside raw and normalised, the other tables centred per repeat (owner, 2026-10-06):
     # on the median of the condition medians of those in every repeat, said in one line
     # (audit 8, owner 2026-10-06).

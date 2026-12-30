@@ -25,7 +25,8 @@ looks at each feature or embedding alone, and at its direction, so its answer ca
 assumes = "The measured features are enough to describe the {many}."
 # Above the maps with other feature tables, under a map, and for a table without one.
 tables = """
-“Combined” shows all {features}{tables} at once, each table with the same weight. The other
+“Combined” uses all {features}{tables}. First, every column is put on the same scale. Then each table
+is given the same weight, so a table with many columns does not count more than one with few. The other
 buttons show one table alone."""
 click = """
 Click a name under the map to hide it. Double-click to show it alone."""
@@ -122,6 +123,7 @@ means of two conditions, in units of the standard deviation {scale}, after subtr
 distance expected by chance{mean}. Darker blue, more similar.{through} Features with a rank correlation of about {ALIKE}
 or more were counted once. The tree was built by {CLUSTERING}; blue branches were recovered in at
 least {TRUSTED} of the trees when the {mixed} were resampled. (B) {within}. (C) {across}.{key}"""
+"similar, alone" = "The same was calculated from one feature table at a time ({tables})."
 "similar, mean" = "; mean of the repeats"
 "similar, mixed" = """
 P values of randomization tests that shuffle the {mixed} of the two conditions{each} (exploratory)"""
@@ -159,6 +161,10 @@ Never in the same repeat: the distance goes through {control} and can hold a dif
 the repeats. No test."""
 "† hover" = "never in one repeat: through {control}, no p"
 tables = " Each feature table counts the same."
+compare = """
+“Combined” reads all the feature tables, each with the same weight. The other buttons make the same
+figures from one table alone. Compare which conditions are close in each. The numbers of two tables
+are not on one scale."""
 "not tested B" = "B: too few fields to mix."
 "not tested C" = "C: fewer than {MIN_REPEATS} repeats hold both."
 "furthest from the control" = """
@@ -174,11 +180,25 @@ The groups were judged on {pcs}, which {hold} {share} of the variance of the rob
 standardised values."""
 pca = "PCA of {n} ({values} values): PC1 {first} and PC2 {second} of the variance; arrows: {drawn}."
 loadings = "PC{axis}, strongest loadings: {named}; a feature with + is higher {side}."
+named = """
+PC{axis} goes {strength} with the named features. Nearest: {named} (+: higher {side})."""
+"named, how" = """
+The number is the rank correlation within each repeat, then averaged: 0, not at all; 1 or -1,
+completely. It describes the map. It is not a test."""
 "arrows, ranked" = "the loadings of the features ranked first by their difference between the conditions"
 arrows = "the {n} largest loadings"
 umap = """
 UMAP of {n} ({values} values), {umap_points} observations (n_neighbors {n_neighbors}, min_dist
 {min_dist:g}); its axes have no units."""
+
+# In the panel beside the map: the named features of the points drawn around.
+[drawn]
+title = "Named features that differ most"
+apart = "median inside less outside, in SD"
+other = "This map was made without these features, so they help to say what it shows."
+own = "This map was also made from these features, so some difference is expected."
+few = "Few points: chance alone can give a large difference."
+none = "No named feature has values for these points."
 
 # The values that a map shows: in its legend, then in the menu and in Details.
 [views]

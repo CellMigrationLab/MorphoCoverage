@@ -608,6 +608,10 @@
     "_packaged_rules = {name: kind for name, kind in PACKAGED.items() if isinstance(kind, type) and iss",
     "sampling_unit._text_bank = {'ALIKE': f'{_condition_similarity.ALIKE:g}', 'ALPHA': f'{ALPHA:g}', 'BALANCED_D"
    ],
+   "SAID": [
+    "workflows._html_sections = limits.TEXT.checked",
+    "workflows._html_whole = TEXT.whole_figure"
+   ],
    "SAME": [
     "data.simulations.group_free = 0.5",
     "data.simulations.group_repeatability = 0.5"
@@ -675,6 +679,10 @@
     "data.crick_idr.jcs_effect_fovs = list(range(10, 501, 10))",
     "data.simulations.decisions.runner = ('smoke', 'pilot', 'full')"
    ],
+   "SOURCES": [
+    "_generator_match = {(f'{_NUMPY}, normal', 0): lambda seed, n: _numpy_normal(seed, n, 0), (f'{_NUMPY",
+    "workflows.html_report = section('sources')"
+   ],
    "SOURCE_COLUMNS": [
     "data.lab.cct7_cct8_glioma_cdm_tracks.convert = [*IDENTIFIERS, *METRICS]",
     "data.lab.cct8_cdm_morphology.convert = ['Condition', 'Repeat', ' ', *MEASUREMENTS, 'Ch', 'Slice', *FERET]",
@@ -697,6 +705,10 @@
    "STRUCTURES": [
     "data.simulations.decisions.populations = ('none', 'clear', 'weak', 'rare', 'split', 'batch')",
     "data.simulations.decisions.tissue = ('uniform', 'correlated', 'gradient', 'niche')"
+   ],
+   "SWITCH": [
+    "workflows._html_map_text = section('sources').choice",
+    "workflows._html_similar = section('sources').choice"
    ],
    "TABLE_COLUMNS": [
     "retrospective.effect_preservation = [REPEAT_COLUMN, 'condition', 'control_condition', 'fovs', 'share', 'same_directi",
@@ -927,7 +939,8 @@
    ],
    "_NUMBER": [
     "_style = re.compile('(?<![\\\\w.])[-+]?\\\\d+(?:\\\\.\\\\d+)?(?:[eE][-+]?\\\\d+)?')",
-    "workflows._html_render = re.compile('^[−+-]?[<>≤≥]?\\\\d[\\\\d.,]*%?$')"
+    "workflows._html_render = re.compile('^[−+-]?[<>≤≥]?\\\\d[\\\\d.,]*%?$')",
+    "workflows._whole_table = re.compile('_\\\\d+$')"
    ],
    "_PLAIN": [
     "_plain_words = (('the observations imaged', 'the {units} measured'), ('biological repeats with ",

@@ -56,11 +56,13 @@ SIMILAR_SCRIPT = r"""
 
   var similarStore = document.getElementById('similar-data');
   var similar = similarStore ? JSON.parse(similarStore.textContent) : null;
+  // Every feature table together, then each one alone; the switch says which is drawn.
+  var tablesAlike = similar ? [similar].concat(similar.others || []) : [], drawAlike = [];
   if (similar) document.querySelectorAll('.viz.sim').forEach(function (block) {
     var node = block.querySelector('.sim-plot'), key = block.dataset.panel;
-    var far = key === 'distance', n = similar.names.length;
-    resizable(block, function (large) {
-      var t = theme(), panel = similar[key], at = numbers(similar.names);
+    var far = key === 'distance';
+    drawAlike.push(resizable(block, function (large) {
+      var n = similar.names.length, t = theme(), panel = similar[key], at = numbers(similar.names);
       var names = similar.names.map(function (s) { return cutName(s, large ? 40 : 16); });
       var size = large ? 14 : 12, longest = longestOf(names);
       var room = Math.ceil(longest * size * 0.6) + 10;
@@ -114,6 +116,12 @@ SIMILAR_SCRIPT = r"""
         yaxis: bare({ range: [n - 0.5, -0.5], tickvals: at, ticktext: names.map(escape),
           tickfont: { size: size }, anchor: 'x2' })
       }), largeConfig(large));
+    }));
+  });
+  document.querySelectorAll('.sim-choice').forEach(function (block) {
+    block.addEventListener('choose', function (event) {
+      similar = tablesAlike[event.detail];
+      drawAlike.forEach(function (again) { again(); });
     });
   });
 

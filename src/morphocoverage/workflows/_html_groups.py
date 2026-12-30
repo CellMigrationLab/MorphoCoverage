@@ -14,9 +14,12 @@ from .._identity import row_keys
 from .._style import SINGLE_LEVEL
 from .._wording import listing, percent, percent_fine
 from ..data_check import validate_input_tables
+from ..feature_tables import COMBINED, EXPLAINABLE
 from ..metadata import CONDITION_COLUMN
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.populations import defined_by
 from ._html_card import general
+from ._html_choice import choice
 from ._html_render import breakable
 from ._html_tabs import folded_rows
 from ._population_spaces import described, found_words
@@ -41,13 +44,7 @@ def groups_table(
     held = data.objects
     key = [c for c in data.fov_key if c in held] if words.fields else []
     several = CONDITION_COLUMN in held and held[CONDITION_COLUMN].nunique() > 1
-    heads = ["group", words("{many}"), "defined by", "fields", "repeats", "in the largest repeat"]
-    if found.control is not None:
-        named = "its control" if isinstance(found.control, tuple) else found.control
-        heads.append(f"most different share (vs {named})")
-    elif several:
-        heads.append("share in each condition")
-    heads += ["fields to open"] if key else []
+    heads = _heads(found, words, several, bool(key))
     body = []
     for row in found.populations.table.to_dict("records"):
         inside = found.populations.membership(row["population"]).reindex(held.index)
@@ -56,13 +53,39 @@ def groups_table(
             cells.append(_shares(inside, held[CONDITION_COLUMN]))
         if key:
             cells.append(_fields(held.loc[inside.eq(1).to_numpy(), key], key))
-        body.append(f"<tr>{''.join(f'<td>{breakable(cell)}</td>' for cell in cells)}</tr>")
+        row_markup = f"<tr>{''.join(f'<td>{breakable(cell)}</td>' for cell in cells)}</tr>"
+        body.append((row_markup, row.get("found_in") or []))
     head = "".join(f"<th>{html.escape(h)}</th>" for h in heads)
-    markup = f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
-    few = f", too few {words('{many}')}<" in markup
-    return general(_about(found, words, few, mapped)) + folded_rows(
-        markup, len(body), "rows", first=FIRST_GROUPS
-    )
+    few = any(f", too few {words('{many}')}<" in row for row, _ in body)
+    tables = _by_table(head, body, list(found.populations.settings.get("spaces") or ()))
+    return general(_about(found, words, few, mapped)) + tables
+
+
+def _heads(found: Any, words: Words, several: bool, fields: bool) -> list[str]:
+    """The columns of the table, for ``several`` conditions and with the ``fields`` to open."""
+    heads = ["group", words("{many}"), "defined by", "fields", "repeats", "in the largest repeat"]
+    if found.control is not None:
+        named = "its control" if isinstance(found.control, tuple) else found.control
+        heads.append(f"most different share (vs {named})")
+    elif several:
+        heads.append("share in each condition")
+    return [*heads, "fields to open"] if fields else heads
+
+
+def _by_table(head: str, body: list[tuple[str, list[str]]], spaces: list[str]) -> str:
+    """The table of the groups (``body``: each row and where it was found), with the switch to those
+    of each of the ``spaces`` searched."""
+
+    def table(rows: list[str]) -> str:
+        inside = f"<thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody>"
+        return folded_rows(inside, len(rows), "rows", first=FIRST_GROUPS)
+
+    panels = [(section("sources").choice["every"], table([row for row, _ in body]))]
+    for space in spaces if len(spaces) > 1 else ():
+        held = [row for row, found_in in body if space in found_in]
+        name = space.capitalize() if space in (COMBINED, EXPLAINABLE) else space
+        panels.append((name, table(held) if held else general(groups.TEXT.none_here)))
+    return choice(panels)
 
 
 def _about(found: Any, words: Words, few: bool, mapped: bool = True) -> str:

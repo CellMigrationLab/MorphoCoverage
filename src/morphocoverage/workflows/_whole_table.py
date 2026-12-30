@@ -12,6 +12,8 @@ test of "Do the features differ between conditions?". Here:
   log ratios has no meaning in an embedding; the controls against the master are not a
   condition against its own control;
 - ``whole_table_in_report``: the tests, ``None`` without other tables or a comparison;
+- ``parts_in_report``: the same test on each channel alone, of a table whose columns name one
+  (``table_parts``): where the difference is;
 - ``whole_table_lines``: the words, a block per table, a line per comparison;
 - ``with_whole_table``: the block in "Do the features differ between conditions?", of the text
 report;
@@ -21,7 +23,8 @@ report;
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -105,6 +108,64 @@ def whole_table_in_report(
     return replace(result, settings={**result.settings, "across_not_tested": reason})
 
 
+# The number that ends the name of an embedding's column: ``DNA__Cells__dinov2_vits14_017``.
+_NUMBER = re.compile(r"_\d+$")
+# Between a part's table and its name, in the tests of the parts.
+PART = ": "
+
+
+def table_parts(columns: Sequence[Any]) -> dict[str, list[Any]]:
+    """The columns of each part of a table, by its name: a channel (``DNA``), for a model that
+    reads one channel at a time (``DNA__Cells__model_000``). Read in the names alone, never in the
+    model's: empty for one embedding of the whole image (RGB, or a model that takes the channels
+    together: one block of columns), and where a column's name does not end in its number."""
+    blocks: dict[tuple[str, ...], list[Any]] = {}
+    for column in columns:
+        if not _NUMBER.search(str(column)):
+            return {}
+        blocks.setdefault(tuple(_NUMBER.sub("", str(column)).split("__")), []).append(column)
+    if len(blocks) < 2 or min(map(len, blocks.values())) < 2 or len(set(map(len, blocks))) > 1:
+        return {}
+    differ = [i for i, words in enumerate(zip(*blocks, strict=True)) if len(set(words)) > 1]
+    return {", ".join(name[i] for i in differ): held for name, held in blocks.items()}
+
+
+def parts_in_report(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> WholeTable | None:
+    """The whole-table test of each part of each other table alone, across the repeats only (one
+    permutation: no exploratory p); ``None`` without parts, repeats or a comparison."""
+    read = read_together(setup).feature_tables
+    pairs = table_pairs(setup, fovs) if REPEAT_COLUMN in fovs else []
+    tables = {
+        f"{name}{PART}{part}": held
+        for name, columns in (read or {}).items()
+        for part, held in table_parts(columns).items()
+    }
+    if not tables or not pairs:
+        return None
+    return whole_table_tests(
+        objects, fovs, tables=tables, pairs=pairs, permutations=1, **setup.common
+    )
+
+
+def _parts_lines(parts: WholeTable, indent: int) -> list[str]:
+    """A line for each comparison and table: how far apart it is in each of its parts."""
+    tests = parts.tests.assign(whole=parts.tests["table"].str.partition(PART)[0])
+    seen = set(parts.significant().index)
+    lines = [wrap(TEXT.whole["parts"], indent, hang=indent + 2)]
+    for (name, condition, control), rows in tests.groupby(
+        ["whole", "condition", "control"], sort=False
+    ):
+        said = ", ".join(
+            f"{row.table.partition(PART)[2]} {row.effect:.2f}{' ✓' if row.Index in seen else ''}"
+            for row in rows.itertuples()
+            if pd.notna(row.effect)
+        )
+        if said:
+            line = f"- {name}, {condition}{VS}{control}: {said}."
+            lines.append(wrap(line, indent, hang=indent + 2))
+    return lines
+
+
 def _floor_repeats(floor: float, repeats: int) -> str:
     """The repeats behind an exact sign-flip floor of ``2^(1-n)``: only those that show a shift."""
     shifted = round(1 - math.log2(floor))
@@ -183,14 +244,25 @@ def with_whole_table(
     from ._document import with_text
 
     lines = whole_table_lines(result)
+    if (parts := results.get("whole_parts")) is not None:
+        lines += _parts_lines(parts, 2)
     text = "\n".join(line.removeprefix("  ") for line in lines)
     return with_text(document, "conditions", text, short_text="\n".join(lines))
 
 
-def save_whole_table(result: WholeTable | None, folder: Path) -> str:
-    """The CSV of the tests written in ``folder``: its name, empty without tests."""
+def save_whole_table(
+    result: WholeTable | None, folder: Path, parts: WholeTable | None = None
+) -> str:
+    """The CSV of the tests, then those of the ``parts``, written in ``folder``: its name, empty
+    without tests."""
     if result is None or not len(result.tests):
         return ""
     path = folder / WHOLE_CSV
-    result.tests.to_csv(path, index=False, float_format="%.6g", lineterminator="\n")
+    tests = [result.tests]
+    if parts is not None:  # they have no exploratory p
+        held = [c for c in parts.tests if c not in ("p_shuffle", "permutations")]
+        tests.append(parts.tests[held])
+    pd.concat(tests, ignore_index=True).to_csv(
+        path, index=False, float_format="%.6g", lineterminator="\n"
+    )
     return WHOLE_CSV

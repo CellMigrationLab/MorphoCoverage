@@ -133,7 +133,7 @@ def _grid(
                 parts.append(_control_square(against, corner))
             else:
                 row = lookup.get((feature, condition))
-                parts.append(_square(row, feature, condition, corner))
+                parts.append(_square(_said(row, feature, condition), corner))
     parts.append("</svg>")
     return "".join(parts)
 
@@ -255,7 +255,12 @@ _CELL_W, _CELL_H = 72, 24
 _TITLE_CHAR = 7.5
 
 
-def _frame(rows: list[Any], cols: list[Any], titles: tuple[str, str]) -> tuple[int, int, list[str]]:
+def _frame(
+    rows: list[Any],
+    cols: list[Any],
+    titles: tuple[str, str],
+    what: str = TEXT.heatmap["picture"],
+) -> tuple[int, int, list[str]]:
     """The heatmap's left and top margins and its start: the SVG element, the axes' titles
     (``titles``: the rows', the columns') and the column labels."""
     row_title, col_title = titles
@@ -275,7 +280,7 @@ def _frame(rows: list[Any], cols: list[Any], titles: tuple[str, str]) -> tuple[i
         (
             f'<svg class="heatmap" viewBox="0 0 {width} {height}" width="{width}" '
             f'height="{height}" role="img" '
-            'aria-label="Cohen\'s d of every feature against the control">'
+            f'aria-label="{html.escape(what)}">'
         ),
         (f'<text class="hm-axis" x="{middle_x}" y="16" text-anchor="middle">{col_title}</text>'),
         (
@@ -289,11 +294,11 @@ def _frame(rows: list[Any], cols: list[Any], titles: tuple[str, str]) -> tuple[i
     return left, top, parts
 
 
-def _square(row: Any, feature: Any, condition: Any, corner: tuple[int, int]) -> str:
-    """One heatmap square at ``corner`` (x, y): d coloured, its mark (● a candidate, ✓ also
-    confirmed) and its p-values on hover; "–" without a test."""
+def _square(said: tuple[float, str, str], corner: tuple[float, float]) -> str:
+    """One heatmap square at ``corner`` (x, y), of what ``_said`` gives: d coloured, its mark (● a
+    candidate, ✓ also confirmed) and its p-values on hover; "–" without a test."""
     x, y = corner
-    d, shown, tip = _said(row, feature, condition)
+    d, shown, tip = said
     fill, ink = _colour(d)
     return (
         f'<g><title>{html.escape(tip)}</title><rect x="{x + 1}" y="{y + 1}" '

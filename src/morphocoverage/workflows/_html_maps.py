@@ -53,6 +53,7 @@ from ._html_map_sets import (
     _held,
     _set,
     drawn_loadings,
+    named_lines,
     only_features,
     space_words,
 )
@@ -67,7 +68,7 @@ from ._html_map_text import (
     Neighbours,
     batch_words,
     comparison_table,
-    neighbours_part,
+    neighbours_of_each,
     separation_table,
     unmapped_note,
 )
@@ -135,7 +136,8 @@ class _Legend(NamedTuple):
 class _Sets:
     """What every map's data shares: the separations by values, the values whose PCs the
     populations counted (``declared``), the first space, the held clause, the extras riding
-    on the points, the conditions' order, and the names of the explainable tables."""
+    on the points, the conditions' order, and the names of the explainable tables, the
+    named features that stand beside the axes of each other table (``along``)."""
 
     separations: dict[str, Any]
     declared: str
@@ -144,6 +146,7 @@ class _Sets:
     extras: Extras
     order: dict[Any, int]
     explainable: tuple[str, ...]
+    along: dict[str, list[str]]
 
 
 def _with_groups(
@@ -175,7 +178,7 @@ class _Ready(NamedTuple):
 class Maps(NamedTuple):
     """The overall view of the data: the interactive maps with what is under them (empty without
     any), what they leave out, what goes in their Details, and the closest neighbours of each
-    condition (``neighbours_part``)."""
+    condition (``neighbours_of_each``)."""
 
     markup: str = ""
     left: str = ""
@@ -261,14 +264,14 @@ def _section(
     first = maps["raw"][spaces[0]]
     features = [f for f in ranked if f"z:{f}" in first.points][:MAP_FEATURES]
     legend = _legend(first.points, (control or {}).get(CONDITION_COLUMN), result.discovery)
-    declared = _declared(setup, maps)
+    declared, along = _declared(setup, maps), {name: list(setup.columns) for name in own}
     extras, tables_named = (features, populations, label, column), tuple(explainable_blocks(setup))
     shared = _Sets(
-        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named
+        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named, along
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
     only_features(sets, setup.columns)
-    data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces)
+    data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces, own)
     data["highlight"] = highlight_columns(unpaired_code(result.settings) is None)
     shown, data_files = _files(maps, own, separations[declared], folder, paired)
     comparison = (
@@ -283,9 +286,9 @@ def _section(
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
-    alike = neighbours_part(
-        separations, data["values"][0], spaces[0], result.said.words, coloured
-    ).under(comparison, neighbours, folder)
+    drawn = result.said.words, coloured
+    alike = neighbours_of_each(separations, data["values"][0], spaces, drawn, folder)
+    alike = alike._replace(details=f"{comparison}<p>{html.escape(neighbours)}</p>")
     missing = len(objects) - len(first.points)
     left = overall.left_out(result.said.words, missing) if missing else ""
     return Maps(markup, left, _details(data["values"], data_files, notes[1:]), alike)
@@ -357,10 +360,13 @@ def _built(maps: dict[str, dict[str, Embedding]], shared: _Sets, values: str, sp
     line = scored.notes(space) if scored is not None else ""
     here = shared.held if values == shared.declared and space == shared.first_space else ""
     given = (shared.order, values, shared.extras, here, line, shared.explainable)
-    return {
+    built = {
         method: _set(maps[values][space], short, *given)
         for method, short in (("PCA", "pc"), ("UMAP", "umap"))
     }
+    if built["PCA"] and space in shared.along:
+        built["PCA"]["along"] = named_lines(maps[values][space].points, shared.along[space])
+    return built
 
 
 def _view_sets(
@@ -400,8 +406,9 @@ def _page_data(
     label: str | None,
     sets: dict[str, Any],
     spaces: list[str],
+    own: list[str],
 ) -> dict[str, Any]:
-    """The maps' data for the page's script."""
+    """The maps' data for the page's script (``own``: the other tables)."""
     return {
         "conditions": [condition_name(n) for n in legend.names],
         "colours": legend.colours,
@@ -414,6 +421,9 @@ def _page_data(
         "values": sorted(sets, key=lambda v: VIEW_ORDER.get(v, len(VIEW_ORDER))),
         "view_words": VIEW_WORDS,
         "sets": sets,
+        "other_tables": own,
+        "drawn_words": overall.TEXT.drawn,
+        "along_how": overall.TEXT.axes["named, how"],
         **({"tables": spaces} if len(spaces) > 1 else {}),
     }
 
@@ -540,7 +550,7 @@ def _body(data: dict[str, Any], note: str, paper: str) -> str:
     lines = '<div class="map-legend" aria-live="polite"></div>'
     return (
         '<div class="viz-body"><div class="map-side"><div class="pl-embed"></div>'
-        '<p class="note map-outside" aria-live="polite"></p>'
+        '<p class="note map-along"></p><p class="note map-outside" aria-live="polite"></p>'
         f'<p class="note hide-tip">{how}</p></div>'
         '<div class="selection" aria-live="polite"></div></div>'
         + legend_box((question, lines), more=said + paper)

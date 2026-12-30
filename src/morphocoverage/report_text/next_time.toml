@@ -61,8 +61,8 @@ enough = "Fields: you have enough ({have} {place}{counted}){judged}."
 judged = " for the results that could be judged"
 keep = " With {fields} {place}, all results stay stable{planned}."
 some = """
-Fields: about {n} {place} make {results} of {of} stable{planned}{rest}. The {have}
-that you have{counted} are enough for {now} of {total}."""
+To trust the size of the differences that you see now, you need about {needed} {place}{planned}. You
+have {have}{counted}: enough for {now} of {total} results. With {n}, enough for {results}{rest}."""
 "some, rest" = "; for the other {left}, more than {PRACTICAL} times those you have"
 many = "Fields: more than {PRACTICAL} times those you have ({have}{counted})."
 "many, rest" = """
@@ -70,7 +70,8 @@ Fields: the {have} that you have{counted} are enough for {now} of {of}; for the 
 than {PRACTICAL} times those."""
 others = "Not known for {what}: {reason}."
 wells = "{advice}."
-"more wells" = "Wells: more than now in each repeat, for {of}."
+"more wells" = """
+To average out the differences between wells, you need more wells in each repeat, for {of}."""
 
 [repeats]
 "no control" = "Name a control to compare with."
@@ -87,9 +88,9 @@ donors = "Repeats: not known, as each condition has different donors."
 "not known, few" = "{few} How many more is not known: {reason}."
 # {tried}: the numbers calculated, "6 and 12".
 more = """
-Repeats: {n} in all for each condition (you have {have}; calculated only for {tried}){few}.
-Reproducible now: {now} of {of}; with {n} repeats, about {results}. A single result can need fewer:
-the section above gives its number."""
+To find more reproducible differences, you need {n} repeats in all for each condition{few}. You have
+{have}, and {now} of {of} are reproducible. With {n}, expect about {results}. Only {tried} repeats were
+calculated: the section above gives the number for each result."""
 "more, few" = "; {MANY_GUIDE} for {of} with fewer than {PLANNED_REPEATS} repeats"
 none = """
 Repeats: up to {n} for each condition (you have {have}) are not expected to make more results

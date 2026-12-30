@@ -526,15 +526,18 @@ src/morphocoverage/
         _html_map_highlight.py  # private: the maps' Highlight control: repeats, technical repeats, conditions or populations kept in view, the other points dimmed, its script
         _html_map_controls.py  # private: the maps' controls: colour by, search, the Normalised / Raw buttons and the method menu
         _html_map_script.py  # private: the script of the map: points drawn around, their conditions and groups
+        _html_map_legend_script.py  # private: the script of the legend under the map, written again at each draw
         _html_map_text.py  # private: the words around the maps: the comparison of the tables, the neighbours and centred notes, each table's share of an axis
         _html_plotly.py    # private: plotly.js (assets/) and the feature figures' data for it
         _html_plotly_script.py  # private: the script drawing the Plotly figures
         _html_style.py     # private: the page's style sheet (light/dark, drawer, lightbox)
         _html_card.py      # private: one card: title, sign, grey answer, help; the parts every card shares
+        _html_choice.py    # private: the switch between the feature tables (all together, each one alone), the same in every section
         _html_answers.py   # private: the results on the page (ResultAnswers): one line per result, its repeats, curves and legend
         _html_curves.py    # private: the curve of the smallest difference seen against the fields
         _html_imaged.py    # private: the table of what was imaged, conditions by repeats
         _html_heatmap.py   # private: the heatmap of the differences, with the legend of the marks drawn, best first or clustered
+        _html_whole.py     # private: the figure of each embedding against the control, whole and by channel where the columns name one
         _similarity.py     # private: how similar the conditions are over all the features (results["similarity"]), for the page and the text report
         _html_similar.py   # private: "Which conditions are more similar to each other?" under the maps, and the heatmap's clustered order
         _html_similar_script.py  # private: the script of these figures and of the heatmap
@@ -573,6 +576,7 @@ src/morphocoverage/
         _entry_record.py   # private: morphobricks_entry.json through preprocessing's record code: EntryResult with a table's check, reuse or refusal (RE10) with no resolver, a table's default output
         _snapshot.py       # private: one file read once, its SHA-256 and a handle on those very bytes (T9): what the entry, the guided session and a live folder read
         _entry_report.py   # private: write_report, the one writer of a report's files (scan, text, page, figures, the zip as an option) that run_folder and guide both call (owner decision 101)
+        _report_zip.py     # private: zip_results, a report's folder as one zip
         __main__.py        # python -m morphocoverage.workflows: the guided session from a terminal
         _declaration.py    # private: the Setup's declaration in sentences, every preset printed
         _declaration_rare.py  # private: the rare phenotype's and the novelty rule's sentences of the declaration (split out of _declaration)

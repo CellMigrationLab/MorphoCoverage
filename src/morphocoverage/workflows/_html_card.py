@@ -65,6 +65,11 @@ def general(text: str) -> str:
     return f'<p class="general">{TERMS.annotate(say(text))}</p>'
 
 
+def uses(text: str) -> str:
+    """Which kinds of feature tables a section reads; empty without a text."""
+    return f'<p class="uses">{html.escape(text)}</p>' if text else ""
+
+
 def part(
     title: str,
     answer: str = "",
@@ -73,13 +78,16 @@ def part(
     *,
     about: str = "",
     level: int = 3,
+    read: str = "",
 ) -> str:
     """One question inside a card, with its own Details: what the figure shows (``about``), then
-    the ``answer`` directly above it (``view``, markup); empty without either."""
+    the ``answer`` directly above it (``view``, markup), and the tables it ``read``; empty without
+    either."""
     if not answer and not view:
         return ""
     parts = [
         f'<div class="part"><h{level}>{say(title)}</h{level}>',
+        uses(read),
         general(about) if about and view else "",
         f'<p class="answer">{TERMS.annotate(html.escape(answer))}</p>' if answer else "",
         view,
