@@ -200,9 +200,9 @@ says how to name them.
 **The methods compared** (owner, 30 December 2026). "Do the conditions look different overall?" has
 two tabs when there are two sets of features or more. *Side by side*: the closest neighbours of each
 condition in each set. *Ranking*: the sets in the order of their answers to two questions, then of
-one score for both. *Is each condition like itself?* is the share of the closest neighbours from the same condition
+both together. *Is each condition like itself?* is the share of the closest neighbours from the same condition
 among all conditions, against chance. *Are the conditions different from each other?* is the distance in SD
-between every two conditions. *One score for both* is the mean of these distances on a log scale. They are scores
+between every two conditions. *Both together* is made from the two: log2(1 + like itself × distance), for every two conditions. They are scores
 of a parameter search ([their rules](../optimise/parameter_search_scores.md)), on the values as measured. With more
 than 6 conditions a small dot of the distance is one condition, its mean distance from the others. Every set is scored on the same
 fields: a field that one set cannot read is left out for all of them, and counted. The numbers are in

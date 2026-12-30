@@ -1,14 +1,14 @@
 """How well each set of features separates the conditions, to compare the extraction methods
 (private; ``html_report``; owner, 30 December 2026).
 
-Two questions, each a score of a parameter search (``score_parameter_trial``, the mean), on the
-values as measured, so a number here and one of an Optuna search mean the same: ``itself``, is each
-condition like itself (method ``neighbour_all``), and ``apart``, are the conditions different from
-each other (method ``distance``, every two conditions, without an upper limit). ``overall`` is the
-one score advised for a search: the distances on a log scale (``mean_log``). Every set is scored on
-the same fields: a field where one of them has no complete observation is left out for all of them,
-and counted. The combined space has its own weights (``_feature_space``). A description: nothing is
-tested, and no method is called the best.
+Two questions and both together, each a score of a parameter search (``score_parameter_trial``, the
+mean), on the values as measured, so a number here and one of an Optuna search mean the same:
+``itself``, is each condition like itself (method ``neighbour_all``), and ``apart``, are the
+conditions different from each other (method ``distance``, every two conditions, without an upper
+limit). ``both`` is the one score for the two questions together (method ``both``), advised for a
+search. Every set is scored on the same fields: a field where one of them has no complete
+observation is left out for all of them, and counted. The combined space has its own weights
+(``_feature_space``). A description: nothing is tested, and no method is called the best.
 """
 
 from __future__ import annotations
@@ -24,7 +24,6 @@ from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit.trial_score import (
     SCORED,
     TrialScoreOptions,
-    mean_log,
     score_parameter_trial,
 )
 from ..schema import fov_positions
@@ -35,19 +34,18 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 
-# Each question with the search's method that answers it; ``OVERALL`` is one score for both.
-MEASURES = {"itself": "neighbour_all", "apart": "distance"}
-OVERALL = "overall"
+# Each question with the search's method that answers it, then the two together.
+MEASURES = {"itself": "neighbour_all", "apart": "distance", "both": "both"}
 _KEPT = ["condition", "reference", "score", "repeats"]
 # The repeats two conditions must share for their distance.
 _REPEATS = 2
 
 
 class MethodScores(NamedTuple):
-    """The ``scores`` of the methods for each question that could be read (``MEASURES``, then
-    ``OVERALL``), the highest first; the score of each condition, or of each two conditions
-    (``pairs``: measure, method, condition, reference, score, repeats); how many fields were left
-    out; the neighbours read (``k``)."""
+    """The ``scores`` of the methods for each of ``MEASURES`` that could be read, the highest
+    first; the score of each condition, or of each two conditions (``pairs``: measure, method,
+    condition, reference, score, repeats); how many fields were left out; the neighbours read
+    (``k``)."""
 
     scores: dict[str, dict[str, float]]
     pairs: pd.DataFrame
@@ -87,9 +85,9 @@ def method_scores(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Me
     kept, fields = _same_fields(objects, fovs, setup, spaces)
     if fields[CONDITION_COLUMN].nunique() < 2:
         return None
-    asked = {m: _shared_pairs(fields, _REPEATS if m == "apart" else 1) for m in MEASURES}
+    asked = {m: _shared_pairs(fields, 1 if m == "itself" else _REPEATS) for m in MEASURES}
     options = TrialScoreOptions(aggregate="mean", random_state=setup.random_state, **setup.common)
-    scores: dict[str, dict[str, float]] = {measure: {} for measure in (*MEASURES, OVERALL)}
+    scores: dict[str, dict[str, float]] = {measure: {} for measure in MEASURES}
     rows = []
     for name, (columns, blocks) in spaces.items():
         weights = blocks and space_weights(kept, fields, setup, columns, blocks)
@@ -101,9 +99,6 @@ def method_scores(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Me
             if found.status == SCORED:
                 scores[measure][name] = found.score
                 rows.append(found.pairs[_KEPT].assign(measure=measure, method=name))
-                if measure == "apart":
-                    paired = found.pairs["score"].dropna().to_numpy(float)
-                    scores[OVERALL][name] = mean_log(paired)
     ranked = {
         measure: dict(sorted(found.items(), key=lambda item: -item[1]))
         for measure, found in scores.items()
@@ -116,4 +111,4 @@ def method_scores(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> Me
     return MethodScores(ranked, read, len(fovs) - len(fields), options.k)
 
 
-__all__ = ["MEASURES", "OVERALL", "MethodScores", "method_scores"]
+__all__ = ["MEASURES", "MethodScores", "method_scores"]

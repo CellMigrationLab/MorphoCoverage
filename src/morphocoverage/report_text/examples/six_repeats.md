@@ -144,7 +144,7 @@ For a figure legend
 
 Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, and each table alone, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
 
-Which features separate the conditions best? The large dot is the mean, a small dot is one condition or two conditions compared (the median of the repeats). The third graph is one score for both.
+Which features separate the conditions best? The large dot is the mean, a small dot is one condition or two conditions compared (the median of the repeats). “Both together” is one score made from the two others.
 
 Is each condition like itself?
 
@@ -182,23 +182,23 @@ DINO1
 
 distance in SD (0: none; no upper limit)
 
-One score for both
-
-Combined
-
-1.87
+Both together
 
 Named features
 
-1.76
+1.28
+
+Combined
+
+1.15
 
 DINO1
 
-1.29
+0.38
 
-00.511.52
+-0.500.511.522.5
 
-mean of log2(1 + distance in SD) (0: none; no upper limit)
+log2(1 + like itself x distance) (0: none; no upper limit)
 
 **The score of each condition**
 
@@ -222,6 +222,16 @@ ctrl and vehicle | -0.8 | -1.1 | -0.8
 
 strong and vehicle | 8.2 | 7.9 | 4.6
 
+Both together
+
+compared | Named features | Combined | DINO1
+
+ctrl and strong | 2.03 | 1.91 | 0.58
+
+ctrl and vehicle | -0.23 | -0.17 | -0.03
+
+strong and vehicle | 2.04 | 1.71 | 0.59
+
 **Legend**
 
 The mean, written at the right.
@@ -230,7 +240,7 @@ One condition, or two conditions compared (median of the repeats). Point at it f
 
 For a figure legend
 
-Separation of the conditions by each set of features, on the values as measured. Large dots, mean; small dots, median of n = 6 biological repeats. Like itself (small dots, each condition), share of the 10 nearest neighbours of a cell that belong to the same condition, corrected for the share expected by chance, among the cells of all conditions in the same biological repeat, excluding the same field or technical repeat. Different from each other (small dots, every two conditions), Cohen's d between the mean values of the fields of two conditions in one biological repeat, along the direction of their mean difference in the other repeats (features scaled by their median and MAD). One score for both, mean over every two conditions of log2(1 + d), d being the difference between the two conditions over the spread within them. No statistical test was performed.
+Separation of the conditions by each set of features, on the values as measured. Large dots, mean; small dots, median of n = 6 biological repeats. Like itself (small dots, each condition), share of the 10 nearest neighbours of a cell that belong to the same condition, corrected for the share expected by chance, among the cells of all conditions in the same biological repeat, excluding the same field or technical repeat. Different from each other (small dots, every two conditions), Cohen's d between the mean values of the fields of two conditions in one biological repeat, along the direction of their mean difference in the other repeats (features scaled by their median and MAD). Both together (small dots, every two conditions), log2(1 + s x d) in one biological repeat, s being the mean like-itself score of the two conditions and d the distance between them in SD. No statistical test was performed.
 
 The order is for these data only. When two means are close, compare the small dots. When most neighbours are alike, only the distances can still rise. Test the chosen features on new repeats. A condition that is always in the same wells can also look separated.
 
@@ -1056,9 +1066,9 @@ figures/length_pairs.csv | 0 kB
 
 figures/length_repeats.csv | 2 kB
 
-figures/method_ranking.pdf | 32 kB
+figures/method_ranking.pdf | 33 kB
 
-figures/method_ranking.png | 172 kB
+figures/method_ranking.png | 175 kB
 
 figures/method_scores.csv | 1 kB
 

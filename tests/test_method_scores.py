@@ -78,16 +78,13 @@ def _scored(objects, fovs, tables, setup):
 def test_the_methods_are_ordered_by_the_scores_of_a_parameter_search():
     objects, fovs, tables, setup = _tables()
     joined, setup, found = _scored(objects, fovs, tables, setup)
-    assert list(found.scores) == ["itself", "apart", "overall"]
+    assert list(found.scores) == ["itself", "apart", "both"]
     options = TrialScoreOptions(aggregate="mean", observation_unit="cell")
     asked = {"features": setup.feature_tables["clear"], "options": options}
     alone = [
         score_parameter_trial(joined, fovs, method=m, **asked).score for m in MEASURES.values()
     ]
-    log = TrialScoreOptions(aggregate="mean_log", observation_unit="cell")
-    asked["options"] = log  # one score for both, as a search asks for it
-    expected = [*alone, score_parameter_trial(joined, fovs, method="distance", **asked).score]
-    for scores, own in zip(found.scores.values(), expected, strict=True):
+    for scores, own in zip(found.scores.values(), alone, strict=True):
         assert next(iter(scores)) == "clear"
         assert set(scores) == {"Combined", "Named features", "clear", "blind"}
         assert scores["clear"] == pytest.approx(own, abs=0)

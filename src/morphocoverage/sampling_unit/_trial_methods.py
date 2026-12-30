@@ -1,4 +1,4 @@
-"""The five scores of one parameter-search trial, per pair of conditions and biological
+"""The six scores of one parameter-search trial, per pair of conditions and biological
 repeat (``trial_score``; ported from fiberfeatures' optimizer study, draft PR #363).
 
 - ``neighbour`` (A): the observations' features robustly standardised over the compared
@@ -18,6 +18,9 @@ repeat (``trial_score``; ported from fiberfeatures' optimizer study, draft PR #3
 - ``distance`` (D): the fields' means as in B; per repeat, Cohen's d between the two conditions'
   fields along the direction of the shift in the other repeats. It has no upper limit, is 0 when
   the repeats show no shift in common, and does not grow with the number of columns.
+- ``both`` (F): per repeat, log2(1 + s x d), ``s`` the mean of the two conditions' E (0 when below
+  chance) and ``d`` their D. It rises with either; a pair that does not differ adds about 0, and
+  an easy pair adds less and less as it moves further apart.
 """
 
 from __future__ import annotations
@@ -129,6 +132,16 @@ def own_lifts(trial: Trial, z: np.ndarray, conditions: Sequence[Any], repeat: An
     return {c: _field_lift(mine) for c, mine in read.groupby("condition", sort=False)}
 
 
+def alone(plan: pd.DataFrame) -> pd.DataFrame:
+    """The plan of ``neighbour_all``: each compared condition, with the repeats it shares."""
+    held: dict[Any, dict[Any, None]] = {}
+    for a, b, shared in plan.itertuples(index=False):
+        for condition in (a, b):
+            held.setdefault(condition, {}).update(dict.fromkeys(shared))
+    rows = [{"condition": c, "reference": ALL, "shared": tuple(r)} for c, r in held.items()]
+    return pd.DataFrame(rows, columns=["condition", "reference", "shared"])
+
+
 def own_neighbour_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
     """Score E per condition to score and repeat it shares with another."""
     z = scaled(trial.values, trial.weights)
@@ -198,6 +211,18 @@ def distance_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
                 direction = np.mean(others, axis=0)
                 value = cohen_d(x @ direction, y @ direction)
             rows.append({"condition": a, "reference": b, "repeat": r, "value": value})
+    return rows
+
+
+def both_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
+    """Score F per pair to score and shared repeat."""
+    own = own_neighbour_values(trial, alone(plan))
+    itself = {(row["condition"], row["repeat"]): row["value"] for row in own}
+    rows = distance_values(trial, plan)
+    for row in rows:
+        held = [itself[row[side], row["repeat"]] for side in ("condition", "reference")]
+        product = max(float(np.mean(held)), 0.0) * row["value"]
+        row["value"] = float(np.sign(product) * np.log2(1 + abs(product)))
     return rows
 
 

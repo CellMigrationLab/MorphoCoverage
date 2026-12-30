@@ -20,11 +20,11 @@ The scores were tried in fiberfeatures' optimizer study (draft PR #363) and are 
 with one change: the field is the sampling unit, so the neighbour score weighs fields equally
 and the energy score reads field means.
 
-## The five scores
+## The six scores
 
 Every score is read **within a biological repeat**, so a batch between repeats never passes for
 a separation; a pair's score is the median over the repeats it shares, and the trial's the worst
-pair's (`aggregate="worst"`, the default) their mean (`"mean"`) or their mean on a log scale (`"mean_log"`, made for `distance`).
+pair's (`aggregate="worst"`, the default) or their mean (`"mean"`).
 
 | `method` | What it reads | Weights |
 |---|---|---|
@@ -36,24 +36,24 @@ pair's (`aggregate="worst"`, the default) their mean (`"mean"`) or their mean on
 
 ## Which score when
 
-The report ranks the sets of features by two questions, then by one score for both:
+The report ranks the sets of features by two questions, then by both together, each the mean over the conditions or
+over every two of them (`control=None`):
 
-- *Is each condition like itself?* `method="neighbour_all"`, the mean.
-- *Are the conditions different from each other?* `method="distance"`, the mean over every two conditions
-  (`control=None`).
-- *One score for both*, the one advised for a search: the same distances with `aggregate="mean_log"`.
+- *Is each condition like itself?* `method="neighbour_all"`.
+- *Are the conditions different from each other?* `method="distance"`.
+- *Both together*, the one advised for a search: `method="both"`, log2(1 + s × d), with s the mean like-itself score
+  of the two conditions and d their distance in SD.
 
 ```python
 from morphocoverage.sampling_unit import TrialScoreOptions, score_parameter_trial
 
-options = TrialScoreOptions(aggregate="mean_log")
-objective = score_parameter_trial(objects, fovs, features=columns, method="distance", options=options).score
+options = TrialScoreOptions(aggregate="mean")
+objective = score_parameter_trial(objects, fovs, features=columns, method="both", options=options).score
 ```
 
-A distance is the difference between two conditions divided by the spread within them, so the score rises when the
-conditions differ more and when each is more like itself. On the log scale, 1 to 3 SD counts as much as 3 to 7: an
-easy pair cannot carry the score. Two conditions that do not differ add about 0, so nothing is gained by forcing them
-apart. A technical effect that is the same in every repeat (a condition always in the same wells) counts as a
+`both` rises when the conditions differ more and when each is more like itself. On the log scale an easy pair adds
+less and less as it moves further apart, so it cannot carry the score. Two conditions that do not differ add about 0,
+so little is gained by forcing them apart. A technical effect that is the same in every repeat (a condition always in the same wells) counts as a
 difference in every one of these scores: check the chosen settings on new repeats.
 
 Use `neighbour`, the default. In a [simulated and real-plate comparison](../../../data/simulations/settings_search/REPORT.md)

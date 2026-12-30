@@ -84,8 +84,8 @@ tabs = ["Side by side", "Ranking"]
 more = "And {n} more."
 ranking = """
 Which features separate the conditions best? The large dot is the mean, a small dot is one condition or two
-conditions compared (the median of the repeats). The third graph is one score for both."""
-"one repeat" = "The distance is not shown: it needs conditions that share at least two repeats."
+conditions compared (the median of the repeats). “Both together” is one score made from the two others."""
+"one repeat" = "The distance and both together are not shown: they need conditions that share at least two repeats."
 read = """
 The order is for these data only. When two means are close, compare the small dots. When most neighbours are alike, only the distances can still rise. Test the chosen features on new
 repeats. A condition that is always in the same wells can also look separated."""
@@ -120,12 +120,12 @@ Different from each other (small dots, {dots}), Cohen's d between the mean value
 in one biological repeat, along the direction of their mean difference in the other repeats (features scaled by
 their median and MAD)."""
 
-[methods.overall]
-title = "One score for both"
-axis = "mean of log2(1 + distance in SD) (0: none; no upper limit)"
+[methods.both]
+title = "Both together"
+axis = "log2(1 + like itself x distance) (0: none; no upper limit)"
 paper = """
-One score for both, mean over every two conditions of log2(1 + d), d being the difference between the two
-conditions over the spread within them."""
+Both together (small dots, {dots}), log2(1 + s x d) in one biological repeat, s being the mean like-itself score of
+the two conditions and d the distance between them in SD."""
 
 [answers]
 neighbours = """
