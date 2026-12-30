@@ -1,4 +1,4 @@
-"""The four scores of one parameter-search trial, per pair of conditions and biological
+"""The five scores of one parameter-search trial, per pair of conditions and biological
 repeat (``trial_score``; ported from fiberfeatures' optimizer study, draft PR #363).
 
 - ``neighbour`` (A): the observations' features robustly standardised over the compared
@@ -7,6 +7,8 @@ repeat (``trial_score``; ported from fiberfeatures' optimizer study, draft PR #3
   field (or well, ``separation._blocks``), the share with its condition against chance
   (``separation._scores``). The field is the sampling unit: shares and chances are averaged
   per field, then over the fields, and read as ``separation.lift``.
+- ``neighbour_all`` (E): the same for each condition alone, its neighbours searched among every
+  compared condition of the repeat: is a condition like itself more than like any other?
 - ``energy`` (B): each field's mean of the raw values, robustly standardised over the
   compared fields, then weighted; per repeat, the energy distance between the two
   conditions' fields (``distances.energy_distance``), at least two fields a side.
@@ -37,6 +39,8 @@ from .whole_table import _table_rows, whole_table_tests
 
 # Fields a side the energy distance and the distance need in a repeat (a spread needs a pair).
 MIN_FIELDS = 2
+# The reference of a condition compared with all the others together (a condition has a name).
+ALL = ""
 
 
 class Trial(NamedTuple):
@@ -63,9 +67,9 @@ def varies(values: np.ndarray) -> bool:
     return len(values) > 1 and bool((robust_scale(values)[1] > 0).any())
 
 
-def _side(meta: pd.DataFrame, pair: tuple[Any, Any], repeat: Any) -> np.ndarray:
-    """The rows of ``meta`` of either condition of ``pair`` in ``repeat``."""
-    here = (meta[REPEAT_COLUMN] == repeat) & meta[CONDITION_COLUMN].isin(list(pair))
+def _side(meta: pd.DataFrame, conditions: Sequence[Any], repeat: Any) -> np.ndarray:
+    """The rows of ``meta`` of ``conditions`` in ``repeat``."""
+    here = (meta[REPEAT_COLUMN] == repeat) & meta[CONDITION_COLUMN].isin(list(conditions))
     return np.flatnonzero(here.to_numpy())
 
 
@@ -83,24 +87,59 @@ def _own_elsewhere(labels: np.ndarray, blocks: np.ndarray) -> np.ndarray:
     return np.bincount(label)[label] > np.bincount(pair)[pair]
 
 
-def neighbour_lift(trial: Trial, z: np.ndarray, pair: tuple[Any, Any], repeat: Any) -> float:
-    """Score A of ``pair`` in ``repeat`` (module); NaN when no observation has a possible
-    neighbour of its own condition outside its field."""
+def _own_shares(
+    trial: Trial, z: np.ndarray, conditions: Sequence[Any], repeat: Any, seed: dict[str, str]
+) -> pd.DataFrame | None:
+    """The observations of ``conditions`` in ``repeat`` with a possible neighbour of their own
+    condition outside their block: each one's ``condition``, ``field``, ``share`` and ``chance``."""
     k, max_points, random_state = trial.settings
-    members = _side(trial.meta, pair, repeat)
+    members = _side(trial.meta, conditions, repeat)
     labels = typed_labels(trial.meta[CONDITION_COLUMN].iloc[members])
-    rng = group_rng(random_state, {"pair": "\x1f".join(map(str, pair)), "repeat": str(repeat)})
-    picked = _sample(labels, max_points, rng)
+    picked = _sample(labels, max_points, group_rng(random_state, {**seed, "repeat": str(repeat)}))
     chosen, labels = members[picked], labels[picked]
     blocks = _blocks(trial.meta.iloc[chosen].reset_index(drop=True), trial.fields[chosen])
     found = _scores(z[chosen], labels, blocks, k, share_ties=False)
     if found is None:
-        return np.nan
-    shares, chance, _ = found
-    # The observations _scores read: those with a neighbour of their own label outside their block.
-    own = _own_elsewhere(labels, blocks)
-    fields = trial.fields[chosen][own]
-    return lift(_field_mean(shares, fields), _field_mean(chance, fields))
+        return None
+    own = chosen[_own_elsewhere(labels, blocks)]
+    condition = trial.meta[CONDITION_COLUMN].to_numpy()[own]
+    columns = {"condition": condition, "field": trial.fields[own]}
+    return pd.DataFrame({**columns, "share": found[0], "chance": found[1]})
+
+
+def _field_lift(read: pd.DataFrame) -> float:
+    """The lift of the observations ``read``, every field weighing the same."""
+    fields = read["field"].to_numpy()
+    share, chance = (_field_mean(read[c].to_numpy(), fields) for c in ("share", "chance"))
+    return lift(share, chance)
+
+
+def neighbour_lift(trial: Trial, z: np.ndarray, pair: tuple[Any, Any], repeat: Any) -> float:
+    """Score A of ``pair`` in ``repeat`` (module); NaN when no observation has a possible
+    neighbour of its own condition outside its field."""
+    read = _own_shares(trial, z, pair, repeat, {"pair": "\x1f".join(map(str, pair))})
+    return np.nan if read is None else _field_lift(read)
+
+
+def own_lifts(trial: Trial, z: np.ndarray, conditions: Sequence[Any], repeat: Any) -> dict:
+    """Score E of each of ``conditions`` in ``repeat`` (module): those that have one."""
+    read = _own_shares(trial, z, conditions, repeat, {})
+    if read is None:
+        return {}
+    return {c: _field_lift(mine) for c, mine in read.groupby("condition", sort=False)}
+
+
+def own_neighbour_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:
+    """Score E per condition to score and repeat it shares with another."""
+    z = scaled(trial.values, trial.weights)
+    shared = dict(zip(plan["condition"], plan["shared"], strict=True))
+    repeats = dict.fromkeys(r for held in shared.values() for r in held)
+    lifts = {r: own_lifts(trial, z, [c for c in shared if r in shared[c]], r) for r in repeats}
+    return [
+        {"condition": c, "reference": ALL, "repeat": r, "value": lifts[r].get(c, np.nan)}
+        for c, held in shared.items()
+        for r in held
+    ]
 
 
 def neighbour_values(trial: Trial, plan: pd.DataFrame) -> list[dict[str, Any]]:

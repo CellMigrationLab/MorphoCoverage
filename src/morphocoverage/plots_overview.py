@@ -45,11 +45,17 @@ class Bar(NamedTuple):
 
 class Rank(NamedTuple):
     """How well one set of features separates the conditions: its ``score`` and the score of each
-    comparison, by its name (``each``)."""
+    condition or comparison, by its name (``each``; none: a score of the whole)."""
 
     name: str
     score: float
     each: dict[str, float]
+
+    @property
+    def span(self) -> tuple[float, float]:
+        """The line of its row: from the lowest of ``each`` to the highest, else from 0."""
+        values = list(self.each.values()) or [0.0, self.score]
+        return min(values), max(values)
 
 
 _ACROSS = 4  # panels in a line
@@ -92,15 +98,15 @@ class Ranking(NamedTuple):
     def ticks(self) -> list[float]:
         """The marks of the axis, the first and the last its ends: always with 0, and lower when a
         comparison is below it."""
-        scores = [score for rank in self.ranks for score in rank.each.values()]
+        scores = [score for rank in self.ranks for score in (rank.score, *rank.span)]
         if self.limit:
             return [i / 4 for i in range(min(0, math.floor(min(scores) * 4)), 5)]
         marks = MaxNLocator(5, steps=[1, 2, 5, 10]).tick_values(min(0, *scores), max(0, *scores))
         return [round(float(mark), 6) for mark in marks]
 
     def said(self, score: float) -> str:
-        """``score`` as written: the one with a limit needs its second decimal."""
-        return f"{score:.2f}" if self.limit else f"{score:.1f}"
+        """``score`` as written: small ones need their second decimal."""
+        return f"{score:.2f}" if self.ticks[-1] < 5 else f"{score:.1f}"
 
 
 def ranking_figure(rankings: Sequence[Ranking]) -> Figure:
@@ -120,7 +126,7 @@ def _draw_ranking(ax: Any, ranking: Ranking) -> None:
     ranks, ticks = ranking.ranks, ranking.ticks
     for y, rank in enumerate(ranks):
         each = list(rank.each.values())
-        ax.plot([min(each), max(each)], [y, y], color=_EACH, linewidth=2, zorder=2)
+        ax.plot(rank.span, [y, y], color=_EACH, linewidth=2, zorder=2)
         ax.plot(each, [y] * len(each), "o", color=_EACH, markersize=6, markeredgewidth=1, **ring)
         ax.plot(rank.score, y, "o", color=_MEAN, markersize=9.5, markeredgewidth=1.5, **ring)
         ax.annotate(

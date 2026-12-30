@@ -101,7 +101,7 @@
  "constants": {
   "names": {
    "AGGREGATES": [
-    "sampling_unit.trial_score = ('worst', 'mean')",
+    "sampling_unit.trial_score = ('worst', 'mean', 'mean_log')",
     "strategies.fov_bootstrap = ('max', 'rms')"
    ],
    "ALIKE": [
@@ -383,7 +383,7 @@
     "data.simulations.decisions.p6_rare_frequency = (*(Method(name, _share(run), role, 'share', simplicity, 'missed', intervals=Fals",
     "data.simulations.decisions.scout = tuple((Method(name, _scored(policy, part), role, 'main', rank, 'share_ratio', in",
     "normalize = (CONTROL_MEAN,)",
-    "sampling_unit.trial_score = ('neighbour', 'energy', 'whole_table')"
+    "sampling_unit.trial_score = ('neighbour', 'neighbour_all', 'energy', 'whole_table', 'distance')"
    ],
    "MIN_FIELDS": [
     "order_check = 5",
@@ -710,10 +710,6 @@
     "data.simulations.decisions.populations = ('none', 'clear', 'weak', 'rare', 'split', 'batch')",
     "data.simulations.decisions.tissue = ('uniform', 'correlated', 'gradient', 'niche')"
    ],
-   "SWITCH": [
-    "workflows._html_map_text = section('sources').choice",
-    "workflows._html_similar = section('sources').choice"
-   ],
    "TABLE_COLUMNS": [
     "retrospective.effect_preservation = [REPEAT_COLUMN, 'condition', 'control_condition', 'fovs', 'share', 'same_directi",
     "workflows._result_answers = ['feature', 'kind', 'condition', 'control', 'compared', 'donors', 'control_donor"
@@ -807,6 +803,7 @@
     "workflows._html_across = conditions.TEXT.repeats",
     "workflows._html_curves = enough.TEXT.curves_legend",
     "workflows._html_enough_targets = enough.TEXT.declared",
+    "workflows._html_methods = overall.TEXT.methods",
     "workflows._html_next = section('next_time')",
     "workflows._html_page = texts('page')",
     "workflows._html_plan = section('next_time')",
@@ -907,6 +904,7 @@
    ],
    "_KEPT": [
     "_style = '\\xa0·\\xa0'",
+    "workflows._method_scores = ['condition', 'reference', 'score', 'repeats']",
     "workflows._unit_names = (\"(?<!\\\\w)(?:'|&#x27;)[\\\\w.]+(?:'|&#x27;)\", 'fields?\\\\s+of\\\\s+view', 'no\\\\s+fiel"
    ],
    "_KEYS": [

@@ -4,6 +4,8 @@ the embeddings."""
 
 from __future__ import annotations
 
+from itertools import combinations
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -15,7 +17,8 @@ from morphocoverage.sampling_unit._condition_similarity import feature_groups, t
 from morphocoverage.workflows import Setup, html_report, report
 from morphocoverage.workflows._entry_export import open_feature_output, read_set
 from morphocoverage.workflows._feature_space import attached, space, weight_words
-from morphocoverage.workflows._method_scores import method_scores
+from morphocoverage.workflows._html_methods import _each
+from morphocoverage.workflows._method_scores import MEASURES, method_scores
 from morphocoverage.workflows._whole_table import rows_of_tables
 
 KEY = ["condition", "biological_repeat", "image_file", "label_id"]
@@ -72,32 +75,46 @@ def _scored(objects, fovs, tables, setup):
     return joined, setup, method_scores(joined, fovs, setup)
 
 
-def test_the_methods_are_ordered_by_the_score_of_a_parameter_search():
+def test_the_methods_are_ordered_by_the_scores_of_a_parameter_search():
     objects, fovs, tables, setup = _tables()
     joined, setup, found = _scored(objects, fovs, tables, setup)
-    assert list(found.scores) == ["distance", "neighbour"]
-    for measure, scores in found.scores.items():
+    assert list(found.scores) == ["itself", "apart", "overall"]
+    options = TrialScoreOptions(aggregate="mean", observation_unit="cell")
+    asked = {"features": setup.feature_tables["clear"], "options": options}
+    alone = [
+        score_parameter_trial(joined, fovs, method=m, **asked).score for m in MEASURES.values()
+    ]
+    log = TrialScoreOptions(aggregate="mean_log", observation_unit="cell")
+    asked["options"] = log  # one score for both, as a search asks for it
+    expected = [*alone, score_parameter_trial(joined, fovs, method="distance", **asked).score]
+    for scores, own in zip(found.scores.values(), expected, strict=True):
         assert next(iter(scores)) == "clear"
         assert set(scores) == {"Combined", "Named features", "clear", "blind"}
-        alone = score_parameter_trial(
-            joined,
-            fovs,
-            features=setup.feature_tables["clear"],
-            method=measure,
-            control="ctrl",
-            options=TrialScoreOptions(aggregate="mean", observation_unit="cell"),
-        )
-        assert scores["clear"] == pytest.approx(alone.score, abs=0)
-    near = found.pairs[found.pairs["measure"].eq("neighbour") & found.pairs["condition"].eq("drug")]
-    drug = near.set_index("method")["score"]
-    assert drug["clear"] > 0.9 and abs(drug["blind"]) < 0.2
+        assert scores["clear"] == pytest.approx(own, abs=0)
+    clear = found.pairs[found.pairs["method"].eq("clear")]
+    itself = clear[clear["measure"].eq("itself")].set_index("condition")["score"]
+    assert itself["drug"] > 0.9 and itself["ctrl"] < 0.6  # ctrl and other are alike
+    apart = clear[clear["measure"].eq("apart")]
+    assert len(apart) == 3  # every two of three conditions
+    alike = apart[~apart[["condition", "reference"]].eq("drug").any(axis=1)]["score"].item()
+    assert alike < apart["score"].max() / 3
 
 
-def test_one_repeat_ranks_by_the_neighbours_alone():
+def test_with_many_conditions_a_dot_is_one_condition():
+    names = list("abcdefgh")
+    rows = [(a, b, 2.0 if "a" in (a, b) else 1.0) for a, b in combinations(names, 2)]
+    rows = pd.DataFrame(rows, columns=["condition", "reference", "score"])
+    assert len(_each(rows, few=True)) == 28 and "a and b" in _each(rows, few=True)
+    dots = _each(rows, few=False)
+    assert list(dots) == names and dots["a"] == 2.0 and dots["b"] == pytest.approx(8 / 7)
+    assert np.mean(list(dots.values())) == pytest.approx(rows["score"].mean())
+
+
+def test_one_repeat_ranks_by_the_first_question_alone():
     objects, fovs, tables, setup = _tables()
     one = {n: (t[t["biological_repeat"].eq("r0")], tag) for n, (t, tag) in tables.items()}
     first = [table[table["biological_repeat"].eq("r0")] for table in (objects, fovs)]
-    assert list(_scored(*first, one, setup)[2].scores) == ["neighbour"]
+    assert list(_scored(*first, one, setup)[2].scores) == ["itself"]
 
 
 def test_a_field_without_cells_is_left_out_for_all_and_counted():
@@ -200,6 +217,6 @@ def test_the_page_compares_the_methods_and_clusters_the_embeddings(tmp_path):
         "whole_tables_clustered.png",
     ):
         assert (tmp_path / "figures" / name).is_file(), name
-    assert page.count('class="rank-track"') == 8 and page.count('class="rank-score"') == 8
+    assert page.count('class="rank-track"') == 12 and page.count('class="rank-score"') == 12
     scores = pd.read_csv(tmp_path / "figures" / "method_scores.csv")
     assert set(scores["method"]) == {"Combined", "Named features", "clear", "blind"}

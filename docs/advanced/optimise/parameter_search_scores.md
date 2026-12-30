@@ -20,22 +20,41 @@ The scores were tried in fiberfeatures' optimizer study (draft PR #363) and are 
 with one change: the field is the sampling unit, so the neighbour score weighs fields equally
 and the energy score reads field means.
 
-## The four scores
+## The five scores
 
 Every score is read **within a biological repeat**, so a batch between repeats never passes for
 a separation; a pair's score is the median over the repeats it shares, and the trial's the worst
-pair's (`aggregate="worst"`, the default) or their mean (`"mean"`).
+pair's (`aggregate="worst"`, the default) their mean (`"mean"`) or their mean on a log scale (`"mean_log"`, made for `distance`).
 
 | `method` | What it reads | Weights |
 |---|---|---|
 | `neighbour` (A, default) | The features robustly standardised over the compared observations; per repeat, the share of each observation's `k` nearest neighbours (none from its own field or well) with its condition, against chance, as `separation` reads it. Shares and chances are averaged per field, then over fields; the lift `(share - chance) / (1 - chance)` is 0 at chance and 1 when perfect. | applied after standardisation |
+| `neighbour_all` (E) | As `neighbour`, for each condition alone, its neighbours searched among every compared condition: two conditions that look the same lower it even when both differ from the control. `found.pairs` holds a row per condition. | applied after standardisation |
 | `energy` (B) | Each field's mean, robustly standardised over the compared fields; per repeat, the energy distance between the two conditions' fields (two fields a side at least). | applied after standardisation |
 | `whole_table` (C) | The [whole-table test](../report/questions.md)'s mean projection of each repeat's shift on the other repeats' shift (`whole_table_tests`, one permutation). Needs two shared repeats. | not applied: its scaling by the within-group residuals would cancel them |
 | `distance` (D) | Each field's mean, robustly standardised over the compared fields; per repeat, Cohen's d between the two conditions' fields along the direction of their shift in the other repeats. In SD, no upper limit, about 0 when the repeats share no shift. Two fields a side and two shared repeats at least. | applied after standardisation |
 
 ## Which score when
 
-`neighbour` and `distance` answer two questions; the report ranks the sets of features by both.
+The report ranks the sets of features by two questions, then by one score for both:
+
+- *Is each condition like itself?* `method="neighbour_all"`, the mean.
+- *Are the conditions different from each other?* `method="distance"`, the mean over every two conditions
+  (`control=None`).
+- *One score for both*, the one advised for a search: the same distances with `aggregate="mean_log"`.
+
+```python
+from morphocoverage.sampling_unit import TrialScoreOptions, score_parameter_trial
+
+options = TrialScoreOptions(aggregate="mean_log")
+objective = score_parameter_trial(objects, fovs, features=columns, method="distance", options=options).score
+```
+
+A distance is the difference between two conditions divided by the spread within them, so the score rises when the
+conditions differ more and when each is more like itself. On the log scale, 1 to 3 SD counts as much as 3 to 7: an
+easy pair cannot carry the score. Two conditions that do not differ add about 0, so nothing is gained by forcing them
+apart. A technical effect that is the same in every repeat (a condition always in the same wells) counts as a
+difference in every one of these scores: check the chosen settings on new repeats.
 
 Use `neighbour`, the default. In a [simulated and real-plate comparison](../../../data/simulations/settings_search/REPORT.md)
 of five scores, none was clearly better at finding the best settings, for named features or for

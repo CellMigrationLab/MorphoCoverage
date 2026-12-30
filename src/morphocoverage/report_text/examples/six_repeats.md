@@ -118,41 +118,19 @@ Not checked whether one field changes the result: fewer than 4 fields in 18 grou
 
 ### Do the conditions look different overall?
 
-“Combined”: the named features and DINO1 together. The named features count for one half, DINO1 for the other half. The answer is for “Combined”. The other buttons show one table alone.
+“Combined”: the named features and DINO1 together. The named features count for one half, DINO1 for the other half. The answer is for “Combined”. The figure shows it beside each table alone.
 
 The bar is the share of a cell's closest neighbours that come from its own condition, in the same repeat. The line is the share that chance gives.
 
 All conditions together (median of the repeats): 44% of a cell's closest neighbours are from its own condition. By chance: 25%.
 
-condition | neighbours from its own condition | share | by chance
+condition | Combined | Named features | DINO1
 
-strong | | 56% | 25%
+strong | 56% | 72% | 36%
 
-ctrl | | 39% | 25%
+ctrl | 39% | 36% | 31%
 
-vehicle | | 35% | 25%
-
-**Legend**
-
-▬ The share (median of the repeats).
-
-● One repeat.
-
-┃ By chance.
-
-For a figure legend
-
-Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
-
-Named features alone. All conditions together (median of the repeats): 49% of a cell's closest neighbours are from its own condition. By chance: 25%.
-
-condition | neighbours from its own condition | share | by chance
-
-strong | | 72% | 25%
-
-ctrl | | 36% | 25%
-
-vehicle | | 36% | 25%
+vehicle | 35% | 36% | 29%
 
 **Legend**
 
@@ -164,29 +142,97 @@ vehicle | | 36% | 25%
 
 For a figure legend
 
-Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Named features, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
+Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, and each table alone, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
 
-DINO1 alone. All conditions together (median of the repeats): 33% of a cell's closest neighbours are from its own condition. By chance: 25%.
+Which features separate the conditions best? The large dot is the mean, a small dot is one condition or two conditions compared (the median of the repeats). The third graph is one score for both.
 
-condition | neighbours from its own condition | share | by chance
+Is each condition like itself?
 
-strong | | 36% | 25%
+Named features
 
-ctrl | | 31% | 25%
+0.32
 
-vehicle | | 29% | 25%
+Combined
+
+0.24
+
+DINO1
+
+0.09
+
+00.250.50.751
+
+closest neighbours from the same condition (0: chance, 1: all)
+
+Are the conditions different from each other?
+
+Combined
+
+5.4
+
+Named features
+
+5.0
+
+DINO1
+
+2.5
+
+-20246810
+
+distance in SD (0: none; no upper limit)
+
+One score for both
+
+Combined
+
+1.87
+
+Named features
+
+1.76
+
+DINO1
+
+1.29
+
+00.511.52
+
+mean of log2(1 + distance in SD) (0: none; no upper limit)
+
+**The score of each condition**
+
+Is each condition like itself?
+
+features | ctrl | strong | vehicle
+
+Named features | 0.17 | 0.63 | 0.16
+
+Combined | 0.16 | 0.42 | 0.13
+
+DINO1 | 0.08 | 0.15 | 0.06
+
+Are the conditions different from each other?
+
+features | ctrl and strong | ctrl and vehicle | strong and vehicle
+
+Combined | 8.8 | -0.8 | 8.2
+
+Named features | 8.0 | -1.1 | 7.9
+
+DINO1 | 3.6 | -0.8 | 4.6
 
 **Legend**
 
-▬ The share (median of the repeats).
+The mean, written at the right.
 
-● One repeat.
-
-┃ By chance.
+One condition, or two conditions compared (median of the repeats). Point at it for its name.
 
 For a figure legend
 
-Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 6 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (DINO1, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
+Separation of the conditions by each set of features, on the values as measured. Large dots, mean; small dots, median of n = 6 biological repeats. Like itself (small dots, each condition), share of the 10 nearest neighbours of a cell that belong to the same condition, corrected for the share expected by chance, among the cells of all conditions in the same biological repeat, excluding the same field or technical repeat. Different from each other (small dots, every two conditions), Cohen's d between the mean values of the fields of two conditions in one biological repeat, along the direction of their mean difference in the other repeats (features scaled by their median and MAD). One score for both, mean over every two conditions of log2(1 + d), d being the difference between the two conditions over the spread within them. No statistical test was performed.
+
+The order is for these data only. When two means are close, compare the small dots. When most neighbours are alike, only the distances can still rise. Test the chosen features on new repeats. A condition that is always in the same wells can also look separated.
 
 **Details**
 
@@ -938,7 +984,7 @@ With a settings file: write new_kinds = true under [entry].
 
 ## Where are my results?
 
-In 68 files. Open Details to save them.
+In 67 files. Open Details to save them.
 
 **Details**
 
@@ -1010,17 +1056,15 @@ figures/length_pairs.csv | 0 kB
 
 figures/length_repeats.csv | 2 kB
 
-figures/neighbours.pdf | 12 kB
+figures/method_ranking.pdf | 32 kB
 
-figures/neighbours.png | 39 kB
+figures/method_ranking.png | 172 kB
 
-figures/neighbours_1.pdf | 12 kB
+figures/method_scores.csv | 1 kB
 
-figures/neighbours_1.png | 40 kB
+figures/neighbours.pdf | 15 kB
 
-figures/neighbours_2.pdf | 12 kB
-
-figures/neighbours_2.png | 40 kB
+figures/neighbours.png | 56 kB
 
 figures/pca_loadings_normalised_Combined.csv | 0 kB
 
@@ -1084,7 +1128,7 @@ figures/umap_raw_Named_features.png | 105 kB
 
 figures/whole_tables.pdf | 11 kB
 
-figures/whole_tables.png | 19 kB
+figures/whole_tables.png | 21 kB
 
 report_short.txt | 28 kB
 

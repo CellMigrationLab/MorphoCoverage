@@ -9,12 +9,13 @@ from morphocoverage.sampling_unit import trial_score as ts
 from morphocoverage.sampling_unit.trial_score import (
     SINGLE_REPEAT,
     TrialScoreOptions,
+    mean_log,
     score_parameter_trial,
 )
 from morphocoverage.statistics import cohen_d
 
 FEATURES = ["f1", "f2", "f3"]
-METHODS = ["neighbour", "energy", "whole_table", "distance"]
+METHODS = ["neighbour", "neighbour_all", "energy", "whole_table", "distance"]
 
 
 def _tables(shifts, repeats=("r1", "r2", "r3"), fields=4, cells=12, seed=0, batch=None):
@@ -204,6 +205,28 @@ def test_weights_change_a_and_not_c():
         assert (weighted.score != plain.score) is changes
 
 
+def test_two_conditions_alike_lower_the_neighbours_among_all_conditions():
+    tables = _tables({"ctrl": 0.0, "drug": 6.0, "same": 6.0, "other": -6.0})
+    against = _score(*tables, control="ctrl", options=TrialScoreOptions(aggregate="mean"))
+    assert against.score == pytest.approx(1.0)  # each differs from the control
+    found = _score(*tables, method="neighbour_all", control="ctrl")
+    own = found.pairs.set_index("condition")["score"]
+    assert list(own.index) == ["drug", "ctrl", "same", "other"]
+    assert own["ctrl"] == own["other"] == pytest.approx(1.0)
+    assert own["drug"] < 0.7 and own["same"] < 0.7
+    assert set(found.pairs["reference"]) == {""} and found.score == own.min()
+
+
+def test_the_log_score_rewards_a_difference_without_forcing_one():
+    assert mean_log(np.array([1.0, 3.0])) == pytest.approx(1.5)
+    assert mean_log(np.array([-1.0, 1.0])) == 0.0  # no difference: nothing gained on average
+    hard, easy = mean_log(np.array([3.0, 7.0])), mean_log(np.array([1.0, 9.0]))
+    assert hard > easy > mean_log(np.array([0.0, 10.0]))
+    tables = _tables({"ctrl": 0.0, "drug": 6.0, "other": -6.0})
+    found = _score(*tables, method="distance", options=TrialScoreOptions(aggregate="mean_log"))
+    assert found.score == pytest.approx(mean_log(found.pairs["score"].to_numpy(float)), abs=0)
+
+
 def test_the_distance_keeps_rising_when_every_neighbour_is_alike():
     def scored(shift, method, columns=1):
         objects, fovs = _tables({"ctrl": 0.0, "drug": shift}, fields=8)
@@ -311,7 +334,9 @@ def test_a_repeat_left_out_of_the_median_is_named(aggregate):
     values = found.repeats.set_index("repeat")["value"]
     assert np.isnan(values["r1"])
     assert found.status == ts.SCORED
-    assert found.score == pytest.approx(values[["r2", "r3"]].median())
+    kept = values[["r2", "r3"]].median()
+    expected = mean_log(np.array([kept])) if aggregate == "mean_log" else kept
+    assert found.score == pytest.approx(expected)
     assert found.limitation == f"drug vs ctrl: {ts.NOT_SCORED} r1"
     assert found.pairs["reason"].item() == f"{ts.NOT_SCORED} r1"
 

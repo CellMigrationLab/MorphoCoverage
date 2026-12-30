@@ -9,6 +9,8 @@ from __future__ import annotations
 import html
 from pathlib import Path
 
+import pandas as pd
+
 from .._wording import count
 from ..plots_overview import Rank, Ranking, ranking_figure
 from ._html_choice import choice
@@ -21,6 +23,8 @@ from .answers import overall
 from .answers.words import Words
 
 TEXT = overall.TEXT.methods
+# Up to this many conditions, each two of them have a dot of their own (15 for 6).
+_PAIRS_DRAWN = 6
 
 
 def with_ranking(
@@ -39,17 +43,37 @@ def with_ranking(
     return alike._replace(markup=choice(tabs, label=TEXT["tabs_label"]))
 
 
+def _each(rows: pd.DataFrame, few: bool) -> dict[str, float]:
+    """The small dots of a method: each condition, or each two conditions when there are ``few``,
+    else each condition by its mean distance from the others."""
+    if rows["reference"].eq("").all():
+        return {str(c): float(v) for c, v in zip(rows["condition"], rows["score"], strict=True)}
+    if few:
+        named = zip(rows["condition"], rows["reference"], rows["score"], strict=True)
+        return {TEXT["pair"].format(one=a, other=b): float(v) for a, b, v in named}
+    turned = rows.rename(columns={"condition": "reference", "reference": "condition"})
+    means = pd.concat([rows, turned]).groupby("condition", sort=False)["score"].mean()
+    return {str(c): float(v) for c, v in means.items()}
+
+
 def _rankings(scored: MethodScores) -> list[Ranking]:
-    """A graph for each measure: each set of features with its comparisons, the highest first."""
-    pairs = scored.pairs.assign(shown=scored.names)
+    """A graph for each question, then for both: each set of features, the highest first."""
+    pairs, few = scored.pairs, _few(scored)
     found = []
     for measure, scores in scored.scores.items():
         own = pairs[pairs["measure"] == measure]
-        held = {name: rows.set_index("shown")["score"] for name, rows in own.groupby("method")}
-        ranks = [Rank(name, score, held[name].to_dict()) for name, score in scores.items()]
+        ranks = [
+            Rank(name, score, _each(own[own["method"] == name], few) if len(own) else {})
+            for name, score in scores.items()
+        ]
         texts = TEXT[measure]
-        found.append(Ranking(texts["title"], texts["axis"], ranks, measure == "neighbour"))
+        found.append(Ranking(texts["title"], texts["axis"], ranks, measure == "itself"))
     return found
+
+
+def _few(scored: MethodScores) -> bool:
+    """Whether the conditions are few enough to draw every two of them."""
+    return scored.pairs["condition"].nunique() <= _PAIRS_DRAWN
 
 
 def _ranking(scored: MethodScores, drawn: tuple[Words, dict[str, str]], folder: Path) -> str:
@@ -59,26 +83,19 @@ def _ranking(scored: MethodScores, drawn: tuple[Words, dict[str, str]], folder: 
     legend = legend_line('<span class="rank-key"></span>', TEXT["mean"])
     legend += legend_line('<span class="rank-key each"></span>', TEXT["each"])
     few, most = int(scored.pairs["repeats"].min()), int(scored.pairs["repeats"].max())
-    controls = set(scored.pairs["reference"])
-    against = TEXT["against"].format(control=controls.pop()) if len(controls) == 1 else ""
     repeats = f"{few} to " * (few < most) + count(most, "biological repeat")
-    paper = words(
-        TEXT["paper"],
-        against=against,
-        n=count(len(rankings[0].ranks[0].each), "comparison"),
-        repeats=repeats,
-    )
-    kept = {"against": against, "k": scored.k}
-    paper += "".join(" " + words(TEXT[measure]["paper"], **kept) for measure in scored.scores)
-    paper += " " + TEXT["no test"]
-    paper += TEXT["left out"].format(n=scored.left_out) if scored.left_out else ""
+    kept = {"k": scored.k, "dots": TEXT["dots, pairs" if _few(scored) else "dots, conditions"]}
+    said = [words(TEXT["paper"], repeats=repeats)]
+    said += [words(TEXT[measure]["paper"], **kept) for measure in scored.scores]
+    said.append(TEXT["no test"])
+    paper = " ".join(said) + (TEXT["left out"].format(n=scored.left_out) if scored.left_out else "")
     data = Path(write_csv(scored.pairs, folder, "method_scores.csv")).name
     files = printed(
         {"method_ranking": (ranking_figure(rankings), "")}, folder, [(data, "Data (CSV)")]
     )
-    alone = "" if "distance" in scored.scores else f'<p class="note">{TEXT["one repeat"]}</p>'
+    alone = "" if "apart" in scored.scores else f'<p class="note">{TEXT["one repeat"]}</p>'
     return (
-        f'<p class="note">{html.escape(TEXT["ranking"].format(against=against))}</p>'
+        f'<p class="note">{html.escape(TEXT["ranking"])}</p>'
         f'<div class="ranks">{"".join(map(_graph, rankings))}</div>{alone}{_numbers(rankings)}'
         f"{legend_box(('', legend), more=legend_text(html.escape(paper)))}{files}"
         f'<p class="note">{html.escape(TEXT["read"])}</p>'
@@ -93,15 +110,15 @@ def _graph(ranking: Ranking) -> str:
         return f"{100 * (score - ticks[0]) / (ticks[-1] - ticks[0]):.2f}%"
 
     def dot(score: float, name: str, kind: str = "") -> str:
-        shown = html.escape(f"{said(score)} {name}")
+        shown = html.escape(f"{said(score)} {name}".strip())
         return f'<i{kind} style="left:{at(score)}" data-said="{shown}"></i>'
 
     lines = "".join(f'<b style="left:{at(tick)}"></b>' for tick in ticks)
     rows = ""
     for rank in ranking.ranks:
-        first, last = min(rank.each.values()), max(rank.each.values())
+        first, last = rank.span
         each = "".join(dot(score, name) for name, score in rank.each.items())
-        mean = dot(rank.score, TEXT["said"], ' class="mean"')
+        mean = dot(rank.score, TEXT["said"] if rank.each else "", ' class="mean"')
         rows += (
             f'<div class="rank-name">{html.escape(rank.name)}</div><div class="rank-track">{lines}'
             f'<span style="left:{at(first)};right:calc(100% - {at(last)})"></span>{each}'
@@ -119,7 +136,7 @@ def _graph(ranking: Ranking) -> str:
 def _numbers(rankings: list[Ranking]) -> str:
     """The scores of each comparison for each set of features, folded: a table for each graph."""
     tables = ""
-    for ranking in rankings:
+    for ranking in (one for one in rankings if one.ranks[0].each):
         names = list(ranking.ranks[0].each)
         head = "".join(f"<th>{html.escape(name)}</th>" for name in (TEXT["head"], *names))
         rows = ""

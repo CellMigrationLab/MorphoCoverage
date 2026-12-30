@@ -18,7 +18,7 @@ from morphocoverage.sampling_unit.trial_score import NOT_ASSESSED, SCORED, SINGL
 from morphocoverage.sampling_unit.whole_table import shuffle_test, whole_table_tests
 
 FEATURES = ["f1", "f2"]
-METHODS = ["neighbour", "energy", "whole_table"]
+METHODS = ["neighbour", "neighbour_all", "energy", "whole_table", "distance"]
 
 
 def _fovs(fields, repeats=("r1",), conditions=("ctrl", "drug"), wells=None):
@@ -72,12 +72,12 @@ def test_three_against_three_enumerates_to_two_of_twenty_and_is_unresolved(metho
 @pytest.mark.parametrize("method", METHODS)
 def test_an_enumerated_p_is_the_exact_share(method):
     # Two repeats of 3 against 3 fields: 400 assignments. The score reads each repeat apart
-    # (A, B: either repeat may be mirrored, 4 of 400) or their shared direction (C: 2).
+    # (A, B, E: either repeat may be mirrored, 4 of 400) or their shared direction (C, D: 2).
     fovs = _fovs(3, repeats=("r1", "r2"))
     found = _reference({"a": _trial(fovs, 50.0)}, fovs, n=400, method=method)
     assert found.exact and found.assignments == len(found.maxima) == 400
     assert found.status == SCORED and found.p == found.share
-    assert found.p == (2 if method == "whole_table" else 4) / 400
+    assert found.p == (2 if method in ("whole_table", "distance") else 4) / 400
 
 
 def test_a_drawn_p_counts_the_observed_assignment_among_its_draws():

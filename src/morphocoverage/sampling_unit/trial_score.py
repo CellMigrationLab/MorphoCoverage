@@ -3,11 +3,14 @@ the trials by (owner, 2026-12-19; ported from fiberfeatures' optimizer study, dr
 
 A parameter search (a segmentation or feature-extraction setting tried on the same fields)
 needs a score per trial. ``score_parameter_trial`` reads one trial's observation table and
-gives one of four scores (``_trial_methods``), all within a biological repeat, so a batch
+gives one of five scores (``_trial_methods``), all within a biological repeat, so a batch
 between repeats never reads as a separation:
 
 - ``neighbour`` (A, the default; none did clearly better, #606): the field-weighted lift of
   the share of nearest neighbours that share an observation's condition over chance;
+- ``neighbour_all`` (E): the same for each condition alone, among the neighbours of every compared
+  condition, so two conditions alike lower it even when both differ from the control; ``pairs``
+  then holds a row per condition, its ``reference`` empty;
 - ``energy`` (B): the energy distance between the two conditions' field means;
 - ``whole_table`` (C): the whole-table test's mean projection of the repeats' shifts;
 - ``distance`` (D): how far apart the two conditions' fields are, in SD, along the direction the
@@ -17,7 +20,8 @@ between repeats never reads as a separation:
 biological repeat with it (an unpaired design), every pair of conditions that share at least
 one repeat (``design``: ``all_pairs``); pairs sharing none are listed as ``not_paired`` and
 not scored. ``pairs`` names the pairs explicitly. A pair's score is the median over its
-shared repeats; the trial's is the worst pair's (``aggregate="worst"``) or their mean.
+shared repeats; the trial's is the worst pair's (``aggregate="worst"``), their mean, or
+their mean on a log scale (``mean_log``, made for ``distance``).
 
 **Repeats.** The field is the sampling unit (fields weigh equally in A, B and D) and
 reproducibility needs biological repeats. One shared repeat is scored, with the
@@ -64,10 +68,12 @@ from ..schema import canonical_fields, fov_positions
 from ..separation import MAX_POINTS, K
 from ._text_bank import section
 from ._trial_methods import (
+    ALL,
     Trial,
     distance_values,
     energy_values,
     neighbour_values,
+    own_neighbour_values,
     relabelled_whole_table_values,
     varies,
     whole_table_values,
@@ -75,8 +81,8 @@ from ._trial_methods import (
 
 TEXT = section("states").score
 
-METHODS = ("neighbour", "energy", "whole_table", "distance")
-AGGREGATES = ("worst", "mean")
+METHODS = ("neighbour", "neighbour_all", "energy", "whole_table", "distance")
+AGGREGATES = ("worst", "mean", "mean_log")
 SCORED, NOT_ASSESSED, NOT_COMPARABLE, NOT_PAIRED = (
     "scored",
     "not_assessed",
@@ -104,9 +110,9 @@ _PAIR_COLUMNS = [
 
 @dataclass(frozen=True)
 class TrialScoreOptions:
-    """``aggregate`` over pairs (``worst`` or ``mean``); A's ``k`` and ``max_points``; the
-    seed; the validator's ``fov_col``, ``group_cols`` and ``observation_unit``; the FOV-table
-    column naming each field's batch (``batch_col``)."""
+    """``aggregate`` over pairs (``worst``, ``mean`` or ``mean_log``); A's ``k`` and
+    ``max_points``; the seed; the validator's ``fov_col``, ``group_cols`` and
+    ``observation_unit``; the FOV-table column naming each field's batch (``batch_col``)."""
 
     aggregate: str = "worst"
     k: int = K
@@ -185,6 +191,21 @@ def _plan(
     return pd.DataFrame(rows, columns=["condition", "reference", "shared"]), design
 
 
+def _named(condition: Any, reference: Any) -> str:
+    """A comparison as the messages name it."""
+    return str(condition) if reference == ALL else f"{condition} vs {reference}"
+
+
+def _alone(plan: pd.DataFrame) -> pd.DataFrame:
+    """The plan of ``neighbour_all``: each compared condition, with the repeats it shares."""
+    held: dict[Any, dict[Any, None]] = {}
+    for a, b, shared in plan.itertuples(index=False):
+        for condition in (a, b):
+            held.setdefault(condition, {}).update(dict.fromkeys(shared))
+    rows = [{"condition": c, "reference": ALL, "shared": tuple(r)} for c, r in held.items()]
+    return pd.DataFrame(rows, columns=["condition", "reference", "shared"])
+
+
 def _batch(data: Any, positions: np.ndarray, plan: pd.DataFrame, batch_col: str) -> list[str]:
     """Per pair, the shared repeats where its two conditions hold no batch in common
     (``split in r1``) and those where one has no batch recorded (``not assessed in r2``), else
@@ -196,8 +217,10 @@ def _batch(data: Any, positions: np.ndarray, plan: pd.DataFrame, batch_col: str)
     held = frame.groupby([CONDITION_COLUMN, REPEAT_COLUMN])["_batch"].agg(set).to_dict()
     found = []
     for a, b, shared in plan[["condition", "reference", "shared"]].itertuples(index=False):
-        unknown = [r for r in shared if (a, r) not in held or (b, r) not in held]
-        apart = [r for r in shared if r not in unknown and not held[a, r] & held[b, r]]
+        others = [c for c in plan["condition"] if c != a] if b == ALL else [b]
+        beside = {r: [held[c, r] for c in others if (c, r) in held] for r in shared}
+        unknown = [r for r in shared if (a, r) not in held or not beside[r]]
+        apart = [r for r in shared if r not in unknown and not held[a, r] & set().union(*beside[r])]
         notes = [f"split in {listing(apart)}"] if apart else []
         if unknown:
             notes.append(f"{BATCH_NOT_ASSESSED} in {listing(unknown)}")
@@ -254,6 +277,14 @@ def _pair_rows(plan: pd.DataFrame, values: list[dict[str, Any]], design: str) ->
     return pd.DataFrame(rows, columns=_PAIR_COLUMNS[:-1])
 
 
+def mean_log(distances: np.ndarray) -> float:
+    """The mean of log2(1 + distance) over the pairs, a distance below 0 counting as much below: one
+    score that rises when the conditions differ more or when each is more like itself (the
+    difference over the spread within a condition), as much from 1 to 3 SD as from 3 to 7, so an
+    easy pair cannot carry it and a pair without a difference adds about 0."""
+    return float(np.mean(np.sign(distances) * np.log2(1 + np.abs(distances))))
+
+
 def _verdict(pairs: pd.DataFrame, aggregate: str) -> tuple[float, str, str, str]:
     """The trial's score, status, reason and limitation from its pairs."""
     paired = pairs[pairs["status"] != NOT_PAIRED]
@@ -261,9 +292,7 @@ def _verdict(pairs: pd.DataFrame, aggregate: str) -> tuple[float, str, str, str]
         return np.nan, NOT_ASSESSED, TEXT["no pair"], ""
     failed = paired[paired["status"] != SCORED]
     if len(failed):
-        names = [
-            f"{a} vs {b}" for a, b in failed[["condition", "reference"]].itertuples(index=False)
-        ]
+        names = [_named(*own) for own in failed[["condition", "reference"]].itertuples(index=False)]
         return (
             np.nan,
             NOT_ASSESSED,
@@ -271,15 +300,16 @@ def _verdict(pairs: pd.DataFrame, aggregate: str) -> tuple[float, str, str, str]
             "",
         )
     scores = paired["score"].astype(float)
-    score = float(scores.min() if aggregate == "worst" else scores.mean())
+    read = {"worst": np.min, "mean": np.mean, "mean_log": mean_log}[aggregate]
+    score = float(read(scores.to_numpy()))
     notes = [SINGLE_REPEAT] if (paired["repeats"] == 1).any() else []
     for a, b, reason in paired[["condition", "reference", "reason"]].itertuples(index=False):
         if reason:
-            notes.append(f"{a} vs {b}: {reason}")
+            notes.append(f"{_named(a, b)}: {reason}")
     unpaired = pairs[pairs["status"] == NOT_PAIRED]
     if len(unpaired):
         names = [
-            f"{a} vs {b}" for a, b in unpaired[["condition", "reference"]].itertuples(index=False)
+            _named(*own) for own in unpaired[["condition", "reference"]].itertuples(index=False)
         ]
         notes.append(TEXT["not shared"].format(named=listing(names)))
     return score, SCORED, "", "; ".join(notes)
@@ -434,10 +464,16 @@ def _planned(
     """The validated trial's comparisons and the observations they read (``compared_trial``)."""
     weights = scoring.weights
     plan, design = _plan(data.objects, scoring.control, scoring.pairs)
+    if scoring.method == "neighbour_all":
+        plan = _alone(plan)
     settings = {**settings, "design": design, "observation_unit": data.observation_unit}
     to_score = plan[plan["shared"].map(len) > 0]
     cells = {
-        (c, r) for a, b, shared in to_score.itertuples(index=False) for r in shared for c in (a, b)
+        (c, r)
+        for a, b, shared in to_score.itertuples(index=False)
+        for r in shared
+        for c in (a, b)
+        if c != ALL
     }
     keys = zip(data.objects[CONDITION_COLUMN], data.objects[REPEAT_COLUMN], strict=True)
     compared = np.array([key in cells for key in keys], dtype=bool)
@@ -463,7 +499,12 @@ def _pairs_scored(
 ) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
     """Each planned pair's score on ``trial`` (as observed, or its conditions shuffled) and the
     values per repeat; ``whole``, method C's values."""
-    read = {"neighbour": neighbour_values, "energy": energy_values, "distance": distance_values}
+    read = {
+        "neighbour": neighbour_values,
+        "neighbour_all": own_neighbour_values,
+        "energy": energy_values,
+        "distance": distance_values,
+    }
     scored = read.get(found.scoring.method)
     values = scored(trial, found.to_score) if scored and len(found.to_score) else []
     pairs = _pair_rows(found.plan, values, found.design)
