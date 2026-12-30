@@ -77,6 +77,7 @@ from ..results import (
 )
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ._live_minimum import chosen_fields, waits_for
+from ._live_rate import LIVE, about_limit
 from ._live_repeats import enough, pooled_words, verdict_words
 from ._manifest import OBJECTS_FILE
 from ._watched_rules import no_answer
@@ -475,6 +476,12 @@ def _beside_a_stop(update: LiveUpdate) -> list[str]:
     return notes
 
 
+def _limit_words(update: LiveUpdate) -> list[str]:
+    """At a stop on the mean-precision rules: what their limit means, and where to image."""
+    said = about_limit(r.parameters for r in update.results) if enough(update.results) else []
+    return [wrap(" ".join([*said, LIVE["spread"]]), 2)] if said else []
+
+
 def _watched(update: LiveUpdate) -> list[str]:
     """The rules only shown, in a table of their own, with the note a stop of theirs needs."""
     if not update.watched:
@@ -542,7 +549,7 @@ def _short(update: LiveUpdate) -> str:
     lines += [wrap(f"{note}.", 4) for note in notes]
     lines += _whole_repeat(update)
     lines += _targets(update)
-    lines += _cautions(update)
+    lines += _cautions(update) + _limit_words(update)
     lines += _watched(update)
     lines += _pending(update)
     return "\n".join(lines)
@@ -563,7 +570,7 @@ def _full(update: LiveUpdate) -> str:
         for entry in _target_decisions(update.results, update.order_check, words):
             lines.append(wrap(f"{mark(entry.decision)} {entry.text}", 4, hang=7))
         lines += _whole_repeat(update)
-        lines += caveat_lines(_beside_a_stop(update), indent=2)
+        lines += caveat_lines(_beside_a_stop(update), indent=2) + _limit_words(update)
     if update.watched:
         lines.append("  Only shown, these never decide:")
         for result in update.watched:
