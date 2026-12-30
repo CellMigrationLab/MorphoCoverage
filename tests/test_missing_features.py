@@ -292,7 +292,7 @@ def test_a_column_of_another_table_is_left_out_of_its_map_and_its_tests(tmp_path
     assert (spaces["left_out"] == 0).all()
     assert "4 explainable features and 4 columns of the other table DINO" in _said(result)
     page = _quiet(html_report, result, objects, fovs, tmp_path, feature_tables=tables).read_text()
-    assert "shows all 4 explainable features and 4 columns of the other table DINO at once" in page
+    assert "uses all 4 explainable features and 4 columns of the other table DINO." in page
     assert "d4 (5.0%)" in page
 
 

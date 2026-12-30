@@ -312,7 +312,7 @@ This assumes: The measured features are enough to describe the cells.
 
 ## ✅ Differs Do the features differ between conditions?
 
-Each named feature has an answer. DINO1: one answer for all the columns together, in a figure of its own.
+Each named feature has an answer. An embedding (DINO1) has one answer for all its columns together, in a figure of its own.
 
 Reproducible: strong: 2 of 3 features; vehicle: 0 of 3 features; strong, DINO1: yes; vehicle, DINO1: no.
 
@@ -596,7 +596,7 @@ Candidates come from the cell-level screen, which is exploratory: it compares th
 
 ## ➖ Not known Did I image enough?
 
-Each named feature has an answer. DINO1: one answer for all the columns together, on the lines with its name.
+Each named feature has an answer. An embedding (DINO1) has one answer for all its columns together, on the lines with its name.
 
 If you had imaged other fields of the same samples, would the result stay almost the same?
 
@@ -692,7 +692,7 @@ Assumptions A state the reference already holds, at any share, is not unusual: o
 
 ## Is the difference from the control seen, and what should I add?
 
-Each named feature has an answer. DINO1: one answer for all the columns together, on the lines with its name.
+Each named feature has an answer. An embedding (DINO1) has one answer for all its columns together, on the lines with its name.
 
 The result, then what you can add. Before you add repeats, compare the repeats in the figures of “Do the features differ between conditions?”: if one differs from the others, find out why first. The numbers are a guide: they assume that the next repeats are like these. Each new repeat needs its own control.
 

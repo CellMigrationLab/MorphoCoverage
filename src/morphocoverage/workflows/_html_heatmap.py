@@ -231,7 +231,7 @@ def _frame(
     rows: list[Any],
     cols: list[Any],
     titles: tuple[str, str],
-    what: str = "Cohen's d of every feature against the control",
+    what: str = TEXT.heatmap["picture"],
 ) -> tuple[int, int, list[str]]:
     """The heatmap's left and top margins and its start: the SVG element, the axes' titles
     (``titles``: the rows', the columns') and the column labels."""

@@ -14,9 +14,13 @@ Groups are searched separately in the named features, in {tables}, and in all of
 similar = "The named features and {tables} together, each table with the same weight."
 new-states = "The named features only."
 conditions = """
-Each named feature has an answer. {tables}: one answer for all the columns together, in a figure of
-its own."""
+Each named feature has an answer. An embedding ({tables}) has one answer for all its columns together, in
+a figure of its own."""
 heatmap = "The named features only."
 features = "The named features only."
-enough = "Each named feature has an answer. {tables}: one answer for all the columns together, on the lines with its name."
-plan = "Each named feature has an answer. {tables}: one answer for all the columns together, on the lines with its name."
+enough = """
+Each named feature has an answer. An embedding ({tables}) has one answer for all its columns together, on
+the lines with its name."""
+plan = """
+Each named feature has an answer. An embedding ({tables}) has one answer for all its columns together, on
+the lines with its name."""

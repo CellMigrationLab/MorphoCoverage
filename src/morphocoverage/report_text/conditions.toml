@@ -245,6 +245,7 @@ there is no repeat to balance over or to take a control from."""
 
 # The legend of the heatmap, and what is said in its place without any number.
 [heatmap]
+picture = "Cohen's d of every feature against the control"
 question = "Which features differ from the control, and how much?"
 squares = "Each square compares one condition with {against}. {how}"
 colours = """
