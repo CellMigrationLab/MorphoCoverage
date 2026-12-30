@@ -40,7 +40,7 @@ from ..sampling_unit._text_bank import section
 from ..sampling_unit.reading_text import readings_parts
 from ..sampling_unit.unpaired_text import unpaired_parts
 from ._before_compare import size_note
-from ._feature_space import attached, weight_words, with_table
+from ._feature_space import attached, model_versions, weight_words, with_table
 from ._html_answers import (
     across_block,
     controls_of,
@@ -140,10 +140,16 @@ class _Built:
         if not (setup.columns and setup.feature_tables):
             return ""
         tables = list(setup.feature_tables)
-        return SOURCES.uses.get(key, "").format(
+        said = SOURCES.uses.get(key, "").format(
             tables=listing(tables, 4),
             all=listing(["the named features", *tables], 5),
             Weight=capital(weight_words(setup)),
+        )
+        if key != "conditions":
+            return said
+        versions = SOURCES.choice["versions"]
+        return said + "".join(
+            versions.format(tables=listing(names)) for names in model_versions(setup).values()
         )
 
 

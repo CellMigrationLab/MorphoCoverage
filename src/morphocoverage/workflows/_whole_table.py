@@ -34,6 +34,7 @@ import pandas as pd
 from .._control import ACROSS, MASTER_RAW, VS
 from .._style import wrap
 from .._wording import count, p_value
+from ..feature_tables import prefixed
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.whole_table import (
@@ -130,16 +131,24 @@ def table_parts(columns: Sequence[Any]) -> dict[str, list[Any]]:
     return {", ".join(name[i] for i in differ): held for name, held in blocks.items()}
 
 
+def rows_of_tables(setup: Setup) -> dict[str, list[Any]]:
+    """The columns of each other table, then of each of its parts (``table: part``), as the page
+    lists them. A column's name begins with its table's when another has a column of that name."""
+    rows = {}
+    for name, columns in (read_together(setup).feature_tables or {}).items():
+        rows[name] = list(columns)
+        own = {str(c).removeprefix(prefixed(name, "")): c for c in columns}
+        for part, held in table_parts(list(own)).items():
+            rows[f"{name}{PART}{part}"] = [own[c] for c in held]
+    return rows
+
+
 def parts_in_report(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> WholeTable | None:
     """The whole-table test of each part of each other table alone, across the repeats only (one
     permutation: no exploratory p); ``None`` without parts, repeats or a comparison."""
-    read = read_together(setup).feature_tables
     pairs = table_pairs(setup, fovs) if REPEAT_COLUMN in fovs else []
-    tables = {
-        f"{name}{PART}{part}": held
-        for name, columns in (read or {}).items()
-        for part, held in table_parts(columns).items()
-    }
+    own = setup.feature_tables or {}
+    tables = {name: held for name, held in rows_of_tables(setup).items() if name not in own}
     if not tables or not pairs:
         return None
     return whole_table_tests(

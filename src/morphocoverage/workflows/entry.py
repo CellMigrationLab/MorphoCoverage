@@ -364,7 +364,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     scan = scan_declared(tables.objects, tables.fovs, told)
     # Every feature of the object set, by "all" or typed, is taken whole (owner, 2026-12-25).
     whole = exported.taken_whole(answers.features, tables.dropped)
-    read = {"unnamed_features": whole, "units": exported.units}
+    read = {"unnamed_features": whole, "units": exported.units, "table_models": exported.models}
     setup = _setup(values, answers, scan, exported.folder, read)
     run_folder = {
         "path": str(exported.output.path),

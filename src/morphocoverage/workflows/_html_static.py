@@ -77,17 +77,17 @@ def printed(
 
 
 def neighbours_text(
-    words: Words, view: str, space: str, repeats: Sequence[int], found: Separation
+    words: Words, view: str, space: str, shown: str, repeats: Sequence[int], found: Separation
 ) -> str:
-    """Of the closest neighbours of each condition, counted in ``found``; ``repeats``: how many
-    each condition has."""
+    """Of the closest neighbours of each condition, counted in ``found``; ``shown``: the features
+    drawn, in words, ``space`` the first of them; ``repeats``: how many each condition has."""
     few, most = min(repeats), max(repeats)
     bar = OVERALL["bar" if most > 1 else "bar, one"]
     k = found.table[found.table["space"].eq(space) & found.table["score"].eq("condition")]["k"]
     apart = "apart, wells" if found.settings.get("wells") == "several" else "apart, fields"
     return words(
         OVERALL["neighbours"],
-        space="" if space == ONE_SPACE else f"{space}, ",
+        space="" if space == ONE_SPACE else f"{shown}, ",
         view=view,
         apart=OVERALL[apart] if words.fields else "",
         bar=words(
@@ -211,10 +211,10 @@ def marks_text(many: str, marks: str, test: str, repeats: str, absent: str) -> s
     return " ".join([*said, *([] if repeats else [absent]), *corrected])
 
 
-def clustering_words(conditions: bool) -> str:
+def clustering_words(conditions: bool, rows: str = "") -> str:
     """The type of clustering behind the clustered order, and its distances (``conditions``: they
-    are clustered too)."""
-    kinds = ("clustered", "clustered conditions")[: 1 + conditions]
+    are clustered too; ``rows``: ``, tables`` when they are not features)."""
+    kinds = (f"clustered{rows}", "clustered conditions")[: 1 + conditions]
     return " ".join(CONDITIONS[kind] for kind in kinds)
 
 

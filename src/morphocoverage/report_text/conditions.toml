@@ -108,9 +108,16 @@ of {repeats}."""
 clustered = """
 In the clustered version, features are ordered by {CLUSTERING}, with 1 − |Spearman's ρ| as the
 distance between two features."""
+"clustered, tables" = """
+In the clustered version, embeddings and their channels are ordered by {CLUSTERING}, with 1 − Spearman's ρ
+as the distance between two rows, ρ comparing the distances between observations in one row with
+those in the other."""
 "clustered conditions" = "Conditions are ordered by their distance over all features."
 "clustered lines" = """
 Black lines separate groups of features with a rank correlation of about {ALIKE} or more (blue
+branches)."""
+"clustered lines, tables" = """
+Black lines separate groups of rows with a rank correlation of about {ALIKE} or more (blue
 branches)."""
 "conditions lines" = """
 Blue branches between conditions were recovered in at least {TRUSTED} of the trees when the data
@@ -126,6 +133,12 @@ that joins them, the closer they are."""
 Columns = """
 Similar conditions stand side by side, by their distance over all the features: see “Which
 conditions are more similar to each other?”."""
+"Rows, tables" = """
+Rows that place the same {many} close together stand side by side: the shorter the branch that joins them,
+the closer they are."""
+"Lines, tables" = """
+Rows between two lines (blue branches) give a similar picture of the data: a correlation of about
+{ALIKE} or more."""
 Lines = """
 Features between two lines (blue branches) say nearly the same: a correlation of about {ALIKE}
 or more ({features}, {groups})."""

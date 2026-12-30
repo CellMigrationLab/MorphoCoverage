@@ -76,6 +76,34 @@ axes_title = "The axes of the map shown above"
 best_ranked = "Colour by and the selection use the {shown} best-ranked of {n} features."
 highlight = "Choose one or more. The other points are faded."
 
+# The sets of features compared: side by side, and in the order of their separation.
+[methods]
+tabs = ["Side by side", "Ranking"]
+"as measured" = "{name} (values as measured)"
+"each alone" = "{name}, and each table alone"
+more = "And {n} more."
+ranking = """
+How well each set of features separates the conditions{against}. 0 is what chance gives, 1 is perfect. The large
+dot is the mean of the conditions, a small dot is one condition (the median of its repeats)."""
+read = """
+The order is for these data only. When two means are close, compare the small dots. Test the chosen features on new
+repeats. A condition that is always in the same wells can also look separated."""
+against = " from {control}"
+tabs_label = "How the features are compared"
+axis = "separation of the conditions (0: chance, 1: perfect)"
+mean = "The mean over the conditions, written at the right."
+each = "One condition (median of the repeats). Point at it for its name."
+said = "mean"
+numbers = "The score of each condition"
+head = "features"
+paper = """
+Separation of the conditions{against} by each set of features. Large dots, mean of {n}; small dots,
+individual comparisons (median of n = {repeats}). For each comparison, the score is the share of the {k}
+nearest neighbours of {a} {one} that belong to the same condition, corrected for the share expected by
+chance (0, chance; 1, perfect). Neighbours were searched among the {many} of the two conditions, within the same
+biological repeat, excluding the same field, on the values as measured. No statistical test was performed."""
+"left out" = " Fields left out for every set, because one set has no complete values there: {n}."
+
 [answers]
 neighbours = """
 All conditions together{median}: {share} of {a} {one}'s closest neighbours are from its own

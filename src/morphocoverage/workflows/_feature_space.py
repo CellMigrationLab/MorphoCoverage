@@ -189,7 +189,7 @@ def space(
     if not setup.feature_tables:
         return columns, blocks
     first = blocks if blocks is not None else {EXPLAINABLE: tuple(columns)}
-    every = Tables({**first, **setup.feature_tables}, named=first)
+    every = Tables({**first, **setup.feature_tables}, named=first, models=setup.table_models)
     return [c for block in every.values() for c in block], every
 
 
@@ -199,10 +199,35 @@ def weight_words(setup: Setup) -> str:
     if tables is None or len(held := tables.placed({c: c for c in columns})) < 2:
         return ""
     others = [name for name in held if name not in held.named]
+    versions = model_versions(setup)
+    shared = "".join(
+        WEIGHT["versions"].format(tables=listing(names)) for names in versions.values()
+    )
     if len(others) in (0, len(held)):
-        return WEIGHT["same"]
-    several = WEIGHT["several"].format(n=len(others))
-    return WEIGHT["halves"].format(others=several if len(others) > 1 else others[0])
+        return WEIGHT["same"] + shared
+    models = {held.models.get(name, name) for name in others}
+    several = WEIGHT["several"].format(n=len(models)) if len(models) > 1 else listing(others)
+    return WEIGHT["halves"].format(others=several) + shared
+
+
+def _alike_names(setup: Setup, tables: FeatureTables) -> list[str]:
+    """A line for the other tables with the same column names whose model is not declared: they
+    can be versions of one model, which only the user knows."""
+    names: dict[tuple[str, ...], list[str]] = {}
+    for name in tables.other:
+        renamed = tables.renamed.get(name, {})
+        if name not in (setup.table_models or {}) and len(renamed) == len(tables.columns[name]):
+            names.setdefault(tuple(renamed), []).append(name)
+    said = TEXT.features["same names"]
+    return [said.format(tables=listing(held)) for held in names.values() if len(held) > 1]
+
+
+def model_versions(setup: Setup) -> dict[str, list[str]]:
+    """The tables of each model that has several (``Setup.table_models``)."""
+    found: dict[str, list[str]] = {}
+    for name in setup.feature_tables or {}:
+        found.setdefault((setup.table_models or {}).get(name, name), []).append(name)
+    return {model: names for model, names in found.items() if len(names) > 1}
 
 
 def novelty_space(setup: Setup) -> tuple[SupportNoveltyEstimator | None, list[str]]:
@@ -257,6 +282,9 @@ def attached(
                 "the Setup names other feature tables or columns than those given: "
                 f"{sorted(declared)} against {sorted(given)}"
             )
+    unknown = [name for name in setup.table_models or {} if name not in tables.columns]
+    if unknown:
+        raise ValueError(f"Setup.table_models names tables that were not given: {listing(unknown)}")
     kept = replace(
         setup, feature_tables=tables.other or None, explainable_tables=tables.explainable or None
     )
@@ -290,6 +318,7 @@ def table_lines(
     )
     explainable = explainable_line(setup)
     lines += [explainable] if explainable else []
+    lines += [] if tables is None else _alike_names(setup, tables)
     if not setup.feature_tables:
         return lines
     if not setup.columns:  # an embedding-only report (owner, 2026-10-06)
@@ -338,7 +367,7 @@ def space_names(setup: Setup) -> dict[str, tuple[list[str], Tables | None]]:
     return spaces
 
 
-def _mfa(
+def space_weights(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, columns: list[str], blocks: Tables
 ) -> dict[str, float]:
     """Each column's MFA weight in the space of ``blocks``, on every complete observation
@@ -366,7 +395,7 @@ def unusual_space(
         if blocks is None:
             return columns, None, words
         words += TEXT.features["each weighted"].format(tables=len(blocks))
-        return columns, _mfa(objects, fovs, setup, columns, blocks), words
+        return columns, space_weights(objects, fovs, setup, columns, blocks), words
     if setup.columns:  # the readout, with no features declared
         return list(setup.columns), None, f"the readout {setup.readout} alone"
     columns, blocks = space(setup)
@@ -376,7 +405,7 @@ def unusual_space(
         if len(setup.feature_tables) > 1
         else TEXT.features["one table"].format(columns=count(len(columns), "column"), tables=names)
     )
-    return columns, _mfa(objects, fovs, setup, columns, blocks or {}), words
+    return columns, space_weights(objects, fovs, setup, columns, blocks or {}), words
 
 
 def separation_in_report(

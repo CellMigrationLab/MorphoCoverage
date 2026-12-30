@@ -1,0 +1,1 @@
+- The channel rows of an embedding whose columns carry its table's name no longer say the name twice.

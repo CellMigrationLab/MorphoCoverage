@@ -168,7 +168,7 @@ weighted.
 
 **Named features one half, the other tables the other half** (owner, 30 December 2026). With
 several image models of equal weight beside one table of named features, the models together
-outweighed it. So each table is then divided by the square root of the number of tables on its
+outweighed it. So each table is then divided by the square root of the number of models on its
 side (explainable or not): over a side, the variances of the first axes add up to 1, whatever
 the number of tables. With one table on each side, or tables on one side only, this changes
 nothing. The maps, the closest neighbours, the groups and the similarity of the conditions all
@@ -183,6 +183,33 @@ scaled as before. A column constant up to rounding, one value with single-precis
 is left out, as novelty refuses it (owner, 2026-10-12). Missing values in a table are said
 at loading and, in each analysis that reads the table, the cells left out are counted (its maps, its populations, the separation
 score, its fingerprint).
+
+**Versions of one model** (owner, 30 December 2026). A model used with two settings, such as two input
+or crop sizes, gives two tables. Name the model of each, and together they have the weight of one model:
+
+```python
+setup = Setup(..., table_models={"DINOv2 518": "DINOv2", "DINOv2 224": "DINOv2"})
+tables = {"DINOv2 518": large, "DINOv2 224": small, "Cell-DINO": cell_dino}
+```
+
+Each version keeps its own maps, bars and answers, and the report says that they are versions of one model. A
+MorphoFeature run that holds several versions names the model itself (`model` in `coverage.json`).
+Tables with the same column names and no model named are counted as separate models, and the report
+says how to name them.
+
+**The methods compared** (owner, 30 December 2026). "Do the conditions look different overall?" has
+two tabs when there are two sets of features or more. *Side by side*: the closest neighbours of each
+condition in each set. *Ranking*: the sets in the order of their separation score, the one of a
+parameter search (`score_parameter_trial`, method `neighbour`, the mean over the conditions,
+[its rules](../optimise/parameter_search_scores.md)), on the values as measured. Every set is scored on the same
+fields: a field that one set cannot read is left out for all of them, and counted. The numbers are in
+`figures/method_scores.csv`. The order holds for these data; test the features you choose on new
+repeats.
+
+**The embeddings in clustered order.** Under "Each embedding against the control", two rows
+(embeddings, or their channels) are alike when they place the same observations close together and the same
+far apart: Spearman's correlation of the distances between at most 1,000 observations, each on the
+control's scale in its repeat (`table_tree`).
 
 **A feature with many missing values** (owner, 2026-12-22). The maps, the populations, the
 separation, unusual observations and the whole-table tests read every feature at once, so an

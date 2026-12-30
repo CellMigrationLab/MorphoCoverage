@@ -204,6 +204,13 @@ class ExportedSet:
         return {column: str(unit) for entry in tables for column, unit in entry["units"].items()}
 
     @property
+    def models(self) -> dict[str, str]:
+        """The model of each table that is a version of one (``model`` in ``coverage.json``: a run
+        that measured one model with several settings)."""
+        tables = self.record["tables"].items()
+        return {name: str(entry["model"]) for name, entry in tables if entry.get("model")}
+
+    @property
     def explainable_columns(self) -> tuple[str, ...]:
         """The feature columns ``entry.features`` can name: those of the explainable tables."""
         tables = [t for t in self.record["tables"].values() if t["tag"] == EXPLAINABLE_TAG]

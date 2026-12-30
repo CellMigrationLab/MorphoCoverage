@@ -60,13 +60,15 @@ def branches(tree: Tree, trusted: Sequence[bool]) -> list[dict[str, Any]]:
 
 @dataclass(frozen=True)
 class Clusters:
-    """The clustered order of the heatmap: the ``features`` of the ``tree`` and the
-    ``similar`` conditions (``None``: they keep their order)."""
+    """The clustered order of a heatmap: the ``features`` of the ``tree`` and the
+    ``similar`` conditions (``None``: they keep their order); ``rows``: ``, tables`` when the rows
+    are whole tables, for the texts."""
 
     features: list[str]
     tree: Tree
     similar: Similarity | None
     control: Any
+    rows: str = ""
 
     def ordered(self, conditions: Sequence[Any]) -> bool:
         """Whether the ``conditions`` are clustered too: the similarity holds each of them."""
@@ -76,7 +78,7 @@ class Clusters:
     def words(self, conditions: Sequence[Any]) -> str:
         """How the clustered order is made and what its lines are, for a figure legend."""
         ordered, said = self.ordered(conditions), section("conditions").legends
-        lines = [clustering_words(ordered), said["clustered lines"]]
+        lines = [clustering_words(ordered, self.rows), said[f"clustered lines{self.rows}"]]
         if ordered:
             lines.append(said["conditions lines"])
         return " ".join(lines)
@@ -115,14 +117,18 @@ class Clusters:
     def legend(self, many: str, conditions: Sequence[Any]) -> tuple[str, str]:
         """How the clustered order of the heatmap of the ``conditions`` is made, for its legend."""
         ordered, said = self.ordered(conditions), section("conditions").clustered
-        how = clustering_words(ordered)
-        near = said["Lines"].format(
+        how = clustering_words(ordered, self.rows)
+        near = said[f"Lines{self.rows}"].format(
             features=count(len(self.features), "feature"),
             groups=count(len(set(feature_groups(self.tree))), "group"),
         )
-        lines = {"Type": capital(how), "Rows": said["Rows"].format(many=html.escape(many))}
+        lines = {
+            "Type": capital(how),
+            "Rows": said[f"Rows{self.rows}"].format(many=html.escape(many)),
+        }
         if self.similar is not None and ordered:
-            lines["Columns"], near = said["Columns"], f"{near} {said['once']}"
+            lines["Columns"] = said["Columns"]
+            near += f" {said['once']}" * (not self.rows)
         lines |= {"Lines": near, "": said["order"]}
         return said["title"], _lines(lines)
 

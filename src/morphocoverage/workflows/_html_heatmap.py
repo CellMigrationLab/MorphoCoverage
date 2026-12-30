@@ -184,8 +184,11 @@ def _static(
     shown: tuple[list[Any], list[int | None], str],
     transposed: bool,
     clusters: Clusters | None,
+    stem: str = "heatmap",
+    first: str = "Best-ranked first",
 ) -> dict[str, tuple[Any, str]]:
-    """The static heatmap, best-ranked first and, with ``clusters``, clustered, by file name;
+    """The static heatmap, best-ranked first and, with ``clusters``, clustered, by file name
+    (from ``stem``; ``first``: what the first order is);
     ``shown``: the conditions, their order (``None``: the control, without a value) and the
     control's name."""
     columns, best, control = shown
@@ -199,12 +202,12 @@ def _static(
         across = [control if c is None else str(columns[c]) for c in cols]
         return Grid(across, down, d.T, text.T) if transposed else Grid(down, across, d, text)
 
-    figures = {"heatmap": (features_figure(grid(range(len(names)), best)), "Best-ranked first")}
+    figures = {stem: (features_figure(grid(range(len(names)), best)), first)}
     if clusters is not None:
         made = clusters.data(features, columns, best)
         ordered = grid(made["rows"], made["cols"])
         drawn = features_figure(ordered, made["tree"], made["above"], made["cuts"])
-        figures["heatmap_clustered"] = drawn, "Clustered"
+        figures[f"{stem}_clustered"] = drawn, "Clustered"
     return figures
 
 
@@ -341,10 +344,11 @@ def _switched(
     features: list[Any],
     columns: list[Any],
     order: tuple[Clusters, list[int | None], str],
+    names: Sequence[str] = ("Best first", "Clustered"),
 ) -> str:
     """The heatmap that the page's script draws from its squares (``said``), with the switch of
-    its ``order`` (the clustered one, the conditions' own, and the control's name); ``static``
-    stays without the script."""
+    its ``order`` (the clustered one, the conditions' own, and the control's name), named by
+    ``names``; ``static`` stays without the script."""
     clusters, best, control = order
     data = {
         "features": [str(f) for f in features],
@@ -359,8 +363,8 @@ def _switched(
     buttons = "".join(
         f'<button type="button" data-value="{key}" aria-pressed="{pressed}">{name}</button>'
         for key, name, pressed in (
-            ("best", "Best first", "true"),
-            ("clustered", "Clustered", "false"),
+            ("best", names[0], "true"),
+            ("clustered", names[1], "false"),
         )
     )
     return (

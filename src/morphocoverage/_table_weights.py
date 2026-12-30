@@ -9,8 +9,9 @@ similarity of the conditions and the label check read the same weights.
   whatever its number of columns, their correlation and the order of the tables (owner,
   2026-10-06, audit 8).
 - ``Tables.sharing``: with tables on both sides, the named features count for one half and all
-  the other tables together for the other half; the tables of a side share it equally (owner, 30
-  December 2026). With one side only, every table counts the same.
+  the other tables together for the other half; the models of a side share it equally (owner, 30
+  December 2026). With one side only, every model counts the same. The tables that ``models``
+  says are versions of one model (other settings) share the weight of that one model.
 """
 
 from __future__ import annotations
@@ -25,23 +26,36 @@ import numpy as np
 
 class Tables(dict[str, tuple[Any, ...]]):
     """The columns of each table of a space, by its name; ``named``: the tables of named
-    features."""
+    features; ``models``: the model of each table that is a version of one."""
 
-    def __init__(self, columns: Mapping[str, Sequence[Any]], *, named: Collection[str]) -> None:
+    def __init__(
+        self,
+        columns: Mapping[str, Sequence[Any]],
+        *,
+        named: Collection[str],
+        models: Mapping[str, str] | None = None,
+    ) -> None:
         super().__init__({name: tuple(held) for name, held in columns.items()})
         self.named = frozenset(named)
+        self.models = dict(models or {})
 
     def placed(self, place: Mapping[Any, Any]) -> Tables:
         """The same tables with ``place[c]`` for each column ``c``: a column without a place is
         left out, and so is a table without any."""
         found = {n: tuple(place[c] for c in held if c in place) for n, held in self.items()}
-        return Tables({name: held for name, held in found.items() if held}, named=self.named)
+        held = {name: columns for name, columns in found.items() if columns}
+        return Tables(held, named=self.named, models=self.models)
 
     def sharing(self) -> dict[str, int]:
-        """How many tables share the half that each table is in; 1 for every table when there is
-        one side only."""
-        sides = Counter(name in self.named for name in self)
-        return {name: sides[name in self.named] if len(sides) > 1 else 1 for name in self}
+        """By how many the weight of a side is divided for each table: the models of its side (1
+        when there is one side only) times the versions of its own model."""
+        model = {name: (name in self.named, self.models.get(name, name)) for name in self}
+        versions = Counter(model.values())
+        sides = Counter(side for side, _ in versions)
+        return {
+            name: (sides[held[0]] if len(sides) > 1 else 1) * versions[held]
+            for name, held in model.items()
+        }
 
 
 # The first singular values already computed (``_first_singular``), by the digest of the values.
@@ -73,7 +87,7 @@ def mfa_weights(
     standardised ``features``, ``blocks`` each table's columns (a mapping that is not a
     ``Tables`` holds tables of one side). With two tables or more, a table is weighted
     ``sqrt(n - 1)`` over the first singular value of its columns centred on their means, then
-    divided by the square root of the number of tables that share its half; with one, nothing is
+    divided by the square root of what ``Tables.sharing`` gives; with one, nothing is
     weighted. A column of no table, or of a table without variance, keeps 1."""
     weights = np.ones(len(features))
     tables = blocks if isinstance(blocks, Tables) else Tables(blocks, named=())

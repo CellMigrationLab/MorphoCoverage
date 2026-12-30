@@ -8,6 +8,7 @@ Each takes the numbers the page already shows: nothing is calculated here. Figur
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, NamedTuple
 
@@ -16,7 +17,7 @@ import pandas as pd
 from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
 
-from ._palette import GREY, INK, style_axes
+from ._palette import GREY, INK, MUTED, style_axes
 from ._wording import percent
 from .plots_pairwise import _ink, d_colour, format_p, p_colour
 
@@ -41,11 +42,82 @@ class Bar(NamedTuple):
     colour: str
 
 
-def neighbours_figure(bars: Sequence[Bar]) -> Figure:
-    """The share of the closest neighbours from the same condition, a bar for each condition."""
-    figure = Figure(figsize=(5.0, 0.9 + 0.28 * len(bars)), layout="constrained")
+class Rank(NamedTuple):
+    """How well one set of features separates the conditions: its ``score`` and the score of each
+    comparison, by its name (``each``)."""
+
+    name: str
+    score: float
+    each: dict[str, float]
+
+
+_ACROSS = 4  # panels in a line
+# One hue, as one question is asked: the mean dark, the comparisons light (the page's own blue).
+_MEAN, _EACH = "#1c5cab", "#84b9f3"
+
+
+def neighbours_figure(panels: Mapping[str, Sequence[Bar]]) -> Figure:
+    """The share of the closest neighbours from the same condition, a bar for each condition and a
+    panel for each set of features (its name), the conditions in the order of the first."""
+    names = [bar.name for bar in next(iter(panels.values()))]
+    across, down = min(len(panels), _ACROSS), -(-len(panels) // _ACROSS)
+    width = 5.0 if across == 1 else min(PAGE, 1.2 + 2.0 * across)
+    figure = Figure(figsize=(width, (0.9 + 0.28 * len(names)) * down), layout="constrained")
+    axes = figure.subplots(down, across, sharey=True, squeeze=False).ravel()
+    for ax, (name, bars) in zip(axes, panels.items(), strict=False):
+        held = {bar.name: bar for bar in bars}
+        _draw_neighbours(ax, [held.get(own) for own in names], names, few=across > 1)
+        if len(panels) > 1:
+            ax.set_title(name, fontsize=9)
+    for ax in axes[len(panels) :]:
+        ax.axis("off")
+    if len(panels) == 1:
+        axes[0].set_xlabel("closest neighbours from its own condition", fontsize=9)
+    else:
+        figure.supxlabel("closest neighbours from its own condition", fontsize=9)
+    return figure
+
+
+def score_ticks(ranks: Sequence[Rank]) -> list[float]:
+    """The marks of the ranking's axis, the first and the last its ends: from 0, chance, to 1; from
+    lower when a comparison is below chance."""
+    lowest = min(score for rank in ranks for score in rank.each.values())
+    return [i / 4 for i in range(min(0, math.floor(lowest * 4)), 5)]
+
+
+def ranking_figure(ranks: Sequence[Rank]) -> Figure:
+    """How well each set of features separates the conditions, a row each: a large dot for its
+    score, written at the right, and a small one for each comparison."""
+    ticks = score_ticks(ranks)
+    figure = Figure(figsize=(5.6, 0.85 + 0.36 * len(ranks)), layout="constrained")
     ax = figure.add_subplot()
+    ring = {"markeredgecolor": "white", "clip_on": False, "zorder": 3}
+    for y, rank in enumerate(ranks):
+        each = list(rank.each.values())
+        ax.plot([min(each), max(each)], [y, y], color=_EACH, linewidth=2, zorder=2)
+        ax.plot(each, [y] * len(each), "o", color=_EACH, markersize=6, markeredgewidth=1, **ring)
+        ax.plot(rank.score, y, "o", color=_MEAN, markersize=9.5, markeredgewidth=1.5, **ring)
+        ax.annotate(
+            f"{rank.score:.2f}", (1, y), (16, 0), xycoords=("axes fraction", "data"),
+            textcoords="offset points", va="center", fontsize=10, fontweight="bold", color=INK,
+        )  # fmt: skip
+    style_axes(ax, grid="x")
+    ax.set_yticks(range(len(ranks)), [rank.name for rank in ranks], fontsize=10)
+    ax.set_ylim(len(ranks) - 0.4, -0.6)
+    ax.set_xlim(ticks[0], ticks[-1])
+    ax.set_xticks(ticks, [f"{tick:g}" for tick in ticks], fontsize=9, color=MUTED)
+    ax.spines["bottom"].set_visible(False)
+    ax.set_xlabel("separation of the conditions (0: chance, 1: perfect)", fontsize=9, color=MUTED)
+    return figure
+
+
+def _draw_neighbours(
+    ax: Any, bars: Sequence[Bar | None], names: Sequence[str], *, few: bool
+) -> None:
+    """The bars of one set of features on ``ax``; ``few``: fewer marks on its axis."""
     for y, bar in enumerate(bars):
+        if bar is None:
+            continue
         ax.barh(y, bar.share, height=0.6, color=bar.colour, alpha=0.8)
         ax.plot([bar.chance] * 2, [y - 0.4, y + 0.4], color=INK, linewidth=2)
         if len(bar.repeats) > 1:
@@ -54,13 +126,11 @@ def neighbours_figure(bars: Sequence[Bar]) -> Figure:
             )
     style_axes(ax, grid="x")
     ax.tick_params(labelsize=9)
-    ax.xaxis.label.set_size(9)
-    ax.set_yticks(range(len(bars)), [bar.name for bar in bars])
-    ax.set_ylim(len(bars) - 0.4, -0.6)
+    ax.set_yticks(range(len(names)), names)
+    ax.set_ylim(len(names) - 0.4, -0.6)
     ax.set_xlim(0, 1)
-    ax.set_xticks(np.linspace(0, 1, 6), [percent(x) for x in np.linspace(0, 1, 6)])
-    ax.set_xlabel("closest neighbours from its own condition")
-    return figure
+    ticks = np.linspace(0, 1, 3 if few else 6)
+    ax.set_xticks(ticks, [percent(x) for x in ticks])
 
 
 def is_written(rows: int, columns: int) -> bool:

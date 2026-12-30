@@ -3,6 +3,9 @@
 
 # How the feature tables are read.
 [features]
+"same names" = """
+{tables} have the same column names. If they are versions of one model, name the model of each in
+Setup(table_models={{table: model}}): together they then have the weight of one model."""
 explainable = """
 Named features by table: {tables}. Each is tested one by one when declared in features, every
 column of these tables when none is declared{weighted}."""
@@ -122,6 +125,7 @@ A row with the name of an embedding alone: all its columns together. This row gi
 report. A row with a channel: the columns of that channel alone. These rows show in which channels the
 difference is seen."""
 one = "All the columns of an embedding are read together, as one answer for each condition."
+switch = ["As listed", "Clustered"]
 hover = "{table}, {condition}: {distance} SD from the control"
 "hover, p" = "; p on the repeats {p}"
 distance = """
