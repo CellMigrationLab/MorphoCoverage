@@ -118,7 +118,7 @@ Not checked whether one field changes the result: fewer than 4 fields in 18 grou
 
 ### Do the conditions look different overall?
 
-The named features, DINO1 and all of them together: a bar for each.
+The bars: the named features and DINO1 together, each table with the same weight. Each one alone is in Details.
 
 The bar is the share of a cell's closest neighbours that come from its own condition, in the same repeat. The line is the share that chance gives.
 

@@ -53,6 +53,7 @@ from ._html_map_sets import (
     _held,
     _set,
     drawn_loadings,
+    named_lines,
     only_features,
     space_words,
 )
@@ -136,7 +137,7 @@ class _Sets:
     """What every map's data shares: the separations by values, the values whose PCs the
     populations counted (``declared``), the first space, the held clause, the extras riding
     on the points, the conditions' order, and the names of the explainable tables, the
-    named features and the names of the other tables."""
+    named features that stand beside the axes of each other table (``along``)."""
 
     separations: dict[str, Any]
     declared: str
@@ -145,8 +146,7 @@ class _Sets:
     extras: Extras
     order: dict[Any, int]
     explainable: tuple[str, ...]
-    named: tuple[str, ...]
-    own: tuple[str, ...]
+    along: dict[str, list[str]]
 
 
 def _with_groups(
@@ -264,21 +264,14 @@ def _section(
     first = maps["raw"][spaces[0]]
     features = [f for f in ranked if f"z:{f}" in first.points][:MAP_FEATURES]
     legend = _legend(first.points, (control or {}).get(CONDITION_COLUMN), result.discovery)
-    declared = _declared(setup, maps)
+    declared, along = _declared(setup, maps), {name: list(setup.columns) for name in own}
     extras, tables_named = (features, populations, label, column), tuple(explainable_blocks(setup))
     shared = _Sets(
-        separations,
-        declared,
-        spaces[0],
-        _held(result),
-        extras,
-        legend.order,
-        tables_named,
-        *(tuple(setup.columns), tuple(own)),
+        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named, along
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
     only_features(sets, setup.columns)
-    data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces)
+    data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces, own)
     data["highlight"] = highlight_columns(unpaired_code(result.settings) is None)
     shown, data_files = _files(maps, own, separations[declared], folder, paired)
     comparison = (
@@ -291,8 +284,6 @@ def _section(
     batch = batch_words(setup, fovs, unnormalisable, shown_views)
     notes = (neighbours, centring, batch)
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
-    data |= {"other_tables": own, "drawn_words": overall.TEXT.drawn}
-    data["along_how"] = overall.TEXT.axes["named, how"]
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
     alike = neighbours_part(
@@ -368,12 +359,14 @@ def _built(maps: dict[str, dict[str, Embedding]], shared: _Sets, values: str, sp
     scored = shared.separations[values]
     line = scored.notes(space) if scored is not None else ""
     here = shared.held if values == shared.declared and space == shared.first_space else ""
-    along = shared.named if space in shared.own else ()
-    given = (shared.order, values, shared.extras, here, line, shared.explainable, along)
-    return {
+    given = (shared.order, values, shared.extras, here, line, shared.explainable)
+    built = {
         method: _set(maps[values][space], short, *given)
         for method, short in (("PCA", "pc"), ("UMAP", "umap"))
     }
+    if built["PCA"] and space in shared.along:
+        built["PCA"]["along"] = named_lines(maps[values][space].points, shared.along[space])
+    return built
 
 
 def _view_sets(
@@ -413,8 +406,9 @@ def _page_data(
     label: str | None,
     sets: dict[str, Any],
     spaces: list[str],
+    own: list[str],
 ) -> dict[str, Any]:
-    """The maps' data for the page's script."""
+    """The maps' data for the page's script (``own``: the other tables)."""
     return {
         "conditions": [condition_name(n) for n in legend.names],
         "colours": legend.colours,
@@ -427,6 +421,9 @@ def _page_data(
         "values": sorted(sets, key=lambda v: VIEW_ORDER.get(v, len(VIEW_ORDER))),
         "view_words": VIEW_WORDS,
         "sets": sets,
+        "other_tables": own,
+        "drawn_words": overall.TEXT.drawn,
+        "along_how": overall.TEXT.axes["named, how"],
         **({"tables": spaces} if len(spaces) > 1 else {}),
     }
 

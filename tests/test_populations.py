@@ -324,7 +324,7 @@ def test_a_group_found_in_two_spaces_is_reported_once_naming_both():
         {"area": np.r_[np.zeros(50), np.full(20, 3.0), np.zeros(30)]}, index=index
     )
     values["area"] += np.tile([0.0, 1.0], 50)
-    merged = _merged(results, values, index)
+    merged = _merged(results, values)
     table = merged.table.set_index("population")
     assert list(table.index) == ["G1", "G2"]
     assert table.loc["G1", "found_in"] == ["explainable", "DINO"]

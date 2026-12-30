@@ -132,7 +132,7 @@ def _loading_lines(loadings: pd.DataFrame, explained: tuple[float, float]) -> li
     return lines
 
 
-def _named_lines(points: pd.DataFrame, features: Sequence[str]) -> list[str]:
+def named_lines(points: pd.DataFrame, features: Sequence[str]) -> list[str]:
     """One line per PC of another table's map: the ``TOP_LOADINGS`` named features that go most
     with it, and how strongly (``AXIS_WORDS``); none without named features."""
     features = [f for f in features if f"z:{f}" in points and points[f"z:{f}"].notna().any()]
@@ -157,12 +157,10 @@ def _set(
     held: str = "",
     line: str = "",
     explainable: Sequence[str] = (),
-    along: Sequence[str] = (),
 ) -> dict[str, Any] | None:
     """One map's data: its points, caption (with ``line``, how far the conditions separate in
     it, last), axis titles, arrows and what rides on each point (``_extras``); ``explainable``:
-    the names of the tables of explainable features; ``along``: the named features to set beside
-    the axes of another table's PCA."""
+    the names of the tables of explainable features."""
     x, y = (f"{method}1", f"{method}2")
     points = embedding.points.dropna(subset=[x, y])
     if points.empty:
@@ -176,7 +174,6 @@ def _set(
         arrows, caption, labels_xy = _pca(embedding, points, n, values)
     else:
         arrows, caption, labels_xy = _umap(embedding.settings, n, values)
-    beside = _named_lines(points, along) if method == "pc" else []
     caption = "\n".join(filter(None, [caption, held if method == "pc" else "", line]))
     return {
         "x": [round(float(v), 4) for v in points[x]],
@@ -189,7 +186,6 @@ def _set(
         "xlabel": labels_xy[0],
         "ylabel": labels_xy[1],
         "arrows": arrows,
-        **({"along": beside} if beside else {}),
         **_extras(points, *extras),
     }
 

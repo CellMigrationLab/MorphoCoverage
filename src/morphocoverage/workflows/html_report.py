@@ -138,7 +138,7 @@ class _Built:
         setup = self.result.setup
         if not (setup.columns and setup.feature_tables):
             return ""
-        return SOURCES.uses[key].format(tables=listing(list(setup.feature_tables), 4))
+        return SOURCES.uses.get(key, "").format(tables=listing(list(setup.feature_tables), 4))
 
 
 @contextmanager
@@ -241,7 +241,8 @@ def _cards(built: _Built, notes: Sequence[str]) -> tuple[dict[str, str], dict[st
         made = makers[key](built) if key in makers else None
         if made is None:  # nothing to show of these data
             continue
-        cards[key], status = made
+        made, status = made
+        cards[key] = made.replace("</h2>", f"</h2>{uses(built.read(key))}", 1)
         if status in SECTIONS[key].badges:
             icons[key] = status
     return cards, icons
@@ -316,7 +317,6 @@ def _fields_card(built: _Built) -> Card:
         said = f"{said} {fields.TEXT.answers['details']}"
     values = {"assumes": fields.TEXT.values_assume, "about": fields.TEXT.values_general}
     own = {} if built.words.fields else values
-    own["read"] = built.read("inspect")
     return card("inspect", said, details=details, status=status, **own), status
 
 
@@ -385,8 +385,7 @@ def _new_kinds_card(built: _Built) -> Card:
     view = fields_table(listed, TERMS.annotate) if listed else ""
     details = _inside(built.result, "inspect")
     said, status, _ = built.said("new-states")
-    read = built.read("new-states")
-    return card("new-states", said, view, details, status=status, read=read), status
+    return card("new-states", said, view, details, status=status), status
 
 
 def _checked(built: _Built) -> str:
@@ -492,7 +491,6 @@ def _conditions_card(built: _Built) -> Card:
     details += "" if tested else across
     view = _condition_extras(built, across if tested else "")
     given = {"status": status, "assumes": assumes, "badge": badge}
-    given["read"] = built.read("conditions")
     return card("conditions", answer, view, details, **given), status
 
 
@@ -523,7 +521,7 @@ def _enough_card(built: _Built) -> Card:
     assumes = None if words.wells else enough.TEXT.samples_assume
     details = TERMS.annotate(details)
     badge = enough.badge(built.results.get("answers"))
-    own = {"assumes": assumes, "about": about, "badge": badge, "read": built.read("enough")}
+    own = {"assumes": assumes, "about": about, "badge": badge}
     made = card("enough", said, view, details, status=status, **own)
     return made, status
 
@@ -538,7 +536,7 @@ def _plan_card(built: _Built) -> Card:
     view, details, texts = plan_view(built.words, answers)
     view = lines(built.said("plan").lines) + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
-    return card("plan", view=view, details=details, read=built.read("plan"), **texts), None
+    return card("plan", view=view, details=details, **texts), None
 
 
 def _next_card(built: _Built) -> Card:

@@ -123,12 +123,12 @@ def _named_traits(found: _Found, named: pd.DataFrame) -> list[tuple[str, float]]
     return defining(named.to_numpy(float), named.index.isin(found.inside), list(named))
 
 
-def _merged(results: dict[str, Populations], values: pd.DataFrame, index: pd.Index) -> Populations:
+def _merged(results: dict[str, Populations], values: pd.DataFrame) -> Populations:
     """One ``Populations`` of the distinct groups: the main populations ``P1``, ``P2``, then
     the groups ``G1``, ``G2``, ..., the largest first, each with the spaces that found it
     (``found_in``) and, for a group the explainable features (``values``) did not find, how they
     differ in it (``named_traits``); a cell in two groups is labelled by the later on the maps."""
-    found = _merge(results)
+    found, index, values = _merge(results), values.index, values.dropna()
     mains = [f for f in found if f.kind == "main"]
     groups = sorted((f for f in found if f.kind == "group"), key=lambda f: -len(f.inside))
     if not groups:
@@ -256,10 +256,7 @@ def populations_in_spaces(
                 "incomplete_observations": settings["incomplete_observations"] - len(index),
             },
         )
-    if setup.feature_tables:
-        found = _merged(results, objects[explainable].dropna(), objects.index)
-    else:
-        found = results[EXPLAINABLE]
+    found = _merged(results, objects[explainable]) if setup.feature_tables else results[EXPLAINABLE]
     if left_by:
         found = replace(found, settings={**found.settings, "left_out_by": left_by})
     owner = table_of(setup)

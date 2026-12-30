@@ -3,7 +3,9 @@
 
 [uses]
 inspect = "Unusual values: the named features only. Copied rows: every table."
-neighbours = "The named features, {tables} and all of them together: a bar for each."
+neighbours = """
+The bars: the named features and {tables} together, each table with the same weight. Each one
+alone is in Details."""
 map = "Choose the table above the map: “Combined” gives each one the same weight."
 groups = "The named features, {tables} and all of them together are searched apart."
 similar = "The named features and {tables} together, each table with the same weight."

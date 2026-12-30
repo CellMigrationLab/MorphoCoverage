@@ -132,6 +132,15 @@ def _standardised(matrix: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return (matrix[:, varies] - centre[varies]) / scale[varies], varies
 
 
+def _in_sd(
+    z: np.ndarray, features: Sequence[str], carried: Sequence[str] | None
+) -> dict[str, np.ndarray]:
+    """What rides on the points (``z:<feature>``): the standardised values, in SD, of the
+    features in ``carried`` (all without it)."""
+    held = set(features if carried is None else carried)
+    return {f"z:{f}": z[:, i].copy() for i, f in enumerate(features) if f in held}
+
+
 def combined(
     z: np.ndarray,
     features: Sequence[str],
@@ -275,11 +284,7 @@ def embed(
             f"an embedding needs at least {MIN_FEATURES} features that vary; "
             f"{len(kept_features)} of {len(features)} do"
         )
-    # What rides on the points is in SD: taken before the tables or features are weighted.
-    carried = set(kept_features if standardised is None else standardised)
-    shown = [i for i, f in enumerate(kept_features) if f in carried]
-    own = {f"z:{kept_features[i]}": z[:, i].copy() for i in shown}
-    z = combined(z, kept_features, weights, blocks)
+    own, z = _in_sd(z, kept_features, standardised), combined(z, kept_features, weights, blocks)
     scores, loadings, explained = _pca(z)
     points = _points(data, positions, complete, own, scores, carry)
     sampled = 0
