@@ -26,11 +26,13 @@ from ..sampling_unit._condition_similarity import (
     feature_tree,
     furthest,
     scaled,
+    table_tree,
 )
 from ..schema import validate_input_tables
 from ._feature_space import space, space_names, weight_words
 from ._missing_features import read_together
 from ._pairing import Paired
+from ._whole_table import rows_of_tables
 from .setup import Setup
 
 # As many conditions as the figures stay readable with.
@@ -44,7 +46,8 @@ class ConditionsAlike:
     """The conditions compared over all the features: what was ``found`` (None: too few of them
     or of their fields, or not ``matched``, without repeats made together), of how many
     ``conditions`` in all, the ``control`` and how much each feature table counts (``weight``);
-    and the ``features`` tested one by one with their ``tree`` (None: too few). ``alone``: the
+    and the ``features`` tested one by one with their ``tree`` (None: too few). ``tables``: each
+    other table and its parts, with their ``table_tree`` (None: too few). ``alone``: the
     same found in one table at a time, by the name that the maps give it, when the report reads
     several."""
 
@@ -56,6 +59,8 @@ class ConditionsAlike:
     features: list[str]
     tree: Tree | None
     alone: dict[str, Similarity] = field(default_factory=dict)
+    tables: list[str] = field(default_factory=list)
+    table_tree: Tree | None = None
 
 
 def _found(
@@ -117,8 +122,16 @@ def similarity_in_report(
     features = [str(f) for f in ranked if f in place]
     if len(features) >= MIN_CLUSTERED:
         tree = feature_tree(z[:, [place[f] for f in features]], setup.random_state)
+    rows = {
+        name: [place[c] for c in held if c in place] for name, held in rows_of_tables(setup).items()
+    }
+    joined = None
+    if len(rows) >= MIN_CLUSTERED:
+        joined = table_tree(z, list(rows.values()), setup.random_state)
     weight = weight_words(setup)
-    return ConditionsAlike(found, matched, len(every), control, weight, features, tree, alone)
+    return ConditionsAlike(
+        found, matched, len(every), control, weight, features, tree, alone, list(rows), joined
+    )
 
 
 __all__ = ["ConditionsAlike", "similarity_in_report"]

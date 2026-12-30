@@ -131,6 +131,9 @@ class Setup:
       with its final columns, named features to declare in ``features``; with none
       declared, every column of them is a feature (owner, 2026-10-06). Both are set by the
       workflows' ``feature_tables=``.
+    - ``table_models``: the model of the tables that are versions of one model, made with other
+      settings (``{"DINOv2 224": "DINOv2", "DINOv2 518": "DINOv2"}``): together they have the
+      weight of one model in the combined space (owner, 30 December 2026).
     - ``normalize``: ``"control_mean"`` divides every feature (the readout
       included) by the mean of the control condition's observations of the
       same repeat (``normalize_to_control``); needs ``control`` to name the
@@ -278,6 +281,7 @@ class Setup:
     feature_tables: Mapping[str, tuple[str, ...]] | None = None
     intensity_features: tuple[str, ...] = ()
     explainable_tables: Mapping[str, tuple[str, ...]] | None = None
+    table_models: Mapping[str, str] | None = None
     scales: Mapping[str, str] | None = None
     described: ControlSource | None = field(default=None, compare=False)
     targets: Mapping[Any, str] | None = None

@@ -31,9 +31,10 @@ CHOICE_SCRIPT = r"""
 """
 
 
-def choice(panels: Sequence[tuple[str, str]], name: str = "") -> str:
+def choice(panels: Sequence[tuple[str, str]], name: str = "", label: str = "") -> str:
     """The switch between ``panels`` (what the button says, then its markup), the first one shown;
-    ``name``: a class for the script that listens. One panel alone stands without a switch."""
+    ``name``: a class for the script that listens; ``label``: what is chosen, for a screen reader
+    (by default the features). One panel alone stands without a switch."""
     if len(panels) < 2:
         return "".join(markup for _, markup in panels)
     buttons = "".join(
@@ -44,7 +45,7 @@ def choice(panels: Sequence[tuple[str, str]], name: str = "") -> str:
         f'<div class="choice-panel"{" hidden" if i else ""}>{markup}</div>'
         for i, (_, markup) in enumerate(panels)
     )
-    label = section("sources").choice["label"]
+    label = html.escape(label or section("sources").choice["label"])
     return (
         f'<div class="choice {name}"><div class="controls"><span class="seg" role="group" '
         f'aria-label="{label}">{buttons}</span></div>{held}</div>'

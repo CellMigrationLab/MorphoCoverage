@@ -6,7 +6,7 @@ discovery's gates marked and its legend.
 from __future__ import annotations
 
 import html
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from math import ceil
 from pathlib import Path
 from typing import Any
@@ -110,6 +110,29 @@ def heatmap(
     return drawn + _key(discovery, svg, html.escape(against), many, order, *how) + under
 
 
+def _squares_drawn(
+    rows: Sequence[Any],
+    columns: int,
+    start: tuple[float, float],
+    against: str,
+    said: Callable[[int, int], Any],
+) -> str:
+    """The rows of a heatmap from its corner ``start``: each name, then its squares; ``said`` gives
+    one's content by its row and column, ``None`` in the control's place (``against``: its name)."""
+    left, top = start
+    parts = []
+    for i, name in enumerate(rows):
+        y = top + i * _CELL_H
+        at = left - 8, y + _CELL_H / 2 + 4
+        parts.append(_label(*at, name, "hm-row", ' text-anchor="end"', ROW_NAME))
+        for j in range(columns):
+            corner, held = (left + j * _CELL_W, y), said(i, j)
+            parts.append(
+                _control_square(against, corner) if held is None else _square(held, corner)
+            )
+    return "".join(parts)
+
+
 def _grid(
     rows: list[Any],
     cols: list[Any],
@@ -122,20 +145,15 @@ def _grid(
     control's name."""
     transposed, best, against = held
     left, top, parts = _frame(rows, cols, titles)
-    for i, name in enumerate(rows):
-        y = top + i * _CELL_H
-        at = left - 8, y + _CELL_H / 2 + 4
-        parts.append(_label(*at, name, "hm-row", ' text-anchor="end"', ROW_NAME))
-        for j, other in enumerate(cols):
-            feature, condition = (other, name) if transposed else (name, other)
-            corner = left + j * _CELL_W, y
-            if best[i if transposed else j] is None:
-                parts.append(_control_square(against, corner))
-            else:
-                row = lookup.get((feature, condition))
-                parts.append(_square(_said(row, feature, condition), corner))
-    parts.append("</svg>")
-    return "".join(parts)
+
+    def said(i: int, j: int) -> Any:
+        if best[i if transposed else j] is None:
+            return None
+        named = (cols[j], rows[i]) if transposed else (rows[i], cols[j])
+        return _said(lookup.get(named), *named)
+
+    drawn = _squares_drawn(rows, len(cols), (left, top), against, said)
+    return "".join(parts) + drawn + "</svg>"
 
 
 def _control(tests: Any) -> list[str]:
@@ -184,8 +202,11 @@ def _static(
     shown: tuple[list[Any], list[int | None], str],
     transposed: bool,
     clusters: Clusters | None,
+    stem: str = "heatmap",
+    first: str = "Best-ranked first",
 ) -> dict[str, tuple[Any, str]]:
-    """The static heatmap, best-ranked first and, with ``clusters``, clustered, by file name;
+    """The static heatmap, best-ranked first and, with ``clusters``, clustered, by file name
+    (from ``stem``; ``first``: what the first order is);
     ``shown``: the conditions, their order (``None``: the control, without a value) and the
     control's name."""
     columns, best, control = shown
@@ -199,12 +220,12 @@ def _static(
         across = [control if c is None else str(columns[c]) for c in cols]
         return Grid(across, down, d.T, text.T) if transposed else Grid(down, across, d, text)
 
-    figures = {"heatmap": (features_figure(grid(range(len(names)), best)), "Best-ranked first")}
+    figures = {stem: (features_figure(grid(range(len(names)), best)), first)}
     if clusters is not None:
         made = clusters.data(features, columns, best)
         ordered = grid(made["rows"], made["cols"])
         drawn = features_figure(ordered, made["tree"], made["above"], made["cuts"])
-        figures["heatmap_clustered"] = drawn, "Clustered"
+        figures[f"{stem}_clustered"] = drawn, "Clustered"
     return figures
 
 
@@ -341,10 +362,11 @@ def _switched(
     features: list[Any],
     columns: list[Any],
     order: tuple[Clusters, list[int | None], str],
+    names: Sequence[str] = ("Best first", "Clustered"),
 ) -> str:
     """The heatmap that the page's script draws from its squares (``said``), with the switch of
-    its ``order`` (the clustered one, the conditions' own, and the control's name); ``static``
-    stays without the script."""
+    its ``order`` (the clustered one, the conditions' own, and the control's name), named by
+    ``names``; ``static`` stays without the script."""
     clusters, best, control = order
     data = {
         "features": [str(f) for f in features],
@@ -359,8 +381,8 @@ def _switched(
     buttons = "".join(
         f'<button type="button" data-value="{key}" aria-pressed="{pressed}">{name}</button>'
         for key, name, pressed in (
-            ("best", "Best first", "true"),
-            ("clustered", "Clustered", "false"),
+            ("best", names[0], "true"),
+            ("clustered", names[1], "false"),
         )
     )
     return (

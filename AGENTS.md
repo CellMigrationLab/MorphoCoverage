@@ -464,7 +464,7 @@ src/morphocoverage/
         trial_reference.py # the best trial of a search against chance: the best score over all trials under each within-repeat shuffle (whole wells), its p, NaN below MIN_ASSIGNMENTS
         _label_shuffles.py # private: the within-repeat label shuffles, their count, enumeration and tie rule, shared by whole_table and trial_reference
         _condition_similarity.py  # private: how far apart the conditions are over all the features: distance beyond chance, exploratory and reproducible p, the tree and its support
-        _trial_methods.py  # private: its three scores per pair and repeat (ported from fiberfeatures draft PR #363)
+        _trial_methods.py  # private: its six scores per pair and repeat (ported from fiberfeatures draft PR #363)
         populations.py     # “Are there distinct groups of cells?”: groups of every cell pooled (HDBSCAN on a UMAP, none rejected; one_cloud: they may be pieces of one cloud)
         _population_rule.py  # private: the simplest feature rule that picks out a group (a depth-2 balanced tree, fitted on all cells), its procedure checked on held-out fields
         _units.py          # private: sides, units and the randomization test shared by contrast and ranking
@@ -529,6 +529,8 @@ src/morphocoverage/
         _html_map_script.py  # private: the script of the map: points drawn around, their conditions and groups
         _html_map_legend_script.py  # private: the script of the legend under the map, written again at each draw
         _html_map_text.py  # private: the words around the maps: the comparison of the tables, the neighbours and centred notes, each table's share of an axis
+        _html_methods.py   # private: the ranking of the sets of features, a graph for each score (tab "Ranking")
+        _method_scores.py  # private: the scores of each set of features, those of a parameter search
         _html_plotly.py    # private: plotly.js (assets/) and the feature figures' data for it
         _html_plotly_script.py  # private: the script drawing the Plotly figures
         _html_style.py     # private: the page's style sheet (light/dark, drawer, lightbox)

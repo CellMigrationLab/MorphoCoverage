@@ -170,10 +170,10 @@ def test_a_next_experiment_without_any_number_says_why():
     assert "Not known: the repeats vary too much" in said
 
 
-def test_a_view_whose_neighbours_were_not_counted_leaves_the_page_without_them():
+def test_a_view_whose_neighbours_were_not_counted_leaves_the_page_without_them(tmp_path):
     """Tables with missing values, or without a condition, hold ``None`` for a view."""
     assert separation_table({"raw": None}) == ""
-    assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == NO_NEIGHBOURS
+    assert neighbours_part({"raw": None}, "raw", ["all"], (Words(), {}), tmp_path) == NO_NEIGHBOURS
 
 
 def test_a_plan_with_nothing_but_rare_cells_says_what_to_image():

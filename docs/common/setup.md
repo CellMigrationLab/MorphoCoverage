@@ -122,6 +122,11 @@ setup = Setup(readout="area", control={"condition": "ctrl"})  # every fiberfeatu
 result = report(objects, fovs, setup, feature_tables={"fiberfeatures": (fiber, "explainable")})
 ```
 
+Two tables made by one image model with other settings (two input sizes) are versions of one model:
+`Setup(table_models={"DINOv2 518": "DINOv2", "DINOv2 224": "DINOv2"})` gives them the weight of one model
+in "Combined" ([how](../advanced/report/feature_tables_and_maps.md#other-feature-tables-embeddings)).
+Read from a MorphoFeature run, this is set for you.
+
 ## Embedding-only reports (no named features)
 
 A dataset may have no feature to read one by one, only an embedding such as DINO (owner,

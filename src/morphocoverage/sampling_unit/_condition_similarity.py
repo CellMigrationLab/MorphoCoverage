@@ -16,6 +16,8 @@ conditions are more similar to each other?"; owner, 28 December 2026).
 - Two conditions never in one repeat are compared through the control each shares repeats with:
   a distance, without a p, as it can hold a difference between the repeats. A condition with no
   link to another is left out (``apart``).
+- **Tables** (``table_tree``): two sets of columns are alike when they place the same observations
+  close together and the same far apart: the rank correlation of the distances between them.
 - **Tree**: average linkage; ``support`` is how often each branch comes back when the fields are
   drawn again within each condition and repeat.
 """
@@ -30,7 +32,7 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 from scipy.cluster.hierarchy import dendrogram, fcluster, linkage
-from scipy.spatial.distance import squareform
+from scipy.spatial.distance import pdist, squareform
 
 from .._repeat_statistics import column_spreads, paired_t, rank_correlations
 from .._seeds import group_rng
@@ -48,6 +50,8 @@ REDRAWS = 1000
 TRUSTED = 0.8
 # The observations the rank correlations read, at most (a seeded sample).
 _RANKED = 20_000
+# Those that ``table_tree`` reads: every two of them are a distance.
+_PAIRED = 1000
 _CHUNK = 100
 
 
@@ -148,10 +152,30 @@ def scaled(
 def feature_tree(z: np.ndarray, random_state: int = 0) -> Tree:
     """The features (columns of ``z``, two or more) joined by their rank correlation, whatever
     its sign."""
-    if len(z) > _RANKED:
-        rows = resample_indices(len(z), 1, np.random.default_rng(random_state))[0][:_RANKED]
-        z = z[np.sort(rows)]
-    return _tree(1.0 - np.abs(rank_correlations(z)))
+    return _tree(1.0 - np.abs(rank_correlations(_drawn(z, _RANKED, random_state))))
+
+
+def _drawn(z: np.ndarray, most: int, random_state: int) -> np.ndarray:
+    """The rows of ``z``, a seeded sample of them past ``most``."""
+    if len(z) <= most:
+        return z
+    rows = resample_indices(len(z), 1, np.random.default_rng(random_state))[0][:most]
+    return z[np.sort(rows)]
+
+
+def table_tree(
+    z: np.ndarray, tables: Sequence[Sequence[int]], random_state: int = 0
+) -> Tree | None:
+    """The ``tables`` (the column numbers of each, two or more) joined by how alike they place
+    the observations (see the module); ``None`` when one has no column with every value, or with
+    fewer than three observations."""
+    usable = np.isfinite(z).all(axis=0)
+    held = [np.asarray(columns)[usable[columns]] for columns in tables]
+    if not all(map(len, held)) or len(z) < 3:
+        return None
+    z = _drawn(z, _PAIRED, random_state)
+    distances = np.column_stack([pdist(z[:, columns]) for columns in held])
+    return _tree(1.0 - rank_correlations(distances))
 
 
 def feature_groups(tree: Tree) -> np.ndarray:
@@ -441,4 +465,5 @@ __all__ = [
     "feature_tree",
     "furthest",
     "scaled",
+    "table_tree",
 ]

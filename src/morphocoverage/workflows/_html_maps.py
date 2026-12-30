@@ -69,12 +69,14 @@ from ._html_map_text import (
     Neighbours,
     batch_words,
     comparison_table,
-    neighbours_of_each,
+    neighbours_part,
     separation_table,
     unmapped_note,
 )
+from ._html_methods import with_ranking
 from ._html_render import legend_box
 from ._html_static import legend_text, map_text, printed
+from ._method_scores import method_scores
 from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
@@ -179,7 +181,7 @@ class _Ready(NamedTuple):
 class Maps(NamedTuple):
     """The overall view of the data: the interactive maps with what is under them (empty without
     any), what they leave out, what goes in their Details, and the closest neighbours of each
-    condition (``neighbours_of_each``)."""
+    condition (``neighbours_part``)."""
 
     markup: str = ""
     left: str = ""
@@ -282,13 +284,13 @@ def _section(
     said = _legends(result.said.words, shown, tables_named, [f for f, _ in static.values()])
     under, paper = printed(static, folder), legend_text(*map(html.escape, said))
     shown_views = ("normalised" in maps, "centred" in maps)
-    batch = batch_words(setup, fovs, unnormalisable, shown_views)
-    notes = (neighbours, centring, batch)
+    notes = (neighbours, centring, batch_words(setup, fovs, unnormalisable, shown_views))
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
     drawn = result.said.words, coloured
-    alike = neighbours_of_each(separations, data["values"][0], spaces, drawn, folder)
+    alike = neighbours_part(separations, data["values"][0], spaces, drawn, folder)
+    alike = with_ranking(alike, method_scores(objects, fovs, setup), drawn, folder)
     alike = alike._replace(details=f"{comparison}<p>{html.escape(neighbours)}</p>")
     missing = len(objects) - len(first.points)
     left = overall.left_out(result.said.words, missing) if missing else ""

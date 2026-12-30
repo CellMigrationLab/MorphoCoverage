@@ -144,7 +144,7 @@ def test_each_condition_alone_averages_to_the_score_of_its_repeat():
             assert mean == pytest.approx(getattr(row, column))
 
 
-def test_the_bars_of_the_neighbours_start_with_the_clearest_condition():
+def test_the_bars_of_the_neighbours_start_with_the_clearest_condition(tmp_path):
     alone = pd.DataFrame(
         {
             "space": "all",
@@ -157,7 +157,7 @@ def test_the_bars_of_the_neighbours_start_with_the_clearest_condition():
     spaces = pd.DataFrame({"space": ["all"], "share": 0.6, "chance": 0.3, "repeats": 2})
     counted = pd.DataFrame({"space": ["all"], "score": "condition", "k": 10})
     found = {"raw": Separation(counted, spaces, {}, alone)}
-    part = neighbours_part(found, "raw", "all", Words(), {})
+    part = neighbours_part(found, "raw", ["all"], (Words(), {}), tmp_path)
     answer, figure = part.answer, part.markup
     assert (
         answer
@@ -165,4 +165,4 @@ def test_the_bars_of_the_neighbours_start_with_the_clearest_condition():
         "are from its own condition. By chance: 30%."
     )
     assert figure.index("far") < figure.index("ctrl") < figure.index("near")
-    assert neighbours_part({"raw": None}, "raw", "all", Words(), {}) == NO_NEIGHBOURS
+    assert neighbours_part({"raw": None}, "raw", ["all"], (Words(), {}), tmp_path) == NO_NEIGHBOURS
