@@ -46,8 +46,8 @@ Low, middle and high: the {one} closest to the value that {low}%, {middle}% and 
 ties = "At equal distances: the first in the order of field name and outline number."
 read = "How do I read a picture?"
 outline = """
-The outline of the {one}. Some features read only a part of it (such as the cytoplasm), or what is around
-it: see the name of the feature."""
+The measured outline. Some features read only a part of the {one}, or what is around it: see the name of
+the feature."""
 outside = "Outside the image."
 scale = "Every picture of this feature shows the same width, {width} {unit}."
 "no scale" = "The pixel size is not known, so sizes are in pixels."
