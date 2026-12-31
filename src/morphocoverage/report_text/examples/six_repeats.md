@@ -818,7 +818,7 @@ Unusual cells (exploratory, farther from the ctrl reference than all but 1% of i
 
 ⚠️ Calculated again with other random draws of the control cells, only 0 to 87% of the unusual cells are the same in 3 of 10 groups (ctrl · repeat 2026_01_26, ctrl · repeat 2026_02_12 and strong · repeat 2026_02_12; below 90%): treat those labels as unstable.
 
-Assumptions A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there distinct groups of cells?”) compare each condition's share of such a state with its control's.
+Assumptions The share of unusual cells is often two or three times that of the controls without any real difference: each value is relative to its control, and wells or samples differ anyway. A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there distinct groups of cells?”) compare each condition's share of such a state with its control's.
 
 ## Is the difference from the control seen, and what should I add?
 
