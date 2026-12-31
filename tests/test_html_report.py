@@ -32,7 +32,7 @@ from morphocoverage.plots_pairwise import CELL_PANEL, PAIRED_PANEL, SIZE_PANEL
 from morphocoverage.retrospective.report import questions_for
 from morphocoverage.retrospective.report_status_conditions import conditions_status
 from morphocoverage.sampling_unit.contrast import condition_contrast
-from morphocoverage.workflows import Setup, _html_sections, html_report, report, zip_results
+from morphocoverage.workflows import Setup, _html_sections, html_report, plots, report, zip_results
 from morphocoverage.workflows._html_data import json_island
 from morphocoverage.workflows._html_figures import file_stem
 from morphocoverage.workflows._html_heatmap import heatmap
@@ -389,6 +389,12 @@ def test_the_interactive_figures_draw_the_static_figures_numbers(tmp_path):
     assert entry["current"] == "raw" and set(entry["views"]) == {"raw", "normalised"}
     readout, normalised = entry["views"]["raw"], entry["views"]["normalised"]
     assert "relative to control" in normalised["ylabel"]
+    # Relative to the control: the axis starts at 0, on the page and in the saved figure.
+    assert normalised["from_zero"] and not readout["from_zero"]
+    assert "rangemode: spec.from_zero ? 'tozero' : 'normal'" in page
+    divided = replace(setup, normalize="control_mean")
+    (saved,) = plots(objects, fovs, divided, folder=tmp_path / "saved")["area"]
+    assert saved.axes[0].get_ylim()[0] == 0 and (tmp_path / "saved" / "area.png").is_file()
     control = [c["median"] for c in normalised["clusters"] if c["condition"] == 0]
     assert control == pytest.approx([1.0], abs=0.15) or all(0.8 < v < 1.2 for v in control)
     assert 'data-value="normalised"' in page
