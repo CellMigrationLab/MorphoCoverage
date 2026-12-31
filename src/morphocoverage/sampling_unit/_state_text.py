@@ -135,6 +135,8 @@ def background_share(result: Any) -> float | None:
     if "reference_group" not in groups:
         return None
     ok = groups[groups["reference_group"].astype(bool) & (groups["status"] == "ok")]
+    if not len(ok):  # a table where no group was scored has no column of scores
+        return None
     scored = int(ok["scored"].sum())
     return int(ok["unusual"].sum()) / scored if scored else None
 
