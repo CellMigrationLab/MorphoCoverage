@@ -316,7 +316,9 @@ def test_g11_the_influence_threshold_is_a_positive_number():
 
 def test_g3_the_expected_count_gives_the_rates_upper_bound():
     inspection = InspectionResult(
-        pd.DataFrame({"reason": ["new state"] * 4, "condition": list("abcd"), "f": list("wxyz")}),
+        pd.DataFrame(
+            {"reason": "new state", "value": 3.0, "condition": list("abcd"), "f": list("wxyz")}
+        ),
         ("condition",),
         {"fov_key": ["condition", "f"], "n_fovs": 336, "n_fovs_judged": 336},
     )
@@ -324,7 +326,7 @@ def test_g3_the_expected_count_gives_the_rates_upper_bound():
     high = upper_bound(0, 56, 0.95)
     # "about 0, up to 18": never "0 to 17.5 ... expected by chance" (audit 10, A20).
     assert "false alarms alone would give about 0, up to 18, of the 336 fields judged" in statement
-    assert "so these are compatible with chance" in statement
+    assert "compatible with chance" not in statement and "with 12 cells in all" in statement
     assert f"0 of 56 fields, 0%, at most {percent(high)} at 95% confidence" in statement
     assert high == pytest.approx(0.052, abs=1e-3)
     assert "about 0 of 336" not in statement

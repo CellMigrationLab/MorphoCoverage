@@ -144,7 +144,9 @@ def _empty(result: Any) -> str:
         return TEXT["no field checked"] + unchecked
     what = ", ".join(CHECKED[reason] for reason in checked or ())
     said = TEXT["checked"].format(what=what) if what else ""
-    return TEXT["none stands out"].format(checked=said, unchecked=unchecked)
+    skipped = any(result.settings.get(key) for key, _ in _SKIPPED)
+    kind = "none stands out, in part" if skipped or unchecked else "none stands out"
+    return TEXT[kind].format(checked=said, unchecked=unchecked)
 
 
 def reason_counts(result: Any) -> list[tuple[str, int]]:

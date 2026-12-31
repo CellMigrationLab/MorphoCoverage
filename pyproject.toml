@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "morphocoverage"
-version = "0.5.0a5"
+version = "0.5.1"
 description = "FOV-aware assessment of phenotypic sampling completeness for quantitative and smart microscopy."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,7 +15,7 @@ dependencies = [
     # The entry machinery of MorphoBricks-Spec ADR 0007 (its ENTRY_* refusals, the run record,
     # the code identity, the output's place and its publication), imported from preprocessing,
     # pinned by commit (owner decision D5 of 21 December 2026: reuse, do not copy): that of the
-    # alpha v0.12.0, spelled as the other bricks do, since pip refuses two spellings side by side. It
+    # release v0.12.0, spelled as the other bricks do, since pip refuses two spellings side by side. It
     # brings normalization, pyarrow (so a Parquet table is always readable), tifffile, imagecodecs
     # and NumPy 2.
     "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@8b69aa4ac9be4b4abc4fc1b1a83f6191b5df41a9",
@@ -146,6 +146,7 @@ extend-select = ["E501"]
 "morphocoverage._statistics_roles" = "pure"
 "morphocoverage._style" = "pure"
 "morphocoverage._stopping_settings" = "pure"
+"morphocoverage._table_weights" = "pure"
 "morphocoverage._unpaired" = "pure"
 "morphocoverage._too_few" = "pure"
 "morphocoverage._unequal_words" = "pure"
@@ -345,6 +346,9 @@ extend-select = ["E501"]
 "morphocoverage.workflows._answers_json" = "orchestration"
 "morphocoverage.workflows._before_compare" = "orchestration"
 "morphocoverage.workflows._html_groups" = "orchestration"
+"morphocoverage.workflows._html_map_legend_script" = "orchestration"
+"morphocoverage.workflows._html_whole" = "orchestration"
+"morphocoverage.workflows._report_zip" = "orchestration"
 "morphocoverage.workflows._said" = "orchestration"
 "morphocoverage.workflows.answers" = "orchestration"
 "morphocoverage.workflows.answers.compared" = "orchestration"
@@ -362,6 +366,9 @@ extend-select = ["E501"]
 "morphocoverage.workflows.answers.sections" = "orchestration"
 "morphocoverage.workflows.answers.short" = "orchestration"
 "morphocoverage.workflows.answers.words" = "orchestration"
+"morphocoverage.workflows._cell_choice" = "orchestration"
+"morphocoverage.workflows._cell_images" = "orchestration"
+"morphocoverage.workflows._cell_pictures" = "orchestration"
 "morphocoverage.workflows._cells_per_field" = "orchestration"
 "morphocoverage.workflows._contrasts" = "orchestration"
 "morphocoverage.workflows._declaration" = "orchestration"
@@ -393,6 +400,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._html_across" = "orchestration"
 "morphocoverage.workflows._html_answers" = "orchestration"
 "morphocoverage.workflows._html_card" = "orchestration"
+"morphocoverage.workflows._html_choice" = "orchestration"
 "morphocoverage.workflows._html_curves" = "orchestration"
 "morphocoverage.workflows._html_imaged" = "orchestration"
 "morphocoverage.workflows._html_data" = "orchestration"
@@ -410,11 +418,14 @@ extend-select = ["E501"]
 "morphocoverage.workflows._html_map_spaces" = "orchestration"
 "morphocoverage.workflows._html_map_text" = "orchestration"
 "morphocoverage.workflows._html_maps" = "orchestration"
+"morphocoverage.workflows._html_methods" = "orchestration"
+"morphocoverage.workflows._method_scores" = "orchestration"
 "morphocoverage.workflows._html_next" = "orchestration"
 "morphocoverage.workflows._html_similar" = "orchestration"
 "morphocoverage.workflows._similarity" = "orchestration"
 "morphocoverage.workflows._html_similar_script" = "orchestration"
 "morphocoverage.workflows._html_page" = "orchestration"
+"morphocoverage.workflows._html_pictures" = "orchestration"
 "morphocoverage.workflows._html_plan" = "orchestration"
 "morphocoverage.workflows._html_plan_rarest" = "orchestration"
 "morphocoverage.workflows._html_plan_repeats" = "orchestration"
@@ -431,6 +442,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._label_control" = "orchestration"
 "morphocoverage.workflows._live_minimum" = "orchestration"
 "morphocoverage.workflows._live_order" = "orchestration"
+"morphocoverage.workflows._live_rate" = "orchestration"
 "morphocoverage.workflows._live_record" = "orchestration"
 "morphocoverage.workflows._live_tables" = "orchestration"
 "morphocoverage.workflows._live_text" = "orchestration"
@@ -449,6 +461,7 @@ extend-select = ["E501"]
 "morphocoverage.workflows._population_spaces" = "orchestration"
 "morphocoverage.workflows._population_tests" = "orchestration"
 "morphocoverage.workflows.population_shares" = "orchestration"
+"morphocoverage.workflows.table_weights" = "orchestration"
 "morphocoverage.workflows._population_text_parts" = "orchestration"
 "morphocoverage.workflows._populations" = "orchestration"
 "morphocoverage.workflows._rare_share" = "orchestration"

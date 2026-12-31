@@ -5,7 +5,8 @@ conditions are more similar to each other?"; owner, 28 December 2026).
   control's SD; without the control there, by the SD within that repeat's conditions. A feature
   without a spread in one of the repeats is left out.
 - **Weights** (``feature_weights``): the features of a table whose rank correlation is about
-  ``ALIKE`` or more (average linkage) form a group; each group counts once, each table the same.
+  ``ALIKE`` or more (average linkage) form a group; each group counts once, and each table as in
+  the combined space (``_table_weights.Tables.sharing``).
 - **Distance**: in each repeat holding both conditions with ``MIN_FIELDS`` fields or more, the
   distance between their mean observations, minus its mean when their fields are mixed (what
   chance gives), never below 0; then the mean over the repeats.
@@ -15,6 +16,8 @@ conditions are more similar to each other?"; owner, 28 December 2026).
 - Two conditions never in one repeat are compared through the control each shares repeats with:
   a distance, without a p, as it can hold a difference between the repeats. A condition with no
   link to another is left out (``apart``).
+- **Tables** (``table_tree``): two sets of columns are alike when they place the same observations
+  close together and the same far apart: the rank correlation of the distances between them.
 - **Tree**: average linkage; ``support`` is how often each branch comes back when the fields are
   drawn again within each condition and repeat.
 """
@@ -29,10 +32,11 @@ from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
 from scipy.cluster.hierarchy import dendrogram, fcluster, linkage
-from scipy.spatial.distance import squareform
+from scipy.spatial.distance import pdist, squareform
 
 from .._repeat_statistics import column_spreads, paired_t, rank_correlations
 from .._seeds import group_rng
+from .._table_weights import Tables
 from ..statistics import ALPHA, monte_carlo_p, resample_indices, spread_is_zero_at
 from ._label_shuffles import MIN_ASSIGNMENTS, assignments, count_at_least, permuted_within
 from .contrast_repeats import MIN_REPEATS
@@ -46,6 +50,8 @@ REDRAWS = 1000
 TRUSTED = 0.8
 # The observations the rank correlations read, at most (a seeded sample).
 _RANKED = 20_000
+# Those that ``table_tree`` reads: every two of them are a distance.
+_PAIRED = 1000
 _CHUNK = 100
 
 
@@ -146,10 +152,30 @@ def scaled(
 def feature_tree(z: np.ndarray, random_state: int = 0) -> Tree:
     """The features (columns of ``z``, two or more) joined by their rank correlation, whatever
     its sign."""
-    if len(z) > _RANKED:
-        rows = resample_indices(len(z), 1, np.random.default_rng(random_state))[0][:_RANKED]
-        z = z[np.sort(rows)]
-    return _tree(1.0 - np.abs(rank_correlations(z)))
+    return _tree(1.0 - np.abs(rank_correlations(_drawn(z, _RANKED, random_state))))
+
+
+def _drawn(z: np.ndarray, most: int, random_state: int) -> np.ndarray:
+    """The rows of ``z``, a seeded sample of them past ``most``."""
+    if len(z) <= most:
+        return z
+    rows = resample_indices(len(z), 1, np.random.default_rng(random_state))[0][:most]
+    return z[np.sort(rows)]
+
+
+def table_tree(
+    z: np.ndarray, tables: Sequence[Sequence[int]], random_state: int = 0
+) -> Tree | None:
+    """The ``tables`` (the column numbers of each, two or more) joined by how alike they place
+    the observations (see the module); ``None`` when one has no column with every value, or with
+    fewer than three observations."""
+    usable = np.isfinite(z).all(axis=0)
+    held = [np.asarray(columns)[usable[columns]] for columns in tables]
+    if not all(map(len, held)) or len(z) < 3:
+        return None
+    z = _drawn(z, _PAIRED, random_state)
+    distances = np.column_stack([pdist(z[:, columns]) for columns in held])
+    return _tree(1.0 - rank_correlations(distances))
 
 
 def feature_groups(tree: Tree) -> np.ndarray:
@@ -157,13 +183,12 @@ def feature_groups(tree: Tree) -> np.ndarray:
     return fcluster(tree.links, 1.0 - ALIKE, "distance")
 
 
-def feature_weights(
-    z: np.ndarray, tables: Sequence[Sequence[int]], random_state: int = 0
-) -> tuple[np.ndarray, int]:
+def feature_weights(z: np.ndarray, tables: Tables, random_state: int = 0) -> tuple[np.ndarray, int]:
     """Each column's weight in the squared distance (they sum to 1), and how many groups there
-    are; ``tables``: the column numbers of each feature table."""
-    weights, found = np.zeros(z.shape[1]), 0
-    for columns in tables:
+    are; ``tables``: the column numbers of each feature table, none empty."""
+    weights, found, sharing = np.zeros(z.shape[1]), 0, tables.sharing()
+    counted = sum(1.0 / n for n in sharing.values())
+    for name, columns in tables.items():
         index = np.asarray(columns, dtype=int)
         groups = (
             feature_groups(feature_tree(z[:, index], random_state))
@@ -172,7 +197,7 @@ def feature_weights(
         )
         sizes = np.bincount(groups)
         held = int((sizes > 0).sum())
-        weights[index] = 1.0 / sizes[groups] / held / len(tables)
+        weights[index] = 1.0 / sizes[groups] / held / sharing[name] / counted
         found += held
     return weights, found
 
@@ -382,7 +407,7 @@ def condition_similarity(
     *,
     conditions: Sequence[Any],
     control: Any = None,
-    tables: Sequence[Sequence[int]] | None = None,
+    tables: Tables | None = None,
     permutations: int = PERMUTATIONS,
     redraws: int = REDRAWS,
     random_state: int = 0,
@@ -394,8 +419,8 @@ def condition_similarity(
     usable = np.isfinite(z).any(axis=0)
     for name in np.unique(repeat):
         usable &= np.isfinite(z[repeat == name]).any(axis=0)
-    tables = [[c for c in t if usable[c]] for t in (tables or [range(z.shape[1])])]
-    tables = [t for t in tables if t]
+    tables = tables or Tables({"": range(z.shape[1])}, named=())
+    tables = tables.placed({c: c for c in np.flatnonzero(usable)})
     if not tables or len(names) < MIN_CONDITIONS:
         return None
     weights, groups = feature_weights(z, tables, random_state)
@@ -440,4 +465,5 @@ __all__ = [
     "feature_tree",
     "furthest",
     "scaled",
+    "table_tree",
 ]

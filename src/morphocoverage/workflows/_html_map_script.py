@@ -3,27 +3,27 @@ function, whose helpers it uses).
 
 The points are coloured by condition, population or a feature; the populations and the labelled
 observations are ringed. The panel beside the map always stands there: it says which conditions
-and groups the points drawn around come from. Another map or other values clear the selection;
-"Colour by" and "Highlight" keep it. The legend under the map is written again at each draw.
+and groups the points drawn around come from, and which named features differ most between them
+and the other points shown (medians, in SD; every d is made in Python). Another map or other
+values clear the selection; "Colour by" and "Highlight" keep it. The legend under the map is
+written again at each draw.
 """
 
-MAP_SCRIPT = r"""
+from ._html_map_legend_script import MAP_LEGEND_SCRIPT
+
+MAP_SCRIPT = (
+    r"""
   var source = document.getElementById('embedding-data');
   var data = source ? JSON.parse(source.textContent) : null;
   var RINGS = ['#111111', '#7a1fa2', '#b8860b', '#00695c', '#ad1457', '#37474f'];
   var GROUPS = ['#1b9e77', '#d95f02', '#7570b3', '#e7298a', '#66a61e', '#e6ab02', '#a6761d'];
-  function thousands(n) { return n.toLocaleString('en-US'); }
   function ringColour(k) { return RINGS[k % RINGS.length]; }
-  function quantile(sorted, q) {
-    if (!sorted.length) return 0;
-    var i = Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))));
-    return sorted[i];
-  }
   function popName(k) {
     var p = data.populations[k];
     // What defines a group is in the card on groups.
     return escape(p.name + ' (' + Math.round(p.share * 1000) / 10 + '%)');
   }
+  function ringName(k) { return 'ring: group ' + popName(k); }
   document.querySelectorAll('.viz[data-viz]').forEach(function (viz) {
     if (!data) return;
     // With other feature tables, a map per table, the combined one first (data.tables).
@@ -35,6 +35,7 @@ MAP_SCRIPT = r"""
     var node = viz.querySelector('.pl-embed'), panel = viz.querySelector('.selection');
     var caption = viz.closest('section').querySelector('.map-caption');
     var outside = viz.closest('section').querySelector('.map-outside');
+    var along = viz.querySelector('.map-along');
     var menu = viz.querySelector('select.colour-by'), find = viz.querySelector('input.find');
     // Past 12 conditions most are grey: the legend names the coloured ones, and the search
     // highlights the condition picked.
@@ -141,13 +142,47 @@ MAP_SCRIPT = r"""
         escape(whole(total[most] / shown)) + ' of the whole map.';
       panel.innerHTML = PANELTITLE + head + '</p>' + (!n ?
         '<p class="note">No point is inside. Draw again.</p>' :
-        table('condition', data.conditions, data.colours, mine, total) + pops +
+        table('condition', data.conditions, data.colours, mine, total) +
+        namedFeatures(set, seen, hidden, n) + pops +
         '<p class="note">This describes the map. It is not a test.</p>' +
         '<p><button type="button" class="dl save-points">Save these points (CSV)</button></p>');
       if (!n) return;
       var button = panel.querySelector('.save-points');
       button.disabled = !n;
       button.addEventListener('click', function () { save(set, picked); });
+    }
+    // The median of a feature in the points picked, less that of the others shown: its values are
+    // in SD already.
+    function apart(values, inside, hidden, set) {
+      var sides = [[], []];
+      values.forEach(function (v, i) {
+        if (v !== null && !hidden[set.cond[i]]) sides[inside[i] ? 0 : 1].push(v);
+      });
+      if (!sides[0].length || !sides[1].length) return null;
+      var middle = sides.map(function (side) {
+        return quantile(side.sort(function (a, b) { return a - b; }), 0.5);
+      });
+      return middle[0] - middle[1];
+    }
+    function namedFeatures(set, inside, hidden, n) {
+      var say = data.drawn_words, own = data.other_tables.indexOf(state.table) < 0;
+      if (!data.features.length) return '';
+      var top = data.features.filter(function (f) { return set.z[f]; }).map(function (f) {
+        return [f, apart(set.z[f], inside, hidden, set)];
+      }).filter(function (e) { return e[1] !== null; }).sort(function (a, b) {
+        return Math.abs(b[1]) - Math.abs(a[1]);
+      }).slice(0, 5);
+      if (!top.length) return '<p class="note">' + escape(say.none) + '</p>';
+      var most = Math.max(1, Math.abs(top[0][1]));
+      return '<table class="named"><thead><tr><th>' + escape(say.title) + '</th><th>' +
+        escape(say.apart) + '</th></tr></thead><tbody>' + top.map(function (e) {
+          var wide = 50 * Math.abs(e[1]) / most, up = e[1] > 0;
+          return '<tr><td>' + escape(e[0]) + '</td><td><b>' + (up ? 'higher +' :
+            'lower \u2212') + Math.abs(e[1]).toFixed(1) + '</b><span class="track"><span ' +
+            'class="bar" style="left:' + (up ? 50 : 50 - wide).toFixed(1) + '%;width:' +
+            wide.toFixed(1) + '%"></span></span></td></tr>';
+        }).join('') + '</tbody></table><p class="note">' + escape(own ? say.own : say.other) +
+        (n < 10 ? ' ' + escape(say.few) : '') + '</p>';
     }
     // The points drawn around as a CSV, one row each: which map, which observation and field
     // (every column that names the field, and one key that keeps 1 and "1" apart), and where
@@ -161,7 +196,7 @@ MAP_SCRIPT = r"""
           return map.concat([set.obs[i], set.lid ? set.lid[i] : ''], set.fields[set.fov[i]],
             [set.x[i], set.y[i]]);
         }));
-      var text = lines.map(function (line) { return line.map(cell).join(','); }).join('\n');
+      var text = lines.map(function (line) { return line.map(csvCell).join(','); }).join('\n');
       var url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/csv' }));
       var link = document.createElement('a');
       link.href = url;
@@ -169,10 +204,6 @@ MAP_SCRIPT = r"""
         .join('_').replace(/[^A-Za-z0-9_-]+/g, '-') + '.csv';
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    }
-    function cell(value) {
-      var text = value === null || value === undefined ? '' : String(value);
-      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
     }
     function points(index) {
       var set = current();
@@ -206,7 +237,7 @@ MAP_SCRIPT = r"""
           var index = [];
           set.pop.forEach(function (v, i) { if (v === k) index.push(i); });
           if (!index.length || k >= NAMED) return;
-          traces.push(scatter(popName(k), index, { symbol: 'circle-open',
+          traces.push(scatter(ringName(k), index, { symbol: 'circle-open',
             size: 10, color: ringColour(k), line: { width: 1.6 } },
             { visible: 'legendonly' }));
         });
@@ -275,126 +306,9 @@ MAP_SCRIPT = r"""
       });
       return picked ? traces.concat([picked]) : traces;
     }
-    // The legend box: written again at each draw, from what is drawn.
-    function svg(w, inner) {
-      return '<svg width="' + w + '" height="14" viewBox="0 0 ' + w +
-        ' 14" aria-hidden="true">' + inner + '</svg>';
-    }
-    function dot(c, o) {
-      return svg(12, '<circle cx="6" cy="7" r="4.5" fill="' + c + '" opacity="' +
-        (o || 1) + '"/>');
-    }
-    function ring(c) {
-      return svg(12, '<circle cx="6" cy="7" r="4.5" fill="none" stroke="' + c +
-        '" stroke-width="1.6"/>');
-    }
-    function line(sign, text) {
-      return '<p class="vl"><span class="vs">' + sign + '</span> <span>' + text + '</span></p>';
-    }
-    // Names in a row: a real comma and space between them, so they stay apart when copied.
-    function row(list) {
-      var dots = list.slice(0, 4).map(function (e) { return dot(e[1]); }).join('');
-      return line(dots, 'One dot is one ' + escape(data.unit) + '. Colours: ' +
-        list.map(function (e) {
-          return '<span class="names">' + dot(e[1]) + '\u00a0' + e[0] + '</span>';
-        }).join(', ') + '.');
-    }
-    function colourLines(set, feature) {
-      if (feature) {
-        var scale = node._fullData[0].marker, end = function (v) {
-          return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1);
-        };
-        return line(svg(62, '<defs><linearGradient id="mc-scale">' +
-          scale.colorscale.map(function (s) {
-            return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"/>'; }).join('') +
-          '</linearGradient></defs><rect x="1" y="2" width="60" height="10" ' +
-          'fill="url(#mc-scale)"/>'), 'One dot is one ' + escape(data.unit) +
-          '. Colour: its <strong>' + escape(state.colour) +
-          '</strong>, from low (dark blue) to high (yellow).') +
-          line('SD', 'The colour scale: 0 is the median of all ' + escape(data.units) +
-          ', +1 is one SD higher. It goes from ' + end(scale.cmin) + ' to ' + end(scale.cmax) +
-          '. Values beyond it have the colour of the end.');
-      }
-      if (state.colour === '@population' && set.pop) {
-        return row(data.populations.map(function (p, k) {
-          return [escape(p.name), GROUPS[k % GROUPS.length]];
-        }).concat([['in no group', '#9e9e9e']]));
-      }
-      var shown = [];
-      data.conditions.forEach(function (name, c) {
-        var grey = data.colours[c] === data.grey;
-        if (!grey || c === state.pick)
-          shown.push([escape(name), grey ? theme().text : data.colours[c]]);
-      });
-      if (many) shown.push(['the other conditions', data.grey]);
-      return row(shown) + (state.pick === null ? '' : line(dot(theme().text, 0.2),
-        'Faded: every condition except the one that you searched.'));
-    }
-    function mapLegend(set) {
-      var out = '', units = escape(data.units);
-      var feature = state.colour !== 'condition' && state.colour !== '@population' &&
-        set.z && set.z[state.colour];
-      out += colourLines(set, feature);
-      if (state.method === 'PCA') {
-        out += line('', 'Close together: similar in these two directions, which show ' +
-          [set.xlabel, set.ylabel].map(function (t) { return (/[\d.]+%/.exec(t) || [''])[0]; })
-            .join(' and ') + ' of the differences between ' + units + '.');
-      } else {
-        out += line('', 'Close together: ' + units + ' with similar features.') +
-          line('', 'Far apart: the distance has no meaning in a UMAP. Its axes have no units.');
-      }
-      if (set.arrows && set.arrows.length) {
-        out += line(svg(30, '<path d="M1 7H24" stroke="currentColor" stroke-width="2"/>' +
-          '<path d="M22 2.5 29 7 22 11.5z" fill="currentColor"/>'), 'One feature: it is ' +
-          'higher in the direction of the arrow. A longer arrow weighs more. Drawn: ' +
-          set.arrows.map(function (a) { return escape(a[0]); }).join(', ') + '.');
-      }
-      out += line('', thousands(set.x.length) + ' ' + units + ', ' +
-        escape(set.about) + '. ' + escape(data.view_words[state.values]));
-      if (set.pop && state.colour !== '@population' && data.populations.length) {
-        var several = data.populations.length > NAMED;
-        out += line(data.populations.slice(0, 4).map(function (p, k) {
-          return ring(ringColour(k));
-        }).join(''), 'Click a group under the map: its ' + units +
-          ' get a ring.' + (several ? ' Only the first ' + NAMED + ' groups have rings.' : ''));
-      }
-      if (set.lab && data.label) out += line('×', 'Labelled: ' + escape(data.label) + '.');
-      if (light.chosen(set)) {
-        var by = viz.querySelector('.highlight-by'), c = feature ? '#808080' : data.colours[0];
-        out += line(dot(c) + dot(c, 0.2), 'Full colour: the ' + units + ' that you chose in ' +
-          '“Highlight” (' + escape(by.options[by.selectedIndex].text) + '). Faded: all others.');
-      }
-      viz.querySelector('.map-legend').innerHTML = out;
-      viz.querySelector('.hide-tip').style.visibility = feature ? 'hidden' : 'visible';
-    }
-    // The room under the plot: the axis title and the names of the conditions or groups. The
-    // same for every colouring, map and values, so the plot area never changes. Names stand in
-    // columns as wide as the longest.
-    function foot() {
-      var pen = document.createElement('canvas').getContext('2d'), need = 0;
-      pen.font = '14px ' + base(theme()).font.family;
-      var greyed = data.colours.filter(function (c) { return c === data.grey; }).length;
-      var names = data.conditions.filter(function (n, c) {
-        return data.colours[c] !== data.grey || c === state.pick;
-      }).map(function (n) { return cutName(n, 40) + ' (00000)'; });
-      if (greyed) names.push('the other ' + greyed + ' conditions, grey');
-      var groups = data.populations.slice(0, NAMED).map(function (p, k) { return popName(k); });
-      var wide = Math.max(200, node.clientWidth - 160);
-      [names.concat(groups), groups.length ? groups.concat(['between groups (00000)']) : []
-      ].forEach(function (list) {
-        if (!list.length) return;
-        var most = 0, tall = 1;
-        list.forEach(function (n) {
-          n.split('<br>').forEach(function (t, i) {
-            most = Math.max(most, pen.measureText(t).width); tall = Math.max(tall, i + 1);
-          });
-        });
-        var columns = Math.max(1, Math.floor(wide / (most + 50)));
-        need = Math.max(need, Math.ceil(list.length / columns) * (tall * 19 + 2));
-      });
-      return 74 + need;
-    }
-    // Taller by what a long legend takes: the plot itself keeps its height.
+"""
+    + MAP_LEGEND_SCRIPT
+    + r"""    // Taller by what a long legend takes: the plot itself keeps its height.
     function tall() {
       return (viz.classList.contains('full') ? Math.max(height, innerHeight - 200) : height) +
         Math.max(0, foot() - 160);
@@ -432,12 +346,13 @@ MAP_SCRIPT = r"""
       if (!isFinite(fit)) fit = 1;
       var traces = base_traces(set).concat(rings(set));
       var annotations = [];
-      var short = distinct((set.arrows || []).map(function (a) { return a[0]; }), 24);
+      var short = distinct((set.arrows || []).map(function (a) { return a[0]; }), 24, '\u2026');
       (set.arrows || []).forEach(function (a, k) {
-        var x = a[1] * fit, y = a[2] * fit, name = cutName(short[k], 30);
+        var x = a[1] * fit, y = a[2] * fit, lines = wrapName(short[k], 30);
         annotations.push({ x: x, y: y, ax: 0, ay: 0, axref: 'x', ayref: 'y', text: '',
           showarrow: true, arrowhead: 2, arrowwidth: 1.8, arrowcolor: t.text });
-        annotations.push({ x: x, y: y, name: name, text: '<b>' + escape(name) + '</b>',
+        annotations.push({ x: x, y: y, lines: lines,
+          text: '<b>' + lines.map(escape).join('<br>') + '</b>',
           hovertext: escape(a[0]), showarrow: false, xanchor: x >= 0 ? 'left' : 'right',
           yanchor: 'bottom', font: { size: 13, color: t.text }, bgcolor: t.surface,
           opacity: 0.9 });
@@ -470,8 +385,10 @@ MAP_SCRIPT = r"""
         });
       } else layout.selections = [];
       caption.textContent = set.caption;
+      along.textContent = (set.along || []).join('\n');
       outside.textContent = !shown.out ? '' : thousands(shown.out) + ' of ' +
-        thousands(set.x.length) + ' points lie outside this view. Zoom out (\u2212) to see them.';
+        thousands(set.x.length) + ' points ' + (shown.out === 1 ? 'is' : 'are') +
+        ' outside this view. Zoom out (\u2212) to see ' + (shown.out === 1 ? 'it.' : 'them.');
       light.describe(set);
       Plotly.react(node, traces, layout, config);
       mapLegend(set);
@@ -487,27 +404,30 @@ MAP_SCRIPT = r"""
     // above one another, the lowest staying, so each can be read; whether one was moved.
     function spread(annotations) {
       var axes = node._fullLayout, pen = document.createElement('canvas').getContext('2d');
-      var tall = 20, placed = [], moved = false;
+      var placed = [], moved = false;
       pen.font = 'bold 13px ' + axes.font.family;
       annotations.filter(function (a) { return !a.showarrow; }).map(function (a) {
-        var wide = pen.measureText(a.name).width + 4, x = axes.xaxis.l2p(a.x);
+        var wide = 4 + Math.max.apply(null, a.lines.map(function (s) {
+          return pen.measureText(s).width;
+        })), x = axes.xaxis.l2p(a.x);
         var left = a.xanchor === 'left' ? x : x - wide;
         // A name that would leave the plot is moved back inside it, beyond its arrow's tip.
         var into = Math.max(0, -left) || Math.min(0, axes.xaxis._length - left - wide);
         var at = axes.yaxis.l2p(a.y), beyond = into ? (a.y > 0 ? -16 : 16) : 0;
         moved = moved || Math.abs((a.xshift || 0) - into) > 1;
         a.xshift = into; left += into;
-        return { label: a, left: left, right: left + wide, at: at, y: at + beyond };
+        return { label: a, left: left, right: left + wide, at: at, y: at + beyond,
+          tall: 3 + 17 * a.lines.length };
       }).sort(function (a, b) { return b.y - a.y; }).forEach(function (box) {
         var y = box.y;
         function covers(other) {
           return box.left < other.right && other.left < box.right &&
-            Math.abs(y - other.y) < tall - 0.5;
+            y - box.tall < other.y - 0.5 && other.y - other.tall < y - 0.5;
         }
         for (var under = placed.find(covers); under; under = placed.find(covers)) {
-          y = under.y - tall;
+          y = under.y - under.tall;
         }
-        placed.push({ left: box.left, right: box.right, y: y });
+        placed.push({ left: box.left, right: box.right, y: y, tall: box.tall });
         moved = moved || Math.abs((box.label.yshift || 0) - (box.at - y)) > 1;
         box.label.yshift = box.at - y;
       });
@@ -515,7 +435,7 @@ MAP_SCRIPT = r"""
     }
     // The values views: "raw" and the corrected ones (the methods of the dropdown, shown only
     // when the Normalised button is on and there is more than one); a view a table lacks (the
-    // centred view of the explainable features) is off.
+    // centred view of the named features) is off.
     var methods = data.values.filter(function (v) { return v !== 'raw'; });
     var methodMenu = viz.querySelector('select.values-menu');
     // A view the table has of its own: an other table's normalised map is its raw one, so
@@ -598,3 +518,4 @@ MAP_SCRIPT = r"""
   });
 })();
 """
+)

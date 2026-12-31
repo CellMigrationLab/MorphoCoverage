@@ -1,12 +1,12 @@
 """The copy checks on each feature table apart (private; the report and the scan).
 
 A copy confined to one table, an embedding computed twice for one image while its
-explainable features differ, is missed when every column is compared at once: the two
+named features differ, is missed when every column is compared at once: the two
 fields differ in the other columns (owner, 2026-10-06, after an audit). So
-``integrity_by_table`` runs ``integrity.integrity_checks`` on the explainable features and on
+``integrity_by_table`` runs ``integrity.integrity_checks`` on the named features and on
 each other table apart, and gives the union: each finding once, naming the table or tables in
 which it was found (``table``); a check is ``checked`` when it applied to any table. With the
-explainable features alone it is ``integrity_checks`` itself.
+named features alone it is ``integrity_checks`` itself.
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def integrity_by_table(
     tables: Mapping[str, Sequence[str]],
     **options: Any,
 ) -> IntegrityResult:
-    """The copy checks on each of ``tables`` apart (a name and its columns, the explainable
+    """The copy checks on each of ``tables`` apart (a name and its columns, the named
     features first), and their union (see the module); ``options`` are
     ``integrity_checks``'s."""
     named = {name: list(columns) for name, columns in tables.items() if len(columns)}

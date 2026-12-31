@@ -1,7 +1,7 @@
 {
  "name": "a13_mix_none_cells_none_fp_expl",
  "kind": "axes",
- "checks": "features; no condition test; a fingerprint on the explainable features",
+ "checks": "features; no condition test; a fingerprint on the named features",
  "axes": {
   "tables": "mix",
   "controls": "none",
@@ -69,10 +69,10 @@
   "separation_spaces": [
    "Combined",
    "DINO1",
-   "Explainable"
+   "Named features"
   ],
   "full": [
-   "The covariance fingerprint of the explainable features, read on"
+   "The covariance fingerprint of the named features, read on"
   ],
   "html": false
  }

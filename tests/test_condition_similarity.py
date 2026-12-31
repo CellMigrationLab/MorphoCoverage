@@ -9,9 +9,11 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.text import Text
 from scipy import stats
 
 from morphocoverage._repeat_statistics import rank_correlations
+from morphocoverage._table_weights import Tables
 from morphocoverage.sampling_unit._condition_similarity import (
     Observed,
     condition_similarity,
@@ -19,7 +21,8 @@ from morphocoverage.sampling_unit._condition_similarity import (
     furthest,
     scaled,
 )
-from morphocoverage.workflows import Setup, html_report, report
+from morphocoverage.sampling_unit._text_bank import section
+from morphocoverage.workflows import Setup, _html_similar, html_report, report
 from morphocoverage.workflows._html_similar import CSV
 from morphocoverage.workflows.answers import overall
 
@@ -119,11 +122,11 @@ def test_features_that_say_the_same_count_once():
     noise = np.random.default_rng(1).normal(size=len(table))
     values = np.column_stack([table["area"], table["size"], noise])
     z = scaled(values, condition, repeat, "ctrl")
-    weights, groups = feature_weights(z, [range(3)])
+    weights, groups = feature_weights(z, Tables({"": range(3)}, named=()))
     assert groups == 2
     np.testing.assert_allclose(weights, [0.25, 0.25, 0.5])
     # Two tables count the same, however many features each holds.
-    weights, _ = feature_weights(z, [[0, 1], [2]])
+    weights, _ = feature_weights(z, Tables({"a": [0, 1], "b": [2]}, named=()))
     np.testing.assert_allclose(weights, [0.25, 0.25, 0.5])
 
 
@@ -170,8 +173,8 @@ def test_the_furthest_conditions_are_kept_in_their_order():
     assert furthest(z, condition, field, ["near", "far", "far2"], 2) == ["far", "far2"]
 
 
-def _page(folder, shifts, paired=True):
-    table = _cells(shifts, fields=5, cells=8).rename(
+def _page(folder, shifts, paired=True, **cells):
+    table = _cells(shifts, fields=5, cells=8, **cells).rename(
         columns={"repeat": "biological_repeat", "field": "image_file"}
     )
     table["label_id"] = table.groupby("image_file").cumcount() + 1
@@ -219,6 +222,8 @@ def test_the_heatmap_can_be_ordered_by_similarity(page):
     # The control is a column of its own there, and every condition appears once.
     assert data["cols"].count(None) == 1
     assert sorted(c for c in data["cols"] if c is not None) == [0, 1, 2]
+    # In the conditions' own order it is the first.
+    assert data["best"] == [None, 0, 1, 2] and data["control"] == "ctrl"
     # Two features that copy each other stand together.
     order = [data["features"][i] for i in data["rows"]]
     assert abs(order.index("area") - order.index("size")) == 1
@@ -227,9 +232,33 @@ def test_the_heatmap_can_be_ordered_by_similarity(page):
 def test_two_conditions_get_no_section(tmp_path):
     text = _page(tmp_path, {"ctrl": 0.0, "far": 2.0}).read_text()
     assert overall.TEXT.similar_title not in text and overall.TEXT.answers["few fields"] not in text
+    # The heatmap shows the control all the same, in both orders.
+    data = json.loads(re.search(r'class="hm-data">(.*?)</script>', text, re.DOTALL)[1])
+    assert data["best"] == data["cols"] == [None, 0] and data["control"] == "ctrl"
 
 
 def test_repeats_that_cannot_be_paired_are_not_compared(tmp_path):
     text = _page(tmp_path, SHIFTS, paired=False).read_text()
     assert overall.TEXT.answers["unshared"] in text and overall.TEXT.similar_title in text
     assert 'id="similar-data"' not in text and not list(tmp_path.rglob(CSV))
+    # The heatmap's legend gives this reason, not a lack of repeats: there are 3.
+    legend = section("feature_legend").absent["not paired"]
+    papers = [p for p in re.findall(r'<p class="paper">(.*?)</p>', text) if "full colour" in p]
+    assert papers and all(legend in p and "fewer than" not in p for p in papers)
+
+
+def test_a_distance_through_the_control_is_marked_in_the_figure_and_its_legend(
+    tmp_path, page, monkeypatch
+):
+    figures = []
+    drawn = _html_similar.similarity_figure
+    monkeypatch.setattr(
+        _html_similar, "similarity_figure", lambda *a: figures.append(drawn(*a)) or figures[-1]
+    )
+    skip = {("far", 0), ("far", 1), ("near", 2), ("near", 3)}
+    text = _page(tmp_path, SHIFTS, repeats=4, skip=skip).read_text()
+    marked = [t.get_text() for t in figures[0].findobj(Text) if "†" in t.get_text()]
+    assert len(marked) == 1 and re.fullmatch(r"\d+\.\d\d†", marked[0])
+    said = " †, the two conditions were never imaged in the same repeat; the distance was "
+    said += "calculated through ctrl and can include a difference between the repeats. "
+    assert said in text and said not in page.read_text()

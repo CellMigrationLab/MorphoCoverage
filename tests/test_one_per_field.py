@@ -5,6 +5,8 @@ import sys
 import warnings
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 
 import morphocoverage.workflows._one_per_field as one_module
@@ -16,6 +18,7 @@ from morphocoverage.workflows._one_per_field import (
     one_per_field,
     one_per_field_reasons,
 )
+from morphocoverage.workflows._said import words_of
 from morphocoverage.workflows._setup_parts import NoveltyDimensionWarning
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -118,3 +121,23 @@ def test_only_the_setups_own_repeated_warning_is_silenced(monkeypatch):
         warnings.simplefilter("always")
         one_module.field_setup(setup)
     assert [str(w.message) for w in caught] == ["this will be removed"]
+
+
+def test_a_row_that_is_the_field_is_called_a_field_and_counted_once():
+    draw = np.random.default_rng(1)
+    named = [
+        (c, r, f"{c}{r}{i}") for c in ("ctrl", "drug") for r in ("1", "2", "3") for i in "abcd"
+    ]
+    fovs = pd.DataFrame(named, columns=["condition", "biological_repeat", "position_id"])
+    rows = fovs.assign(speed=draw.normal(10, 1, 24), flow=draw.normal(5, 1, 24))
+    control = {"condition": "ctrl"}
+    setup = Setup(
+        readout="speed", features=("speed", "flow"), control=control, observation_unit="fov"
+    )
+    result = report(rows, fovs, setup)
+    assert words_of(result.results, setup, {}).many == "fields"
+    for text in (result.summary(), result.summary(detail="full")):
+        said = " ".join(text.split())
+        assert "24 fields" in said and "24 fields in 24" not in said
+        assert "holds one" not in said and "fields and fields" not in said
+        assert " fovs per" not in said and "with fovs" not in said

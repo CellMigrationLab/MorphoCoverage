@@ -36,7 +36,9 @@ from ..plots_pairwise import (
     panel_letters,
     unpaired_words,
 )
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.legend_text import Drawn, plain_legend
+from ._before_compare import size_note
 from ._contrasts import normalisation_problem
 from ._file_names import unique_name
 from ._html_data import feature_data
@@ -44,7 +46,7 @@ from ._html_plotly import caption_lines, feature_specs, one_column, one_value
 from ._html_render import legend_box, legend_line
 from ._html_static import buttons, legend_text, save
 from ._pairing import figure_inputs
-from ._rare_share import with_share
+from ._rare_share import share_column, with_share
 from ._report_beside import panel_words, result_markup
 from .answers import conditions
 from .answers.words import capital
@@ -83,19 +85,20 @@ def feature_figures(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
     folder: Path,
-    legends: dict[str, str] | None = None,
+    legends: Callable[[dict[str, Any]], dict[str, str]] | None = None,
     start: Callable[..., Any] = at_once,
 ) -> tuple[list[str], list[dict[str, Any]]]:
     """The best-ranked features: each figure's block (interactive, with its static PNG and
-    PDF and its data as CSV, and the feature's text for a figure legend folded, ``legends``
-    as markup by feature) and the specs the page's script draws (``_html_plotly``). ``start``
-    saves the figures (``_parallel.work_beside``): in worker processes, or here."""
-    legends = legends or {}
+    PDF and its data as CSV, and the feature's text for a figure legend folded, which
+    ``legends`` gives by feature from the figures) and the specs the page's script draws
+    (``_html_plotly``). ``start`` saves the figures (``_parallel.work_beside``): in worker
+    processes, or here."""
     setup = result.setup
     if setup.embedding_only:  # no feature to plot one at a time (owner, 2026-10-06)
         return [], []
     discovery = result.discovery
     drawn = plots(objects, fovs, setup, ranking=discovery)
+    said_of = {str(f): html.escape(text) for f, text in (legends(drawn) if legends else {}).items()}
     # The views read the tables paired by repeat group, as ``plots`` does (#617).
     paired = figure_inputs(objects, fovs, setup)
     checked, checked_fovs, setup = paired.objects, paired.fovs, paired.setup
@@ -130,11 +133,12 @@ def feature_figures(
             label = f"{feature}: {role}" if role else str(feature)
             pairs = getattr(figure, "pairwise", None)
             paired = pairs is not None and len(pairs) > 0
-            said = legends.get(feature) or _plain_legend(feature, figure, setup)
+            said = said_of.get(str(feature)) or _plain_legend(feature, figure, setup)
             box = _legend_box(said, len(parts))
             drawn_in = {key: figures_by_view[key][feature][index - 1] for key, _ in views}
             units = setup.unit_word, setup.unit_words
-            legend = _legend(drawn_in, views, str(feature), units, legend_text(box))
+            sizes = size_note(result.results.get("findings"), setup, feature)
+            legend = sizes + _legend(drawn_in, views, str(feature), units, _paper(box))
             beside = result_markup(figure.report_result)
             panels = _pair_row(feature, figure, result.setup) if paired else ""
             repeats = _repeats_shown(figure)
@@ -157,8 +161,8 @@ def _plain_legend(feature: Any, figure: Any, setup: Any) -> str | None:
     first = (setup.figure_control or {}).get(CONDITION_COLUMN)
     values = "normalised" if setup.normalize else "raw"
     kind = Drawn(setup.scale_of(feature), values=values, first=first)
-    pairs = getattr(figure, "pairwise", None)
-    return html.escape(plain_legend(str(feature), counts, setup.unit_words, kind, pairs))
+    kind = kind.of_figures([figure])
+    return html.escape(plain_legend(str(feature), counts, setup.unit_words, kind))
 
 
 def _repeats_shown(figure: Any) -> str:
@@ -177,6 +181,10 @@ def _role(feature: str, top: list[str], setup: Any, index: int, parts: int) -> s
     part = f"part {index} of {parts}" if parts > 1 else ""
     if len(setup.columns) == 1:
         return part
+    share = share_column(setup)
+    if feature == share:  # not counted as a feature: no rank
+        return part
+    top = [f for f in top if f != share]
     rank = f"best-ranked feature {top.index(feature) + 1}" if feature in top else ""
     role = rank or "a declared feature"
     if feature == setup.readout:
@@ -192,6 +200,12 @@ def _legend_box(legend: str | None, parts: int) -> str | None:
     if parts == 1:
         return legend
     return SAID["parts"].format(parts=parts, legend=legend)
+
+
+def _paper(legend: str | None) -> str:
+    """The text for a figure legend, and beside it that its gap is to be filled in."""
+    gap = section("feature_legend").drawn["blot"] in (legend or "")
+    return legend_text(legend) + (f'<p class="note">{SAID["gap"]}</p>' if gap else "")
 
 
 # The symbol of each line of a plot's caption, by the word it opens with.

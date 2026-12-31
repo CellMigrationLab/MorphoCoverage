@@ -13,6 +13,7 @@ from .._wording import listing
 from ..data_check import validate_input_tables
 from ..sampling_unit._text_bank import section
 from ._feature_space import table_columns
+from ._pairing import paired_inputs
 
 TEXT = section("next_time").rarest
 
@@ -71,7 +72,11 @@ def _incidence(
     fields = pd.DataFrame({"condition": typed_labels(data.fovs["condition"])})
     fields = fields.assign(_held=index.isin(held))[~index.isin(unknown)]
     by = fields.groupby("condition", sort=False)["_held"].mean()
-    absent = tuple(str(c) for c in by.index[by == 0])
+    # Named by its ID, as everywhere on the page, never by its folder.
+    named = paired_inputs(objects, fovs, result.setup).fovs["condition"]
+    ids = dict(zip(typed_labels(fovs["condition"]), named, strict=True))
+    by.index = [str(ids.get(c, c)) for c in by.index]
+    absent = tuple(by.index[by == 0])
     by = by[by > 0]
     if by.empty:
         return None

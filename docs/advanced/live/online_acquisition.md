@@ -106,8 +106,8 @@ print(results[0].n_fovs, results[0].decision.value)
   and patches, are two sessions.
 - Column names must be the same for every field. The session's `feature_cols` are fixed before the
   first field.
-- A report gives each table the same weight in its combined maps. A live session does **not**: a rule reads the
-  columns it is given. To weigh the tables in the definition of "new", give that rule the transform
+- In the combined maps of a report, the named features count for one half and the other tables together for the
+  other half. A live session does **not** weigh the tables: a rule reads the columns it is given. To weigh the tables in the definition of "new", give that rule the transform
   `morphocoverage.transforms.BlockWeights` with the columns of each table.
 
 ## Conditions and repeats

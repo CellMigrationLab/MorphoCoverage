@@ -134,6 +134,8 @@ for every kind of data by the same rule.
 and what should you add. The numbers are those of `report.results["answers"]`, also saved in
 `results_and_advice.csv`: its `d` and `p` are those of the page, and
 `mean_of_the_d_of_each_repeat` is what "Did I image enough?" is judged on.
+Below the table, one sentence says how many of the tested comparisons are reproducible, and how many
+would be by chance if nothing differed ([how it is counted](conditions.md)).
 
 ### Any issues with your images?
 
@@ -227,8 +229,9 @@ the group's new states are not listed: "not informative with 8 fields in 17 feat
 features, one image per field and a radius of sqrt(17) called 81-99% of null fields new).
 Beside the fields that hold new states, the count false alarms alone would give: from the
 declared reference's false-alarm rate with a positive control, else from that null rate,
-"new states come from 4 fields; false alarms alone would give about 8, up to 25, ..., so
-these are compatible with chance" (owner, 2026-10-06, audit 10).
+"new states come from 4 fields, with 23 cells in all; false alarms alone would give about 8, up to
+25, ..., a number that can be far too low on real data". The report never says that they are more,
+or no more, than chance: open the images.
 
 `inspect_fovs` lists fields to reopen, one reason per line with its numbers: a new state (support novelty), influence on a declared FOV-weighted summary (mean or an interpolated quantile) that also stands out from the group's other fields (`influence_spread`, 3 robust SDs from the median change; groups of fewer than 4 fields not judged; owner, 2026-10-05), an observation count far from the median, or a difference from the nearest stage neighbours. `novelty_cols` names the features the new-state reason is judged on, so the other reasons can read the readout. There is no combined score and no FOV is called an artifact.
 
@@ -251,7 +254,9 @@ folded under it.
 
 Under the maps, with 3 conditions or more (owner, 28 December 2026). Three small figures compare
 every two conditions over all the features at once; "Enlarge" shows every name and number, and
-`condition_similarity.csv` holds them.
+`condition_similarity.csv` holds them. With several feature tables, the buttons above the figures
+choose all of them together (“Combined”, shown first) or one alone; so do those of the closest
+neighbours, the map and the groups.
 
 - **A, how far apart?** In each repeat, the features are put on the control's scale (its mean
   and SD; without a control, the SD within the conditions). The distance is that between the
@@ -261,8 +266,9 @@ every two conditions over all the features at once; "Enlarge" shows every name a
   fields a large difference reads smaller than it is (a shift of 2 SD reads about 1.5 with 8
   fields).
 - **Features that say nearly the same count once.** Features whose rank correlation is about 0.7
-  or more form a group, and each group has the same weight. No feature is dropped. Each feature
-  table counts the same.
+  or more form a group, and each group has the same weight. No feature is dropped. With
+  other feature tables, the named features count for one half and all the other tables
+  together for the other half.
 - **The tree** joins the closest conditions first. It is not a test: a tree always draws groups.
   A blue branch comes back in 80% or more of 1,000 trees made from fields drawn again.
 - **B, exploratory p:** the fields of the two conditions are mixed at random within each repeat
@@ -356,10 +362,10 @@ So a group below the limit can be real: open its images. Groups overlapping stro
 the clustering cut no cluster, which says nothing of a
 continuum or of rare states (owner, 2026-10-05). With [other feature
 tables](feature_tables_and_maps.md#other-feature-tables-embeddings), the groups are searched
-in each space apart, the explainable features, each table and the weighted combined space,
+in each space apart, the named features, each table and the weighted combined space,
 and each distinct group is reported once, naming the spaces that found it (groups of two
-spaces merged at a Jaccard index of 0.5 or more); a group the explainable features did not
-find has no rule ("found in DINOv2 only; no rule in the explainable features describes it"),
+spaces merged at a Jaccard index of 0.5 or more); a group the named features did not
+find has no rule ("found in DINOv2 only; no rule in the named features describes it"),
 and the enrichment tests run on the merged list (owner, 2026-10-06). With `normalize`, the
 groups are searched on the normalised features; a cell whose condition has no own control
 in its repeat has no normalised value, and those cells are named once, apart from the cells
@@ -476,7 +482,7 @@ the number of fields.
 
 With a label and no positive control, “Would I see a known effect?” is answered by the label: for each labelled cell, whether
 the nearest cell of another field (on the declared features, robustly
-standardized as the other explainable spaces are, the SD where the MAD is under a quarter of
+standardized as the other spaces of named features are, the SD where the MAD is under a quarter of
 it, each explainable table weighted by MFA when there are two or more; owner, 2026-10-06,
 audit 8) and of the same condition is labelled too, against the share labelled within the
 labelled cells' own conditions, with `minimum_detection` as for a positive control; the

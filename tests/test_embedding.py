@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage.embedding import _sample, _standardised, embed
+from morphocoverage.embedding import _sample, _standardised, axis_correlations, embed
 from morphocoverage.workflows import _html_maps
 
 
@@ -68,7 +68,7 @@ def test_75_each_axis_names_its_strongest_loadings_and_the_arrows_their_kind():
     ranked, _ = _pca_caption(
         *_shared_axis_tables(), top=("e",), held="The groups were judged on 3 PCs."
     )
-    assert "of the variance; arrows: the loadings of the best-ranked" in ranked
+    assert "of the variance; arrows: the loadings of the features ranked first" in ranked
     assert ranked.split("\n")[1:] == [
         pc1,
         pc2,
@@ -137,3 +137,18 @@ def test_many_small_conditions_never_take_a_sample_past_its_limit():
     assert len(picked) == 10 and len(set(names[picked])) == 10
     with pytest.raises(ValueError, match="fewer than the 10 conditions"):
         _sample(names, 9, np.random.default_rng(0))
+
+
+def test_the_named_features_go_with_an_axis_within_each_repeat_only():
+    rng = np.random.default_rng(0)
+    axis, repeat = rng.normal(size=400), np.repeat(["r1", "r2"], 200)
+    batch = np.where(repeat == "r1", 0.0, 9.0)
+    points = pd.DataFrame({"biological_repeat": repeat, "pc1": axis + batch, "pc2": -axis})
+    points["z:same"] = np.exp(axis)  # its order, not its values
+    points["z:batch"] = batch + rng.normal(size=400)  # with PC1 between the repeats only
+    points["z:flat"] = 1.0
+    points.loc[:9, "z:same"] = np.nan  # a point without a value is left out
+    found = axis_correlations(points, ["same", "batch", "flat"])
+    assert found.loc["same"].tolist() == pytest.approx([1.0, -1.0], abs=1e-3)
+    assert abs(found.loc["batch", "pc1"]) < 0.15 and points["pc1"].corr(points["z:batch"]) > 0.9
+    assert found.loc["flat"].tolist() == [0.0, 0.0]

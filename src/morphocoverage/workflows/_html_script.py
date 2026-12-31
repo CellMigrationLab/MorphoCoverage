@@ -2,7 +2,7 @@
 sortable tables, the light and dark switch, downloads of the files the page carries, figures
 enlarged on a click and the glossary drawer. The Plotly figures are ``_html_plotly_script``'s."""
 
-SCRIPT = """
+SCRIPT = r"""
 (function () {
   // Sortable tables: click a header to sort by it.
   document.querySelectorAll('table.sortable').forEach(function (table) {
@@ -14,11 +14,14 @@ SCRIPT = """
         th.setAttribute('aria-sort', down ? 'descending' : 'ascending');
         function key(row) {
           var text = row.cells[column].textContent.trim();
-          var number = parseFloat(text.replace(/[<>≤≥%+]/g, '').replace('−', '-'));
-          return isNaN(number) ? text.toLowerCase() : number;
+          // A number, with or without a sign, a unit or words after it; a date or a name is text.
+          var found = /^[<>≤≥+×±]*\s*([-−]?[\d,]*\.?\d+(?:e[-+]?\d+)?)(?![\w.-])/i.exec(text);
+          return found ? parseFloat(found[1].replace(/,/g, '').replace('−', '-')) :
+            text.toLowerCase();
         }
         rows.sort(function (a, b) {
           var x = key(a), y = key(b);
+          if (typeof x !== typeof y) return typeof x === 'number' ? -1 : 1;
           if (x < y) return down ? 1 : -1;
           if (x > y) return down ? -1 : 1;
           return 0;

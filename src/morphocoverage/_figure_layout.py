@@ -27,6 +27,10 @@ MARGIN = 0.18
 LEGEND_TEXT = {"fontsize": LEGEND_FONT, "linespacing": 1.3}
 
 
+# The most biological repeats a figure draws side by side; more are pooled in one cluster.
+SIDE_BY_SIDE = 8
+
+
 def sentences(caption: str) -> str:
     """A figure's caption (one clause per line) as sentences; the first line starts with the
     feature's own name, kept as written."""

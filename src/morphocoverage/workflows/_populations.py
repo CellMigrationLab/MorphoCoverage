@@ -108,7 +108,7 @@ def marked_observations(
     """The observations a space assessed, with one column per population: 1 in it, 0 not,
     missing unknown (what the enrichment tests and the shares per condition count)."""
     # The validated observations: group columns only in the FOV table are attached to them.
-    # Embedding-only (no explainable feature, #649): the other tables' columns, all of them.
+    # Embedding-only (no named feature, #649): the other tables' columns, all of them.
     columns = list(setup.columns) or table_columns(setup)
     data = validate_input_tables(objects, fovs=fovs, feature_cols=columns, **setup.common)
     # Each group known where its space assessed the cell: 1 in it, 0 not, missing unknown.

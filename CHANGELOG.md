@@ -1,50 +1,364 @@
 # Changelog
 
-## 0.5.0a5 - 2026-12-29
+## 0.5.1 - 2026-12-30
 
-Fifth alpha of v0.5.0, for testing with the other MorphoBricks packages. New: a shorter page, with
-three questions on the whole dataset; a text for a figure legend and a static figure under every
-figure; the number of repeats advised is 1.5 times larger (#947); blots, organoids and several gels
-are read as they are recorded; the test across the repeats alone decides what is reproducible. Every
-change is listed one by one in [`changelog.d/`](changelog.d/); v0.5.0 lists them here. It requires
-preprocessing v0.12.0. The guide and the notebook keep pointing to v0.4.0, the current release. An
-output made with an earlier version is not reused: it is computed again by this alpha, and again by
-v0.5.0.
+### Added
 
-## 0.5.0a4 - 2026-12-29
+- **Named features beside an image model.** With both, each section of the report says which tables it reads. The points drawn around on a map, and the groups that only the image model found, list the named features that differ most in them (in SD on the map, Cohen's d for the groups). Under the PCA of an image model stand the named features that go with each axis (rank correlation within each repeat). They describe; they are not tests.
+- **Each embedding against the control.** A figure of how far each embedding lies from the control. Where the columns name one channel each (`DNA__Cells__model_000`), each channel alone is tested too, across the repeats, so the figure says where the difference is seen. A model for RGB images, or one that reads the channels together, has one row. The answers and the count of reproducible results are unchanged.
+- **How should I plan the next experiment?** The answer says what you need for each aim, a line for each.
+- **One choice of feature table.** "Do the conditions look different overall?", "Are there distinct groups?" and "Which conditions are more similar to each other?" have the buttons of the map: all the tables together, the named features alone, or each other table alone. The similarity is calculated for each; its CSV says for which (`features`).
 
-Fourth alpha of v0.5.0, for testing with the other MorphoBricks packages. New: one d and one p for
-each comparison, the same in the figure, the heatmap and the table; repeats with very few
-observations are used, with a warning; the number of repeats needed for blots; clearer answers.
-Known: the number of repeats advised is often too low to call a true difference reproducible
-(#947). Every change is listed one by one in [`changelog.d/`](changelog.d/); v0.5.0 lists them
-here. It requires preprocessing v0.12.0. The guide and the notebook keep pointing to v0.4.0, the
-current release. An output made with an earlier version is not reused: it is computed again by this
-alpha, and again by v0.5.0.
+### Changed
 
-## 0.5.0a3 - 2026-12-28
+- **Several image models beside the named features.** In “Combined”, the named features now count for one half and all the other tables together for the other half, whatever their number; before, each table had the same weight, so two models counted twice as much as the named features. This holds for the maps, the closest neighbours, the groups and the similarity of the conditions. Results change with two or more image models, or with several tables of named features beside an image model. With one of each, or with tables of one kind only, the numbers are the same.
+- **One name: "Named features".** The report said "explainable features" in some places and "named features" in others. Its buttons, figures, legends and texts now all say "named features". Values in the data files changed with it: `Named features` for `Explainable` (`space` in `separation.csv`, `features` in `condition_similarity.csv`), `named features` for `explainable` (`found_in` of the populations), and the names of the map files. The tags of the Python interface stay `"explainable"` and `"non-explainable"`. "Named features" is now a reserved table name.
+- The example notebook installs MorphoCoverage 0.5.0.
+- **Pixel sizes: the warning stands beside the numbers.** When preprocessing found that the pixel sizes of the images differ, or that some are missing, the report now also says so above the differences between conditions, in the plan, and under the figure of each feature measured in µm or pixels. No number changes.
+- **Live: what the 5% rule means.** The report's page and a live stop now say that 5% is a limit on the standard error, not the chance of being wrong, that looking after every field gives more chances to stop too early, and how often this happened in simulated wells (16%; 5 to 20%, by the kind of well). They advise to spread the fields over the whole well. The rule itself is unchanged.
 
-Third alpha of v0.5.0, for testing with the other MorphoBricks packages. New: the report in its
-version 8, where each section gives one short answer from a fixed list, in the words of what was
-measured, and no p-value is corrected for the number of tests. Every change is listed one by one in
-[`changelog.d/`](changelog.d/); v0.5.0 lists them here. It requires preprocessing v0.12.0. The guide
-and the notebook keep pointing to v0.4.0, the current release. An output made with an earlier
-version is not reused: it is computed again by this alpha, and again by v0.5.0.
+### Fixed
 
-## 0.5.0a2 - 2026-12-27
+- The heatmap of “Do the features differ between conditions?” always shows the control, as a grey
+  column with its name. Before, only the clustered order showed it, and only with three conditions
+  or more, so a report with one condition and its control seemed to lack the control.
+- **Colour scale of the combined map and of the maps of other tables.** The values of a feature were labelled SD but were multiplied by the weight of its table, on the page and in the points CSV. They are now in SD. The colours, maps, groups and tests are unchanged.
 
-Second alpha of v0.5.0, for testing with the other MorphoBricks packages. It holds every change
-listed one by one in [`changelog.d/`](changelog.d/); v0.5.0 lists them here. It requires the alpha
-v0.12.0a3 of preprocessing. The guide and the notebook keep pointing to v0.4.0, the current release.
-An output made with an earlier version is not reused: it is computed again by this alpha, and again
-by v0.5.0.
+## 0.5.0 - 2026-12-30
 
-## 0.5.0a1 - 2026-12-25
+### Added
 
-Alpha of v0.5.0, for testing with the other MorphoBricks packages. It holds every change listed one
-by one in [`changelog.d/`](changelog.d/); v0.5.0 lists them here. It requires the alpha v0.12.0a2 of
-preprocessing. The guide and the notebook keep pointing to v0.4.0, the current release. An output
-made with an earlier version is not reused: it is computed again by this alpha, and again by v0.5.0.
+- The report holds one answer for each feature (or whole feature table) and condition, `report.results["answers"]`: how far the difference from the control moves with other fields of the same wells and whether that is little enough (0.2 SD or 20% of the difference), what each repeat shows, what the repeats show together, what to add, and what the next experiment needs. One path for features, embeddings and tables without images; existing tests and tables are unchanged.
+- `workflows.open_entry.open_folder` opens the tables and the setup of a report's folder in Python; the page's code examples start with it.
+- The report shows how alike the cells of each condition are, against chance, in a figure of its own and in "In short". `Separation.conditions` holds the numbers.
+- The report answers "Which conditions are more similar to each other?" under the maps: the distance between every two conditions over all the features with a tree, an exploratory p and a reproducible p (`condition_similarity.csv`).
+- The heatmap of every feature can be ordered by similarity ("Clustered").
+- A simulation that follows the report's own advice against a known truth (`data/simulations/does_the_advice_hold.py`): "enough", the fields and the repeats advised, "candidate", "reproducible" and the live stop. What it found is in `docs/developer/proposals/does-the-advice-hold.md`. No result of the program changes.
+- **Tables without a field of view**, such as a western blot or one value per mouse: `morphocoverage run`, `report`,
+  `html_report` and the figures take the column you name (`Setup(fov_col="well")`), else each row, as the unit sampled, and
+  say which. The questions about fields are then not answered, and the plan is for biological repeats only.
+  Readings of a `technical_repeat` are averaged first. The guide has a section with a table and settings to copy.
+  `morphocoverage.workflows.measurements` plots and compares any such table from Python.
+- **`features = "all"`** names every feature of a feature output except positions, identifiers, labels and the image size;
+  the report names what it left out. A feature name that is not there is refused with the closest names.
+- **Live sessions:**
+  - `[stopping] planned_repeats = 3` says how many biological repeats you plan: "stop" comes only once all are in;
+  - `[stopping] rules` and `watched` choose the rules that decide and those only shown. A rule that counts cells may be
+    watched but not decide, because the microscope samples fields;
+  - `decisions.csv` keeps every answer, for the well and for its biological repeat; `sampling_plan(setup)` freezes the
+    columns, features, rules and objective in one file for `live_session`;
+  - `attach_feature_tables(..., one_field=True)` joins the tables of one field.
+- **"Before you compare".** When a feature output or a table passes on what preprocessing found (`report_findings.json`),
+  the report lists it in "Any issues with your images?" and counts it in "In short" ("To check first"). The report also
+  names the images that failed and the cells left out before the analysis, with the reasons.
+- **Values marked as not measured are left out and counted.** `applicability.measured_only` does it for your own tables.
+- **A condition that shares no biological repeat with its control** is compared with it on the observations, labelled
+  exploratory. It had no result before.
+- `optimise` with a control says how many fields a side keep the difference from the control.
+- `workflows.plan_entry.plan_folder` plans the next experiment from a table or a feature output in one call.
+- From Python: `workflows.population_shares` (each group of cells and its share per condition and repeat),
+  `sampling_unit.class_contrast` (two classes of cells inside each field), `field_summary.summarise_fields` (one row per image)
+  and `retrospective.sampling_frame` (were the imaged fields a fair choice of those possible?).
+- **Maps of the report page:** a *Highlight* control, points drawn around can be saved as a CSV, the technical repeat is
+  named, and `embedding_figures(..., groups=...)` colours the maps by group.
+- `run` says on the error output what it is doing and how far it is.
+- Every report and plan names the MorphoCoverage that made it. Every problem of the data check has a `code`.
+- The data check warns when the values of a feature equal the output of a random number generator (placeholder values), and
+  when outlined cells per field differ at least 2-fold from the control in every shared repeat.
+- The documentation has new benchmarks: fixed numbers of fields, tissue, wrongly labelled cells, and the scores of a
+  parameter search.
+
+### Changed
+
+- Data with one value for each repeat (blots) say how many repeats are needed, from 3 repeats on: the spread of the ratios to the control gives the number, as for other data (80% power, p 0.05). The text was "not known".
+- "The repeats disagree" is now "The repeats go in different directions", and is said only then. When the size changes from repeat to repeat, the answer is "The size differs between repeats", with what to add.
+- The advice says what the data show and what you can do; it does not decide. "Nothing to add" is "Shown with the data you have", "Low priority" is "Almost no difference so far", and a ruled-out large difference says how to look for a smaller one.
+- "What to add" gives how many fields and repeats, and names the clearest results so far with one repeat too.
+- **One comparison has one d and one p.** The panels under a feature figure, the heatmap, the
+  tables and the figure legends show the same numbers: those of the report's table, normalised to
+  the control and with the same number of observations from each repeat. The panels no longer change
+  between raw and normalised values, and every pair of conditions is compared, also with several
+  controls. `d_all` and `p_all` in the pairs CSV pool every raw value.
+- **A very small repeat is no longer left out of the exploratory test.** Every observation is used,
+  and a warning beside the result names the repeat and says what can be done. A condition whose
+  repeats hold only part of the control's is compared with the control of its own repeats, where it
+  had no test before.
+- **Groups of cells**: a result with fewer than 5 cells found and fewer than 5 expected keeps its p,
+  with the warning "too few cells". The shares shown are those of the repeat in the middle, so they
+  go the way of most repeats.
+- The heatmap sorts the features that are not candidates by the size of their d. A field is not
+  flagged as unusual for a difference of one step of the data. The change of the median is left out
+  where each repeat holds one value.
+- `class_contrast` keeps a very small repeat too, so its d and p change where there is one.
+  `measurement_figures(discovery=...)` shows the d and p of `compare_measurements`.
+- `<feature>_pairs.csv` has one row for each pair, without the column `values` (raw or normalised).
+  `pairwise_contrasts` has no `references` any more, and `APART`, `APART_MARK` and
+  `PAIR_NOTE_SEVERAL` are gone: every pair is compared in the repeats it shares.
+- `DatasetOverview.value_checks` holds each check as its name and its sentence, `(name, sentence)`, in place of one text. The report says the same.
+- **More repeats are advised:** 1.5 times the fewest that a calculation from your data gives. With the fewest alone, a true
+  difference was found in 70 % of simulated experiments, not in 80 %; with the margin in 83 %.
+- The plan says that testing again after each new repeat finds a few more differences that do not exist, and that the fields for a
+  precise mean were enough about 4 times in 10 in simulated data.
+- **Fields to check:** those that differ in most features come first, and the answer counts the fields that differ in 10 features or
+  more. No field is left out.
+- With one value for each condition and repeat (a blot), "What limits my sampling?" is left out: it was never assessed there.
+- The search for unusual objects uses the processor cores of the report (`n_jobs`). The results are the same with any number.
+- "Find out why the repeats differ" is advised only when the range of one repeat is apart from all the others. `±` is explained as
+  how much the result would change with other fields of the same wells.
+- **Copies of fields have a table of their own** in "Any issues with your measurements?", and one count everywhere: "6 copies of
+  fields and 4 of 133 fields". The text report gives the same lists as the page.
+- **One d and one p in the short report and in `results_and_advice.csv`: those of the page.** The CSV has a new column `d`, and
+  its column `difference` is now called `mean_of_the_d_of_each_repeat`. The other versions of the tests are in the full report.
+- **What to add says what comes first and why**: first find out why the repeats differ, then the fields and the wells, then the
+  repeats. "More wells" gives its reason. "In short", the advice and "Next experiment" use the same number of repeats, with
+  how many results are reproducible now and with that number.
+- **A report of one feature is made like every other one**: it has the heatmap and the tables across repeats too, and its
+  exploratory p comes from the same test, with other random draws: its d changes by about 0.01 at most in the
+  example data. The reproducible p is the same. `workflows.plots` takes `ranking=result.discovery` for one feature too, no
+  longer the contrast.
+- "In short": "What should I add?" gives a short line for each advice, with its number of features. The reasons are in "Is the difference from the control seen, and what should I add?".
+- **"New" kinds are looked for only when asked for**: `new_kinds = true` under `[entry]`, or `Setup(novelty=...)`. A positive
+  control or the whole distribution no longer turns it on, and a positive control no longer needs `novelty`: without it, "Would
+  I see a known effect?" is answered from its own results, and the check of how often its fields are named new is not run.
+- **The legends of the page are closed at first**, with one line in sight under the heatmap on its marks. The legend of the
+  heatmap says how the clustered order is made.
+- "Do the features differ between conditions?" starts with a count for each condition; how to read it and the line of each condition are in
+  Details. The Details of the groups and of the maps no longer repeat what the page shows above them.
+- The features named for a condition are those with the largest d first (without a d: the largest fold change).
+- **"In short" is shorter**: for each condition, how many features and at most two things to add. The names, every advice and
+  the reasons are in its Details. "Any issues with your measurements?" says how many fields to check; the lists are in Details.
+- **"Your dataset at a glance"** has three questions, each with its answer above its figure and its own Details: "Do the
+  conditions look different overall?" (the closest neighbours, now before the maps), "Which cells are alike?" (the maps, with the
+  groups in Details) and "Which conditions are more similar to each other?".
+- **"Do the conditions differ?" is now "Do the features differ between conditions?"**, on the page and in the text report.
+- **Every figure has the text for a figure legend and its static figure (PNG and PDF)**: also the neighbours, the maps, the
+  similarity of the conditions, the heatmap in both orders and "Did I image enough?". The type of clustering is named.
+- **The static PCA and UMAP show the same part as the page**: the middle 99% of the points, with how many lie outside. A few far
+  points no longer squeeze the others. The arrows end inside the frame.
+- The map no longer says how many PCs hold 90% "of it": that number belongs to the values the groups are judged on, and Details
+  now says so. With few points, the UMAP's number of neighbours is the one used.
+- The figure legend of a blot no longer describes a median and quartiles that are not drawn, and a figure without a comparison
+  has a text for its legend too.
+- **Western blots: the optional column `gel` is read.** Before, a drug that does nothing was called "reproducible" when
+  its gel had no control lane. Now the data check names each condition and repeat without a gel that holds both the
+  condition and its control. When no repeat has one, the difference is never called reproducible. When some have one,
+  the answers stay and a sentence names the others. Every value, change and p stays. Without the column, the page says
+  that it assumes a control lane on each gel. Tables of cells or fields are read as before.
+- **Two proteins in one column of a blot table** (a column `protein`, `antibody` or `target`) give a warning: their values
+  are averaged now, and each protein needs its own column.
+- **Bands marked as saturated** (a true/false column `saturated`) are named in a warning; their values stay in the test.
+- "Are there distinct groups of cells?" says "No group stands clearly apart" when the cells may be one cloud **and** no group's share
+  differs from the control (p ≤ 0.05 in the test the report already makes across the repeats). When a share was not tested (no
+  control, fewer than 3 repeats), the answer counts the groups as before. The table stays on the page. No group, share, p or
+  CSV file changes.
+- **The test across the repeats alone decides what is "reproducible".** Before, one repeat in the other direction forbade it,
+  so with more repeats a true difference was missed more often. The page says in how many repeats the direction is the same
+  ("Reproducible, in 6 of 7 repeats"); `results_and_advice.csv` has it in the new column `same_way`.
+- The short text report names the conditions with the same answer together, and gives the cells per field of all conditions in
+  one sentence. The page keeps a line for each condition.
+- The search for unusual objects is faster with many wells or fields: one search tree serves all of them, and the control's
+  fields are read and sorted once. Every score is the same.
+- **The repeats needed are planned for one feature**, at p 0.05, as the test itself: the column for all features tested together is gone, so the advice asks for fewer repeats than before with several features.
+- **The share of declared rare cells is "reproducible"** by the same rule as a feature.
+- **Rare cells count as found in 2 fields everywhere**: the answer, the plan and the example code gave 2 or 3.
+- The check of the acquisition order holds each of its two tests (trend, neighbouring fields) to 0.05, not corrected for the other; before, 0.025 each when both ran.
+- **The same number of shuffles in every report**: small p-values are no longer computed again with more shuffles when there are many features. A table of 1000 features is faster, and small p-values can differ slightly.
+- `contrast.cells` has a column `withheld`: a test whose control comes from repeats the condition was not imaged in. Its p stays in the table and is never reported.
+- For unpaired designs, the column `q_unpaired` is now `p_unpaired`.
+- A refusal on the command line is first printed as text: what is wrong, then how to fix it. The JSON object is
+  unchanged and stays the last line on stderr, for scripts. Needs the preprocessing with `refusal_text`.
+- `run` ends by naming the file to open first, on stderr: `report.html`.
+- The data check gives the web address of the page that describes the format.
+- The report page answers in short sentences, the same way for every kind of data: the question, the answer, a figure or a table with its legend, and what the answer assumes; tests and full tables are in Details. Each result says whether you imaged enough fields, whether the repeats agree and what to add. A page of embeddings compares whole feature tables and shows no single feature. A section without content is left out.
+- The report's questions have no numbers any more, on the page and in the text reports; a text that pointed to a number now gives the question's title.
+- `feature_discovery.csv` and `contrasts.csv` are saved in the report's `figures` folder; before, only the page carried them.
+- **Groups of cells are exploratory**: no group is rejected any more. Each says how far it stands apart, and they are looked for on the first 30 principal components, which finds small groups in embeddings.
+- **One p, not corrected for the number of tests**: the exploratory and the reproducible test stay; the report says that among many features some candidates arise by chance, and that reproducible is stricter. The columns with an adjusted p leave the tables.
+- **Three heatmaps under each figure**: Cohen's d, the exploratory p and the reproducible p, each pair once, every condition as a row and a column.
+- **Images and measurements apart**: "Any issues with your images?" holds only what preprocessing found, or how to run it; "Any issues with your measurements?" holds the checks of the tables and the unusual fields.
+- **What was imaged, as a table**: the Details of "What did I image?" count the fields, wells and cells of each condition (rows) and repeat (columns).
+- "Did I image enough?" draws a line under which a result is stable, from 1 field on.
+- The words of the page follow what was measured: cells, nuclei, tracks, patches or lanes, also in the titles and the glossary.
+- Text report: "Did I image enough?" has the answers of the page, one row for each feature and condition, in the order of the page. The older table and its sentences are gone.
+- Text report: "Did I image enough?" also says what the next experiment needs, as the page does; its title is "Did I measure enough?" for a table without images, and the features have the order of the page.
+- `results_and_advice.csv` has the p across repeats (`p`) and whether the randomization test makes the result a candidate (`candidate`). With several controls, a condition has one name in every table ("a1 vs cA"), also for an embedding.
+- When a well needs more than 1000 fields for a precise mean, the plan of the next experiment says "more than 1000" everywhere; before, it named the largest number of the other wells.
+- How similar the conditions are is part of the report (`report.results["similarity"]`), and the text report says it too.
+- **The sentences of the report are in text files**, one for each section (`report_text/*.toml`), no longer in the Python code, and
+  three whole reports of made-up data can be read as text (`report_text/examples/`).
+- **The texts for a figure legend are written as in a paper**: a title, each panel, the number of cells apart from n (the
+  biological repeats), each test in full, and one legend for each map; no advice.
+- Corrected sentences: the fold change is the geometric mean of the repeats; the next experiment and the glossary of a blot name no
+  wells and no fields; one feature is no longer counted as "1 of 1".
+- **When updating:** outputs of 0.4.0 are not reused, so give a new output folder; answers saved by the guided session are
+  asked again. Compare numbers with an older report only after running both on this version.
+- Requires morphobricks-preprocessing 0.12.0. Python 3.11 to 3.14 is supported.
+- **"Did I image enough?" asks another question.** If you had imaged other fields of the same samples, would the result stay almost
+  the same? A result is stable when it moves by 0.2 SD or less, or by a fifth of the difference or less. The fields needed are
+  given for each result.
+- **No rule of a live session says "enough" before 5 fields**, unless you change `[stopping] min_fovs`. The precision of
+  each well's mean is answered per field and needs 6 fields with cells, also in `optimise` and `benchmark`. "The rule needs
+  about N fields in all" is given from 5 fields with cells on, and counts fields without cells.
+- **The exploratory test needs at least 2 values in a typical repeat and 5 in total**, for the condition and for its
+  control. Below that, the reproducibility test decides alone from 3 biological repeats; before, such a feature was
+  "not a candidate".
+- **Features reproducible across repeats come first in the ranking**, named with a condition where they are.
+- **What the cell-level test says.** It compares the cells themselves; it does not show that the difference is reproducible.
+  A difference that is not reproducible is not evidence of no effect. Image patches and tiles are called pieces of the images, not individuals.
+- **A feature with no value for more than 1% of the observations** is left out of the maps, the populations, the separation,
+  the unusual observations and the whole-table tests, and the observations stay. Before, the observations were left out. A
+  feature you name is always read. The notes name what was left out.
+- **A feature with one value in every cell no longer stops the report** or changes how the populations are read, with
+  `normalize="control_mean"` or several controls. A readout without any variation is still refused.
+- In the populations, a repeat in which every cell of both sides is in the group counts as no change. A group found in one
+  image only is marked.
+- Empty fields after a pilot no longer count as gained precision. The fingerprint is ✅ only when every well was judged.
+- Two-group splits of a feature are read on its own scale, the log for positive features. Every fingerprint criterion is
+  judged on the same random halves, so errors and verdicts of the second and later criteria change. Tied neighbours no longer
+  depend on the row order.
+- **Figures** show every observation with the median and quartiles, no 95% interval. `plots` and `plots_of_data` have no `summary`, `confidence` or `n_boot`.
+- **Columns:** the contrast table has `small` and `beyond` in place of `too_small`; `feature_discovery.csv` has `fields_sd`
+  in place of `family_sd`, and `median_change`; `<feature>_repeats.csv` has `median`, `quartile_low` and `quartile_high`.
+- **A report uses several processors by default**, all but one at most (`n_jobs = 0`), and one process for a small table: fewer
+  than 10,000 values, or 30,000 on Windows. `n_jobs=1` gives the former behaviour. The results are the same.
+- **Faster, with the same results:** reports on many features, wide tables or many cells, `optimise`, the benchmarks and the
+  maps.
+- A positive control is answered by the features first; the check for new kinds of cells comes after, marked exploratory.
+- A table that mixes several stain settings of RGB images is refused: keep the rows of one setting.
+- The resampling stopping rules need at least 100 resamples.
+- `embed` and `distribution_contrast` refuse one string as `features`: give a list.
+- `morphocoverage check` prints text on a terminal and JSON when piped. It says when a condition has fewer than 5 fields in a
+  biological repeat, and lists the settings left at their default. `--set` refuses a key given twice.
+- Saving settings refuses an unknown name, as loading does.
+- **A feature with negative values (a deep feature, a signed speed) has its Cohen's d and exploratory p calculated on its raw
+  values**, as its paired test already was. Before, its values were divided by the control mean when that mean was positive,
+  which changed d. The numbers of such features change; the others do not.
+- **The text for a figure legend is written as in a manuscript**, in full sentences, and is at the end of the figure's own
+  legend. A figure without a comparison and an unpaired design have theirs too; of more than 6 conditions, n is given as a range.
+- **One row of buttons under every figure** saves it (PDF, PNG) and its data; the page no longer shows each figure twice.
+- The table with the results of one feature is in Details.
+- **The PDF and PNG figures are made for a page of a paper**: the panels with d and p stand side by side, the plot and the maps are
+  smaller, at 300 dpi, and the words under the figure are left to the page. The static figures of `plots` have the same layout.
+- "In short" marks each "yes" with a green tick, and "Would I see a known effect?" has its mark again.
+- "How should I plan the next experiment?" says that small differences are found less often than the 4 in 5 planned, about 6 in 10, and that an idea from
+  these repeats is to be tested on new repeats only.
+- "Are there distinct groups of cells?": a group stands clearly apart when 96% or more of its cells' nearest neighbours are in it (before, 91%). Features that repeat one another gave clear groups in data without any. No group, share or p changes; a real group that overlaps the rest is still listed, but less often called clear.
+- The words of "Did I image enough?", "Would I see a known effect?" and the glossary: "not known" is no longer said beside "0 of n", the number of fields needed is said as needed, a report without a control asks how precise each mean is and has a badge, no code name is shown, and each glossary entry says what is calculated ("Fingerprint" is new).
+- The simulation that follows the report's advice against a known truth was run again on 0.5.0a5 (`docs/developer/proposals/does-the-advice-hold.md`): with the repeats advised, a true difference is now found in 84 of 100 new experiments, not in 51. No result of the program changes.
+
+### Fixed
+
+- "In short", "Did I image enough?", "What to add" and "Next experiment" take each number from one place: with 4 or 5 repeats no section asks for "at least 3 in all", and a number of fields that is met gives the number needed, not the number that you have.
+- One well for a condition is said beside "Yes" in "Did I image enough?", and 2 wells are advised in "Next experiment" too.
+- More repeats never read as a weaker answer: "Even with 12 repeats, no more reproducible results are expected."
+- An embedding with 1 repeat says which fields and wells are missing.
+- A change that rounds to ×1.00 is shown with three decimals, and the legend explains × and +/-.
+- The number of fields or repeats advised for several features says for how many of them it is not
+  enough or not known.
+- The heatmap's legend no longer describes a comparison inside each repeat when no repeat holds both
+  conditions. The warning of very small repeats is said once in Details.
+- The report prints a sentence about a figure, a table or a button only where that item is drawn: no "The curve shows…" without a curve, no "The first table lists…" without a table, no "Highlight" without its menu.
+- The groups of cells: the front table marks the groups that are all in one image and says that P1 is the rest and not a group; "one cell can be in more than one group" is printed only with several feature tables; a share of 1e-14% reads 0%.
+- "In short" repeats the warning on conditions with fewer cells for each field than the control.
+- The glossary has no internal notes, and explains the likely range, log ratios, own controls, explainable features, DINOv2, HDBSCAN, the Jaccard index and the shape features.
+- Figures: the toolbar stands beside the plot; long names of repeats, arrows and axes are shortened to what differs or wrapped; every panel has its row names; the rings of the groups are off until the reader asks for them; numbers are white on strong colours; the curves reach the advised number of fields and their axis has a title.
+- What is wider than the page says that it scrolls sideways, and long file names wrap.
+- Two condition colours that were close to others are now dark red and light blue.
+- "Did I image enough?" and "Next experiment" count the same repeats: those that can be judged.
+- A group of cells is planned for only when it has a rule, and the clearest group with one is taken. The page is written when a group's rule cannot be read without repeats.
+- A table without fields says again how to name its field, well or animal column.
+- **No false alarm of copied data with one or two features.** An area in whole pixels and the diameter calculated from it can
+  be equal in two cells by chance. With fewer than 3 continuous features, equal cells count as copies only when they are
+  half of a field or a run in the same order.
+- **The columns that nothing uses are named**, in `check`, in the text report and under "About the input" on the page: for
+  example `saturated` or `loading_control`. Every row still counts.
+- **Several lanes for one condition and repeat** give a warning of their own, in `check` and in the report: number the readings
+  of one sample in a column `technical_repeat` to use their mean. Before, `check` asked for a list of fields, and the report
+  said "no warning".
+- **"Are there distinct groups?"**: the table and the Details name the same conditions, the most different one and every one
+  with p ≤ 0.05, and the repeat that the shares come from.
+- A feature table kept in a folder of its own inside a program's output (`objects/cells.parquet`) brings what
+  preprocessing found in the images, as a table beside the record does. Before, the report said that preprocessing was not run.
+- Blots: the report no longer speaks of a microscope, stage positions, an acquisition order or "one lane per lane". The warning on a small control that several conditions share says in one sentence that they are compared with the same control lane of each repeat. A table of cells without fields keeps every note. The PDF and PNG figures leave out the two empty heatmaps, so their letters are those of the page. The page writes the name of the repeat above each point.
+- "Which conditions are more similar to each other?" says that a small p does not show the same difference in each repeat. A square without a test has a "–", and "closest" and "furthest" name the pairs that share a repeat.
+- "?" for a repeat has the direction of its difference (?↑, ?↓), and a reproducible result that no repeat shows alone says "Together, the repeats agree".
+- When more repeats are not expected to add a reproducible result, "Next experiment" says so.
+- p-values of 0.001 or less are always written "≤ 0.001": 0.001 is the smallest that 999 shuffles can give, and "< 0.001" beside it read as a stronger result.
+- The Details of "Would I see a known effect?" say that the check of new kinds asks another question.
+- `check` counts the rows from 1, and names the values of exactly 0 in a table of blots.
+- Report, "Do the features differ between conditions?": a difference is reproducible across repeats when the paired
+  test and the cell-level screen both give p ≤ 0.05, everywhere. The text report's reading and
+  the plan of the next experiment used the paired test alone, so one report could call the same
+  feature reproducible and not reproducible; a report of one feature did the same on its page. When
+  only the paired test passes, the reading now says "p ≤ 0.05, but not a candidate" and why.
+- The report: the feature said to need the most fields is the one with the largest
+  number in the report's own table; when no well holds enough fields to judge its own mean, it
+  says so and how many fields that takes, instead of "met for none of the features".
+- Report: no number of fields beyond 4 times those acquired is printed for "4 of 5" either, in
+  the table, the comparisons, the headline and the page.
+- Report, "Do the features differ between conditions?": the reason for no test within a repeat gives the true
+  numbers of wells a side, and "enough" of each well is told apart from that of the comparisons.
+- Report page: long file names wrap in "Fields to check"; the badge above it agrees with the
+  text; the error of the mean is said with the same measure everywhere, and beside the 5% rule
+  it is said that the rule uses the upper limit of the error.
+- **A group's rule is applied to the values it was fitted on.** With normalised values, the shares of cells and fields in
+  "Plan the next experiment", and the code to label the cells, could be wrong. The code also writes thresholds in full.
+- **Two different stains are no longer compared when the channel order differs between images:** `planes_as_features` can
+  split by `channel_id`, and a split by channel number is refused when one number is several channels.
+- Windows with Python 3.13 or 3.14: unchanged tables are read again; they were refused with "changed while it was read".
+- A feature table with several controls and their conditions is checked and run; it was refused. A condition listed under none of
+  them is named as described, not compared.
+- **Values that change in special cases:** the smallest possible p with more than 16 repeats, energy distance and MMD of
+  very large groups, the p-values of the clustering test, a condition whose values are all equal (no longer "differs in
+  spread"), conditions named by numbers beside text, and names such as `1` and `"1"`, which are never merged. A control group
+  that spans several repeats gives each repeat its own mean. `sign_flip_test` of an empty list returns NaN, not p = 0.
+- "Whole fields took", the fields to image for a number of cells, counts the fields of wells without any cell.
+- A green mark no longer hides what was not judged: the answers say which wells, features or repeats could not be assessed.
+- `html_report` no longer stops when fewer than 3 features vary: the page has no maps and says why. It refuses tables other than
+  those the report was run on: after reading a table again, run `report()` again.
+- Names that hold HTML are shown as text. Features whose names give one file name get two files.
+- Out-of-memory and index errors: the covariance rules on wide tables, and `optimise` on a condition with cells in only one
+  or two fields.
+- **Live:** a corrected field is no longer lost, a changed value of a field already judged is refused, notes of several lines
+  are read, a manifest line cut short is named, and any column can be `fov_col`.
+- The guided session keeps a phenotype column out of the features, and asks for the conditions of each control instead of
+  guessing them from names.
+- The benchmark scores a rule on every run, and refuses missing evidence and mixed runs.
+- A stopped run leaves the earlier page and zip whole. CSV files have the same line ends on every system. On Windows,
+  `print(check.summary())` works when the output goes to a file.
+- Slices saved as separate files (`f1_z00`, `f1_z01`) give a warning also when their names are the `position_id`. A feature
+  output of a time series is refused with the reason.
+- A CSV with `;` between its columns is refused with how to save it.
+- The example notebook starts in a fresh environment.
+- Many sentences of the report that were untrue, unclear or contradicted each other.
+- Report page: clearer and more exact sentences on the dataset, the fields, the maps and the groups.
+  The legend of the closest neighbours gives the number of neighbours that was used, a UMAP of a
+  sample says so, “new kinds” is “Not known” when no group had enough fields, and the badge of a
+  positive control seen in too few repeats is “Not known”. No value and no CSV file changed.
+- 220 reports of our test data sets were read again and the page, its legends and its figures corrected: every
+  mark of the heatmaps is drawn; a figure legend names only the panels, repeats and marks that its
+  figure shows; a condition has one colour in every figure; "Did I image enough?" says "No" when
+  no result has enough fields, and says what could not be judged; designs with different donors
+  are never called reproducible; advice shared by several results is said once; a table with one
+  row per field is described in fields. No statistic changed.
+- With different donors in each condition, `results_and_advice.csv` no longer says `reproducible`: its `result` is
+  `differs between these biological repeats` or `not shown to differ`.
+- The figures and their legends say all that they show: a distance calculated through the control has its † in the PNG, the PDF and
+  the figure legend, green is explained, and a heatmap legend names only the marks drawn and gives the right reason when
+  no test was made across repeats.
+
+### Removed
+
+- The columns with a corrected p (`q_...`, `q`, `repeats_needed_all`) of the result tables: they held the p itself since p-values are no longer corrected. The ranking and `heatmap_d.csv` give `p_cells` and `p_paired` in their place.
+- `Setup.experiment`, its question in the guided session and the setting `[entry.experiment]`: they only chose which tests were corrected together.
+- **The setting names of 0.3 and earlier are no longer explained:** a key under `[common]` or `[table]` is refused as
+  unknown, and an output of 0.3 cannot be given as settings. Write a new file with `morphocoverage settings -o FILE`.
+- Public names that nothing used: `transforms.ColumnWeights`, `calibration.pool_calibration`,
+  `workflows.benchmarks.grid_warnings` (use `Benchmark.summary`), `strategies.scalar_precision.required_fovs`,
+  `statistics.first_detection_fovs` (use `fovs_to_detect(..., 1)`), `StrategyResult.runtime_seconds` (use
+  `compute_seconds`), `integrity.CHECKS`, `metadata.OPTIONAL_GROUP_COLUMNS`, `retrospective.report.SHORT_QUESTIONS`, the
+  benchmark scores `FrechetError`, `EnergyError` and `MMDError`, `distances.frechet_distance` and `distances.mmd_squared`.
+- The module `moved_settings`, and `tools/compare_statistics_0_2_0.py` with its records.
 
 ## 0.4.0 - 2026-12-22
 

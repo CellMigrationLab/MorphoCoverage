@@ -16,6 +16,7 @@ from .._style import Status
 from ..glossary import PHRASES, slug
 from ..sampling_unit._text_bank import section as texts
 from ._document import report_settings
+from ._html_choice import CHOICE_SCRIPT
 from ._html_data import LINKED, json_island
 from ._html_map_highlight import HIGHLIGHT_SCRIPT
 from ._html_plotly import plotly_js
@@ -163,7 +164,8 @@ def plotly_scripts(specs: list[dict], embedding: bool) -> str:
     data = json_island(specs)
     return (
         f'<script type="application/json" id="feature-data">{data}</script>'
-        f"<script>{plotly_js()}</script><script>{HIGHLIGHT_SCRIPT}{PLOTLY_SCRIPT}</script>"
+        f"<script>{plotly_js()}</script><script>{HIGHLIGHT_SCRIPT}{PLOTLY_SCRIPT}"
+        f"{CHOICE_SCRIPT}</script>"
     )
 
 

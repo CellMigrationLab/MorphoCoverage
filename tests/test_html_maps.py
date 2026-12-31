@@ -148,10 +148,10 @@ def test_the_pages_code_labels_the_groups_own_cells_with_repeated_row_labels(lab
 
 
 def test_the_combined_map_says_each_tables_share_of_each_axis():
-    shares = {"explainable": [0.42, 0.9], "DINOv2": [0.58, 0.1]}
+    shares = {"named features": [0.42, 0.9], "DINOv2": [0.58, 0.1]}
     assert share_lines(shares, (0.3, 0.2)) == [
-        "PC1: explainable 42%, DINOv2 58%.",
-        "PC2: explainable 90%, DINOv2 10%.",
+        "PC1: named features 42%, DINOv2 58%.",
+        "PC2: named features 90%, DINOv2 10%.",
     ]
 
 
@@ -390,9 +390,9 @@ def test_the_page_has_no_map_when_fewer_than_three_features_vary(tmp_path):
 @pytest.mark.parametrize(
     ("columns", "table_columns", "mapped", "missing"),
     [
-        ({"aspect": 1.0}, (), ["Combined", "DINO"], "Explainable"),
-        ({}, ("e0", "e1"), ["Combined", "Explainable"], "DINO"),
-        ({"aspect": 1.0}, ("e0", "e1"), ["Combined"], "Explainable and DINO"),
+        ({"aspect": 1.0}, (), ["Combined", "DINO"], "Named features"),
+        ({}, ("e0", "e1"), ["Combined", "Named features"], "DINO"),
+        ({"aspect": 1.0}, ("e0", "e1"), ["Combined"], "Named features and DINO"),
     ],
 )
 def test_a_feature_table_of_too_few_varying_columns_has_no_map_and_is_named(
@@ -549,10 +549,10 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
 
 
 def test_the_combined_caption_counts_the_features_of_every_explainable_table():
-    # Before, "0 explainable features and 798 columns of 4 other tables".
+    # Before, "0 named features and 798 columns of 4 other tables".
     columns = {"shape": 20, "texture": 10, "DINOv2": 768}
     words = combined_words(columns, ("shape", "texture"))
-    assert words.startswith("30 explainable features and 768 columns of the table DINOv2,")
+    assert words.startswith("30 named features and 768 columns of the table DINOv2,")
     alone = combined_words({"shape": 20, "texture": 10}, ("shape", "texture"))
-    assert alone.startswith("30 explainable features of 2 tables, standardised")
-    assert combined_words({"explainable": 17, "DINOv2": 768}).startswith("17 explainable")
+    assert alone.startswith("30 named features of 2 tables, standardised")
+    assert combined_words({"named features": 17, "DINOv2": 768}).startswith("17 named")

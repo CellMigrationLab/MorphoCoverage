@@ -65,6 +65,11 @@ def general(text: str) -> str:
     return f'<p class="general">{TERMS.annotate(say(text))}</p>'
 
 
+def uses(text: str) -> str:
+    """Which kinds of feature tables a section reads; empty without a text."""
+    return f'<p class="uses">{html.escape(text)}</p>' if text else ""
+
+
 def part(
     title: str,
     answer: str = "",
@@ -73,13 +78,16 @@ def part(
     *,
     about: str = "",
     level: int = 3,
+    read: str = "",
 ) -> str:
     """One question inside a card, with its own Details: what the figure shows (``about``), then
-    the ``answer`` directly above it (``view``, markup); empty without either."""
+    the ``answer`` directly above it (``view``, markup), and the tables it ``read``; empty without
+    either."""
     if not answer and not view:
         return ""
     parts = [
         f'<div class="part"><h{level}>{say(title)}</h{level}>',
+        uses(read),
         general(about) if about and view else "",
         f'<p class="answer">{TERMS.annotate(html.escape(answer))}</p>' if answer else "",
         view,
@@ -97,12 +105,15 @@ def card(
     status: Status | None = None,
     assumes: str | None = None,
     about: str = "",
+    badge: str = "",
 ) -> str:
-    """The card of a section, the same for every one: its badge and its question, the ``answer``
-    (text), the general text (``about`` in its place, when these data need another), what shows
-    the answer (``view``, markup), what it assumes and the rest folded (``details``, markup)."""
+    """The card of a section, the same for every one: its badge (``badge``: in other words) and its
+    question, the ``answer`` (text), the general text (``about`` in its place, when these data need
+    another), what shows the answer (``view``, markup), what it assumes and the rest folded
+    (``details``, markup)."""
     section = SECTIONS[key]
-    badge = chip(status, section.badges[status]) + " " if status in section.badges else ""
+    said = badge or section.badges.get(status) if status else ""
+    badge = f"{chip(status, said)} " if status and said else ""
     parts = [
         f'<section class="card" id="{key}"><h2>{badge}{html.escape(title_of(key))}</h2>',
         f'<p class="answer">{TERMS.annotate(html.escape(answer))}</p>' if answer else "",

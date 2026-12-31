@@ -23,6 +23,11 @@ confidence, of {checks} checks{comma}{pooled}): a phenotype seen as well as the 
 by no FOV yet, could still be in"""
 "fields that differ" = """
 ; {share} of fields differ more than random {observations} would (5% expected)"""
+"new states" = """
+new states come from {fields}, with {held} in all{chance}; open their images to see what they are"""
+"false alarms" = """
+; false alarms alone would give about {expected}, up to {most}, of the {judged} fields judged, a
+number that can be far too low on real data ({source})"""
 level = "between the fields of each group ({groups})"
 "whole fields against random" = """
 the error of a mean from whole fields is {times:.1f} times that from as many random {observations}
@@ -76,6 +81,7 @@ measured ({smallest:.0f} {unit}){apart}"""
 fields = """
 Fields: the error of a mean from whole fields is {times:.1f} times that from as many random
 {observations} (median; {spread}){differ}."""
+controls = ", against {share} of the controls' own {words}, each scored against the other controls"
 "one feature" = " (on one feature: not informative beyond the difference of the means)"
 "own control" = "each against its own control, farther from it"
 unusual = """

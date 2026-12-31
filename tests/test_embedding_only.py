@@ -1,6 +1,6 @@
-"""Embedding-only reports (owner, 2026-10-06): a Setup with no explainable feature and no
+"""Embedding-only reports (owner, 2026-10-06): a Setup with no named feature and no
 readout, the other feature tables alone, through report, html_report, scan_design, guide,
-optimise and live; what needs explainable features said once each with ➖, the whole-table
+optimise and live; what needs named features said once each with ➖, the whole-table
 test the only test of "Do the features differ between conditions?", unusual observations on the
 tables."""
 
@@ -63,10 +63,7 @@ def test_what_needs_explainable_features_is_said_once_each_with_the_marker(run):
     assert (
         short.count("➖ Per feature (the discovery, the heatmap, SuperPlots): not applicable") == 1
     )
-    assert (
-        "➖ Why count fields, and not only cells? — not applicable: no explainable features"
-        in short
-    )
+    assert "➖ Why count fields, and not only cells? — not applicable: no named features" in short
     assert "Any issues with your measurements? — Not known: there are no named features" in short
     assert result.discovery is None and "contrast" not in result.results
 
@@ -87,7 +84,7 @@ def test_unusual_observations_read_the_tables_and_say_so(run):
     *_, result = run
     unusual = result.results["unusual"]
     assert unusual.settings["feature_cols"][:2] == ["e0", "e1"]
-    assert "the 12 columns of DINO (there are no explainable features)" in unusual.settings["space"]
+    assert "the 12 columns of DINO (there are no named features)" in unusual.settings["space"]
     assert "on the 12 columns of DINO" in " ".join(unusual.summary().split())
 
 
@@ -146,7 +143,7 @@ def test_the_guided_session_skips_features_and_readout_and_offers_the_aim(tmp_pa
     assert result.answers.aim == "fingerprint_label" and result.answers.rare_label == "mitotic"
     text = "\n".join(said)
     assert "Which features do you want to assess?" not in text
-    assert "With no explainable features, what should the imaging get right?" in text
+    assert "With no named features, what should the imaging get right?" in text
     setup = result.setup
     assert setup.embedding_only and setup.rare_label == "mitotic"
     assert [c.description for c in setup.fingerprint] == [

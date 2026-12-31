@@ -1,0 +1,100 @@
+# “What do the {many} behind a result look like?”: pictures cut from the images, when they can be
+# read. One legend is under all the features.
+
+title = "What do the {many} behind a result look like?"
+general = """
+Real {many} from your images, for the best-ranked features: the reproducible ones first, then the largest
+differences. Compare the conditions. Then see whether every repeat shows the same. Yellow: the measured
+outline."""
+assumes = """
+The outlines are right: a wrong outline gives a wrong value and a wrong picture. A few {many} are
+examples. They prove nothing."""
+shown = "Every picture, with its image, its outline number and its value, is in the file {file}."
+more = """
+Not shown: {names}. The pictures stop at {features} features, {conditions} conditions,
+{repeats} repeats of each condition and about {size} MB."""
+alike = """
+Skipped, as nearly the same as a feature shown (a correlation of about {ALIKE} or more): {names}."""
+few = "With only 1 or 2 {many} for a condition in a repeat, each is shown once."
+missing = """
+{n} of the {of} pictures are empty: their image or outline file was not found, was changed after the
+measurement or could not be read."""
+
+# In sight, under the pictures of a view; the legend is closed at first.
+key = "Number: the value{unit}. White bar: {bar} {unit_bar}. Channel: {channel}."
+
+# The two views, and a condition's mark.
+[views]
+label = "Which {many}"
+typical = "Close to the median"
+range = "Low, middle and high"
+low = "low"
+middle = "middle"
+high = "high"
+reproducible = "✓ reproducible"
+candidate = "● candidate (exploratory)"
+control = "control"
+empty = "no picture"
+few = "only {n} here"
+
+[legend]
+question = "How were the {many} chosen?"
+rule = """
+By a rule, never by hand. For each condition in each repeat, all its {many} in the report that have a value
+are used."""
+typical = """
+Close to the median: the {n} {many} with the values closest to the median."""
+range = """
+Low, middle and high: the {one} closest to the value that {low}%, {middle}% and {high}% of the {many} are below."""
+ties = "At equal distances: the first in the order of field name and outline number."
+read = "How do I read a picture?"
+outline = """
+The measured outline. Some features read only a part of the {one}, or what is around it: see the name of
+the feature."""
+outside = "Outside the image."
+scale = """
+In one view of a feature, all pictures have the same scale: see the white bar. The two views can have
+different scales."""
+"no scale" = "The pixel size is not known, so sizes are in pixels."
+paired = """
+For one feature in one repeat, all conditions have the same black and white. Their brightness can be compared if the
+images were taken with the same settings. The brightness of two repeats cannot."""
+unpaired = """
+All pictures of one feature have the same black and white. Their brightness can be compared if the images
+were taken with the same settings."""
+limits = """
+Black and white are set from the pixels inside the outlines shown: {black}% of them are darker than black,
+{white}% are darker than white. What is around the {one} can be all black or all white. The values are in the data."""
+channel = """
+Channel: the one in the name of the feature, the first of several. For a name without one: the channel where
+these {many} differ most from the area outside all outlines."""
+
+# For the legend of a figure in a paper.
+[paper]
+typical = """
+Examples of {many} for {feature}: for each condition in each biological repeat, the {n} {many} with the
+values closest to the median."""
+range = """
+Range of {feature}: for each condition in each biological repeat, the {one} closest to the {low}th, the {middle}th
+and the {high}th percentile, from left to right."""
+both = """
+Numbers: the value of each {one}{unit}. Yellow: the measured outline. Channel: {channel}. The same
+brightness limits {where} ({black}% and {white}% of the pixels inside the outlines are darker). Scale bar, {bar} {unit_bar}."""
+within = "for all conditions of a repeat"
+all = "for all pictures"
+
+# Why there are no pictures.
+[why]
+"not found" = "No pictures: the images of these {many} were not found. Expected here: {folder}."
+"other run" = """
+No pictures: the images were prepared again after the {many} were measured, so the outline numbers
+may be different. Folder: {folder}."""
+"no outlines" = """
+No pictures: the program that measured the {many} made their outline numbers itself, and the outline
+files do not have them."""
+"no number" = "No pictures: the table has no outline number (label_id) for each of the {many}."
+stack = "No pictures: the images are films or stacks. This section reads only single images."
+colour = "No pictures: the images are colour images. This section reads only images with channels."
+zarr = "No pictures: the images are OME-Zarr. This section reads only TIFF images."
+nothing = "No pictures: no feature is reproducible or a candidate."
+unreadable = "No pictures: none of the images or outlines could be read. Folder: {folder}."

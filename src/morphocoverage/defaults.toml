@@ -27,7 +27,7 @@ help = "What to compare: population, fingerprint, both, label or fingerprint_lab
 
 [entry.features]
 unit = ""
-help = "The explainable features to assess, by column name, or \"all\" for every one of a feature output's object set but positions and identifiers; empty with other feature tables only."
+help = "The named features to assess, by column name, or \"all\" for every one of a feature output's object set but positions and identifiers; empty with other feature tables only."
 
 [entry.readout]
 unit = ""
@@ -77,6 +77,10 @@ help = "paired: each condition and its control share biological repeats; unpaire
 [entry.targets]
 unit = ""
 help = "The reagent grouping confirmed from the description's suggestions (Setup.targets)."
+
+[entry.images]
+unit = ""
+help = "Pictures in the page: the preprocessing run folder where it is now, or none; else the recorded one."
 
 [entry.n_jobs]
 default = 0

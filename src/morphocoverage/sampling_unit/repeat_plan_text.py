@@ -22,7 +22,7 @@ from .._control import versus
 from .._single_values import SINGLE_VALUES
 from .._style import table, wrap
 from .._wording import change, count, listing
-from ..schema import observation_words, unit_plural
+from ..schema import observation_words, unit_words
 from ._few_observations import few_in_plan
 from ._fields_text import fields_within_reach, rounded_fields, wells_a_side
 from ._text_bank import section
@@ -43,7 +43,7 @@ def field_words(contrast: Any) -> tuple[str, str]:
         and (table["fields"] == table["observations"]).all()
         and (table["control_fields"] == table["control_observations"]).all()
     )
-    return (unit, unit_plural(unit)) if single else ("field", "fields")
+    return unit_words(unit) if single else ("field", "fields")
 
 
 def _plan(contrast: Any) -> pd.DataFrame:

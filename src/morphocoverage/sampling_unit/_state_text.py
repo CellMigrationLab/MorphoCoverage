@@ -81,7 +81,7 @@ def _unusual_head(result: Any, words: str) -> str:
 
 def _space(settings: Any) -> str:
     """The space unusual observations were judged in: ``12 standardized features``, or with
-    other feature tables, which (owner, 2026-10-06: the explainable features, or without them
+    other feature tables, which (owner, 2026-10-06: the named features, or without them
     the tables' weighted combined space)."""
     space = settings.get("space")
     standardized = f"{count(len(settings['feature_cols']), 'standardized feature')}"
@@ -135,6 +135,8 @@ def background_share(result: Any) -> float | None:
     if "reference_group" not in groups:
         return None
     ok = groups[groups["reference_group"].astype(bool) & (groups["status"] == "ok")]
+    if not len(ok):  # a table where no group was scored has no column of scores
+        return None
     scored = int(ok["scored"].sum())
     return int(ok["unusual"].sum()) / scored if scored else None
 
@@ -162,6 +164,14 @@ def _blind_spot(words: str) -> Any:
     return assumption(UNUSUAL["blind spot"].format(words=words))
 
 
+def _share_by_chance(result: Any, words: str) -> list[Any]:
+    """How far a condition's share can be from the controls' without a difference; nothing when
+    no two shares are given to compare."""
+    if single_feature(result) or background_share(result) is None:
+        return []
+    return [assumption(UNUSUAL["share by chance"].format(words=words))]
+
+
 def _nothing_to_score(result: Any) -> bool:
     """Whether no group was scored because each condition and repeat holds one value (a western
     blot): a value has no others to be unusual among, so no reason or remedy is given."""
@@ -180,6 +190,7 @@ def _unusual_cautions(result: Any, words: str) -> list[str]:
     for row in rows:
         if row["status"] != "ok":
             reason = str(row["status"]).removeprefix("not assessed: ")
+            reason = reason.replace("control observations", f"control {words}")
             reasons.setdefault(reason, []).append(row_label(row, keys))
     for reason, groups in reasons.items():
         named = listing(groups, limit=3)
@@ -239,7 +250,8 @@ def unusual_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
     if not single_feature(result) and background(result, words):
         lines.append(wrap(background(result, words), indent, hang=indent + 2))
     observed = observation_words(result.settings)[1]
-    return lines, [*_unusual_cautions(result, words), _blind_spot(observed)]
+    standing = [*_share_by_chance(result, words), _blind_spot(observed)]
+    return lines, [*_unusual_cautions(result, words), *standing]
 
 
 def unusual_full(result: Any, indent: int = 0) -> str:

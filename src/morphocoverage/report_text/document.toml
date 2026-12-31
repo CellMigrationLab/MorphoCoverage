@@ -52,12 +52,13 @@ compares more fields with more technical repeats)."""
 [notes]
 fields = """
 How much the fields differ{rules} and the reasons to inspect a field (influence, neighbours)
-read the readout ({readout}) only{rest} is not judged by {judges}."""
+use only {readout}. {rest}"""
 entered = """
-; the other declared features ({others}) enter {uses}, so a heavy tail or a between-well spread
-in them"""
+The other declared features ({others}) are used for {uses}: how much they vary between fields or
+wells is not judged by {judges}."""
 "not entered" = """
-, so a heavy tail or a between-well spread in the other declared features ({others})"""
+How much the other declared features ({others}) vary between fields or wells is not judged by
+{judges}."""
 "no stage" = """
 No stage coordinates: neighbouring fields were not compared, and spatial redundancy and
 dispersed orders were not assessed."""
@@ -65,7 +66,8 @@ dispersed orders were not assessed."""
 No acquisition order: the recorded order was not replayed, and the random orders treat the
 fields as exchangeable, so a drift or a raster along the acquisition is not seen."""
 copies = """
-Data integrity: the checks found {copies}, and every answer counts them as independent fields."""
+Data integrity: the checks found {copies}. Every answer counts each copy as an independent
+field."""
 "positive pooled" = """
 Positive and reference fields were paired across the whole table (pair_cols=()): every repeat is
 pooled, so a shift between repeats can read as detection."""
@@ -137,6 +139,7 @@ calibration = "Would a simple rule have been sufficient, and how reliable is eac
 cells = "calculated on {values}, {number}in the repeats that hold both conditions"
 share = "the {many}, each 1 (in the state) or 0, as {values}"
 "same number" = "the same number of {many} from each repeat{where}, "
+divided = "normalised values (divided by the mean of the column's condition)"
 points = "; each point above is the share of a field"
 "log ratios" = "compares the log ratios of the repeat means"
 differences = "compares the differences between the repeat means, on raw values"

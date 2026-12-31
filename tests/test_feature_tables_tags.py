@@ -113,7 +113,7 @@ def test_a_bare_table_is_non_explainable_and_gives_the_report_of_before():
     assert bare.summary(detail="full") == named.summary(detail="full")
     assert bare.setup.explainable_tables is None and bare.setup.feature_tables
     # No explainable table, no table column: the result tables as before.
-    assert "(non-explainable)" not in bare.summary(detail="full")
+    assert "(read as a whole)" not in bare.summary(detail="full")
 
 
 # --- 2. Names -------------------------------------------------------------------------------
@@ -230,7 +230,7 @@ def test_one_explainable_table_is_not_weighted():
     assert unusual_space(objects, fovs, alone)[1] is None
     # All the features from one explainable table: one table, nothing weighted either.
     one = Setup(readout="a0", features=features, explainable_tables={"A": features})
-    assert explainable_space(one)[1] is None and copy_tables(one) == {"explainable": features}
+    assert explainable_space(one)[1] is None and copy_tables(one) == {"named features": features}
 
 
 # --- 5. Maps and copy checks per table ------------------------------------------------------
@@ -239,9 +239,9 @@ def test_one_explainable_table_is_not_weighted():
 def test_each_explainable_table_has_its_map_and_its_copy_checks(tagged):
     _, _, result, _ = tagged
     names = list(space_names(result.setup))
-    assert names[:2] == ["Combined", "Explainable"]
+    assert names[:2] == ["Combined", "Named features"]
     assert {"observation table", "fiberfeatures", "CellProfiler", "DINOv2"} <= set(names)
-    assert space_names(result.setup)["Explainable"][1] is not None  # weighted by MFA
+    assert space_names(result.setup)["Named features"][1] is not None  # weighted by MFA
     assert list(copy_tables(result.setup)) == [
         "observation table",
         "fiberfeatures",
@@ -249,8 +249,9 @@ def test_each_explainable_table_has_its_map_and_its_copy_checks(tagged):
         "DINOv2",
     ]
     overview = result.summary(detail="full")
-    assert "fiberfeatures (explainable): 2 feature columns" in overview
-    assert "Explainable features by table: observation table 1, fiberfeatures 2" in overview
+    assert "fiberfeatures (named features): 2 feature columns" in overview
+    assert "DINOv2 (read as a whole): " in overview
+    assert "Named features by table: observation table 1, fiberfeatures 2" in overview
     assert "every column of these tables when none is declared" in overview
 
 

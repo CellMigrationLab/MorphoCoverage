@@ -137,7 +137,7 @@ def test_many_conditions_split_and_many_repeats_are_pooled():
     figures = plots_of_data(objects, fovs, features=["x"], group_cols=GROUPS, technical_col="well")
     ax = figures["x"][0].axes[0]
     assert ax.get_legend() is None
-    assert any("9 wells per biological repeat" in t.get_text() for t in ax.texts)
+    assert "9 wells per biological repeat" in figures["x"][0].caption
 
 
 def test_limits_and_declarations_are_enforced():
@@ -343,8 +343,9 @@ def test_h5_the_palette_note_and_limit_say_what_is_drawn():
     with pytest.raises(ValueError, match="max_technical can be at most 8"):
         plots_of_data(*_pooled_wells(), features=["x"], max_technical=9)
     figure = plots_of_data(*_pooled_wells(), features=["x"], max_technical=1)["x"][0]
-    texts = [t.get_text() for t in figure.axes[0].texts]
-    assert any("the first 1 shaped in order, the others small dots" in t for t in texts)
+    # In the figure's words, never over its points.
+    assert "the first 1 shaped in order, the others small dots" in figure.caption.lower()
+    assert not any("small dots" in t.get_text() for t in figure.axes[0].texts)
 
 
 def test_h10_df2_plots_give_the_top_places_to_the_best_ranked(monkeypatch):
@@ -428,6 +429,27 @@ def test_the_axis_names_the_unit_and_the_n_leaves_out_what_is_not_counted():
         table["repeat_group"] = "single"
     ax = plots_of_data(one, alone, **common)["x"][0].axes[0]
     assert [t.get_text() for t in ax.get_xticklabels()] == ["c0\n8 cells", "c1\n8 cells"]
+
+
+def test_the_axis_of_values_relative_to_the_control_starts_at_0():
+    """Owner, 31 December 2026: a graph that does not start at 0 is bad practice. A negative
+    value stays inside the axis; other values keep the axis of their own range."""
+    objects, fovs = _tables()
+    common = {"features": ["x"], "group_cols": GROUPS, "technical_col": "well"}
+    near = objects.assign(x=1 + 0.01 * np.tanh(objects["x"]))
+
+    def limits(table, note="relative to control"):
+        figure = plots_of_data(table, fovs, value_note=note, **common)["x"][0]
+        return figure.from_zero, *figure.axes[0].get_ylim()
+
+    zero, bottom, top = limits(near)
+    assert zero and bottom == 0 and near["x"].max() < top < 1.1
+    assert limits(near.assign(x=near["x"] - 0.99))[1] == 0  # no room below the smallest value
+    zero, bottom, top = limits(near.assign(x=near["x"].where(near.index > 0, -0.5)))
+    assert zero and bottom < -0.5 and top > near["x"].max()
+    assert limits(near.assign(x=-near["x"]))[2] == 0
+    zero, bottom, _ = limits(near, None)
+    assert not zero and bottom > 0.9
 
 
 def test_a_cluster_is_the_same_whatever_else_is_drawn_and_however_the_rows_are_sorted():

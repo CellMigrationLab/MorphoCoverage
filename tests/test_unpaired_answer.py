@@ -142,7 +142,7 @@ def test_question_9_opens_with_the_declared_test_and_its_n(tables, unpaired):
     said = "npaired design, declared: Welch's t on the means of n = 4 and 4 biological repeats"
     assert said in short and said in _text(unpaired.document.sections["conditions"])
     assert unpaired.document.statuses["conditions"] is Status.OK
-    assert "tumour: 1 of 2 features is reproducible: area. 4 and 4 donors." in short
+    assert "tumour: 1 of 2 features is shown to differ: area. 4 and 4 donors." in short
     assert "rare: Not known: 2 and 4 donors" in short  # both counts named
     assert (unpaired.settings.get("design"), unpaired.setup.design) == ("unpaired", "unpaired")
 
@@ -240,10 +240,10 @@ def test_what_reads_the_control_of_the_same_repeat_is_not_assessed(tables):
     )
     sections = {key: _text(text) for key, text in result.document.sections.items()}
     for key in ("unit", "profile", "controls", "inspect", "populations"):
-        assert f"ot assessed under the unpaired design ({CODE})" in sections[key], key
+        assert "ot assessed under the unpaired design: " in sections[key], key
     assert "ormalising to the control" in sections["unit"]
     assert "influence" not in result.results["inspection"].settings["checked"]
-    with pytest.raises(ValueError, match=f"{CODE}.*normalize|normalize.*{CODE}"):
+    with pytest.raises(ValueError, match="normalize: not assessed under the unpaired design"):
         optimise(
             *tables,
             _setup(design="unpaired", normalize="control_mean"),

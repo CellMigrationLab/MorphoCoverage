@@ -426,8 +426,8 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "alpha_planned": 0.05,
             "experiment": 0,
             "status": (
-                "0 of 2 repeats with an interval of d (two fields a side): the "
-                "variation between repeats is not estimated"
+                "0 of 2 repeats with 2 fields or more of both the condition and its "
+                "control: the variation between repeats is not estimated"
             ),
         },
         {
@@ -449,8 +449,8 @@ EXPECTED_REPEAT_PLAN_EDGES = (
             "alpha_planned": 0.05,
             "experiment": 0,
             "status": (
-                "1 of 2 repeats with an interval of d (two fields a side): the "
-                "variation between repeats is not estimated"
+                "1 of 2 repeats with 2 fields or more of both the condition and its "
+                "control: the variation between repeats is not estimated"
             ),
         },
         {

@@ -3,27 +3,28 @@
 
 # How the feature tables are read.
 [features]
+"same names" = """
+{tables} have the same column names. If they are versions of one model, name the model of each in
+Setup(table_models={{table: model}}): together they then have the weight of one model."""
 explainable = """
-Explainable features by table: {tables}. The columns of an explainable table are explainable
-features, each tested one by one when declared in features, every column of these tables when
-none is declared{weighted}."""
+Named features by table: {tables}. Each is tested one by one when declared in features, every
+column of these tables when none is declared{weighted}."""
 weighted = """
-; novelty, unusual observations and the populations give each table the same weight, so a table of
-many columns does not outweigh one of few"""
+; novelty, unusual observations and the populations of the named features give each of these tables
+the same weight, so a table of many columns does not outweigh one of few"""
 "no features" = """
-{tables}. With no explainable features, each table is tested whole (“Do the features differ
+{tables}. With no named features, each table is tested whole (“Do the features differ
 between conditions?”) and read by the maps, the populations, {read} and its own fingerprint;
 never feature by feature."""
 others = """
-{tables}. The {others} tables are never tested feature by feature: they are tested whole, beside
+{tables}. The other tables are never tested feature by feature: they are tested whole, beside
 the features, and join the maps, the populations, the copy checks and their own fingerprints,
-not novelty or unusual observations, which read the explainable features only; in the combined
-space each table counts as much as the explainable features, its first axis weighing as much as
-theirs."""
+not novelty or unusual observations, which read the named features only; in the combined
+space {weight}."""
 combined = """
 the weighted combined space of {tables} (each table given the same weight; there are no
-explainable features)"""
-"one table" = "the {columns} of {tables} (there are no explainable features)"
+named features)"""
+"one table" = "the {columns} of {tables} (there are no named features)"
 "each weighted" = ", each of their {tables} tables given the same weight"
 
 # “Batch”: the values of the other tables centred per biological repeat.
@@ -40,7 +41,7 @@ Batch: the other tables are not centred, as no condition is in every repeat of a
 they are read as given."""
 values = "the other feature tables centred per biological repeat (Batch, below), never divided"
 
-# A report without explainable features: what does not apply, and why.
+# A report without named features: what does not apply, and why.
 [not_applicable]
 enough = "➖ Per feature (the difference from the control, the mean's precision): "
 conditions = "➖ Per feature (the discovery, the heatmap, SuperPlots): "
@@ -56,26 +57,28 @@ not applicable: no biological repeat column, and the whole-table test compares t
 # The fingerprint of a table; k is the number of its principal components.
 [fingerprint]
 read = """
-read on its first {components} principal components (k at most a fifth of the median group's
-{median} and at most its {columns}{small})"""
-small = "; not assessable in {groups}, {hold} fewer than {share} k, {least}"
+read on its first {components} principal components (at most a fifth of the {median} of a typical
+group, and at most its {columns}{small})"""
+small = "; not assessable in {groups}, {hold} fewer than {least}"
 unvalued = """
 ; not assessable in {groups}, {their} {many} without a value here: no own control in the repeat,
 or a value missing"""
 "not assessable" = "{title}: {named} (not assessable here, see \"Did I image enough?\")."
 judged = "{title}: {named} (judged on held-back fields by optimise)."
-"too small" = "{what} is not assessable in {groups}: fewer than {share} k, {least}."
+"too small" = "{what} is not assessable in {groups}: fewer than {least}."
 "no value" = """
 {what} is not assessable in {groups}: {many} without a value here, no own control in the repeat
 or a value missing."""
 "no group" = """
 no group holds {min_fields} fields, so no group sets the number of its principal components"""
 "small groups" = """
-its typical group holds {median}, and at least {least} are needed (for {least_components}
-principal components, which can be at most a fifth of the median group)"""
+a typical {group} holds {median}, and at least {least} are needed"""
 
 # The tests on all the columns of a table at once, in “Do the features differ between conditions?”.
 [whole]
+parts = """
+Each channel alone, tested in the same way (within-group SDs between the centres; ✓: p ≤ {ALPHA}
+across the repeats). It says where the difference is seen."""
 title = """
 The whole tables, each condition against its own control on all of a table's columns at once:"""
 how = """
@@ -99,7 +102,7 @@ apart = "; the centres {distance:.2f} within-group SDs apart"
 The rows across experiments of the contrast table are tested feature by feature only: {why}."""
 "across, not tested" = """
 The rows across experiments of the contrast table are not tested: {why}, and there are no
-explainable features to test them on."""
+named features to test them on."""
 ratios = "a difference of log ratios has no meaning in a table such as an embedding"
 masters = """
 the whole-table test compares each condition with its own control, not the controls with the
@@ -112,3 +115,32 @@ centred = "centred per biological repeat, against each condition's own control"
 relative = """
 each relative to its own control's mean in its repeat, as a log ratio when the feature is
 declared on the ratio scale or, undeclared, every value is positive, else as a difference"""
+
+# The figure of the other tables against the control.
+[whole_figure]
+title = "Each embedding against the control"
+rows = "embedding"
+split = """
+A row with the name of an embedding alone: all its columns together. This row gives the answer in the
+report. A row with a channel: the columns of that channel alone. These rows show in which channels the
+difference is seen."""
+one = "All the columns of an embedding are read together, as one answer for each condition."
+switch = ["As listed", "Clustered"]
+hover = "{table}, {condition}: {distance} SD from the control"
+"hover, p" = "; p on the repeats {p}"
+distance = """
+How far the mean of the condition is from the mean of the control, over all the columns of the row,
+in SD of the observations inside a condition. A mean is that of the field means: each field counts the same. It has no direction (never below 0), and chance alone
+gives some distance. Compare the rows with one another, not with Cohen's d of one feature."""
+tick = """
+Reproducible: the condition moves away from the control in the same direction in the repeats
+(one-sided t-test on the repeats, p ≤ {ALPHA}, not corrected for the number of tests). Each repeat is
+measured in the direction of the other repeats. They share these directions, so t is made smaller and p
+larger than in a plain paired t-test. For an embedding, this test alone decides."""
+dash = "Not tested."
+paper = """
+Distance between each condition and {against} in the embeddings, as the length of the mean shift over the
+repeats in units of the pooled standard deviation within conditions.{parts} Ticks (✓), p ≤ {ALPHA} in a
+one-sided t-test on the projections of each repeat's shift on that of the other repeats, with t multiplied by
+√((n − 2)/(2(n − 1))), n being the number of repeats; not corrected for multiple comparisons."""
+"paper, parts" = " Rows show all columns together, then the columns of each channel alone."

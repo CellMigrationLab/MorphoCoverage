@@ -33,14 +33,14 @@ few = """
 
 # What the text assumes; {compared} is one of the two after it.
 [assumes]
+tested = ", and every group's share was tested against the control's, none with p ≤ {ALPHA}"
 text = """
 Assumptions: The {many} of every condition are clustered together{compared}; the main
 population, holding most of them, is the rest, listed and not tested. Every other cluster on the
 UMAP is a group: exploratory, none is rejected. It stands clearly apart when {purity} or more of
 the {neighbours} nearest neighbours of its {many} are in it too (neighbours inside); below, it
 can be a part of a continuum. The answer is that no group stands clearly apart only when none
-reaches this share, the clustering, allowed to answer one group, finds no other, and every
-group's share was tested against the control's, none with p ≤ {ALPHA}. Whether a group is a
+reaches this share, the clustering, allowed to answer one group, finds no other{tested}. Whether a group is a
 separate state or the end of a continuum (the most extreme {many} of a gradient) is not decided
 from the numbers: no test of a gap told the two apart reliably at these sizes, so open the
 images of its fields to validate it. Its rule is the simplest one on the features (at most two
@@ -65,9 +65,9 @@ mostly = """
 mostly {condition}, {share} of its {many}: the difference between the conditions can be the
 reason"""
 "few values" = """
-its rule thresholds {features}, {what} with few distinct values: the rule rests on the {many}
-off the most common value"""
-"no rule" = "found in {spaces} only; no rule in the explainable features describes it"
+its rule uses {features}, {what} with few distinct values: many {many} share the same value"""
+"named traits" = "; named features that differ most: {traits}"
+"no rule" = "found in {spaces} only; no rule in the named features describes it"
 undescribed = """
 Not found on the named features alone, so no rule on them describes these groups: {groups}."""
 "no features" = "There are no named features, so no rule describes the groups."

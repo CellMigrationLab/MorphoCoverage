@@ -316,11 +316,15 @@ def _pooled_fields(profile: pd.DataFrame) -> list[str]:
     return [f"Fields ({row.where}): {row.statement}." for row in rows.itertuples()]
 
 
-def _against_controls(unusual: Any) -> str:
-    """``, against 4% of the controls' own``: the background every share reads against (audit
-    A5); empty when the controls are not scored."""
+def _against_controls(unusual: Any, words: str) -> str:
+    """``, against 4% of the controls' own cells, ...``: the background every share reads against
+    (audit A5); empty when the controls are not scored."""
     background = background_share(unusual)
-    return "" if background is None else f", against {percent(background)} of the controls' own"
+    return (
+        ""
+        if background is None
+        else TEXT["controls"].format(share=percent(background), words=words)
+    )
 
 
 def _unusual_share(unusual: Any, words: str) -> str:
@@ -347,7 +351,7 @@ def _unusual_share(unusual: Any, words: str) -> str:
         words=words,
         shares=shares,
         groups=scored_label(unusual),
-        controls=_against_controls(unusual),
+        controls=_against_controls(unusual, words),
     )
 
 
@@ -510,7 +514,7 @@ def unusual_alone(unusual: Any, clustering: Sequence[Any] = ()) -> str:
         return ""
     shares = span(scored_shares(unusual), "percent")
     words = unusual.settings.get("words") or observation_words(unusual.settings)[1]
-    against = _against_controls(unusual)
+    against = _against_controls(unusual, words)
     tested = ok[~ok["reference_group"].astype(bool)] if "reference_group" in ok else ok
     if len(tested) == 1:  # the counts behind the one share: 11% of 9 images is one image
         shares += f" ({int(tested['unusual'].iloc[0])} of {int(tested['scored'].iloc[0])} {words})"
@@ -536,11 +540,12 @@ def profile_answer(
             effect = (groups.loc[ok, "design_effect"].astype(float) ** 0.5).median()
         # One observation per field: fields and observations coincide, no ratio to give (B21).
         single = str(fields["statement"].iloc[0]).startswith("each field holds one of")
-        parts.append(
-            f"one of the {words} per field"
-            if single
-            else TEXT["whole fields"].format(times=effect, words=words)
-        )
+        if words != "fields":
+            parts.append(
+                f"one of the {words} per field"
+                if single
+                else TEXT["whole fields"].format(times=effect, words=words)
+            )
     parts += [alone] if (alone := unusual_alone(unusual, clustering)) else []
     parts += names
     if seen and not clustered:

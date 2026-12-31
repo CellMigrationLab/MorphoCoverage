@@ -10,7 +10,7 @@ Population summary: not declared (tolerances=()), the whole distribution being t
 mean-precision rules are not declared; the tests still compare the mean of {readout} between the
 conditions."""
 "no readout" = """
-Population summary: none, as there is no readout (no explainable features, an embedding-only
+Population summary: none, as there is no readout (no named features, an embedding-only
 report), so the mean-precision rules are not applicable; the targets are the fingerprint of each
 feature table and the labelled phenotype, when declared."""
 "within, short" = ", within {tolerances} (judged on held-back fields by optimise)"
@@ -79,7 +79,7 @@ no feature columns declared, so new phenotypes are not assessed; unusual {many} 
 alone, the other tables never entering them"""
 "no features" = """
 no feature columns declared, so unusual {many} and new phenotypes are not assessed"""
-"no novelty" = "new phenotypes are not assessed (no definition of new: novelty)"
+"no novelty" = "new phenotypes are not assessed (the setting novelty was not given)"
 "no novelty, no control" = """
 {columns}; {new}, and unusual {many} are not assessed without a control"""
 "no control" = "{columns} for {seen}; unusual {many} are not assessed without a control"
@@ -253,12 +253,13 @@ readers = """
 the analyses that read every feature at once (the maps, the populations, the separation, unusual
 observations, the whole-table tests)"""
 "left out" = """
-{features} left out of {readers}, with no value for more than {share} of the {many} measured in
-their table, which stay: {shares}."""
+{features} left out of {readers}: {shares}. This is the share of the {many} measured in their table
+that have no value there, and it is more than {share}. No {many} are left out for them."""
 "table gone" = " No column of {tables} is left, so they do not read it."
 kept = """
-Kept although more than {share} of the {many} measured in their table have no value, as the
-Setup names them: {shares}. This costs {readers} {cost} of {total} ({cost_share}); without these
-features they would keep them."""
+Kept because your settings name them, although more than {share} of the {many} measured in their
+table have no value: {shares}. So {cost} of {total} ({cost_share}) are left out of
+{readers}. Without these features, those {many} would be used."""
 "not measured" = "without any value of {name}, not measured there,"
 negative = ", so its control mean is negative"
+others = "; none in the others"

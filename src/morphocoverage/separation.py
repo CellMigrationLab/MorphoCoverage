@@ -2,7 +2,7 @@
 share them.
 
 A descriptive score, with no p-value (owner, 2026-10-05), to read each map and to compare
-feature tables side by side (the explainable features, a DINOv2 and a DINOv3 embedding, and
+feature tables side by side (the named features, a DINOv2 and a DINOv3 embedding, and
 their weighted combined space):
 
 - **by condition**: per biological repeat, each observation's ``k`` nearest neighbours among
@@ -48,7 +48,7 @@ chance) / (1 - chance)``; the repeats separate more when theirs is larger and at
 
 The features of a space are robustly standardised (``embedding``'s median and MAD, a
 feature with one value left out), then weighted when the space is the combined one
-(``blocks``: each table divided by its first singular value, ``feature_tables.mfa_weights``)
+(``blocks``: its feature tables, ``feature_tables.mfa_weights``)
 or has fixed ``weights``; distances are Euclidean. An observation missing a value of the
 space is left out (counted); a repeat holding one condition says nothing and is left out
 (counted). Above ``MAX_POINTS`` observations a group is scored on a seeded sample of the

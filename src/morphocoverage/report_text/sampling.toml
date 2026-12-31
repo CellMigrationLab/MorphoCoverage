@@ -12,12 +12,15 @@ that from as many random {words} (median {median}, over {groups}). Above 1, SD /
 How variable are the fields ({feature})? Each field holds one {unit}, so fields and {words}
 coincide: a mean from whole fields is a mean of as many random {words} (design effect 1), and SD /
 sqrt(n), n the fields, is its error."""
+"one per field, a field" = """
+How variable are the fields ({feature})? The error of their mean is SD / sqrt(n), n the fields."""
 spread = """
 The fields spread by {spread} of their mean (the SD over fields; median {median}, over
 {groups})."""
 "one per field, statement" = """
 each field holds one of the {words}, so a mean from whole fields is one of as many random {words}
 (design effect 1)"""
+"one per field, statement, a field" = "the error of a mean is SD / sqrt(n), n the fields"
 "no value" = "{words} with no value were left out: {numbers}{where}"
 flat = """
 the {words} do not vary within any field in {groups}, so its fields cannot be compared with random
@@ -96,6 +99,9 @@ beyond the difference of the means, so no share is given."""
 background = """
 Background: the controls' own {words}, scored the same way against the other control groups, are
 {share} unusual, {flagged} of {scored}; a condition's share reads against it."""
+"share by chance" = """
+The share of unusual {words} is often two or three times that of the controls without any real
+difference: each value is relative to its control, and wells or samples differ anyway."""
 "blind spot" = """
 A state the reference already holds, at any share, is not unusual: only its share can change, and
 the populations (“Are there distinct groups of {words}?”) compare each condition's share of such a
@@ -149,8 +155,11 @@ tied = "the field medians do not vary within a condition and repeat"
 "log scale" = "on the log scale for {features}, else on the values"
 "one per field" = "; each field holds one {unit}, so this reads single {units}"
 chance = """
-by chance, about {expected} of the {values} values checked would be this far (for a normal
-distribution)"""
+by chance, about {expected} values this far would be expected among the {values} checked (for a
+normal distribution)"""
+"chance, none" = """
+by chance, almost none of the {values} values checked would be this far (about {expected} expected,
+for a normal distribution)"""
 far = "{sds} SDs or more from the other fields of"
 none = "none: no field {far} its condition and repeat{how}, {scope}"
 found = """

@@ -194,7 +194,7 @@ def test_the_page_draws_a_table_without_a_condition_column(reported) -> None:
     ``KeyError: None``), every observation in them."""
     for case in ("no condition", "neither"):
         page = reported[case][1]
-        assert '"name": "single"' in page or '"name":"single"' in page
+        assert '"name": "all fields"' in page or '"name":"all fields"' in page
 
 
 def test_one_repeat_skips_the_t_test_with_its_reason(tmp_path) -> None:

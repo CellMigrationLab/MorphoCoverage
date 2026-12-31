@@ -8,11 +8,13 @@ canonical order is ``schema.canonical_fields``).
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from functools import cached_property
 from typing import Any
 
 import pandas as pd
 
 from .._control import control_text, group_matches
+from .._seeds import group_key
 from ..data_check import validate_input_tables
 from ..evaluator import iter_analysis_groups
 from ..metadata import column_names
@@ -38,9 +40,18 @@ def validated(
     )
 
 
-def groups(data: ValidatedInput) -> list[tuple[dict[str, Any], ValidatedInput]]:
-    """The independent analysis groups, as ``(group, data)`` pairs."""
-    return list(iter_analysis_groups(data))
+class Groups(list):
+    """The independent analysis groups, as ``(group, data)`` pairs, found by their key."""
+
+    @cached_property
+    def by_key(self) -> dict[str, ValidatedInput]:
+        """The data of each group by its ``group_key``."""
+        return {group_key(group): data for group, data in self}
+
+
+def groups(data: ValidatedInput) -> Groups:
+    """The independent analysis groups of ``data``."""
+    return Groups(iter_analysis_groups(data))
 
 
 def matching_groups(

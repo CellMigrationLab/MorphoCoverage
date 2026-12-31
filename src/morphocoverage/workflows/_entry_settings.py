@@ -20,7 +20,7 @@ preprocessing's ``entry_settings`` does for the bricks that pin it:
   default of ``defaults.toml``, for a setting left out; A16). Every problem of a given value is
   one ``ENTRY_SETTING_INVALID``; every required setting without a default that nothing gives, one
   ``ENTRY_SETTING_MISSING``.
-  ``entry.features = "all"`` is the list of every explainable feature column of the object set
+  ``entry.features = "all"`` is the list of every named feature column of the object set
   chosen but the positions and identifiers, and is recorded as that list
   (``entry.resolve_settings``).
   ``[objective]``, ``[rare]`` and ``[calibration]`` are settings like

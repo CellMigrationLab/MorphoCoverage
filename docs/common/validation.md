@@ -338,6 +338,11 @@ The unpaired design (independent donors, Welch's t-test) is measured by
   shift (3 coordinates), a shift along the batch direction. Distributional: those and a
   covariance-only change (a null for the mean question). Centring: additive, scale,
   rotation and nonlinear batches, and an incomplete design (the condition absent from one repeat).
+- **Recorded deviation** (owner, 31 December 2026): ours misses the rotation gate. Its columns are
+  scaled per comparison, so a rotated copy of the same embedding can give another p. It is kept:
+  its false positives are within the limit (3.3 to 4.8% in the 14 designs without a shift of the
+  mean), and the same test without scaling, which passes the gate, finds less (50 against 65% at
+  0.3 SD with 4 repeats). Principle 4 stays the rule for every other analysis of an embedding.
 
 ### P4. Sequential mean sufficiency
 

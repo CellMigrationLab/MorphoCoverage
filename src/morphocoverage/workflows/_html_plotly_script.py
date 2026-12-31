@@ -165,10 +165,16 @@ _FIGURES = r"""
       var span = Math.max.apply(null, xs) - Math.min.apply(null, xs) + 1.4;
       // The repeats named above the plot: one for each cluster, or each point alone in its repeat.
       var alone = spec.named && spec.named.length, named = alone ? spec.named : spec.clusters;
-      var repeats = distinct(named.map(function (k) { return k.biological_repeat || ''; }), 12);
+      var repeats = distinct(named.map(function (k) { return k.biological_repeat || ''; }), 12, '');
       named.forEach(function (k, i) { k.name = repeats[i]; });
       var longest = longestOf(repeats);
       var room = (plot.clientWidth || 900) / span * (alone ? 0.6 / new Set(repeats).size : 1);
+      // A repeat's line stays inside its column: Plotly draws it 1.4 times its size.
+      var column = Math.min.apply(null, spec.clusters.map(function (k) { return k.width; }));
+      var wide = ((plot.clientWidth || 900) - 120) / span * column;
+      traces.slice(spec.conditions.length).forEach(function (trace) {
+        trace.marker.size = Math.min(30, 0.8 * wide / 1.4);
+      });
       var slant = room < 8 * longest + 6, upright = slant && room < 20;
       // The slanted condition names, cut at 30 characters, take this much room below.
       var names = Math.max.apply(null, spec.conditions.map(function (c) {
@@ -187,7 +193,7 @@ _FIGURES = r"""
           range: [Math.min.apply(null, xs) - 0.7, Math.max.apply(null, xs) + 0.7] },
         yaxis: { title: { text: wrapName(spec.ylabel, 40).map(escape).join('<br>'),
           font: { size: 15 }, standoff: 12 }, gridcolor: t.grid, zeroline: false,
-          automargin: true },
+          automargin: true, rangemode: spec.from_zero ? 'tozero' : 'normal' },
         annotations: named.filter(function (k) {
           // 'single' is CellPatcher's word for no such level.
           return k.biological_repeat && k.biological_repeat !== 'single';
@@ -225,8 +231,9 @@ _FIGURES = r"""
   }
   function shortName(s) { return cutName(s, 24); }
   // Names without the words that all of them start or end with, when one is longer than
-  // ``most``: what is left tells them apart. The hover and the legend have the whole names.
-  function distinct(names, most) {
+  // ``most``: what is left tells them apart (``mark``: in place of what is left out). The hover
+  // and the legend have the whole names.
+  function distinct(names, most, mark) {
     if (new Set(names).size < 2 || longestOf(names) <= most) return names;
     var parts = names.map(function (s) { return s.split(/(?<=[_\s])/); }), a = 0, b = 0;
     var least = Math.min.apply(null, parts.map(function (p) { return p.length; }));
@@ -236,9 +243,19 @@ _FIGURES = r"""
     while (a < least - 1 && same(function (p) { return p[a]; })) a += 1;
     while (b < least - a - 1 && same(function (p) { return p[p.length - 1 - b]; })) b += 1;
     return parts.map(function (p) {
-      return (a ? '\u2026' : '') + p.slice(a, p.length - b).join('').replace(/_$/, '') +
-        (b ? '\u2026' : '');
+      return (a ? mark : '') + p.slice(a, p.length - b).join('').replace(/_$/, '') +
+        (b ? mark : '');
     });
+  }
+  function thousands(n) { return n.toLocaleString('en-US'); }
+  function quantile(sorted, q) {
+    if (!sorted.length) return 0;
+    var i = Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))));
+    return sorted[i];
+  }
+  function csvCell(value) {
+    var text = value === null || value === undefined ? '' : String(value);
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
   }
   // A long name on several lines, broken after a "_" or a space.
   function wrapName(s, most) {

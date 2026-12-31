@@ -12,7 +12,7 @@ neighbours = """
 The bar is the share of {a} {one}'s closest neighbours that come from its own condition, in the
 same repeat. The line is the share that chance gives."""
 neighbours_read = """
-Compare a bar with its own line and with the bar of the control: a condition with few {many} has
+Compare a bar with its own line first, then with the other bars: a condition with few {many} has
 a shorter bar, and a bar can pass its line because another condition is far away."""
 similar_title = "Which conditions are more similar to each other?"
 distances = """
@@ -21,12 +21,12 @@ says how often chance alone would give a distance this large."""
 distances_read = """
 A small distance can have a small p. A small p does not show that the difference is the same in
 each repeat: other features can differ each time. “Do the features differ between conditions?”
-looks at each feature alone, and at its direction, so its answer can differ."""
+looks at each feature or embedding alone, and at its direction, so its answer can differ."""
 assumes = "The measured features are enough to describe the {many}."
 # Above the maps with other feature tables, under a map, and for a table without one.
 tables = """
-“Combined” shows all {features}{tables} at once, each table with the same weight. The other
-buttons show one table alone."""
+“Combined” uses all {features}{tables}. First, every column is put on the same scale. Then {weight},
+however many columns each has. The other buttons show one table alone."""
 click = """
 Click a name under the map to hide it. Double-click to show it alone."""
 no_map = "No map of {names}: fewer than {MIN_FEATURES} features vary there."
@@ -36,7 +36,7 @@ How it is counted: of each observation's {NEIGHBOURS} nearest neighbours among t
 observations of its biological repeat, never from its own field (nor its own well, when its
 condition has another well in the repeat), the share that have its condition, against that
 condition's share of those it could have, which is what chance gives; the median over the
-repeats, so a batch between repeats cannot pass for a separation. Each median is taken apart, so
+repeats, so a batch between repeats cannot pass for a separation. Each median is calculated separately, so
 the value of all conditions together can be outside those of the conditions. Where a condition has fewer
 than {NEIGHBOURS} such observations in a repeat, the neighbours are as many as the fewest it
 has, so a perfect separation reads 100%. Within a condition, the same with the repeat, always on
@@ -76,6 +76,66 @@ axes_title = "The axes of the map shown above"
 best_ranked = "Colour by and the selection use the {shown} best-ranked of {n} features."
 highlight = "Choose one or more. The other points are faded."
 
+# The sets of features compared: side by side, and in the order of their separation.
+[methods]
+tabs = ["Side by side", "Ranking"]
+"as measured" = "{name} (values as measured)"
+"each alone" = "{name}, and each table alone"
+more = "And {n} more."
+ranking = """
+Which features separate the conditions best? A small dot is one condition, or two conditions compared. The
+large dot is the mean of the small dots. “Both together” is made from the two other scores."""
+"no ranking" = "The features are not ranked. {why}"
+unpairable = "The biological repeats cannot be paired across the conditions."
+unpaired = """
+Without a distance, as they do not share two repeats with at least two fields of each: {pairs}."""
+unscored = "{name} has no score: {why}."
+read = """
+The order is for these data and these conditions only. When two means are close, compare the small dots. When
+most neighbours are alike, only the distance and both together can still rise. “Side by side” reads normalised or
+centred values, this ranking the values as measured, so the two can differ. Test the chosen features on new
+repeats. A condition that is always in the same wells can also look separated."""
+pair = "{one} and {other}"
+"dots, pairs" = "two conditions, median of the repeats"
+"dots, conditions" = "one condition, mean over its pairs of the median of the repeats"
+tabs_label = "How the features are compared"
+mean = "The mean of the small dots, written at the right."
+each = "One condition or two conditions compared. Point at it for its name."
+said = "mean"
+numbers = "The scores of the conditions and of every two conditions"
+head = "compared"
+paper = """
+Separation of the conditions by each set of features, on the values as measured (n = {repeats}). Large dots,
+mean of the small dots."""
+"no test" = "No statistical test was performed."
+"left out" = " Fields left out for every set, because one set has no complete values there: {n}."
+
+[methods.itself]
+title = "Is each condition like itself?"
+axis = "closest neighbours from the same condition (0: chance, 1: all)"
+paper = """
+Like itself (small dots, one condition, median of the repeats), share of the nearest neighbours of {a} {one} that
+belong to the same condition, corrected for the share expected by chance (0, chance; 1, all). At most {k}
+neighbours are read, fewer when a condition has fewer {many} to offer, among the {many} of all conditions in the
+same biological repeat (at most {MAX_POINTS} drawn at random), excluding the same field or technical repeat. Every
+field counts the same."""
+
+[methods.apart]
+title = "Are the conditions different from each other?"
+axis = "distance between field means, in SD between fields (0: none; no upper limit)"
+paper = """
+Different from each other (small dots, {dots}), Cohen's d between the field means of two conditions in one
+biological repeat, along the direction of their mean difference in the other repeats (features scaled by their
+median and MAD). Below 0: the repeats do not differ in the same direction."""
+
+[methods.both]
+title = "Both together"
+axis = "log2(1 + like itself x distance) (0: none; no upper limit)"
+paper = """
+Both together (small dots, as for the distance), log2(1 + s x d), s being the mean like-itself score of the two conditions (0
+when below chance) and d the distance between them, as shown in the two other graphs. When d is below 0, the
+score is as much below 0."""
+
 [answers]
 neighbours = """
 All conditions together{median}: {share} of {a} {one}'s closest neighbours are from its own
@@ -84,7 +144,8 @@ median = " (median of the repeats)"
 unshared = "Not known: the conditions share no repeats."
 "few fields" = """
 Not known: at least {SIMILARITY_FIELDS} fields for each condition in each repeat are needed."""
-distances = "{where}Closest: {close} ({near}). Furthest: {far} ({most})."
+distances = "Closest{where}: {close} ({near}). Furthest: {far} ({most})."
+where = " of those imaged in the same repeats"
 pairs = """
 {n} of {of} with at least {MIN_REPEATS} repeats {are} further apart than chance across the
 repeats."""
@@ -97,14 +158,17 @@ scale = "within the conditions"
 "scale, control" = "of the control of the same repeat"
 map = """
 {method} of {n} {many}{sampled}{held}, based on {space} ({values} values). Each dot is one {one}, coloured by
-condition{sizes}. {axes}"""
+condition{sizes}. {axes}{outside}"""
+"map, grey" = "{more}, in grey"
 sampled = " drawn at random from {every} (the same share of each condition)"
+outside = " The view leaves out {n}."
 pca = "PC1 and PC2 explain {first} and {second} of the variance. Arrows show {drawn}."
 umap = "UMAP was calculated with n_neighbors = {neighbors} and min_dist = {distance}."
 neighbours = """
 Similarity of {many} within each condition. {bar} Black lines, percentage expected by chance.
-Neighbours were searched over all features ({space}{view} values), within the same biological
+Neighbours were searched over all features ({space}{view} values{centred}), within the same biological
 repeat{apart}. No statistical test was performed."""
+centred = "; embeddings, values centred in each biological repeat"
 "apart, fields" = ", excluding the same field"
 "apart, wells" = """
 , excluding the same field and, for conditions with several wells, the same well"""
@@ -115,13 +179,22 @@ condition (median of n = {repeats}; dots, individual repeats)."""
 Bars show the percentage of the {k} nearest neighbours of {a} {one} that belong to the same
 condition (one biological repeat)."""
 similar = """
-Pairwise distances between conditions over all features (n = {repeats}). (A) Distance between the
-means of two conditions, in units of the standard deviation {scale}, after subtracting the
-distance expected by chance; mean of the repeats. Features with a rank correlation of about {ALIKE}
+Pairwise distances between conditions over all features (n = {repeats}). (A) Root mean square
+difference between the means of two conditions per feature, in units of the standard deviation {scale}, after subtracting the
+distance expected by chance{mean}. Darker blue, more similar.{through} Features with a rank correlation of about {ALIKE}
 or more were counted once. The tree was built by {CLUSTERING}; blue branches were recovered in at
-least {TRUSTED} of the trees when the {mixed} were resampled. (B) P values of randomization tests
-that shuffle the {mixed} of the two conditions within each repeat (exploratory). (C) {across}.
-Green, p ≤ 0.05. P values were not corrected for multiple comparisons."""
+least {TRUSTED} of the trees when the {mixed} were resampled. (B) {within}. (C) {across}.{key}"""
+"similar, alone" = "The same was calculated from one feature table at a time ({tables})."
+"similar, mean" = "; mean of the repeats"
+"similar, mixed" = """
+P values of randomization tests that shuffle the {mixed} of the two conditions{each} (exploratory)"""
+"similar, each" = " within each repeat"
+"similar, too few" = "Not tested, because there are too few {mixed} to mix"
+"similar, †" = """
+†, the two conditions were never imaged in the same repeat; the distance was calculated through
+{control} and can include a difference between the repeats."""
+"similar, dashes" = " –, not tested."
+"similar, green" = " Green, p ≤ 0.05. P values were not corrected for multiple comparisons."
 "similar, tested" = "P values of one-sided t-tests across the biological repeats"
 "similar, not tested" = "Not tested, because fewer than {MIN_REPEATS} repeats hold both conditions"
 
@@ -131,8 +204,9 @@ Green, p ≤ 0.05. P values were not corrected for multiple comparisons."""
 how = """
 Point at a square for its numbers. Enlarge a figure to read them all."""
 A = """
-The distance over all the features, in {scale}, the mean of the repeats. 0: no further apart
-than when the fields of both are mixed. Features that say nearly the same count once ({features}
+The typical difference of one feature (root mean square over all of them), in {scale}, less what
+chance gives, the mean of the repeats. 0: no further apart than when the fields of both are mixed.
+With few fields, a large difference reads smaller than it is. Features that say nearly the same count once ({features}
 in {groups}).{tables}"""
 Tree = """
 The closest conditions are joined first ({CLUSTERING}). It is not a test: a tree always draws
@@ -140,15 +214,20 @@ groups. Blue: the branch comes back in {TRUSTED} or more when the fields are dra
 only these."""
 B = """
 Exploratory: the fields of both conditions are mixed at random in each repeat. Green: p of 0.05
-or less. Risk of false positives when repeats are different."""
+or less. Fields of one well are alike, so p can be 0.05 or less without an effect. Read the map
+across the repeats (C)."""
 C = """
-Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats.
-The features that differ can be others in each repeat. Green: p of 0.05 or less."""
+Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats,
+on the log of the distance over that of chance. The features that differ can be others in each repeat. Green: p of 0.05 or less."""
 "†" = """
 Never in the same repeat: the distance goes through {control} and can hold a difference between
 the repeats. No test."""
 "† hover" = "never in one repeat: through {control}, no p"
-tables = " Each feature table counts the same."
+tables = " {Weight}."
+compare = """
+“Combined” reads all the feature tables together. The other buttons make the same
+figures from one table alone. Compare which conditions are close in each. The numbers of two tables
+are not on one scale, nor are the distances in SD of the other sections, which are calculated in other ways."""
 "not tested B" = "B: too few fields to mix."
 "not tested C" = "C: fewer than {MIN_REPEATS} repeats hold both."
 "furthest from the control" = """
@@ -160,15 +239,29 @@ Not compared: {names} (fewer than {SIMILARITY_FIELDS} fields, or no repeat share
 # In Details: what the axes of the map shown are.
 [axes]
 groups = """
-The groups were judged on {n} PCs, which hold {share} of the variance of the robustly
+The groups were judged on {pcs}, which {hold} {share} of the variance of the robustly
 standardised values."""
 pca = "PCA of {n} ({values} values): PC1 {first} and PC2 {second} of the variance; arrows: {drawn}."
 loadings = "PC{axis}, strongest loadings: {named}; a feature with + is higher {side}."
-"arrows, ranked" = "the loadings of the best-ranked features"
+named = """
+PC{axis} goes {strength} with the named features. Nearest: {named} (+: higher {side})."""
+"named, how" = """
+The number is the rank correlation within each repeat, then averaged: 0, not at all; 1 or -1,
+completely. It describes the map. It is not a test."""
+"arrows, ranked" = "the loadings of the features ranked first by their difference between the conditions"
 arrows = "the {n} largest loadings"
 umap = """
 UMAP of {n} ({values} values), {umap_points} observations (n_neighbors {n_neighbors}, min_dist
 {min_dist:g}); its axes have no units."""
+
+# In the panel beside the map: the named features of the points drawn around.
+[drawn]
+title = "Named features that differ most"
+apart = "median inside less outside, in SD"
+other = "This map was made without these features, so they help to say what it shows."
+own = "This map was also made from these features, so some difference is expected."
+few = "Few points: chance alone can give a large difference."
+none = "No named feature has values for these points."
 
 # The values that a map shows: in its legend, then in the menu and in Details.
 [views]
@@ -180,12 +273,12 @@ centred = "Each value minus the median of its repeat (centred)."
 [view_help]
 raw = "The values as measured, no correction."
 normalised = """
-Each explainable feature divided by the mean of its control in the same biological repeat (a
+Each named feature divided by the mean of its control in the same biological repeat (a
 fold change); other feature tables are left as measured."""
 centred = """
-Each column of an other feature table (an embedding) minus a median of its biological repeat,
+Each column of another feature table (an embedding) minus a median of its biological repeat,
 which removes a shift shared by the whole repeat (batch) and keeps the differences within it; the
-explainable features are not shown in this view."""
+named features are not shown in this view."""
 
 # In Details: which values take a batch between repeats out.
 [batch]
@@ -217,4 +310,19 @@ between experiments on the raw values"""
 none = "{columns} of {n} tables ({tables}), standardised, each table given the same weight"
 explainable = "{own} of {n} tables, standardised, each table given the same weight"
 others = """
-{own} and {columns} of {tables}, standardised, each table given the same weight"""
+{own} and {columns} of {tables}, standardised, one half of the weight on the named features and
+the other half on the other columns"""
+
+# Which conditions of a map keep a colour, when they are more than the colours. {shown} of {of}: the
+# conditions of that kind, those with the largest {size}.
+[coloured]
+note = """
+With {conditions} conditions, the control and {which} are in colour; the other {grey} are grey."""
+all = "the {shown} conditions {which}"
+some = "{shown} of the {of} conditions {which}, those with the largest {size},"
+none = "no other condition"
+confirmed = "reproducible across repeats"
+passes = "that are candidates (exploratory)"
+sized = "with the largest effects"
+d = "Cohen's d"
+fold = "fold change"

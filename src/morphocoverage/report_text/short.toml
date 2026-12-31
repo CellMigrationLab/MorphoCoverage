@@ -15,11 +15,24 @@ heads = [
   "{Imaged} enough?",
   "What should I add?",
 ]
+# In place of the first, under a design declared unpaired.
+unpaired_head = "Difference from {control}?"
 per_field = "the number of {many} per field in {conditions}"
 
 [answers]
 first = "To check first: {things}."
 next = "Next experiment: {next}"
+# {expected}: of [expected], for the comparisons that were tested. An average: when features measure
+# nearly the same, one experiment can have many more or none.
+chance = """
+{n} of {of} {are} reproducible. If nothing differed, {expected} would be on average, by chance."""
+# The same under a design declared unpaired.
+"chance, unpaired" = """
+{n} of {of} {are} shown to differ. If nothing differed, {expected} would be on average, by chance."""
+
+[expected]
+some = "up to about {number}"
+none = "fewer than 1"
 
 [things]
 images = [

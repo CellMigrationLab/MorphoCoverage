@@ -1,12 +1,12 @@
 """Beyond the mean in "Do the features differ between conditions?" (private; ``retrospective``,
 ``_document``).
 
-With a phenotypic fingerprint declared, the distribution of each explainable feature the
+With a phenotypic fingerprint declared, the distribution of each named feature the
 fingerprint reads is compared with the control's (``sampling_unit.distribution``): the
 spread and the 10%, 50% and 90% quantiles beyond the mean's shift, on the feature's scale,
 per biological repeat on field-balanced subsamples, tested across the repeats (owner,
 2026-10-02; 2026-10-06, audits 8 and 10). A
-fingerprint that reads no explainable feature (one declared on a DINO table) compares none,
+fingerprint that reads no named feature (one declared on a DINO table) compares none,
 and the report says so once (``NOT_RUN``). A
 condition whose distribution differs is a difference, so it answers “Do the features differ between
 conditions?” like a feature reproducible across repeats; one that moves the same way in every repeat
@@ -41,15 +41,15 @@ if TYPE_CHECKING:
 
 HEAD = "Beyond the mean"
 NOT_RUN = (
-    f"{HEAD}: not compared, as the fingerprint reads no explainable feature (the "
-    "distributions are compared on the explainable features the fingerprint reads only)."
+    f"{HEAD}: not compared, as the fingerprint reads no named feature (the "
+    "distributions are compared on the named features the fingerprint reads only)."
 )
 _NAMES = {"spread": "spread", "q10": "10% quantile", "q50": "median", "q90": "90% quantile"}
 MAX_ROWS = 24
 
 
 def fingerprint_features(setup: Setup) -> list[str]:
-    """The explainable features the fingerprint reads, in the order of ``setup.columns``."""
+    """The named features the fingerprint reads, in the order of ``setup.columns``."""
     read = set(setup.criterion_columns)
     return [c for c in setup.columns if c in read]
 
@@ -57,7 +57,7 @@ def fingerprint_features(setup: Setup) -> list[str]:
 def distribution_by_feature(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup
 ) -> DistributionContrast | None:
-    """The comparison of the distributions of the explainable features the fingerprint reads
+    """The comparison of the distributions of the named features the fingerprint reads
     (see the module), or ``None`` without a fingerprint, a control, several conditions or
     such a feature."""
     features = fingerprint_features(setup)
@@ -174,7 +174,7 @@ def distribution_text(result: DistributionContrast, unit: str = "cells") -> str:
     tested = tests.loc[tests["p"].notna(), "repeats"]
     low, high = int(tested.min()), int(tested.max())
     repeats = str(low) if low == high else f"{low} to {high}"
-    features = count(int(tests["feature"].nunique()), "explainable feature")
+    features = count(int(tests["feature"].nunique()), "named feature")
     draws = result.settings.get("draws", DRAWS)
     intro = wrap(
         f"{HEAD} (the fingerprint is declared): does the distribution of each of the "
@@ -234,7 +234,7 @@ def with_distribution(
 ) -> MicroscopistReport:
     """The report with the distributions compared in “Do the features differ between conditions?”:
     the paragraph in the short and full forms; without a result, ``NOT_RUN`` when the fingerprint of
-    ``setup`` reads no explainable feature."""
+    ``setup`` reads no named feature."""
     short, sections = dict(document.short), dict(document.sections)
     if result is None:
         if setup is None or not (setup.fingerprint and setup.compares and setup.columns):

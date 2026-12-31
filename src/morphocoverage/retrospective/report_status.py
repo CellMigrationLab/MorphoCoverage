@@ -147,6 +147,7 @@ import pandas as pd
 
 from .._caveats import has_caution
 from .._integrity_text import COPIES, rows_only
+from .._plain_words import named
 from .._rule_tallies import rule_tallies
 from .._style import Status, among, worst
 from .._unpaired import influence_note
@@ -214,7 +215,8 @@ def data_check_status(overview: Any) -> Answer:
     warnings = list(overview.warnings)
     if not warnings:
         return Status.OK, "data checks: no warning"
-    titles = listing([problem.title for problem in warnings], limit=2)
+    unit = observation_words(overview.settings)
+    titles = listing([named(p.title, *unit).removesuffix(".") for p in warnings], limit=2)
     return Status.CAUTION, f"data checks: {count(len(warnings), 'warning')} ({titles})"
 
 
@@ -224,7 +226,8 @@ def integrity_status(integrity: Any) -> Answer:
         return Status.NOT_ASSESSED, NO_COPY_CHECKS
     if not integrity.findings.empty:
         found = count(len(integrity.findings), *COPIES)
-        return Status.PROBLEM, f"integrity: {found}; check them first"
+        them = "it" if len(integrity.findings) == 1 else "them"
+        return Status.PROBLEM, f"integrity: {found}; check {them} first"
     if integrity.status is Status.NOT_ASSESSED:  # no check applied to these features
         return Status.NOT_ASSESSED, "integrity checks not applicable"
     if rows_only(integrity):
@@ -258,7 +261,9 @@ def _variability_parts(variability: Any) -> tuple[bool, list[str]]:
     if len(ok):
         effect = statistics.median(ok["design_effect"].astype(float) ** 0.5)
         parts.append(TEXT["whole fields"].format(times=effect, words=words))
-    elif len(single):  # one observation per field: the fields are the observations
+    elif (
+        len(single) and words != "fields"
+    ):  # one observation per field: the fields are the observations
         parts.append(TEXT["one per field"].format(words=words))
     if len(ok) + len(single) >= len(groups):
         return False, parts
