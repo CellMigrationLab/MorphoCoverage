@@ -1,10 +1,10 @@
 """The maps' data of a large dataset, small enough to carry (private; ``_html_maps``).
 
-Above ``MERGE_ABOVE`` observations a map's columns (one value per observation) are written as
-numbers of 1, 2 or 4 bytes, once for the maps that share them, and compressed: ``packed`` replaces
-each by its place in one block, which ``PACK_SCRIPT``'s ``mcUnpack`` reads back before the maps are
-drawn. Every observation is still in the page; a position and a standardised value keep one part in
-65,000 of their range.
+When a map has more than ``MERGE_ABOVE`` observations, the columns that hold one value for each
+observation (``COLUMNS`` and ``z``) are written as whole numbers of 1, 2 or 4 bytes, once for the
+maps that share them, and compressed: ``packed`` replaces each by its place in one block, which
+``PACK_SCRIPT``'s ``mcUnpack`` reads back before the maps are drawn. Nothing is rounded: a position
+with 4 decimals is a whole number of ten-thousandths, and a missing value has its own number.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import base64
 import gzip
 import math
 from collections.abc import Sequence
+from numbers import Real
 from typing import Any
 
 import numpy as np
@@ -22,7 +23,9 @@ from .answers import overall
 # Above this many observations a map is packed, and its dots merged (``_html_map_merge``).
 MERGE_ABOVE = 5000
 TEXT = overall.TEXT.merged
-STEPS = 65534  # of a range; the last 2-byte number is a missing value
+COLUMNS = ("x", "y", "cond", "labels", "obs", "lid", "pop", "lab", "fov")
+PARTS = (1, 100, 10_000)  # whole numbers, the values of features, the positions
+MOST = 2**32 - 2  # of 4 bytes, less the number of a missing value
 
 
 class _Block:
@@ -44,38 +47,44 @@ class _Block:
         return self.held[written]
 
 
-def _whole(values: Sequence[Any]) -> bool:
-    return all(isinstance(v, int | np.integer) and v is not None for v in values)
-
-
 def _column(values: Sequence[Any], block: _Block) -> dict[str, Any]:
-    """One column's place: whole numbers less their minimum, texts as numbers in the list of their
-    kinds, other numbers in ``STEPS`` steps of their range."""
-    n = len(values)
-    if any(isinstance(v, str) for v in values):
-        kinds = {v: i for i, v in enumerate(dict.fromkeys(values))}
-        place = _column([kinds[v] for v in values], block)
-        return place | {"kinds": list(kinds)}
-    if _whole(values):
-        numbers = np.asarray(values, dtype=np.int64)
-        low = int(numbers.min())
-        size = np.min_scalar_type(int(numbers.max()) - low)
-        kept = (numbers - low).astype(size if size.itemsize <= 4 else np.float64)
-        return {"at": block.add(kept), "n": n, "type": kept.dtype.str[1:], "low": low}
-    numbers = np.array([math.nan if v is None else v for v in values], dtype=float)
-    known = numbers[~np.isnan(numbers)]
-    low, high = (float(known.min()), float(known.max())) if len(known) else (0.0, 0.0)
-    step = (high - low) / STEPS or 1.0
-    steps = np.where(np.isnan(numbers), STEPS + 1, np.round((numbers - low) / step))
-    return {"at": block.add(steps.astype("<u2")), "n": n, "type": "u2", "low": low, "step": step}
+    """One column's place. A number is written as its whole parts (``per`` to one) above the
+    lowest, plus 1: 0 is a missing value. A text, or any column that whole parts do not hold
+    exactly, as its place in the list of its ``kinds``."""
+    found = _parts(values)
+    if found is None:
+        kinds: dict[Any, int] = {}
+        places = [kinds.setdefault((type(v), v), len(kinds)) for v in values]
+        return _column(places, block) | {"kinds": [value for _, value in kinds]}
+    per, whole = found
+    known = [v for v in whole if v is not None]
+    low = min(known, default=0)
+    most = max(known, default=0) - low + 1
+    numbers = np.array([0 if v is None else v - low + 1 for v in whole], dtype=np.int64)
+    kept = numbers.astype(np.min_scalar_type(most)).astype(f"<u{np.min_scalar_type(most).itemsize}")
+    place = {"at": block.add(kept), "n": len(values), "type": kept.dtype.str[1:], "low": low}
+    return place | ({"per": per} if per > 1 else {})
+
+
+def _parts(values: Sequence[Any]) -> tuple[int, list[int | None]] | None:
+    """``values`` as whole parts and how many make one; None when that would change a value."""
+    known = [v for v in values if v is not None]
+    if any(isinstance(v, bool) or not isinstance(v, Real) for v in known):
+        return None
+    if not all(math.isfinite(v) for v in known):
+        return None
+    for per in PARTS:
+        whole = [round(v * per) for v in known]
+        if all(w / per == v for w, v in zip(whole, known, strict=True)):
+            if whole and max(whole) - min(whole) > MOST:
+                return None
+            each = iter(whole)
+            return per, [None if v is None else next(each) for v in values]
+    return None
 
 
 def _packed_map(held: dict[str, Any], block: _Block) -> dict[str, Any]:
-    n = len(held["x"])
-    out = dict(held)
-    for name, values in held.items():
-        if isinstance(values, list) and len(values) == n and name not in ("fields", "field_cols"):
-            out[name] = {"packed": _column(values, block)}
+    out = {k: {"packed": _column(v, block)} if k in COLUMNS else v for k, v in held.items()}
     if "z" in held:
         out["z"] = {f: {"packed": _column(v, block)} for f, v in held["z"].items()}
     return out
@@ -106,6 +115,11 @@ def packed(data: dict[str, Any]) -> dict[str, Any]:
     return data | {"sets": sets, "block": base64.b64encode(written).decode("ascii")}
 
 
+def merged(markup: str) -> bool:
+    """Whether the maps of ``markup`` are packed: near dots of a large one are merged."""
+    return '"block":"' in markup
+
+
 def merging(setup: Any) -> dict[str, Any]:
     """What the page's script needs to merge near dots: above how many observations, and what the
     map then says; the script gives the numbers (``{n}``, ``{dots}``)."""
@@ -122,16 +136,15 @@ window.mcUnpack = async function (data) {
   var bytes = Uint8Array.from(atob(data.block), function (c) { return c.charCodeAt(0); });
   var block = await new Response(new Blob([bytes]).stream()
     .pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  var types = { u1: Uint8Array, u2: Uint16Array, u4: Uint32Array, f8: Float64Array }, read = {};
+  var types = { u1: Uint8Array, u2: Uint16Array, u4: Uint32Array }, read = {};
   function column(p) {
-    var key = [p.at, p.type, p.low, p.step, p.kinds ? p.kinds.join('\n') : ''].join('|');
+    var key = [p.at, p.n, p.type, p.low, p.per, JSON.stringify(p.kinds || 0)].join('|');
     if (read[key]) return read[key];
-    // A copy: an 8-byte number may start at any multiple of 4.
-    var size = types[p.type].BYTES_PER_ELEMENT;
-    var held = new types[p.type](block.slice(p.at, p.at + p.n * size));
-    return (read[key] = Array.from(held, p.step === undefined ? function (v) {
-      return p.kinds ? p.kinds[v + p.low] : v + p.low;
-    } : function (v) { return v === 65535 ? null : p.low + v * p.step; }));
+    var per = p.per || 1;
+    return (read[key] = Array.from(new types[p.type](block, p.at, p.n), function (v) {
+      var value = v === 0 ? null : (v - 1 + p.low) / per;
+      return p.kinds ? p.kinds[value] : value;
+    }));
   }
   (function walk(held) {
     Object.keys(held).forEach(function (name) {
@@ -143,4 +156,4 @@ window.mcUnpack = async function (data) {
 };
 """
 
-__all__ = ["MERGE_ABOVE", "PACK_SCRIPT", "largest", "merging", "packed"]
+__all__ = ["MERGE_ABOVE", "PACK_SCRIPT", "largest", "merged", "merging", "packed"]

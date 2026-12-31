@@ -13,6 +13,14 @@ from .words import Words
 TEXT = section("overall")
 
 
+def map_about(merged: bool, seen: Any) -> str:
+    """What the map shows: whether near dots are ``merged``, and how to see the repeats when the
+    overview ``seen`` has several."""
+    several = seen is not None and (seen.counts.get("repeats") or 0) > 1
+    about = TEXT.map_merged if merged else TEXT.map
+    return f"{about} {TEXT.repeats}" if several else about
+
+
 def left_out(words: Words, n: int) -> str:
     """Which observations have no dot."""
     what, are = (words("{one}"), "is") if n == 1 else (words("{many}"), "are")

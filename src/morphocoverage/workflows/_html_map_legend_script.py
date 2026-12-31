@@ -18,10 +18,13 @@ MAP_LEGEND_SCRIPT = r"""    // The legend box: written again at each draw, from 
     function line(sign, text) {
       return '<p class="vl"><span class="vs">' + sign + '</span> <span>' + text + '</span></p>';
     }
+    function oneDot() {
+      return large(current()) ? data.merged_words.dot : 'One dot is one ' + escape(data.unit) + '.';
+    }
     // Names in a row: a real comma and space between them, so they stay apart when copied.
     function row(list) {
       var dots = list.slice(0, 4).map(function (e) { return dot(e[1]); }).join('');
-      return line(dots, 'One dot is one ' + escape(data.unit) + '. Colours: ' +
+      return line(dots, oneDot() + ' Colours: ' +
         list.map(function (e) {
           return '<span class="names">' + dot(e[1]) + '\u00a0' + e[0] + '</span>';
         }).join(', ') + '.');
@@ -35,8 +38,8 @@ MAP_LEGEND_SCRIPT = r"""    // The legend box: written again at each draw, from 
           scale.colorscale.map(function (s) {
             return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"/>'; }).join('') +
           '</linearGradient></defs><rect x="1" y="2" width="60" height="10" ' +
-          'fill="url(#mc-scale)"/>'), 'One dot is one ' + escape(data.unit) +
-          '. Colour: its <strong>' + escape(state.colour) +
+          'fill="url(#mc-scale)"/>'), oneDot() + ' Colour: ' +
+          (large(set) ? data.merged_words.colour : 'its') + ' <strong>' + escape(state.colour) +
           '</strong>, from low (dark blue) to high (yellow).') +
           line('SD', 'The colour scale: 0 is the median of all ' + escape(data.units) +
           ', +1 is one SD higher. It goes from ' + end(scale.cmin) + ' to ' + end(scale.cmax) +

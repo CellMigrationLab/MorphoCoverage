@@ -14,6 +14,7 @@ import pytest
 
 from morphocoverage.embedding import MAX_POINTS
 from morphocoverage.workflows import _html_map_pack as pack
+from morphocoverage.workflows._guided_runtime import rough_runtime
 from morphocoverage.workflows._html_map_merge import MERGE_SCRIPT
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
 
@@ -62,6 +63,7 @@ def _node(script: str, given: object) -> object:
 def test_a_map_of_few_observations_is_written_as_before():
     data = _data(pack.MERGE_ABOVE)
     assert pack.packed(data) is data
+    assert not pack.merged(json.dumps(data, separators=(",", ":")))
 
 
 def test_a_large_map_is_packed_smaller_and_the_columns_it_shares_once():
@@ -75,49 +77,104 @@ def test_a_large_map_is_packed_smaller_and_the_columns_it_shares_once():
     assert pca["labels"] == umap["labels"] and pca["x"] != umap["x"]
     assert pca["fields"] == before["sets"]["raw"]["T"]["PCA"]["fields"]
     assert gzip.decompress(base64.b64decode(small["block"]))
+    assert pack.merged(json.dumps(small, separators=(",", ":")))
+
+
+def _read_back(data: dict) -> dict:
+    """The maps as the page's own script has them."""
+    script = "await window.mcUnpack(given); console.log(JSON.stringify(given.sets));"
+    return _node(pack.PACK_SCRIPT + script, pack.packed(data))
 
 
 @needs_node
-def test_the_page_reads_back_every_observation():
+def test_the_page_reads_back_every_value_exactly():
     data = _data(pack.MERGE_ABOVE + 1)
-    read = _node(
-        pack.PACK_SCRIPT + "await window.mcUnpack(given); console.log(JSON.stringify(given.sets));",
-        pack.packed(data),
-    )
-    own, back = data["sets"]["raw"]["T"]["PCA"], read["raw"]["T"]["PCA"]
-    assert read["raw"]["T"]["UMAP"] is None
-    for name in ("cond", "pop", "lid", "labels", "fov", "fields", "field_cols", "xlabel"):
-        assert back[name] == own[name], name
-    np.testing.assert_allclose(back["x"], own["x"], atol=1e-4)
-    assert [v is None for v in back["z"]["area"]] == [v is None for v in own["z"]["area"]]
-    known = [(a, b) for a, b in zip(back["z"]["area"], own["z"]["area"], strict=True) if b]
-    np.testing.assert_allclose(*zip(*known, strict=True), atol=1e-3)
-    assert back["z"]["none"] == own["z"]["none"] and back["z"]["same"] == own["z"]["same"]
-
-
-QUANTILE = """function quantile(s, q) { const k = (s.length - 1) * q, l = Math.floor(k);
-  return s[l] + (k - l) * ((s[l + 1] ?? s[l]) - s[l]); }"""
+    held = data["sets"]["raw"]["T"]["PCA"]
+    held["x"][7] = 5000.1234  # far from the others: they keep their decimals
+    held["obs"] = [None if i % 11 == 0 else f"row {i}" for i in range(len(held["x"]))]
+    held["lab"] = [i % 4 == 0 for i in range(len(held["x"]))]
+    assert _read_back(data) == data["sets"]
 
 
 @needs_node
-def test_near_dots_are_merged_and_every_observation_counted_once():
-    given = {"x": [0.1, 0.2, 50, 50.1, 99], "y": [0.1, 0.1, 50, 50, 99]}
-    script = f"""{QUANTILE}{MERGE_SCRIPT}
+def test_a_missing_label_id_leaves_the_others_exact():
+    """They were rounded as measurements are: label 2 was saved as 1.99165."""
+    data = _data(pack.MERGE_ABOVE + 1)
+    data["sets"]["raw"]["T"]["PCA"]["lid"] = [None, *range(70_037, 70_037 + pack.MERGE_ABOVE)]
+    assert _read_back(data) == data["sets"]
+
+
+@needs_node
+@pytest.mark.parametrize("longer_first", [True, False])
+def test_two_maps_of_nearly_the_same_length_keep_their_own_columns(longer_first):
+    lengths = sorted((5002, 5004), reverse=longer_first)
+    maps = {f"T{n}": {"PCA": {**_one_map(n), "pop": [0] * n}} for n in lengths}
+    assert _read_back({"sets": maps}) == maps
+
+
+@needs_node
+def test_a_small_map_beside_a_large_one_keeps_what_is_not_a_column():
+    small = {**_one_map(3), "arrows": [["a", 1, 2], ["b", 1, 2], ["c", 1, 2]]}
+    maps = {"large": {"PCA": _one_map(5001)}, "small": {"PCA": small}}
+    assert _read_back({"sets": maps}) == maps
+
+
+MADE = {
+    "x": [0.1, 0.2, 50, 50.1, 99, 0.1],
+    "y": [0.1, 0.1, 50, 50, 99, 0.1],
+    "cond": [0, 0, 0, 0, 0, 1],
+}
+
+
+@needs_node
+def test_near_dots_of_one_condition_are_merged_and_every_observation_counted_once():
+    script = f"""{MERGE_SCRIPT}
       const frame = {{ x: [0, 100], y: [0, 100], across: 700, down: 700 }};
-      const index = [0, 1, 2, 3, 4], near = mergeDots(given, index, frame);
-      const zoomed = mergeDots(given, index, {{ ...frame, x: [0, 1], y: [0, 1] }});
-      const marker = {{ size: 6, color: [1, 3, null, 5, 7], opacity: [0.1, 1, 0.1, 0.1, 1] }};
-      console.log(JSON.stringify({{ near, zoomed: zoomed.length, marker: mergedMarker(marker, near),
+      const index = [0, 1, 2, 3, 4, 5], near = mergeDots(given, index, frame, null);
+      const zoomed = mergeDots(given, index, {{ ...frame, x: [0, 1], y: [0, 1] }}, null);
+      const lit = mergeDots(given, index, frame, [false, true, false, false, false, false]);
+      const marker = {{ size: 6, color: [1, 3, null, 5, 7, 9] }};
+      console.log(JSON.stringify({{ near, zoomed: zoomed.length, lit: lit.map(d => d.all),
+        marker: mergedMarker(marker, near),
         plain: mergedMarker({{ size: 6, color: 'red', opacity: 0.5 }}, near) }}));"""
-    found = _node(script, given)
-    assert [dot["all"] for dot in found["near"]] == [[0, 1], [2, 3], [4]]
+    found = _node(script, MADE)
+    assert [dot["all"] for dot in found["near"]] == [[0, 1], [2, 3], [4], [5]]
     assert found["near"][0]["x"] == pytest.approx(0.15)
-    assert found["zoomed"] == 5  # at a larger scale each stands alone
-    assert found["marker"]["color"] == [2, 5, 7]  # the median, a missing value left out
-    assert found["marker"]["opacity"] == [1, 0.1, 1]  # a highlighted observation is never hidden
-    small, _, alone = found["marker"]["size"]
-    assert small > alone
+    assert found["zoomed"] == 6  # at a larger scale each stands alone
+    # One highlighted observation is a dot of its own, over the others.
+    assert found["lit"] == [[0], [2, 3], [4], [5], [1]]
+    assert found["marker"]["color"] == [2, 5, 7, 9]  # the median, a missing value left out
+    assert found["marker"]["size"][0] > found["marker"]["size"][2]
     assert found["plain"]["color"] == "red" and found["plain"]["opacity"] == 0.5
+
+
+@needs_node
+def test_a_line_drawn_through_a_dot_takes_only_the_observations_inside_it():
+    script = f"""{MERGE_SCRIPT}
+      const around = shapes => drawnAround(given, shapes);
+      const path = 'M0,0L0.15,0L0.15,1L0,1Z', whole = 'M-1,-1L100,-1L100,100L-1,100Z';
+      console.log(JSON.stringify([around([{{ type: 'path', path }}]),
+        around([{{ type: 'rect', x0: 49, x1: 50.05, y0: 60, y1: 40 }}]),
+        around([{{ type: 'path', path: whole + 'M40,40L60,40L60,60L40,60Z' }}]),
+        around([{{ type: 'path', path }}, {{ type: 'path', path }}]), around(undefined)]));"""
+    assert _node(script, MADE) == [[0, 5], [2], [0, 1, 4, 5], [0, 5], []]
+
+
+@needs_node
+def test_a_condition_hidden_in_the_legend_stays_hidden_when_the_map_is_drawn_again():
+    script = f"""{MERGE_SCRIPT}
+      keepVisible(given.now, given.was); console.log(JSON.stringify(given.now));"""
+    was = [
+        {"meta": {"condition": 0}, "name": "a (5)", "visible": "legendonly"},
+        {"name": "ring", "visible": True},
+    ]
+    now = [
+        {"meta": {"condition": 0}, "name": "a (5)"},
+        {"meta": {"condition": 1}, "name": "b"},
+        {"name": "ring", "visible": "legendonly"},
+    ]
+    found = _node(script, {"now": now, "was": was})
+    assert [trace.get("visible") for trace in found] == ["legendonly", None, True]
 
 
 @needs_node
@@ -126,5 +183,9 @@ def test_the_page_script_is_read_by_a_browser_engine():
                    check=True, capture_output=True)  # fmt: skip
 
 
-def test_a_umap_reads_every_observation_of_a_usual_dataset():
-    assert MAX_POINTS == 200_000
+def test_the_estimate_of_the_run_time_counts_the_observations():
+    assert rough_runtime(10, 2, observations=5000) == rough_runtime(10, 2)
+    more = rough_runtime(10, 2, observations=100_000) - rough_runtime(10, 2)
+    assert 60 < more < 300
+    most = rough_runtime(10, 2, observations=MAX_POINTS)
+    assert rough_runtime(10, 2, observations=10 * MAX_POINTS) == most

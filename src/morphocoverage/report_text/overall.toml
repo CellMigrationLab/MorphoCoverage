@@ -6,6 +6,9 @@ map_title = "Which {many} are alike?"
 map = """
 One dot is one {one}. Dots close together are similar in the two directions shown. A map is not
 a test."""
+map_merged = """
+One dot is one {one}, or several of one condition that are close together: larger, the more it holds. Dots
+close together are similar in the two directions shown. A map is not a test."""
 repeats = """
 Use “Highlight” to see the repeats: if they separate, staining or imaging can be the reason."""
 neighbours = """
@@ -263,14 +266,19 @@ own = "This map was also made from these features, so some difference is expecte
 few = "Few points: chance alone can give a large difference."
 none = "No named feature has values for these points."
 
-# The values that a map shows: in its legend, then in the menu and in Details.
 # A map of more observations than are drawn one by one ({n}, {dots}: filled by the page's script).
 [merged]
 note = """
 {n} {many} in {dots} dots: {many} of one condition closer than a dot are drawn as one, larger the more it
 holds. Zoom in to separate them. Every count uses all the {many}."""
-here = "{n} {many} here"
+here = "{n} {many} here, one of them:"
+dot = "One dot is one {one}, or several of one condition that are close together."
+colour = "the median of its {many} for"
+failed = """
+This browser cannot show the map of a large dataset. Open the page in a recent version of Chrome, Edge, Firefox
+or Safari. The rest of the report is complete."""
 
+# The values that a map shows: in its legend, then in the menu and in Details.
 [views]
 raw = "Values as measured (raw)."
 normalised = """

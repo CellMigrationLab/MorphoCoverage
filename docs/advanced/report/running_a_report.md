@@ -299,6 +299,11 @@ reports took 81 s and 187 s or more. Half a minute of each is the same for any n
 measurements (the UMAP, the figures and the page). Cells matter less than measurements: with 40
 measurements, four times the cells took 1.6 times as long.
 
+**Large datasets.** The UMAP reads every cell, up to 200,000, and a report makes two for each table of
+features. On simulated cells with 10 features (2026-12-31, 4 cores), one UMAP took 6 s for 5,000 cells,
+36 s for 50,000 and 165 s for 200,000, with 0.4, 0.5 and 1.4 GB of memory; with 1,500 features and 50,000
+cells, 111 s and 1.8 GB. Up to four run at once. The guided session's estimate counts the cells.
+
 `Setup.n_jobs` reaches every workflow, the report's replay of the stopping
 rules included (`sufficiency_report(..., n_jobs=)`, since audit 4), and the
 cell-level tests of the feature discovery (`feature_discovery(..., n_jobs=)`,

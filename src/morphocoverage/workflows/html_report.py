@@ -76,6 +76,7 @@ from ._html_fields import fields_body, fields_table, images_body
 from ._html_groups import groups_table
 from ._html_heatmap import heatmap
 from ._html_imaged import imaged_table
+from ._html_map_pack import merged
 from ._html_maps import maps_notes
 from ._html_next import CONTROL_CODE, declare_group, list_fields
 from ._html_page import (
@@ -338,9 +339,7 @@ def _dataset_card(built: _Built) -> Card:
     """ "Your dataset at a glance": the closest neighbours, the map with the groups, and how
     similar the conditions are, a question each with its own Details."""
     maps = built.drawn.maps
-    seen = built.results.get("overview")
-    several = seen is not None and (seen.counts.get("repeats") or 0) > 1
-    about = f"{overall.TEXT.map} {overall.TEXT.repeats}" if several else overall.TEXT.map
+    about = overall.map_about(merged(maps.markup), built.results.get("overview"))
     alike, grouped = maps.alike, _groups_part(built, 4 if maps.markup else 3)
     parts = [
         part(

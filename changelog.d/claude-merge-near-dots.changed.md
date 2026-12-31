@@ -4,4 +4,6 @@
   tests do not change.
 - **On a map of more than 5,000 observations, those of one condition closer than a dot are drawn as
   one dot**, larger the more it holds. Zooming in separates them. Counts, selections and files
-  always use every observation. The maps' data are also stored compressed, so the page is smaller.
+  read the observations, not the dots. The maps' data are also stored compressed, so the page is
+  smaller; it needs a browser of 2023 or later.
+- **The guided session's estimate of the run time counts the observations.**

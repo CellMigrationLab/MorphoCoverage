@@ -549,7 +549,9 @@ def _body(data: dict[str, Any], note: str, paper: str) -> str:
     figure legend) and the data it reads."""
     several = len(data["conditions"]) > 1
     how = overall.TEXT.click if several else ""
-    question = f"One dot is one {html.escape(data['unit'])}"
+    held = packed(data)
+    one = "What is a dot?" if "block" in held else f"One dot is one {data['unit']}"
+    question = html.escape(one)
     said = f'<p class="note">{html.escape(note)}</p>' if note else ""
     lines = '<div class="map-legend" aria-live="polite"></div>'
     return (
@@ -559,7 +561,7 @@ def _body(data: dict[str, Any], note: str, paper: str) -> str:
         '<div class="selection" aria-live="polite"></div></div>'
         + legend_box((question, lines), more=said + paper)
         + '<script type="application/json" id="embedding-data">'
-        + json_island(packed(data))
+        + json_island(held)
         + "</script></div>"
     )
 
