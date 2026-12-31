@@ -280,6 +280,7 @@ def feature_specs(
                 "id": name,
                 "feature": str(feature),
                 "ylabel": figure.axes[0].get_ylabel(),
+                "from_zero": figure.from_zero,
                 "conditions": [
                     {
                         "name": condition_name(c),

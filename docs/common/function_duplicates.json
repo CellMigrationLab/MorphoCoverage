@@ -554,8 +554,8 @@
     "data.lab.cct8_filopodia_screen.convert = '20704995'"
    ],
    "RELATIVE": [
-    "workflows._population_rule_words = \"times the control's mean\"",
-    "workflows.measurements = 'relative to control'"
+    "_plots_text = 'relative to control'",
+    "workflows._population_rule_words = \"times the control's mean\""
    ],
    "REPEATS": [
     "data.scenarios.make_scenarios = tuple((f'2026_0{1 + i // 4}_{5 + 7 * (i % 4):02d}' for i in range(8)))",
