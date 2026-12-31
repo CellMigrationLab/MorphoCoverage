@@ -18,13 +18,13 @@ from morphocoverage.plots_pairwise import PANEL_TITLES
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._discovery_tests import NO_SPREAD
 from morphocoverage.workflows import _html_figures, _html_next, _html_plan
-from morphocoverage.workflows._html_answers import next_table
+from morphocoverage.workflows._html_answers import glance_table, next_table
 from morphocoverage.workflows._html_figures import TOO_FEW
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_map_sets import only_features
 from morphocoverage.workflows._html_style import CSS
 from morphocoverage.workflows._populations import enriched
-from morphocoverage.workflows._said import _share, in_tables
+from morphocoverage.workflows._said import _share, _to_add, in_tables
 from morphocoverage.workflows.answers import (
     compared,
     conditions,
@@ -291,7 +291,7 @@ def test_why_a_condition_has_no_result(can, said):
 
 def _tests(**given):
     row = {"feature": ["area"], "condition": "drug", "control_condition": "ctrl", "d": np.nan}
-    row |= {"status": NO_SPREAD, "p_paired": np.nan, "p_cells": np.nan}
+    row |= {"status": NO_SPREAD, "p_paired": np.nan, "p_cells": np.nan, "change": np.nan}
     row |= {"confirmed": False, "passes": False, "repeats": 1, "lower": 0, "higher": 1}
     return pd.DataFrame(row | given)
 
@@ -525,3 +525,46 @@ def test_what_to_write_in_the_settings_is_in_details():
     group = conditions.Group("drug", "drug", _rows(compared=rules.UNSHARED), False)
     assert "design =" not in short.row(WORDS, group, np.nan)[0]
     assert "design =" in short.row(WORDS, group, np.nan, full=True)[0]
+
+
+def test_a_table_of_whole_wells_is_advised_in_wells_and_once():
+    """ "At least 5 fields" stood beside "At least 2 wells", though one field was one well."""
+    rows = _rows(advice=f"{rules.FIVE_FIELDS}; {rules.TWO_WELLS}", wells=1, follow="")
+    wells = Words("well", "wells", alone=True)
+    (line,) = plan.lines(wells, rows, brief=True)
+    assert line == (
+        f"At least 2 wells for each condition in each repeat ({rules.MIN_FIELDS} or more to see if "
+        "you imaged enough)."
+    )
+    assert plan.add(wells, next(rows.itertuples())) == [line.removesuffix(".")]
+    (alone,) = plan.lines(wells, rows.assign(advice=rules.FIVE_FIELDS), brief=True)
+    assert alone.startswith(f"At least {rules.MIN_FIELDS} wells for each condition in each repeat")
+    assert wells(line) == line  # said again, the number of wells is not added twice
+    # Several cells in a well, or several fields, keep both.
+    assert len(plan.lines(WORDS, rows, brief=True)) == 2
+    assert len(plan.lines(Words(alone=True), rows, brief=True)) == 2
+
+
+def test_the_advice_that_is_the_same_for_every_condition_is_said_once():
+    """ "At least 2 wells" stood in each of the 62 rows of "In short"."""
+    few = ["More repeats.", "At least 2 wells."]
+    said = [few, few[1:], *[[f"More fields for {n} features.", few[1]] for n in range(5)]]
+    every, own = plan.by_condition(said)
+    assert every == "To add for every condition: At least 2 wells."
+    assert own == [few[:1], [], *[[f"More fields for {n} features."] for n in range(5)]]
+    # With few conditions each keeps its own, and what is not an advice is never moved.
+    assert plan.by_condition(said[: conditions.FEW]) == ("", said[: conditions.FEW])
+    shown = [["Shown with the data you have."]] * 9
+    assert plan.by_condition(shown) == ("", shown)
+    # The whole table: each condition's line still names it, and an empty one is a dash.
+    names = [f"drug{i}" for i in range(conditions.FEW + 1)]
+    rows = [_rows(condition=name, advice=rules.TWO_WELLS, wells=1) for name in names]
+    rows[0] = rows[0].assign(advice=f"{rules.MORE_REPEATS}; {rules.TWO_WELLS}")
+    held = conditions.groups(pd.concat(rows, ignore_index=True))
+    page = glance_table(WORDS, held, np.nan, "ctrl")
+    assert page.count("At least 2 wells") == 1 and page.count("<td>–</td>") == conditions.FEW
+    add = _to_add(WORDS, None, held)
+    assert add.text.endswith("can come from the well, not from the condition.")
+    assert [line for _, (line,) in add.lines][1:] == ["–"] * conditions.FEW
+    (_, (line,)), *_ = _to_add(WORDS, None, held[:1]).lines
+    assert line.endswith("can come from the well, not from drug0.")

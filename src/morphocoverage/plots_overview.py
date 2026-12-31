@@ -262,11 +262,17 @@ class Grid(NamedTuple):
 
 
 def features_figure(
-    grid: Grid, tree: Branches = (), above: Branches = (), cuts: Sequence[int] = ()
+    grid: Grid,
+    tree: Branches = (),
+    above: Branches = (),
+    cuts: Sequence[int] = (),
+    *,
+    transposed: bool = False,
 ) -> Figure:
     """Cohen's d of every feature and condition against the control; clustered: with the trees of
     the features (``tree``) and of the conditions (``above``), the control
-    in grey, and a line where a group of features ends (``cuts``)."""
+    in grey, and a line where a group of features ends (``cuts``). ``transposed``: the features are
+    the columns."""
     rows, columns = len(grid.features), len(grid.conditions)
     longest = max(map(len, grid.features), default=0)
     beside = 1.0 if len(tree) else 0.01
@@ -297,7 +303,7 @@ def features_figure(
     written = grid.text if is_written(rows - len(own), columns - len(empty)) else None
     _squares(main, colours, written, (grid.features, grid.conditions))
     for cut in cuts:
-        main.axhline(cut - 0.5, color=INK, linewidth=1)
+        (main.axvline if transposed else main.axhline)(cut - 0.5, color=INK, linewidth=1)
     return figure
 
 

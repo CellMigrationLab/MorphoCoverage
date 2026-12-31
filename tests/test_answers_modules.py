@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from math import nan
 
 import pandas as pd
 import pytest
@@ -74,7 +75,7 @@ def test_the_features_and_the_embedding_of_a_condition_have_their_own_names() ->
     ]
     table = pd.DataFrame(rows, columns=["feature", "kind", "condition", "control"])
     table["result"], table["difference"] = rules.NOT_REPRODUCIBLE, 0.1
-    table["d"] = 0.1
+    table["d"], table["change"] = 0.1, ""
     named = sorted(group.name for group in conditions.groups(table))
     assert named == ["drug vs DMSO", "drug vs DMSO, dino", "si vs siC"]
 
@@ -91,8 +92,22 @@ def test_the_embeddings_come_after_the_features_in_one_order_of_the_conditions()
     ]
     table = pd.DataFrame(rows, columns=["feature", "kind", "condition", "d"])
     table["result"], table["difference"] = rules.NOT_REPRODUCIBLE, table["d"]
+    table["change"] = ""
     named = [group.name for group in conditions.groups(table)]
     assert named == ["b", "a", "b, dino2", "b, dino1", "a, dino2", "a, dino1"]
+
+
+def test_without_a_d_the_conditions_go_by_their_fold_change() -> None:
+    """One well per condition and repeat gives no d: they were in the order of the alphabet."""
+    changes = {"a": "×1.10", "b": "×0.20", "c": "×3.00", "d": "+9.0", "e": "×9.00"}
+    table = pd.DataFrame({"condition": list(changes), "change": list(changes.values())})
+    table["feature"], table["kind"], table["d"], table["difference"] = "x", "feature", nan, nan
+    table["result"] = rules.REPRODUCIBLE
+    table.loc[4, "result"] = rules.NOT_REPRODUCIBLE
+    assert [group.name for group in conditions.groups(table)] == ["b", "c", "a", "d", "e"]
+    # A d comes first where there is one.
+    sized = conditions.groups(table.assign(d=[0.1, 0.2, 0.3, 0.4, 0.5]))
+    assert [group.name for group in sized] == ["d", "c", "b", "a", "e"]
 
 
 def test_the_number_of_features_stands_with_the_advice() -> None:
