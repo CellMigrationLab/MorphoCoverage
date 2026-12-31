@@ -82,13 +82,15 @@ COST = "cost.csv"
 class Point:
     """One design point: its ``params`` (design and outcome keys), its layer (``kind``:
     core, stress or screening), whether the calibration gate reads it (``null``) and the
-    alternative class whose power it enters (``alternative``; a P4 point can be both)."""
+    alternative class whose power it enters (``alternative``; a P4 point can be both), and its
+    replicates in a full run where the protocol gives it other ones than ``FULL`` (``full``)."""
 
     name: str
     kind: str
     params: dict[str, Any] = field(default_factory=dict)
     null: bool = True
     alternative: str | None = None
+    full: int | None = None
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -165,7 +167,7 @@ def replicates(point: Point, size: str) -> int:
     # A gated core point needs the calibration gate's 10,000 replicates (a P4 point is gated
     # and enters a class's objective too).
     key = "core_null" if point.kind == "core" and point.null else point.kind
-    full = FULL[key]
+    full = point.full or FULL[key]
     return full if size == "full" else max(2, math.ceil(PILOT_SHARE * full))
 
 
