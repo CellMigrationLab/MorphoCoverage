@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage.embedding import _sample, _standardised, embed
+from morphocoverage.embedding import _sample, _standardised, axis_correlations, embed
 from morphocoverage.workflows import _html_maps
 
 
@@ -55,7 +55,7 @@ def _pca_caption(objects, fovs, top=(), held=""):
 def test_75_each_axis_names_its_strongest_loadings_and_the_arrows_their_kind():
     caption, embedding = _pca_caption(*_shared_axis_tables())
     head, pc1, pc2 = caption.split("\n")
-    assert "arrows: the 4 largest loadings, as no feature ranks." in head
+    assert "arrows: the 4 largest loadings." in head
     assert pc1.startswith("PC1, strongest loadings: ") and pc2.startswith("PC2, strongest")
     assert pc1.endswith("a feature with + is higher to the right.")
     assert pc2.endswith("a feature with + is higher towards the top.")
@@ -65,11 +65,15 @@ def test_75_each_axis_names_its_strongest_loadings_and_the_arrows_their_kind():
     # Signs as drawn: a and b on opposite sides of PC1, as in the loadings.
     loadings = embedding.loadings.set_index("feature")
     assert f"a {loadings.at['a', 'pc1']:+.2f}" in pc1 and f"b {loadings.at['b', 'pc1']:+.2f}" in pc1
-    ranked, _ = _pca_caption(*_shared_axis_tables(), top=("e",), held=", 3 PCs hold 90% of it")
-    assert "of the variance, 3 PCs hold 90% of it; arrows: the loadings of the best-ranked" in (
-        ranked
+    ranked, _ = _pca_caption(
+        *_shared_axis_tables(), top=("e",), held="The groups were judged on 3 PCs."
     )
-    assert ranked.split("\n")[1:] == [pc1, pc2]  # the ranking does not change the loadings
+    assert "of the variance; arrows: the loadings of the features ranked first" in ranked
+    assert ranked.split("\n")[1:] == [
+        pc1,
+        pc2,
+        "The groups were judged on 3 PCs.",
+    ]  # the ranking does not change the loadings
 
 
 def test_75_the_condition_labels_do_not_change_the_loadings():
@@ -133,3 +137,18 @@ def test_many_small_conditions_never_take_a_sample_past_its_limit():
     assert len(picked) == 10 and len(set(names[picked])) == 10
     with pytest.raises(ValueError, match="fewer than the 10 conditions"):
         _sample(names, 9, np.random.default_rng(0))
+
+
+def test_the_named_features_go_with_an_axis_within_each_repeat_only():
+    rng = np.random.default_rng(0)
+    axis, repeat = rng.normal(size=400), np.repeat(["r1", "r2"], 200)
+    batch = np.where(repeat == "r1", 0.0, 9.0)
+    points = pd.DataFrame({"biological_repeat": repeat, "pc1": axis + batch, "pc2": -axis})
+    points["z:same"] = np.exp(axis)  # its order, not its values
+    points["z:batch"] = batch + rng.normal(size=400)  # with PC1 between the repeats only
+    points["z:flat"] = 1.0
+    points.loc[:9, "z:same"] = np.nan  # a point without a value is left out
+    found = axis_correlations(points, ["same", "batch", "flat"])
+    assert found.loc["same"].tolist() == pytest.approx([1.0, -1.0], abs=1e-3)
+    assert abs(found.loc["batch", "pc1"]) < 0.15 and points["pc1"].corr(points["z:batch"]) > 0.9
+    assert found.loc["flat"].tolist() == [0.0, 0.0]

@@ -1,14 +1,19 @@
-"""The fewest values the exploratory test should run with: an addition to P1
-(docs/common/validation.md; owner, 2026-12-22).
+"""Few values: the fewest the exploratory test should run with, and repeats that hold very few
+cells while the others hold many: two additions to P1 (docs/common/validation.md; owner,
+2026-12-22).
 
 Aim: check the shipped limits, at least ``MIN_PER_REPEAT`` values in a typical repeat and
-``MIN_VALUES`` in total on each side (``morphocoverage._too_few``). It selects nothing: every
-point is a stress point, reported beside P1.
+``MIN_VALUES`` in total on each side (``morphocoverage._too_few``), and measure whether leaving out
+a repeat far smaller than the others would help. It selects nothing: every point is a stress point,
+reported beside P1.
 
 Data: ``scalar`` on ``design``, one value per row and no field or well effect (a western blot,
 a qPCR), so that the test's own question, "do these values differ?", has a known answer. The
 repeats differ, and a repeat's condition and control share that. ``values`` are the values a side
-in each repeat; ``uneven`` divides them so that the repeats of one side do not hold as many.
+in each repeat; ``uneven`` divides them so that the repeats of one side do not hold as many. In the
+``small_*`` points a repeat holds ``MANY`` cells and the difference varies between repeats, as in
+P1; ``small`` cells are kept in the first repeat (``repeat``), in the condition's side of it
+(``side``) or in the condition in every repeat (``condition``, where no repeat stands out).
 
 Methods, each on every dataset, below the limits too:
 
@@ -16,15 +21,18 @@ Methods, each on every dataset, below the limits too:
 - ``normalised``: the same on the values divided by the mean of their repeat's control;
 - ``shipped``: the version the report reads (``contrast_cells.trusted_test``: normalised, and
   balanced when the repeats are uneven), its limits lifted;
-- ``paired_t`` (reference): the test on the repeat means, from 3 repeats.
+- ``paired_t``: the paired t-test on the repeat means, from 3 repeats;
+- ``reproducible``: both at most 0.05, the paired one alone below the limits;
+- ``shipped_left_out``, ``paired_t_left_out``, ``reproducible_left_out``: the same without the
+  repeats the report warns of (``contrast_cells.few_repeats``: fewer than 5 cells or a quarter of
+  the median repeat, while others hold more).
 
 Outputs: ``p``, ``d`` (a test that cannot give a p counts as one that finds nothing, ``p = 1``,
-with ``no_test = 1``) and ``allowed`` (1 where the shipped limits let the test run).
+with ``not_run = 1``) and ``allowed`` (1 where the shipped limits let the test run).
 """
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Callable
 from typing import Any
 from unittest.mock import patch
@@ -33,18 +41,21 @@ import numpy as np
 
 from morphocoverage._too_few import too_few_values
 from morphocoverage.sampling_unit import contrast_cells
+from morphocoverage.sampling_unit.contrast_repeats import MIN_REPEATS
 from morphocoverage.statistics import log_scale, paired_t, repeat_values
 
 from .design import design_from
-from .p1_repeat_inference import CENTRE
-from .runner import Method, Module, Point, Rule, main
+from .p1_repeat_inference import CENTRE, answer
+from .runner import Method, Module, Point
 from .scalar import generate, scalar_from
 
 N_PERMUTATIONS = 1_999
 # One value per row: a repeat effect, no well or field effect.
 VALUES = {**CENTRE, "fields": 1, "fixed_cells": True, "icc_well": 0.0, "icc_field": 0.0}
+CENTRE_WELL = 0.05  # the variance share of the well, as in P1's centre
 COUNTS = (1, 2, 3, 5, 10)
 REPEATS = (1, 3, 4, 6)
+MANY, SMALL = 200, (1, 2, 5, 10, 200)  # 200: no repeat is small
 Sides = tuple[dict[str, np.ndarray], dict[str, np.ndarray]]
 
 
@@ -53,6 +64,17 @@ def _uneven(sides: Sides, rng: np.random.Generator) -> Sides:
     return tuple(  # type: ignore[return-value]
         {r: x[: rng.integers(1, len(x) + 1)] for r, x in side.items()} for side in sides
     )
+
+
+def _small(sides: Sides, few: int, where: str) -> Sides:
+    """``sides`` with ``few`` cells left ``where`` the module says."""
+    treated, control = (dict(side) for side in sides)
+    first = next(iter(treated))
+    for r in treated if where == "condition" else [first]:
+        treated[r] = treated[r][:few]
+    if where == "repeat":
+        control[first] = control[first][:few]
+    return treated, control
 
 
 def simulate(params: dict[str, Any], rng: np.random.Generator) -> Sides:
@@ -65,17 +87,14 @@ def simulate(params: dict[str, Any], rng: np.random.Generator) -> Sides:
         }
         for name in ("treated", "control")
     )
+    if "small" in params:
+        return _small(sides, params["small"], params["where"])
     return _uneven(sides, rng) if params.get("uneven") else sides
 
 
 def _found(sides: Sides, d: float, p: float) -> dict[str, float]:
-    tested = bool(np.isfinite(p))
-    return {
-        "p": p if tested else 1.0,
-        "d": d if np.isfinite(d) else 0.0,
-        "no_test": float(not tested),
-        "allowed": float(not too_few_values(*sides)),
-    }
+    allowed = float(not too_few_values(*sides))
+    return answer(p, d=d if np.isfinite(d) else 0.0, allowed=allowed)
 
 
 def _permutations(context: dict[str, Any]) -> int:
@@ -114,14 +133,37 @@ def on_repeat_means(sides: Sides, context: dict[str, Any]) -> dict[str, float]:
     means = [np.array([side[r].mean() for r in sides[0]]) for side in sides]
     every = np.concatenate([x for side in sides for x in side.values()])
     _, values, _ = repeat_values(*means, log_scale(every))
-    return _found(sides, np.nan, paired_t(values) if len(values) >= 3 else np.nan)
+    return _found(sides, np.nan, paired_t(values) if len(values) >= MIN_REPEATS else np.nan)
 
 
+def reproducible(sides: Sides, context: dict[str, Any]) -> dict[str, float]:
+    """Both tests at most 0.05, or the paired one alone below the limits."""
+    across = on_repeat_means(sides, context)
+    if across["not_run"] or too_few_values(*sides):
+        return across
+    return _found(sides, np.nan, max(across["p"], shipped(sides, context)["p"]))
+
+
+Test = Callable[[Sides, dict[str, Any]], dict[str, float]]
+
+
+def _left_out(test: Test) -> Test:
+    """``test`` without the repeats that hold very few cells on either side."""
+
+    def run(sides: Sides, context: dict[str, Any]) -> dict[str, float]:
+        few = contrast_cells.few_repeats(*({r: len(x) for r, x in s.items()} for s in sides))
+        kept = [r for r in sides[0] if not any(r in side for side in few)]
+        return test(tuple({r: side[r] for r in kept} for side in sides), context)
+
+    return run
+
+
+SHIPPED = {"shipped": shipped, "paired_t": on_repeat_means, "reproducible": reproducible}
 METHODS = (
     Method("raw", _pooled(False), intervals=False),
     Method("normalised", _pooled(True), intervals=False),
-    Method("shipped", shipped, role="ours", intervals=False),
-    Method("paired_t", on_repeat_means, role="reference", intervals=False),
+    *(Method(name, test, role="ours", intervals=False) for name, test in SHIPPED.items()),
+    *(Method(f"{n}_left_out", _left_out(t), intervals=False) for n, t in SHIPPED.items()),
 )
 
 KINDS: dict[str, dict[str, Any]] = {
@@ -133,20 +175,28 @@ KINDS: dict[str, dict[str, Any]] = {
 
 
 def points() -> tuple[Point, ...]:
-    """Every number of values a repeat at every number of repeats, without and with an effect
-    of 1 SD; all stress points."""
-    return tuple(
-        Point(
-            f"{kind}_{'effect' if effect else 'null'}_n{repeats}_values{count}",
-            "stress",
-            {**VALUES, **change, "repeats": repeats, "cells": float(count), "effect": effect},
-            not effect,
-            "effect" if effect else None,
-        )
+    """Every number of values a repeat at every number of repeats, then the small repeats among
+    large ones, without and with an effect of 1 SD; all stress points."""
+    settings = {
+        f"{kind}_{{}}_n{repeats}_values{count}": {**change, "repeats": repeats, "cells": count}
         for kind, change in KINDS.items()
-        for effect in (0.0, 1.0)
         for repeats in REPEATS
         for count in COUNTS
+    }
+    centre = {"cells": MANY, "icc_well": CENTRE_WELL}
+    settings |= {
+        f"small_{where}_{{}}_n{repeats}_cells{few}": {
+            **centre, "repeats": repeats, "small": few, "where": where
+        }
+        for where in ("repeat", "side", "condition")
+        for repeats in REPEATS[1:]
+        for few in SMALL
+        if few < MANY or where == "repeat"
+    }  # fmt: skip
+    return tuple(
+        Point(name.format(label), "stress", {**VALUES, **s, "effect": effect}, not effect, alt)
+        for name, s in settings.items()
+        for label, effect, alt in (("null", 0.0, None), ("effect", 1.0, "effect"))
     )
 
 
@@ -156,8 +206,5 @@ MODULE = Module(
     simulate=simulate,
     points=points(),
     methods=METHODS,
-    rules=(Rule("main", coverage=False),),
+    shows=("reject", "not_run", "allowed"),
 )
-
-if __name__ == "__main__":
-    main("decisions.p1_few_values", sys.argv[1:])

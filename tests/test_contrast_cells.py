@@ -1,4 +1,5 @@
-"""The cell-level test (Plot&Stats) with its balance check (question 9, ``contrast_cells``)."""
+"""The cell-level test (Plot&Stats) with its balance check (“Do the features differ between
+conditions?”, ``contrast_cells``)."""
 
 from __future__ import annotations
 
@@ -22,9 +23,6 @@ from morphocoverage.sampling_unit.contrast_cells import (
     chance_without_effect,
     effective_per_well,
     normalised,
-    permutations_for,
-    refined,
-    repeats_to_balance,
     sparse,
     trusted_test,
 )
@@ -107,25 +105,25 @@ def test_a_control_from_repeats_the_condition_lacks_is_unbalanced():
     others = _side({"1": (30, 0.5), "2": (30, 0.5), "3": (30, 0.5)}, {"1": 30, "2": 30, "3": 30}, 3)
     row = _cells(KD=others).loc["KD"]
     assert row["unbalanced"] and row["other_control_repeats"] == 3
-    assert row["p_balanced"] > 0 and row["q_balanced"] == row["p_balanced"]
+    assert row["p_balanced"] > 0
 
 
-def test_a_sparse_repeat_is_flagged_and_the_others_are_balanced():
+def test_a_sparse_repeat_is_flagged_and_every_cell_is_used():
     """Repeat 3 holds 8 cells against 100: balancing down to it would keep 8 of every
-    repeat, so it is named and left out of the balanced test, which balances repeats 1-2."""
+    repeat, so nothing is balanced, every cell is used and the repeat is named (owner, 28
+    December 2026)."""
     tiny = _side({"1": (100, 0.5), "2": (60, 0.5), "3": (8, 0.5)}, {"1": 90, "2": 90, "3": 90})
     row = _cells(KD=tiny).loc["KD"]
     assert row["unbalanced"] and row["sparse_repeats"] == ["3"]
-    assert row["balanced_repeats"] == 2 and row["balanced_cells"] == 60
-    assert row["p_balanced"] < 0.05 and row["p_balanced_normalised"] < 0.05
-    # The test as provided keeps every cell, the sparse repeat's too.
+    assert row["balanced_repeats"] == 0 and np.isnan(row["p_balanced"])
+    assert _cell_version(row)[0] == "normalised"
     assert row["observations"] == 168 and row["p_cells"] < 0.05
 
 
-def test_a_sparse_control_repeat_is_left_out_of_both_sides():
+def test_a_sparse_control_repeat_leaves_no_balanced_test():
     tiny = _side({"1": (40, 0.5), "2": (40, 0.5), "3": (40, 0.5)}, {"1": 40, "2": 40, "3": 4})
     row = _cells(KD=tiny).loc["KD"]
-    assert row["sparse_repeats"] == ["3"] and row["balanced_repeats"] == 2
+    assert row["sparse_repeats"] == ["3"] and row["balanced_repeats"] == 0
 
 
 def test_with_every_repeat_sparse_nothing_is_balanced():
@@ -134,19 +132,17 @@ def test_with_every_repeat_sparse_nothing_is_balanced():
     assert row["unbalanced"] and row["balanced_repeats"] == 0 and np.isnan(row["p_balanced"])
 
 
-def test_with_nothing_to_balance_a_control_from_other_repeats_gives_no_number():
-    """The table withholds the test as provided when its control pools a repeat the condition
-    lacks; with no balanced test to read instead, the reading and the feature screen used to
-    read that test (#292)."""
+def test_with_nothing_to_balance_the_control_is_the_one_of_the_same_repeats():
+    """A control that pools a repeat the condition lacks is never read (#292): without a
+    balanced test, the condition is compared as provided with the control of its own repeats."""
     tiny = _side({"1": (4, 0.5), "2": (3, 0.5)}, {"1": 4, "2": 3}, 1)
     row = _cells(KD=tiny).loc["KD"]
-    assert row["p_cells_normalised"] < 1 and _cell_version(row)[0] == ""
+    assert row["other_control_repeats"] == 0 and _cell_version(row)[0] == "normalised"
     sides = tiny["treated_by_repeat"], tiny["control_by_repeat"], tiny["control_all"]
     test = trusted_test(*sides, 199, np.random.default_rng(0))
-    assert np.isnan(test["d"]) and np.isnan(test["p"])
-    # A control from the condition's own repeats keeps its test as provided.
     own = trusted_test(*sides[:2], sides[1], 199, np.random.default_rng(0))
     assert np.isfinite(own["p"]) and not own["balanced"]
+    assert (test["d"], test["p"]) == (own["d"], own["p"])
 
 
 def test_the_balanced_permutation_p_is_calibrated_without_an_effect(monkeypatch):
@@ -188,11 +184,11 @@ def test_a_withheld_test_leaves_the_correction_family():
     assert both.loc["KD", "experiment"] == both.loc["KD2", "experiment"]
     assert both.loc["KD2", "other_control_repeats"] == 1
     for version in ("cells", "cells_normalised"):
-        assert np.isnan(both.loc["KD2", f"q_{version}"])
         assert np.isfinite(both.loc["KD2", f"p_{version}"])
-        assert both.loc["KD", f"q_{version}"] == both.loc["KD", f"p_{version}"]
-        assert both.loc["KD", f"q_{version}"] == alone.loc["KD", f"q_{version}"]
-    assert np.isfinite(both.loc["KD2", "q_balanced"])
+        assert both.loc["KD", f"p_{version}"] == alone.loc["KD", f"p_{version}"]
+    assert both.loc["KD2", "withheld"] and not both.loc["KD", "withheld"]
+    assert np.isnan(both.loc["KD2", "permutations"])  # none behind a p that is not reported
+    assert np.isfinite(both.loc["KD2", "p_balanced"])
 
 
 @pytest.fixture(scope="module")
@@ -213,7 +209,8 @@ def test_the_screen_is_given_as_provided_and_balanced(screen):
     joined = " ".join(screen.summary().split())
     assert "Cell-level screen (exploratory, as in Plot&Stats)" in joined
     pooled = "the control as provided is pooled from 15 biological repeats the condition was"
-    assert f"{pooled} not imaged in" in joined
+    assert f"{pooled} not imaged in" in " ".join(screen.summary("full").split())
+    assert "raw: d, p" not in joined and "balanced, normalised" in joined
     assert "gives p ≤ 0.05 with no effect" in joined and "⚠️" not in screen.summary()
     status, headline = conditions_status(screen, None)
     assert status.name == "OK"
@@ -306,11 +303,11 @@ def test_the_report_names_a_very_small_repeat_once_for_its_conditions():
     )
     cells = contrast.cells.set_index("condition")
     assert cells.loc["siCCT8#5", "sparse_repeats"] == ["CCT8_3"]
-    assert cells.loc["siCCT8#5", "balanced_repeats"] == 2
+    assert cells.loc["siCCT8#5", "balanced_repeats"] == 0
     joined = " ".join(contrast.summary().split())
-    assert joined.count("holds very few tracks") == 1
-    assert "siCCT8#5 and siCCT8#8: biological repeat CCT8_3 holds very few tracks" in joined
-    assert "the balanced test balances the other 2 biological repeats" in joined
+    assert joined.count("Very unequal numbers of tracks") == 1
+    assert "repeat CCT8_3 of siCCT8#5 has only 5" in joined
+    assert "All tracks are used" in joined
 
 
 def test_a_dominant_repeat_raises_the_effective_cells_per_well():
@@ -335,66 +332,31 @@ def test_the_balanced_test_carries_its_own_chance():
     assert row["chance_balanced_high"] < row["chance_high"]
 
 
-def test_a_balanced_test_left_with_one_repeat_gives_way_to_the_test_as_provided() -> None:
-    # B5: the image-level "balanced" test kept R3 alone (the other repeats had fewer than 5
-    # control images) and the reading quoted it as the condition's image-level q.
+def test_a_very_small_repeat_is_used_and_named_never_left_out() -> None:
+    # Owner, 28 December 2026: provide and warn, never drop.
     rng = np.random.default_rng(3)
     by_t = {"R1": rng.normal(1, 1, 3), "R2": rng.normal(1, 1, 4), "R3": rng.normal(1, 1, 12)}
     by_c = {"R1": rng.normal(0, 1, 3), "R2": rng.normal(0, 1, 4), "R3": rng.normal(0, 1, 12)}
-    assert repeats_to_balance(by_t, {"R1", "R2"}, unbalanced=True) == []
-    assert repeats_to_balance(by_t, {"R1"}, unbalanced=True) == ["R2", "R3"]
     test = trusted_test(by_t, by_c, by_c, 199, np.random.default_rng(0))
     assert not test["balanced"]
     assert test["observations"] == 19 and test["control_observations"] == 19
-    assert np.isfinite(test["p"])
+    assert np.isfinite(test["p"]) and test["few"] == ({"R1": 3, "R2": 4}, {"R1": 3, "R2": 4})
+    even = trusted_test(
+        {**by_t, "R1": by_t["R3"], "R2": by_t["R3"][:8]}, by_c, by_c, 199, np.random.default_rng(0)
+    )
+    assert not even["balanced"] and even["few"][0] == {}
 
 
-def test_the_shuffles_let_the_smallest_q_reach_alpha():
-    assert permutations_for(100, 999) == 2000
-    assert permutations_for(10, 999) == 999
-    for family in (50, 210, 300):
-        shuffles = permutations_for(family, 999)
-        assert family / (shuffles + 1) < 0.05
-
-
-def test_only_a_small_p_is_rerun_seeded_by_its_own_identity():
-    """A family of 100 at 99 shuffles: the clear difference is rerun with 2000 and its q can
-    reach 0.05; the null one, above 0.05, keeps its p and shuffles. The rerun is seeded from
-    the test, so the order of the tests does not change it."""
-    rng = np.random.default_rng(0)
-    clear = (rng.normal(3, 1, 40), rng.normal(0, 1, 40))
-    null = (rng.normal(0, 1, 40), rng.normal(0, 1, 40))
-    _, p_clear = cell_randomization(*clear, 99, rng)
-    _, p_null = cell_randomization(*null, 99, rng)
-    index = [f"t{i}" for i in range(100)]
-    p = pd.Series([p_clear, p_null] + [0.5] * 98, index=index)
-    family = pd.Series(0, index=index)
-    used = pd.Series(99, index=index)
-    retests = {"t0": [clear], "t1": [null]}
-
-    def seeded(name):
-        return np.random.default_rng(int(name[1:]))
-
-    values, shuffles = refined(p, family, used, retests, seeded)
-    assert p_clear == pytest.approx(1 / 100) and values[0] == pytest.approx(1 / 2001)
-    assert shuffles[0] == 2000 and shuffles[1] == 99 and values[1] == p_null
-    assert 100 * values[0] < 0.05
-    again, _ = refined(p[::-1], family, used, retests, seeded)
-    assert again[-1] == values[0]
-
-
-def test_the_balanced_test_is_rerun_with_more_labellings():
-    """#89: the balanced test is one permutation test; its rerun draws new labellings and
-    keeps the observed statistic, so its p moves to the finer grid of ``B`` and its d stays."""
+def test_the_balanced_test_is_one_permutation_test():
+    """#89: its p is on the grid of the labellings drawn."""
     rng = np.random.default_rng(1)
     treated = [rng.normal(0.8, 1, n) for n in (60, 30, 30)]
     control = [rng.normal(0, 1, 30) for _ in range(3)]
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(contrast_cells, "BALANCED_DRAWS", 5)
-        d, p, per_t, per_c, rerun = balanced_draws(treated, control, np.random.default_rng(2))
+        d, p, per_t, per_c = balanced_draws(treated, control, np.random.default_rng(2))
         assert (per_t, per_c) == (30, 30) and d > 0.5
         assert p == pytest.approx(1 / (contrast_cells.BALANCED_PERMUTATIONS + 1))
-        assert rerun(1999, np.random.default_rng(3)) == pytest.approx(1 / 2000)
 
 
 def test_the_screen_reruns_its_small_p_values_and_says_so(designs):
@@ -443,13 +405,23 @@ def test_a_whole_table_comparison_counts_the_values_of_each_repeat():
     assert too_few_values(side, side, ([3, 3], [2, 4])) is False
 
 
-def test_a_condition_with_too_few_values_leaves_the_correction_family():
+def test_a_condition_with_too_few_values_has_no_number():
     enough = _side({"1": (20, 0.3), "2": (20, 0.3), "3": (20, 0.3)}, {"1": 20, "2": 20, "3": 20})
     blot = _side({"1": (1, 3), "2": (1, 3), "3": (1, 3)}, {"1": 1, "2": 1, "3": 1})
     alone, both = _cells(KD=enough), _cells(KD=enough, BLOT=blot)
-    for q in ("q_cells", "q_cells_normalised"):
+    for q in ("p_cells", "p_cells_normalised"):
         assert both.loc["KD", q] == alone.loc["KD", q]
     row = both.loc["BLOT"]
     assert row["too_few_values"] and not both.loc["KD", "too_few_values"]
     numbers = [c for c in both.columns if c.startswith(("d_", "p_", "q_", "chance"))]
     assert row[numbers].isna().all()
+
+
+def test_with_nothing_to_balance_no_reading_takes_a_control_of_other_repeats():
+    """The condition is compared with the control of its own repeats: nothing is withheld."""
+    pooled = _side({"1": (4, 3), "2": (4, 3), "3": (4, 3)}, {"1": 30, "2": 30, "3": 30}, 2)
+    row = _cells(KD=pooled).loc["KD"]
+    assert not row["withheld"] and np.isnan(row["p_balanced"])
+    label, _, p, _, _ = _cell_version(row)
+    assert label == "normalised" and p == row["p_cells_normalised"]
+    assert row["control_observations"] == 90  # not the 150 or more of every repeat

@@ -1,0 +1,91 @@
+# “Did I image enough?” and “Would I see a known effect?” in the text report: the error of the
+# mean now, the declared targets and the labels. The page has its own: enough.toml, known.toml.
+
+# Whether the fields acquired show the declared fingerprint.
+[fingerprint]
+text = """
+{title}: its error with the {fields} acquired, estimated from random halves of each {group}'s
+{fields}, is {error} (median {median}). The largest allowed is {tolerance}: {met} of {groups}
+reach it"""
+more = "; about {needed} {fields} per {group} would bring it there ({acquired} acquired)."
+"some undefined" = """
+In {groups}, {share} of the random halves have no defined error; the error there is from the
+others."""
+"held back" = """
+Optimise judges it on held-back {fields}: holding back {share} of a {group}'s {fields}, their
+own error (about {error}) exceeds the tolerance, so it cannot confirm this target; this estimate
+is the guide."""
+"no control" = "{said} {number} of {groups} left out: no own control."
+"no target" = "Nothing that you declared to look for can be judged with these data."
+"missing values" = "{left} with a missing value of its columns left out."
+
+# Why a group was not judged.
+[unjudged]
+"no control" = "no own control in its repeat"
+"too few" = "too few observations"
+undefined = "no defined error on {share} of the random halves, more than {most}"
+
+# Whether the rare phenotype was seen in enough fields.
+[rare]
+text = """
+The rare phenotype, {name}, to be seen in at least {least}: seen in at least {k} of the {fields}
+acquired in {seen} of {groups}. By condition, the {group}s where it was, and the {fields} that
+would see it in {k} with {probability} probability at the share of {fields} holding it here:
+{conditions}."""
+
+# The error of the mean now, and the fields that the rule still needs.
+[precision]
+text = """
+The standard error of {whose} mean is now {error} of the mean, with {fields_now}
+{fields}{per}{where}."""
+limit = """
+The rule asks more: that the upper limit of this error, not the error itself, be at most {most}."""
+needed = """
+If further {fields} vary as these do, the rule needs about {needed}{more} {fields}{where} in
+all{still}: a guide.{missing}"""
+"too many" = " The rule would need more than {most} {fields}.{missing}"
+"not given" = " {where} number of {fields} the rule needs in all is not given: {why}."
+"few fields" = "from fewer than {least} {fields}{holding} it is often far too low"
+"no error" = "no standard error can be estimated"
+"no error either" = "; {unestimated} of them without a standard error either"
+
+# What does not apply when each field holds one observation.
+[one_per_field]
+rule = """
+the mean-precision count rule is not checked with whole fields: each field holds one {one}, so
+random {many} and whole fields are the same draws"""
+"rule, a field" = """
+the mean-precision count rule is not checked with whole fields: each row is one field, so random
+{many} and whole fields are the same draws"""
+"no field" = "whether {states} {verb} in a few fields of view is not assessed: no field recorded"
+state = """
+whether {states} {verb} in a few fields is not applicable: each field holds one {one}, so a
+field holds a state or not"""
+"state, a field" = """
+whether {states} {verb} in a few fields is not applicable: a field holds a state or not"""
+"listed once" = """
+{fields} named among the acquisition anomalies {are} not listed again as new states: each field
+holds one {one}, so both read the same single {many}."""
+"listed once, a field" = """
+{fields} named among the acquisition anomalies {are} not listed again as new states."""
+
+# “Would I see a known effect?”, answered by the labels.
+[label]
+text = """
+Can the features see the labelled state? {labels} {many}, {name}: {labelled} of {observations}.
+For {recognized} of {assessed}, the nearest {one} of another field and the same condition on the
+{features} (robustly standardized) is labelled too. By chance it would be {chance}, the share
+labelled within their conditions; at least {minimum} is asked for: {verdict}. The features that separate it
+most within its conditions: {best}. No other positive control was declared, so this is the check
+of the representation.{left_out}"""
+"in part" = "a phenotype like it may be missed"
+"not checked" = """
+Can the features see the labelled state? {labels} {many}, {name}: declared, but not assessable:
+{reason}. Assessed: {assessed} of {labelled}, among {observations} with a label. No other
+positive control was declared, so the representation is not checked.{left_out}"""
+"no features" = "every named feature is left out for its missing values"
+"missing values" = "{missing} with a missing feature value, which has no nearest one"
+"all labelled" = "every {one} with a label is {label}, so none to compare"
+"no other field" = "no labelled {one} has a {one} of another field"
+"left out" = " Not assessed: {features}, left out for missing values."
+assessed = "the {assessed} with a {one} of another field and their condition"

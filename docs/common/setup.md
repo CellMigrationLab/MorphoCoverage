@@ -63,8 +63,8 @@ adequacy answers are read without a warning. The control's rates are pooled over
 its strata (the repeats, or `pair_cols`), and the report says "pooled over all
 biological repeats" wherever it applies one to a group: the warning, the
 detection-adjusted bound, the false alarms expected among the fields to check,
-and question 1 (owner, 2026-10-05). With planted objects declared, their rate is the
-warning's; when none could be planted, the warning on questions 2, 4 and 5 reads
+and “Would I see a known effect?” (owner, 2026-10-05). With planted objects declared, their rate is the
+warning's; when none could be planted, the warning on “Did I image enough?”, “How many fields should I image next time?” and “What did the extra fields buy?” reads
 "not assessed: the planted check could not run", never the whole-field rate
 (owner, 2026-10-05). A `PositiveControl` without
 `pair_cols` pairs its fields with reference fields within each repeat when the
@@ -95,18 +95,10 @@ experiments and the pairwise panels, and the test descriptions name it. The guid
 proposes `"ratio"` for the features named like an intensity or an area whose values are all
 positive, asks to confirm ("No" declares `"difference"`), and saves the answer.
 
-`experiment` names the Benjamini-Hochberg families (audit 10, owner, 2026-10-06): a column
-of the FOV table holding each condition's experiment, `Setup(experiment="set")`, or a
-mapping, `Setup(experiment={"THBS5": "untransfected", "VEC_SiA": "siRNA"})`. Each declared
-experiment is one family; a condition it does not name keeps its sub-experiment; a control
-holding several values of the column is left out, a test belonging to its condition's
-experiment, and any other condition holding several is refused. By default (`None`), the
-families are the sub-experiments the design gives. The declaration says so once.
-
 `fields_independent` (default `False`) declares that the fields are
 independent samples of their condition. Only then do the condition contrast and
 the feature ranking give a p-value when the fields have no unit to shuffle
-(see [question 9](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
+(see [“Do the features differ between conditions?”](../advanced/report/conditions.md#within-each-repeat)): fields of one dish or well are not independent of each other.
 
 Features measured plane by plane are split before the `Setup`:
 `morphocoverage.planes_as_features` turns `area` into `area_z0`, `area_z1`,
@@ -130,7 +122,12 @@ setup = Setup(readout="area", control={"condition": "ctrl"})  # every fiberfeatu
 result = report(objects, fovs, setup, feature_tables={"fiberfeatures": (fiber, "explainable")})
 ```
 
-## Embedding-only reports (no explainable features)
+Two tables made by one image model with other settings (two input sizes) are versions of one model:
+`Setup(table_models={"DINOv2 518": "DINOv2", "DINOv2 224": "DINOv2"})` gives them the weight of one model
+in "Combined" ([how](../advanced/report/feature_tables_and_maps.md#other-feature-tables-embeddings)).
+Read from a MorphoFeature run, this is set for you.
+
+## Embedding-only reports (no named features)
 
 A dataset may have no feature to read one by one, only an embedding such as DINO (owner,
 2026-10-06). Declare no readout and no features, and give the tables to the workflows:
@@ -156,15 +153,15 @@ are not offered. The mean-precision rules read the readout, so they are not appl
 which the declaration says once, and there is no default stopping rule.
 
 `report`, `html_report`, `scan_design` and `guide` accept such a Setup with
-`feature_tables=`. In the report, "Do the conditions differ?" is answered by the
+`feature_tables=`. In the report, "Do the features differ between conditions?" is answered by the
 [whole-table test](../advanced/report/conditions.md#the-whole-table-test-other-feature-tables) of
-each table, its only test, which the answer leads with; "Did I sample enough?" by the
+each table, its only test, which the answer leads with; "Did I image enough?" by the
 declared fingerprint and labelled phenotype; unusual observations are judged on the tables'
 weighted combined space (one table: its columns), and the maps, the populations, the
 separation and the copy checks read the tables as in any report. Each part that needs
-explainable features says "not applicable: no explainable features" once, with the ➖
-marker: the Foundation, question 1, the fields to check, and per feature the discovery, the
-heatmap, the SuperPlots and "Did I sample enough?". The guided session, when the
+named features says "not applicable: no named features" once, with the ➖
+marker: the Foundation, “Would I see a known effect?”, the fields to check, and per feature the discovery, the
+heatmap, the SuperPlots and "Did I image enough?". The guided session, when the
 observation table holds no numeric feature (a 0/1 column marking a phenotype aside) and
 other tables are given, skips the feature and readout questions, asks for the phenotype
 column, and offers the aim among the whole distribution, the labelled phenotype and both.
@@ -201,7 +198,9 @@ what to do, "remove 'velocity' from the features, or set normalize=None to compa
 feature raw" (audit 10, owner, 2026-10-06). When
 the control objects hold negative values but their mean is positive, the
 values are still divided, with a warning that they are then not multiples of
-the control, and the sentence on normalised values says so (`Caution: ...`). What reads
+the control, and the sentence on normalised values says so (`Caution: ...`). Cohen's d and the
+exploratory p are calculated on the raw values of a feature with negative values, as the paired
+test is (owner, 2026-12-29). What reads
 the normalised values is listed once, in `_contrasts.normalised_readers`, which the
 overview and the declaration print (audit 8B). With one control, the figures, the
 normalised maps, the populations, the separation, unusual observations, new states for the positive control and the fields to check, the
@@ -247,7 +246,7 @@ that `optimise` and `benchmark` judge on held-back fields (`setup.criteria()`):
   target and so no default mean-precision rule, beside a fingerprint or a rare target: the
   guided "whole distribution", owner 2026-10-06; the declaration says so once, `optimise`
   then judges the other targets and `live_session` needs `rules=`; none in an
-  [embedding-only Setup](#embedding-only-reports-no-explainable-features));
+  [embedding-only Setup](#embedding-only-reports-no-named-features));
 - **a phenotypic fingerprint**: `fingerprint=(OutcomeCriterion(...), ...)`,
   distribution criteria on the declared features, for example
 
@@ -286,7 +285,7 @@ The live decision runs under the objective made of the declared targets
 `decision_view` shows each target's decision and the overall (O4).
 
 The report answers the declared targets beside the mean, from the fields acquired: in
-[Did I sample enough?](../advanced/report/did_i_image_enough.md), [Do the conditions
+[Did I image enough?](../advanced/report/did_i_image_enough.md), [Do the conditions
 differ?](../advanced/report/conditions.md), [populations](../advanced/report/questions.md) and [whether the
 features detect what you care about](../advanced/report/questions.md).
 
@@ -309,8 +308,8 @@ and so does a column named explicitly that the tables do not hold (a repeat
 or technical-repeat column, a control column, a plot column): only a column
 left at its MorphoBricks default may be absent, so a misspelt name never pools
 what it should keep apart.
-A definition of new (`novelty`) needs `features`, and a positive control needs
-`novelty` and at least as many reference fields seen (`fovs_seen`) as the definition
+A definition of new (`novelty`) needs `features`. A positive control does not need it (owner,
+2026-12-29); with both, it needs at least as many reference fields seen (`fovs_seen`) as the definition
 judges a field after (its `min_fovs`, 5 for `default_novelty`): with fewer, no field
 would ever be judged. With `novelty`, the report also counts the fields holding a state
 that fewer than `few_fovs` other fields show (seen, but not established);

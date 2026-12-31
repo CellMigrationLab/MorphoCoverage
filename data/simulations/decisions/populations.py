@@ -7,7 +7,7 @@ Each cell belongs to a group (label 1) or not (0). A field's chance of a group c
 ``enrichment`` in the other conditions), heterogeneous over repeats and fields (a
 beta-binomial-like spread; the field term reuses the layout's field effect, so a crowded
 field can hold more of the group with informative cluster size). The ``features``
-explainable features are normal with repeat and field effects (``icc_repeat``,
+named features are normal with repeat and field effects (``icc_repeat``,
 ``icc_field``); a group cell is moved by ``separation`` SDs along the first two features.
 ``structure`` sets what the groups are (``STRUCTURES``):
 
@@ -74,7 +74,7 @@ def population_from(params: dict[str, Any]) -> PopulationSpec:
 
 @dataclass(frozen=True)
 class PopulationData:
-    """One simulated dataset: the tables, the explainable features, the embedding columns
+    """One simulated dataset: the tables, the named features, the embedding columns
     (empty without one), the truth (``labels`` per cell of ``objects``, ``prevalence`` by
     condition) and the layout."""
 

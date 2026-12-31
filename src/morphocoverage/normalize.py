@@ -205,8 +205,8 @@ def control_mean_problem(
     """Why these values cannot be normalised to the control, or ``None`` when they can.
 
     The first repeat without control objects or with a control mean that is
-    zero, negative or undefined, in words: ``"in biological_repeat=R1, the
-    control mean of 'x' is negative (-0.3)"``, the case ``control_means``
+    zero, negative or undefined, in words: ``"in repeat R1, the
+    control mean is negative for x (-0.3)"``, the case ``control_means``
     raises for. Any other problem of the arguments or the tables raises as
     there, so a caller can decide up front whether a normalised view applies
     without hiding another error.
@@ -227,13 +227,17 @@ def control_mean_problem(
         return None
     label, refused = problem
     if not refused:
-        return f"{label} has no control objects"
+        return f"{label} holds no control"
     return _refused_text(label, refused)
 
 
 def _refused_text(label: str, refused: Sequence[tuple[str, str]]) -> str:
-    listed = listing([f"{column!r} is {reason}" for column, reason in refused])
-    return f"in {label}, the control mean of {listed}"
+    kinds: dict[str, list[str]] = {}
+    for column, reason in refused:
+        kind, _, value = reason.partition(" ")
+        kinds.setdefault(kind, []).append(f"{column} {value}".rstrip())
+    listed = " and ".join(f"{kind} for {listing(named)}" for kind, named in kinds.items())
+    return f"in {label}, the control mean is {listed}"
 
 
 def undivided_features(
@@ -314,7 +318,7 @@ def _control_rows(
     for repeat in dict.fromkeys(repeats.tolist()):
         in_repeat = repeats.to_numpy() == repeat if repeat is not None else np.ones_like(is_control)
         chosen = attached.loc[in_repeat & is_control, list(data.feature_cols)]
-        label = f"{repeat_col}={repeat}" if repeat_col else "the whole table"
+        label = f"repeat {repeat}" if repeat_col else "the whole table"
         if chosen.empty and leave_out_missing:
             continue  # left out of the normalised values (NaN), as the caller asked
         if chosen.empty:

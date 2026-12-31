@@ -12,6 +12,7 @@ they come from.
 from __future__ import annotations
 
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
+from .answers import overall
 
 # The columns offered and, for each, the columns that name one of its values.
 HIGHLIGHT_COLUMNS = {
@@ -24,8 +25,8 @@ HIGHLIGHT_CONTROL = (
     '<div class="highlight" hidden><label class="colour-by-label">Highlight '
     '<select class="highlight-by"><option value="">nothing</option></select></label>'
     '<button type="button" class="dl highlight-clear" hidden>Clear</button>'
-    '<fieldset class="highlight-values" hidden><legend class="note">Choose one or more: the '
-    "other points are dimmed</legend></fieldset>"
+    f'<fieldset class="highlight-values" hidden><legend class="note">{overall.TEXT.highlight}'
+    "</legend></fieldset>"
     '<p class="note highlight-count" aria-live="polite"></p></div>'
 )
 
@@ -44,7 +45,8 @@ HIGHLIGHT_SCRIPT = r"""
 window.mcHighlight = function (viz, data, redraw) {
   var DIMMED = 0.06;
   var box = viz.querySelector('.highlight');
-  var none = { opacity: function (set, index, full) { return full; }, describe: function () {} };
+  var none = { opacity: function (set, index, full) { return full; }, describe: function () {},
+    chosen: function () { return null; } };
   if (!box || !data.highlight) return none;
   var by = box.querySelector('.highlight-by'), list = box.querySelector('.highlight-values');
   var said = box.querySelector('.highlight-count'), clear = box.querySelector('.highlight-clear');
@@ -93,7 +95,7 @@ window.mcHighlight = function (viz, data, redraw) {
     if (choices[column].length < (column === '@population' ? 1 : 2)) return;
     var option = document.createElement('option');
     option.value = column;
-    option.textContent = column === '@population' ? 'population' : column.replace(/_/g, ' ');
+    option.textContent = column === '@population' ? 'group' : column.replace(/_/g, ' ');
     by.appendChild(option);
   });
   if (by.options.length < 2) return none;
@@ -119,6 +121,11 @@ window.mcHighlight = function (viz, data, redraw) {
   by.addEventListener('change', show);
   clear.addEventListener('click', function () { by.value = ''; show(); });
   return {
+    // Whether each point of a map is highlighted; null when nothing is chosen.
+    chosen: function (set) {
+      var values = any() ? valuesOf(set, by.value) : null;
+      return values && values.map(function (value) { return !!chosen[value]; });
+    },
     // How strongly each point of ``index`` is drawn: as before, or dimmed when not chosen.
     opacity: function (set, index, full) {
       var values = any() ? valuesOf(set, by.value) : null;

@@ -21,6 +21,7 @@ import pandas as pd
 
 from ._caveats import _sentence, is_assumption
 from ._repeat_groups import REPEAT_LEVEL_COLUMNS
+from ._report_text import section
 from ._style import SINGLE_LEVEL, low_to_high, rule_label, span
 from ._wording import count, listing, number, percent
 from .bounds import EXTRA_TRIALS_LIMIT
@@ -31,6 +32,8 @@ from .strategies.support_novelty import SupportNoveltyEstimator
 from .sufficiency_null import is_uninformative, known_count
 from .transforms import RobustStandardize, Standardize
 
+TEXT = section("sufficiency").answers
+
 
 def not_reached(rows: pd.DataFrame) -> str:
     """No order met the rule: said of the fields imaged alone, never "never" (owner, 25 December
@@ -40,10 +43,7 @@ def not_reached(rows: pd.DataFrame) -> str:
 
 
 # Under the rules when no biological repeat is named (owner, 25 December 2026).
-NAME_THE_REPEAT = (
-    "If the images come from different patients, name the patient as the repeat: then image more "
-    "patients, not more fields."
-)
+NAME_THE_REPEAT = TEXT["name the repeat"]
 
 
 def no_repeat_named(report: Any) -> bool:
@@ -87,7 +87,7 @@ def _stops_clause(stops: Mapping[str, Any]) -> str:
     kind = "recorded order" if recorded else "random order"
     where = f"the {kind}" if orders == 1 else None
     if not met:
-        return f"not met at any point in {where or count(orders, kind)}"
+        return TEXT["not met"].format(orders=where or count(orders, kind))
     first = f"first met after {count(stops['stop_fov_median'], 'FOV')}"
     if met > 1:
         se = stops.get("stop_fov_median_mc_se")
@@ -125,11 +125,11 @@ def _enough_answer(
         if isinstance(reason, str) and reason:
             head += f" (it cannot be judged yet: {reason})"
     elif effort_rule:
-        head = f"{criterion}: its target was reached by the {acquired}"
+        head = TEXT["effort reached"].format(criterion=criterion, acquired=acquired)
     else:
-        head = f"{criterion}: yes, its threshold was met by the {acquired}"
+        head = TEXT["met"].format(criterion=criterion, acquired=acquired)
     if final.get("assumes_spatial_uniformity"):
-        head += " (treats observations as independent: assumes a spatially uniform sample)"
+        head += TEXT["uniform"]
     # The rule's own caveats (FOV size related to FOV mean, SD above 50% CV) follow its answer;
     # a standing assumption among them is stated, never called a caution (_caveats).
     listed = final["warning_list"]
@@ -142,11 +142,7 @@ def _enough_answer(
     if not stops:
         return f"{head}.{caution}"
     clauses = "; ".join(_stops_clause(row) for row in stops)
-    lost = (
-        "; it was met and then lost as more FOVs arrived"
-        if final["verdict"] == "continue" and ever_met
-        else ""
-    )
+    lost = TEXT["lost"] if final["verdict"] == "continue" and ever_met else ""
     return f"{head}; {clauses}{lost}.{caution}"
 
 
@@ -173,22 +169,14 @@ def novelty_definition(
     """
     m = novelty.min_novel_observations
     space = "raw feature units" if novelty.transform is None else novelty.transform.name
-    cells = (
-        "at least 1 observation"
-        if m == 1
-        else f"a cluster of at least {m} similar observations (each linked to another by a "
-        "step within the distance, so a more spread-out state is not counted)"
-    )
+    cells = "at least 1 observation" if m == 1 else TEXT["cluster"].format(m=m)
     text = f"{cells} with {_other_fovs(novelty.min_other_fovs)} within distance "
     text += f"{novelty.epsilon:g} ({space})"
     if feature_cols:
         names = list(column_names(feature_cols, "feature_cols"))
         text += f", on {count(len(names), 'feature')} ({listing(names, limit=3)})"
         if m > 1 and isinstance(novelty.transform, (Standardize, RobustStandardize)):
-            text += (
-                f"; two observations of a state that varies by one SD per feature sit about "
-                f"{math.sqrt(2 * len(names)):.1f} apart"
-            )
+            text += TEXT["apart"].format(distance=math.sqrt(2 * len(names)))
     return text
 
 
@@ -208,10 +196,7 @@ def _several_states(row: Mapping[str, Any], fewest: int) -> str:
     """When the FOVs seen in few could hold two or more recurrent states, each one's need."""
     if int(row["fovs_with_state_in_few"]) < 2 * fewest:
         return ""
-    return (
-        " They may hold several different states, each rarer: one seen in only "
-        f"{fewest} FOVs needs about {int(row['fovs_to_see_fewest'])}."
-    )
+    return " " + TEXT["several states"].format(fewest=fewest, fields=int(row["fovs_to_see_fewest"]))
 
 
 def _next_fov_answer(
@@ -220,7 +205,7 @@ def _next_fov_answer(
     calibrated: Mapping[str, Any] | None,
     min_other_fovs: int = 1,
 ) -> str:
-    """Question 2 for one group, as lines of text.
+    """“Did I image enough?” for one group, as lines of text.
 
     ``min_other_fovs`` is the novelty definition's: a FOV counts as new when a
     state in it is shown by fewer than that many other FOVs (none, for 1).
@@ -247,11 +232,13 @@ def _next_fov_answer(
         predicted, actual = percent(calibrated["predicted"]), percent(calibrated["actual"])
         held = percent(calibrated["bound_held"])
         lines.append(
-            f"Check on this dataset: predicting from {int(calibrated['fovs_imaged'])} random FOVs, "
-            f"predicted {predicted}, actual {actual}; "
-            f"the bound held in {held} of {int(calibrated['draws'])} draws (random subsets "
-            "break the acquisition order and the neighbours, so this check cannot reveal "
-            "neighbour correlation)."
+            TEXT["check"].format(
+                fields=int(calibrated["fovs_imaged"]),
+                predicted=predicted,
+                actual=actual,
+                held=held,
+                draws=int(calibrated["draws"]),
+            )
         )
     return "\n".join(lines)
 
@@ -260,13 +247,14 @@ def _chance_line(row: Mapping[str, Any], confidence: str, min_other_fovs: int) -
     """The chance of a new state in the next FOV, its bound and what it assumes, and the
     FOVs that showed one."""
     shows = "shows" if min_other_fovs == 1 else "show"
-    return (
-        f"Chance: {percent(row['chance_new'])} (nominal {confidence} upper bound "
-        f"{percent(row['chance_new_at_most'])}, approximate: the leave-one-FOV-out outcomes "
-        f"share their reference FOVs, and it treats FOVs as independent, representative "
-        f"draws, so neighbouring fields acquired in a raster over patchy states make it too "
-        f"low); {row['fovs_with_new']} of {row['fovs_imaged']} FOVs "
-        f"showed a state that {_other_fovs(min_other_fovs)} {shows}."
+    return TEXT["chance"].format(
+        chance=percent(row["chance_new"]),
+        confidence=confidence,
+        bound=percent(row["chance_new_at_most"]),
+        new=row["fovs_with_new"],
+        fields=row["fovs_imaged"],
+        others=_other_fovs(min_other_fovs),
+        shows=shows,
     )
 
 
@@ -274,26 +262,22 @@ def _unseen_line(row: Mapping[str, Any], confidence: str) -> str:
     """The bound on a state no FOV has shown, with the states never counted (too few
     similar observations) and the FOVs without observations."""
     empty = known_count(row.get("fovs_without_observations"))
-    counted = (
-        f" The count includes {count(empty, 'FOV')} without observations, "
-        "which cannot show a state."
-        if empty
-        else ""
-    )
+    counted = TEXT["empty fields"].format(fields=count(empty, "FOV")) if empty else ""
     m = row.get("min_novel_observations")
     sparse = (
-        f" A state carried by fewer than {int(m)} similar observations per FOV is never "
-        "counted, however many FOVs hold it."
+        " " + TEXT["few cells"].format(fewest=int(m))
         if m is not None and not pd.isna(m) and int(m) > 1
         else ""
     )
     # The zero-success bound is about -ln(1 - confidence) / k: 3 / k at 95%.
     successes = -math.log(1 - row["confidence"])
-    return (
-        f"Not yet seen: a state this definition detects but no FOV has shown is in at most "
-        f"{percent(row['unseen_state_max_frequency'])} of FOVs ({confidence} confidence, about "
-        f"{successes:.2g} / {row['fovs_imaged']}), if FOVs are independent, representative "
-        f"draws. Rarer states can remain.{sparse}{counted}"
+    return TEXT["unseen"].format(
+        share=percent(row["unseen_state_max_frequency"]),
+        confidence=confidence,
+        successes=successes,
+        fields=row["fovs_imaged"],
+        sparse=sparse,
+        counted=counted,
     )
 
 
@@ -305,31 +289,27 @@ def _few_fovs_lines(row: Mapping[str, Any], confidence: str) -> list[str]:
         return []
     seen_in_few = row["fovs_with_state_in_few"]
     if pd.isna(seen_in_few):
-        return [f"Seen in few FOVs: not estimable ({row['few_reason']})."]
+        return [TEXT["few fields, not estimable"].format(reason=row["few_reason"])]
     fewest = int(row["fewest_recurrent_fovs"])
     span = f"{fewest} FOVs" if fewest == int(few) else f"{fewest} to {int(few)} FOVs"
     lines = [
-        (
-            f"Seen in few FOVs: {int(seen_in_few)} of {row['fovs_imaged']} FOVs hold a "
-            f"state that other FOVs show too, but fewer than {int(few)} of them (a state "
-            f"seen in {span}; FOVs counted as new above are not included). Such a state "
-            "is not new to the next FOV but is not established either; it counts as "
-            "recurrent above, so look at those FOVs before calling the sample settled."
+        TEXT["few fields"].format(
+            held=int(seen_in_few), fields=row["fovs_imaged"], few=int(few), span=span
         )
     ]
     if int(seen_in_few):
         lines.append(
-            f"Planning for such a state: these FOVs together are "
-            f"{percent(row['few_state_incidence'])} of FOVs ({confidence} interval "
-            + low_to_high(
-                percent(row["few_state_incidence_low"]), percent(row["few_state_incidence_high"])
+            TEXT["planning"].format(
+                share=percent(row["few_state_incidence"]),
+                confidence=confidence,
+                interval=low_to_high(
+                    percent(row["few_state_incidence_low"]),
+                    percent(row["few_state_incidence_high"]),
+                ),
+                fields=int(row["fovs_to_see_again"]),
+                most=int(row["fovs_to_see_again_low_end"]),
+                more=_several_states(row, fewest),
             )
-            + "); to see a state that "
-            f"common at least once with {confidence} probability, image about "
-            f"{int(row['fovs_to_see_again'])} independent representative FOVs, up "
-            f"to {int(row['fovs_to_see_again_low_end'])} at the low end of the "
-            f"interval.{_several_states(row, fewest)} Fields that cluster the state "
-            "need more."
         )
     return lines
 
@@ -338,7 +318,7 @@ def _target_lines(row: Mapping[str, Any], target: float, confidence: str) -> lis
     """With a target: the FOVs to rule out unseen states above it, the FOVs to bring the
     next FOV's bound below it, and when such a bound holds."""
     extra = row["extra_fovs_to_rule_out_target"]
-    rule_out = f"To rule out unseen states in more than {percent(target)} of FOVs"
+    rule_out = TEXT["rule out"].format(target=percent(target))
     lines = [
         f"{rule_out}: more than {_more_fovs(EXTRA_TRIALS_LIMIT)} with nothing new."
         if pd.isna(extra)
@@ -346,16 +326,14 @@ def _target_lines(row: Mapping[str, Any], target: float, confidence: str) -> lis
         if extra == 0
         else f"{rule_out}: at least {_more_fovs(extra)} with nothing new."
     ]
-    goal = f"To bring the nominal {confidence} bound for the next FOV below {percent(target)}"
+    goal = TEXT["goal"].format(confidence=confidence, target=percent(target))
     if row["chance_new_at_most"] <= target:
         lines.append(f"{goal}: already reached.")
     else:
         best = row["extra_fovs_if_nothing_new"]
         rate = row["extra_fovs_at_current_rate"]
         at_rate = (
-            "never at the current rate of new FOVs"
-            if pd.isna(rate)
-            else f"{_more_fovs(rate)} if new FOVs keep appearing at the current rate"
+            TEXT["never"] if pd.isna(rate) else TEXT["at this rate"].format(fields=_more_fovs(rate))
         )
         least = (
             f"more than {_more_fovs(EXTRA_TRIALS_LIMIT)}"
@@ -363,11 +341,7 @@ def _target_lines(row: Mapping[str, Any], target: float, confidence: str) -> lis
             else f"at least {_more_fovs(best)}"
         )
         lines.append(f"{goal}: {least} if none shows anything new; {at_rate}.")
-    lines.append(
-        f"The bound holds at a number of FOVs fixed in advance, not at the first FOV where "
-        f"it passes: stopping there is premature more often than "
-        f"{percent(1 - row['confidence'])} of the time."
-    )
+    lines.append(TEXT["fixed in advance"].format(share=percent(1 - row["confidence"])))
     return lines
 
 
@@ -384,14 +358,7 @@ def _technical_repeats_line(row: Mapping[str, Any], confidence: str) -> list[str
     share = row.get("unseen_state_max_technical_share")
     if n is None or pd.isna(n) or int(n) < 2 or share is None or pd.isna(share):
         return []
-    return [
-        (
-            f"Fields of one technical repeat are not independent of each other: this group pools "
-            f"{int(n)} technical repeats, so the FOV bound above is optimistic; a state none "
-            f"of them showed is in at most {percent(share)} of technical repeats "
-            f"({confidence} confidence, {int(n)} independent technical repeats)."
-        )
-    ]
+    return [TEXT["technical"].format(n=int(n), share=percent(share), confidence=confidence)]
 
 
 __all__ = ["novelty_definition"]

@@ -5,19 +5,18 @@ from the results rather than cut from the text report.
 - **The tests, in short**: each test in a paragraph (what it compares, on which unit, and its
   role, ``_statistics_roles``: the paired t-test assesses whether a difference is reproducible
   across biological repeats, the screen is exploratory), what comparing cells
-  means, Cohen's d in each table, p and the adjusted p.
-- **Across repeats** (the result): every feature and condition (or the readout's conditions,
-  with one feature): the direction in each repeat, the change, the mean and range of the
-  per-repeat d, p and the adjusted p (Benjamini-Hochberg, one family, ``_families``), the
+  means, Cohen's d in each table and p.
+- **Across repeats** (the result): every feature and condition: the direction in each repeat,
+  the change, the mean and range of the per-repeat d and p (``_families``), the
   verdict, the raw values folded; its rows (``across_frame``) give each figure's legend.
 - **Cell-level screen** (exploratory): the balance of the repeats, d on the cells, p and
-  adjusted p in the version the report trusts, and for the readout how often it gives p <= 0.05
+  p in the version the report trusts, and for the readout how often it gives p <= 0.05
   with no effect; the readout's other versions folded, never a version whose control comes from
   repeats the condition was not imaged in.
-- **Beyond the mean** (a fingerprint declared): each statistic's value, p and adjusted p;
+- **Beyond the mean** (a fingerprint declared): each statistic's value and p;
   **Reagents**: its paragraph from the text report.
 
-The plan for the next experiment is not on this card (owner, 2026-10-02); the card's "Show more"
+The plan for the next experiment is not on this card (owner, 2026-10-02); the card's "Details"
 holds the section's assumptions only (``page_assumptions``). Each table can be saved as CSV
 (``_html_data``); every number is also in the full text.
 """
@@ -25,7 +24,8 @@ holds the section's assumptions only (``page_assumptions``). Each table can be s
 from __future__ import annotations
 
 import html
-from collections.abc import Callable, Sequence
+import re
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -33,21 +33,20 @@ import numpy as np
 import pandas as pd
 
 from .._caveats import _SENTENCE_END, _assumption_block, assumption, assumption_lines
+from .._gels import BLOTS
 from .._statistics_roles import (
     EVIDENCE_NOTE,
-    EXPLORATORY_SCREEN,
-    REPRODUCIBILITY_ROLE,
     UNPAIRED_EVIDENCE_NOTE,
-    UNPAIRED_ROLE,
     across_column,
     compares_the,
     comparing_observations,
 )
 from .._too_few import TOO_FEW
+from .._unequal_words import unequal_words
 from .._unpaired_declared import declared_unpaired
-from .._wording import WITHIN_FAMILY, count, listing, p_value, unpaired_code
+from .._wording import count, listing, p_value, unpaired_code
+from ..metadata import CONDITION_COLUMN
 from ..sampling_unit._discovery_ranking import none_screened
-from ..sampling_unit._experiments import family_noun
 from ..sampling_unit._reading_cells import (
     FIELDS_NOT_COUNTED,
     chance_words,
@@ -61,25 +60,26 @@ from ..sampling_unit.cells_text import (
     not_run_lines,
     still_run,
 )
-from ..sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from ..sampling_unit.distribution import shift_words, spread_words
-from ..sampling_unit.legend_text import described_rows, feature_counts, figure_legend
+from ..sampling_unit.legend_text import TEXT as LEGEND
+from ..sampling_unit.legend_text import Drawn, feature_counts, figure_legend, same_number
 from ..sampling_unit.reading_text import one_repeat
 from ..sampling_unit.repeat_plan_text import plan_parts
+from ..sampling_unit.repeats_verdict import _order, across_frame
 from ..sampling_unit.unpaired_text import unpaired_legend
-from ..statistics import ALPHA
 from ._exploratory import exploratory_html
 from ._families import _CELL_VERSIONS
 from ._feature_space import with_table
-from ._html_across import _across, _direction, _order, _table, across_frame
+from ._html_across import _across, _direction, _table
 from ._html_data import data_buttons, write_csv
 from ._html_tabs import OFF_PAGE, tabs_html, test_blocks
 from ._rare_share import share_column, with_share
 from ._sampling_unit import UNIT_KEY, no_field
 from ._unpaired_screen import report_inputs
+from .answers.conditions import TEXT
 
 # The readout's cell-level versions: (label, column suffix, chance columns), the suffixes
-# those of the shared family (``_families``).
+# the discovery's (``_families``).
 _VERSIONS = tuple(
     (
         f"{'balanced' if balanced else 'as provided'}, {'normalised' if normalised else 'raw'}",
@@ -91,29 +91,38 @@ _VERSIONS = tuple(
     for balanced in (True, False)
     for normalised in (True, False)
 )
-# The reading's names of the screen's versions (reading_text._cell_version), as here.
-_LABELS = {"balanced, normalised": "balanced, normalised", "balanced": "balanced, raw"}
 # The version of a test that was not run (``contrast_cells.too_few_values``).
 NOT_RUN = "not run: too few values"
-_LABELS |= {"normalised": "as provided, normalised", "raw": "as provided, raw"}
+
+
+def _drawn(result: Any, feature: Any, by_field: bool) -> Drawn:
+    """What the figure of ``feature`` draws, and on which values its tests are."""
+    setup, tests = result.setup, result.discovery.tests
+    tests, blot = tests[tests["feature"].eq(feature)], setup.observation_unit in BLOTS
+    return Drawn(
+        setup.scale_of(feature),
+        by_field,
+        "normalised" if setup.normalize else "blot" if blot else "raw",
+        bool(tests["normalised"].all()),
+        same_number(tests["balanced"].astype(bool)),
+        (setup.figure_control or {}).get(CONDITION_COLUMN),
+    )
 
 
 def figure_legends(
-    result: Any, objects: pd.DataFrame | None = None, fovs: pd.DataFrame | None = None
+    result: Any,
+    objects: pd.DataFrame | None = None,
+    fovs: pd.DataFrame | None = None,
+    figures: Mapping[str, Sequence[Any]] | None = None,
 ) -> dict[str, str]:
     """Each feature's figure legend (``legend_text.figure_legend``): its rows of the table
     across repeats, its points shown from the tables given (a labelled state's share: the
-    fields, as its figure draws them, #556)."""
-    frame = across_frame(result)
-    contrast = result.results.get("contrast")
-    if contrast is None:
+    fields, as its figure draws them, #556); its panels from its ``figures``, when given."""
+    contrast, setup = result.results.get("contrast"), result.setup
+    frame = across_frame(result.discovery, setup.unit_word)
+    if contrast is None or frame.empty:
         return {}
-    if frame.empty:
-        # One repeat and one feature: the readout described, from its per-repeat table.
-        frame = described_rows(contrast).assign(feature=result.setup.readout)
-    if frame.empty:
-        return {}
-    shown, setup = {}, result.setup
+    shown = {}
     share = share_column(setup)
     if objects is not None and fovs is not None:
         # Counted on the tables the contrast read (paired, or the screen's): bx B5.
@@ -123,18 +132,15 @@ def figure_legends(
         shown = feature_counts(objects, fovs, features, contrast, common, share)
     legends, unpaired = {}, result.results.get("unpaired")
     for feature, rows in frame.groupby("feature", sort=False):
-        text = figure_legend(
-            contrast,
-            rows,
-            setup.unit_words,
-            shown.get(feature),
-            scale=setup.scale_of(feature),
-            by_field=feature == share and feature in shown,
-        )
+        drawn = _drawn(result, feature, feature == share and feature in shown)
+        if feature in (figures or {}):
+            drawn = drawn.of_figures(figures[feature])
+        text = figure_legend(contrast, rows, setup.unit_words, shown.get(feature), drawn)
         if text and unpaired is not None:
             text += unpaired_legend(unpaired, feature)
         if text:
-            legends[feature] = text
+            tested = rows["p"].notna().any() or "(C) P" in text or unpaired is not None
+            legends[feature] = f"{text} {LEGEND.corrected}" if tested else text
     return legends
 
 
@@ -155,12 +161,9 @@ def _cells(result: Any, folder: Path) -> str:
         {r["condition"]: r for _, r in cells.iterrows()} if cells is not None and len(cells) else {}
     )
     readout = result.setup.readout
-    if discovery is not None and len(discovery.tests):
-        frame = _discovery_frame(discovery)
-    elif by_condition:
-        frame = _readout_frame(by_condition, readout)
-    else:
+    if discovery is None or not len(discovery.tests):
         return ""
+    frame = _screen_frame(_order(discovery.tests, discovery))
     chance = _chances(frame, by_condition, readout)
     frame["p_le_0.05_with_no_effect"] = chance
     many = frame["feature"].nunique() > 1
@@ -170,7 +173,6 @@ def _cells(result: Any, folder: Path) -> str:
         f"{result.setup.unit_words} (vs control)",
         f"d ({result.setup.unit_words})",
         "p",
-        "adjusted p",
         "candidate",
     ]
     columns += [] if many else [_chance_column(contrast)]
@@ -204,9 +206,8 @@ def _cells_rows(frame: pd.DataFrame, chance: list[str], many: bool) -> list[list
         + [
             r.condition,
             f"{int(r.cells)} vs {int(r.control_cells)}" if pd.notna(r.cells) else "–",
-            f"{r.d:+.2f}" if pd.notna(r.d) else "–",
+            f"{r.d:+z.2f}" if pd.notna(r.d) else "–",
             p_value(r.p),
-            p_value(r.adjusted_p),
             "not run" if r.version == NOT_RUN else "yes" if r.candidate else "no",
         ]
         + ([] if many else [c])
@@ -214,9 +215,8 @@ def _cells_rows(frame: pd.DataFrame, chance: list[str], many: bool) -> list[list
     ]
 
 
-def _discovery_frame(discovery: Any) -> pd.DataFrame:
-    """The screen's rows from the feature discovery: every feature and condition."""
-    tests = _order(discovery.tests, discovery)
+def _screen_frame(tests: pd.DataFrame) -> pd.DataFrame:
+    """The screen's rows from ``tests``, the discovery's (every feature and condition)."""
     return pd.DataFrame(
         {
             "feature": tests["feature"],
@@ -232,41 +232,10 @@ def _discovery_frame(discovery: Any) -> pd.DataFrame:
             ],
             "d": tests["d"],
             "p": tests["p_cells"],
-            "adjusted_p": tests["q_cells"],
             "candidate": tests["passes"],
+            "few_repeats": tests["few_repeats"],
         }
     )
-
-
-def _readout_frame(by_condition: dict, readout: str) -> pd.DataFrame:
-    """The screen's rows of the readout alone (one feature), in the version the reading
-    trusts."""
-    from ..sampling_unit.reading_text import _cell_version
-
-    rows = []
-    for condition, row in by_condition.items():
-        label, d, q, _low, _high, p = _cell_version(row)
-        balanced = label.startswith("balanced")
-        # The balanced test draws as many from each repeat: its own counts.
-        repeats = row.get("balanced_repeats", np.nan)
-        cells = row["balanced_cells"] * repeats if balanced else row["observations"]
-        controls = (
-            row["balanced_control_cells"] * repeats if balanced else row["control_observations"]
-        )
-        rows.append(
-            {
-                "feature": readout,
-                "condition": condition,
-                "cells": cells,
-                "control_cells": controls,
-                "version": NOT_RUN if row.get("too_few_values") else _LABELS.get(label, label),
-                "d": d,
-                "p": p,
-                "adjusted_p": q,
-                "candidate": bool(pd.notna(q) and q <= ALPHA),
-            }
-        )
-    return pd.DataFrame(rows)
 
 
 def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bool) -> str:
@@ -274,27 +243,21 @@ def _cells_caption(result: Any, frame: pd.DataFrame, chance: list[str], many: bo
     how often the test gives p <= 0.05 with no effect, for the readout."""
     readout = result.setup.readout
     versions = [v for v in dict.fromkeys(frame["version"]) if v != NOT_RUN]
-    caption = (
-        ""
-        if not versions
-        else f"<p>Every {html.escape(result.setup.unit_word)} against the control's, "
-        f"{listing(versions, 3)}. A candidate: "
-        "adjusted p ≤ 0.05.</p>"
-    )
+    many_words = html.escape(result.setup.unit_words)
+    said = TEXT.tests["screen"].format(many=many_words, versions=listing(versions, 3))
+    caption = f"<p>{said}</p>" if versions else ""
     # The balance of the repeats, once, here (owner, 2026-10-02).
-    caption += "".join(
-        f"<p>{html.escape(line)}</p>" for line in balance_lines(result.results.get("contrast"))
-    )
+    warning = unequal_words(frame["few_repeats"], result.setup.unit_words)
+    lines = balance_lines(result.results.get("contrast"), warning)
+    caption += "".join(f"<p>{html.escape(line)}</p>" for line in lines)
     caption += _not_run_caption(result, frame, many)
     known = [(r.condition, c) for r, c in zip(frame.itertuples(), chance, strict=True) if c != "–"]
     if known and many:
         rates = "; ".join(f"{condition}: {c}" for condition, c in known)
-        caption += (
-            f"<p>How often this test gives p ≤ 0.05 when there is no effect at all, computed "
-            f"for the readout ({html.escape(readout)}): {html.escape(rates)}: "
-            f"{FIELDS_NOT_COUNTED}. It is at least 5% where the averages do not change between "
-            "repeats; above it, more false positives.</p>"
+        said = TEXT.tests["chance"].format(
+            readout=readout, rates=rates, not_counted=FIELDS_NOT_COUNTED
         )
+        caption += f"<p>{html.escape(said)}</p>"
     return caption
 
 
@@ -341,7 +304,7 @@ def _other_versions(
     chance_column: str = "p ≤ 0.05 with no effect",
     unpaired: bool = False,
 ) -> str:
-    """The readout's other versions of the screen, its own conditions as the family (``unpaired``:
+    """The readout's other versions of the screen, the contrast's own numbers (``unpaired``:
     the screen of unpaired tables, normalised to the control over the whole table)."""
     shown = set(
         zip(
@@ -355,40 +318,29 @@ def _other_versions(
         for label, suffix, chance in _VERSIONS:
             if (condition, label) in shown or pd.isna(row.get(f"p_{suffix}")):
                 continue
-            if label.startswith("as provided") and row.get("other_control_repeats", 0) > 0:
+            if label.startswith("as provided") and row.get("withheld", False):
                 skipped.append(str(condition))
                 continue
             rows.append(
                 [
                     condition,
                     label,
-                    f"{row[f'd_{suffix}']:+.2f}",
+                    f"{row[f'd_{suffix}']:+z.2f}",
                     p_value(row[f"p_{suffix}"]),
-                    p_value(row[f"q_{suffix}"]),
                     _chance(row, chance),
                 ]
             )
     if not rows and not skipped:
         return ""
     names = html.escape(listing(sorted(set(skipped)), 4))
-    note = (
-        f"<p>Not shown as provided for {names}: its control "
-        "would include repeats the condition was not imaged in.</p>"
-        if skipped
-        else ""
-    )
-    columns = ["condition", "version", f"d ({unit})", "p", "adjusted p"]
+    note = f"<p>{TEXT.tests['withheld'].format(conditions=names)}</p>" if skipped else ""
+    how = TEXT.tests["other versions, unpaired" if unpaired else "other versions"]
+    columns = ["condition", "version", f"d ({unit})", "p"]
     columns.append(chance_column)
+    title = TEXT.tests["versions"].format(readout=html.escape(readout))
     return (
-        f"<details><summary>The other versions, for the readout ({html.escape(readout)})</summary>"
-        f"<p>As provided: the {html.escape(unit)} pooled as imaged, "
-        "so the repeat with most weighs most. "
-        + (
-            "Raw: not divided by the control's mean. "
-            if unpaired
-            else "Raw: not divided by each repeat's control mean. "
-        )
-        + "Adjusted over the readout's conditions only.</p>"
+        f"<details><summary>{title}</summary>"
+        f"<p>{how.format(many=html.escape(unit))} </p>"
         + note
         + (_table(columns, rows, "rows") if rows else "")
         + "</details>"
@@ -417,18 +369,11 @@ def _beyond(result: Any, folder: Path) -> str:
                 value,
                 _direction(int(r["lower"]), int(r["higher"]), int(r["repeats"])),
                 p_value(r["p"]),
-                p_value(r["q"]),
             ]
         )
     frame = with_table(tests.drop(columns=["values"]), result.setup)
-    frame = frame.rename(columns={"q": "adjusted_p"})
     files = [(write_csv(frame, folder, "tests_beyond_the_mean.csv"), "Data (CSV)")]
-    caption = (
-        "<p>Per biological repeat against its own control: the spread (the condition's SD "
-        "over the control's) and the 10%, 50% and 90% quantiles (their shift in control SDs), "
-        "each tested across the repeats like a mean. Differs: adjusted p ≤ 0.05.</p>"
-        + exploratory_html(result, "conditions")
-    )
+    caption = f"<p>{TEXT.tests['beyond the mean']}</p>" + exploratory_html(result, "conditions")
     columns = [
         "feature",
         "condition",
@@ -436,95 +381,41 @@ def _beyond(result: Any, folder: Path) -> str:
         "value: mean (range)",
         "in the repeats",
         "p",
-        "adjusted p",
     ]
     return caption + _table(columns, rows, "rows") + f'<p class="tools">{data_buttons(files)}</p>'
 
 
-def _versions(result: Any) -> str:
-    """The screen's versions in a sentence: balanced and normalised within each repeat, or, for
-    the exploratory screen of unpaired tables (owner decision 68), normalised to the control
-    over the whole table and never balanced, since no repeat is paired."""
-    if unpaired_code(getattr(result, "settings", None)) is not None:
-        return (
-            "Normalised: divided by the control's mean over the whole table; the repeats are "
-            "not paired, so there is no repeat to balance over or to take a control from."
-        )
-    return "Balanced: as many from each repeat; normalised: divided by each repeat's control mean."
-
-
-def _across_explained(unit: str, unpaired: bool) -> tuple[str, str]:
-    """The test across biological repeats, named and explained: the paired t-test, or under a
-    declared unpaired design Welch's (``unit``: the observations' plural word)."""
-    if unpaired:
-        return "Welch's t-test on the biological repeat means: a difference", (
-            f"The mean of the {unit} of each biological repeat counts once, and the means of the "
-            "condition's biological repeats are compared with those of the control's, which are "
-            f"different ones: it {UNPAIRED_ROLE}. It needs {MIN_REPEATS} biological "
-            "repeats on each side, and with so few only large, consistent changes reach "
-            "adjusted p ≤ 0.05. Its results are in \u201cUnpaired design, declared\u201d."
-        )
-    return "Paired t-test on the biological repeat means: reproducibility", (
-        f"In each biological repeat, the mean of the condition's {unit} is divided by the "
-        "mean of the control of the same repeat; the repeats' ratios are tested against no "
-        f"change. Each repeat counts once, so it {REPRODUCIBILITY_ROLE}. It needs "
-        f"{MIN_REPEATS} repeats, and with 3 only large, consistent effects reach adjusted "
-        f"p ≤ 0.05: from {TREND_REPEATS} repeats, the same direction in every repeat without "
-        "it is a trend, not evidence of no effect; with fewer it happens by chance too often "
-        "(1 experiment in 4 with 3 repeats)."
-    )
-
-
-def _explainer(result: Any, kinds: Sequence[str], family: str) -> str:
-    """The tests, in short: one paragraph per test on the page, then p and adjusted p."""
+def _explainer(result: Any, kinds: Sequence[str]) -> str:
+    """The tests, in short: one paragraph per test on the page, then d and p. The test across
+    biological repeats is the paired t-test, or Welch's under a declared unpaired design; the
+    screen is balanced and normalised within each repeat, or, of unpaired tables (owner decision
+    68), normalised to the control over the whole table and never balanced."""
     unit, one = result.setup.unit_words, result.setup.unit_word
-    unpaired = declared_unpaired(unpaired_code(getattr(result, "settings", None)))
-    evidence = UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE
+    code = unpaired_code(getattr(result, "settings", None))
+    unpaired = declared_unpaired(code)
     in_fields = not no_field((getattr(result, "settings", None) or {}).get(UNIT_KEY))
-    screen = (
-        f"Cohen's d of every {one} against the control's, and a randomization test that "
-        f"shuffles the condition labels over them (as Plot&Stats). It {compares_the(unit)}. "
-        "It finds candidates, and runs with one or two repeats. "
-        f"{comparing_observations(unit, in_fields)} {_versions(result)} {evidence}"
-    )
-    parts = [
-        _across_explained(unit, unpaired),
-        (f"{one.capitalize()}-level screen: {EXPLORATORY_SCREEN}", screen),
+    places = {
+        "many": unit,
+        "One": one.capitalize(),
+        "compares": compares_the(unit),
+        "comparing": comparing_observations(unit, in_fields),
+        "versions": TEXT.versions["paired" if code is None else "not paired"],
+        "evidence": UNPAIRED_EVIDENCE_NOTE if unpaired else EVIDENCE_NOTE,
+    }
+    keys = ["across, unpaired" if unpaired else "across", "screen"]
+    keys += [kind for kind in ("Beyond the mean", "Reagents") if kind in kinds]
+    said = [
+        [html.escape(text.format(**places)) for text in TEXT.explained[key]]
+        for key in (*keys, "d", "p")
     ]
-    if "Beyond the mean" in kinds:
-        beyond = (
-            "The spread and 10%, 50% and 90% quantiles of each feature the fingerprint reads, per "
-            "repeat on as many fields and observations a field on each side, tested like the means."
-        )
-        parts.append(("Beyond the mean", beyond))
-    if "Reagents" in kinds:
-        reagents = (
-            "Whether independent reagents for one target go the same way in every repeat; "
-            "described, not tested (they share the control)."
-        )
-        parts.append(("Reagents of one target", reagents))
-    effect = (
-        "The difference in means in units of the spread. \u2018d per repeat\u2019 is "
-        f"computed in each repeat and averaged; the {one}-level d, \u2018d ({unit})\u2019, on "
-        f"every {one} at once, in the version of the screen. They differ when the repeats differ."
-    )
-    adjusted = (
-        "p is each test's own probability of a difference this large with no effect. The "
-        f"adjusted p (Benjamini-Hochberg, also called the q-value) allows for testing {family}: "
-        f"read it against 0.05. {WITHIN_FAMILY} A randomization p cannot fall below 1 in the "
-        "number of shuffles."
-    )
-    parts += [("Cohen's d", effect), ("p and adjusted p", adjusted)]
-    items = "".join(
-        f"<dt>{html.escape(name)}</dt><dd>{html.escape(text)}</dd>" for name, text in parts
-    )
+    items = "".join(f"<dt>{name}</dt><dd>{text}</dd>" for name, text in said)
     return f'<h4>The tests, in short</h4><dl class="tests-explained">{items}</dl>'
 
 
 def tests_section(result: Any, rest: str, render: Callable[[str], str], folder: Path) -> str:
     """The tests behind the reading (see the module); ``rest`` is the text report's part
     below the readings, for Reagents and the cautions. The plan for the next experiment is
-    not on this card (owner, 2026-10-02), nor are the assumptions (under "Show more")."""
+    not on this card (owner, 2026-10-02), nor are the assumptions (under "Details")."""
     head, blocks, tail = test_blocks(rest)
     cautions = [p for p in tail if p.strip().startswith("⚠️")]
     across, _ = _across(result, folder)
@@ -541,7 +432,7 @@ def tests_section(result: Any, rest: str, render: Callable[[str], str], folder: 
     if "Reagents" in blocks:
         items.append(("Reagents", "", render("\n".join(blocks["Reagents"]))))
     return (
-        _explainer(result, [name for name, _, _ in items], _family(result))
+        _explainer(result, [name for name, _, _ in items])
         + tabs_html("tests", items, "Tests")
         + (render("\n".join(cautions)) if cautions else "")
     )
@@ -551,10 +442,11 @@ def _plain(text: str) -> str:
     return " ".join(str(text).split()).rstrip(".").lower()
 
 
-def page_assumptions(section: str, contrast: Any) -> str:
+def page_assumptions(section: str, contrast: Any, tests: str = "") -> str:
     """The standing assumptions of the full ``section`` text, each once, as an "Assumptions:"
-    list: what the card's "Show more" holds. The plan's are left to the plan (``contrast``'s
-    ``plan_parts``), which is not on this card."""
+    list: what the card's "Details" holds. The plan's are left to the plan (``contrast``'s
+    ``plan_parts``), which is not on this card; nor the sentences of the
+    ``tests`` above it."""
     lines = section.splitlines()
     found: list[str] = []
     for index in range(len(lines)):
@@ -562,26 +454,11 @@ def page_assumptions(section: str, contrast: Any) -> str:
         if block is not None:
             texts = block[1] if block[2] else _SENTENCE_END.split(block[1][0])
             found += [t for t in texts if t not in found]
+    shown = html.unescape(re.sub(r"<[^>]+>", " ", tests))
+    for note in (n for n in (UNPAIRED_EVIDENCE_NOTE, EVIDENCE_NOTE) if n in shown):
+        found = [t.replace(note, "").strip() for t in found]
+    parts = [[s for s in _SENTENCE_END.split(t) if s not in shown] for t in found]
+    found = [" ".join(part) for part in parts if part]
     plan = [_plain(n) for n in plan_parts(contrast, 0, full=True)[1]] if contrast else []
     kept = [t for t in found if not any(_plain(t).startswith(n) for n in plan)]
     return "\n".join(assumption_lines([assumption(t) for t in kept], 2, detail="full"))
-
-
-def _family(result: Any) -> str:
-    """What the adjusted p allows for: ``10 features and 2 conditions at once``, ``2
-    conditions at once in each of 6 sub-experiments``, as the legends count them."""
-    discovery, contrast = result.discovery, result.results.get("contrast")
-    if discovery is not None and len(discovery.tests):
-        tests, features = discovery.tests, count(discovery.tests["feature"].nunique(), "feature")
-    else:
-        tests, features = getattr(contrast, "repeats", pd.DataFrame()), ""
-        if not len(tests):
-            return "the conditions at once"
-        tested = tests["p_paired_t_normalised"].notna() | tests["p_paired_t"].notna()
-        tests = tests[tested] if tested.any() else tests
-    sizes = tests.groupby("experiment")["condition"].nunique()
-    low, high = int(sizes.min()), int(sizes.max())
-    conditions = count(high, "condition") if low == high else f"{low} to {high} conditions"
-    what = f"{features} and {conditions}" if features else conditions
-    noun = family_noun(getattr(discovery or contrast, "settings", None), plural=True)
-    return f"{what} at once" + (f" in each of {len(sizes)} {noun}" if len(sizes) > 1 else "")

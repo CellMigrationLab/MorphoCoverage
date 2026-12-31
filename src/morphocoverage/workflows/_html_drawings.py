@@ -9,7 +9,6 @@ process's matplotlib settings, fonts and fixed date.
 
 from __future__ import annotations
 
-import html
 import os
 import warnings
 from collections.abc import Callable
@@ -25,7 +24,8 @@ from .._parallel import work_beside
 from ..embedding import MIN_FEATURES
 from ._feature_space import space
 from ._html_figures import feature_figures
-from ._html_maps import embeddings
+from ._html_maps import NO_MAPS, Maps, embeddings
+from ._html_similar import Clusters, similar_section
 from ._html_tests import figure_legends
 from ._missing_features import read_together
 from ._setup_parts import own_workers
@@ -63,14 +63,16 @@ def _drawn(settings: _Settings, function: Callable[..., Any], *args: Any) -> Any
 
 
 class Drawings(NamedTuple):
-    """The features' blocks and the specs their script draws, the maps' markup and static
-    figures (empty without maps), and whether there are features enough for a map."""
+    """The features' blocks and the specs their script draws, the maps
+    (``NO_MAPS`` without any), whether there are features enough for a map, the clustered order
+    of the heatmap and the figures of how similar the conditions are."""
 
     blocks: list[str]
     specs: list[dict[str, Any]]
-    maps: str
-    static: list[str]
+    maps: Maps
     mappable: bool
+    clusters: Clusters | None = None
+    similar: str = ""
 
 
 def drawings(
@@ -78,10 +80,8 @@ def drawings(
     objects: pd.DataFrame,
     fovs: pd.DataFrame,
     folder: Path,
-    annotate: Callable[[str], str],
 ) -> Drawings:
-    """Every figure and map of the page, saved in ``folder``; ``annotate`` marks the
-    glossary's terms in a figure's legend."""
+    """Every figure and map of the page, saved in ``folder``."""
     mappable = len(space(read_together(result.setup))[0]) >= MIN_FEATURES
     with (
         own_workers(result.setup, objects, fovs) as workers,
@@ -95,8 +95,8 @@ def drawings(
         # This process is one of the report's.
         given = (result, objects, fovs, folder, start, max(1, workers.n_jobs - 1))
         maps = embeddings(*given) if mappable else None
-        legends = figure_legends(result, objects, fovs)
-        legends = {f: annotate(html.escape(t)) for f, t in legends.items()}
+        legends = partial(figure_legends, result, objects, fovs)
         blocks, specs = feature_figures(result, objects, fovs, folder, legends, start)
-        markup, static = maps() if maps is not None else ("", [])
-    return Drawings(blocks, specs, markup, static, mappable)
+        shown = maps() if maps is not None else NO_MAPS
+    similar, clusters = similar_section(result, folder)
+    return Drawings(blocks, specs, shown, mappable, clusters, similar)

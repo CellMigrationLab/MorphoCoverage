@@ -1,0 +1,103 @@
+# “Any issues with your images?”: what preprocessing found.
+
+title = "Any issues with your images?"
+general = """
+The preprocessing program checks the images and the outlines drawn on them. A problem here can
+create a false difference or hide a real one."""
+table = "What was found, where, and what to do."
+assumes = "The program finds only the problems that it looks for."
+# Under the table.
+outlines = """
+The images and their outlines are in the preprocessing report: {page}"""
+
+[answers]
+"not known" = """
+Not known: preprocessing was not run, or its results were not found. Details say how to run it."""
+"to check" = "To check: {things}."
+nothing = "Nothing to check."
+unchecked = "Not everything could be checked: see Details."
+
+[words]
+ok = "Nothing to check"
+problem = "Check first"
+caution = "To check"
+not_assessed = "Not known"
+
+# How to check the images, when they were not: before and after the command.
+[run_it]
+why = """
+Run morphobricks-preprocessing on the images before you measure them:"""
+then = """
+EXPERIMENT is your image folder, OUTPUT a new one. Measure OUTPUT, then make a new report."""
+
+# What each code of preprocessing (its contract) may mean, and what to do; a code that is not
+# here is named by its own title, with "open" or "see" below.
+[problems]
+outlines_missing = [
+  "{Many} without an outline",
+  """
+Open some images with their outlines. If many outlines are missing, repeat the segmentation.""",
+]
+mask_without_outline = [
+  "Images without any outline",
+  "Open some images with their outlines. If outlines are wrong, repeat the segmentation.",
+]
+outlines_may_not_match = [
+  "Outlines that do not match the image",
+  """
+Open the image with its outlines. If they are wrong, use the right outline file or repeat the
+segmentation.""",
+]
+uneven_light = [
+  "Uneven light or a fixed shadow: some parts of the image are darker",
+  """
+Look at the pattern in the preprocessing report. If it comes from the light, correct it before
+you measure brightness (flat-field correction).""",
+]
+repeat_intensity_shift = [
+  "Brightness differs between repeats",
+  """
+Check the staining and the exposure. Compare the conditions inside each repeat: choose
+“Normalised” in the figures.""",
+]
+different_sizes = [
+  "The images do not all have the same size",
+  "Check that every image was taken with the same settings.",
+]
+different_pixel_sizes = [
+  "The images do not all have the same pixel size",
+  """
+Check the magnification and the pixel size of each image. If a pixel size is wrong, the sizes in µm
+are wrong too. If they are right, do not compare sizes in pixels between these images.""",
+]
+missing_pixel_size = [
+  "Images without a pixel size",
+  "Give the pixel size to preprocessing. Without it, sizes stay in pixels.",
+]
+same_image_twice = [
+  "The same image is there twice",
+  "Keep one copy, then measure again. A copy counts as a second field.",
+]
+
+# Beside a number that a pixel size enters: {names}, then what was found, by its code.
+[sizes]
+note = "{names}: {found} See “{title}”."
+unnamed = "Areas and lengths"
+different_pixel_sizes = """
+The images do not all have the same pixel size. Values in µm are right only if each pixel size is
+right. One pixel is not the same length in all of them, so a difference in pixels can come from the
+pixel size."""
+missing_pixel_size = """
+Not every image has a pixel size. One pixel may not be the same length in all of them, so a
+difference in pixels can come from the magnification."""
+
+[said]
+open = """
+Open these images and compare them with the others. The preprocessing report says more."""
+"open one" = """
+Open this image and compare it with the others. The preprocessing report says more."""
+see = "The preprocessing report says what to do."
+outlines = """
+Only these signs of wrong outlines were looked for: open some images with their outlines to see
+whether they fit."""
+"no file" = "no report_findings.json was read with the measurements"

@@ -32,7 +32,7 @@ was not chosen on.
 from morphocoverage.workflows import document, optimise
 
 plan = optimise(objects, fovs, setup, fov_counts=[2, 4, 8, 12], reservoir_fraction=0.35)
-print(plan.summary())                         # questions 4, 5, 7, 8 and the rule calibration
+print(plan.summary())                         # “How many fields should I image next time?”, “What did the extra fields buy?”, “More fields or more samples?” and “Could I have sampled more efficiently?” and the rule calibration
 print(plan.summary(detail="full"))            # every sentence and number
 print(document(result, plan).summary())       # one report with every question
 ```
@@ -59,11 +59,11 @@ example, a report leaves out what compares a condition with the control of the s
 whose targets need that comparison is refused, with the reason. When no table of fields is given,
 the plan, its settings and `fields_judged.csv` say that fields without cells are unknown.
 
-The plan opens with its own title and an **At a glance** block, which adds
+The plan opens with its own title and an **In short** block, which adds
 the rule check ("How reliable was each stopping rule?", ⚠️ when some rule
 stopped where a criterion was not preserved in held-back fields in more than
 10% of the acquisitions of a group and order kind); the rule check's section
-comes before "What this dataset cannot tell me", and the settings close it.
+comes before "What can this report not tell?", and the settings close it.
 
 `document` refuses a report and a plan computed under different setups
 (`n_jobs` aside), since the declaration it prints first must be the one every
@@ -72,7 +72,7 @@ closing notes.
 
 When the FOV table has a `technical_repeat` column and no `hierarchy` is
 declared, `optimise` derives one (the field within the technical repeat
-within the repeat, one stratum per condition) and answers question 7, "more
+within the repeat, one stratum per condition) and answers “More fields or more samples?”, "more
 fields or more technical repeats?", from the variance between technical
 repeats and between fields at equal total fields; where every repeat holds a
 single technical repeat the repeat cannot be a variance level and the answer
@@ -82,8 +82,8 @@ A declared `hierarchy` also keeps one stratum per condition unless
 `effort_strata` names others; `effort_strata=()` pools the conditions, as an
 explicit request. Protocol reliability across samples needs every sample and
 stratum to be an analysis group: when `group_cols` pool one (the repeat, the
-technical repeat, the condition), that part of question 4 says "not assessed"
-and why, as question 7 does when `group_cols` leave the technical repeat out.
+technical repeat, the condition), that part of “How many fields should I image next time?” says "not assessed"
+and why, as “More fields or more samples?” does when `group_cols` leave the technical repeat out.
 
 `reservoir_fraction` has no default. It sets the share of each group's fields
 held back as the reference that subsets are judged against, and that share is
@@ -148,7 +148,7 @@ most fields it could judge.
 The other analyses on held-back fields each answer one question and have a plain-language
 `summary()`:
 
-- `effect_preservation(objects, fovs, feature=..., control=..., fov_counts=..., tolerance=0.2)` asks, for one feature, whether `k` fields a side preserve each biological repeat's difference from the control (#81, phase 1; owner, 2026-10-05). The effect is the per-repeat Cohen's d on the observations that the condition analysis reports. In each of `n_splits` splits, half of each side's fields (`reservoir_fraction`) are held back at random, and their d is the reference, the same for every `k`; `k` fields a side are drawn from the other fields `n_draws` times, and a draw preserves the difference when its d has the reference's sign and lies within `tolerance` of it (in units of d; the preset 0.2 is Cohen's "small" effect, printed with the result). A split whose held-back d has a 95% interval including 0 (the field bootstrap of question 2), or fewer than two held-back fields with observations on a side, gives no reference; a `k` without any such split is **not evaluable**, never "not preserved". The table gives the share per repeat, condition and `k` (`share`), the share of draws that kept the direction alone (`same_direction`), the draws judged and a status; a `workflows.Setup` passed as `setup` fills the feature (its readout), the control and the columns. With a control, `optimise` runs it for the readout and prints it under "How many fields should I image next time?": for each condition, how often `k` fields kept the direction and the size of the difference, the lowest among the repeats judged, with the splits used and every repeat that could not be judged (`plan.results["effect"]` holds every repeat). It is not run when each condition comes from other biological repeats than its control. No stopping rule reads it.
+- `effect_preservation(objects, fovs, feature=..., control=..., fov_counts=..., tolerance=0.2)` asks, for one feature, whether `k` fields a side preserve each biological repeat's difference from the control (#81, phase 1; owner, 2026-10-05). The effect is the per-repeat Cohen's d on the observations that the condition analysis reports. In each of `n_splits` splits, half of each side's fields (`reservoir_fraction`) are held back at random, and their d is the reference, the same for every `k`; `k` fields a side are drawn from the other fields `n_draws` times, and a draw preserves the difference when its d has the reference's sign and lies within `tolerance` of it (in units of d; the preset 0.2 is Cohen's "small" effect, printed with the result). A split whose held-back d has a 95% interval including 0 (the field bootstrap of “Did I image enough?”), or fewer than two held-back fields with observations on a side, gives no reference; a `k` without any such split is **not evaluable**, never "not preserved". The table gives the share per repeat, condition and `k` (`share`), the share of draws that kept the direction alone (`same_direction`), the draws judged and a status; a `workflows.Setup` passed as `setup` fills the feature (its readout), the control and the columns. With a control, `optimise` runs it for the readout and prints it under "How many fields should I image next time?": for each condition, how often `k` fields kept the direction and the size of the difference, the lowest among the repeats judged, with the splits used and every repeat that could not be judged (`plan.results["effect"]` holds every repeat). It is not run when each condition comes from other biological repeats than its control. No stopping rule reads it.
 - `protocol_reliability(per_sample, hierarchy, threshold=..., strata=...)` counts, from per-sample reliability curves, the samples adequately represented at each number of FOVs (reliability at least `threshold`, provisional preset 0.9), with explicit denominators, per independent unit, each sample's difficulty, and a leave-one-unit-out check of a number chosen on the other units. Intervals resample the declared independent units, so more draws or splits never narrow them, and are never narrower than the exact Clopper-Pearson interval over the units in whole counts, each unit a success when at least `protocol_share` of its samples are adequate and a failure otherwise (`scipy.stats.binomtest`; owner, 2026-10-05). When every unit or none is adequate, resampling would give zero width, and the interval is that exact one (5 of 5 units is compatible with a true share of about 48%); more samples inside one unit never narrow it. Samples whose stream is too short for a `k`, and criteria that could not be judged, are counted apart (`beyond_stream`, `undefined`), as are samples whose curve could not be made at all (`settings["skipped_samples"]`): the answer says that a number of fields served every sample *judged*, how many were not, and is then ⚠️; with fewer than five units the summary says the uncertainty is large. Pooling across conditions is an explicit `strata=[]`.
 - `effort_projection` estimates nested variance components of a scalar mean (Henderson's method I for unbalanced designs) with a hierarchical bootstrap, gives the standard error of the acquired design from its actual sample and repeat sizes, and projects the standard error of balanced allocations at equal total FOVs, compared with the acquired allocation made balanced (the cost of the acquired imbalance is stated apart); a difference between allocations is stated only when its interval excludes 1 and there are at least five independent units, and the summary names the smallest standard error that resolved here: it is picked after looking at every allocation's own interval, so it describes these data and is not tested as the best allocation (owner, 2026-10-05). Where levels cannot be separated (a single repeat, or one sample per repeat) the repeat level is left out of that stratum and the summary says so; a stratum that cannot be estimated at all is listed in `EffortResult.skipped` with its reason, and the other strata are still estimated. With `Setup.normalize`, the projection reads raw values, so normalising to the control does not remove the between-repeat variance. The bootstrap intervals are approximate: in a simulation with 8 samples their coverage was 80–88% for the sample and field components, not 95%, measured over 40 runs (a Monte Carlo standard error of about 5 to 6 points).
 - `order_efficiency` compares recorded, random and dispersed (`AcquisitionOrder.dispersed(seed)`, greedy farthest point on stage coordinates) orders of the same positions by sustained realized adequacy and stage travel, and refuses adequacy points from another replay; `redundancy_distance` gives the distance below which neighbouring fields are more alike than random pairs (a group too small to measure gets a row with its `reason`), as a `RedundancyResult`: the per-group `table` and the `settings`, which record the acquisition identity like every other result, so the report refuses it beside results of another acquisition (owner, 2026-11-14, Q-MC-a). The report counts such a group apart, never as a group without redundancy: "in 1 of the 2 groups assessed ...; 1 more not assessed", with the reason (owner, 2026-10-05).

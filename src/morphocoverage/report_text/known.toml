@@ -1,0 +1,27 @@
+# “Would I see a known effect?”.
+
+title = "Would I see a known effect?"
+general = """
+A positive control is a condition known to change the phenotype. If your features do not show
+it, they can miss other effects too."""
+assumes = "Your positive control works, and other effects are like it."
+
+[answers]
+unnamed = """
+Not known: no positive control was named. If one of your conditions is known to work, you can
+name it and run the report again: no new data are needed."""
+yes = "Yes: {n} of {of} {are} reproducible for {condition}."
+seen = """
+Seen for {condition}: {n} of {of}. Reproducible: not known, at least {PLANNED_REPEATS} repeats
+are needed."""
+"not reproducible" = """
+Seen for {condition} in at least one repeat, not reproducible: {n} of {of}."""
+"not judged" = "Not known: {reason}."
+no = "No: 0 of {of} for {condition}."
+"not compared" = "Not known: the positive control was not compared with the control."
+
+# The words of its badge.
+[words]
+ok = "Seen"
+caution = "Not reproducible"
+not_assessed = "Not known"

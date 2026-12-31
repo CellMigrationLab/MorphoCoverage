@@ -1,0 +1,1 @@
+- The example notebook installs MorphoCoverage 0.5.1.

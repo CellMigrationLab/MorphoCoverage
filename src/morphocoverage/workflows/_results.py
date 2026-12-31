@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any
 
 from .._caveats import caveat_lines
@@ -17,19 +18,21 @@ from ..retrospective.calibration import calibration_short_parts
 from ..retrospective.report import LIMITS_TITLE
 from ..retrospective.report_status import calibration_status
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
+from ..sampling_unit._text_bank import section
 from ..strategies.base import SamplingStrategy
 from ._document import plan_settings, report_settings
+from ._said import Answered, said
 from ._unit_names import in_unit_names, names_of
 from .sampling_plan import SamplingPlan, replayed_plan
 from .setup import Setup
 
+TEXT = section("document")
+
 # The plan's title, in the text and on the page (owner, 2026-10-12).
-PLAN_TITLE = "Plan the next experiment"
-CALIBRATION_TITLE = (
-    "Would a simple rule have been sufficient, and how reliable is each stopping rule?"
-)
-# The rule check as the "At a glance" block names it.
-CALIBRATION_SHORT = "Rules. How reliable was each stopping rule?"
+PLAN_TITLE = TEXT.titles["plan"]
+CALIBRATION_TITLE = TEXT.titles["calibration"]
+# The rule check as the "In short" block names it.
+CALIBRATION_SHORT = TEXT.titles["calibration, short"]
 REPORT_QUESTIONS = (
     "unit",
     "controls",
@@ -40,7 +43,7 @@ REPORT_QUESTIONS = (
     "populations",
 )
 PLAN_QUESTIONS = ("next_time", "bought", "effort", "order")
-# The random orders in which the report replays each rule for "Did I sample enough?".
+# The random orders in which the report replays each rule for "Did I image enough?".
 REPORT_ORDERS = 5
 
 
@@ -65,6 +68,11 @@ class Report:
     rows: str | None = None
     version: str = field(default_factory=version_text)
 
+    @cached_property
+    def said(self) -> Answered:
+        """What the report answers, section by section, made once for the page and the text."""
+        return said(self)
+
     def summary(self, detail: str = "short") -> str:
         """The report questions (``detail``: ``"short"`` or ``"full"``, as
         ``MicroscopistReport.summary``), then the settings of the run
@@ -79,13 +87,15 @@ class Report:
 
     @property
     def ranking(self) -> FeatureRanking | None:
-        """The ranking over whole technical repeats (question 9), when several features were
+        """The ranking over whole technical repeats (“Do the features differ between conditions?”),
+        when several features were
         declared."""
         return self.results.get("ranking")
 
     @property
     def discovery(self) -> FeatureDiscovery | None:
-        """The features the cell-level gate ranks, the paired test beside it (question 9),
+        """The features the cell-level gate ranks, the paired test beside it (“Do the conditions
+        differ?”),
         when several features were declared; ``plots`` draws its best-ranked by default."""
         return self.results.get("discovery")
 
@@ -125,7 +135,7 @@ class Plan:
         The rule check ("Would a simple rule have been sufficient, and how reliable
         is each stopping rule?", P5 and P6) is a section of its own, before "What
         this dataset cannot tell me", with its status (``calibration_status``) in
-        the "At a glance" block of the short form.
+        the "In short" block of the short form.
         """
         short = check_detail(detail) == "short"
         text = self.document.summary(PLAN_QUESTIONS, detail=detail)

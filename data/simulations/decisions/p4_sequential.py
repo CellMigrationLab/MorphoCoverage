@@ -15,27 +15,32 @@ the sample's cell-weighted mean and stops when its relative half-width is at mos
   more than the tolerance, whatever the rule. Reported for ``WELLS`` wells, without a pass
   mark: no number of fields can repair it.
 
-Methods: ``nested_bootstrap`` (ours: the package's wells-then-fields bootstrap, widened),
-``cluster_se``, ``two_stage_bootstrap``, ``block_bootstrap``, ``bonferroni_looks``,
-``spending`` and ``confidence_sequence`` (``candidates.sequential_rules``).
+Methods: ``live_per_field`` (ours: the rule a live session decides with,
+``strategies.ScalarPrecisionStrategy`` per field: after every field from ``MIN_FOVS``, stop when the
+upper 95% limit of one standard error of the mean is at most 5% of it; it gives no interval), and
+the 95% intervals of ``candidates.sequential_rules``: ``cluster_se``, ``bonferroni_looks``,
+``spending``, ``confidence_sequence``, ``block_bootstrap`` and ``nested_bootstrap`` (wells, then
+fields).
 """
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 
+from morphocoverage._stopping_settings import MIN_FOVS
+from morphocoverage.strategies.scalar_precision import fov_averaging_cv
+
 from .candidates import sequential_rules as rules
 from .design import CONTROL, design_from
-from .runner import Method, Module, Point, Rule, main
+from .runner import Method, Module, Point, Rule
 from .scalar import scalar_from
 from .sequential import Sequence, schedule, sequence
 
 TOLERANCE = 0.05
-FIRST, EVERY, MAX_FIELDS = 5, 5, 60
+FIRST, EVERY, MAX_FIELDS = MIN_FOVS, 5, 60
 N_BOOT = 200
 WELLS = (1, 2, 3, 6)  # reported for the second question
 CENTRE: dict[str, Any] = {
@@ -61,11 +66,14 @@ def _error(estimate: float, truth: float) -> float:
     return abs(estimate - truth) / truth if np.isfinite(estimate) else np.nan
 
 
-def _process(interval: Interval) -> Callable[[Sequence, dict[str, Any]], dict[str, float]]:
-    """The sequential process of one interval rule (see the module)."""
+def _process(
+    interval: Interval, every: int = EVERY, covers: bool = True
+) -> Callable[[Sequence, dict[str, Any]], dict[str, float]]:
+    """The sequential process of one rule, looking after ``every`` fields (see the module);
+    ``covers``: whether what it gives is an interval of the mean."""
 
     def run(data: Sequence, context: dict[str, Any]) -> dict[str, float]:
-        looks = schedule(len(data.order), FIRST, EVERY)
+        looks = schedule(len(data.order), FIRST, every)
         estimate = low = high = np.nan
         fields, stopped = len(data.order), False
         for index, k in enumerate(looks):
@@ -80,7 +88,7 @@ def _process(interval: Interval) -> Callable[[Sequence, dict[str, Any]], dict[st
             "stopped": float(stopped),
             "fields": float(fields),
             "false_stop": float(stopped and error > TOLERANCE),
-            "covered": float(low <= data.truth <= high) if np.isfinite(low) else np.nan,
+            "covered": float(low <= data.truth <= high) if covers and np.isfinite(low) else np.nan,
             "relative_error": error,
             "false_stop_sample": float(stopped and _error(estimate, data.truth_sample) > TOLERANCE),
             "wells_miss": float(_error(data.truth, data.truth_sample) > TOLERANCE),
@@ -93,8 +101,16 @@ def _boot(context: dict[str, Any]) -> int:
     return 20 if context["smoke"] else N_BOOT
 
 
+def live(values: list[np.ndarray], data: Sequence, k: int, context: dict[str, Any]) -> tuple:
+    """Ours: the mean, and the upper limit of its standard error on either side."""
+    sums, counts = np.array([v.sum() for v in values]), np.array([len(v) for v in values])
+    mean = sums.sum() / counts.sum() if counts.any() else np.nan
+    bound = mean * fov_averaging_cv(sums, counts)["cv_mean_upper_95"]
+    return mean, mean - bound, mean + bound
+
+
 def nested(values: list[np.ndarray], data: Sequence, k: int, context: dict[str, Any]) -> tuple:
-    """Ours: the package's nested bootstrap."""
+    """The package's bootstrap of wells, then fields."""
     wells = data.recorded_wells(k)
     return rules.nested_bootstrap(values, wells, context["rng"], _boot(context))
 
@@ -102,11 +118,6 @@ def nested(values: list[np.ndarray], data: Sequence, k: int, context: dict[str, 
 def cluster(values: list[np.ndarray], data: Sequence, k: int, context: dict[str, Any]) -> tuple:
     """The ratio-estimator SE, at every look at 95%."""
     return rules.cluster_se(values)
-
-
-def two_stage(values: list[np.ndarray], data: Sequence, k: int, context: dict[str, Any]) -> tuple:
-    """Wells then fields, with replacement."""
-    return rules.two_stage_bootstrap(values, data.recorded_wells(k), context["rng"], _boot(context))
 
 
 def block(values: list[np.ndarray], data: Sequence, k: int, context: dict[str, Any]) -> tuple:
@@ -132,18 +143,23 @@ def sequence_bound(
     return rules.confidence_sequence(values, context["alpha"])
 
 
-METHODS = tuple(
-    Method(name, _process(function), role=role, simplicity=simplicity, primary="fields")
-    for name, function, role, simplicity in (
-        ("nested_bootstrap", nested, "ours", 2),
-        ("cluster_se", cluster, "candidate", 1),
-        ("two_stage_bootstrap", two_stage, "candidate", 2),
-        ("block_bootstrap", block, "candidate", 3),
-        ("bonferroni_looks", bonferroni, "candidate", 1),
-        ("spending", spending, "candidate", 2),
-        ("confidence_sequence", sequence_bound, "candidate", 3),
-    )
-)
+METHODS = (
+    Method(
+        "live_per_field", _process(live, every=1, covers=False), "ours",
+        primary="fields", intervals=False,
+    ),
+    *(
+        Method(name, _process(function), simplicity=simplicity, primary="fields")
+        for name, function, simplicity in (
+            ("cluster_se", cluster, 1),
+            ("bonferroni_looks", bonferroni, 1),
+            ("spending", spending, 2),
+            ("nested_bootstrap", nested, 2),
+            ("block_bootstrap", block, 3),
+            ("confidence_sequence", sequence_bound, 3),
+        )
+    ),
+)  # fmt: skip
 
 DEPARTURES = {
     "centre": {},
@@ -196,7 +212,5 @@ MODULE = Module(
             tie=1.0,
         ),
     ),
+    shows=("false_stop", "false_stop_sample", "wells_miss", "covered", "stopped", "fields"),
 )
-
-if __name__ == "__main__":
-    main("decisions.p4_sequential", sys.argv[1:])

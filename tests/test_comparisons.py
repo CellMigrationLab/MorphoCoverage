@@ -10,6 +10,7 @@ One control behaves exactly as before.
 
 from __future__ import annotations
 
+import re
 import warnings
 from types import SimpleNamespace
 
@@ -33,7 +34,6 @@ from morphocoverage.sampling_unit.contrast_across import _effects, across_rows
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.ranking import feature_ranking
 from morphocoverage.sampling_unit.reading_text import readings_parts
-from morphocoverage.statistics import benjamini_hochberg
 from morphocoverage.workflows import Setup, plots, report
 from morphocoverage.workflows._contrasts import normalised_readers
 from morphocoverage.workflows._declaration import declaration_short
@@ -179,35 +179,33 @@ def test_main_verdicts_pair_each_condition_with_its_own_control(ecm_report):
     assert across.loc["VEC_SiNC vs VEC", "repeats"] == 3  # VEC in R1-R3 only
     assert across.loc["THBS5 vs VEC", "repeats"] == 3
     assert across.loc["VEC_SiCol6a1 vs VEC_SiNC", "repeats"] == 5  # no VEC_SiNC in R5
-    assert across.loc["THBS5_SiCol6a1 vs THBS5_SiNC", "q_paired_t_normalised"] <= 0.05
+    assert across.loc["THBS5_SiCol6a1 vs THBS5_SiNC", "p_paired_t_normalised"] <= 0.05
     assert set(contrast.cells["condition"]) <= labels  # cell-level tests: main verdicts only
     assert set(ecm_report.results["discovery"].tests["condition"]) <= labels
 
 
-def test_secondary_rows_are_their_own_families(ecm_report):
+def test_the_secondary_rows_are_tested_beside_the_main_ones(ecm_report):
     across = ecm_report.results["contrast"].across.set_index("comparison")
     assert len(across) == 4
     assert across.loc["THBS5_SiNC vs VEC_SiNC (raw)", "repeats"] == 5
     assert across.loc[ACROSS[2], "repeats"] == 3  # R1-R3 hold all four
     planted = across.loc[ACROSS[0]]
-    assert planted["values"] == "normalised" and planted["q_paired_t"] <= 0.05
-    # Each family is corrected over every feature's rows (owner, 2026-10-05).
-    every = ecm_report.results["contrast"].settings["across_features"]
-    for family, block in every.groupby("family"):
-        expected = benjamini_hochberg(block["p_paired_t"].to_numpy(float))
-        assert np.allclose(block["q_paired_t"], expected, equal_nan=True), family
+    assert planted["values"] == "normalised" and planted["p_paired_t"] <= 0.05
 
 
 def test_the_report_leads_with_the_main_verdicts_then_compares_across(ecm_report):
     text = ecm_report.summary()
-    section = text[text.index("9. Do the conditions differ, and how confidently?") :]
+    section = text[text.index("Do the features differ between conditions?") :]
     assert section.index("THBS5_SiCol6a1 vs THBS5_SiNC") < section.index(
         "Compared across experiments"
     )
     flat = " ".join(section.split())
     assert "raw comparisons across experiments assume they were imaged and processed" in flat
     assert "VEC_SiNC was imaged in 5 of the 6 biological repeats, not in R5." in flat
-    assert "The contrasts tested, one row per test (contrasts.csv)" in flat
+    assert (
+        "The comparisons, one row for each (contrasts.csv): first each condition against its"
+        in flat
+    )
     assert "Controls: VEC_SiNC for VEC_SiCol6a1 and VEC_SiFBN2" in " ".join(text.split())
 
 
@@ -253,7 +251,7 @@ def test_comparisons_against_one_control_give_the_control_s_paired_tests():
     right = paired.repeats.assign(
         condition=paired.repeats["condition"].str.replace(" vs VEC_SiNC", "", regex=False)
     ).set_index("condition")
-    for column in ("repeats", "p_paired_t", "q_paired_t", "p_paired_t_normalised"):
+    for column in ("repeats", "p_paired_t", "p_paired_t_normalised"):
         assert np.allclose(left[column], right.loc[left.index, column], equal_nan=True)
     assert plain.settings["comparisons"] == [] and plain.across.empty
 
@@ -389,24 +387,18 @@ def test_the_secondary_rows_run_for_every_feature(ecm_report):
     contrast = ecm_report.results["contrast"]
     every = contrast.settings["across_features"]
     assert set(every["feature"]) == {"area", "order"} and len(every) == 8
-    # Each family over every feature and its rows, as the main rows over the features.
-    for family, block in every.groupby("family"):
-        expected = benjamini_hochberg(block["p_paired_t"].to_numpy(float))
-        assert np.allclose(block["q_paired_t"], expected, equal_nan=True), family
     readout = every[every["feature"] == "area"].reset_index(drop=True)
-    assert np.allclose(contrast.across["q_paired_t"], readout["q_paired_t"], equal_nan=True)
+    assert np.allclose(contrast.across["p_paired_t"], readout["p_paired_t"], equal_nan=True)
     # Discovery and the heatmap keep the main rows only.
     labels = {comparison_label(c, r) for c, r in OWN}
     assert set(ecm_report.results["discovery"].tests["condition"]) <= labels
     text = " ".join(ecm_report.summary().split())
     section = text[text.index("Compared across experiments") :]
-    assert "first area, the readout" in section
+    assert "first for area, the main feature" in section
     assert "Of the other feature's 4 rows compared" in section
     assert "every row is in tests_across_experiments.csv" in section
     # Each row names its repeats, and an interaction names the larger ratio.
     assert "R1, R2 and R3" in section and "larger ratio" in section
-    glance = text[: text.index("What is in the dataset")]
-    assert "across experiments: " in glance and " significant" in glance
 
 
 def test_not_compared_names_the_comparison_s_own_reference():
@@ -444,8 +436,11 @@ def test_the_figure_legend_pairs_each_condition_with_its_own_control(ecm, ecm_re
     objects, fovs = ecm
     legends = figure_legends(ecm_report, objects, fovs)
     # A condition is "not compared" only in repeats without its own reference.
-    assert legends and all(", in repeats without" not in text for text in legends.values())
-    assert "VEC_SiCol6a1: n = " in legends["area"]
+    assert legends and all(" in repeats without" not in text for text in legends.values())
+    # Of 8 conditions, the range of n, not a list.
+    assert re.search(
+        r"n = [\d to]+ biological repeats? per condition \([\d,]+ cells", legends["area"]
+    )
 
 
 def test_seed7_the_overview_and_the_declaration_print_the_one_list():
@@ -492,8 +487,7 @@ def _across_fallbacks(**settings):
         "values": "raw",
         "fold_change": np.nan,
         "effect": 0.5,
-        "p_paired_t": 0.02,
-        "q_paired_t": 0.04,
+        "p_paired_t": 0.04,
         "held": ["R1", "R2", "R3"],
         "repeats": 3,
         "lower": 0,
@@ -549,30 +543,30 @@ def _across_fallbacks(**settings):
 
 
 EXPECTED_ACROSS_FALLBACKS = (
-    "  Compared across experiments, secondary to the verdicts above: the "
-    "paired t-test on the biological\n    repeat means, one value per "
-    "biological repeat, each family corrected on its own:\n    The same "
-    "treatment in two experiments, each condition normalised to its own "
-    "control: in every\n      biological repeat holding all four, the "
-    "difference of each from its control, the one minus the\n      other; the "
-    "larger difference is named.\n      comparison    larger difference, by "
-    "biological repeat  change  paired t: p (q)  biological repeats\n      "
-    "B/cB vs D/cD  B/cB in 3 of 3                           +0.5    0.020 "
-    "(0.040)    R1, R2 and R3\n    The master control M was imaged in 3 of "
-    "the 4 biological repeats, not in R4. The controls\n      against it "
-    "on the raw values, not normalised, in the biological repeats holding "
-    "both, on each\n      feature's scale: the log ratio of the control's "
-    "mean to the master's, else their difference;\n      raw comparisons "
-    "across experiments assume they were imaged and processed alike.\n     "
-    " comparison  by biological repeat  change  paired t: p (q)  "
-    "biological repeats\n      cB vs M     1 lower, 2 higher     +0.5    "
-    "0.020 (0.040)    R1, R2 and R3\n      ⚠️ cB vs M: joins controls "
-    "apart in intensity (cB vs M), so it may show acquisition rather\n     "
-    "    than biology.\n    B/cB vs D/cD: a value is not positive, so the "
-    "differences of the raw differences are compared\n      instead of log "
-    "ratios.\n    cB vs M: a value is not positive, so the raw differences "
-    "are compared instead of log ratios.\n    Not compared: cD vs M: fewer "
-    "than 3 biological repeats hold every condition of the comparison."
+    "  Compared across experiments: a paired t-test on the means of the"
+    " biological repeats. Read the\n    answers above first.\n    The sam"
+    "e treatment in two experiments, each condition normalised to its o"
+    "wn control: in every\n      biological repeat holding all four, the"
+    " difference of each from its control, the one minus the\n      othe"
+    "r; the larger difference is named.\n      comparison    larger diff"
+    "erence, by biological repeat  change  paired t: p  biological repe"
+    "ats\n      B/cB vs D/cD  B/cB in 3 of 3                           +"
+    "0.5    0.040        R1, R2 and R3\n    The master control M was ima"
+    "ged in 3 of the 4 biological repeats, not in R4. The controls are\n"
+    "      compared on the raw values, not normalised, in the biologica"
+    "l repeats holding both, on each\n      feature's scale: the log rat"
+    "io of the control's mean to the master's, else their difference;\n "
+    "     raw comparisons across experiments assume they were imaged an"
+    "d processed alike.\n      comparison  by biological repeat  change "
+    " paired t: p  biological repeats\n      cB vs M     1 lower, 2 high"
+    "er     +0.5    0.040        R1, R2 and R3\n      ⚠️ cB vs M: compar"
+    "es controls that differ in intensity (cB vs M), so it may show acq"
+    "uisition\n         rather than biology.\n    B/cB vs D/cD: a value i"
+    "s not positive, so the differences of the raw differences are comp"
+    "ared\n      instead of log ratios.\n    cB vs M: a value is not posi"
+    "tive, so the raw differences are compared instead of log ratios.\n "
+    "   Not compared: cD vs M: fewer than 3 biological repeats hold eve"
+    "ry condition of the comparison."
 )
 
 
@@ -593,7 +587,14 @@ def test_a_declared_difference_is_never_called_a_ratio_nor_a_value_not_positive(
 def test_a_bridging_condition_is_said_in_the_design_sentence(designs):
     assert bridges({"a": [1, 2], "b": [3, 4], "x": [1, 3]}) == {"x": 2}
     assert bridges({"a": [1, 2], "b": [1]}) == {}
-    contrast, _ = designs["E6"]
-    reading = _flat(readings_parts(contrast))
+    reading = _flat(readings_parts(designs["E6"][0]))
     assert reading.count("bridge, imaged in both sets of biological repeats, joins them") == 1
     assert "into one sub-experiment of 3 tests" in reading
+
+
+def test_a_comparison_of_controls_apart_is_named_once_for_all_the_features():
+    from morphocoverage.sampling_unit.across_text import _gap_note
+
+    row = {"kind": "vs_master_raw", "comparison": "cB vs M", "condition": "cB", "reference": "M"}
+    [said] = _gap_note(pd.DataFrame([row] * 3), [{"controls": ["cB", "M"]}], 2)
+    assert said.count("cB vs M") == 2 and ": compares" in said  # the row, then its controls

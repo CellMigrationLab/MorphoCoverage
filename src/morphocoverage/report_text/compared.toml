@@ -1,0 +1,21 @@
+# Can a condition be compared with its control?
+
+pairs = " The figures of the features compare every two conditions."
+
+[answers]
+"one condition" = "Only one condition: nothing to compare."
+"no control" = """
+Not known: no control was named.{pairs} For one answer for each condition, name your control and
+run the report again."""
+"fewer than 3 donors" = """
+Not known: {donors} and {control} donors, at least {MIN_REPEATS} each are needed."""
+"a donor on both sides" = """
+Not known: a donor is in both the condition and its control. Check the column repeat_group, or
+do not declare different donors."""
+"no shared repeat" = """
+Not known: {NO_SHARED}. If the repeats are different patients or animals, write
+design = "unpaired" under [entry] in the settings file."""
+"repeats not matched" = "Not known: {NOT_MATCHED}. Check the column repeat_group."
+"no shared gel" = "Not known: {OTHER_GELS}. The difference can come from the gel."
+"fewer than 3 repeats" = """
+Not known: {repeats} both the condition and its control, at least {MIN_REPEATS} are needed."""

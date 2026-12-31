@@ -10,6 +10,7 @@ from typing import Any
 
 import pandas as pd
 
+from .. import _observation_units as units
 from .._integrity_text import integrity_status
 from .._repeat_groups import PairingRefused, named_by_id
 from .._single_values import readings_said, single_values
@@ -17,7 +18,6 @@ from .._style import Status
 from .._wording import count, listing, percent
 from ..feature_tables import EXPLAINABLE, OBSERVATION_TABLE, FeatureTables, attach_feature_tables
 from ..sampling_unit.contrast_cells import IMBALANCE, MIN_BALANCED, SPARSE
-from ..schema import unit_plural
 from .scan import GOALS, DesignScan, Finding, Question
 
 # Data-check warnings the scan turns into a suggestion or a question instead.
@@ -89,8 +89,7 @@ def copy_tables(
 
 def unit_words(scan: DesignScan) -> tuple[str, str]:
     """The observation unit in the singular and plural (``observation`` when not declared)."""
-    unit = scan.settings["observation_unit"] or "observation"
-    return unit, unit_plural(unit)
+    return units.unit_words(scan.settings["observation_unit"] or "observation")
 
 
 def single(scan: DesignScan) -> bool:
@@ -194,9 +193,9 @@ def _balance_findings(scan: DesignScan) -> list[Finding]:
                 Status.CAUTION,
                 "balance",
                 f"Few {words} in biological repeat {repeat}: {listing(entries)}, under "
-                f"{percent(SPARSE)} of the median repeat or under {MIN_BALANCED}. The balanced "
-                "test leaves it out rather than draw every repeat down to it; check it was not "
-                "cut short or filtered by mistake.",
+                f"{percent(SPARSE)} of the median repeat or under {MIN_BALANCED}. The "
+                f"exploratory test uses all {words}, so the largest repeats count most; check it "
+                "was not cut short or filtered by mistake, or image more fields of it.",
             )
         )
     return found
@@ -487,7 +486,7 @@ def fields_line(scan: DesignScan) -> str | None:
     if scan.settings["fov_added"]:
         return f"{fields}, assumed: one per row (no image identifier)."
     if high == 1:
-        return f"{fields}, one {unit} per field."
+        return f"{fields}." if unit == "field" else f"{fields}, one {unit} per field."
     if low == high:
         return f"{fields}, {low} {words} per field."
     return f"{fields}, {low} to {high} {words} per field (median {median:g})."

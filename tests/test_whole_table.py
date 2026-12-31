@@ -1,6 +1,7 @@
 """The whole-table test (owner, 2026-10-06): a table's centre shifted the same way in every
 biological repeat, the repeat-level verdict calibrated, the exploratory shuffle in the CSV only, a
-Benjamini-Hochberg family per table and sub-experiment, and the words of question 9."""
+Benjamini-Hochberg family per table and sub-experiment, and the words of “Do the conditions
+differ?”."""
 
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import pandas as pd
 import pytest
 from scipy import stats
 
+from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit.whole_table import (
     ONE_EACH,
     projections,
@@ -23,11 +25,12 @@ from morphocoverage.sampling_unit.whole_table import (
 from morphocoverage.workflows import Setup, attach_feature_tables
 from morphocoverage.workflows._whole_table import (
     WHOLE_CSV,
+    save_whole_table,
     table_pairs,
-    whole_headline,
-    whole_table_html,
     whole_table_lines,
 )
+from morphocoverage.workflows.answers import conditions as said
+from morphocoverage.workflows.answers.words import Words
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data" / "scenarios"))
 import make_scenarios
@@ -94,8 +97,6 @@ def test_fewer_than_three_repeats_are_not_tested():
     tests = _tests(objects, fovs, names).tests
     assert set(tests["status"]) == {"not tested: 2 repeats"}
     assert tests["p_repeats"].isna().all() and tests["p_shuffle"].notna().all()
-    _status, answer = whole_headline(_tests(objects, fovs, names))
-    assert answer.startswith("no whole-table test: at most 2 repeats hold a condition")
 
 
 def test_shifts_that_do_not_vary_are_never_said_to_lack_repeats():
@@ -112,8 +113,6 @@ def test_shifts_that_do_not_vary_are_never_said_to_lack_repeats():
     result = _tests(objects, fovs, ["d0", "d1"], pairs=(("a", "ctrl"),))
     assert result.tests["status"].tolist() == ["not tested: the shifts do not vary between repeats"]
     assert result.tests["p_repeats"].isna().all()
-    _status, answer = whole_headline(result)
-    assert answer == "no whole-table test: the shifts do not vary between repeats"
     text = " ".join("\n".join(whole_table_lines(result)).split())
     assert "not tested across repeats, 4 repeats, the shifts do not vary between them" in text
 
@@ -122,19 +121,17 @@ def test_a_shift_in_every_repeat_is_found_and_said():
     objects, fovs, names = _images(repeats=5, shift=2.0)
     result = _tests(objects, fovs, names)
     tests = result.tests.set_index("condition")
-    assert tests.loc["a", "same_way"] == 5 and tests.loc["a", "q_repeats"] <= 0.05
+    assert tests.loc["a", "same_way"] == 5 and tests.loc["a", "p_repeats"] <= 0.05
     assert tests.loc["a", "p_shuffle"] <= 0.05 and tests.loc["a", "effect"] > 0.3
-    assert tests.loc["b", "q_repeats"] > 0.05
+    assert tests.loc["b", "p_repeats"] > 0.05
     lines = " ".join(" ".join(whole_table_lines(result)).split())
     assert "DINO (20 columns):" in lines
-    assert "- a vs ctrl: shifted the same way in 5 of 5 repeats, p " in lines
+    assert "- a vs ctrl: shifted the same way as the other repeats in 5 of 5 repeats, p " in lines
     # The exact sign-flip floor beside the verdict (audit 10, owner, 2026-10-06).
     assert "across repeats (an exact sign-flip test could give no p below 0.0625 with 5" in lines
     assert "repeats); the centres " in lines and "p_shuffle" not in lines
     assert "exploratory p with the labels of the fields shuffled" in lines
     assert "never part of the verdict" in lines
-    _status, answer = whole_headline(result)
-    assert answer.startswith("the whole DINO table shifted across repeats in a (q ")
 
 
 def test_a_condition_named_by_a_number_is_compared_with_a_text_control():
@@ -158,7 +155,7 @@ def test_the_shuffle_p_permutes_labels_within_repeats_only():
     assert first == again and 1 / 200 <= first[1] <= 1
 
 
-def test_each_table_is_its_own_family_and_never_joins_the_features():
+def test_each_table_is_read_at_its_own_p():
     objects, fovs, names = _images(repeats=4, shift=1.0)
     objects = objects.assign(**{f"v{j}": objects[f"d{j}"] * 2 for j in range(5)})
     result = whole_table_tests(
@@ -171,8 +168,8 @@ def test_each_table_is_its_own_family_and_never_joins_the_features():
     )
     tests = result.tests
     for _, rows in tests.groupby("table"):
-        expected = stats.false_discovery_control(rows["p_repeats"].to_numpy())
-        np.testing.assert_allclose(rows["q_repeats"], expected)
+        expected = rows["p_repeats"].to_numpy()
+        np.testing.assert_allclose(rows["p_repeats"], expected)
 
 
 def test_missing_values_leave_their_observations_out_counted():
@@ -185,11 +182,29 @@ def test_missing_values_leave_their_observations_out_counted():
 
 def test_the_page_carries_the_tests_as_csv(tmp_path):
     objects, fovs, names = _images(repeats=3)
-    result = _tests(objects, fovs, names)
-    markup = whole_table_html(result, tmp_path, lambda text: f"<pre>{text}</pre>", lambda f: "")
-    assert "<h3>The whole tables</h3>" in markup
+    assert save_whole_table(None, tmp_path) == ""
+    assert save_whole_table(_tests(objects, fovs, names), tmp_path) == WHOLE_CSV
     saved = pd.read_csv(tmp_path / WHOLE_CSV)
-    assert list(saved["condition"]) == ["a", "b"] and "q_repeats" in saved
+    assert list(saved["condition"]) == ["a", "b"] and "p_repeats" in saved
+
+
+WHOLE = "All the columns of this table together:"
+
+
+@pytest.mark.parametrize(
+    ("result", "p", "answer"),
+    [
+        (
+            rules.REPRODUCIBLE,
+            0.009,
+            f"{WHOLE} reproducible (p 0.009).",
+        ),
+        (rules.NOT_SEEN, np.nan, f"{WHOLE} not reproducible."),
+    ],
+)
+def test_the_answer_of_a_whole_table(result, p, answer):
+    rows = pd.DataFrame({"result": [result], "compared": rules.COMPARED, "repeats": 3, "p": p})
+    assert said.answer(Words(), said.Group("a", "a", rows, True)) == answer
 
 
 def test_the_comparisons_are_each_condition_against_its_own_control():

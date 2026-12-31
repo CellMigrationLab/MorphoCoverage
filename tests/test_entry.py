@@ -206,7 +206,7 @@ def test_every_answer_field_is_a_setting_or_a_fact_of_the_tables() -> None:
     assert fields == set(entry.ANSWER_SETTINGS) | set(entry.ANSWER_FACTS)
     assert not set(entry.ANSWER_SETTINGS) & set(entry.ANSWER_FACTS)
     table = {"format", "fovs", "columns", "group_cols", "select"}  # how a feature table is read
-    assert set(common) == {*entry.ANSWER_SETTINGS, "object_set", "n_jobs", *table}
+    assert set(common) == {*entry.ANSWER_SETTINGS, "object_set", "images", "n_jobs", *table}
     assert declared()["common"] == {}  # no shared key (Spec ADR 0013): MorphoCoverage takes none
     assert [k for k in entry.ANSWER_SETTINGS if common[k].has_default] == ["design"]
     assert common["design"].default == Setup(readout="x").design == "paired"
@@ -647,7 +647,7 @@ def test_an_other_section_given_is_identity_even_at_the_derived_value(computed) 
             "counts cells",
         ),
         ("stopping", {"rules": "FixedFOVStrategy"}, "list[table]"),
-        ("calibration", {"fov_counts": [5], "draws": 3, "random_state": 0}, "definition of new"),
+        ("calibration", {"fov_counts": [2], "draws": 3, "random_state": 0}, "min_fovs"),
     ],
 )
 def test_an_other_section_the_setup_refuses_is_invalid(computed, section, values, named) -> None:

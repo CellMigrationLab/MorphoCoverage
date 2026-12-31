@@ -1,8 +1,7 @@
-"""Question 10's enrichment tests (private; ``_populations``): per population and condition,
-its share against its own control's in each biological repeat, on the log-odds scale, tested
-across the repeats by the paired t-test, Benjamini-Hochberg within each sub-experiment over
-every population and condition (owner, 2026-10-02; the module ``_populations`` says why).
-"""
+"""“Are there distinct groups of cells?” enrichment tests (private; ``_populations``): per
+population and condition, its share against its own control's in each biological repeat, on the
+log-odds scale, tested across the repeats by the paired t-test (the module ``_populations``
+says why)."""
 
 from __future__ import annotations
 
@@ -13,8 +12,8 @@ import pandas as pd
 
 from .._control import comparison_label
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
-from ..sampling_unit._experiments import corrected, experiments
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit._experiments import experiments
+from ..sampling_unit.contrast_repeats import MIN_REPEATS, directions
 from ..statistics import paired_t
 
 
@@ -46,8 +45,7 @@ def enrichment_tests(marked: pd.DataFrame, names: list[str], control: Any) -> pd
     """Per population and condition, its share against the control's in each biological
     repeat, on the log-odds scale (a population and its complement alike, a small share as
     steady as a large one), tested across the repeats: the one-sample t-test on the log odds
-    ratios, Benjamini-Hochberg within each sub-experiment over every population and
-    condition (``_experiments``). ``control`` is the control condition, or with several
+    ratios. ``control`` is the control condition, or with several
     controls the ``(condition, control)`` pairs: each condition against its own, its rows
     labelled ``condition vs control`` (owner, 2026-10-05)."""
     repeat = REPEAT_COLUMN if REPEAT_COLUMN in marked else None
@@ -78,14 +76,16 @@ def enrichment_tests(marked: pd.DataFrame, names: list[str], control: Any) -> pd
             if row is not None:
                 rows.append({"feature": name, "condition": label, **row})
     columns = ["feature", "condition", "repeats", "higher", "lower", "d", "p_paired"]
-    tests = pd.DataFrame(rows, columns=[*columns, "share", "control_share"])
+    tests = pd.DataFrame(
+        rows, columns=[*columns, "share", "control_share", "middle", "found", "expected"]
+    )
     if len(tests):
         tests["experiment"] = tests["condition"].map(experiments(held))
-        tests["q_paired"] = corrected(tests["p_paired"], tests["experiment"])
-    else:
-        tests["q_paired"] = pd.Series(dtype=float)
     # The conditions imaged in no biological repeat of the control: not compared, and said.
     tests.attrs["unpaired"] = unpaired
+    compared = {c for _, *pair in _pairs(marked, control) for c in pair}
+    others = [c for c in pd.unique(marked[CONDITION_COLUMN]) if c not in compared]
+    tests.attrs["undeclared"] = others  # under none of several controls
     return tests
 
 
@@ -111,32 +111,38 @@ class _Sides(NamedTuple):
 
 def _test_row(sides: _Sides, repeats: list[Any], name: str) -> dict[str, Any] | None:
     """The test of one population (``name``) in one comparison over its ``repeats``: the
-    sides in the repeats, the mean log odds ratio, the paired t-test's p and both shares;
-    ``None`` when there is nothing to compare."""
+    sides in the repeats, the mean log odds ratio, the paired t-test's p, both shares in the
+    middle repeat and its name, the cells found and expected in it; ``None`` when there is
+    nothing to compare."""
     counts, repeat, condition, own = sides
-    ratios = []
-    totals = {"t": [0.0, 0.0], "c": [0.0, 0.0]}  # cells in it, cells, on each side
+    held = []  # per repeat: the cells in it and the cells, of the condition and of its control
+    named = []  # the repeats held
     for r in repeats:
         t = counts.loc[(condition, r) if repeat else condition, name]
         c = counts.loc[(own, r) if repeat else own, name]
-        ratios.append(_log_odds_ratio(t, c))
-        totals["t"] = [totals["t"][0] + t["sum"], totals["t"][1] + t["count"]]
-        totals["c"] = [totals["c"][0] + c["sum"], totals["c"][1] + c["count"]]
+        if np.isfinite(ratio := _log_odds_ratio(t, c)):
+            held.append((ratio, t["sum"], t["count"], c["sum"], c["count"]))
+            named.append(str(r))
     # No cell of the condition nor of its own control in it, or every cell, in every repeat:
     # nothing to compare. So in some repeats: no change there (0), kept in n.
-    ratios = np.array([r for r in ratios if np.isfinite(r)])
-    inside, cells = totals["t"][0] + totals["c"][0], totals["t"][1] + totals["c"][1]
-    if not len(ratios) or not 0 < inside < cells:
+    ratios, inside, cells, control_inside, control_cells = np.array(held).reshape(-1, 5).T
+    if not 0 < inside.sum() + control_inside.sum() < cells.sum() + control_cells.sum():
         return None
+    share, control_share = inside / cells, control_inside / control_cells
+    # The repeat in the middle, or the two: a pooled share follows the largest repeat, so it can
+    # say higher where most repeats are lower.
+    middle = np.argsort(ratios, kind="stable")[(len(ratios) - 1) // 2 : len(ratios) // 2 + 1]
     tested = len(ratios) >= MIN_REPEATS
     return {
         "repeats": len(ratios),
         # The sides as the test reads them (the sign of each repeat's ratio).
-        "higher": int((ratios > 0).sum()),
-        "lower": int((ratios < 0).sum()),
+        **directions(ratios),
         "d": float(ratios.mean()),
         "p_paired": paired_t(ratios) if tested else np.nan,
-        # Over the condition's repeats: its share and its own control's.
-        "share": totals["t"][0] / totals["t"][1] if totals["t"][1] else np.nan,
-        "control_share": totals["c"][0] / totals["c"][1] if totals["c"][1] else np.nan,
+        "share": float(share[middle].mean()),
+        "control_share": float(control_share[middle].mean()),
+        "middle": " and ".join(named[i] for i in sorted(middle)) if repeat else "",
+        # The condition's cells in it, and those there would be at the control's share.
+        "found": float(inside.sum()),
+        "expected": float(control_share @ cells),
     }

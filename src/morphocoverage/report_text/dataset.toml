@@ -1,0 +1,22 @@
+# “What is in the dataset”.
+[dataset]
+"own control, some" = "{head} of {conditions} and its own {control} in its own {repeats}"
+"own control" = "{head} with its own {control} in its own repeats: {each}"
+"empty unknown" = ", empty fields unknown (the FOV table was rebuilt from the observations)"
+"no features" = "No named features: the other feature tables alone are read."
+planes = "{axis!r}: {planes} planes per field, one field each."
+pooled = "every field in one group (pooled)"
+"one value" = "; one value per condition and repeat"
+"one well" = "one well per condition in each repeat"
+"several per field" = """
+{axis!r} takes {values} values per field: {words} of several planes, channels or frames of one
+field (declared as plane-level rows)."""
+"no condition" = """
+No condition or repeat column; the analysis groups are {columns} ({groups}), each analysed
+apart."""
+"one group" = "No condition or repeat column: every field is one group (all fields pooled)."
+"no repeat" = "no repeat column (one implicit repeat)"
+"too many" = """
+({n} condition-and-repeat combinations: too many to list; DatasetOverview.layout holds them)"""
+found = "{marker} The data check found {warnings} (check_tables says where and how to fix each):"
+normalised = "every feature divided by the mean of the control {named} {observations} of {where}"

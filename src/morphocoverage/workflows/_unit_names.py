@@ -18,6 +18,7 @@ from typing import Any
 import pandas as pd
 
 from .._wording import plural
+from ..sampling_unit._text_bank import section
 
 UNIT_NAMES = "sampling_unit_words"  # the setting that holds them: the singular, the plural
 
@@ -30,8 +31,10 @@ _KEPT = (
     r"(?<!\w)(?:'|&#x27;)[\w.]+(?:'|&#x27;)",
     r"fields?\s+of\s+view",
     r"no\s+field\s+recorded",
+    r"no\s+fields\s+are\s+recorded",
     r"counts\s+as\s+one\s+field",
     r"names\s+the\s+field",
+    r"a\s+field,\s+a\s+well\s+or\s+an\s+animal",  # the units a column can name
     r"·\s+\w+",  # a column in the key of a unit
     r"A\s+well,\s+dish\s+or\s+coverslip",
     r"\bwell\s+[A-P]?\d+\b",  # a label
@@ -39,12 +42,13 @@ _KEPT = (
     r"\bwell\s+(?:enough|within|above|below|known)\b",
 )
 # The glossary's entry on the field, for another unit.
-_OWN_UNIT = "One {one}: the sampling unit chosen for this table"
+_OWN_UNIT = section("declared").unit["glossary"]
 # Longer phrases first; a phrase that runs over a line's end keeps the line's end before it.
 # ``{one}`` and ``{many}``: the unit's words.
 _REWRITTEN = (
     (r"\bField \(FOV\)", "{one} (sampling unit)"),
     (r"\bOne imaged position of the stage: the unit a microscopist acquires\b", _OWN_UNIT),
+    (r"\bOne imaged position of the stage\b", "One {one}"),
     (r"(?<=fields to )image\b", "sample"),
     (r"\bimage(?=\s+fields\s+in\b)", "take"),
     (r"(?<=should I )image\b", "sample"),
@@ -69,14 +73,18 @@ _REWRITTEN = (
 _REPLACED = re.compile(r"\b(fields?|imaged|wells?(?!\s+[A-P]?\d))\b", re.IGNORECASE)
 _ALTERNATIVES = [f"(?P<p{i}>{pattern})" for i, (pattern, _) in enumerate(_REWRITTEN)]
 _WORDS = re.compile("|".join([f"(?P<kept>{'|'.join(_KEPT)})", *_ALTERNATIVES]), re.IGNORECASE)
+# Where each row is the unit, the unit has the name of what was measured: "8 bands in 8 bands".
+_TWICE = re.compile(r"(?<=\d )(\w+)( in \d+ )\1\b|(?<=count )(\w+)(, and not only )\3\b")
 _GAP = re.compile(r"( {2,})")
 _UNREAD = re.compile(r"(<(script|style|code|pre)\b.*?</\2>)", re.DOTALL)
 _TEXT = re.compile(r">([^<]+)<")
 
 
-def row_names_for(objects: pd.DataFrame) -> tuple[str, str] | None:
-    """The words of tables whose rows are the units, or ``None`` as in ``unit_names``."""
-    return None if _has_replaced_words(objects) else ("row", "rows")
+def row_names_for(objects: pd.DataFrame, setup: Any) -> tuple[str, str] | None:
+    """The words of tables whose rows are the units, those of the observations (lane, lanes), or
+    ``None`` as in ``unit_names``."""
+    names = (setup.unit_word.replace("_", " "), setup.unit_words.replace("_", " "))
+    return None if _has_replaced_words(objects) else names
 
 
 def unit_names(column: str, objects: pd.DataFrame) -> tuple[str, str] | None:
@@ -111,7 +119,11 @@ def _said(text: str, names: Sequence[str]) -> str:
         written = written[:1].upper() + written[1:] if found[:1].isupper() else written
         return "".join(re.findall(r"\n *", found)) + written  # the line's end, kept
 
-    return re.sub(r" +\n", "\n", _WORDS.sub(word, text))
+    def once(match: re.Match) -> str:
+        measured, between, counted, only = match.groups()
+        return f"{measured}{between}rows" if measured else f"rows{only}{counted}"
+
+    return _TWICE.sub(once, re.sub(r" +\n", "\n", _WORDS.sub(word, text)))
 
 
 def in_unit_names(text: str, names: Sequence[str] | None) -> str:

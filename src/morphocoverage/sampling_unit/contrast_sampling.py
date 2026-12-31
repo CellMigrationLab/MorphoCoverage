@@ -1,4 +1,4 @@
-"""Did I sample enough to resolve the difference from the control? (question 2, with a control).
+"""Did I image enough to resolve the difference from the control? (with a control).
 
 When a control is declared, the question a microscopist asks of "enough" is
 whether the fields acquired pin down the difference the experiment was built
@@ -23,6 +23,7 @@ observations of each draw. From the draws:
   (the wells resampled with their fields as acquired, less the fields resampled within
   the wells as acquired); 0 with one well a side, whose interval holds no variation
   between wells;
+- **how far it moves with other fields** of the same wells (``fields_se``; ``_fields_se``);
 - **fields to resolve it**: when not resolved, the fields per side at which
   the interval's half-width would fall to |d|, its part within wells shrinking
   as ``1 / fields`` in variance and its part between wells staying (a projection
@@ -68,8 +69,8 @@ instead of the bootstrap's; it takes the fields as sampled independently of each
 bootstrap still gives the sampling errors.
 
 This is a sampling answer about these wells and repeats: whether the
-difference between conditions generalizes is question 9, across biological
-repeats. The draws are seeded from each contrast's labels.
+difference between conditions generalizes is “Do the features differ between conditions?”, across
+biological repeats. The draws are seeded from each contrast's labels.
 """
 
 from __future__ import annotations
@@ -81,10 +82,14 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._binary_scale import RELATIVE_TOLERANCE, exponent_of, largest, mean_and_var
+from .._report_text import section
 from .._wording import NEEDS_PAIRED_DESIGN, folder_unit, technical_words, unpaired_code
 from ..bounds import normal_quantile
 from ..statistics import POWER, d_of_sides, resample_indices
 from ._cell_chance import equal_sides, few_fields_widening
+from ._fields_se import fields_per_well, fields_se, one_in_each
+
+TEXT = section("results").more_wells
 
 # The share of the bootstrap draws the interval covers.
 LEVEL = 0.95
@@ -99,14 +104,12 @@ PRACTICAL = 4
 # 26 December 2026).
 SMALL_D = 0.2
 # Why more fields will not resolve a difference, and what would (owner, 25 December 2026): wells
-# of the same repeat, since repeats answer another question (``REPEATS_ANSWER``).
-WELLS_DIFFER = "the wells differ too much to tell"
-MORE_WELLS = "more wells in the same repeat"
-MORE_WELLS_HERE = "more wells in this repeat"
+# of the same repeat.
+WELLS_DIFFER = TEXT["wells differ"]
+MORE_WELLS = TEXT["more wells"]
 # The wells resampled show too little of the variation between wells: of the experiments said to
 # show a difference, in fact fewer do.
-LESS_OFTEN = "less often if the wells differ"
-REPEATS_ANSWER = "More biological repeats answer another question: is it reproducible?"
+LESS_OFTEN = TEXT["less often"]
 # The same on an unpaired table, whose units above the field are its repeat folders (the
 # exploratory screen, owner decision 68): there is no well to add, only repeats.
 MORE_FOLDERS = "more repeat folders (biological repeats)"
@@ -121,15 +124,14 @@ def units_said(text: str, contrast: object) -> str:
     settings = getattr(contrast, "settings", None) or {}
     if not folder_unit(settings.get("unit")):
         if settings.get("repeat_col", "") is None:
-            return text.replace(MORE_WELLS, "more wells").replace(MORE_WELLS_HERE, "more wells")
+            return text.replace(MORE_WELLS, "more wells")
         return text
     # Under the declared design n counts individuals: two folders of one are no more repeats.
     declared = unpaired_code(settings) == NEEDS_PAIRED_DESIGN
     more = MORE_REPEATS if declared else MORE_FOLDERS
-    text = text.replace(f" {REPEATS_ANSWER}", "")
     for words in (WELLS_DIFFER, LESS_OFTEN):
         text = text.replace(words, words.replace("wells", technical_words(settings["unit"])[1]))
-    return text.replace(MORE_WELLS, more).replace(MORE_WELLS_HERE, more)
+    return text.replace(MORE_WELLS, more)
 
 
 # Below this many fields with observations on a side, "shown" is not assessable (audit 10,
@@ -154,6 +156,8 @@ SAMPLING_COLUMNS = [
     "between_share",
     "difference_se",
     "log_ratio_se",
+    "fields_se",
+    "fields_per_well",
 ]
 # A contrast with no interval: its sampling columns.
 NOT_SAMPLED: dict[str, Any] = {
@@ -175,6 +179,8 @@ NOT_SAMPLED: dict[str, Any] = {
     "between_share": np.nan,
     "difference_se": np.nan,
     "log_ratio_se": np.nan,
+    "fields_se": np.nan,
+    "fields_per_well": np.nan,
 }
 
 
@@ -338,13 +344,6 @@ def noncentral_d_interval(d: float, n1: int, n2: int, level: float = LEVEL) -> t
     return float(bound(1 - tail) / scale), float(bound(tail) / scale)
 
 
-def _one_per_field(units: list[list[np.ndarray]]) -> bool:
-    """Whether a side is one unit (no wells) whose fields hold at most one observation each:
-    nothing groups its observations."""
-    units = [u for u in units if u]
-    return len(units) == 1 and all(len(field) <= 1 for field in units[0])
-
-
 def _variance(d: np.ndarray) -> np.ndarray:
     """The variance of draws of d, over the last axis (NaN without two)."""
     if d.shape[-1] < 2:
@@ -355,7 +354,7 @@ def _variance(d: np.ndarray) -> np.ndarray:
 class _Draws(NamedTuple):
     """The draws of one contrast: d and the means of every finite draw of the interval
     (``values``) and, with two wells or more on a side, the d of the wells resampled with their
-    fields as acquired (``wells``) and of the fields resampled within the wells (``fields``)."""
+    fields as acquired (``wells``) and, as ``values``, the fields drawn in them (``fields``)."""
 
     values: np.ndarray
     wells: np.ndarray
@@ -372,10 +371,10 @@ def _sample(
     values = _draws(treated, control, rng, n_boot)
     values = values[np.isfinite(values[:, 0])]
     if max(treated.count, control.count) < 2:
-        return _Draws(values, np.empty(0), np.empty(0))
+        return _Draws(values, np.empty(0), np.empty((0, 3)))
     wells = _draws(treated, control, rng, n_boot, by_field=False)[:, 0]
-    fields = _draws(treated, control, rng, n_boot, by_unit=False)[:, 0]
-    return _Draws(values, wells[np.isfinite(wells)], fields[np.isfinite(fields)])
+    fields = _draws(treated, control, rng, n_boot, by_unit=False)
+    return _Draws(values, wells[np.isfinite(wells)], fields[np.isfinite(fields[:, 0])])
 
 
 def _bounds(d: np.ndarray, level: float, seen: float, widened: float) -> np.ndarray:
@@ -464,7 +463,7 @@ def _scatter(
     lows, highs = _bounds(sampled, level, d, widened)
     shares = np.zeros(N_BOOT)
     if len(draws.wells) and len(draws.fields):
-        shares = _between_share(_variance(sampled), again(draws.wells), again(draws.fields))
+        shares = _between_share(_variance(sampled), again(draws.wells), again(draws.fields[:, 0]))
     rows = []
     for low, high, share in zip(lows, highs, shares, strict=True):
         answer, needed = _answer(acquired, d, low, high, share, level)
@@ -540,7 +539,7 @@ def sampling_row(
     # In fields acquired, empty ones included: the draws hold them too (#289).
     acquired = equal_sides(sum(len(u) for u in t_units), sum(len(u) for u in c_units))
     assessable = n_fields >= min_fields
-    exact = _one_per_field(t_units) and _one_per_field(c_units)
+    exact = one_in_each(t_units) and one_in_each(c_units)
     widened = few_fields_widening(*filled, level)
     scatter = None
     if assessable and not exact and n_close > n_boot:
@@ -551,8 +550,7 @@ def sampling_row(
             scatter, n_boot = _scatter(draws, acquired, d, level, rng, widened), n_close
     values = draws.values
     bounds, interval = _bounds(values[:, 0], level, d, widened), "bootstrap"
-    if exact:
-        # Independent observations: the exact interval (see the module).
+    if exact:  # independent observations: the exact interval (see the module)
         counts = [sum(len(f) for u in units for f in u) for units in (t_units, c_units)]
         bounds, interval = noncentral_d_interval(d, *counts, level), "noncentral t"
         widened = 1.0
@@ -567,6 +565,8 @@ def sampling_row(
         "resolved": bool(assessable and (low > 0 or high < 0)),
         "draws": n_boot,
         "difference_se": float(np.std(values[:, 1] - values[:, 2], ddof=1)),
+        "fields_se": fields_se(draws, treated, control),
+        "fields_per_well": fields_per_well(treated, control),
     }
     # The log ratio from the draws whose means are both positive (a draw of only the lowest
     # fields can reach 0), when most are: the test takes the log ratios when the acquired
@@ -575,7 +575,7 @@ def sampling_row(
     if positive.sum() >= n_boot / 2:
         ratios = np.log(values[positive, 1] / values[positive, 2])
         row["log_ratio_se"] = float(np.std(ratios, ddof=1))
-    share = float(_between_share(_variance(values[:, 0]), draws.wells, draws.fields))
+    share = float(_between_share(_variance(values[:, 0]), draws.wells, draws.fields[:, 0]))
     row["between_share"] = share
     if assessable and not row["resolved"]:
         row.update(_projection(acquired, d, (low, high), share, level, scatter))

@@ -51,8 +51,9 @@ def test_a_condition_with_few_observations_is_named_in_the_test_and_in_the_plan(
     says = "siCCT8#8 has 2 nuclei in biological repeat 3: its average there is uncertain"
     assert text.count(says) == 2
     # The one sentence on very small repeats, extended.
-    assert f"the other 2 biological repeats. {says}, {IN_FULL} the test across repeats." in text
-    assert f"{says}, {IN_FULL} this plan. siCCT8#8 also counts as a condition in the plan" in text
+    assert "repeat 3 of siCCT8#8 has only 2. All nuclei are used" in text
+    assert f"{says}, {IN_FULL} the test across repeats." in text
+    assert f"{says}, {IN_FULL} this plan." in text
 
 
 def test_a_repeat_of_one_observation_does_not_count_in_the_repeats_needed_and_said_so():
@@ -105,7 +106,7 @@ def test_no_number_changes_with_the_words(monkeypatch):
     for module in ("cells_text.few_in_test", "repeat_plan_text.few_in_plan"):
         monkeypatch.setattr(f"morphocoverage.sampling_unit.{module}", lambda *a, **k: "")
     silent = _text(objects)
-    without = re.sub(r"siCCT8#8 has 2 cells .*?(across repeats\.|for the others\.) ?", "", said)
+    without = re.sub(r"siCCT8#8 has 2 cells .*?(across repeats\.|this plan\.) ?", "", said)
     assert without == silent
 
 

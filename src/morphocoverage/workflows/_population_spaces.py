@@ -1,23 +1,25 @@
-"""Question 10's groups, found in each feature space (private; ``_populations``).
+"""“Are there distinct groups of cells?” groups, found in each feature space (private;
+``_populations``).
 
 With other feature tables (owner, 2026-10-06), the groups are searched in each space apart:
-the explainable features, each other table, and the weighted combined space
+the named features, each other table, and the weighted combined space
 (``_feature_space.space``: each table divided by its first singular value). A group living in
 one table is found there, where the combined space can drown it. Each distinct group is
 reported once, naming the space or spaces that found it: groups found in two spaces are one
 when their cells overlap with a Jaccard index (the cells in both over the cells in either)
 of ``SAME_GROUP`` (0.5) or more, the main populations likewise among themselves. A group
 keeps the cells, fields and description of the first space that found it, in the order
-explainable, each table, combined.
+the named features, each table, combined.
 
-A group the explainable features found is described, and given a rule, with them. A group
-found only in other spaces is not: "found in DINOv2 only; no rule in the explainable
-features describes it", as the explainable features that differ most there are noise (d
-about 0.25). The enrichment tests run on the merged list of groups, one Benjamini-Hochberg
-family as before (``_populations``). The explainable features are clustered as before; each
-other space on at most ``SPACE_MAX_POINTS`` observations (a seeded sample of the same share of
-every condition, the others taking the cluster of their nearest sampled neighbour), so that
-the runtime stays modest. Without other tables, the explainable features alone, as before.
+A group the named features found is described, and given a rule, with them. A group
+found only in other spaces has no rule: "found in DINOv2 only", then the named features
+that differ most between its cells and the others, with their d (``named_traits``; owner,
+2026-12-30), so that a reader sees whether they differ much or hardly. The enrichment tests run
+on the merged list of groups (``_populations``). The named features are clustered as
+before; each other space on at most ``SPACE_MAX_POINTS`` observations (a seeded sample of the
+same share of every condition, the others taking the cluster of their nearest sampled
+neighbour), so that the runtime stays modest. Without other tables, the named features
+alone, as before.
 """
 
 from __future__ import annotations
@@ -29,7 +31,14 @@ import pandas as pd
 
 from .._wording import count, listing
 from ..feature_tables import COMBINED, EXPLAINABLE
-from ..sampling_unit.populations import MAX_POINTS, Populations, find_populations
+from ..sampling_unit._text_bank import section
+from ..sampling_unit.populations import (
+    MAX_POINTS,
+    Populations,
+    defined_by,
+    defining,
+    find_populations,
+)
 from ..schema import validate_input_tables
 from ..separation import repeat_conditions
 from ._feature_space import explainable_space, features_words, space, table_columns, table_of
@@ -38,11 +47,13 @@ from ._missing_features import read_together
 if TYPE_CHECKING:
     from .setup import Setup
 
+TEXT = section("populations")
+
 # Two groups found in two spaces are one at this Jaccard index of their cells, or more.
 SAME_GROUP = 0.5
-# The observations clustered in each space other than the explainable features, at most.
+# The observations clustered in each space other than the named features, at most.
 SPACE_MAX_POINTS = 5000
-_WORDS = {EXPLAINABLE: "the explainable features", COMBINED: "the combined space"}
+_WORDS = {EXPLAINABLE: "the named features", COMBINED: "the combined space"}
 
 
 @dataclass
@@ -58,7 +69,7 @@ class _Found:
 
 
 def space_words(name: str) -> str:
-    """A space as the text names it: ``the explainable features``, ``DINOv2``, ``the
+    """A space as the text names it: ``the named features``, ``DINOv2``, ``the
     combined space``."""
     return _WORDS.get(name, name)
 
@@ -72,7 +83,7 @@ def _jaccard(first: pd.Index, second: pd.Index) -> float:
 def _spaces(setup: Setup) -> dict[str, tuple[list[str], Any, list[str] | None]]:
     """Each space searched: its columns, its tables (the combined space) and the features
     that may describe its groups (``None``: all of them; empty: none)."""
-    # The explainable features, each of their tables weighted by MFA (owner, 2026-10-06).
+    # The named features, each of their tables weighted by MFA (owner, 2026-10-06).
     explainable, weighted = explainable_space(setup)
     if not setup.feature_tables:
         return {EXPLAINABLE: (explainable, weighted, explainable)}
@@ -103,11 +114,21 @@ def _merge(results: dict[str, Populations]) -> list[_Found]:
     return found
 
 
-def _merged(results: dict[str, Populations], index: pd.Index) -> Populations:
+def _named_traits(found: _Found, named: pd.DataFrame) -> list[tuple[str, float]]:
+    """The named features (``named``, complete rows) that differ most between a group
+    found in other spaces only and the other observations, with their d; none otherwise."""
+    if found.kind != "group" or EXPLAINABLE in found.spaces or named.empty:
+        return []
+    named = named[named.index.isin(found.assessed)]
+    return defining(named.to_numpy(float), named.index.isin(found.inside), list(named))
+
+
+def _merged(results: dict[str, Populations], values: pd.DataFrame) -> Populations:
     """One ``Populations`` of the distinct groups: the main populations ``P1``, ``P2``, then
     the groups ``G1``, ``G2``, ..., the largest first, each with the spaces that found it
-    (``found_in``); a cell in two groups is labelled by the later on the maps."""
-    found = _merge(results)
+    (``found_in``) and, for a group the named features (``values``) did not find, how they
+    differ in it (``named_traits``); a cell in two groups is labelled by the later on the maps."""
+    found, index, values = _merge(results), values.index, values.dropna()
     mains = [f for f in found if f.kind == "main"]
     groups = sorted((f for f in found if f.kind == "group"), key=lambda f: -len(f.inside))
     if not groups:
@@ -119,9 +140,10 @@ def _merged(results: dict[str, Populations], index: pd.Index) -> Populations:
     for name, f in named:
         labels[labels.index.isin(f.inside)] = name
         members[name] = (f.inside, f.assessed)
-        rows.append({**f.row.to_dict(), "population": name, "found_in": list(f.spaces)})
+        own = {"population": name, "found_in": list(f.spaces)}
+        rows.append({**f.row.to_dict(), **own, "named_traits": _named_traits(f, values)})
     first = next(iter(results.values()))
-    columns = [*first.table.columns, "found_in"]
+    columns = [*first.table.columns, "found_in", "named_traits"]
     table = pd.DataFrame(rows, columns=columns)
     settings = dict(results.get(EXPLAINABLE, first).settings)
     settings["spaces"] = {
@@ -135,6 +157,8 @@ def _merged(results: dict[str, Populations], index: pd.Index) -> Populations:
         for name, p in results.items()
     }
     settings["same_group"] = SAME_GROUP
+    searched = [p.settings for p in results.values() if p.settings["clustered"]]
+    settings["one_cloud"] = bool(searched) and all(s["one_cloud"] for s in searched)
     settings["clustered"] = any(p.settings["clustered"] for p in results.values())
     return Populations(labels, table, settings, members)
 
@@ -180,7 +204,7 @@ def populations_in_spaces(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, raw: pd.DataFrame | None = None
 ) -> Populations | None:
     """The populations of every space, merged (see the module); ``None`` with fewer than two
-    explainable features and no other table. With ``raw`` (the values before normalisation),
+    named features and no other table. With ``raw`` (the values before normalisation),
     the observations left out for want of their own control, or of a condition to centre
     the tables on, are counted apart from those missing a value (``no_own_control_words``)."""
     setup = read_together(setup)  # without the features often missing (owner, 2026-12-22)
@@ -232,7 +256,7 @@ def populations_in_spaces(
                 "incomplete_observations": settings["incomplete_observations"] - len(index),
             },
         )
-    found = results[EXPLAINABLE] if not setup.feature_tables else _merged(results, objects.index)
+    found = _merged(results, objects[explainable]) if setup.feature_tables else results[EXPLAINABLE]
     if left_by:
         found = replace(found, settings={**found.settings, "left_out_by": left_by})
     owner = table_of(setup)
@@ -251,10 +275,10 @@ def rule_tables(terms: Any, owner: dict[str, str]) -> str:
 
 
 def found_words(row: Any, rule: bool = True) -> str:
-    """Where a group was found, when other tables were searched: ``found in the explainable
-    features and DINOv2``, or for a group the explainable features did not find, ``found in
-    DINOv2 only; no rule in the explainable features describes it`` (``rule=False`` leaves
-    the rule out, said elsewhere); empty otherwise."""
+    """Where a group was found, when other tables were searched: ``found in the named
+    features and DINOv2``, or for a group the named features did not find, ``found in
+    DINOv2 only; no rule in the named features describes it`` (``rule=False``: the
+    named features that differ most in it instead); empty otherwise."""
     spaces = row.get("found_in") if isinstance(row, dict | pd.Series) else None
     if not isinstance(spaces, list) or not spaces:
         return ""
@@ -262,29 +286,29 @@ def found_words(row: Any, rule: bool = True) -> str:
     if EXPLAINABLE in spaces:
         return f"found in {named}"
     if not rule:
-        return f"found in {named} only"
-    return f"found in {named} only; no rule in the explainable features describes it"
+        differ = defined_by((row.get("named_traits") or [])[:2])
+        said = TEXT.group["named traits"].format(traits=differ) if differ else ""
+        return f"found in {named} only{said}"
+    return TEXT.group["no rule"].format(spaces=named)
 
 
 def undescribed_line(populations: Populations) -> str:
-    """The groups no rule in the explainable features describes, said once: ``Not found in the
-    explainable features, so no rule in them describes it: G1 (DINOv2)``; empty when there is
-    none (owner, 2026-10-06)."""
+    """The groups no rule in the named features describes, said once: ``Not found on the
+    named features alone, so no rule on them describes these groups: G1 (DINOv2)``; empty when
+    there is none (owner, 2026-10-06)."""
     rows = [r for _, r in populations.table.iterrows() if r["kind"] == "group" and not described(r)]
     if not rows:
         return ""
     named = [
         f"{r['population']} ({listing([space_words(s) for s in r['found_in']], 8)})" for r in rows
     ]
-    them = "them" if len(rows) > 1 else "it"
-    return (
-        f"Not found in the explainable features, so no rule in them describes {them}: "
-        f"{listing(named, 8)}."
-    )
+    if EXPLAINABLE not in populations.settings.get("spaces", {EXPLAINABLE}):
+        return TEXT.group["no features"]
+    return TEXT.group["undescribed"].format(groups=listing(named, 8))
 
 
 def described(row: Any) -> bool:
-    """Whether a group is described with the explainable features (found by them, or no
+    """Whether a group is described with the named features (found by them, or no
     other table searched)."""
     spaces = row.get("found_in") if isinstance(row, dict | pd.Series) else None
     return not isinstance(spaces, list) or EXPLAINABLE in spaces
@@ -292,7 +316,7 @@ def described(row: Any) -> bool:
 
 def spaces_method(populations: Populations, setup: Setup) -> str:
     """How the spaces were clustered, in words: ``in each feature space apart: the 17
-    explainable features (720 cells), DINOv2 (384 columns, 595 cells; 125 with a missing
+    named features (720 cells), DINOv2 (384 columns, 595 cells; 125 with a missing
     value left out) and the combined space of all of them (720 cells)``."""
     setup = read_together(setup)
     spaces = populations.settings.get("spaces") or {}
@@ -304,7 +328,7 @@ def spaces_method(populations: Populations, setup: Setup) -> str:
         if missing:
             cells += f"; {count(missing, unit)} with a missing value left out"
         if name == EXPLAINABLE:
-            what = f"the {count(numbers['features'], 'explainable feature')}"
+            what = f"the {count(numbers['features'], 'named feature')}"
         elif name == COMBINED:
             what = f"the combined space of {features_words(setup)}"
         else:

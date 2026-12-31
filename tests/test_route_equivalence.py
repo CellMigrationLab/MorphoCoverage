@@ -143,7 +143,7 @@ def _code_on_stderr(argv: list[str]) -> Refusal | int:
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         status = main(argv)
-    return Refusal(json.loads(err.getvalue())["code"]) if status else status
+    return Refusal(json.loads(err.getvalue().splitlines()[-1])["code"]) if status else status
 
 
 @pytest.mark.parametrize("code", TABLE_REFUSED)

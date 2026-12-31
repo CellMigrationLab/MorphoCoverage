@@ -25,20 +25,19 @@ so once.
 A group that no comparison of its repeat holds (a condition without its control in the repeat,
 or a control beside no condition; every group of an unpaired design) has no result to sway: it
 is named in ``skipped_unpaired``, never judged, and when no group is compared influence is not
-counted as checked, so question 6 says it was not assessed and why. With one paired biological
-repeat (n = 1) the result is that repeat's change alone, with no test across repeats: its
-groups are named in ``skipped_one_repeat``, never judged, and influence is not assessed either
-(owner, 2026-12-12). This is decided per comparison: a condition paired with its control in one
-biological repeat only is not judged, even when other conditions have three repeats or more;
-its groups are named in ``skipped_one_repeat`` and the condition in ``one_repeat_conditions``,
-so question 6 names it. A control group is judged against the comparisons of its repeat that
-have two paired repeats or more, and named only when it is in none.
-Influence is checked only when at least one group was weighed, a field left out and the result
-recomputed; with every group too small, or with a mean of 0, it is not, and the report says
-so with the reason (owner decision 13, 15 December 2026, #725).
-Without biological repeats kept apart there is no test across repeats to sway, and the
-report keeps the field-weighted check (``influence_on_result``).
-"""
+counted as checked, so “Any issues with your measurements?” says it was not assessed and
+why. With one paired biological repeat (n = 1) the result is that repeat's change alone, with no
+test across repeats: its groups are named in ``skipped_one_repeat``, never judged, and influence
+is not assessed either (owner, 2026-12-12). This is decided per comparison: a condition paired
+with its control in one biological repeat only is not judged, even when other conditions have
+three repeats or more; its groups are named in ``skipped_one_repeat`` and the condition in
+``one_repeat_conditions``, so “Any issues with your measurements?” names it. A control group
+is judged against the comparisons of its repeat that have two paired repeats or more, and named
+only when it is in none. Influence is checked only when at least one group was weighed, a field
+left out and the result recomputed; with every group too small, or with a mean of 0, it is not,
+and the report says so with the reason (owner decision 13, 15 December 2026, #725). Without
+biological repeats kept apart there is no test across repeats to sway, and the report keeps the
+field-weighted check (``influence_on_result``)."""
 
 from __future__ import annotations
 
@@ -73,9 +72,12 @@ from ..retrospective.inspection import (
     stands_out,
 )
 from ..sampling_unit._groups import lacks_control
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit._text_bank import section
+from ..sampling_unit.contrast_repeats import MIN_REPEATS, with_both_means
 from ..schema import ValidatedInput, fov_positions
 from ..statistics import paired_t, repeat_values
+
+TEXT = section("document")
 
 THRESHOLD = 0.10
 
@@ -127,7 +129,7 @@ def _effect(
         else _result(means, moved, values, log)
     )
     if np.isnan(after):
-        return np.inf, f"{change(before, values)} to one no longer defined as a fold change"
+        return np.inf, TEXT.influence["no fold change"].format(change=change(before, values))
     words = f"{change(before, values)} to {change(after, values)}"
     if np.isfinite(p_before) and np.isfinite(p_after):
         words += f", the paired t-test's p from {p_value(p_before)} to {p_value(p_after)}"
@@ -272,10 +274,14 @@ def _found(
                 "position": int(position),
                 "reason": "influence",
                 "value": float(moved),
-                "detail": (
-                    f"removing it {'lowers' if moved < 0 else 'raises'} {side} of "
-                    f"{readout} in this repeat (every {unit} weighing one, as in the test "
-                    f"across repeats) by {percent(abs(moved))}: {whose} goes from {effect}"
+                "detail": TEXT.influence["text"].format(
+                    way="lowers" if moved < 0 else "raises",
+                    side=side,
+                    readout=readout,
+                    one=unit,
+                    share=percent(abs(moved)),
+                    whose=whose,
+                    effect=effect,
                 ),
             }
         )
@@ -324,7 +330,7 @@ def with_result_influence(
     if not influence_on_result(contrast):
         return inspection
     full = contrast.table
-    table = full[full["mean"].notna() & full["control_mean"].notna()]
+    table = with_both_means(full)
     data = validate_input_tables(objects, fovs=fovs, feature_cols=[setup.readout], **setup.common)
     trace = inspection.settings.get("trace", [])
     rows: list[dict[str, Any]] = []
@@ -368,13 +374,15 @@ def with_result_influence(
         **inspection.settings,
         "checked": checked,
         "influence_on": "result",
+        "influence_of": setup.readout,
         "influence_threshold": float(threshold),
         "influence_spread": None if spread is None else float(spread),
         "skipped_summaries": skipped,
         "skipped_small": small,
         "skipped_unpaired": unpaired,
         "skipped_one_repeat": one_repeat,
-        # Named in question 6 when other comparisons were judged: every one with n = 1 (#714).
+        # Named in “Any issues with your measurements?” when other comparisons were judged:
+        # every one with n = 1 (#714).
         "one_repeat_conditions": [] if single else [str(c) for c in _every_lone(named, lone)],
     }
     return replace(inspection, fovs=frame, settings=settings)

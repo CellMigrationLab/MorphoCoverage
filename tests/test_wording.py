@@ -14,6 +14,7 @@ from _helpers_tables import _error_titles
 from morphocoverage import check_tables
 from morphocoverage._wording import (
     change,
+    change_range,
     count,
     duration,
     fields,
@@ -101,7 +102,6 @@ def test_e19_percent_rounds_half_up():
 
 def test_seed13_the_label_share_is_counted_apart_from_the_features():
     from morphocoverage._wording import features_counted
-    from morphocoverage.sampling_unit._experiments import family_words
     from morphocoverage.sampling_unit.discovery import feature_discovery
 
     assert features_counted(5, "mitotic share") == "4 features and the mitotic share"
@@ -110,10 +110,6 @@ def test_seed13_the_label_share_is_counted_apart_from_the_features():
     )
     assert features_counted(["mitotic share"], "mitotic share") == "the mitotic share"
     assert features_counted(["area", "perimeter"], "mitotic share") == "2 features"
-    settings = {"family_features": 5, "family_share": "mitotic share"}
-    assert family_words(settings).endswith(
-        "over its 4 features, the mitotic share and their conditions"
-    )
     objects, fovs = _signed(offset_b=3.0)
     objects["mitotic share"] = (objects["area"] > 2.5).astype(float)
     found = feature_discovery(
@@ -129,12 +125,22 @@ def test_seed13_the_label_share_is_counted_apart_from_the_features():
     assert "of 3 (2 features and the mitotic share)" in text  # never "of 2 features and" (C20)
 
 
-def test_the_change_is_written_so_a_tiny_change_never_reads_as_none():
+def test_a_change_has_two_decimals_or_three_beside_1():
     assert change(1.25) == "×1.25"
-    assert change(0.987) == "×0.987"
+    assert change(0.987) == "×0.99"
     assert change(1.002) == "×1.002"
+    assert change(1.0) == "×1.00"
     assert change(-3.21, "raw") == "-3.21"
     assert change(np.nan) == "–"
+
+
+def test_a_range_without_1_never_ends_in_100():
+    assert change_range(1.1, 1.4) == "×1.10 to ×1.40"
+    assert change_range(1.002, 1.4) == "×1.002 to ×1.40"
+    assert change_range(1.0002, 1.4) == "just above ×1.000 to ×1.40"
+    assert change_range(0.8, 0.998) == "×0.80 to ×0.998"
+    assert change_range(0.8, 0.9998) == "×0.80 to just below ×1.000"
+    assert change_range(0.8, 1.004) == "×0.80 to ×1.004"
 
 
 @pytest.mark.parametrize("share", [1 - 1e-8, 1 - 1e-10, 1 - 1e-12, float(np.nextafter(1.0, 0.0))])

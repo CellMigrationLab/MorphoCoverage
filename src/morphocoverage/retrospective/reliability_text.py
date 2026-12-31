@@ -43,18 +43,17 @@ from .._style import (
 )
 from .._wording import count, listing
 from ..sampling_unit._group_text import present
+from ..sampling_unit._text_bank import section
 from ._text import percent, skipped_labels
+
+TEXT = section("replay").reliability
 
 if TYPE_CHECKING:
     from .reliability import ReliabilityResult
 
-RANDOM_DRAWS = assumption("fields are treated as random draws, as random-position sampling does")
-CONSERVATIVE = assumption(
-    "the shares are conservative by construction: the held-back fields are a sample too, and "
-    "their own error counts against the drawn fields, so a field count read from this curve "
-    "errs high"
-)
-_CAP = "the held-back fields are themselves a sample, so the curve cannot be read above this"
+RANDOM_DRAWS = assumption(TEXT["random draws"])
+CONSERVATIVE = assumption(TEXT["conservative"])
+_CAP = TEXT["ceiling"]
 
 
 def _ceiling_of(
@@ -119,34 +118,28 @@ def _ceiling_parts(
         row = match.iloc[0]
         ceiling = float(row["whole_stream_preserved"])
         defined = int(row["defined_splits"])
-        judged = f" of the {defined} that could judge it" if defined < int(row["splits"]) else ""
+        judged = TEXT["judged of"].format(judged=defined) if defined < int(row["splits"]) else ""
         longest = int(row["stream_fovs"])
         fields_span = f"{shortest} to {longest}" if unequal else f"{longest}"
-        ceiling_text = (
-            f"All {fields_span} available fields together were enough in "
-            f"{percent(ceiling)} of {over_word}{judged}: {_CAP}."
+        ceiling_text = TEXT["all fields"].format(
+            fields=fields_span,
+            share=percent(ceiling),
+            splits=over_word,
+            judged=judged,
+            ceiling=_CAP,
         )
         return ceiling, ceiling_text, None
     if result.ceiling.empty:
         # A result rebuilt without its ceiling table (for example from a saved curve)
         # would otherwise read as if every field count could reach 100%.
-        missing_text = (
-            f"How often all {stream} available fields together were enough was not "
-            "computed: the held-back fields are themselves a sample, so a flat curve may "
-            "be capped by them rather than by the fields."
-        )
+        missing_text = TEXT["not computed"].format(stream=stream)
         return None, None, missing_text
     return None, None, None
 
 
 def _repeat_warning(splits: int, distinct: int) -> str:
     """The splits repeat hold-outs: what the spread across them and the curve rest on."""
-    return (
-        f"the {splits} splits repeat hold-outs (too few fields or blocks to hold back a "
-        "different set each time): splits of the same hold-out differ only by the "
-        "random draws, so the spread across splits is partly draw noise, and the curve "
-        f"rests on {count(distinct, 'reference')}, not {splits}"
-    )
+    return TEXT["repeated"].format(splits=splits, references=count(distinct, "reference"))
 
 
 def _partial(rows: pd.DataFrame, n_splits: int) -> bool:
@@ -258,7 +251,7 @@ def reliability_short_parts(
         over = f" (the range over {count(total, 'group')})" if total > 1 else ""
         lines.append(
             wrap(
-                f"How often that many random fields were enough, judged on held-back fields{over}:",
+                TEXT["head"].format(over=over),
                 indent,
                 hang=indent + 2,
             )
@@ -359,21 +352,14 @@ def _short_cautions(curves: Sequence[Mapping[str, Any]], total: int) -> list[str
     cautions = []
     judged = [c for c in curves if c["basis"].startswith("Judged")]
     if any(c["ceiling"] is not None for c in curves):
-        cautions.append(
-            assumption(
-                f"the row of all available fields together is the ceiling of its table: {_CAP}"
-            )
-        )
+        cautions.append(assumption(TEXT["last row"].format(ceiling=_CAP)))
     cautions += _merged([c["missing_text"] for c in curves if c["missing_text"]])
     for text in _merged([c["warning"] for c in curves if c["warning"]]):
         named = _groups_named([c["group"] for c in curves if c["warning"]], total)
         cautions.append(f"{named}, {text}" if named else text)
     partial = [c["group"] for c in curves if c["partial"]]
     if partial:
-        cautions.append(
-            f"not every hold-out or draw could be judged {_groups_named(partial, total)}"
-            ": the shares are over those that could (the full form says how many)"
-        )
+        cautions.append(TEXT["judged in part"].format(groups=_groups_named(partial, total)))
     unjudged: dict[str, list[Mapping[str, Any]]] = {}
     for curve in curves:
         if not curve["basis"].startswith("Judged"):
@@ -387,10 +373,7 @@ def _short_cautions(curves: Sequence[Mapping[str, Any]], total: int) -> list[str
                 cautions.append(prefix + curve["basis"].strip())
             continue
         named = _groups_named([c["group"] for c in missed], total)
-        cautions.append(
-            f"{label}: could not be judged against any of the held-back fields {named}, so "
-            "nothing is said there at any field count"
-        )
+        cautions.append(TEXT["not judged"].format(label=label, held_back=named))
     if judged:
         cautions += [RANDOM_DRAWS, CONSERVATIVE]
     return cautions
@@ -410,7 +393,7 @@ def reliability_full_parts(
         lines.append("")
         lines.append(
             wrap(
-                f"{head}how many fields do you need for {curve['label']}?", indent, hang=indent + 2
+                TEXT["head, full"].format(group=head, label=curve["label"]), indent, hang=indent + 2
             )
         )
         columns = [
@@ -459,17 +442,14 @@ def _basis_line(
     beyond = f"{stream} fields" + (
         f" ({shortest} in some splits)" if shortest is not None and shortest < stream else ""
     )
-    held = "" if smallest is None else f" {smallest} or more held-back fields in"
+    held = "" if smallest is None else TEXT["held back"].format(fields=smallest)
     anything = rows["preserved"].notna().any() or (
         len(match) and match["whole_stream_preserved"].notna().iloc[0]
     )
     if not anything:
         amount = "fields" if smallest is None else f"{smallest} or more fields"
-        return (
-            f"Held back {amount} in {over}; the criterion could not be judged against any "
-            "of them, so nothing is said at any field count."
-        )
-    return f"Judged on{held or ''} {over}; nothing is said beyond {beyond}."
+        return TEXT["none judged"].format(fields=amount, splits=over)
+    return TEXT["judged"].format(held=held or "", splits=over, beyond=beyond)
 
 
 def _distinct_holdouts(ceiling: pd.DataFrame) -> int | None:

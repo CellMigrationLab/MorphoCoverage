@@ -1,4 +1,5 @@
-"""Question 9 read condition by condition: one verdict and its evidence (``reading_text``)."""
+"""“Do the features differ between conditions?” read condition by condition: one verdict and its
+evidence (``reading_text``)."""
 
 import sys
 from pathlib import Path
@@ -43,8 +44,8 @@ def _row(condition, lower, higher, p_raw, p_norm, n=3):
         "lower": lower,
         "higher": higher,
         "d_mean": -1.0 if lower else 1.0,
-        "q_paired_t": p_raw,
-        "q_paired_t_normalised": p_norm,
+        "p_paired_t": p_raw,
+        "p_paired_t_normalised": p_norm,
     }
 
 
@@ -66,14 +67,15 @@ def test_each_verdict_follows_the_direction_and_the_paired_test():
     # Two repeats: the same direction, but the paired test cannot run.
     assert readings.loc["D", "verdict"] == NOT_TESTED
     assert "the paired test needs 3 biological repeats" in readings.loc["D", "reading"]
-    assert "paired t-test on the 3 repeat means q 0.010" in readings.loc["A", "reading"]
+    assert "paired t-test on the 3 repeat means p 0.010" in readings.loc["A", "reading"]
 
 
-def test_the_normalised_paired_test_is_read_and_a_disagreeing_raw_one_named():
+def test_the_normalised_paired_test_is_read_alone():
+    """The raw one is in the table of the full form."""
     readings = condition_readings(_contrast([_row("A", 3, 0, 0.2, 0.01)]))
     [text] = readings["reading"]
     assert readings["verdict"].iloc[0] == CONFIRMED
-    assert "paired t-test on the 3 repeat means q 0.010; on raw values q 0.20" in text
+    assert "paired t-test on the 3 repeat means p 0.010" in text and "raw" not in text
 
 
 def test_three_equal_repeat_changes_are_not_read_as_too_few_repeats():
@@ -107,16 +109,15 @@ def test_the_glioma_reading_names_why_the_raw_test_differs(glioma):
     text = readings.loc["siCCT7#3", "reading"]
     assert "the raw pooled test is not read here: it pools the control of repeats" in text
     assert "(balanced, normalised; with no real effect it gives p ≤ 0.05 in at least" in text
-    assert readings.loc["siCCT8#5", "verdict"] == NOT_SIGNIFICANT
+    assert readings.loc["siCCT8#5", "verdict"] == CONFIRMED
     assert (
         "siCCT8#8 (CCT8) agrees in 3 of 3 biological repeats" in readings.loc["siCCT8#5", "reading"]
     )
     _, headline = conditions_status(glioma, None)
-    # Nothing confirmed for the readout: said first, as the caution.
     assert headline.startswith(
         "Mean Speed, 4 conditions against the control, each in 3 biological repeats (6 in "
-        "all): not significant across repeats: siCCT8#5 and siCCT8#8 "
-        "(lower); no consistent direction: siCCT7#3 and "
+        "all): reproducible across repeats: siCCT8#5 (lower); not significant across repeats: "
+        "siCCT8#8 (lower); no consistent direction: siCCT7#3 and "
         "siCCT7#6"
     )
     short = " ".join(glioma.summary().split())
@@ -125,7 +126,8 @@ def test_the_glioma_reading_names_why_the_raw_test_differs(glioma):
         "(siCCT7#3 and siCCT7#6; siCCT8#5 and siCCT8#8). Reading, condition by condition"
     )
     # The control shift between the CCT7 and CCT8 repeats is named where it matters.
-    assert "The control means differ up to 1.8x between biological repeats" in short
+    full = " ".join(glioma.summary("full").split())
+    assert "The control means differ up to 1.8x between biological repeats" in full
 
 
 def test_a_pilot_headline_counts_the_cell_level_test():
@@ -145,7 +147,7 @@ def test_a_pilot_headline_counts_the_cell_level_test():
     # One repeat (owner decision 91): the screen's p is said to check the distribution.
     assert (
         "; cell-level screen, a check of the data's distribution, not of reproducibility: 0 of 2 "
-        "at q ≤ 0.05 (what its p is for: at typical variation between biological repeats, which "
+        "at p ≤ 0.05 (what its p is for: at typical variation between biological repeats, which "
         "one repeat cannot show," in headline
     )
 
@@ -153,7 +155,7 @@ def test_a_pilot_headline_counts_the_cell_level_test():
 def test_the_short_note_names_the_q_the_readings_use():
     """#313: the note said 'reproducible across repeats' uses the normalised q even where a
     repeat mean is not positive and the reading uses the raw one."""
-    from morphocoverage._wording import WITHIN_FAMILY
+    from morphocoverage._wording import NOT_CORRECTED
     from morphocoverage.sampling_unit.repeats_text import repeat_cautions
 
     def note(*rows):
@@ -161,16 +163,16 @@ def test_the_short_note_names_the_q_the_readings_use():
         [text] = repeat_cautions(_contrast(frame), full=False)
         # Plan v2 (owner, 2026-10-06): the note ends saying the q is within each family.
         joined = " ".join(text.split())
-        assert joined.endswith(f" {WITHIN_FAMILY}")
-        return joined.removesuffix(f" {WITHIN_FAMILY}")
+        assert joined.endswith(f" {NOT_CORRECTED}")
+        return joined.removesuffix(f" {NOT_CORRECTED}")
 
-    assert note(_row("A", 3, 0, 0.1, 0.1)).endswith("uses the normalised q.")
+    assert note(_row("A", 3, 0, 0.1, 0.1)).endswith("with zero or negative values.")
     assert note(_row("A", 3, 0, 0.1, np.nan)).endswith(
-        "uses the raw q: a value of the feature is not positive, so there is no ratio to the "
+        "uses the raw values: a value of the feature is not positive, so there is no ratio to the "
         "control."
     )
     assert note(_row("A", 3, 0, 0.1, 0.1), _row("B", 3, 0, 0.1, np.nan)).endswith(
-        "uses the normalised q, the raw q for B where a repeat mean is not positive."
+        "zero or negative values; here for B, where a repeat mean is not positive."
     )
     readings = condition_readings(_contrast([_row("B", 3, 0, 0.01, np.nan)]))
     assert "(raw values)" in readings["reading"].iloc[0]
@@ -198,8 +200,6 @@ def test_seed11_the_trend_line_needs_six_repeats():
         NOT_SIGNIFICANT,
         condition_readings,
     )
-    from morphocoverage.sampling_unit.whole_table import WholeTable
-    from morphocoverage.workflows._whole_table import whole_headline
 
     def reading(n):
         row = {
@@ -209,8 +209,8 @@ def test_seed11_the_trend_line_needs_six_repeats():
             "lower": 0,
             "higher": n,
             "d_mean": 1.0,
-            "q_paired_t": 0.4,
-            "q_paired_t_normalised": 0.3,
+            "p_paired_t": 0.4,
+            "p_paired_t_normalised": 0.3,
         }
         contrast = SimpleNamespace(
             table=pd.DataFrame(),
@@ -224,15 +224,6 @@ def test_seed11_the_trend_line_needs_six_repeats():
     assert reading(5)["verdict"] == NOT_SIGNIFICANT
     assert "higher in 5 of 5 biological repeats" in reading(5)["reading"]
     assert reading(6)["verdict"] == CONSISTENT
-
-    def whole(n):
-        tests = pd.DataFrame(
-            [{"table": "DINO", "condition": "a", "status": "tested", "repeats": n}]
-        ).assign(same_way=n, q_repeats=0.4)
-        return whole_headline(WholeTable(tests))[1]
-
-    assert whole(5) == "no whole-table shift reproducible across repeats"
-    assert whole(6).endswith("a shifted the same way in every repeat")
 
 
 def _shared(control_fields: int, seed: int = 0):

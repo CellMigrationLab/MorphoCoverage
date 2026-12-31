@@ -1,192 +1,173 @@
-"""P5, multiple testing: the false discovery rate of the per-feature verdicts
+"""P5, many features: how many false candidates and false reproducible results a report holds
 (docs/common/validation.md, module P5).
 
-Aim: choose the correction family. P1 fixes the per-feature test (the paired t on the repeat
-log ratios), so P5 simulates at that level: for ``conditions`` conditions against one shared
-control, ``features`` features split over ``tables`` feature tables and ``repeats``
-repeats, each repeat's log ratio ``d = delta + e_condition - e_control``, the noise of one
-arm standard normal per feature with an equicorrelation ``correlation`` across features (one
-shared factor) and the control's multiplied by ``control_sd`` (a shared control of few
-wells); the conditions sharing the control are correlated through it, as in the report. A
-share ``nonnull`` of each condition's features (drawn at random) carries an effect of
-``effect`` SDs of ``d`` with a random sign, spread over repeats by ``effect_sd``. Two more
-families of ``extra_tests`` null tests each stand for the report's other families (the
-whole-table tests, the comparisons across experiments), corrected apart as the report does.
+No p-value is corrected for the number of tests (owner, 2026-12-28), so this module gates nothing:
+it counts, by number of features. One report compares ``conditions`` conditions with one shared
+control over ``features`` features in ``repeats`` repeats, one well a side, ``FIELDS`` fields of
+``CELLS`` cells. A cell's value is ``exp(s L)``, ``L`` of variance 1 made of the repeat, the well,
+the field and the cell with P1's shares (``design`` centre), so the values are lognormal with the CV
+of P1; the features correlate by ``correlation`` at every level. A ``nonnull`` share of the
+features carries an effect of ``effect`` SD in every condition.
 
-Methods: ``bh_all`` (ours: one BH family over every feature and condition of the
-sub-experiment), ``bh_per_table``, ``by_all``, ``weighted_bh`` (the readout, feature 0,
-weighted ``READOUT_WEIGHT``, fixed in advance) and ``hierarchical`` (Benjamini-Bogomolov over
-the tables). Outputs: ``fdp`` (false over rejected, 0 without rejections; its mean is the
-FDR, the gate), ``tdp`` (true rejections over non-null tests; the objective), ``fwer`` (any
-false rejection), ``discoveries`` and ``report_false`` (false rejections across every family
-of the report).
+The report's own rules on every feature: the exploratory test on the cells pooled, each divided by
+the mean of the control of its repeat, and the paired t-test on the log ratios of the repeat means;
+a candidate has the first p at most 0.05, a reproducible result both. With 900 cells or more
+a side the randomization p is that of the t-test on the same values to within its own
+scatter, so the t-test stands for it here (a test compares them with the package's function).
+
+Outputs, per report: ``candidates`` and ``reproducible`` (all of them), ``false_candidates`` and
+``false_reproducible`` (features without an effect), ``any_false_candidate`` and
+``any_false_reproducible``, ``wrong_candidates`` and ``wrong_reproducible`` (the false among those
+found, 0 without any) and, with an effect, ``found_candidates`` and ``found_reproducible`` (the
+share of the real effects found). The summary also gives the 90th percentile of the counts.
 """
 
 from __future__ import annotations
 
-import sys
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 from scipy import stats
 
-from .candidates import multiplicity
-from .runner import Method, Module, Point, Rule, main
+from .runner import Method, Module, Point
 
-READOUT_WEIGHT = 4.0
-Q = 0.05
+FIELDS, CELLS = 15, 20
+CV = 0.3
+SHARES = {"repeat": 0.2, "well": 0.05, "field": 0.1}  # P1's centre; the cell has the rest
 DEFAULTS: dict[str, Any] = {
     "repeats": 4,
-    "conditions": 3,
-    "features": 10,
-    "tables": 3,
+    "conditions": 1,
+    "features": 100,
     "nonnull": 0.0,
-    "effect": 2.5,
-    "effect_sd": 0.0,
-    "correlation": 0.0,
-    "control_sd": 1.0,
-    "extra_tests": 5,
+    "effect": 0.5,
+    "correlation": 0.5,
+    "well": SHARES["well"],
 }
 
 
 @dataclass(frozen=True)
-class Tests:
-    """One simulated report: ``p`` and ``nonnull`` (conditions x features), each feature's
-    table, and the p-values of the other families."""
+class Report:
+    """One report's p-values (conditions x features) and the features with an effect."""
 
-    p: np.ndarray
+    exploratory: np.ndarray
+    paired: np.ndarray
     nonnull: np.ndarray
-    tables: np.ndarray
-    extra: tuple[np.ndarray, ...]
 
 
-def _noise(rng: np.random.Generator, shape: tuple[int, ...], correlation: float) -> np.ndarray:
-    """Standard normal noise, equicorrelated along the last axis (one shared factor)."""
-    shared = rng.standard_normal((*shape[:-1], 1))
-    own = rng.standard_normal(shape)
-    return np.sqrt(correlation) * shared + np.sqrt(1 - correlation) * own
+def _normal(
+    rng: np.random.Generator, shape: tuple[int, ...], correlation: float, share: float
+) -> np.ndarray:
+    """Normal values of variance ``share``, correlated along the last axis (the features)."""
+    shared = np.sqrt(correlation) * rng.standard_normal((*shape[:-1], 1), dtype=np.float32)
+    own = np.sqrt(1 - correlation) * rng.standard_normal(shape, dtype=np.float32)
+    return np.float32(np.sqrt(share)) * (shared + own).astype(np.float32)
 
 
-def simulate(params: dict[str, Any], rng: np.random.Generator) -> Tests:
-    """One report's p-values (see the module)."""
-    s = {**DEFAULTS, **params}
-    n, k, m = int(s["repeats"]), int(s["conditions"]), int(s["features"])
-    scale = np.sqrt(1 + s["control_sd"] ** 2)
-    nonnull = np.zeros((k, m), dtype=bool)
-    carrying = round(s["nonnull"] * m)
-    for condition in range(k):
-        nonnull[condition, rng.choice(m, size=carrying, replace=False)] = True
-    sign = rng.choice((-1.0, 1.0), size=(k, m))
-    delta = np.where(nonnull, s["effect"] * scale * sign, 0.0)
-    control = s["control_sd"] * _noise(rng, (n, 1, m), s["correlation"])
-    arms = _noise(rng, (n, k, m), s["correlation"])
-    spread = s["effect_sd"] * scale * rng.standard_normal((n, k, m)) * nonnull
-    d = delta + spread + arms - control
-    t = d.mean(axis=0) / (d.std(axis=0, ddof=1) / np.sqrt(n))
-    p = 2 * stats.t.sf(np.abs(t), n - 1)
-    tables = np.arange(m) * int(s["tables"]) // m
-    extra = tuple(rng.random(int(s["extra_tests"])) for _ in range(2))
-    return Tests(p, nonnull, tables, extra)
+def values(s: dict[str, Any], rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    """The values, of shape (sides, repeats, cells of a well, features) with the control first,
+    and which features carry the effect."""
+    n, k, m, rho = int(s["repeats"]), int(s["conditions"]) + 1, int(s["features"]), s["correlation"]
+    nonnull = np.arange(m) < round(s["nonnull"] * m)
+    latent = _normal(rng, (1, n, 1, m), rho, SHARES["repeat"])
+    latent = latent + _normal(rng, (k, n, 1, m), rho, s["well"])
+    fields = _normal(rng, (k, n, FIELDS, m), rho, SHARES["field"])
+    residual = 1 - SHARES["repeat"] - SHARES["field"] - s["well"]
+    cells = _normal(rng, (k, n, FIELDS * CELLS, m), rho, residual)
+    cells += np.repeat(fields, CELLS, axis=2) + latent
+    cells[1:] += (s["effect"] * nonnull).astype(np.float32)
+    cells *= np.float32(np.sqrt(np.log1p(CV**2)))
+    return np.exp(cells, out=cells), nonnull
 
 
-def _outputs(rejected: np.ndarray, data: Tests) -> dict[str, float]:
-    false = int((rejected & ~data.nonnull).sum())
-    true = int((rejected & data.nonnull).sum())
-    found = false + true
-    others = sum(int(multiplicity.bh(e, Q).sum()) for e in data.extra)
-    return {
-        "fdp": false / found if found else 0.0,
-        "tdp": true / data.nonnull.sum() if data.nonnull.any() else np.nan,
-        "fwer": float(false > 0),
-        "discoveries": float(found),
-        "report_false": float(false + others),
-    }
+def tests(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The exploratory and the paired p of every condition and feature of ``values``."""
+    means = y.mean(axis=2, dtype=float)
+    control = means[0]
+    squares = np.square(y).mean(axis=2, dtype=float) / control**2
+    ratios = means / control
+    size = y.shape[1] * y.shape[2]
+    mean = ratios.mean(axis=1)
+    sd = np.sqrt((squares.mean(axis=1) - mean**2) * size / (size - 1))
+    exploratory = stats.ttest_ind_from_stats(mean[1:], sd[1:], size, mean[0], sd[0], size).pvalue
+    return exploratory, stats.ttest_1samp(np.log(ratios[1:]), 0.0, axis=1).pvalue
 
 
-def bh_all(data: Tests, context: dict[str, Any]) -> dict[str, float]:
-    """Ours: one BH family over every feature and condition."""
-    return _outputs(multiplicity.bh(data.p.ravel(), Q).reshape(data.p.shape), data)
+def simulate(params: dict[str, Any], rng: np.random.Generator) -> Report:
+    """One report (see the module)."""
+    y, nonnull = values({**DEFAULTS, **params}, rng)
+    return Report(*tests(y), nonnull)
 
 
-def bh_per_table(data: Tests, context: dict[str, Any]) -> dict[str, float]:
-    """BH within each table (over its features and every condition)."""
-    families = np.broadcast_to(data.tables, data.p.shape).ravel()
-    return _outputs(
-        multiplicity.per_family(data.p.ravel(), families, Q).reshape(data.p.shape), data
-    )
-
-
-def by_all(data: Tests, context: dict[str, Any]) -> dict[str, float]:
-    """Benjamini-Yekutieli over one family (reference)."""
-    return _outputs(multiplicity.by(data.p.ravel(), Q).reshape(data.p.shape), data)
-
-
-def weighted_bh(data: Tests, context: dict[str, Any]) -> dict[str, float]:
-    """Weighted BH, the readout weighted ``READOUT_WEIGHT`` (fixed in advance)."""
-    weights = np.ones(data.p.shape)
-    weights[:, 0] = READOUT_WEIGHT
-    rejected = multiplicity.weighted_bh(data.p.ravel(), weights.ravel(), Q)
-    return _outputs(rejected.reshape(data.p.shape), data)
-
-
-def hierarchical(data: Tests, context: dict[str, Any]) -> dict[str, float]:
-    """Benjamini-Bogomolov over the tables."""
-    families = np.broadcast_to(data.tables, data.p.shape).ravel()
-    rejected = multiplicity.hierarchical(data.p.ravel(), families, Q)
-    return _outputs(rejected.reshape(data.p.shape), data)
+def as_reported(data: Report, context: dict[str, Any]) -> dict[str, float]:
+    """What the report says without any correction, held against the truth."""
+    candidate = data.exploratory <= context["alpha"]
+    both = candidate & (data.paired <= context["alpha"])
+    out: dict[str, float] = {}
+    for one, many, found in (
+        ("candidate", "candidates", candidate),
+        ("reproducible", "reproducible", both),
+    ):
+        false = int(found[:, ~data.nonnull].sum())
+        out |= {
+            many: float(found.sum()),
+            f"false_{many}": float(false),
+            f"any_false_{one}": float(false > 0),
+            f"wrong_{many}": false / max(1, int(found.sum())),
+        }
+        if data.nonnull.any():
+            out[f"found_{many}"] = float(found[:, data.nonnull].mean())
+    return out
 
 
 METHODS = (
-    Method("bh_all", bh_all, role="ours", simplicity=1, primary="fdp"),
-    Method("bh_per_table", bh_per_table, simplicity=1, primary="fdp"),
-    Method("by_all", by_all, role="reference", simplicity=1, primary="fdp"),
-    Method("weighted_bh", weighted_bh, simplicity=2, primary="fdp"),
-    Method("hierarchical", hierarchical, simplicity=3, primary="fdp"),
+    Method("as_reported", as_reported, role="ours", primary="false_reproducible", intervals=False),
 )
+STRESS = {
+    "three_conditions": {"conditions": 3},
+    "ten_conditions": {"conditions": 10},
+    "repeats_alike": {"well": 0.0},
+    "repeats_vary_more": {"well": 0.15},
+    "near_copies": {"correlation": 0.9},
+}
 
 
 def points() -> tuple[Point, ...]:
-    """The design points of P5: every core point is gated (FDR at every share of
-    non-nulls); those with non-nulls are also a class of the objective."""
-    out = []
-    for share in (0.0, 0.2, 0.5, 0.8):
-        for features in (10, 100):
-            for correlation in (0.0, 0.5):
-                params = {"nonnull": share, "features": features, "correlation": correlation}
-                name = f"core_pi{int(share * 100)}_m{features}_rho{int(correlation * 10)}"
-                label = f"nonnull_{int(share * 100)}" if share else None
-                out.append(Point(name, "core", params, True, label))
-    stress = {
-        "thirty_conditions": {"conditions": 30, "nonnull": 0.2},
-        "thousand_features": {"features": 1000, "nonnull": 0.2, "tables": 5},
-        "three_repeats": {"repeats": 3, "nonnull": 0.2},
-        "near_duplicates": {"correlation": 0.9, "nonnull": 0.2},
-        "shared_control_few_wells": {"control_sd": 2.0, "nonnull": 0.2},
-        "heterogeneous_effects": {"effect_sd": 1.0, "nonnull": 0.2},
-        "ten_tables": {"features": 100, "tables": 10, "nonnull": 0.2},
-    }
-    out += [Point(f"stress_{name}", "stress", change) for name, change in stress.items()]
+    """Every number of features, of repeats, share with an effect and correlation; then one
+    factor at a time around 100 features, 4 repeats and no effect."""
+    out = [
+        Point(
+            f"m{features}_n{repeats}_effects{round(100 * share)}_rho{round(10 * rho)}",
+            "core",
+            {"features": features, "repeats": repeats, "nonnull": share, "correlation": rho},
+            False,
+            "with_effects" if share else None,
+        )
+        for share in (0.0, 0.2)
+        for repeats in (3, 4, 6)
+        for rho in (0.0, 0.5)
+        for features in (10, 30, 100, 300, 1000)
+    ]
+    out += [Point(f"stress_{name}", "stress", change) for name, change in STRESS.items()]
     return tuple(out)
 
 
 MODULE = Module(
     name="p5",
-    title="multiple testing",
+    title="false results of a report, by number of features",
     simulate=simulate,
     points=points(),
     methods=METHODS,
-    rules=(
-        Rule(
-            "main",
-            gate="fdp",
-            gate_kind="mean",
-            coverage=False,
-            objective="tdp",
-            gate_alternatives=True,
-        ),
+    shows=(
+        "false_candidates",
+        "false_candidates_p90",
+        "any_false_candidate",
+        "wrong_candidates",
+        "found_candidates",
+        "false_reproducible",
+        "false_reproducible_p90",
+        "any_false_reproducible",
+        "wrong_reproducible",
+        "found_reproducible",
     ),
 )
-
-if __name__ == "__main__":
-    main("decisions.p5_multiple_testing", sys.argv[1:])

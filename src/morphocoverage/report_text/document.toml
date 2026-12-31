@@ -1,0 +1,179 @@
+# The text report, beside the answers of each section: what its answers do not say, its notes and
+# its settings.
+
+# The fields that keep the difference from the control.
+[effect]
+text = """
+{title}. By fields per side, how often random fields kept its direction / its size (d within
+{tolerance} of the fields held back), the lowest among the repeats judged. A split of the fields
+is used when the held-back ones show the difference; with few used, the difference may be
+overstated:"""
+title = "Fields that keep the difference from the control ({feature})"
+"too few" = """
+Too few fields for the larger numbers, whose columns rest on the other repeats: {conditions}."""
+limits = """
+Even many fields may not reach 100% for the size: the fields held back are a sample too, and
+measure the difference with an error of their own. This compares {many} within one biological
+repeat and is exploratory. More fields measure each repeat better. They do not replace
+biological repeats, which show whether the difference comes back."""
+# Why a condition was not judged in a repeat ("Not judged, ...").
+"no control" = "no control fields in that repeat"
+shallow = "fewer than two held-back fields with {many} on a side"
+unclear = "the held-back fields leave the difference unclear (its 95% interval includes 0)"
+beyond = "fewer fields left to draw than the numbers asked for"
+
+# The technical repeats: what "enough" is per, and how much their means differ.
+[technical]
+between = """
+Between technical repeats ({feature}): in {groups} with 2 or more technical repeats, their means
+spread {ratio} times (median; {ratio_range}) as much as their fields alone predict, and the mean over
+them has a relative standard error of about {error} (median; {error_range}) from that spread. Each
+well's own 'enough' says nothing about this variation, which only more technical repeats
+reduce{uncertain}.{left_out}"""
+uncertain = "; with {few} technical repeats the spread itself is uncertain"
+"one field" = "{named}, with one field{each}, whose field variance cannot be estimated"
+"too few" = "{groups}, with fewer than 2 technical repeats of 2 or more fields"
+flat = "{groups}, whose fields do not vary or average 0"
+pooled = """
+Each analysis group pools the technical repeats of its condition and repeat ({span} per group:
+the analysis groups {groups} leave {technical!r} out), so every answer above counts their fields
+together, as if they came from one sample: fields of one technical repeat are not independent
+draws of the condition, and the variation between technical repeats is not seen by any field
+count here; add {technical!r} to group_cols to judge each apart."""
+"pooled, note" = """
+Each 'enough' is for a group that pools technical repeats ({span} per group), so it counts
+fields, not independent technical repeats."""
+apart = """
+Each well's own 'enough' is for that well alone; the condition mean also varies between
+technical repeats, which more fields of one technical repeat cannot reduce (workflows.optimise
+compares more fields with more technical repeats)."""
+
+# What the answers did not read.
+[notes]
+fields = """
+How much the fields differ{rules} and the reasons to inspect a field (influence, neighbours)
+use only {readout}. {rest}"""
+entered = """
+The other declared features ({others}) are used for {uses}: how much they vary between fields or
+wells is not judged by {judges}."""
+"not entered" = """
+How much the other declared features ({others}) vary between fields or wells is not judged by
+{judges}."""
+"no stage" = """
+No stage coordinates: neighbouring fields were not compared, and spatial redundancy and
+dispersed orders were not assessed."""
+"no order" = """
+No acquisition order: the recorded order was not replayed, and the random orders treat the
+fields as exchangeable, so a drift or a raster along the acquisition is not seen."""
+copies = """
+Data integrity: the checks found {copies}. Every answer counts each copy as an independent
+field."""
+"positive pooled" = """
+Positive and reference fields were paired across the whole table (pair_cols=()): every repeat is
+pooled, so a shift between repeats can read as detection."""
+
+# Why a question was not assessed, or not in full.
+[not_assessed]
+pooled = """
+{analyses} not assessed: group_cols {groups} pool {columns} (an analysis group holds several of
+its values), and they compare within one {within}; add {columns} to group_cols to assess them"""
+reliability = """
+protocol reliability across samples is not assessed: group_cols {groups} pool {columns}, so the
+reliability has no result per sample ({sample}){stratum}; add {columns} to group_cols"""
+"or strata" = "{text} (or pass effort_strata=() to pool the strata explicitly)"
+"no hierarchy" = """
+not assessed: group_cols {groups} leave {technical!r} out, so the technical repeats are pooled
+and no sampling hierarchy is derived; add {technical!r} to group_cols, or declare hierarchy to
+model them anyway"""
+"no reliability" = """
+protocol reliability across samples is not assessed: group_cols {groups} leave {technical!r}
+out, so the technical repeats are pooled, and the reliability then has no result per technical
+repeat; add {technical!r} to group_cols"""
+"rule check" = "the object-rule check against the control is"
+contrast = "the condition contrast and the feature ranking are"
+"one condition" = """
+not applicable: there is only one condition, {condition}"""
+"positive control" = """
+the positive control, {control}, is declared but was not checked: the report checks it only when
+the biological repeats can be paired with the control's (how to pair them: “Do the features
+differ between conditions?”)"""
+"against the control" = "comparing unusual observations and fields with the control"
+
+# The settings of the run.
+[settings]
+plan = """
+Settings: a sample counts as adequately represented at k fields when {threshold} of random
+acquisitions of k fields preserved the criterion (protocol_threshold, a provisional preset);
+{held_back}, {splits} hold-outs, {draws} draws per field count, {orders}; random_state {seed}."""
+orders = "“Did I image enough?” replays each rule in {orders} (seeded from random_state)"
+"none held back" = "no field held back (reservoir_fraction {asked}: no group had enough fields)"
+"held back" = """
+{held} of each group held back (reservoir_fraction {asked}, rounded up to whole fields)"""
+values = "stopping rules on raw values; outcome criteria on normalised values"
+"report only" = "report-only rule, not one of the setup's rules (not run live, not calibrated): "
+
+# The biological repeats could not be paired with the control's.
+[unpaired]
+screen = """
+{exploratory} screen only ({code}): the biological repeats could not be paired with the control,
+so each condition was compared with the control over the whole table. The screen is {role}.
+Where a randomization shuffles whole units, they are the technical repeats when the table has
+them, else the repeat folders. The paired t-test on the biological repeat means, which
+{REPRODUCIBILITY_ROLE}, was skipped; no test was balanced over repeats, and normalised values
+are divided by the control's mean over the whole table, never by the control of a repeat. The
+reason: {reason}"""
+folders = """
+The biological repeats could not be {could} ({code}): what the report reads per repeat without a
+control (the analysis groups, the separation of the conditions within each repeat, and the
+centring per repeat where a view is centred) used the folder names in '{column}' as the repeat
+identity, so two conditions' folders of one name were read as one repeat."""
+
+# The questions of the plan.
+[titles]
+plan = "How should I plan the next experiment?"
+calibration = "Would a simple rule have been sufficient, and how reliable is each stopping rule?"
+"calibration, short" = "How reliable was each stopping rule?"
+
+# Under a figure: what the report found for its feature.
+[beside]
+cells = "calculated on {values}, {number}in the repeats that hold both conditions"
+share = "the {many}, each 1 (in the state) or 0, as {values}"
+"same number" = "the same number of {many} from each repeat{where}, "
+divided = "normalised values (divided by the mean of the column's condition)"
+points = "; each point above is the share of a field"
+"log ratios" = "compares the log ratios of the repeat means"
+differences = "compares the differences between the repeat means, on raw values"
+raw = "; the change and the paired t-test on raw values"
+"why raw" = "Raw values{whose}, since {why}."
+negative = "the feature has negative values, so a ratio to the control has no meaning"
+"control mean" = "a feature is normalised only by a positive control mean: {reasons}"
+"not divided" = "the values cannot be divided by the control's mean"
+difference = "The change is a difference of the raw means, not a ratio."
+"fold change" = "Fold change: the condition divided by the control."
+"fold change, repeats" = """
+Fold change: the condition divided by the control of the same repeat; the geometric mean of the
+repeats."""
+
+# What leaving one field out changes.
+[influence]
+text = """
+removing it {way} {side} of {readout} in this repeat (every {one} weighing one, as in the test
+across repeats) by {share}: {whose} goes from {effect}"""
+"no fold change" = "{change} to one no longer defined as a fold change"
+
+# The status of a sampling plan.
+[status]
+candidate = "not checked on any data"
+replayed = "replayed on this experiment, on fields held back"
+declared = "declared by you"
+
+[sampling_plan]
+"not said" = """
+The status is about the number of fields. It says nothing about whether a result would repeat in
+another biological repeat."""
+"one stop" = "one stop for all of them"
+evidence = """
+Replayed by optimise on one acquisition (tables {tables}), {share} of the fields held back."""
+rule = """
+{rule}: said stop before the held-back fields confirmed every target in {share} of its runs
+(range over groups and orders)."""

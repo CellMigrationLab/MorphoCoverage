@@ -88,7 +88,7 @@ def control_elsewhere() -> Scenario:
         {
             # The exploratory screen runs, the paired test does not (owner, 2026-12-12).
             "results": ["contrast", "enough_features"],
-            "headlines": {"conditions": "the paired test across repeats was not run"},
+            "headlines": {"conditions": "no repeat holds both a and its control"},
             "untested_across": True,
             "untested_whole": "no repeat holds both",
             "overview": ["in every repeat of its sub-experiment: ctrl in"],
@@ -109,7 +109,7 @@ def one_condition() -> Scenario:
         {
             "results": ["variability", "sufficiency", "inspection"],
             "absent": ["contrast", "discovery", "separation", "whole_table"],
-            "not_applicable": {"conditions": "holds one condition, ctrl, so no other"},
+            "not_applicable": {"conditions": "there is only one condition, ctrl"},
         },
         tables={"DINO1": ("dino", None)},
     )
@@ -203,8 +203,8 @@ def narrow_tables() -> Scenario:
         setup,
         {
             "results": ["contrast", "whole_table", "fingerprint_precision"],
-            "separation_spaces": ["Combined", "Explainable"],
-            "full": ["each of their 2 tables weighted by MFA"],
+            "separation_spaces": ["Combined", "Named features"],
+            "full": ["each of their 2 tables given the same weight"],
             "order_free": True,
         },
         columns=("area", "length"),

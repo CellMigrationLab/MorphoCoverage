@@ -36,7 +36,7 @@
    "whole_table"
   ],
   "not_applicable": {
-   "conditions": "holds one condition, ctrl, so no other"
+   "conditions": "there is only one condition, ctrl"
   }
  }
 }

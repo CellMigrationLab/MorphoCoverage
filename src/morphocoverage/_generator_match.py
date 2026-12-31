@@ -17,7 +17,7 @@ rounding error at most ``h`` and range ``R``. Once two values fix ``a`` and ``b`
 draw must fall in an interval of width ``4 h R_s / R`` (``R_s``, the range of the draws), which
 has probability at most ``q = 20 h / R``: the density of the draws times ``R_s`` is at most 1
 for uniform draws and 5 for normal draws within 6 SD. ``MIN_STEPS`` rounding steps (``2 h``)
-over the range make ``q <= 0.1``, so ``n`` values match one place with probability at most
+over the range make ``p <= 0.1``, so ``n`` values match one place with probability at most
 ``0.1 ** (n - 2)``. The places tried (at most 4.1 million, 3 ways to count rows) times 500
 columns and 11 groups of rows are 7e10: with ``MIN_VALUES`` = 25, the chance is below 1e-12 for a
 whole table, at the coarsest rounding accepted. (``docs/common/data_format.md`` says it in words.)

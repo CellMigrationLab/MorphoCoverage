@@ -34,6 +34,7 @@ from morphocoverage.workflows._html_map_text import combined_words, share_lines
 from morphocoverage.workflows._html_maps import _set, _tables, embeddings
 from morphocoverage.workflows._html_next import _declare_code, _membership_code
 from morphocoverage.workflows._source import verify_rows, verify_source
+from morphocoverage.workflows.answers import limits
 
 
 def _finished(setup, tables, fovs):
@@ -147,10 +148,10 @@ def test_the_pages_code_labels_the_groups_own_cells_with_repeated_row_labels(lab
 
 
 def test_the_combined_map_says_each_tables_share_of_each_axis():
-    shares = {"explainable": [0.42, 0.9], "DINOv2": [0.58, 0.1]}
+    shares = {"named features": [0.42, 0.9], "DINOv2": [0.58, 0.1]}
     assert share_lines(shares, (0.3, 0.2)) == [
-        "PC1: explainable 42%, DINOv2 58%.",
-        "PC2: explainable 90%, DINOv2 10%.",
+        "PC1: named features 42%, DINOv2 58%.",
+        "PC2: named features 90%, DINOv2 10%.",
     ]
 
 
@@ -204,7 +205,7 @@ def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatc
         return at_once(function, *args)
 
     monkeypatch.setattr(_html_map_spaces, "UMAPS_BESIDE", 2)
-    markup, _ = embeddings(result, merged, fovs, tmp_path, start, workers=5)()
+    markup, *_ = embeddings(result, merged, fovs, tmp_path, start, workers=5)()
     assert [name for name, _ in started] == ["_ready", "_coordinates", "_coordinates", "_section"]
     assert [len(args[0]) for name, args in started if name == "_coordinates"] == [2, 2]
     started.clear()
@@ -221,10 +222,10 @@ def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatc
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_340_a_negative_control_mean_leaves_the_raw_views_and_says_why(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, _ = embeddings(result, objects, fovs, tmp_path)()
+    markup, _, details, *_ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     assert data["values"] == ["raw"]
-    assert "not shown: in biological_repeat=r1, the control mean of &#x27;speed&#x27; is" in markup
+    assert "not shown: in repeat r1, the control mean is negative for speed" in details
     _, specs = feature_figures(result, objects, fovs, tmp_path)
     assert all(list(spec["views"]) == ["raw"] for spec in specs)
 
@@ -254,13 +255,12 @@ def test_340_an_unexpected_error_of_a_view_is_not_hidden(signed_report, tmp_path
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_75_the_page_counts_the_pcs_that_hold_90_percent(signed_report, tmp_path):
     result, objects, fovs = signed_report
-    markup, _ = embeddings(result, objects, fovs, tmp_path)()
+    markup, *_ = embeddings(result, objects, fovs, tmp_path)()
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     caption = data["sets"]["raw"]["PCA"]["caption"]
     k = result.results["populations"].populations.settings["components"]
-    assert f"of the variance, {k} PCs hold 90% of it; arrows: " in caption
+    assert f"The groups were judged on {k} PCs, which hold 90% of the variance" in caption
     assert caption.count("strongest loadings: ") == 2
-    assert 'class="caption note" style="white-space: pre-line"' in markup
 
 
 def _embedding(points: pd.DataFrame) -> Embedding:
@@ -291,6 +291,7 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
     )
     drawn = _set(_embedding(points), "umap", {}, "raw", line="Neighbours: none.")
     assert drawn == {
+        "about": "2 features",
         "x": [0.1, 0.2],
         "y": [0.3, 0.4],
         "cond": [0, 0],
@@ -313,7 +314,7 @@ def test_a_map_without_points_is_none_and_one_without_conditions_draws_them_alik
     assert pca["arrows"] == [["a", 1.2, 1.6], ["b", -1.6, 1.2]]
     assert pca["caption"] == (
         "PCA of 2 standardised features (raw values): PC1 70% and PC2 30% of the variance; "
-        "arrows: the 2 largest loadings, as no feature ranks.\n"
+        "arrows: the 2 largest loadings.\n"
         "PC1, strongest loadings: b -0.80, a +0.60; a feature with + is higher to the right.\n"
         "PC2, strongest loadings: a +0.80, b +0.60; a feature with + is higher towards the top."
     )
@@ -361,14 +362,15 @@ def _few_vary(columns: dict[str, np.ndarray | float], table_columns: tuple[str, 
     return objects.assign(**columns), fovs, table.assign(**dict.fromkeys(table_columns, 1.0)), setup
 
 
-NO_MAP = "The whole dataset at once — no PCA or UMAP, as fewer than 3 of the features vary."
+NO_MAP = limits.TEXT.answers["overall"]
 
 
 def _cannot_tell(page: str) -> str:
-    """The visible text of the card "What this dataset cannot tell me", where the sections
+    """The visible text of the card "What can this report not tell?", where the sections
     left out are explained (without its glossary tips)."""
     card = page[page.index('<section class="card" id="limits">') :].split("</section>")[0]
-    return re.sub(r"<[^>]+>", "", re.sub(r'<span class="tip"[^>]*>.*?</span>', "", card))
+    text = re.sub(r"<[^>]+>", "", re.sub(r'<span class="tip"[^>]*>.*?</span>', "", card))
+    return " ".join(text.split())
 
 
 def _embedding_data(markup: str) -> dict:
@@ -383,7 +385,7 @@ def test_the_page_has_no_map_when_fewer_than_three_features_vary(tmp_path):
     result = report(objects, fovs, setup)
     page = html_report(result, objects, fovs, tmp_path).read_text("utf-8")
     assert 'id="embedding-data"' not in page
-    assert 'id="dataset"' not in page
+    assert "Which cells are alike?" not in page
     assert NO_MAP in _cannot_tell(page)
     assert 'id="conditions"' in page
     assert not [*(tmp_path / "figures").glob("pca*"), *(tmp_path / "figures").glob("umap*")]
@@ -393,9 +395,9 @@ def test_the_page_has_no_map_when_fewer_than_three_features_vary(tmp_path):
 @pytest.mark.parametrize(
     ("columns", "table_columns", "mapped", "missing"),
     [
-        ({"aspect": 1.0}, (), ["Combined", "DINO"], "Explainable"),
-        ({}, ("e0", "e1"), ["Combined", "Explainable"], "DINO"),
-        ({"aspect": 1.0}, ("e0", "e1"), ["Combined"], "Explainable and DINO"),
+        ({"aspect": 1.0}, (), ["Combined", "DINO"], "Named features"),
+        ({}, ("e0", "e1"), ["Combined", "Named features"], "DINO"),
+        ({"aspect": 1.0}, ("e0", "e1"), ["Combined"], "Named features and DINO"),
     ],
 )
 def test_a_feature_table_of_too_few_varying_columns_has_no_map_and_is_named(
@@ -428,9 +430,9 @@ def test_a_feature_constant_once_normalised_leaves_the_raw_map_and_says_why(tmp_
     """A feature with one value per repeat varies on the raw values only."""
     objects, fovs, _, setup = _few_vary({})
     objects["aspect"] = objects["biological_repeat"].map({"r1": 1.0, "r2": 2.0, "r3": 3.0})
-    markup, _ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)()
+    markup, _, details, *_ = embeddings(report(objects, fovs, setup), objects, fovs, tmp_path)()
     assert _embedding_data(markup)["values"] == ["raw"]
-    assert "they are not shown: fewer than 3 features vary once normalised." in markup
+    assert "they are not shown: fewer than 3 features vary once normalised." in details
 
 
 @pytest.mark.parametrize("which", ["one label a row", "repeated"])
@@ -472,11 +474,10 @@ def test_a_feature_named_as_a_map_or_a_table_of_the_page_keeps_its_own_file(tmp_
         result = report(objects, fovs, setup)
         blocks, _ = feature_figures(result, objects, fovs, tmp_path)
         drawn = (tmp_path / "pca_raw.png").read_bytes()
-        _, static = embeddings(result, objects, fovs, tmp_path)()
+        static = embeddings(result, objects, fovs, tmp_path)().markup
     assert (tmp_path / "pca_raw.png").read_bytes() == drawn
     assert any("figures/pca_raw.png" in block for block in blocks)
-    pca = next(block for block in static if "PCA, raw" in block)
-    assert 'src="figures/pca_raw_2.png"' in pca and "figures/pca_raw_2.pdf" in pca
+    assert "figures/pca_raw_2.png" in static and "figures/pca_raw_2.pdf" in static
     held = pd.DataFrame({"a": [1]})
     (tmp_path / "Tests_across_repeats.csv").write_text("kept")
     assert write_csv(held, tmp_path, "tests_across_repeats.csv").endswith("repeats_2.csv")
@@ -511,7 +512,7 @@ def test_a_feature_left_out_never_decides_whether_the_maps_are_normalised(tmp_pa
             warnings.simplefilter("ignore")
             read = setup if not sets else replace(setup, features=every[:3], unnamed_features=())
             result = report(given, fovs, read)
-            markup, _ = embeddings(result, given, fovs, folder)()
+            markup, *_ = embeddings(result, given, fovs, folder)()
         assert list(result.setup.left_out_features or {}) == (["texture"] if not sets else [])
         sets.append(set(_embedding_data(markup)["sets"]))
         csv.append((folder / "separation.csv").read_text())
@@ -537,7 +538,7 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             result = report(given, fovs, setup)
-            markup, _ = embeddings(result, given, fovs, folder)()
+            markup, *_ = embeddings(result, given, fovs, folder)()
         assert result.results["populations"].populations.names
         drawn[name] = _embedding_data(markup)["sets"]["raw"]["PCA"]
         menu = markup.split('class="colour-by">')[1].split("</select>")[0]
@@ -545,18 +546,18 @@ def test_a_feature_named_population_is_drawn_beside_the_groups_found(tmp_path):
         assert len({value for value, _ in menus[name]}) == len(menus[name]) == 5
     assert drawn["population"]["pop"] == drawn["speed"]["pop"] == drawn["both"]["pop"]
     # The groups and the feature are two entries of the menu, with a value each.
-    assert ("@population", "population") in menus["speed"]
-    assert ("@population", "population (groups found)") in menus["population"]
+    assert ("@population", "group") in menus["speed"]
+    assert ("@population", "group") in menus["population"]
     assert ("population", "population") in menus["population"]
     assert set(drawn["speed"]["pop"]) > {0}
     assert drawn["population"]["z"]["population"] == drawn["speed"]["z"]["speed"]
 
 
 def test_the_combined_caption_counts_the_features_of_every_explainable_table():
-    # Before, "0 explainable features and 798 columns of 4 other tables".
+    # Before, "0 named features and 798 columns of 4 other tables".
     columns = {"shape": 20, "texture": 10, "DINOv2": 768}
     words = combined_words(columns, ("shape", "texture"))
-    assert words.startswith("30 explainable features and 768 columns of the table DINOv2,")
+    assert words.startswith("30 named features and 768 columns of the table DINOv2,")
     alone = combined_words({"shape": 20, "texture": 10}, ("shape", "texture"))
-    assert alone.startswith("30 explainable features of 2 tables, standardised")
-    assert combined_words({"explainable": 17, "DINOv2": 768}).startswith("17 explainable")
+    assert alone.startswith("30 named features of 2 tables, standardised")
+    assert combined_words({"named features": 17, "DINOv2": 768}).startswith("17 named")

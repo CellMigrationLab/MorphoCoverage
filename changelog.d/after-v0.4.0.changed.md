@@ -1,1 +1,0 @@
-- **The example notebook installs v0.4.0 on Colab** (its commit `5bd07fa`), not a commit from before the release.

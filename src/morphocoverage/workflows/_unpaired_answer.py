@@ -2,16 +2,17 @@
 page): MorphoBricks-Spec ADR 0017.
 
 With ``Setup(design="unpaired")`` the report pairs nothing (``_pairing.paired_inputs``): the
-exploratory screen runs as on any tables without paired repeats, and question 9 answers with
-Welch's t-test on the biological-repeat means. Here:
+exploratory screen runs as on any tables without paired repeats, and “Do the features differ between
+conditions?” answers with Welch's t-test on the biological-repeat means. Here:
 
-- ``unpaired_in_report``: the test of every explainable feature, or, when the biological repeats
+- ``unpaired_in_report``: the test of every named feature, or, when the biological repeats
   cannot be counted, why it was not run;
 - ``with_unpaired_evidence``: ``feature_discovery.csv``'s ``evidence_level``, ``evidence_note``
   and ``confirmed`` read that test beside the screen, and so does every mark made from them;
 - ``with_one_test``: the randomizations of the screen over whole biological repeats, wells or
-  fields are left out, as the design has one test across biological repeats (owner question 2);
-- ``with_unpaired``: question 9 of the document, the test first, then the screen;
+  fields are left out, as the design has one test across biological repeats (owner);
+- ``with_unpaired``: “Do the features differ between conditions?” of the document, the test first,
+then the screen;
 - ``with_split_folders_recorded``, ``with_split_folders``, ``split_folders_html``: one biological
   repeat in several folders, said wherever the folders are counted (#737), under either design;
 - ``unpaired_html``: the page's block, with the tests and the repeat means as CSV files.
@@ -31,7 +32,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
-from .._statistics_roles import Q_UNPAIRED, unpaired_evidence
+from .._gels import without_reproducible
+from .._statistics_roles import P_UNPAIRED, unpaired_evidence
 from .._style import wrap
 from .._too_few import TOO_FEW
 from .._unpaired_declared import (
@@ -53,12 +55,11 @@ from ..sampling_unit.contrast_unpaired import (
     unpaired_contrast,
 )
 from ..sampling_unit.unpaired_text import (
+    COLUMNS,
     head,
     said_lines,
-    table_columns,
     table_rows,
     tested_rows,
-    unpaired_answer,
     unpaired_parts,
 )
 from ._distribution import fingerprint_features
@@ -72,8 +73,6 @@ if TYPE_CHECKING:
     from .setup import Setup
 
 TESTS_CSV, MEANS_CSV = "tests_unpaired.csv", "repeat_means.csv"
-# The page's name for q (owner, 2026-10-02; ``_html_render.adjusted_p``).
-_PAGE_Q = "adjusted p"
 
 
 def unpaired_in_report(
@@ -100,7 +99,6 @@ def unpaired_in_report(
         control=single,
         contrasts=given.contrast_table if single is None else None,
         scales=given.scales,
-        families=given.families(fovs),
         **setup.common,
     )
     also = {
@@ -121,7 +119,8 @@ def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
     not_run = discovery.tests["status"] == TOO_FEW
     refused = unpaired.settings.get("refused")
     tests = unpaired_evidence(discovery.tests, unpaired.tests, MIN_REPEATS, refused, not_run)
-    q = {(r.feature, r.condition): r.q_unpaired for r in tests.itertuples()}
+    tests = without_reproducible(tests, discovery.settings)
+    p = {(r.feature, r.condition): r.p_unpaired for r in tests.itertuples()}
     # Ranked again: the features Welch's test finds different come first.
     order, ranking = rank_features(tests, discovery.settings["features"]), discovery.ranking
     named = ranking.set_index("feature")[_named(ranking)]
@@ -129,7 +128,7 @@ def with_unpaired_evidence(results: MutableMapping[str, Any]) -> None:
     ranked = zip(ranking["feature"], ranking["condition"], strict=True)
     marks = {
         "confirmed": ranking["feature"].isin(set(tests.loc[tests["confirmed"], "feature"])),
-        Q_UNPAIRED: [q.get(key, float("nan")) for key in ranked],
+        P_UNPAIRED: [p.get(key, float("nan")) for key in ranked],
     }
     results["discovery"] = replace(discovery, tests=tests, ranking=ranking.assign(**marks))
 
@@ -149,7 +148,7 @@ def with_one_test(results: MutableMapping[str, Any]) -> None:
         return
     results.pop("ranking", None)
     results["contrast"] = _without_p(contrast)
-    if features is not None:  # question 2's contrast of each feature
+    if features is not None:  # “Did I image enough?” contrast of each feature
         own = {feature: _without_p(c) for feature, c in features.contrasts.items()}
         results["enough_features"] = replace(features, contrasts=own)
 
@@ -158,7 +157,7 @@ def _without_p(contrast: Any) -> Any:
     """``contrast`` without its randomization test, its status saying why (``ONE_TEST``)."""
     table = contrast.table.copy()
     tested = ~table["status"].map(lacks_control).astype(bool)
-    table.loc[tested, ["p_value", "p_bonferroni", "distinct_assignments", "p_floor"]] = np.nan
+    table.loc[tested, ["p_value", "distinct_assignments", "p_floor"]] = np.nan
     table["p_exact"] = False
     table["status"] = table["status"].where(~tested, ONE_TEST)
     settings = {**contrast.settings, UNPAIRED_KEY: NEEDS_PAIRED_DESIGN}
@@ -168,8 +167,8 @@ def _without_p(contrast: Any) -> Any:
 def with_unpaired(
     document: MicroscopistReport, result: UnpairedContrast | None
 ) -> MicroscopistReport:
-    """The document with the unpaired test first in question 9, then what it said; its answer
-    at a glance and its status are the test's (unchanged without a declared unpaired design)."""
+    """The document with the unpaired test first in “Do the features differ between conditions?”,
+    then what it said (unchanged without a declared unpaired design)."""
     if result is None:
         return document
     short, sections = dict(document.short), dict(document.sections)
@@ -177,21 +176,8 @@ def with_unpaired(
         before = texts.get("conditions", "")
         said = unpaired_parts(result, detail)
         texts["conditions"] = f"{said}\n\n{before}" if before else said
-    status, text = unpaired_answer(result)
-    screen = document.headlines.get("conditions", "")
-    statuses, headlines = dict(document.statuses), dict(document.headlines)
-    # The test's status alone: the exploratory screen's candidates are hypotheses, no answer.
-    statuses["conditions"] = status
-    said = bool(screen) and not screen.startswith("not assessed")
-    headlines["conditions"] = f"{text}; {screen}" if said else text
-    return replace(
-        document,
-        short=short,
-        sections=sections,
-        statuses=statuses,
-        headlines=headlines,
-        inputs={**document.inputs, "conditions": "given"},
-    )
+    inputs = {**document.inputs, "conditions": "given"}
+    return replace(document, short=short, sections=sections, inputs=inputs)
 
 
 def with_split_folders_recorded(results: MutableMapping[str, Any], paired: Any) -> None:
@@ -228,7 +214,7 @@ def unpaired_html(result: UnpairedContrast | None, folder: Path) -> str:
         return ""
     rows = table_rows(tested_rows(result))
     cells = [f"<tr>{''.join(f'<td>{html.escape(c)}</td>' for c in row)}</tr>" for row in rows]
-    heads = "".join(f"<th>{html.escape(c)}</th>" for c in table_columns(_PAGE_Q))
+    heads = "".join(f"<th>{html.escape(c)}</th>" for c in COLUMNS)
     grid = (
         f'<table class="rows"><thead><tr>{heads}</tr></thead>'
         f"<tbody>{''.join(cells)}</tbody></table>"
@@ -241,6 +227,6 @@ def unpaired_html(result: UnpairedContrast | None, folder: Path) -> str:
     ]
     return (
         f"<h3>Unpaired design, declared</h3><p>{html.escape(head(result))}</p>{grid}"
-        + "".join(f"<p>{html.escape(line)}</p>" for line in said_lines(result, _PAGE_Q))
+        + "".join(f"<p>{html.escape(line)}</p>" for line in said_lines(result))
         + (f'<p class="tools">{data_buttons(files)}</p>' if len(result.tests) else "")
     )

@@ -10,16 +10,15 @@ module (``detail="short"`` by default, ``"full"`` for every number):
 - **clustering**: one answer sentence per state (in how many groups where it
   was seen it is clustered in a few fields), then one table of the groups
   where it was seen (its objects, the fields holding it against random
-  objects, the permutation p and its q, and the fields to see it against a
-  count of objects); a group is clustered at ``q <= CLUSTER_ALPHA``,
-  Benjamini-Hochberg over every group and state of the analysis
+  objects, the permutation p, and the fields to see it against a
+  count of objects); a group is clustered at ``p <= CLUSTER_ALPHA``
   (``clustered``, owner, 2026-10-05); full adds the fields holding at least ``min_objects_per_fov``,
   the reference groups' floor and the fields left out. The technical repeats
   holding each state in one line (short) or table (full), and the assumption
   of independent technical repeats once.
 
 ``*_parts(result, indent)`` return ``(lines, cautions)`` for the report,
-which pools the caveats of question 3. Shared-private: used by ``unusual``,
+which pools the caveats of “What limits my sampling?”. Shared-private: used by ``unusual``,
 ``clustering`` and ``retrospective.report_sampling``.
 """
 
@@ -33,16 +32,19 @@ import pandas as pd
 from .._caveats import assumption
 from .._single_values import SINGLE_VALUES
 from .._style import among, group_columns, span, table, wrap
-from .._wording import count, listing, percent
+from .._wording import count, listing, p_value, percent
 from ..metadata import TECHNICAL_REPEAT_COLUMN
 from ..schema import observation_words
 from ..statistics import ALPHA
 from ._group_text import distinct_labels, present, row_label, selector_values
 from ._outliers import LEAVE_ONE_FIELD_OUT
+from ._text_bank import section
+
+UNUSUAL, SPREAD = section("sampling").unusual, section("sampling").spread
 
 # Seed-check agreement below which the labels are called unstable (as in fiberfeatures).
 SEED_AGREEMENT_WARNING = 0.9
-# The q at or below which a state is clustered in a group's fields (Benjamini-Hochberg).
+# The p at or below which a state is clustered in a group's fields.
 CLUSTER_ALPHA = ALPHA
 
 
@@ -67,23 +69,19 @@ def _unusual_head(result: Any, words: str) -> str:
     settings = result.settings
     # Biological unusualness, on values relative to each own control (plan v2), is exploratory.
     label = f"Unusual {words} (exploratory)" if settings.get("exploratory") else f"Unusual {words}"
-    return (
-        f"{label}: farther from {reference_words(settings)} "
-        f"than all but {percent(settings['quantile'])} of reference {words} are from the other "
-        f"reference groups ({_space(settings)}, "
-        f"{settings['n_neighbors']} nearest neighbours)"
-        + (
-            ", each group against the reference of its own sub-experiment (the conditions "
-            "that share its repeats and control)."
-            if settings.get("within_experiment")
-            else "."
-        )
+    return UNUSUAL["head, sets" if settings.get("within_experiment") else "head"].format(
+        label=label,
+        reference=reference_words(settings),
+        share=percent(settings["quantile"]),
+        words=words,
+        space=_space(settings),
+        neighbours=settings["n_neighbors"],
     )
 
 
 def _space(settings: Any) -> str:
     """The space unusual observations were judged in: ``12 standardized features``, or with
-    other feature tables, which (owner, 2026-10-06: the explainable features, or without them
+    other feature tables, which (owner, 2026-10-06: the named features, or without them
     the tables' weighted combined space)."""
     space = settings.get("space")
     standardized = f"{count(len(settings['feature_cols']), 'standardized feature')}"
@@ -100,10 +98,7 @@ def single_feature(result: Any) -> bool:
 def _restated(result: Any, words: str) -> str:
     """The sentence in place of the shares when one feature is read."""
     feature = result.settings["feature_cols"][0]
-    return (
-        f"On one feature, {feature}, unusual {words} restate its shift from the control: not "
-        "informative beyond the mean shift in question 9, so no share is given."
-    )
+    return UNUSUAL["one feature"].format(feature=feature, words=words)
 
 
 def _agreement(row: Mapping[str, Any]) -> str | None:
@@ -129,7 +124,7 @@ def scored_label(result: Any) -> str:
     is a control (then the shares are theirs)."""
     ok = result.groups[result.groups["status"] == "ok"]
     if "reference_group" in ok and (~ok["reference_group"].astype(bool)).any():
-        return "each group that is not a control"
+        return UNUSUAL["scored groups"]
     return "each scored group"
 
 
@@ -140,6 +135,8 @@ def background_share(result: Any) -> float | None:
     if "reference_group" not in groups:
         return None
     ok = groups[groups["reference_group"].astype(bool) & (groups["status"] == "ok")]
+    if not len(ok):  # a table where no group was scored has no column of scores
+        return None
     scored = int(ok["scored"].sum())
     return int(ok["unusual"].sum()) / scored if scored else None
 
@@ -155,24 +152,24 @@ def background(result: Any, words: str) -> str:
     ok = controls[controls["status"] == "ok"]
     if not len(ok):
         reasons = listing(list(dict.fromkeys(str(r) for r in controls["status"])), 2)
-        why = f": {reasons}" if reasons else ""
-        return f"The controls' own {words} are not scored{why}, so no share has a background."
+        return UNUSUAL["not scored"].format(words=words, why=f": {reasons}" if reasons else "")
     flagged, scored = int(ok["unusual"].sum()), int(ok["scored"].sum())
-    return (
-        f"Background: the controls' own {words}, scored the same way against the other "
-        f"control groups, are {percent(flagged / scored)} unusual, {flagged} of {scored}; "
-        "a condition's share reads against it."
-    )
+    share = percent(flagged / scored)
+    return UNUSUAL["background"].format(words=words, share=share, flagged=flagged, scored=scored)
 
 
 def _blind_spot(words: str) -> Any:
     """What the reference cannot show: a state the control already holds (``words``: the
     observations, plural)."""
-    return assumption(
-        "A state the reference already holds, at any share, is not unusual: only its share "
-        f"can change, and the populations (“Are there groups of {words}?”) compare each "
-        "condition's share of such a state with its control's."
-    )
+    return assumption(UNUSUAL["blind spot"].format(words=words))
+
+
+def _share_by_chance(result: Any, words: str) -> list[Any]:
+    """How far a condition's share can be from the controls' without a difference; nothing when
+    no two shares are given to compare."""
+    if single_feature(result) or background_share(result) is None:
+        return []
+    return [assumption(UNUSUAL["share by chance"].format(words=words))]
 
 
 def _nothing_to_score(result: Any) -> bool:
@@ -192,44 +189,44 @@ def _unusual_cautions(result: Any, words: str) -> list[str]:
     reasons: dict[str, list[str]] = {}
     for row in rows:
         if row["status"] != "ok":
-            reasons.setdefault(str(row["status"]), []).append(row_label(row, keys))
+            reason = str(row["status"]).removeprefix("not assessed: ")
+            reason = reason.replace("control observations", f"control {words}")
+            reasons.setdefault(reason, []).append(row_label(row, keys))
     for reason, groups in reasons.items():
-        cautions.append(f"unusual {words} not scored in {listing(groups, limit=3)}: {reason}")
+        named = listing(groups, limit=3)
+        text = UNUSUAL["group not scored"].format(words=words, groups=named, reason=reason)
+        cautions.append(text)
     # One feature: the labels restate the mean shift, so their stability is not at issue.
     agreements = [] if single_feature(result) else [r for r in ok if present(r["seed_agreement"])]
     unstable = [r for r in agreements if r["seed_agreement"] < SEED_AGREEMENT_WARNING]
     if unstable:
-        shares = [float(r["seed_agreement"]) for r in unstable]
-        named = listing([row_label(r, keys) for r in unstable], limit=3)
-        cautions.append(
-            f"refits with other reference samples agree on only {span(shares, 'percent')} of the "
-            f"unusual {words} in {among(len(unstable), len(agreements))} ({named}; below "
-            f"{percent(SEED_AGREEMENT_WARNING)}): treat those labels as unstable"
+        text = UNUSUAL["unstable"].format(
+            shares=span([float(r["seed_agreement"]) for r in unstable], "percent"),
+            words=words,
+            among=among(len(unstable), len(agreements)),
+            groups=listing([row_label(r, keys) for r in unstable], limit=3),
+            limit=percent(SEED_AGREEMENT_WARNING),
         )
+        cautions.append(text)
     failing = [r for r in ok if present(r.get("seed_failures")) and r["seed_failures"]]
     if failing:
-        failed = sum(int(r["seed_failures"]) for r in failing)
+        refits = count(sum(int(r["seed_failures"]) for r in failing), "refit")
         named = listing([row_label(r, keys) for r in failing], limit=3)
-        cautions.append(
-            f"{count(failed, 'refit')} with other reference samples failed in {named}, so "
-            f"those labels may depend on the sample: {failing[0]['seed_failure']}"
-        )
+        said = {"refits": refits, "groups": named, "failure": failing[0]["seed_failure"]}
+        cautions.append(UNUSUAL["failed"].format(**said))
     single = [r for r in ok if r.get("calibration") == LEAVE_ONE_FIELD_OUT]
     if single:
         # The reference named as the reference, the groups scored as scored (audit 10, A24).
         refs = [g for r in single for g in r.get("reference_groups") or []]
         named = listing(distinct_labels(refs, list(refs[0]))) if refs else "the reference"
+        groups = listing([row_label(r, keys) for r in single])
         cautions.append(
-            f"against a single reference group, {named}, the threshold comes from its fields "
-            "scored against its other fields, so a shift between it and "
-            f"{listing([row_label(r, keys) for r in single])} raises the share"
+            UNUSUAL["one reference"].format(reference=named, groups=groups, words=words)
         )
     return cautions
 
 
-def unusual_parts(
-    result: Any, indent: int = 0, *, with_table: bool = True
-) -> tuple[list[str], list[str]]:
+def unusual_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
     """The short form of ``unusual_objects``: the definition, the groups in one table."""
     words = unusual_words(result)
     keys = list(result.group_cols)
@@ -237,7 +234,7 @@ def unusual_parts(
     lines = [wrap(_unusual_head(result, words), indent, hang=indent + 2)]
     if ok and single_feature(result):
         lines.append(wrap(_restated(result, words), indent, hang=indent + 2))
-    elif ok and with_table:
+    elif ok:
         cells = [
             [
                 row_label(r, keys),
@@ -250,21 +247,11 @@ def unusual_parts(
         ]
         columns = ["group", f"{words} scored", "unusual", "share", "refits agree"]
         lines.append(table(cells, columns, indent=indent + 2, align="lrrrr"))
-    elif ok:
-        lines.append(
-            wrap(
-                f"{span(scored_shares(result), 'percent')} of the {words} of "
-                f"{scored_label(result)} are unusual "
-                f"({span(int(r['unusual']) for r in ok)} {words}, over "
-                f"{count(len(ok), 'group')}).",
-                indent,
-                hang=indent + 2,
-            )
-        )
     if not single_feature(result) and background(result, words):
         lines.append(wrap(background(result, words), indent, hang=indent + 2))
     observed = observation_words(result.settings)[1]
-    return lines, [*_unusual_cautions(result, words), _blind_spot(observed)]
+    standing = [*_share_by_chance(result, words), _blind_spot(observed)]
+    return lines, [*_unusual_cautions(result, words), *standing]
 
 
 def unusual_full(result: Any, indent: int = 0) -> str:
@@ -320,17 +307,11 @@ def _needed(row: Mapping[str, Any]) -> str | None:
 
 
 def clustered(rows: pd.DataFrame) -> pd.Series:
-    """Which rows of a clustering table are clustered: ``q_clustered <= CLUSTER_ALPHA``, the
-    permutation p corrected over every group and state of the analysis."""
-    return pd.to_numeric(rows["q_clustered"], errors="coerce") <= CLUSTER_ALPHA
+    """Which rows of a clustering table are clustered: ``p_clustered <= CLUSTER_ALPHA``."""
+    return pd.to_numeric(rows["p_clustered"], errors="coerce") <= CLUSTER_ALPHA
 
 
-def _family(result: Any) -> int:
-    """The tests the q-values are corrected over: the groups and states with a p."""
-    return int(pd.to_numeric(result.table["p_clustered"], errors="coerce").notna().sum())
-
-
-def _seen(result: Any, block: pd.DataFrame) -> list[dict]:
+def _seen(block: pd.DataFrame) -> list[dict]:
     return [r for r in block.to_dict("records") if r["labelled"] and r["state_objects"]]
 
 
@@ -340,28 +321,17 @@ def _clustering_cautions(result: Any, words: str) -> list[str]:
     cautions = []
     unlabelled = [r for r in rows if r["labelled"] and int(r["fovs_unlabelled"])]
     if unlabelled:
-        numbers = [int(r["fovs_unlabelled"]) for r in unlabelled]
-        cautions.append(
-            f"fields whose {words} carry no label were left out of the fields assessed: "
-            f"{span(numbers)} per group in {listing([row_label(r, keys) for r in unlabelled], 3)}"
-        )
+        numbers = span([int(r["fovs_unlabelled"]) for r in unlabelled])
+        groups = listing([row_label(r, keys) for r in unlabelled], 3)
+        cautions.append(SPREAD["no label"].format(words=words, numbers=numbers, groups=groups))
     m = int(result.settings.get("min_objects_per_fov", 1))
     none = [r for r in rows if r["state_objects"] and not present(r["fovs_needed"])]
     for state in dict.fromkeys(r["state"] for r in none):
         where = listing([row_label(r, keys) for r in none if r["state"] == state], 3)
-        cautions.append(
-            f"no field holds at least {m} {state_words(result, state, words)} in {where}, so no "
-            "field count is given there"
-        )
+        name = state_words(result, state, words)
+        cautions.append(SPREAD["no count"].format(least=m, name=name, groups=where))
     if _technical(result):
-        cautions.append(
-            assumption(
-                "the field counts assume fields from independent technical repeats: a state "
-                "held by few technical repeats is clustered in their fields, so seeing it needs "
-                "fields from more technical repeats than the count says (no two-level plan is "
-                "made)"
-            )
-        )
+        cautions.append(assumption(SPREAD["technical repeats"]))
     return cautions
 
 
@@ -373,27 +343,20 @@ def tested(rows: pd.DataFrame) -> pd.Series:
 
 def _state_answer(result: Any, state: Any, block: pd.DataFrame, words: str) -> str:
     keys = list(result.group_cols)
-    seen = _seen(result, block)
+    seen = _seen(block)
     run = [r for r in seen if present(r["p_clustered"])]
-    hits = [r for r in run if float(r["q_clustered"]) <= CLUSTER_ALPHA]
+    hits = [r for r in run if float(r["p_clustered"]) <= CLUSTER_ALPHA]
     name = state_words(result, state, words)
-    text = f"Are the {name} spread over the fields? "
+    text = f"{SPREAD['question'].format(name=name)} "
     if not seen:
-        text += "Not seen in any group."
+        text += SPREAD["unseen"]
     elif run:
-        tests = count(_family(result), "test")
-        text += (
-            f"Clustered in a few fields (q ≤ {CLUSTER_ALPHA:g} after Benjamini-Hochberg over the "
-            f"{tests} of every group and state) in {among(len(hits), len(run))} where tested"
-        )
-        text += f" ({listing([row_label(r, keys) for r in hits], 3)})." if hits else "."
-        text += "" if hits else " No clustering shown."
+        groups = listing([row_label(r, keys) for r in hits], 3)
+        answer = SPREAD["clustered" if hits else "not clustered"]
+        text += answer.format(among=among(len(hits), len(run)), groups=groups)
     if len(run) < len(seen):
-        left = [row_label(r, keys) for r in seen if not present(r["p_clustered"])]
-        text += (
-            f" Not tested in {listing(left, 3)}: too few {name} for a p that can reach "
-            f"{CLUSTER_ALPHA:g}, the tests that can be corrected over."
-        )
+        left = listing([row_label(r, keys) for r in seen if not present(r["p_clustered"])], 3)
+        text += f" {SPREAD['not tested'].format(groups=left, name=name)}"
     unseen = [r for r in block.to_dict("records") if r["labelled"] and not r["state_objects"]]
     if unseen:
         where = [
@@ -405,8 +368,11 @@ def _state_answer(result: Any, state: Any, block: pd.DataFrame, words: str) -> s
     unlooked = [r for r in block.to_dict("records") if not r["labelled"]]
     if unlooked:
         where = [
-            f"{row_label(r, keys)} (none of the {words} of its "
-            f"{count(int(r['fovs_acquired']), 'field')} scored)"
+            SPREAD["none scored"].format(
+                group=row_label(r, keys),
+                words=words,
+                fields=count(int(r["fovs_acquired"]), "field"),
+            )
             for r in unlooked
         ]
         text += f" Not looked for in {listing(where, 3)}."
@@ -424,7 +390,7 @@ def _state_columns(result: Any, words: str, full: bool) -> list[str]:
     k = int(result.settings.get("min_fov_occurrences", 1))
     chance = percent(result.settings["detection_probability"])
     columns = ["group"]
-    columns += [words, "in fields", "if random", "ratio" if full else None, "p", "q"]
+    columns += [words, "in fields", "if random", "ratio" if full else None, "p"]
     columns += [f"holding ≥{m}"] if m > 1 else []
     reference = "reference_fovs" in result.table.columns
     columns += ["reference holding"] if reference else []
@@ -441,7 +407,7 @@ def _state_cells(result: Any, row: Mapping[str, Any], keys: Sequence[str], full:
     cell += [f"{float(row['expected_fovs_if_random']):.1f}"]
     cell += [f"{float(row['clustering_ratio']):.1f}"] if full else []
     run = present(row["p_clustered"])
-    cell += [f"{float(row[k]):.2g}" if run else "–" for k in ("p_clustered", "q_clustered")]
+    cell += [p_value(row["p_clustered"]) if run else "–"]
     if m > 1:
         holding = int(row.get("fovs_holding_state", row["fovs_with_state"]))
         cell += [f"{holding} of {int(row['fovs'])}"]
@@ -487,22 +453,19 @@ def _technical_lines(result: Any, indent: int, full: bool) -> list[str]:
     keys = [c for c in result.group_cols if c != TECHNICAL_REPEAT_COLUMN]
     # Holding: a field of the technical repeat with at least m of the state (audit 10, C10).
     m = int(result.settings.get("min_objects_per_fov", 1))
-    holds = f"a field with at least {m} of it" if m > 1 else "a field with one of it"
+    holds = SPREAD["holds several"].format(m=m) if m > 1 else "a field with one of it"
     if not full and all(f["held"] == f["total"] for f in found):
-        text = (
-            f"Technical repeats: every technical repeat holds it ({holds}), in "
-            f"{among(len(found), len(found), group_columns(keys) or 'group')}."
-            if len({f["state"] for f in found}) == 1
-            else f"Technical repeats: every technical repeat holds each state ({holds})."
-        )
-        return [wrap(text, indent, hang=indent + 2)]
+        one = len({f["state"] for f in found}) == 1
+        groups = among(len(found), len(found), group_columns(keys) or "group")
+        text = SPREAD["every one holds it" if one else "every one holds each"]
+        return [wrap(text.format(holds=holds, among=groups), indent, hang=indent + 2)]
     cells = [
         [f["where"], f["state"], f"{f['held']} of {count(f['total'], 'technical repeat')}"]
         for f in found
     ]
     columns = [group_columns(keys) or "groups", "state", "held by"]
     return [
-        wrap(f"Technical repeats holding each state ({holds}):", indent),
+        wrap(SPREAD["held by"].format(holds=holds), indent),
         table(cells, columns, indent=indent + 2),
     ]
 
@@ -517,23 +480,12 @@ def clustering_parts(
     lines = []
     for state, block in result.table.groupby("state", sort=False):
         lines.append(wrap(_state_answer(result, state, block, words), indent, hang=indent + 2))
-        seen = _seen(result, block)
+        seen = _seen(block)
         if seen:
             cells = [_state_cells(result, row, keys, full) for row in seen]
             columns = _state_columns(result, words, full)
             lines.append(table(cells, columns, indent=indent + 2, align="l" + "r" * 20))
     if lines:
-        lines.append(
-            wrap(
-                f"In fields: the fields holding the state; if random: the fields as many random "
-                f"{words} would fill; p: how often shuffled labels reach as few fields; q: that "
-                f"p corrected over every group and state tested (Benjamini-Hochberg; – not "
-                f"tested: its smallest possible p cannot reach {CLUSTER_ALPHA:g}). To see: "
-                f"the fields to see it from its field incidence (up to: from the low end of its "
-                f"interval), against the fields a count of random {words} asks for.",
-                indent,
-                hang=indent + 2,
-            )
-        )
+        lines.append(wrap(SPREAD["columns"].format(words=words), indent, hang=indent + 2))
     lines += _technical_lines(result, indent, full)
     return lines, _clustering_cautions(result, words)

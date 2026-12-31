@@ -711,7 +711,7 @@ def test_d_3_too_few_other_fovs_for_the_support_is_insufficient_not_all_novel():
     evidence = estimator.estimate(two, objective=POPULATION)
     for quantity in evidence.quantities.values():
         assert quantity.availability.value == "insufficient_data"
-        assert "fewer than 3 visible FOVs" in quantity.reason
+        assert "fewer than 3 fields" in quantity.reason
         assert "min_other_fovs=2" in quantity.reason
     assert estimator.novel_observation_flags(two) is None
     three = _validated_values([rng.normal(size=(50, 2)) for _ in range(3)])

@@ -45,7 +45,7 @@ def test_the_report_and_its_page_say_well_and_never_field(tmp_path):
     found = _report(table)
     page = _visible(html_report(found, table, None, tmp_path).read_text("utf-8"))
     for text in (found.summary(), found.summary("full"), page):
-        assert "Which wells should I look at?" in text or "Wells to check" in text
+        assert "Any issues with your measurements?" in text
         left = re.findall(r"[^.\n]*\bfields?\b[^.\n]*", text.replace("field of view", ""))
         assert left == []
 
@@ -76,6 +76,10 @@ def test_the_unit_and_the_level_above_it_are_never_one_word(tmp_path):
         ("Each well stops once G1", "Each technical repeat stops once G1"),
         ("the fields' wells or dishes", "the mice's technical repeats"),
         ("as well as well 3, well within reach", "as well as well 3, well within reach"),
+        (
+            "To use a\n  field, a well or an animal instead",
+            "To use a\n  field, a well or an animal instead",
+        ),
     ],
 )
 def test_sentences_that_name_a_well(written, said):
@@ -89,7 +93,8 @@ def test_only_the_words_differ_from_a_table_with_fields():
     fields = _report(table.rename(columns={"well": "position_id"}), None).summary("full")
     numbers = [re.findall(r"\d[\d.,]*", text) for text in (wells, fields)]
     assert numbers[0] == numbers[1]
-    assert "wells" not in in_unit_names("no word of it", WELL) and "Which fields" in fields
+    assert "wells" not in in_unit_names("no word of it", WELL)
+    assert "fields with cells" in fields and "fields with cells" not in wells
 
 
 @pytest.mark.parametrize(
@@ -112,7 +117,7 @@ def test_a_label_of_the_table_is_never_reworded():
     table = _plate().replace({"condition": {"drug": "bright field"}})
     found = _report(table)
     said = found.summary()
-    assert "bright field" in said and "Which fields should I look at?" in said
+    assert "bright field" in said and "Any issues with your measurements?" in said
     assert "Where this report says field, read well." in said
 
 
@@ -163,7 +168,7 @@ def test_the_guided_session_asks_what_was_sampled(tmp_path):
     assert load_answers(tmp_path).sampling_unit == "well"
     assert done.scan.design["fields"] == 32
     said = report(done.scan.objects, done.scan.fovs, done.setup, fovs_from_observations=True)
-    assert "Which wells should I look at?" in said.summary()
+    assert "Any issues with your measurements?" in said.summary()
     # Continued: the saved choice is used, and not asked again.
     again, script = _guided(tmp_path, table, [""])
     assert again.setup.fov_col == "well" and "What was sampled" not in script.text

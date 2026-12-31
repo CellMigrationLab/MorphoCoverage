@@ -4,8 +4,9 @@
 ``summarise(script, out)`` merges the chunks in ``<out>/<module>/chunks``, computes per point
 and method the rates and means with their Monte Carlo standard errors, applies each
 question's ``runner.Rule`` and writes ``<out>/<module>/summary.csv`` (one row per point and
-method) and ``summary.md`` (the gates, the power per alternative class, the ties and the
-winner per question): what the owner sends back. The rule, in order:
+method) and ``summary.md``: what the owner sends back. A module with rules gets, per question,
+the gates, the power per alternative class, the ties and the winner; one without rules gets its
+rates alone, since it chooses nothing. The rule, in order:
 
 1. Hard gates: no more than ``failure_bound`` of the core replicates failed (an exception or
    a missing or non-finite primary output); every output named in ``hard`` is 1 at every core
@@ -13,8 +14,7 @@ winner per question): what the owner sends back. The rule, in order:
    which applies where the target is not estimable, ``hard_at``).
 2. Calibration gate on the gated core points (``Point.null``): the simultaneous one-sided
    95% upper bound of the gate metric (Bonferroni over those ``K`` points: Clopper-Pearson
-   at ``1 - 0.05 / K`` for a rate, a normal bound for a mean such as the FDP) at most
-   ``bound``; no lower bound.
+   at ``1 - 0.05 / K``) at most ``bound``; no lower bound.
 3. Coverage gate (methods giving 95% intervals): the simultaneous lower bound of the
    coverage over every core point at least ``coverage_bound``; the length is reported.
 4. Objective over the alternative classes, each class weighing the same (its points
@@ -23,7 +23,7 @@ winner per question): what the owner sends back. The rule, in order:
    2 Monte Carlo SE of the paired difference from the best are tied, and ties go to the
    simplest (``Method.simplicity``), then the fastest.
 Evidence that is missing fails its gate (#513): a hard output, a gate metric or an interval
-absent at one core point, or a mean without a standard error. A method that gives no
+absent at one core point. A method that gives no
 interval by design says so (``Method.intervals``), and a contrast a method says it cannot
 answer needs none. The chunks are checked first to be those of one run (``manifest``, #512).
 Stress and screening points are reported, never gated.
@@ -40,9 +40,7 @@ import pandas as pd
 from scipy import stats
 
 from . import manifest
-from .runner import FULL, RESERVED, Method, Module, Rule
-
-_RESERVED = RESERVED
+from .runner import COST, RESERVED, Method, Module, Rule, full_hours, replicates
 
 
 def _chunks(out: Path, module: str) -> dict[str, pd.DataFrame]:
@@ -81,14 +79,12 @@ def derived(rows: pd.DataFrame, alpha: float) -> pd.DataFrame:
 
 def metrics(rows: pd.DataFrame) -> list[str]:
     """The numeric outputs summarised (every numeric column but the bookkeeping ones)."""
-    return [
-        c for c in rows.columns if c not in _RESERVED and pd.api.types.is_numeric_dtype(rows[c])
-    ]
+    return [c for c in rows.columns if c not in RESERVED and pd.api.types.is_numeric_dtype(rows[c])]
 
 
 def point_table(rows: pd.DataFrame) -> pd.DataFrame:
-    """One row per point and method: replicates, failures, median runtime, and the mean and
-    Monte Carlo SE of every metric."""
+    """One row per point and method: replicates, failures, median runtime, and the mean, its
+    Monte Carlo SE and the 90th percentile of every metric."""
     keys = ["point", "kind", "null", "alternative", "method", "question"]
     out = []
     for key, group in rows.groupby(keys, sort=False, dropna=False):
@@ -105,20 +101,17 @@ def point_table(rows: pd.DataFrame) -> pd.DataFrame:
                 float(values.std(ddof=1) / np.sqrt(len(values))) if len(values) > 1 else np.nan
             )
             row[f"{metric}_n"] = len(values)
+            row[f"{metric}_p90"] = float(np.quantile(values, 0.9)) if len(values) else np.nan
         out.append(row)
     return pd.DataFrame(out)
 
 
-def upper_bound(mean: float, n: int, se: float, kind: str, level: float) -> float:
-    """The one-sided upper bound at ``level``: Clopper-Pearson for a rate, normal for a
-    mean. NaN when it is unknown: no value, or a mean whose standard error is not known
-    (one replicate), which is never read as exact (#513)."""
+def upper_bound(mean: float, n: int, level: float) -> float:
+    """The one-sided Clopper-Pearson upper bound of a rate at ``level``; NaN without a value."""
     if n == 0 or not np.isfinite(mean):
         return np.nan
-    if kind == "binomial":
-        successes = round(mean * n)
-        return 1.0 if successes >= n else float(stats.beta.ppf(level, successes + 1, n - successes))
-    return float(mean + stats.norm.ppf(level) * se)
+    successes = round(mean * n)
+    return 1.0 if successes >= n else float(stats.beta.ppf(level, successes + 1, n - successes))
 
 
 def lower_bound(mean: float, n: int, level: float) -> float:
@@ -189,10 +182,9 @@ def _gates(
     if rule.gate:
         for point in gated["point"].unique():
             r = mine.loc[point]
-            n, se = r.get(f"{rule.gate}_n", 0), r.get(f"{rule.gate}_se", np.nan)
+            value, n = r.get(rule.gate, np.nan), r.get(f"{rule.gate}_n", 0)
             n = 0 if pd.isna(n) else int(n)
-            value = r.get(rule.gate, np.nan)
-            bounds.append(upper_bound(value, n, se, rule.gate_kind, 1 - 0.05 / k_gate))
+            bounds.append(upper_bound(value, n, 1 - 0.05 / k_gate))
     # A contrast a method says it cannot answer (``answered`` 0) has no interval to cover.
     silent = mine["answered"].eq(0) if "answered" in mine else pd.Series(False, index=points)
     needed = rule.coverage and method.intervals
@@ -301,16 +293,23 @@ def _markdown(frame: pd.DataFrame, columns: list[str]) -> str:
     return "\n".join(lines)
 
 
-def _smaller(rows: pd.DataFrame, module: Module, gated: pd.DataFrame) -> bool:
-    """Whether the run is not the protocol's: a core point missing or short of its
-    replicates (``runner.FULL``)."""
+def _smaller(rows: pd.DataFrame, module: Module) -> bool:
+    """Whether the run is not the protocol's: a point missing or short of its replicates."""
     seen = rows.groupby("point")["replicate"].nunique()
-    short = [
-        p.name
-        for p in module.points
-        if p.kind == "core" and seen.get(p.name, 0) < FULL["core_null" if p.null else "core"]
-    ]
-    return bool(short) or gated.empty
+    return any(seen.get(p.name, 0) < replicates(p, "full") for p in module.points)
+
+
+def _cost(module: Module, out: Path) -> str:
+    """What the run took, in a sentence; empty without ``cost.csv``."""
+    path = Path(out) / module.name / COST
+    if not path.exists():
+        return ""
+    spent = pd.read_csv(path)
+    return (
+        f" It took {spent['seconds'].sum() / 3600:.2g} processor hours and at most "
+        f"{spent['memory_mb'].max():.0f} MB a worker; a full run takes about "
+        f"{full_hours(module, out):.3g} processor hours."
+    )
 
 
 def summarise(script: str, out: Path) -> list[Path]:
@@ -330,14 +329,14 @@ def summarise(script: str, out: Path) -> list[Path]:
     header = (
         f"{len(rows)} method runs, {rows['point'].nunique()} design points, "
         f"replicates per point {counts}, seed {run['seed']}, code {run['code'][:12]}. "
-        "Selection rule: docs/common/validation.md."
+        "Protocol: docs/common/validation.md."
     )
-    gated = table[(table["kind"] == "core") & table["null"].astype(bool)]
-    if _smaller(rows, module, gated):
+    if _smaller(rows, module):
         header += (
             " This run is smaller than the protocol's size (runner.FULL): a development "
             "run, never a result."
         )
+    header += _cost(module, out)
     parts = [f"# {module.name.upper()}: {module.title}", "", header]
     for rule in module.rules:
         frame = select(rows, table, module, rule)
@@ -347,26 +346,12 @@ def summarise(script: str, out: Path) -> list[Path]:
         columns = [c for c in frame.columns if c not in ("question",)]
         parts += ["", f"## Question: {rule.question}", "", f"Winner: **{verdict}**.", ""]
         parts.append(_markdown(frame, columns))
-    stress = table[table["kind"] != "core"]
-    if len(stress):
-        shown = [
-            c
-            for c in (
-                "reject",
-                "covered",
-                "deviation",
-                "fdp",
-                "tdp",
-                "false_stop",
-                "false_stop_sample",
-                "wells_miss",
-                "fields",
-                "biology_error",
-            )
-            if c in stress
-        ]
-        parts += ["", "## Stress and screening (reported, not gated)", ""]
-        parts.append(_markdown(stress, ["point", "method", "replicates", "failure_rate", *shown]))
+    reported = table[table["kind"] != "core"] if module.rules else table
+    if len(reported):
+        title = "Stress and screening (reported, not gated)" if module.rules else "What it measures"
+        shown = [c for c in module.shows if c in reported]
+        parts += ["", f"## {title}", ""]
+        parts.append(_markdown(reported, ["point", "method", "replicates", "failure_rate", *shown]))
     (folder / "summary.md").write_text("\n".join(parts) + "\n")
     return [folder / "summary.csv", folder / "summary.md"]
 

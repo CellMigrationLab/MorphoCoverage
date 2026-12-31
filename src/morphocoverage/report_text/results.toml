@@ -1,0 +1,39 @@
+# Why the plan gives no number of fields.
+[needs]
+"too many" = "more than {PRACTICAL} times the fields you have"
+"no precision rule" = "no precision rule for the mean"
+
+# What more fields can show, beside a result.
+[more_wells]
+"wells differ" = "the wells differ too much to tell"
+"more wells" = "more wells in the same repeat"
+"less often" = "less often if the wells differ"
+
+# What a result means and what to do next, in a few words.
+[rules]
+disagree = "the repeats go in different directions"
+nothing = "shown with the data you have"
+"more wells" = "more wells in the next repeats"
+"check repeats" = """
+find out why the repeats differ. Compare their figures and how they were prepared"""
+"ruled out" = """
+no large difference ({large_sd:g} SD or more). To look for a smaller one, add repeats"""
+"too many" = "very many repeats would be needed"
+"repeats vary" = "not known: the direction or the size changes between repeats"
+"five fields" = "at least {MIN_FIELDS} fields for each condition in each repeat"
+"control too" = "image the condition and its control in the same repeats"
+"more donors" = "more donors. How many is not known"
+"same gel" = "put the condition and its control on the same gel"
+"one value" = "the same value everywhere: this feature cannot show a difference"
+"wells differ too much" = "the wells differ too much"
+"size changes" = "the size changes between repeats"
+"direction changes" = "the direction changes between repeats"
+"two wells" = """
+at least 2 wells for each condition: with 1, a difference can come from the well, not from the
+condition"""
+"no shared" = "no repeat holds both the condition and its control"
+"not matched" = "the repeats of the condition and its control cannot be matched"
+"other gels" = "no gel holds both the condition and its control"
+"one field" = "at least 2 fields in each well are needed"
+"one repeat" = "an embedding is judged by comparing repeats, and there is only 1"
+"no plan" = "no number is calculated for an embedding"

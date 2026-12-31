@@ -1,2 +1,0 @@
-- `measurement_figures(..., discovery=result.discovery)` shows the adjusted p of `compare_measurements` in the paired matrix of a table without fields, whose squares were always empty.
-- `compare_measurements` no longer fills text into a column of numbers, which pandas 4 refuses.

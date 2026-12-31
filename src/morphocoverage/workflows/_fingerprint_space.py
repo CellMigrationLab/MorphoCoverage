@@ -24,7 +24,7 @@ a few images cannot estimate that: the error of its fingerprint reads noise (err
   assessable in any group, and says why; so it is when no group holds ``MIN_FIELDS`` fields,
   for a table's fingerprint: ``optimise`` then says it is not assessable instead of judging
   the full width (audit 8, seed 9);
-- the explainable features keep today's form when they number at most that fifth, or when
+- the named features keep today's form when they number at most that fifth, or when
   no group holds ``MIN_FIELDS`` fields, and follow the same rule when they are wider.
 
 The criteria are rewritten in a copy of the ``Setup`` (``FingerprintSpace.setup``), so the
@@ -48,12 +48,16 @@ from .._style import group_label
 from .._wording import count, listing
 from ..embedding import robust_components
 from ..evaluator import iter_analysis_groups
+from ..metadata import TECHNICAL_REPEAT_COLUMN
 from ..multivariate_outcomes import ComponentsError, CovarianceError
+from ..sampling_unit._text_bank import section
 from ..schema import validate_input_tables
 
 if TYPE_CHECKING:
     from ..retrospective.criteria import OutcomeCriterion
     from .setup import Setup
+
+TEXT = section("tables")
 
 # k is at most this fraction (one in SHARE) of the median judged group's observations.
 SHARE = 5
@@ -61,6 +65,8 @@ SHARE = 5
 MIN_COMPONENTS = 2
 # The fewest fields of a group whose fingerprint is judged (``_enough_targets``).
 MIN_FIELDS = 4
+# The observation table's own features, as a sentence names them.
+EXPLAINABLE = "the named features"
 
 
 def label(criterion: OutcomeCriterion) -> str:
@@ -102,9 +108,9 @@ def fingerprint_line(setup: Setup, unassessed: Sequence[str], short: bool) -> st
     )
     named = "; ".join(plain(c) for c in setup.fingerprint)
     if unassessed and all(label(c) in unassessed for c in setup.fingerprint):
-        return f'{title}: {named} (not assessable here, see "Did I sample enough?").'
+        return TEXT.fingerprint["not assessable"].format(title=title, named=named)
     if short:
-        return f"{title}: {named} (judged on held-back fields by optimise)."
+        return TEXT.fingerprint["judged"].format(title=title, named=named)
     return f"{title}: {named}; judged on held-back fields."
 
 
@@ -125,13 +131,13 @@ def criterion_columns(criterion: OutcomeCriterion) -> list[str]:
 
 
 def table_of(columns: list[str], setup: Setup) -> str | None:
-    """The feature table ``columns`` belong to, as the text names it (``the explainable
+    """The feature table ``columns`` belong to, as the text names it (``the named
     features``, ``DINOv2``), when there are other tables; ``None`` without them or when the
     columns span several (owner, 2026-10-06: a fingerprint per table)."""
     if not setup.feature_tables:
         return None
     if set(columns) <= set(setup.columns):
-        return "the explainable features"
+        return EXPLAINABLE
     return next((n for n, c in setup.feature_tables.items() if set(columns) <= set(c)), None)
 
 
@@ -153,29 +159,30 @@ class Reading:
     unvalued: tuple[str, ...] = ()
 
     def words(self, unit: str, units: str) -> str:
-        """``read on its first 4 principal components (k at most a fifth of the median
-        group's 23 images and at most its 384 columns; not assessable in pilot R1, holding
-        fewer than 5 k, 20 images)``, or empty in today's form."""
+        """``read on its first 4 principal components (at most a fifth of the 23 images of
+        a typical group, and at most its 384 columns; not assessable in pilot R1, holding
+        fewer than 20 images)``, or empty in today's form."""
         if self.components is None or self.median is None:
             return ""
         small = ""
         few = [name for _, name, _ in self.small if name not in self.unvalued]
         if few:
             hold = "holding" if len(few) == 1 else "each holding"
-            small = (
-                f"; not assessable in {listing(few, 4)}, {hold} fewer than {SHARE} k, "
-                f"{count(SHARE * self.components, unit, units)}"
+            small = TEXT.fingerprint["small"].format(
+                groups=listing(few, 4),
+                hold=hold,
+                least=count(SHARE * self.components, unit, units),
             )
         if self.unvalued:
             their = "its" if len(self.unvalued) == 1 else "their"
-            small += (
-                f"; not assessable in {listing(list(self.unvalued), 4)}, {their} {units} "
-                "without a value here: no own control in the repeat, or a value missing"
+            small += TEXT.fingerprint["unvalued"].format(
+                groups=listing(list(self.unvalued), 4), their=their, many=units
             )
-        return (
-            f"read on its first {self.components} principal components (k at most a fifth "
-            f"of the median group's {count(self.median, unit, units)} and at most its "
-            f"{count(self.columns, 'column')}{small})"
+        return TEXT.fingerprint["read"].format(
+            components=self.components,
+            median=count(self.median, unit, units),
+            columns=count(self.columns, "column"),
+            small=small,
         )
 
 
@@ -204,7 +211,7 @@ class FingerprintSpace:
         ]
 
     def small_groups(self, unit: str, units: str) -> list[str]:
-        """``The fingerprint, <criterion>, is not assessable in pilot R1: fewer than 5 k,
+        """``The fingerprint, <criterion>, is not assessable in pilot R1: fewer than
         200 cells.``: the groups too small for the common k, one sentence per criterion."""
         said = []
         for name, r in self.readings.items():
@@ -212,13 +219,17 @@ class FingerprintSpace:
             few = [n for _, n, _ in r.small if n not in r.unvalued]
             if few:
                 said.append(
-                    f"{what} is not assessable in {listing(few, 4)}: fewer than {SHARE} k, "
-                    f"{count(SHARE * int(r.components or 0), unit, units)}."
+                    TEXT.fingerprint["too small"].format(
+                        what=what,
+                        groups=listing(few, 4),
+                        least=count(SHARE * int(r.components or 0), unit, units),
+                    )
                 )
             if r.unvalued:  # enough observations, too few with a value (C28)
                 said.append(
-                    f"{what} is not assessable in {listing(list(r.unvalued), 4)}: {units} "
-                    "without a value here, no own control in the repeat or a value missing."
+                    TEXT.fingerprint["no value"].format(
+                        what=what, groups=listing(list(r.unvalued), 4), many=units
+                    )
                 )
         return said
 
@@ -256,10 +267,7 @@ def _read(
     if not judged:
         if explainable:
             return criterion, None
-        reason = (
-            f"no group holds {min_fields} fields, so no group sets the number of its principal "
-            "components"
-        )
+        reason = TEXT.fingerprint["no group"].format(min_fields=min_fields)
         return None, Reading(None, len(columns), None, reason)
     median = int(np.median([item[2] for item in judged]))
     cap = median // SHARE
@@ -267,10 +275,10 @@ def _read(
         return criterion, None
     k = min(cap, len(columns))
     if k < MIN_COMPONENTS:
-        reason = (
-            f"its median group holds {count(median, setup.unit_word, setup.unit_words)}, "
-            f"and {MIN_COMPONENTS} principal components need groups of at least "
-            f"{MIN_COMPONENTS * SHARE} (k at most a fifth of the median group)"
+        reason = TEXT.fingerprint["small groups"].format(
+            median=count(median, setup.unit_word, setup.unit_words),
+            group="well" if TECHNICAL_REPEAT_COLUMN in data.group_cols else "group",
+            least=MIN_COMPONENTS * SHARE,
         )
         return None, Reading(None, len(columns), median, reason)
     small = tuple(item[:3] for item in judged if item[2] < SHARE * k)
@@ -279,7 +287,7 @@ def _read(
     excluded_types = tuple(item[5] for item in judged if item[2] < SHARE * k)
     complete = data.objects[columns].dropna()
     centre, scale, loadings = robust_components(complete.to_numpy(dtype=float), k)
-    prefix = table_of(columns, setup) if other else "explainable"
+    prefix = table_of(columns, setup) if other else "named features"
     names = tuple(f"{prefix} PC{i + 1}" for i in range(k))
     inner = replace(metric, features=names, standardize=False, weights=None)
     # The groups too small for k are not judged, in the report and in optimise (audit 8).

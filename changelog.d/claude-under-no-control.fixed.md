@@ -1,1 +1,0 @@
-- With several controls, a condition listed under none of them is named, by the data check and under the readings of "Do the conditions differ?": it is described, not compared. Nothing said so before. No number changes.

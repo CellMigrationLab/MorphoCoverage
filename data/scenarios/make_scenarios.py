@@ -14,7 +14,7 @@ Three kinds of scenario (``scenario_axes.py``, ``scenario_edges.py``,
 - ``axes``: the tables (explainable only, two tagged explainable tables, one or two
   embeddings, a mix) x the controls (none, one, several) x normalisation x the unit (cells,
   one image per field) x the wells x the target (tolerances, a fingerprint on the
-  explainable features or on an embedding, a labelled rare phenotype, a positive control),
+  named features or on an embedding, a labelled rare phenotype, a positive control),
   every pair of values in at least one scenario;
 - ``edge``: designs and options the axes do not reach (two repeats, one condition, a screen,
   declared scales, a trend over six repeats, the acquisition block, ...);

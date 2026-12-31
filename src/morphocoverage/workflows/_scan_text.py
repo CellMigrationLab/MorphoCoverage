@@ -6,6 +6,7 @@ from typing import Any
 
 import pandas as pd
 
+from .._observation_units import rows_are_fields
 from .._style import low_to_high, table, wrap
 from .._wording import count, listing
 from ._scan_rules import fields_line, repeat_lines, single, technical_line, unit_words
@@ -17,9 +18,9 @@ MAX_OPTIONS = 8
 
 def _title(scan: Any) -> str:
     design = scan.design
-    _, words = unit_words(scan)
+    unit, words = unit_words(scan)
     parts = [f"{design['observations']} {words}"]
-    if not single(scan):
+    if not single(scan) and not rows_are_fields(unit, design["observations"], design["fields"]):
         parts[0] += f" in {count(design['fields'], 'field')}"
     if design["conditions"]:
         parts.append(count(len(design["conditions"]), "condition"))

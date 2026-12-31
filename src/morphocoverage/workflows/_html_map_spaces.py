@@ -40,7 +40,7 @@ def _maps(
     spaces = space_names(setup)
     several = len(spaces) > 1
     own = set(setup.feature_tables or {})
-    # Without explainable features the combined space is the tables' alone: centred, it is
+    # Without named features the combined space is the tables' alone: centred, it is
     # the populations' combined space (audit 8, seed 15).
     centred = own | ({COMBINED.capitalize()} if not setup.columns else set())
     maps: dict[str, dict[str, Embedding]] = {}
@@ -109,7 +109,7 @@ def _with_umaps(
 ) -> dict[str, dict[str, Embedding]]:
     """``_maps`` with its UMAPs (``found``), an other table's normalised map being its raw
     one; values with no map of their own are left out, so ``{}`` when no space has one. The
-    explainable features' standardised values ride on every map, for colouring it."""
+    named features' standardised values ride on every map, for colouring it."""
     own = set(setup.feature_tables or {})
     for (values, name), placed in found.items():
         maps[values][name] = with_umap(maps[values][name], *placed)
@@ -122,7 +122,7 @@ def _with_umaps(
 
 
 def _carry_explained(maps: dict[str, dict[str, Embedding]], own: set[str]) -> None:
-    """On each other table's map, the explainable features' standardised values of the
+    """On each other table's map, the named features' standardised values of the
     first map of its values (the raw one's for the centred maps), in place."""
     for values, view in maps.items():
         source = maps["raw"] if values == "centred" else view

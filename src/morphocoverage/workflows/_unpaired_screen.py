@@ -3,13 +3,13 @@
 When the repeats pair by a valid ``repeat_group`` but no biological repeat holds both a
 condition and its control (an unpaired design, as when each condition comes from different
 patients: Spec warning ``W_REFERENCE_UNPAIRED``), the paired analyses compare nothing. The
-owner decided on 12 December 2026 (#708, question 5) that the exploratory screen then runs as
-it does when the repeats cannot be paired at all (decision 68, ``_pairing.screen_inputs``):
-each condition against the control over the whole table, labelled exploratory, since it
-describes the cells imaged (reproducibility needs biological repeats). Only
-the paired t-test across repeats, which this design cannot run, is left out, and the
-conditions' section says why with the code (``_pairing.screen_reason``). The tables and the
-Setup the rest of the report reads are unchanged.
+owner decided on 12 December 2026 (#708, “What did the extra fields buy?”) that the exploratory
+screen then runs as it does when the repeats cannot be paired at all (decision 68,
+``_pairing.screen_inputs``): each condition against the control over the whole table, labelled
+exploratory, since it describes the cells imaged (reproducibility needs biological repeats). Only
+the paired t-test across repeats, which this design cannot run, is left out, and the conditions'
+section says why with the code (``_pairing.screen_reason``). The tables and the Setup the rest of
+the report reads are unchanged.
 
 Shared-private: used by ``_report_steps``, ``retrospective`` and ``_html_tests``.
 """

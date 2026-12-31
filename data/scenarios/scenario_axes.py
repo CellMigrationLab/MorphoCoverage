@@ -30,7 +30,7 @@ EXPLAINABLE = ("area", "length", "ecc")
 # The features no condition shifts (``make_scenarios``: they never depend on the effect).
 NULL_FEATURES = ("ecc", "fib_w", "prof_1")
 
-# A pairwise covering design (audit 8B's, with the fingerprint on explainable features
+# A pairwise covering design (audit 8B's, with the fingerprint on named features
 # moved to an embedding where there are none, and two cases added for the pairs it then
 # missed): every pair of values of two axes is in at least one case.
 AXES = (
@@ -208,7 +208,7 @@ def axes_scenario(index: int) -> Scenario:
 
 TARGET_WORDS = {
     "tol": "the mean's tolerances",
-    "fp_expl": "a fingerprint on the explainable features",
+    "fp_expl": "a fingerprint on the named features",
     "fp_dino": "a fingerprint on DINO1",
     "rare": "the rare label",
     "positive": "a positive control",
@@ -217,7 +217,7 @@ TARGET_WORDS = {
 
 def _target_words(axes: dict[str, Any]) -> str:
     """The target in words; for the rare label only what runs (audit 10, C30): its share is
-    compared with explainable features and a control, its clustering in fields needs several
+    compared with named features and a control, its clustering in fields needs several
     observations a field, and otherwise "Did I image enough?" alone reads it."""
     if axes["target"] != "rare":
         return TARGET_WORDS[axes["target"]]
@@ -272,8 +272,8 @@ def axes_truth(axes: dict[str, Any], tables: dict[str, Any]) -> dict[str, Any]:
             reasons["profile"] = "cluster in a few fields is not applicable"
     if embedding:
         absent += ["contrast", "discovery", "sufficiency", "inspection", "label_control"]
-        reasons["controls"] = reasons["inspect"] = "no explainable features"
-        reasons["unit"] = "no explainable features"
+        reasons["controls"] = reasons["inspect"] = "no named features"
+        reasons["unit"] = "no named features"
         (ran if control else absent).append("unusual")
         reasons["profile"] = "Fields against random" if control else "against the control"
         reasons["conditions"] = "Per feature" if control else "no control is declared"
@@ -286,7 +286,7 @@ def axes_truth(axes: dict[str, Any], tables: dict[str, Any]) -> dict[str, Any]:
             reasons["unit"] = "random images and whole fields are the same draws"
         if control:
             ran += ["contrast", "discovery", "enough_features", "ranking"]
-            # Beyond the mean reads the explainable features the fingerprint reads only.
+            # Beyond the mean reads the named features the fingerprint reads only.
             (ran if target == "fp_expl" else absent).append("distribution")
             if target == "fp_dino":
                 full.append("Beyond the mean: not compared, as the fingerprint reads no")
@@ -309,7 +309,7 @@ def axes_truth(axes: dict[str, Any], tables: dict[str, Any]) -> dict[str, Any]:
         "table_column": any(tag == "explainable" for _, tag in tables.values()),
     }
     if target.startswith("fp"):
-        truth["headlines"] = {"enough": _fingerprint_headline(target, other_tables, per_field)}
+        full.append(_fingerprint_words(target, other_tables, per_field))
     truth["separation_spaces"] = _spaces(axes, tables)
     if full:
         truth["full"] = full
@@ -320,25 +320,25 @@ def axes_truth(axes: dict[str, Any], tables: dict[str, Any]) -> dict[str, Any]:
     return truth
 
 
-def _fingerprint_headline(target: str, other_tables: bool, per_field: bool) -> str:
-    """The fingerprint's part of "Did I image enough?": judged in groups of 12 cells (k = 2),
+def _fingerprint_words(target: str, other_tables: bool, per_field: bool) -> str:
+    """The fingerprint's part of the full report: judged in groups of 12 cells (k = 2),
     not assessable in groups of 4 images (k would be 0)."""
     # A covariance criterion: the covariance fingerprint (plan v2, owner, 2026-10-06).
-    named = "the covariance fingerprint"
+    named = "The covariance fingerprint"
     if target == "fp_dino":
-        named = "the covariance fingerprint of DINO1"
+        named = "The covariance fingerprint of DINO1"
     elif other_tables:
-        named = "the covariance fingerprint of the explainable features"
-    return f"{named} within its tolerance" if per_field else f"{named} not assessable"
+        named = "The covariance fingerprint of the named features"
+    return f"{named}, read on" if per_field else f"{named}: not assessable"
 
 
 def _spaces(axes: dict[str, Any], tables: dict[str, Any]) -> list[str]:
-    """The feature spaces the separation scores: the explainable features ("Features" when
+    """The feature spaces the separation scores: the named features ("Features" when
     the observation table is the only table), each other table, and the combined space of
     two or more."""
     spaces = [name for name, (_, tag) in tables.items() if tag != "explainable"]
     if not str(axes["tables"]).startswith("embed"):
-        spaces.append("Features" if not tables else "Explainable")
+        spaces.append("Features" if not tables else "Named features")
     return sorted(spaces + (["Combined"] if len(spaces) > 1 else []))
 
 

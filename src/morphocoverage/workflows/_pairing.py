@@ -60,7 +60,6 @@ from .._repeat_groups import (
 from .._statistics_roles import (
     EVIDENCE_NOTE_COLUMN,
     EXPLORATORY_SCREEN,
-    REPRODUCIBILITY_ROLE,
     screen_role,
     unpaired_note,
 )
@@ -80,13 +79,17 @@ from ..metadata import (
     CONDITION_COLUMN,
     REPEAT_COLUMN,
 )
+from ..sampling_unit._text_bank import section
 from ._contrasts import declared_conditions as contrast_conditions
 from ._described import check_described
 from ._sampling_unit import with_sampling_unit
 from .setup import Setup
 
+TEXT = section("document")
+
 # The sections of the report that pair repeats: the Foundation's object rule and the unusual
-# observations (against the control of the same repeat), and the conditions (question 9).
+# observations (against the control of the same repeat), and the conditions (“Do the conditions
+# differ?”).
 PAIRED_SECTIONS = ("unit", "profile", "conditions")
 # What still reads the control of the same repeat, so is not run without the pairing: the
 # Foundation's object rule and the unusual observations. The conditions are screened.
@@ -217,7 +220,7 @@ def said_alone(
 ) -> tuple[Setup, dict[str, Any]]:
     """An embedding-only report's record of the pairing, as the report with features records
     it (``pairing_said``, ``with_folder_labels``): the declaration to keep and the settings
-    (ChatGPT review by, B3). The Foundation's reason stays its own: it needs explainable
+    (ChatGPT review by, B3). The Foundation's reason stays its own: it needs named
     features, paired or not."""
     settings: dict[str, Any] = {}
     if paired is None:
@@ -251,24 +254,19 @@ def setup_conditions(setup: Setup) -> list[Any]:
         names += declared_conditions({CONDITION_COLUMN: dict(setup.control_parents)})
     if setup.positive is not None:
         names += declared_conditions(setup.positive.selector, CONDITION_COLUMN)
-    if isinstance(setup.experiment, Mapping):
-        names += declared_conditions({CONDITION_COLUMN: list(setup.experiment)})
     names += list(setup.targets or ())
     return names + contrast_conditions(setup)
 
 
 def selected_conditions(setup: Setup) -> list[Any]:
     """The conditions a Setup selects, each of which must be in the tables: its positive
-    control's, the keys of its experiment mapping and of its confirmed targets (MC-2). One that
-    matches no condition would
-    leave the positive control unassessed, or the condition in a correction family of its own,
-    without a word, so it is refused (#628). The control declaration is checked by the
-    analyses that read it (its several-control form also holds treatment keys)."""
+    control's, the keys of its confirmed targets (MC-2). One that matches
+    no condition would leave the positive control unassessed without a word, so it is refused
+    (#628). The control declaration is checked by the analyses that read it
+    (its several-control form also holds treatment keys)."""
     names = []
     if setup.positive is not None:
         names += declared_conditions(setup.positive.selector, CONDITION_COLUMN)
-    if isinstance(setup.experiment, Mapping):
-        names += declared_conditions({CONDITION_COLUMN: list(setup.experiment)})
     return names + list(setup.targets or ())
 
 
@@ -283,7 +281,6 @@ def unpaired_setup(setup: Setup) -> Setup:
         positive=None,
         master_control=None,
         control_parents=None,
-        experiment=None,
         scales=None,
     )
 
@@ -307,20 +304,17 @@ def refusal_reasons(
 
 
 def positive_reason(positive: Any) -> str:
-    """Why question 1 did not check a declared positive control: never "needs a positive
+    """Why “Would I see a known effect?” did not check a declared positive control: never "needs
+    a positive
     control" when one is declared and only the pairing is missing."""
-    return (
-        f"the positive control, {control_name(positive.selector)}, is declared but was not "
-        "checked: the report checks it only when the biological repeats can "
-        "be paired with the control's (how to pair them: “Do the conditions differ?”)"
-    )
+    return TEXT.not_assessed["positive control"].format(control=control_name(positive.selector))
 
 
 def declared_reasons(given: Setup) -> dict[str, str]:
     """What each section that reads the control of the same repeat says under a declared
-    unpaired design (Spec ADR 0017, UD7); question 9 has its own test, and question 6 says the
-    influence is not assessed."""
-    reads = "comparing unusual observations and fields with the control"
+    unpaired design (Spec ADR 0017, UD7); “Do the features differ between conditions?” has its own
+    test, and “Any issues with your measurements?” says the influence is not assessed."""
+    reads = TEXT.not_assessed["against the control"]
     reasons = {"unit": reads, "profile": reads, "populations": "enrichment against the control"}
     if given.normalize is not None:
         reasons["unit"] = f"normalising to the control, and {reads}"
@@ -333,15 +327,11 @@ def screen_reason(refused: PairingRefused) -> str:
     """What the conditions' section says when the repeats could not be paired (owner decision
     68): the screen that ran and its role, the test that was skipped and its role, the code
     and the correction."""
-    return (
-        f"{EXPLORATORY_SCREEN} screen only ({refused.code}): the biological repeats could not "
-        "be paired with the control, so each condition was compared with the control over the "
-        f"whole table. The screen is {screen_role('observation')}. Where a randomization "
-        "shuffles whole units, they are the technical repeats when the table has them, else "
-        "the repeat folders. The paired t-test on the biological repeat means, which "
-        f"{REPRODUCIBILITY_ROLE}, was skipped; no "
-        "test was balanced over repeats, and normalised values are divided by the control's "
-        f"mean over the whole table, never by the control of a repeat. The reason: {refused}"
+    return TEXT.unpaired["screen"].format(
+        exploratory=EXPLORATORY_SCREEN,
+        code=refused.code,
+        role=screen_role("observation"),
+        reason=refused,
     )
 
 
@@ -370,7 +360,6 @@ def screen_inputs(
         contrasts=given.contrasts,
         master_control=given.master_control,
         control_parents=given.control_parents,
-        experiment=given.experiment,
         scales=given.scales,
         group_cols=screen_groups(setup.group_cols, fovs, column),
     )
@@ -413,13 +402,7 @@ def folder_repeats_note(refused: PairingRefused, declared: bool = False) -> str:
     """What the report says of the repeat identity it read without the pairing (owner
     decision 77.1; ``declared``: the design is declared unpaired, so nothing was to pair)."""
     could = "counted" if declared else "paired"
-    return (
-        f"The biological repeats could not be {could} ({refused.code}): what the report reads "
-        "per repeat without a control (the analysis groups, the separation of the conditions "
-        "within each repeat, and the centring per repeat where a view is centred) used the "
-        f"folder names in '{REPEAT_COLUMN}' as the repeat identity, so two conditions' "
-        "folders of one name were read as one repeat."
-    )
+    return TEXT.unpaired["folders"].format(could=could, code=refused.code, column=REPEAT_COLUMN)
 
 
 def compared_inputs(

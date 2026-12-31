@@ -6,11 +6,8 @@ brick's entry has (the one contract; ADR 0007 "MorphoCoverage", owner decision o
 2026). Its one required path is a **feature output**, not a run folder: MorphoFeature's run
 folder holding its MorphoCoverage export (``_entry_export``), or a **feature table**, one file
 of observations from any brick or software (``table_input``), decided by what the path is
-(``_entry_input``). It opens no preprocessing run folder, reads no image and imports neither
-preprocessing nor normalization: upstream validation is the feature brick's, done before, and
-MorphoCoverage verifies each file of an export against the digests of MorphoFeature's
-``run_manifest.json``, validates its tables' structure and goes on. The command line's
-``morphocoverage run`` and ``morphocoverage check`` call it (``cli``).
+(``_entry_input``). No value is read from an image; each file of an export is verified against the
+digests of MorphoFeature's ``run_manifest.json``. The command line (``cli``) calls it.
 
 The steps; every refusal comes before anything is computed or written:
 
@@ -99,6 +96,7 @@ from ..settings import (
     stopping_rules,
 )
 from ._before_compare import NOT_PASSED_ON, Findings
+from ._cell_images import recorded_images
 from ._entry_export import (
     ExportedSet,
     ExportTables,
@@ -129,9 +127,9 @@ from ._entry_settings import (
     template,
     with_changes,
 )
-from ._guided_tables import entries, tagged
+from ._guided_tables import entries, tagged, versions
 from ._pairing import paired_inputs
-from ._scan_fields import few_fields_line
+from ._scan_fields import check_lines
 from ._setup_checks import live_only
 from ._setup_parts import own_workers, workers_for
 from .guided import Answers, save_answers
@@ -165,8 +163,8 @@ ANSWER_SETTINGS = (
     "control_parents",
     "master_control",
     "rare_label",
+    "new_kinds",
     "scales",
-    "experiment",
     "targets",
     "design",
 )
@@ -364,7 +362,7 @@ def prepare(output: FeatureOutput | FeatureTable, values: EntrySettings) -> Prep
     scan = scan_declared(tables.objects, tables.fovs, told)
     # Every feature of the object set, by "all" or typed, is taken whole (owner, 2026-12-25).
     whole = exported.taken_whole(answers.features, tables.dropped)
-    read = {"unnamed_features": whole, "units": exported.units}
+    read = {"unnamed_features": whole, "units": exported.units, "table_models": versions(exported)}
     setup = _setup(values, answers, scan, exported.folder, read)
     run_folder = {
         "path": str(exported.output.path),
@@ -422,7 +420,8 @@ def prepare_table(table: FeatureTable, values: EntrySettings) -> Prepared:
     scan = scan_declared(loaded.objects, given_fovs, told)
     setup = _setup(values, answers, scan, table.path, {"unnamed_features": ()})
     run_folder, source, findings = table_parts(table, loaded)
-    return Prepared(values, answers, scan, setup, run_folder, source, table_notes(loaded), findings)
+    notes = table_notes(loaded, setup.observation_unit)
+    return Prepared(values, answers, scan, setup, run_folder, source, notes, findings)
 
 
 def _record(
@@ -491,9 +490,10 @@ def run_folder(
     if reused is not None:
         return reused
     if check:
-        scan = prepared.scan
-        few = few_fields_line(scan.objects, scan.settings["fov_col"], prepared.setup.control)
-        return EntryResult(target, False, planned, notes=(*prepared.notes, *few))
+        scan, setup = prepared.scan, prepared.setup
+        told = setup.control, setup.features or (), setup.observation_unit
+        lines = check_lines(scan.objects, scan.settings["fov_col"], *told)
+        return EntryResult(target, False, planned, notes=(*prepared.notes, *lines))
     return _compute(prepared, target)
 
 
@@ -522,6 +522,7 @@ def _write_report(prepared: Prepared, folder: Path) -> None:
     """The entry's report files in ``folder``: the saved answers, then ``write_report``'s (the
     writer ``guide`` writes with too), with the input's notes."""
     save_answers(folder, prepared.answers)
+    asked = map(prepared.values.entry, ("object_set", "images"))
     write_report(
         folder,
         prepared.scan,
@@ -530,6 +531,7 @@ def _write_report(prepared: Prepared, folder: Path) -> None:
         findings=prepared.findings,
         # A FOV table rebuilt from the observations is never passed on as the acquisition's (T5).
         fovs_from_observations=bool(prepared.run_folder.get("fovs_from_observations")),
+        images=recorded_images(Path(prepared.run_folder["path"]), *asked),
     )
 
 

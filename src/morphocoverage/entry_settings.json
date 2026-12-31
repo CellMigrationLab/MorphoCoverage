@@ -95,12 +95,12 @@
     },
     "affects_values": true
   },
-  "entry.scales": {
-    "type": "table",
+  "entry.new_kinds": {
+    "type": "boolean",
     "required": "never",
     "affects_values": true
   },
-  "entry.experiment": {
+  "entry.scales": {
     "type": "table",
     "required": "never",
     "affects_values": true
@@ -118,6 +118,11 @@
   },
   "entry.targets": {
     "type": "table",
+    "required": "never",
+    "affects_values": true
+  },
+  "entry.images": {
+    "type": "string",
     "required": "never",
     "affects_values": true
   },

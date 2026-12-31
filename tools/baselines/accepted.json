@@ -110,5 +110,40 @@
   "value": 14,
   "reason": "carries run_benchmark's stops-only switch to the replay",
   "date": "2026-12-22"
+ },
+ {
+  "kind": "fallbacks",
+  "key": "_brick_settings:write_via_temp",
+  "value": 1,
+  "reason": "vendored byte for byte from MorphoBricks-Spec 18b22e6 and pinned, never edited (Spec #206); a disk that refuses file modes still keeps the file",
+  "date": "2026-12-27"
+ },
+ {
+  "kind": "fallbacks",
+  "key": "_brick_settings:_umask",
+  "value": 2,
+  "reason": "vendored byte for byte from MorphoBricks-Spec 18b22e6 and pinned, never edited (Spec #206); the umask is read without setting it, else the narrowest mode",
+  "date": "2026-12-27"
+ },
+ {
+  "kind": "fallbacks",
+  "key": "_brick_settings:_split_item",
+  "value": 1,
+  "reason": "vendored byte for byte from MorphoBricks-Spec 18b22e6 and pinned, never edited (Spec #206); a key that does not parse is refused by name below",
+  "date": "2026-12-27"
+ },
+ {
+  "kind": "arguments",
+  "key": "sampling_unit.unusual:unusual_objects",
+  "value": 16,
+  "reason": "n_jobs, the option every long step has (owner, 29 December 2026, question 60)",
+  "date": "2026-12-29"
+ },
+ {
+  "kind": "arguments",
+  "key": "sampling_unit._outliers:score",
+  "value": 10,
+  "reason": "the cores of the search, given through (owner, 29 December 2026, question 60)",
+  "date": "2026-12-29"
  }
 ]

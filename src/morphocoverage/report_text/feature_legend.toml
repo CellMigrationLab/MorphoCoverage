@@ -1,0 +1,101 @@
+# The figure legend of a plotted feature (sampling_unit/legend_text), as a paper gives it: a title,
+# then each panel, in full sentences. No advice, no interpretation.
+
+title = "{feature} in {conditions}."
+many_conditions = "{n} conditions"
+plot = "{panel}Dots show individual {points} ({values}), coloured by condition{apart}.{lines}{shapes} {n}."
+lines = " Thick lines, medians; thin lines, interquartile ranges."
+shapes = " Marker shapes, wells (in order within each biological repeat)."
+"many shapes" = " Marker shapes, the first {n} wells of each biological repeat; small dots, the others."
+apart = ", with the biological repeats side by side"
+pooled = ", with the biological repeats pooled"
+size = """
+(B) Cohen's d for each pair of conditions (row minus column; red, higher; blue, lower), calculated
+on the {many}{divided}{same}. (C) P values of randomization tests on the {many} (exploratory)."""
+alone = "Cohen's d was calculated on the {many}{divided}."
+own = """
+In A, the values of each condition are divided by the mean of its own control; in the other panels,
+by the mean of the condition in the column."""
+one_each = "n = {repeats}, with one {one} per condition in each"
+one = "n = {repeats}, with one {one} per condition"
+few = "All {many} were used, also those of repeats with few {many} ({named})."
+test = """
+({panel}) P values of two-sided paired t-tests on the means of the biological repeats, compared as
+{values}."""
+corrected = "P values were not corrected for multiple comparisons."
+# Where a panel holds a p of 0.05 or less.
+green = "Green, p ≤ 0.05."
+
+# What the values of Cohen's d are divided by: the control, or in a square its column.
+[divided]
+control = " after dividing their values by the mean of the control {where}"
+column = " after dividing their values by the mean of the condition in the column {where}"
+
+# Whether each repeat gives as many: for every comparison, or only for some.
+[same]
+every = ", using the same number of {many} from each repeat"
+some = ", using the same number of {many} from each repeat where their numbers differed"
+
+# Why some of the observations of a condition are not in its n.
+[left_out]
+compared = "{n} {many} in repeats without {without}, not compared"
+elsewhere = "{n} {many} in repeats without {without}, used only in the other comparisons"
+shown = "{n} {many} in repeats without {without}, not shown in A"
+
+[points]
+many = "{many}"
+share = "fields, each with its share of labelled {many}"
+"share, images" = "images, each 1 (labelled) or 0"
+
+# Where the mean of the control is taken.
+[where]
+repeat = "in the same repeat"
+whole = "over the whole dataset"
+
+# The values that the figure draws. The gap is for the user: the report cannot know it.
+[drawn]
+raw = "values as measured"
+normalised = "values divided by the mean of the control {where}"
+blot = "band intensity divided by [loading control or total protein]"
+
+# What the paired test compares.
+[values]
+normalised = "log ratios"
+declared = "differences"
+raw = "differences, because some values are not positive"
+mixed = "log ratios, or as differences where a mean is not positive"
+
+# What the panels show in place of a number, or beside it.
+[marks]
+"†" = """
+†, the two conditions were imaged in different repeats, so d also includes the difference between
+the repeats."""
+"–" = "–, not calculated."
+"=" = "=, not tested, because the difference is the same in each repeat."
+"?" = "?, not tested, because the values are too alike."
+"‡" = "‡, no gel holds both conditions, so the difference can come from the gel."
+
+# Why there is no test.
+[absent]
+"no repeats" = "No test was performed across repeats, because no biological repeats were recorded."
+"not paired" = """
+No test was performed across repeats, because the biological repeats could not be paired with the
+control."""
+unpaired = "No paired test was performed, because the design is unpaired."
+untested = "No test was performed across repeats ({why})."
+"few repeats" = "fewer than {MIN_REPEATS} repeats"
+"no variation" = "the difference does not vary between repeats, or a value is missing"
+
+# The change of each condition; "many": of two or more; "several": each condition against its own control.
+[changes]
+all = " of all {many}"
+against = "Mean{of} relative to {control}: {readings}."
+"many, against" = "Means{of} relative to {control}: {readings}."
+"several, against" = "Means{of} relative to their controls: {readings}."
+difference = "Difference of the mean{of} from {control}: {readings}."
+"many, difference" = "Differences of the means{of} from {control}: {readings}."
+"several, difference" = "Differences of the means{of} from their controls: {readings}."
+both = "Mean{of} relative to {control} (fold), or difference from it (sign): {readings}."
+"many, both" = "Means{of} relative to {control} (fold), or differences from it (sign): {readings}."
+"several, both" = """
+Means{of} relative to their controls (fold), or differences from them (sign): {readings}."""

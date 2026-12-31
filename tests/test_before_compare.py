@@ -1,9 +1,8 @@
-"""The box "Before you compare" and the line on the cells per field (owner, 25 December 2026).
+"""The card on the images and the cells per field (owner, 25 December 2026).
 
-preprocessing's findings reach the report through the feature output: listed in a box, and no
-green answer on the conditions they name. They wait for a preprocessing that writes them, so the
-tests that read the file are skipped with an older one. The line on the cells per field needs no
-file.
+preprocessing's findings reach the report through the feature output and are listed in a card.
+They wait for a preprocessing that writes them, so the tests that read the file are skipped with
+an older one. The cells per field need no file.
 """
 
 from __future__ import annotations
@@ -11,35 +10,42 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import re
 from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 from _helpers_entry import SETTINGS, certain_identity, feature_output
+from _helpers_html import _tables
 from morphobricks_preprocessing import ENTRY_FILENAME, EntryError
 
-from morphocoverage._style import Status
 from morphocoverage.described import DescriptionRefused
 from morphocoverage.workflows import Setup, _entry_input, entry, html_report, report
 from morphocoverage.workflows._before_compare import (
-    NOT_KNOWN,
     NOT_PASSED_ON,
     OUTLINES,
     Findings,
-    findings_card,
+    Listed,
+    finding_rows,
     findings_text,
+    size_note,
     with_findings,
 )
 from morphocoverage.workflows._cells_per_field import lost_cells
 from morphocoverage.workflows._entry_export import FINDINGS_FILE
 from morphocoverage.workflows._entry_input import FeatureTable, table_findings
-from morphocoverage.workflows._html_render import chip
+from morphocoverage.workflows._html_fields import images_body
 from morphocoverage.workflows._results import Report
+from morphocoverage.workflows.answers import conditions, images
+from morphocoverage.workflows.answers.words import Words
 from morphocoverage.workflows.table_input import load_table
 
-MISSING = ("Many cells may have no outline in drug", frozenset({"drug"}))
-LIGHT = ("The light is uneven in DAPI", frozenset())
+MISSING = Listed("Many cells may have no outline in drug", where="drug")
+LIGHT = Listed("The light is uneven in DAPI")
+UNKNOWN = images.TEXT.answers["not known"]
 NOT_CHECKED = "Not checked: whether the outlines fit the images."
+# How the page names the finding that the feature output passes on, after what was measured.
+NO_OUTLINE = "without an outline"
 
 
 # --- the cells per field ---------------------------------------------------------------------
@@ -64,27 +70,35 @@ def _results(cells: dict[str, list[int]], unit: str = "cell", fields: int = 10) 
     return {"overview": overview, "contrast": SimpleNamespace(table=table)}
 
 
-def test_far_fewer_cells_per_field_are_said_with_the_repeats() -> None:
-    said = lost_cells(_results({"ctrl": [1440, 1400, 1480], "drug": [130, 120, 140]}))
-    assert said == (
-        "Outlined cells per field: about 13 in drug and 144 in ctrl, 11 times fewer, lower in 3 "
-        "of 3 repeats. Missing outlines can cause this: check them first."
+def test_far_fewer_cells_per_field_are_said_with_both_numbers() -> None:
+    lost = lost_cells(_results({"ctrl": [1440, 1400, 1480], "drug": [130, 120, 140]}))
+    assert lost == {"drug": ("drug", "ctrl", 13.0, 144.0)}
+    assert conditions.per_field(Words(), lost["drug"]) == (
+        "Cells per field: 13 in drug, 144 in ctrl. The treatment itself can cause this, or "
+        "missing or cut outlines: look at the images first."
     )
 
 
-def test_far_more_cells_are_said_too_and_three_conditions_are_named() -> None:
-    cells = {"ctrl": [100, 100], "a": [300, 300], "b": [20, 20], "c": [500, 500], "d": [30, 30]}
-    said = lost_cells(_results(cells)) or ""
-    assert "about 50 in c and 10 in ctrl, 5.0 times more, higher in 2 of 2 repeats" in said
-    assert said.count(" in ctrl") == 3 and "; and 1 more. Missing" in said
-    assert " in a and" not in said  # the farthest first: b and c (5 times), d (3.3 times)
+def test_the_cells_per_field_of_several_conditions_stand_in_one_sentence() -> None:
+    said = conditions.per_field(Words(), ("a", "ctrl", 17, 143), ("b", "ctrl", 14, 143))
+    assert said.startswith("Cells per field: 17 in a and 14 in b, 143 in ctrl. The treatment")
 
 
-def test_the_last_sentence_fits_more_cells_and_both_directions() -> None:
-    more = lost_cells(_results({"ctrl": [100, 100], "a": [300, 300]})) or ""
-    assert more.endswith("Cells cut into pieces can cause this: check the outlines first.")
-    both = lost_cells(_results({"ctrl": [100, 100], "a": [300, 300], "b": [20, 20]})) or ""
-    assert "Missing outlines, or cells cut into pieces, can cause this" in both
+def test_conditions_with_the_same_answer_are_named_together() -> None:
+    row = {"feature": "area", "compared": "fewer than 3 repeats", "repeats": 1, "candidate": None}
+    row |= {"result": "", "donors": 0, "control_donors": 0}
+    held = [
+        conditions.Group(name, name, pd.DataFrame([row | {"condition": name}]), False)
+        for name in ("a", "b", "c")
+    ]
+    (said,) = conditions.together(Words(), held)
+    assert said.startswith("a, b and c, each: Not known: 1 repeat holds both the condition and its")
+
+
+def test_far_more_cells_are_found_too() -> None:
+    cells = {"ctrl": [100, 100], "a": [300, 300], "b": [20, 20]}
+    lost = lost_cells(_results(cells))
+    assert lost == {"a": ("a", "ctrl", 30.0, 10.0), "b": ("b", "ctrl", 2.0, 10.0)}
 
 
 @pytest.mark.parametrize(
@@ -96,87 +110,62 @@ def test_the_last_sentence_fits_more_cells_and_both_directions() -> None:
         ({"ctrl": [10, 10], "drug": [4, 4]}, "cell"),  # one or fewer a field
     ],
 )
-def test_the_line_is_silent_otherwise(cells, unit) -> None:
-    assert lost_cells(_results(cells, unit)) is None
+def test_nothing_is_said_otherwise(cells, unit) -> None:
+    assert lost_cells(_results(cells, unit)) == {}
 
 
-def test_no_cell_at_all_in_a_condition_is_said_without_a_ratio() -> None:
-    said = lost_cells(_results({"ctrl": [100, 100], "drug": [0, 0]})) or ""
-    assert "about 0 in drug and 10 in ctrl, lower in 2 of 2 repeats." in said
+def test_no_cell_at_all_in_a_condition_is_said() -> None:
+    lost = lost_cells(_results({"ctrl": [100, 100], "drug": [0, 0]}))
+    assert lost == {"drug": ("drug", "ctrl", 0.0, 10.0)}
 
 
-# --- the box and the answers -----------------------------------------------------------------
+# --- the card ----------------------------------------------------------------------------------
 
 
-def _report(conditions: Status = Status.OK) -> Report:
+def _report() -> Report:
     from morphocoverage.retrospective import MicroscopistReport
 
     document = MicroscopistReport(
-        profile=pd.DataFrame(),
-        sections={},
-        inputs={},
-        statuses={"overview": Status.OK, "conditions": conditions},
-        headlines={"overview": "data checks: no warning", "conditions": "4 of 23 reproducible"},
+        profile=pd.DataFrame(), sections={}, inputs={}, statuses={}, headlines={}
     )
-    results = _results({"ctrl": [100, 100], "drug": [90, 90]})
-    return Report(results=results, document=document, setup=None)
+    return Report(results={}, document=document, setup=None)
 
 
-def test_a_finding_on_a_compared_condition_leaves_no_green_answer() -> None:
-    document = with_findings(_report(), Findings((LIGHT, MISSING), ())).document
-    assert document.statuses["conditions"] is Status.CAUTION
-    assert document.statuses["overview"] is Status.CAUTION
-    said = document.headlines["conditions"]
-    assert said == (
-        "Many cells may have no outline in drug, and 1 more thing to solve first (see Before you "
-        "compare): the difference may come from them. 4 of 23 reproducible"
-    )
-    assert "Differs, but check first" in chip(Status.CAUTION, "conditions", said)
-
-
-def test_other_findings_change_the_answer_on_the_data_only() -> None:
-    """Something to solve first leaves no green "The data" (owner, 26 December 2026)."""
+def test_findings_are_kept_for_the_page_and_change_no_answer_of_the_text_report() -> None:
     given = _report()
-    assert with_findings(given, None).document is given.document
-    other = (("Outlines missing in other", frozenset({"other"})),)
-    for found in (Findings((LIGHT,), (NOT_CHECKED,)), Findings(other, ())):
-        document = with_findings(given, found).document
-        assert document.statuses["overview"] is Status.CAUTION
-        assert document.headlines["overview"].endswith("preprocessing: 1 thing to solve first")
-        assert document.statuses["conditions"] is Status.OK
-        assert document.headlines["conditions"] == given.document.headlines["conditions"]
+    assert with_findings(given, None) is given
+    for found in (Findings((MISSING,), ()), NOT_PASSED_ON):
+        result = with_findings(given, found)
+        assert result.results["findings"] is found and result.document is given.document
 
 
-def test_an_answer_that_is_not_green_is_left() -> None:
-    document = with_findings(_report(Status.NOT_ASSESSED), Findings((MISSING,), ())).document
-    assert document.statuses["conditions"] is Status.NOT_ASSESSED
-    assert document.headlines["conditions"] == "4 of 23 reproducible"
-
-
-def test_the_box_lists_every_finding_and_what_was_not_checked() -> None:
+def test_the_card_lists_every_finding_and_what_was_not_checked() -> None:
     found = Findings((MISSING, LIGHT), (NOT_CHECKED,), "run_1/report.html")
-    (card,), (text,) = findings_card(found), findings_text(found)
-    for said in (html.unescape(card), " ".join(text.split())):
-        assert "Preprocessing found 2 things to solve before" in said
-        assert MISSING[0] in said and LIGHT[0] in said and OUTLINES in said
-        assert "What to do for each is on preprocessing's page: run_1/report.html" in said
-    assert "Solve first" in card
+    (text,) = findings_text(found, Words())
+    said = " ".join(text.split())
+    assert "To check: 2 things." in said
+    assert MISSING.title in said and LIGHT.title in said and OUTLINES in said
+    view, details = (html.unescape(re.sub("<[^>]+>", " ", part)) for part in images_body(
+        found, Words()
+    ))  # fmt: skip
+    assert MISSING.title in view and LIGHT.title in view
+    assert "in the preprocessing report: run_1/report.html" in view
+    assert "What was not checked" in details and OUTLINES in details
+
+
+def test_a_known_code_is_named_by_what_was_measured() -> None:
+    found = Findings((Listed("x", "outlines_missing", "drug"),), ())
+    ((what, where, _),) = finding_rows(found, Words("nucleus", "nuclei"))
+    assert (what, where) == ("Nuclei without an outline", ["drug"])
 
 
 def test_nothing_found_is_never_said_as_nothing_wrong() -> None:
-    (card,) = findings_card(Findings((), (NOT_CHECKED,)))
-    assert "This does not say that nothing is wrong" in card and NOT_CHECKED in card
-    assert "Solve first" not in card and Status.OK.marker not in card
-    assert findings_card(Findings((), ())) == [] and findings_text(None) == []
-
-
-def test_findings_that_did_not_come_are_said_as_not_known() -> None:
-    given = _report()
-    document = with_findings(given, NOT_PASSED_ON).document
-    assert document.headlines["overview"] == f"data checks: no warning; {NOT_KNOWN}"
-    assert document.statuses == given.document.statuses  # no answer changes
-    assert document.headlines["conditions"] == given.document.headlines["conditions"]
-    assert findings_card(NOT_PASSED_ON) == [] and findings_text(NOT_PASSED_ON) == []
+    found = Findings((), (NOT_CHECKED,))
+    (text,) = findings_text(found, Words())
+    assert "Nothing to check. Not everything could be checked" in " ".join(text.split())
+    view, details = images_body(found, Words())
+    assert view == "" and "What was not checked" in details
+    assert findings_text(None, Words()) == findings_text(NOT_PASSED_ON, Words()) == []
 
 
 def test_the_page_says_each_sentence_once(tmp_path) -> None:
@@ -194,9 +183,58 @@ def test_the_page_says_each_sentence_once(tmp_path) -> None:
     result = with_findings(report(objects, fovs, setup), Findings((LIGHT,), (NOT_CHECKED,)))
     page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
     page = page[: page.index('id="files-data"')]  # the text reports it carries come after
-    assert page.count("Outlined cells per field") == 1
-    for said in (LIGHT[0], NOT_CHECKED, "Preprocessing found 1 thing to solve before"):
+    for said in (LIGHT.title, NOT_CHECKED, "To check: 1 thing."):
         assert page.count(said) == 1
+
+
+# --- pixel sizes, beside the numbers -----------------------------------------------------------
+
+DIFFER, NONE = Listed("x", "different_pixel_sizes"), Listed("x", "missing_pixel_size")
+
+
+@pytest.mark.parametrize(
+    ("listed", "units", "feature", "begins"),
+    [
+        ((DIFFER,), {"area": "um^2", "speed": "1"}, None, "area: The images do not all have the"),
+        ((NONE,), {"area": "px^2", "speed": "px"}, None, "area and speed: Not every image has a"),
+        ((DIFFER, NONE), {"area": "um^2"}, "area", "area: The images do not all have the"),
+        ((DIFFER,), None, None, "Areas and lengths: The images do not all have the"),
+        ((DIFFER,), {"area": "um^2"}, "speed", None),  # no pixel size enters it
+        ((DIFFER,), {"area": "1"}, None, None),
+        ((DIFFER,), None, "area", None),  # not known: said once, for all
+        ((MISSING,), {"area": "um^2"}, None, None),
+    ],
+)
+def test_a_pixel_size_warning_names_the_numbers_it_enters(listed, units, feature, begins) -> None:
+    setup = SimpleNamespace(columns=("area", "speed"), units=units)
+    said = size_note(Findings(listed, ()), setup, feature)
+    assert said == "" if begins is None else said.startswith(f'<p class="note">⚠️ {begins}')
+    assert size_note(None, setup) == size_note(NOT_PASSED_ON, setup) == ""
+
+
+def test_the_pixel_size_warning_stands_beside_the_numbers_and_changes_none(tmp_path) -> None:
+    objects, fovs = _tables()
+    setup = Setup(
+        readout="area",
+        features=("area", "speed"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+        units={"area": "um^2", "speed": "1"},
+    )
+    plain, pages = report(objects, fovs, setup), {}
+    for name, found in (("plain", Findings((), ())), ("warned", Findings((DIFFER,), ()))):
+        result = with_findings(plain, found)
+        page = html_report(result, objects, fovs, tmp_path / name).read_text(encoding="utf-8")
+        pages[name] = page[: page.index('id="files-data"')]
+    note = size_note(Findings((DIFFER,), ()), setup)
+    assert note not in pages["plain"]
+    cards = re.split(r'(?=<section[^>]* id=")', pages["warned"])
+    held = {re.search(r'id="([^"]+)', c).group(1): c.count(note) for c in cards if note in c}
+    assert held == {"conditions": 2, "plan": 1}  # above every feature, and under area's figure
+    for name in ("tests_across_repeats.csv", "answers.csv"):
+        plain_csv, warned = (tmp_path / side / "figures" / name for side in pages)
+        if plain_csv.exists():
+            assert plain_csv.read_bytes() == warned.read_bytes()
 
 
 # --- through the entry -----------------------------------------------------------------------
@@ -211,7 +249,7 @@ def _with_file(root, conditions, *, digest: str | None = None):
     """A feature output that passes on one finding, recorded as MorphoFeature records it."""
     module = pytest.importorskip("morphobricks_preprocessing.report_findings")
     source = feature_output(root)
-    finding = module.ReportFinding("outlines_missing", MISSING[0], conditions, (), (), ())
+    finding = module.ReportFinding("outlines_missing", MISSING.title, conditions, (), (), ())
     found = module.ReportFindings((finding,), (NOT_CHECKED,))
     content = module.findings_json(found, "0" * 64).encode("utf-8")
     (source / FINDINGS_FILE).write_bytes(content)
@@ -227,11 +265,10 @@ def _with_file(root, conditions, *, digest: str | None = None):
 def test_a_feature_outputs_findings_reach_the_reports_and_the_identity(tmp_path) -> None:
     result = entry.run_folder(_with_file(tmp_path, None), settings=SETTINGS)
     page = (result.output / "report.html").read_text(encoding="utf-8")
-    assert page.index('id="before-compare"') < page.index('id="glance"')
+    assert page.index('id="glance"') < page.index('id="before-compare"')
     for name in ("report_short.txt", "report_full.txt"):
         said = " ".join((result.output / name).read_text(encoding="utf-8").split())
-        assert MISSING[0] in said and OUTLINES in said
-        assert "Preprocessing found 1 thing to solve before" in said
+        assert NO_OUTLINE in said and OUTLINES in said and "To check: 1 thing." in said
     record = json.loads((result.output / ENTRY_FILENAME).read_text(encoding="utf-8"))
     assert FINDINGS_FILE in record["run_folder"]["tables"]
 
@@ -278,17 +315,16 @@ TABLE_SETTINGS = {
 
 def test_an_output_without_the_file_says_the_findings_are_not_known(tmp_path) -> None:
     result = entry.run_folder(feature_output(tmp_path), settings=SETTINGS)
-    assert NOT_KNOWN in _page(result)
+    assert UNKNOWN in _page(result)
     assert "no report_findings.json was read with the measurements" in _page(result)
-    assert NOT_KNOWN in " ".join((result.output / "report_short.txt").read_text().split())
 
 
 def test_the_findings_beside_a_measured_table_reach_its_report(tmp_path) -> None:
     table = _table_beside(tmp_path)
     result = entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out")
     page = _page(result)
-    assert page.index('id="before-compare"') < page.index('id="glance"')
-    assert MISSING[0] in page and OUTLINES in page and NOT_KNOWN not in page
+    assert page.index('id="glance"') < page.index('id="before-compare"')
+    assert NO_OUTLINE in page and OUTLINES in page and UNKNOWN not in page
     record = json.loads((result.output / ENTRY_FILENAME).read_text(encoding="utf-8"))
     assert FINDINGS_FILE in record["run_folder"]["tables"]
 
@@ -298,17 +334,17 @@ def test_findings_that_are_not_the_tables_own_are_not_known_and_nothing_is_refus
 ) -> None:
     table = _table_beside(tmp_path, digest="0" * 64)
     page = _page(entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out"))
-    assert NOT_KNOWN in page and "is not the one its record lists" in page
-    assert MISSING[0] not in page
+    assert UNKNOWN in page and "is not the one its record lists" in page
+    assert NO_OUTLINE not in page
 
 
 @pytest.mark.parametrize(
     ("harm", "said"),
     [
-        ("another version", "beside the table cannot be read (it is of version '0'"),
-        ("damaged", "beside the table cannot be read (it is not UTF-8 JSON)"),
-        ("cut off", "beside the table cannot be read (it is not UTF-8 JSON)"),
-        ("deleted", "beside the table is no longer there"),
+        ("another version", "of the table's output cannot be read (it is of version '0'"),
+        ("damaged", "of the table's output cannot be read (it is not UTF-8 JSON)"),
+        ("cut off", "of the table's output cannot be read (it is not UTF-8 JSON)"),
+        ("deleted", "of the table's output is no longer there"),
     ],
 )
 def test_a_findings_file_that_cannot_be_read_is_said_so_never_another_ones(
@@ -349,12 +385,26 @@ def test_a_findings_file_not_opened_is_named_without_its_whole_path(
 
         monkeypatch.setattr(_entry_input, "snapshot", refused)
     found, digests = table_findings(FeatureTable(table), loaded)
-    assert "beside the table cannot be read (" in found.unknown and digests == {}
+    assert "of the table's output cannot be read (" in found.unknown and digests == {}
     assert str(tmp_path) not in found.unknown and FINDINGS_FILE in found.unknown
+
+
+def test_a_table_in_a_folder_of_its_own_brings_the_findings_of_the_output_above(tmp_path) -> None:
+    table = _table_beside(tmp_path)
+    record = table.parent / ENTRY_FILENAME
+    beside = table_findings(FeatureTable(table), load_table(table, TABLE_SETTINGS))
+    below = table.parent / "objects" / table.name
+    below.parent.mkdir()
+    table.rename(below)
+    listed = json.loads(record.read_text(encoding="utf-8"))
+    listed["outputs"][f"objects/{below.name}"] = listed["outputs"].pop(table.name)
+    record.write_text(json.dumps(listed), encoding="utf-8")
+    found = table_findings(FeatureTable(below), load_table(below, TABLE_SETTINGS))
+    assert found == beside and found[1]
 
 
 def test_a_table_moved_away_from_its_record_brings_no_findings(tmp_path) -> None:
     table = _table_beside(tmp_path)
     table.write_text(table.read_text() + "drug,r3,drugr39,1.0\n")
     page = _page(entry.run_folder(table, settings=TABLE_SETTINGS, output=tmp_path / "out"))
-    assert NOT_KNOWN in page and MISSING[0] not in page
+    assert UNKNOWN in page and NO_OUTLINE not in page

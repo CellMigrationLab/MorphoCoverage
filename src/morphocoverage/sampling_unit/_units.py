@@ -35,7 +35,7 @@ Shared-private: every public-looking name here is used by ``contrast`` and
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from itertools import combinations
 from math import comb
 from typing import Any
@@ -50,6 +50,7 @@ from .._wording import UNPAIRED_COLUMN, UNPAIRED_REPEAT_COLUMN, column_word, lis
 from ..metadata import REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, canonical_fields, fov_values
 from ..statistics import cohen_d, mean_is_zero, monte_carlo_p
+from ._common import Groups
 from ._field_means import _scaled_sides, field_means
 from ._field_sums import (  # noqa: F401  (_separations, _direct_separations: tests read them)
     _direct_parts,
@@ -74,6 +75,9 @@ from ._null_counts import (
     undecided,
 )
 from ._reach import UNREACHABLE
+from ._text_bank import section
+
+TEXT = section("tests").units
 
 FIELD = "field"
 # Assignments enumerated exactly, whatever n_permutations asks for: below this many the
@@ -83,18 +87,9 @@ _CHUNK = 4096  # assignments scored at once
 
 
 # Why a contrast without a unit that fields share gets no test (``untested_reason``).
-NOT_INDEPENDENT = (
-    "fields of one dish or well are not independent of each other: no technical-repeat column and "
-    "no group column nested within condition x repeat says which fields share a well, so "
-    "shuffling fields would let a well-to-well shift pass for a condition effect"
-)
+NOT_INDEPENDENT = TEXT["not independent"]
 # What to do about it, said once by the contrast and the ranking alike.
-UNKNOWN_WELLS_ADVICE = (
-    "No test where the fields' wells or dishes are unknown (fields of one dish or well are not "
-    "independent of each other): record the technical_repeat column (or name the well column in "
-    "group_cols) to test over wells, or pass fields_independent=True (Setup.fields_independent) "
-    "if the fields are independent samples of the condition."
-)
+UNKNOWN_WELLS_ADVICE = TEXT["unknown wells"]
 
 
 def check_arguments(
@@ -200,19 +195,16 @@ def resolve_unit(
         side = (identity_key(d["repeat"]), identity_key(d["condition"]))
         per_side[side] = per_side.get(side, 0) + 1
     if max(per_side.values()) < 2:
-        return None, (
-            f"the group column {name} holds one value per condition and repeat, so it "
-            "cannot serve as a unit to shuffle"
-        )
+        return None, TEXT["not a unit"].format(name=name)
     return name, None
 
 
+Side = tuple[list[list[np.ndarray]], int]
+
+
 def side_units(
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
-    feature: str,
-    chosen: list[dict[str, Any]],
-    technical_col: str | None,
-) -> tuple[list[list[np.ndarray]], int]:
+    all_groups: Groups, feature: str, chosen: list[dict[str, Any]], technical_col: str | None
+) -> Side:
     """The fields (arrays of the feature, NaN dropped) of each unit of a side, and the field count.
 
     One inner list per unit: per analysis group, one per technical repeat
@@ -223,10 +215,9 @@ def side_units(
     (``canonical_fields``) and each field's values sorted, so every draw made
     from these arrays is the same for the same data.
     """
-    by_key = {group_key(g): d for g, d in all_groups}
     units, acquired = [], 0
     for key in sorted(group_key(group) for group in chosen):
-        data = by_key[key]
+        data = all_groups.by_key[key]
         order = canonical_fields(data)
         values = fov_values(data, data.feature_values(feature))
         per_field = [np.sort(values[i]) for i in order]
@@ -240,21 +231,32 @@ def side_units(
     return units, acquired
 
 
-def values_per_repeat(
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
+def compared_units(
+    all_groups: Groups,
     feature: str,
-    chosen: list[dict[str, Any]],
-) -> list[int]:
+    compared: Iterable[tuple[list[dict[str, Any]], list[dict[str, Any]]]],
+    technical_col: str | None,
+) -> Iterator[tuple[Side, Side]]:
+    """The ``side_units`` of the treated and the control groups of each of ``compared``
+    (``sides``); the control is read once for the conditions in a row that share it, those of
+    one repeat (``contrasts_of``)."""
+    read, control = [], ([], 0)
+    for treated, controls in compared:
+        if controls != read:
+            read, control = controls, side_units(all_groups, feature, controls, technical_col)
+        yield side_units(all_groups, feature, treated, technical_col), control
+
+
+def values_per_repeat(all_groups: Groups, feature: str, chosen: list[dict[str, Any]]) -> list[int]:
     """How many values each repeat of a side holds, for a comparison over the whole table
     (``contrast_cells.too_few_values``): by the column the groups name their repeats in (an
     unpaired design's biological repeats, else its repeat folders); one number, the side's
     total, when the table names none."""
-    by_key = {group_key(g): d for g, d in all_groups}
     named = (UNPAIRED_REPEAT_COLUMN, UNPAIRED_COLUMN, REPEAT_COLUMN)
     sizes: dict[Any, int] = {}
     for group in chosen:
         repeat = next((identity_key(group[c]) for c in named if c in group), None)
-        values = by_key[group_key(group)].feature_values(feature)
+        values = all_groups.by_key[group_key(group)].feature_values(feature)
         sizes[repeat] = sizes.get(repeat, 0) + int(np.count_nonzero(~np.isnan(values)))
     return [n for n in sizes.values() if n]
 
@@ -309,9 +311,9 @@ def opposite_signs(
             ]
         )
         lines.append(
-            f"{what(key if isinstance(key, tuple) else (key,))} in opposite "
-            f"directions in {listed}: that reads as a shift between repeats, wells or dishes, "
-            "not as a consistent effect of the condition."
+            TEXT["opposite"].format(
+                what=what(key if isinstance(key, tuple) else (key,)), listed=listed
+            )
         )
     return lines
 
@@ -342,14 +344,10 @@ def untested_reason(
     (``fields_independent``); otherwise there is no test (``NOT_INDEPENDENT``).
     """
     if min(n_fields) < 2:
-        return "fewer than 2 fields with observations on one side"
+        return TEXT["few fields"]
     if unit and min(n_technical) == 1:
         named = "" if unit == "technical_repeat" else f" ({unit})"
-        return (
-            f"only one technical repeat{named} (well) with observations on one side, no "
-            "within-repeat technical replication: the fields of one well "
-            "share its conditions, so there is no test"
-        )
+        return TEXT["one well"].format(named=named)
     if not unit and not fields_independent:
         return NOT_INDEPENDENT
     return None
@@ -541,7 +539,7 @@ def randomization_test(
         return row
     if exact and np.isnan(row["d_fields"]):
         # Every field mean equal on both sides (up to rounding): nothing to test.
-        row["status"] = "the field means do not vary, so there is nothing to test"
+        row["status"] = TEXT["no variation"]
         return row
     shuffled = n_technical if by_unit else (len(t_means), len(c_means))
     row["p_floor"] = smallest_p(*shuffled)

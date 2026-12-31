@@ -1,7 +1,6 @@
-"""A difference from the control in "Plan the next experiment" (private; ``_html_plan``): the
-repeats each condition not yet reproducible across repeats would need, per feature, as rows
-and as the page's table.
-"""
+"""A difference from the control in "How should I plan the next experiment?" (private;
+``_html_plan``): the repeats each condition not yet reproducible across repeats would need, per
+feature, as rows and as the page's table."""
 
 from __future__ import annotations
 
@@ -12,17 +11,19 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._gels import apart_in
 from .._identity import IdentityKey, identity_key
 from .._wording import change, listing
 from ..sampling_unit._few_observations import few_in_plan
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.repeat_plan import MAX_REPEATS
 from ..sampling_unit.repeat_plan_text import field_words
 
 # A plan with no estimable answer, in the table's "repeats needed" (#90).
 NOT_ASSESSABLE = "not assessable"
-# A row of the table: feature, condition, change seen, repeats needed when it is tested alone and
-# when every feature is, alone with twice the fields, and the fields' word.
-PlanRow = tuple[str, str, str, str, str, str, str]
+# A row of the table: feature, condition, change seen, repeats needed, the same with twice the
+# fields, and the fields' word.
+PlanRow = tuple[str, str, str, str, str, str]
 
 
 def _plan_words(value: Any) -> str:
@@ -40,22 +41,24 @@ def _plan_rows(
     plans: list[tuple[str, Any]],
     pilots: set[IdentityKey],
     done: set[tuple[IdentityKey, IdentityKey]],
-) -> tuple[list[PlanRow], list[str]]:
-    """One row per feature and condition with a plan, the pilots and the pairs ``done``
-    (reproducible across repeats) left out, and the features of those done, in order. A plan
-    with no estimable answer stays, said not assessable with its reason (#90)."""
+) -> tuple[list[PlanRow], dict[str, list[str]]]:
+    """One row per feature and condition with a plan, the pilots, the
+    conditions without a shared gel (``_gels``) and the pairs ``done``
+    (reproducible across repeats) left out, and the conditions of those done by feature, in
+    order. A plan with no estimable answer stays, said not assessable with its reason (#90)."""
     rows: list[PlanRow] = []
-    shown: list[str] = []
+    shown: dict[str, list[str]] = {}
     for feature, contrast in plans:
         plan = getattr(contrast, "plan", None)
         if plan is None or plan.empty:
             continue
         unit = field_words(contrast)[1]
+        apart = apart_in(contrast.settings)  # no number of repeats shows their difference
         for _, row in plan.iterrows():
-            if identity_key(row["condition"]) in pilots:
+            if identity_key(row["condition"]) in pilots or row["condition"] in apart:
                 continue
             if (identity_key(feature), identity_key(row["condition"])) in done:
-                shown.append(feature)
+                shown.setdefault(feature, []).append(str(row["condition"]))
                 continue
             unplanned = pd.isna(row["repeats_needed"])
             rows.append(
@@ -64,7 +67,6 @@ def _plan_rows(
                     str(row["condition"]),
                     _moved(row),
                     _unplanned(row) if unplanned else _plan_words(row["repeats_needed"]),
-                    "–" if unplanned else _plan_words(row["repeats_needed_all"]),
                     "–" if unplanned else _plan_words(row["repeats_needed_twice_fields"]),
                     unit,
                 )
@@ -91,20 +93,13 @@ def _moved(row: pd.Series) -> str:
 
 
 def _plan_table(rows: list[PlanRow]) -> str:
-    """The rows as the page's sortable table."""
-    unit = html.escape(rows[0][6])
-    together = any(row[4] != "–" for row in rows)  # with one feature there is no "together"
-    needed = (
-        "<th>repeats needed, this feature alone</th><th>all features together</th>"
-        f"<th>alone, with twice the {unit} per repeat</th>"
-        if together
-        else f"<th>repeats needed</th><th>with twice the {unit} per repeat</th>"
-    )
-    head = f"<tr><th>feature</th><th>condition</th><th>change seen</th>{needed}</tr>"
+    """The rows as the page's sortable table, without its last column when no row has it."""
+    heads = ["feature", "condition", "change seen", "repeats needed"]
+    if any(row[4] != "–" for row in rows):
+        heads.append(f"with twice the {rows[0][5]} per repeat")
+    head = f"<tr>{''.join(f'<th>{html.escape(h)}</th>' for h in heads)}</tr>"
     body = "".join(
-        "<tr>"
-        + "".join(f"<td>{html.escape(v)}</td>" for i, v in enumerate(row[:6]) if together or i != 4)
-        + "</tr>"
+        "<tr>" + "".join(f"<td>{html.escape(v)}</td>" for v in row[: len(heads)]) + "</tr>"
         for row in rows
     )
     return (
@@ -121,7 +116,8 @@ def not_everywhere(result: Any, already: Sequence[str]) -> str:
         return ""
     open_ = tests[tests["p_paired"].notna() & ~tests["confirmed"].fillna(False).astype(bool)]
     rest = [str(f) for f in dict.fromkeys(open_["feature"]) if f not in already]
-    return f" Not shown yet in every condition: {listing(rest, 6)}." if rest else ""
+    said = section("next_time").difference["open"]
+    return said.format(names=listing(rest, 6)) if rest else ""
 
 
 def few_note(plans: list[tuple[str, Any]], rows: list[PlanRow]) -> str:

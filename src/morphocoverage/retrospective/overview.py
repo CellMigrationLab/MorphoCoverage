@@ -27,25 +27,28 @@ from .._acquisition_scope import ACQUIRED_FIELDS, OBSERVED_FIELDS, refuse_result
 from .._control import control_name
 from .._data_rules import _loose
 from .._frozen import owned
+from .._observation_units import rows_are_fields
 from .._repeat_groups import declared_conditions, named_by_id
-from .._single_values import SINGLE_VALUES, single_values
+from .._single_values import SAMPLES, SINGLE_VALUES, rows_are_units, samples, single_values
 from .._style import Status, check_detail, group_columns, low_to_high, wrap
 from .._style import table as style_table
-from .._wording import column_word, count, listing
+from .._wording import NO_FIELD_KEY, column_word, count, listing
 from ..data_check import DataCheck, Problem, validate_input_tables
 from ..metadata import (
     CONDITION_COLUMN,
     MORPHOBRICKS_GROUP_COLUMNS,
     TECHNICAL_REPEAT_COLUMN,
-    WITHIN_FOV_METADATA_COLUMNS,
     column_names,
     refuse_former_repeat,
-    sorted_labels,
 )
 from ..sampling_unit._experiments import experiments
-from ..schema import ValidatedInput, fov_positions, observation_words
+from ..sampling_unit._text_bank import section
+from ..schema import observation_words
+from ._overview_counts import LAYOUT, field_counts, layout_of, overview_counts, within_field_values
 from ._value_checks import AS_GIVEN, given_text, normalised_features, value_checks
 from .report_status import data_check_status
+
+TEXT = section("dataset").dataset
 
 MAX_FEATURES_LISTED = 12
 MAX_VALUES_LISTED = 12
@@ -78,22 +81,24 @@ def _sub_experiments(family: dict[Any, int], compared: dict[Any, list[Any]], con
     head = f"{len(members)} sub-experiments, each"
     if len(sizes) == 1:
         conditions, held = next(iter(sizes))
-        text = (
-            f"{head} of {count(conditions, 'condition')} and its own {control} in its own "
-            f"{count(held, 'biological repeat')}"
+        text = TEXT["own control, some"].format(
+            head=head,
+            conditions=count(conditions, "condition"),
+            control=control,
+            repeats=count(held, "biological repeat"),
         )
         if len(members) <= 3:
             text += f" ({'; '.join(listing(names, 4) for names in members.values())})"
         return text
     each = "; ".join(f"{listing(names, 4)} in {repeats[n]}" for n, names in members.items())
-    return f"{head} with its own {control} in its own repeats: {each}"
+    return TEXT["own control"].format(head=head, control=control, each=each)
 
 
 # The fields acquired empty, when the FOV table was rebuilt from the observations (T5):
 # ``settings["fovs_from_observations"]``, set by ``with_unknown_empty``.
-UNKNOWN_EMPTY = ", empty fields unknown (the FOV table was rebuilt from the observations)"
+UNKNOWN_EMPTY = TEXT["empty unknown"]
 # An embedding-only report's observation table (owner, 2026-10-06).
-NO_FEATURES = "No explainable features: the other feature tables alone are read."
+NO_FEATURES = TEXT["no features"]
 
 
 @owned("counts", "layout", "settings")
@@ -121,7 +126,7 @@ class DatasetOverview:
     - ``warnings``: the data check's warnings (``check_tables``), when one was given.
     - ``value_checks``: the checks of the values that found something (``_value_checks``:
       fields more alike than chance, features with few distinct values, one sentence per
-      group of duplicated or derived features), as sentences.
+      group of duplicated or derived features), each its name and its sentence.
     """
 
     counts: dict[str, Any]
@@ -129,7 +134,7 @@ class DatasetOverview:
     features: tuple[str, ...]
     settings: dict[str, Any]
     warnings: tuple[Problem, ...] = ()
-    value_checks: tuple[str, ...] = ()
+    value_checks: tuple[tuple[str, str], ...] = ()
 
     def summary(self, max_features_listed: int = MAX_FEATURES_LISTED, detail: str = "short") -> str:
         """``"short"``: what the tables hold in a few lines, with the data checks' marker;
@@ -161,8 +166,14 @@ class DatasetOverview:
         # The layout's own levels need no words; another field key is said.
         standard = set(settings["fov_key"]) <= {*MORPHOBRICKS_GROUP_COLUMNS, "position_id"}
         key = "" if standard else f"; a field is {group_columns(settings['fov_key'])}"
-        each = f" (one {unit} per field)" if one else ""
-        lines = [f"{objects} in {count(c['fields'], 'field')}{each}{empty}{key}."]
+        each = f" (one {unit} per field)" if one and unit != "field" else ""
+        within = (
+            ""
+            if rows_are_fields(unit, c["objects"], c["fields"])
+            else f" in {count(c['fields'], 'field')}"
+        )
+        fields = f"{within}{each}{empty}{key}"
+        lines = [f"{objects}{'' if settings.get(NO_FIELD_KEY) else fields}."]
         normalized = settings.get("normalized")
         values = f": {normalized}" if normalized else f" {settings.get('given', AS_GIVEN)}"
         lines.append(
@@ -176,10 +187,10 @@ class DatasetOverview:
         if design:
             lines.append(design)
         for axis, (low, high) in settings.get("planes", {}).items():
-            lines.append(f"{axis!r}: {low_to_high(low, high)} planes per field, one field each.")
+            lines.append(TEXT["planes"].format(axis=axis, planes=low_to_high(low, high)))
         status, text = data_check_status(self)
         lines.append(f"{status.marker} {text[:1].upper()}{text[1:]}.")
-        lines += [f"{Status.CAUTION.marker} {check}" for check in self.value_checks]
+        lines += [f"{Status.CAUTION.marker} {name}: {said}" for name, said in self.value_checks]
         return lines
 
     def _design_line(self) -> str | None:
@@ -205,18 +216,24 @@ class DatasetOverview:
             else f"{count(c['groups'], 'analysis group')} ({group_columns(group_cols)}), each "
             "analysed apart"
             if group_cols
-            else "every field in one group (pooled)"
+            else TEXT["pooled"]
         )
-        per = self.layout["fields"] if len(self.layout) and "fields" in self.layout else []
-        spread = ""
-        if len(per):
-            fields = " to ".join(dict.fromkeys(f"{int(end(per))}" for end in (min, max)))
-            # One observation per field: the fields are the cells a biologist counts.
-            word = observation_words(settings)[1] if c["objects"] == c["fields"] else "fields"
-            each = "one value" if settings.get(SINGLE_VALUES) else f"{fields} {word}"
-            spread = f"; {each} per condition and repeat"
+        spread = self._spread()
         joined = "; ".join(parts) if arrangement else ", ".join(parts)
         return f"{joined + '; ' if parts else ''}{groups}{spread}."
+
+    def _spread(self) -> str:
+        """The fields (or observations, one per field) of each condition and repeat."""
+        per = self.layout.get("fields", ())
+        if not len(per):
+            return ""
+        if self.settings.get(SINGLE_VALUES):
+            return TEXT["one value"]
+        fields = " to ".join(dict.fromkeys(f"{int(end(per))}" for end in (min, max)))
+        # One observation per field: the fields are the cells a biologist counts.
+        alone = self.counts["objects"] == self.counts["fields"]
+        one, many = observation_words(self.settings) if alone else ("field", "fields")
+        return f"; {fields} {one if fields == '1' else many} per condition and repeat"
 
     def arrangement(self) -> str:
         """How the conditions fall across the repeats when not every condition is in every
@@ -264,7 +281,7 @@ class DatasetOverview:
         per = layout.get("technical_repeats", [])
         wells = count(c["technical_repeats"], "well")
         if len(per) and int(min(per)) == int(max(per)) == 1:
-            each = "one well per condition in each repeat"
+            each = TEXT["one well"]
             return f"{each}, {wells}" if apart else f"{each} ({wells})"
         low, high = (int(min(per)), int(max(per))) if len(per) else (0, 0)
         each = f"{low}" if low == high else f"{low} to {high}"
@@ -282,10 +299,11 @@ class DatasetOverview:
         else:
             empty = f", {c['empty_fields']} of them without {words}" if c["empty_fields"] else ""
             fields = count(c["fields"], "acquired field")
+        own = rows_are_fields(unit, c["objects"], c["fields"])
+        within = "" if own else f" in {fields}{empty}"
         lines = [
             (
-                f"{count(c['objects'], unit, words)}{declared} in "
-                f"{fields}{empty}; "
+                f"{count(c['objects'], unit, words)}{declared}{within}; "
                 f"a field is identified by {', '.join(self.settings['fov_key'])}."
             ),
             (
@@ -300,9 +318,9 @@ class DatasetOverview:
             lines.append(self._technical_line(technical_col))
         for axis, (low, high) in self.settings.get("planes", {}).items():
             lines.append(
-                f"{axis!r} takes {low_to_high(low, high)} values per field: {words} of several "
-                "planes, "
-                "channels or frames of one field (declared as plane-level rows)."
+                TEXT["several per field"].format(
+                    axis=axis, values=low_to_high(low, high), words=words
+                )
             )
         lines += self._grouping_lines(words)
         lines += self._closing_lines()
@@ -328,13 +346,12 @@ class DatasetOverview:
         condition_col, repeat_col = self.settings["condition_col"], self.settings["repeat_col"]
         group_cols = self.settings.get("group_cols", ())
         if condition_col is None and repeat_col is None and group_cols:
-            text = (
-                f"No condition or repeat column; the analysis groups are {', '.join(group_cols)} "
-                f"({count(c['groups'], 'group')}), each analysed apart."
+            text = TEXT["no condition"].format(
+                columns=", ".join(group_cols), groups=count(c["groups"], "group")
             )
             return [text]
         if condition_col is None and repeat_col is None:
-            return ["No condition or repeat column: every field is one group (all fields pooled)."]
+            return [TEXT["one group"]]
         lines = [self._columns_line()]
         arrangement = self.arrangement()
         if arrangement:
@@ -362,7 +379,7 @@ class DatasetOverview:
                 f"({repeat_col}: {_listed(names, MAX_VALUES_LISTED)})"
             )
         else:
-            parts.append("no repeat column (one implicit repeat)")
+            parts.append(TEXT["no repeat"])
         return "; ".join(parts) + "."
 
     def _layout_table(self, words: str) -> str:
@@ -372,10 +389,7 @@ class DatasetOverview:
         technical_col = self.settings["technical_col"]
         table = self.layout.copy()
         if len(table) > 40:
-            return (
-                f"  ({len(table)} condition-and-repeat combinations: too many to list; "
-                "DatasetOverview.layout holds them)"
-            )
+            return "  " + TEXT["too many"].format(n=len(table))
         header = [col for col in (condition_col, repeat_col) if col is not None]
         columns = ["fields", "empty", words]
         keys = ["fields", "empty_fields", "objects"]
@@ -402,97 +416,18 @@ class DatasetOverview:
         status, text = data_check_status(self)
         if self.warnings:
             lines.append(
-                f"{status.marker} The data check found {count(len(self.warnings), 'warning')} "
-                "(check_tables says where and how to fix each):"
+                TEXT["found"].format(
+                    marker=status.marker, warnings=count(len(self.warnings), "warning")
+                )
             )
             lines += [f"  - {problem.title}" for problem in self.warnings]
         else:
             lines.append(f"{status.marker} {text[:1].upper()}{text[1:]}.")
-        lines += [f"{Status.CAUTION.marker} {check}" for check in self.value_checks]
+        lines += [f"{Status.CAUTION.marker} {name}: {said}" for name, said in self.value_checks]
         return lines
 
 
-def _within_field_values(data: Any) -> dict[str, tuple[int, int]]:
-    """For each within-field coordinate that varies within a field: its fewest and most values."""
-    planes = {}
-    key = list(data.fov_key)
-    for axis in WITHIN_FOV_METADATA_COLUMNS:
-        if axis not in data.objects.columns or axis in data.feature_cols:
-            continue
-        per_field = data.objects.groupby(key, sort=False, dropna=False)[axis].nunique()
-        if len(per_field) and int(per_field.max()) > 1:
-            planes[axis] = (int(per_field.min()), int(per_field.max()))
-    return planes
-
-
 _KEY_ARGUMENTS = ("condition_col", "repeat_col", "technical_col")
-_LAYOUT = ("fields", "objects", "empty_fields", "technical_repeats")
-
-
-def field_counts(data: ValidatedInput) -> pd.DataFrame:
-    """The FOV table with each field's observations (``objects``, 0 if none) and whether it
-    holds none (``empty_fields``), for the overview and notebook; such group names refused."""
-    names = [*data.group_cols, *data.fov_key]
-    refuse_result_names(names, ("objects", "empty_fields"), "field count", "group_cols or fov_col")
-    positions = fov_positions(data, data.fovs)
-    per_field = pd.Series(positions[positions >= 0]).value_counts()
-    table = data.fovs.copy()
-    table["objects"] = [int(per_field.get(i, 0)) for i in range(len(table))]
-    table["empty_fields"] = table["objects"] == 0
-    return table
-
-
-def _layout(
-    table: pd.DataFrame, keys: list[str], technical_col: str | None, first: Any
-) -> pd.DataFrame:
-    """The fields, empty fields, observations (and technical repeats) per condition and
-    repeat (``keys``), the control ``first``, then sorted labels."""
-    aggregations = {
-        "fields": ("objects", "size"),
-        "empty_fields": ("empty_fields", "sum"),
-        "objects": ("objects", "sum"),
-    }
-    if technical_col is not None:
-        aggregations["technical_repeats"] = (technical_col, "nunique")
-    if not keys:
-        return pd.DataFrame(columns=list(aggregations))
-    grouped = table.groupby(keys, sort=False, dropna=False, observed=True)  # acquired only
-    layout = grouped.agg(**aggregations).reset_index()
-    layout["empty_fields"] = layout["empty_fields"].astype(int)
-    # The control first, then sorted labels: the row order of the tables is not data.
-    ranks = [
-        layout[col].map({v: i for i, v in enumerate(sorted_labels(layout[col], first))})
-        for col in keys
-    ]
-    order = sorted(range(len(layout)), key=lambda i: tuple(int(r.iloc[i]) for r in ranks))
-    return layout.iloc[order].reset_index(drop=True)
-
-
-def _overview_counts(
-    data: ValidatedInput,
-    table: pd.DataFrame,
-    keys: list[str],
-    columns: tuple[str | None, str | None, str | None],
-) -> dict[str, int]:
-    """The counts of the overview; ``columns`` are the condition, repeat and technical-repeat
-    columns found (None when absent)."""
-    condition_col, repeat_col, technical_col = columns
-    if technical_col is None:
-        technical_repeats = 0
-    else:
-        technical_repeats = len(table[[*keys, technical_col]].drop_duplicates())
-    return {
-        "objects": len(data.objects),
-        "fields": len(data.fovs),
-        "empty_fields": int(table["empty_fields"].sum()),
-        "features": len(data.feature_cols),
-        "conditions": int(table[condition_col].nunique(dropna=False)) if condition_col else 0,
-        "repeats": int(table[repeat_col].nunique(dropna=False)) if repeat_col else 0,
-        "technical_repeats": technical_repeats,
-        "groups": len(data.fovs.loc[:, list(data.group_cols)].drop_duplicates())
-        if data.group_cols
-        else 1,
-    }
 
 
 def dataset_overview(
@@ -539,11 +474,11 @@ def dataset_overview(
     technical_col = technical_col if technical_col in data.fovs.columns else None
     keys = [col for col in (condition_col, repeat_col) if col is not None]
     for argument, column in zip(_KEY_ARGUMENTS, (condition_col, repeat_col, technical_col)):
-        refuse_result_names([column] if column else [], _LAYOUT, "overview's layout", argument)
+        refuse_result_names([column] if column else [], LAYOUT, "overview's layout", argument)
     table = field_counts(data)
-    layout = _layout(table, keys, technical_col, dict(control or {}).get(condition_col))
+    layout = layout_of(table, keys, technical_col, dict(control or {}).get(condition_col))
     layout = with_scope(layout, False, "empty_fields")  # what its fields are (#688)
-    counts = _overview_counts(data, table, keys, (condition_col, repeat_col, technical_col))
+    counts = overview_counts(data, table, keys, (condition_col, repeat_col, technical_col))
     settings: dict[str, Any] = {
         ACQUISITION: acquisition_identity(data),
         "observation_unit": data.observation_unit,
@@ -553,7 +488,7 @@ def dataset_overview(
         "repeat_col": repeat_col,
         "technical_col": technical_col,
         "group_cols": tuple(data.group_cols),
-        "planes": _within_field_values(data),
+        "planes": within_field_values(data),
         "normalized": normalized,
         "feature_tables": list(feature_tables),
         "control": dict(control or {}).get(condition_col),
@@ -566,6 +501,8 @@ def dataset_overview(
     held = normalised_features(data, condition_col or CONDITION_COLUMN, settings["control"])
     checks = value_checks(data, control_experiments, condition_col or CONDITION_COLUMN, held)
     settings["given"] = given_text(held, settings["control"])
+    settings[NO_FIELD_KEY] = rows_are_units(data.observations, data.fovs)
+    settings[SAMPLES] = samples(data.observations, data.observation_unit, data.fovs)
     settings[SINGLE_VALUES] = single_values(data.observations, data.observation_unit)
     found = DatasetOverview(counts, layout, tuple(data.feature_cols), settings, warnings, checks)
     return with_unknown_empty(found) if data.fovs_from_observations else found  # #688
@@ -594,7 +531,7 @@ def normalized_sentence(
     is the declared unit's plural (``images``), ``objects`` when none was declared."""
     where = f"the same {column_word(repeat_col)}" if repeat_col else "the whole table"
     named = control_name(control)
-    return f"every feature divided by the mean of the control {named} {observations} of {where}"
+    return TEXT["normalised"].format(named=named, observations=observations, where=where)
 
 
-__all__ = ["DatasetOverview", "dataset_overview", "field_counts", "normalized_sentence"]
+__all__ = ["DatasetOverview", "dataset_overview", "normalized_sentence"]

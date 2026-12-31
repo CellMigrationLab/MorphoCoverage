@@ -1,1 +1,0 @@
-- A made-up patch table with its FOV table and settings in `data/morphobricks`, an example of the whole route from a table to the report, run by the tests through the command line (#690).

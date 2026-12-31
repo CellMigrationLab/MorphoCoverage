@@ -1,0 +1,202 @@
+# “When was it enough?”: the field from which everything wanted was preserved.
+[adequacy]
+reliably = """
+'Reliably' means every later field count, up to the last available field, also preserved it; each
+hold-out is a random set of held-back fields, and with few fields two can be the same."""
+"not in half" = "not within the fields available (up to {most}) in half or more of runs"
+"not in 90%" = "not within the fields available (up to {most}) in more than 10% of runs"
+"none judged" = """
+judged on held-back fields, what you wanted could not be judged at any field count (the outcome was
+undefined in every run)."""
+"not preserved" = "everything you wanted was not preserved {missed}"
+preserved = "everything you wanted was first preserved at {first} and {lasting}"
+unjudged = "; {runs_out} of {runs} runs could not be judged and are left out"
+"not confirmed" = """
+; in {runs_cut} of {runs} runs the last fields could not be judged, so it was not confirmed
+reliably there"""
+judged = "judged on held-back fields, {text} (medians; {tail}{skipped})."
+"judged, table" = """
+Judged on held-back fields ({wanted}): the field from which everything wanted was preserved
+(medians over hold-outs and orders{over}):"""
+"unjudged, table" = """
+{groups}{runs_out} of {runs} runs could not be judged at any field count and are left out"""
+"not confirmed, table" = """
+{groups}in {runs_cut} of {runs} runs the last fields could not be judged, so 'reliably' was not
+confirmed there"""
+"each target" = "Each target on its own, reliably preserved from:"
+stops = """
+When each rule would have first said stop (median field{over}; 'kept from': the field from which it
+kept saying stop):"""
+head = "{group}when was it enough? (medians over hold-outs and orders)"
+"stops, full" = """
+When each rule would have first said stop (medians; 'kept from': from which field it kept saying
+stop; never: not within the fields available in half or more of runs):"""
+"target not judged" = "{label}: could not be judged in any run."
+
+# “Which rule saves fields at the same risk?”: each family against a fixed number of fields.
+[frontier]
+never = "never got there at any setting tried"
+lapse = """
+met this risk at {setting} (risk {risk}) but not from there on: at {exceeded_setting}, with more
+fields, the risk was {exceeded_risk}, so no setting is taken as safe"""
+"never, family" = "{family}: never got there at any setting tried."
+"lapse, fixed" = "a fixed number of fields {lapse}; no rule is scored against it at this level."
+"never, fixed" = """
+a fixed number of fields never got there within the fields available, so no rule can be scored
+against it at this level."""
+"no fixed count" = """
+{family} at {setting}: {fields} on average (risk {risk}), with no fixed count to compare."""
+"few resamples" = """
+, no interval: only {share} of the resamples reached this risk for both (at least {least} are
+needed)"""
+"some resamples" = "from the {share} of the resamples in which both reached this risk"
+"few units" = """
+No interval: only {units} units{named} to resample, and at least {least} are needed for one near
+its level"""
+"one unit" = "No interval: there is a single unit{named} to resample"
+"not experiments" = "hold-outs and orders are not independent experiments"
+"fewer acquired" = ", {mean} on average as some acquisitions had fewer"
+"fixed count" = "a fixed number of fields needed {needed}{mean} (risk {risk})."
+"no better" = "does as well as the fixed count, no better"
+adaptive = "; its stops follow the fields each acquisition needed with Spearman {rho:.2f}"
+"lapse, short" = "a fixed count {lapse}; no rule is scored against it"
+"never, short" = "a fixed count never got there within the fields available; no rule is scored"
+"not scored" = "not scored (a fixed count never met it lastingly)"
+"no family" = "no rule family given; a fixed {fixed} got there"
+"no rule" = "no rule got there; a fixed {fixed} did"
+"no interval" = "no rule beats a fixed {fixed} (no interval)"
+level = "Stopping too early in at most {risk} of acquisitions:"
+"level, short" = "Stopping too early in at most {risk} of acquisitions: {baseline}."
+"never, all" = "No rule got there at any setting tried."
+"held back" = "Risk is judged on held-back fields."
+resampled = """
+Intervals resample the {units} units{named}, treated as independent, widened for their number
+(approximate)"""
+"resampled, few" = """
+Intervals resample the {units} units{named}, treated as independent, widened for their number
+(approximate: with fewer than {many} units they cover the truth less often than stated)"""
+
+# “Could I have sampled more efficiently?”: the same positions in another order.
+[order]
+"no preference" = "a null result, not a preference for any order"
+travel = """
+Medians over hold-outs and orders; stage travel is the straight-line path between successive
+fields."""
+"got there" = " between the orders that got there"
+"left out" = """
+{unjudged} of {runs} could not be judged at any field count (the outcome was undefined) and are
+left out of the medians"""
+head = """
+Fields until reliably enough {judged}, median over hold-outs and orders, in {groups}{where}:"""
+differ = "The orders differ by more than one field in {groups}:"
+same = "In {groups} the orders do not differ by more than one field: {reading}."
+"not compared" = """
+Not compared in {groups} ({named}): some order was not reliably enough in half or more of its
+runs."""
+"not judged" = "not judged (undefined in every run)"
+"not in half" = "not in half or more of runs"
+"question, full" = """
+Could the same positions have been visited in a better order? Reliably enough {judged}, per group
+and order:"""
+"same, full" = "The orders do not differ by more than one field {judged} in {groups}: {reading}."
+"differ, full" = "The orders differ by more than one field in {groups}."
+
+# “How many fields should I image next time?”: the fields that were enough, sample by sample.
+[protocol]
+"judged in part" = """
+at some field counts {samples} judged on only some of the hold-outs (the others could not judge
+it)"""
+"not judged" = "{samples} could not be judged at this depth"
+"judged in part, depth" = """
+{samples} judged on only some of the hold-outs (the others could not judge the criterion)"""
+"needs more" = "Needs more fields than could be judged: {named}."
+"needs more, short" = "{samples} needed more fields than could be judged ({named})"
+"all fields" = " (all fields enough in {share} of hold-outs)"
+capped = """
+even every available field together was enough in fewer than {threshold} of hold-outs: the
+held-back fields are themselves a sample and cap what can be shown, so these are not counted as
+needing more fields"""
+"capped, short" = """
+for {capped} of {hard} {samples} every available field together was enough in fewer than
+{threshold} of hold-outs ({shares})"""
+"never judged" = "Could not be judged at any depth: {named}."
+"never judged, short" = "could not be judged at any depth: {named}"
+"not checked" = """
+Not checked on {units} whose {samples} had fewer fields than the number chosen on the others:
+{named}."""
+"not checked, short" = """
+not checked on {units} with fewer fields than the number chosen on the others ({named})"""
+"left out" = """
+Choosing the number on the other {units} ({fields}) and checking it on the one left out: enough for
+{served} of {total} {samples}."""
+"one unit" = "With a single {unit}, no number can be chosen on other {units} and checked on it."
+"no number" = """
+For {unchosen}, the others reached no number that served enough {samples}, so nothing was checked
+there."""
+"rests on one" = """
+With 1 {unit} the field count rests on that {unit} alone: it covers the variation between its
+fields, not how other {units} or {samples} differ, so check it on the next experiment before fixing
+a protocol."""
+"rests on few" = """
+With {counted} the field count is a guide: it rests on these {units}, so check it on the next
+experiment before fixing a protocol."""
+head = """
+Fields per {sample}, for experiments like this one{pooled} ({n_samples} {sample_words} in {n_units}
+{unit_words}; a {sample} counts when at least {threshold} of random acquisitions were enough):"""
+columns = """
+All served from: every {sample} that could be judged was served at that count and every larger one.
+Needed: the median (range) of the fields each needed. Left-out check: the number chosen on the
+other {units}, tried on the one left out."""
+"capped, reason" = """
+Every available field enough in fewer than {threshold} of hold-outs: the held-back fields are
+themselves a sample and cap what can be shown, so those {samples} are not counted as needing more
+fields."""
+"not checked, reason" = """
+Not checked: on the other {units} no number of fields served enough {samples} to be tried on the
+one left out."""
+"head, full" = """
+{stratum}: fields per {sample} for {label} ({samples} in {units}; a {sample} counts when at least
+{threshold} of random acquisitions were enough)"""
+"not assessed" = "Not assessed: no sample had a reliability curve to count."
+"too few fields" = "no {sample} had that many fields to judge"
+"not judged here" = """
+no {sample} could be judged at this depth (the criterion could not be judged against their
+held-back fields)"""
+"too few or not judged" = """
+no {sample} could be judged at this depth ({beyond} had fewer fields than that; for {undefined} the
+criterion could not be judged against their held-back fields)"""
+"median not reached" = """
+Fields needed per {sample}: median not reached within the listed counts (only {reached} got
+there{spread})."""
+
+# How often a number of random fields was enough.
+[reliability]
+"random draws" = "fields are treated as random draws, as random-position sampling does"
+conservative = """
+the shares are conservative by construction: the held-back fields are a sample too, and their own
+error counts against the drawn fields, so a field count read from this curve errs high"""
+ceiling = "the held-back fields are themselves a sample, so the curve cannot be read above this"
+"judged of" = " of the {judged} that could judge it"
+"all fields" = """
+All {fields} available fields together were enough in {share} of {splits}{judged}: {ceiling}."""
+"not computed" = """
+How often all {stream} available fields together were enough was not computed: the held-back fields
+are themselves a sample, so a flat curve may be capped by them rather than by the fields."""
+repeated = """
+the {splits} splits repeat hold-outs (too few fields or blocks to hold back a different set each
+time): splits of the same hold-out differ only by the random draws, so the spread across splits is
+partly draw noise, and the curve rests on {references}, not {splits}"""
+head = "How often that many random fields were enough, judged on held-back fields{over}:"
+"last row" = "the row of all available fields together is the ceiling of its table: {ceiling}"
+"judged in part" = """
+not every hold-out or draw could be judged {groups}: the shares are over those that could (the full
+form says how many)"""
+"not judged" = """
+{label}: could not be judged against any of the held-back fields {held_back}, so nothing is said
+there at any field count"""
+"head, full" = "{group}how many fields do you need for {label}?"
+"held back" = " {fields} or more held-back fields in"
+"none judged" = """
+Held back {fields} in {splits}; the criterion could not be judged against any of them, so nothing
+is said at any field count."""
+judged = "Judged on{held} {splits}; nothing is said beyond {beyond}."

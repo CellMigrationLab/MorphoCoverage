@@ -12,7 +12,7 @@ same everywhere; the numbers inside go through ``_wording``.
   answered, but look at this (met in some groups only, a caution applies, an
   estimate is uncertain); ❌ a problem that changes how the answers are read
   or acted on; ➖ not assessed.
-- ``headline``: ``"⚠️ 2. Did I sample enough? — ..."``, a marker, a title and
+- ``headline``: ``"⚠️ Did I image enough? — ..."``, a marker, a title and
   its one-line answer.
 - ``group_label`` (``"MOCK · 1A · B6"``) and ``group_columns`` (the columns,
   named once per section).
@@ -160,6 +160,11 @@ def _value(value: Any) -> str:
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return "(none)"
     return str(value)
+
+
+def condition_name(value: Any) -> str:
+    """A condition as the page names it; without one (``"single"``), what is drawn: all fields."""
+    return "all fields" if value is None or value == SINGLE_LEVEL else str(value)
 
 
 def group_label(group: Mapping[str, Any]) -> str:

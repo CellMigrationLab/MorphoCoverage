@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pytest
 from _helpers_workflows import _scenario_report
@@ -17,8 +14,6 @@ from morphocoverage.sampling_unit.contrast_sampling import (
     sampling_row,
 )
 from morphocoverage.statistics import cohen_d
-
-SCENARIOS = Path(__file__).resolve().parents[1] / "data" / "scenarios"
 
 
 def test_the_exact_interval_of_d_covers_at_its_level() -> None:
@@ -62,34 +57,9 @@ def test_shown_within_a_repeat_holds_its_false_alarm_rate_and_needs_five_fields(
 def test_question_2_says_not_assessable_below_five_fields_a_side() -> None:
     # e01: three fields a side in each repeat.
     text = " ".join(_scenario_report("e01_two_repeats").summary("full").split())
-    assert f"not assessable: fewer than {MIN_FIELDS} fields a side" in text
+    assert f"at least {MIN_FIELDS} fields for each condition in each repeat are needed" in text
     assert "yes, in these wells" not in text
     assert "not assessed: too few fields" not in text
-
-
-def test_the_moderated_paired_t_borrows_the_familys_variance() -> None:
-    # A10: the P1 candidate (limma-style empirical Bayes) for 3 near-identical repeats.
-    sys.path.insert(0, str(SCENARIOS.parent / "simulations"))
-    try:
-        from decisions.candidates import repeat_means
-    finally:
-        sys.path.remove(str(SCENARIOS.parent / "simulations"))
-    rng = np.random.default_rng(15)
-    family = {f"f{i}": rng.normal(0, 0.18, 3) for i in range(30)}
-    family["steady"] = np.array([0.180, 0.182, 0.184])
-    found = repeat_means.moderated_t(family)
-    assert repeat_means.t_summary(family["steady"])["p"] < 1e-3
-    assert found["steady"]["p"] > 0.01
-    assert found["steady"]["prior_df"] > 0
-    # Calibrated under the null at 3 repeats: about 5% of the features at p <= 0.05.
-    rejected = [
-        result["p"] <= 0.05
-        for _ in range(200)
-        for result in repeat_means.moderated_t(
-            {f"f{i}": rng.normal(0, rng.choice([0.1, 0.2]), 3) for i in range(20)}
-        ).values()
-    ]
-    assert 0.03 <= np.mean(rejected) <= 0.07
 
 
 def test_several_cells_a_field_show_no_more_differences_than_the_interval_says() -> None:

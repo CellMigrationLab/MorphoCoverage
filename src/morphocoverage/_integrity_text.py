@@ -20,6 +20,7 @@ import pandas as pd
 
 from . import _integrity_match as match
 from ._caveats import assumption, caveat_lines
+from ._report_text import section
 from ._style import (
     NOT_ASSESSED,
     Status,
@@ -32,6 +33,8 @@ from ._style import (
 )
 from ._wording import count, listing
 
+TEXT = section("integrity").integrity
+
 if TYPE_CHECKING:
     from pandas.core.groupby import DataFrameGroupBy
 
@@ -41,10 +44,9 @@ if TYPE_CHECKING:
 SUMMARY_LINES = 12
 PRECISION = f"to {match.DIGITS} significant digits"
 TITLE = "Data integrity"
-_WHAT_TO_DO = (
-    "Check where these fields came from (a file read or exported twice, a field identifier "
-    "reused, a copy in another unit, a merge that repeats rows) before reading the answers."
-)
+# What one finding, and several, are called in a report.
+COPIES = ("copy of a field", "copies of fields")
+_WHAT_TO_DO = TEXT["what to do"]
 
 
 def integrity_status(result: IntegrityResult) -> Status:
@@ -83,12 +85,12 @@ def _verdict(result: IntegrityResult, status: Status) -> str:
         involved = result.fields_involved()
         found = count(len(result.findings), "finding")
         fields = count(len(involved), "field")
-        return f"{found} in {fields} (structure to inspect, not a judgment)"
+        return TEXT["found"].format(found=found, fields=fields)
     if status is Status.NOT_ASSESSED:
-        return "no check could be applied to these features"
+        return TEXT["no check"]
     if rows_only(result):
-        return "nothing found, but copies can only be partly checked here"
-    return "nothing found by the exact copy checks"
+        return TEXT["partly checked"]
+    return TEXT["nothing found"]
 
 
 # The checks that compare whole fields (the others compare rows).
@@ -116,12 +118,12 @@ def _checked(settings: dict[str, Any], short: bool = False) -> str:
             f"{settings.get('observation_words', 'observations')} checked on "
             f"{count(len(features), 'feature')}, {PRECISION}."
         )
-    return (
-        f"Exact checks for copied data, {PRECISION}: "
-        f"{count(settings.get('n_fovs', 0), 'field')} and "
-        f"{settings.get('n_observations', 0)} "
-        f"{settings.get('observation_words', 'observations')} checked, on "
-        f"{settings.get('features_compared', 'the declared features')}."
+    return TEXT["checked"].format(
+        precision=PRECISION,
+        fields=count(settings.get("n_fovs", 0), "field"),
+        observations=settings.get("n_observations", 0),
+        words=settings.get("observation_words", "observations"),
+        features=settings.get("features_compared", "the declared features"),
     )
 
 
@@ -139,7 +141,7 @@ def _groups(findings: pd.DataFrame) -> DataFrameGroupBy:
 
 def _in(key: tuple[Any, ...]) -> str:
     """`` in DINOv2``: the table or tables a group of findings was found in (owner,
-    2026-10-06), empty with the explainable features alone."""
+    2026-10-06), empty with the named features alone."""
     return f" in {key[3]}" if len(key) > 3 else ""
 
 
@@ -164,7 +166,7 @@ def _capped(lines: list[Any], unit: str) -> tuple[list[Any], str | None]:
     if len(lines) <= SUMMARY_LINES:
         return lines, None
     more = count(len(lines) - SUMMARY_LINES, unit)
-    tail = f"and {more} of findings (IntegrityResult.findings lists every one)"
+    tail = TEXT["more"].format(more=more)
     return lines[:SUMMARY_LINES], tail
 
 
@@ -246,8 +248,9 @@ def _coverage(settings: dict[str, Any]) -> list[str]:
             )
         if uniform:
             parts.append(
-                f"{count(uniform, 'field')} fewer than {settings['min_objects']} distinct values "
-                "of every continuous feature, so a coincidence could not be ruled out"
+                TEXT["too uniform"].format(
+                    fields=count(uniform, "field"), least=settings["min_objects"]
+                )
             )
         lines.append(
             f"Whole fields compared: {compared} of {n_fovs}"
@@ -256,9 +259,11 @@ def _coverage(settings: dict[str, Any]) -> list[str]:
     recurring = settings.get("recurring_observations", 0)
     if recurring:
         lines.append(
-            f"{count(recurring, 'observation')} {'recurs' if recurring == 1 else 'recur'} in "
-            f"{match.RECURRING} or more fields (identical low-information objects, such as hot "
-            "pixels or empty background) and were set aside, not counted as copied."
+            TEXT["recurring"].format(
+                observations=count(recurring, "observation"),
+                recur="recurs" if recurring == 1 else "recur",
+                least=match.RECURRING,
+            )
         )
     return lines
 
@@ -266,10 +271,5 @@ def _coverage(settings: dict[str, Any]) -> list[str]:
 def _out_of_reach(settings: dict[str, Any]) -> str:
     """What no exact check can see: a standing assumption of every run of the checks."""
     return assumption(
-        f"Out of reach of these checks: a copy re-rounded to fewer than {match.DIGITS} "
-        f"significant digits, a block of fewer than {settings.get('block_length', 10)} "
-        "observations that is not the whole of the smaller field, a copy with feature "
-        "columns swapped or a feature (or a value) missing in one copy only, and "
-        "observations pasted into two or more other fields "
-        "(they read as recurring)."
+        TEXT["out of reach"].format(digits=match.DIGITS, block=settings.get("block_length", 10))
     )

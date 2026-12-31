@@ -17,11 +17,10 @@ from _helpers_html import _tables
 
 from morphocoverage import RareTarget
 from morphocoverage.retrospective.overview import dataset_overview
-from morphocoverage.retrospective.report_resolved import _answer, other_wells
 from morphocoverage.sampling_unit._reading_cells import FIELDS_NOT_COUNTED, chance_words
 from morphocoverage.sufficiency_text import NAME_THE_REPEAT, no_repeat_named, not_reached
 from morphocoverage.workflows import Setup, html_report, report
-from morphocoverage.workflows._html_render import adjusted_p
+from morphocoverage.workflows._html_render import screen_named
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
 SYNTHETIC = Path(__file__).resolve().parents[1] / "data" / "synthetic"
@@ -112,16 +111,13 @@ def _visible(page):
 
 
 # "cell" where it is not the report's observations: the papers' titles and journals, the
-# lab's name, and the simulations behind the cell-level test (which simulate cells).
+# lab's name.
 ALLOWED = (
     r"J Cell (?:Biol|Sci)",
     r"Cell Migration Lab",
     r"in cell biology",
     r"how many cells to average",
     r"breast cancer cell invasion",
-    r"30 cells a well",
-    r"0\.5 cell SD",
-    r"times the cells of the others",
 )
 
 
@@ -170,9 +166,8 @@ def test_a_page_on_nuclei_says_nuclei_never_cells(pages):
     for words in (text, result.summary(), result.summary(detail="full")):
         assert not _stray(words), _stray(words)
     for words in (
-        "every nucleus a point",
-        "Are there populations or groups of nuclei?",
-        "Why count fields, and not only nuclei?",
+        "Every nucleus a point",
+        "Are there distinct groups of nuclei?",
         "Nucleus-level randomization test",
         "nucleus-level screen",
     ):
@@ -184,8 +179,11 @@ def test_undeclared_observations_are_called_cells(pages):
     assert not result.results["overview"].settings["observation_unit_declared"]
     text = result.summary()
     assert text.splitlines()[0].startswith("Microscopist's report — 180 cells in 30 fields")
-    assert "10. Groups of cells?" in text and "180 cells (assumed, not declared)" in text
-    assert "every cell a point" in _visible(page)
+    assert (
+        "Are there distinct groups of cells?" in text
+        and "180 cells (assumed, not declared)" in text
+    )
+    assert "Every cell a point" in _visible(page)
 
 
 def test_the_plan_options_do_not_read_as_planning_significance(pages):
@@ -226,33 +224,26 @@ def test_a_report_on_tracks_says_tracks_never_cells(tracks):
     flat = " ".join(short.split())
     for words in (
         "Track-level screen (exploratory, as in Plot&Stats): Cohen's d on every track",
-        "track-level screen (exploratory) q",
-        "q track level",
+        "track-level screen (exploratory) p",
         "The track-level test compares the tracks themselves; it does not show that the difference",
         "Candidates come from the track-level screen",
         # "of every condition pooled" read as a number per condition (ChatGPT, 2026-10-05).
-        "2421 tracks in all, every condition pooled, clustered on",
+        "2,421 tracks in all, every condition pooled, clustered on",
         "most of its tracks carry the label",
     ):
         assert words in flat, words
     assert "track-level test does not" in " ".join(full.split())
-    assert "Track-level screen" in page and "track-level adjusted p" in page
+    assert "Track-level screen" in page and "all tracks" in page
 
 
 def test_the_declared_labels_group_is_said_once(tracks):
     """The synthetic demo said "G1 is the declared rare phenotype, rare: most of its cells
     carry the label; ..." in In short and again in the card's text under it."""
-    result, page, _, _ = tracks
-    headline = result.document.headlines["populations"]
+    result, page, short, _ = tracks
+    assert result.document.headlines["populations"] == "1 group (exploratory)"
     said = "is the declared rare phenotype, rare: most of its tracks carry the label"
-    assert said in headline
-    assert said not in result.document.short["populations"]
-    start = re.search(r"groups of tracks\?\W+In short:", page)
-    assert start, page
-    card = page[start.start() :]
-    card = card[: card.index("Assumptions")]
-    assert card.count(said) == 1, card
-    assert "of its tracks carry the label rare, and it holds" in card
+    assert " ".join(short.split()).count(said) == 1
+    assert page.count(said) == 1, page
 
 
 @pytest.fixture(scope="module")
@@ -276,53 +267,13 @@ def test_a_pilot_on_patches_says_patches_never_cells(pilot):
         assert not _stray(text), _stray(text)
     assert "exploratory patch-level screen" in " ".join(short.split())
     assert "it describes the patches imaged and is good for finding candidates" in page
-    assert "patch-level d" in page
 
 
 def test_the_page_names_the_screen_once():
     """The text report already says the unit's word: the page's pass leaves it alone and
     names only what is still written of cells (the tab, the glossary)."""
-    markup = "<p>Track-level screen; Cell-level screen; q track level</p>"
-    assert adjusted_p(markup, "tracks", "track") == (
-        "<p>Track-level screen; Track-level screen; adjusted p, tracks</p>"
-    )
-    assert adjusted_p("<th>q cell level</th>") == "<th>adjusted p, cells</th>"
-
-
-@pytest.mark.parametrize(
-    ("changes", "answer"),
-    [
-        ({"resolved": True}, "yes, in these wells"),
-        ({"small": True}, "yes: in these wells any difference is small (below 0.2 SD)"),
-        ({"beyond": True}, "not settled: more than 4 times the fields would be needed"),
-        (
-            {"beyond": True, "d_objects": 0.05},
-            "not settled: more than 4 times the fields would be needed",
-        ),
-        (
-            {"between_wells": True, "d_objects": 0.6},
-            "not settled, the wells differ too much to tell: more wells in this repeat would help",
-        ),
-        (
-            dict.fromkeys(("fields_low", "fields_high"), 12.0)
-            | dict.fromkeys(("power_fields_low", "power_fields_high"), 25.0),
-            "not settled: about 12 fields a side for 1 experiment of 2, 25 for 4 of 5",
-        ),
-    ],
-)
-def test_each_comparison_is_answered_in_the_owners_words(changes, answer):
-    """Owner, 25 December 2026 (points 3 and 9) and 26 December 2026 (from the interval)."""
-    row = {"d_low": -0.5, "d_objects": 0.15}
-    row |= dict.fromkeys(("resolved", "small", "beyond"), False) | changes
-    assert _answer(row, "fields", "wells") == answer
-
-
-def test_what_shown_does_not_say_is_said_for_the_wells_imaged():
-    contrast = SimpleNamespace(settings={"unit": "technical_repeat"})
-    assert other_wells(contrast) == (
-        "Other wells of the same conditions may differ; with 1 or 2 wells a side this cannot be "
-        "judged."
-    )
+    markup = "<p>Track-level screen; Cell-level screen</p>"
+    assert screen_named(markup, "track") == ("<p>Track-level screen; Track-level screen</p>")
 
 
 def test_the_chance_is_at_least_and_never_is_within_the_fields_imaged():

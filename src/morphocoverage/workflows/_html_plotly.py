@@ -23,30 +23,34 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .._figure_layout import sentences
 from .._palette import COLOURS
 from .._repeat_groups import repeat_level
+from .._style import condition_name
 from ..data_check import validate_input_tables
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from ..plots_pairwise import (
     ALPHA,
-    APART,
-    APART_MARK,
     CELL_PANEL,
     D_CAP,
     PAIRED_PANEL,
+    SIZE_PANEL,
     UNRESOLVED_MARK,
     format_p,
     p_shade,
     paired_square,
 )
 from ..sampling_unit._null_counts import UNRESOLVED
+from ..sampling_unit._text_bank import section
 from ..schema import fov_positions
 from ._rare_share import plotted_values
+
+HOVER = section("conditions").hover
 
 ASSET = Path(__file__).with_name("assets") / "plotly-cartesian.min.js"
 MAX_POINTS = 4000
 JITTER = 0.36
+# With this many values or fewer in a typical repeat, a condition's repeats share one column.
+FEW_VALUES = 3
 
 
 @cache
@@ -81,119 +85,74 @@ def _observations(
 
 
 def _pairwise(table: pd.DataFrame, names: list[Any]) -> dict[str, Any] | None:
-    """The matrix of every pair: d in the lower-left triangle, the corrected p above."""
+    """The three heatmaps of every pair, each pair once, its row's condition against its
+    column's: Cohen's d, the randomization test's p and the paired t-test's (owner, 28 December
+    2026)."""
     n = len(names)
     if n < 2 or table is None or table.empty:
         return None
     lookup = {(r.first, r.second): r for r in table.itertuples()}
-    d = [[None] * n for _ in range(n)]
-    p = [[None] * n for _ in range(n)]
-    text = [[""] * n for _ in range(n)]
-    hover = [[""] * n for _ in range(n)]
-    for i, row in enumerate(names):
-        for j, column in enumerate(names):
-            pair = lookup.get((row, column)) or lookup.get((column, row))
-            if i == j or pair is None:
-                continue
-            d[i][j], p[i][j], text[i][j], hover[i][j] = _pair_cell(pair, row, column, i > j)
-    cells = {"lower": d, "upper": p, "text": text, "hover": hover, "lower_scale": "d"}
-    return {
-        "names": [str(c) for c in names],
-        PAIRED_PANEL: _paired_panel(lookup, names),
-        CELL_PANEL: cells,
-        "alpha": ALPHA,
-        "cap": D_CAP,
+    cells = {SIZE_PANEL: _d_cell, CELL_PANEL: _p_cell, PAIRED_PANEL: _paired_cell}
+    panels = {
+        panel: {
+            "z": [[None] * n for _ in range(n)],
+            "text": [[""] * n for _ in range(n)],
+            "hover": [[""] * n for _ in range(n)],
+            "scale": "d" if panel == SIZE_PANEL else "p",
+        }
+        for panel in cells
     }
+    for i, row in enumerate(names):
+        for j, column in enumerate(names[:i]):
+            pair = lookup.get((row, column)) or lookup.get((column, row))
+            if pair is None:
+                continue
+            for panel, cell in cells.items():
+                drawn = panels[panel]
+                drawn["z"][i][j], drawn["text"][i][j], drawn["hover"][i][j] = cell(
+                    pair, row, column
+                )
+    return {"names": [str(c) for c in names], **panels, "alpha": ALPHA, "cap": D_CAP}
 
 
-# A cell of the randomization panel: its d (lower-left), its shade of p (upper-right), its
-# text and hover.
-_Cell = tuple[float | None, float | None, str, str]
-
-
-def _pair_cell(pair: Any, row: Any, column: Any, lower: bool) -> _Cell:
-    """The cell of ``row`` and ``column`` in the randomization panel: d in the ``lower``
-    triangle, the corrected p above, or the mark of two conditions normalised to different
-    controls."""
-    if pair.status == APART:  # normalised to different controls
-        hover = f"{row} and {column}: normalised to different controls, {APART}"
-        return (0.0, None, APART_MARK, hover) if lower else (None, 0.0, "–", hover)
-    if lower:
-        return _d_cell(pair, row, column)
-    return _q_cell(pair, row, column)
+# A square: its shade (0: drawn at the pale end, to show its mark), its text and its hover.
+_Cell = tuple[float, str, str]
 
 
 def _d_cell(pair: Any, row: Any, column: Any) -> _Cell:
-    """A lower-left cell: Cohen's d of ``row`` minus ``column``."""
+    """Cohen's d of ``row`` minus ``column``."""
     value = pair.d if pair.first == row else -pair.d
     d = _number(value, 3)
-    apart = pair.shared_repeats == 0
-    text = "–" if d is None else f"{value:+.2f}" + ("†" if apart else "")
-    # A cell without a value is still drawn, at the middle colour, to show "–".
-    d = 0.0 if d is None else d
+    batch = pair.shared_repeats == 0
+    text = "–" if d is None else f"{value:+z.2f}" + ("†" if batch else "")
     mine, theirs = (pair.observations, pair.second_observations)
     if pair.first != row:
         mine, theirs = theirs, mine
-    hover = f"{row} minus {column}: Cohen's d {text} ({mine} vs {theirs} observations)" + (
-        "; imaged in different repeats, so d holds the batch too" if apart else ""
-    )
-    return d, None, text, hover
+    hover = f"{row} minus {column}: Cohen's d {text} ({mine} vs {theirs} observations)"
+    hover += HOVER["batch"] if batch else ""
+    return 0.0 if d is None else d, text, hover
 
 
-def _q_cell(pair: Any, row: Any, column: Any) -> _Cell:
-    """An upper-right cell: the randomization test's corrected p, the paired t-test's p in
-    its hover."""
-    q = float(pair.q)
-    apart = pair.shared_repeats == 0
-    p = round(p_shade(q), 3) if np.isfinite(q) else 0.0
-    text = "–" if not np.isfinite(q) else (format_p(q) + ("†" if apart else ""))
-    if pair.status == UNRESOLVED:
-        text = UNRESOLVED_MARK
-    paired = (
-        f"; the paired t-test on {pair.shared_repeats} repeats' means gives p "
-        f"{format_p(float(pair.p_paired))}"
-        if np.isfinite(float(pair.p_paired))
-        else ""
-    )
-    hover = (
-        f"{row} and {column}: randomization test on d, p {format_p(float(pair.p))},"
-        f" adjusted p {format_p(q)} (Benjamini-Hochberg over the pairs){paired}"
-        + ("; imaged in different repeats, so the batch is in it" if apart else "")
-        if np.isfinite(q)
-        else f"{row} and {column}: not tested ({pair.status})"
-    )
+def _p_cell(pair: Any, row: Any, column: Any) -> _Cell:
+    """The randomization test's p."""
+    p = float(pair.p)
     if pair.status == UNRESOLVED:
         # Tested, without a p: "unresolved", as its "?" says (review of #681).
         reason = UNRESOLVED.removeprefix("numerically unresolved: ")
-        hover = f"{row} and {column}: unresolved ({reason})"
-    return None, p, text, hover
+        return 0.0, UNRESOLVED_MARK, f"{row} and {column}: unresolved ({reason})"
+    if not np.isfinite(p):
+        return 0.0, "–", f"{row} and {column}: not tested ({pair.status})"
+    text = format_p(p)
+    return round(p_shade(p), 3), text, f"{row} and {column}: randomization test on d, p {text}"
 
 
-def _paired_panel(lookup: dict, names: list[Any]) -> dict[str, Any]:
-    """The paired t-test on the repeats' means: uncorrected p in the lower-left triangle, the
-    adjusted p of the report's table above (``plots_pairwise.with_reported``)."""
-    n = len(names)
-    lower = [[None] * n for _ in range(n)]
-    upper = [[None] * n for _ in range(n)]
-    text = [[""] * n for _ in range(n)]
-    hover = [[""] * n for _ in range(n)]
-    for i, row in enumerate(names):
-        for j, column in enumerate(names):
-            pair = lookup.get((row, column)) or lookup.get((column, row))
-            if i == j or pair is None:
-                continue
-            value, text[i][j], words = paired_square(pair, i > j)
-            target = lower if i > j else upper
-            target[i][j] = round(p_shade(value), 3) if np.isfinite(value) else 0.0
-            if not np.isfinite(value):  # why there is no p, never "not significant" (#90)
-                hover[i][j] = f"{row} and {column}: {words}"
-                continue
-            what = "p, uncorrected" if i > j else "adjusted p of the report's table"
-            hover[i][j] = (
-                f"{row} and {column}: paired t-test on {pair.shared_repeats} repeats' means "
-                f"({pair.paired_values}), {what} {text[i][j]}"
-            )
-    return {"lower": lower, "upper": upper, "text": text, "hover": hover, "lower_scale": "p"}
+def _paired_cell(pair: Any, row: Any, column: Any) -> _Cell:
+    """The paired t-test's p, or why there is none, never "not significant" (#90)."""
+    value, text, words = paired_square(pair)
+    if not np.isfinite(value):
+        return 0.0, text, f"{row} and {column}: {words}"
+    held = {"n": pair.shared_repeats, "values": pair.paired_values, "p": text}
+    return round(p_shade(value), 3), text, HOVER["paired"].format(row=row, column=column, **held)
 
 
 def _points(frame: pd.DataFrame, summaries: pd.DataFrame, seed: int) -> dict[str, Any]:
@@ -211,7 +170,7 @@ def _points(frame: pd.DataFrame, summaries: pd.DataFrame, seed: int) -> dict[str
         total += len(block)
         chunks.append((row, block))
     share = min(1.0, MAX_POINTS / total) if total else 1.0
-    out: dict[str, list] = {"x": [], "y": [], "cluster": [], "label": [], "shape": []}
+    out: dict[str, Any] = {"x": [], "y": [], "cluster": [], "label": [], "shape": []}
     for index, (row, block) in enumerate(chunks):
         if share < 1.0 and len(block):
             keep = max(1, round(len(block) * share))
@@ -230,23 +189,70 @@ def _points(frame: pd.DataFrame, summaries: pd.DataFrame, seed: int) -> dict[str
             )
             for values in block[[REPEAT_COLUMN, "technical", "field"]].itertuples(index=False)
         ]
+    out["alone"] = [int(block["value"].notna().sum()) == 1 for _, block in chunks]
     out["shown"], out["total"] = len(out["x"]), total
     return out
+
+
+def one_column(figure: Any) -> bool:
+    """Whether the page draws every condition's repeats in one column: several repeats, with
+    ``FEW_VALUES`` or fewer in a typical one (a blot, one value for each repeat)."""
+    summaries = getattr(figure, "cluster_summaries", None)
+    if summaries is None or summaries.empty or summaries[REPEAT_COLUMN].isna().any():
+        return False
+    held = summaries.loc[summaries["n"] > 0, "n"]
+    several = summaries[REPEAT_COLUMN].nunique() > 1
+    return several and len(held) > 0 and float(held.median()) <= FEW_VALUES
+
+
+def one_value(figure: Any) -> bool:
+    """Whether each repeat of the ``figure`` holds one value at most (a blot)."""
+    return bool(figure.cluster_summaries["n"].max() <= 1)
+
+
+def _one_column(spec: dict[str, Any], repeats: list[str], named: bool) -> dict[str, Any]:
+    """``spec`` with one column for each condition: its repeats from left to right, always in the
+    same order (``repeats``), with the median and quartiles of all its values; ``named``:
+    with the repeat of each point, to write above it."""
+    points, clusters = spec["points"], spec["clusters"]
+    owner = np.array([clusters[k]["condition"] for k in points["cluster"]])
+    place = {r: (i - (len(repeats) - 1) / 2) / len(repeats) for i, r in enumerate(repeats)}
+    values = np.array(points["y"], dtype=float)
+    points["x"] = [
+        round(int(c) + 0.6 * place[clusters[k][REPEAT_COLUMN]], 3)
+        for c, k in zip(owner, points["cluster"], strict=True)
+    ]
+    merged, alone = [], []
+    for index, condition in enumerate(spec["conditions"]):
+        mine = values[owner == index]
+        low, middle, high = np.quantile(mine, [0.25, 0.5, 0.75]) if len(mine) else [np.nan] * 3
+        condition["centre"] = index
+        merged.append(
+            {
+                "condition": index,
+                REPEAT_COLUMN: None,
+                "x": index,
+                "width": 1.0,
+                "median": _number(middle),
+                "low": _number(low),
+                "high": _number(high),
+            }
+        )
+        alone.append(len(mine) == 1)
+    above = [
+        {REPEAT_COLUMN: clusters[k][REPEAT_COLUMN], "x": x}
+        for k, x in zip(points["cluster"], points["x"], strict=True)
+    ]
+    points["cluster"], points["alone"] = [int(c) for c in owner], alone
+    return {**spec, "clusters": merged, "one_column": True, "named": above if named else []}
 
 
 def caption_lines(figure: Any) -> list[str]:
     """The clauses of the static figure's title, with what hovering a point gives."""
     lines = [line.strip() for line in getattr(figure, "caption", "").split("\n") if line.strip()]
     if len(lines) > 1:
-        lines[1] += "; hover for its repeat, well and field"
+        lines[1] += HOVER["dot"]
     return lines
-
-
-def interactive_caption(figure: Any) -> str:
-    """``caption_lines`` in sentences, without those the page says once above every figure
-    (``figure.said_above``, ``_html_figures``)."""
-    above = getattr(figure, "said_above", ())
-    return sentences("\n".join(line for line in caption_lines(figure) if line not in above))
 
 
 def feature_specs(
@@ -273,11 +279,11 @@ def feature_specs(
             spec = {
                 "id": name,
                 "feature": str(feature),
-                "caption": interactive_caption(figure),
                 "ylabel": figure.axes[0].get_ylabel(),
+                "from_zero": figure.from_zero,
                 "conditions": [
                     {
-                        "name": "all fields" if c is None else str(c),
+                        "name": condition_name(c),
                         "centre": round(float(centres.loc[c].mean()), 3),
                         # The static figure's own colours: each part colours its own.
                         "colour": own.get(c, colours.get(c, COLOURS[0])),
@@ -302,5 +308,8 @@ def feature_specs(
                 "points": _points(frame, summaries, setup.random_state + index),
                 "pairwise": _pairwise(getattr(figure, "pairwise", None), conditions),
             }
+            if one_column(figure):
+                repeats = sorted({str(r) for r in summaries[REPEAT_COLUMN]})
+                spec = _one_column(spec, repeats, one_value(figure))
             specs.append(spec)
     return specs

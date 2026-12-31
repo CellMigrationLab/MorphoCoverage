@@ -1,4 +1,5 @@
-"""Questions 4, 5 and 7 of the microscopist's report in their short form.
+"""“How many fields should I image next time?”, “What did the extra fields buy?” and “More fields or
+more samples?” of the microscopist's report in their short form.
 
 - **4. How many fields should I image next time?** The protocol across
   samples first (``protocol_text.protocol_short_parts``: one table, a row per
@@ -39,7 +40,8 @@ def _join(parts: list[tuple[list[str], list[str]]], indent: int) -> str | None:
 
 
 def next_time_short(reliability: Any, protocol: Any, indent: int = 2) -> str | None:
-    """Question 4, short: the protocol table, the per-group curves, the caveats once."""
+    """“How many fields should I image next time?”, short: the protocol table, the per-group curves,
+    the caveats once."""
     parts = []
     if protocol is not None:
         parts.append(protocol_short_parts(protocol, indent=indent))
@@ -49,12 +51,13 @@ def next_time_short(reliability: Any, protocol: Any, indent: int = 2) -> str | N
 
 
 def bought_short(adequacy: Any, indent: int = 2) -> str | None:
-    """Question 5, short: held-back confirmation and the rules' stops across groups."""
+    """“What did the extra fields buy?”, short: held-back confirmation and the rules' stops
+    across groups."""
     return None if adequacy is None else _join([adequacy_short_parts(adequacy, indent)], indent)
 
 
 def effort_short(effort: Any, indent: int = 2) -> str | None:
-    """Question 7, short: one table over the strata, the caveats once."""
+    """“More fields or more samples?”, short: one table over the strata, the caveats once."""
     return None if effort is None else _join([effort_short_parts(effort, indent)], indent)
 
 

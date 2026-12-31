@@ -35,6 +35,12 @@ acquired field, and a finding names both fields with their groups.
   field.
 - **repeated within a field**: a field holds many of its observations more
   than once (a merge with a table that has one row per channel or plane).
+
+Observations with values in fewer than ``DISTINCTIVE_FEATURES`` continuous
+features can be equal by chance (an area in whole pixels and the diameter
+calculated from it). For the two checks above they count only in one run in the
+same order, or when they are half the smaller field.
+
 - **repeated field summary**: two fields with the same number of
   observations and the same mean of every feature, although their
   observations differ (a summary row written twice, or copied).
@@ -74,6 +80,7 @@ import pandas as pd
 
 from . import _integrity_match as match
 from ._checks import as_count, is_number
+from ._copy_rules import DISTINCTIVE_FEATURES
 from ._frozen import owned
 from ._integrity_selection import _Log, _Selection, _selection
 from ._integrity_text import PRECISION, integrity_status, integrity_summary
@@ -94,10 +101,6 @@ FINDING_COLUMNS = (
 )
 CHECK_COLUMNS = ("check", "status", "reason", "compared")
 _PRECISION = PRECISION
-# The continuous features an observation needs values in for one shared observation to count as
-# copied: two distinct cells agreeing in three continuous measurements to 6 significant digits
-# is not a coincidence, where agreeing in one can be.
-DISTINCTIVE_FEATURES = 3
 
 
 @owned("findings", "checks", "settings")
@@ -185,6 +188,12 @@ def _threshold(smaller: int, min_objects: int, block_length: int) -> int:
     """The shared or repeated observations a finding needs: ``block_length``, or half the smaller
     field, and never fewer than ``min_objects``."""
     return max(min_objects, min(block_length, ceil(smaller / 2)))
+
+
+def _by_chance(shared: int, distinctive: int, smaller: int, needed: int) -> bool:
+    """Whether ``shared`` observations, not in one run, can be equal by chance: fewer than
+    ``needed`` of them are ``distinctive``, and they are less than half the ``smaller`` field."""
+    return distinctive < needed and shared < ceil(smaller / 2)
 
 
 def integrity_checks(
@@ -286,9 +295,7 @@ def _observation_checks(
             f"({len(chosen.continuous)}), so one shared observation can be a coincidence"
         )
     log.record("copied small field", int(distinctive.sum()), small_reason)
-    _within_field(
-        rows, chosen.informative, log.names, log.groups, log.findings, min_objects, block_length
-    )
+    _within_field(rows, chosen.informative, distinctive, log, min_objects, block_length)
     log.record("repeated within a field", kept, reason)
 
 
@@ -365,11 +372,16 @@ def _shared_rows(
         if (i, j) in paired or not (rows.sizes[i] and rows.sizes[j]):
             continue
         smaller = int(min(per_field[i], per_field[j]))
-        if n_shared < _threshold(smaller, min_objects, block_length):
-            if n_shared == smaller and distinct_pairs.get(code_ij, 0) == n_shared:
+        needed = _threshold(smaller, min_objects, block_length)
+        distinct = distinct_pairs.get(code_ij, 0)
+        if n_shared < needed:
+            if n_shared == smaller and distinct == n_shared:
                 found("copied small field", i, j, n_shared, _small_copy(rows, i, j, n_shared))
             continue
-        length, start_i, start_j = match.longest_run(masked[rows.of(i)], masked[rows.of(j)])
+        chance = _by_chance(n_shared, distinct, smaller, needed)
+        # A run can hold observations that a third field has by chance too.
+        ids = rows.ids if chance else masked
+        length, start_i, start_j = match.longest_run(ids[rows.of(i)], ids[rows.of(j)])
         if length >= block_length or length == n_shared:
             detail = (
                 f"{length} consecutive observations are the same ({_PRECISION}), from "
@@ -378,7 +390,7 @@ def _shared_rows(
             if n_shared > length:
                 detail += f"; {n_shared} observations are shared in all"
             found("repeated block", i, j, length, detail)
-        else:
+        elif not chance:
             found(
                 "shared observations",
                 i,
@@ -428,27 +440,30 @@ def _small_copy(rows: match.Rows, i: int, j: int, n_shared: int) -> str:
 def _within_field(
     rows: match.Rows,
     informative: np.ndarray,
-    names: list[str],
-    groups: list[str],
-    findings: list[dict[str, Any]],
+    distinctive: np.ndarray,
+    log: _Log,
     min_objects: int,
     block_length: int,
 ) -> None:
     """Fields holding many of their informative observations more than once."""
     n_fields = len(rows.sizes)
-    code, times = np.unique(
+    code, first, times = np.unique(
         rows.field[informative] * (int(rows.ids.max(initial=0)) + 1) + rows.ids[informative],
+        return_index=True,
         return_counts=True,
     )
     holder = code // (int(rows.ids.max(initial=0)) + 1)
     repeated = np.bincount(holder[times > 1], minlength=n_fields)
     distinct = np.bincount(holder, minlength=n_fields)
+    sure = np.bincount(holder[(times > 1) & distinctive[informative][first]], minlength=n_fields)
     masked = np.where(informative, rows.ids, -1 - np.arange(len(rows.ids)))
     for i in np.flatnonzero(repeated):
-        if repeated[i] < _threshold(int(distinct[i]), min_objects, block_length):
+        needed = _threshold(int(distinct[i]), min_objects, block_length)
+        if repeated[i] < needed:
             continue
-        length, start, again = match.repeated_run(masked[rows.of(i)])
         n = int(repeated[i])
+        chance = _by_chance(n, int(sure[i]), int(distinct[i]), needed)
+        length, start, again = match.repeated_run((rows.ids if chance else masked)[rows.of(i)])
         detail = (
             f"{n} of its {int(rows.sizes[i])} observations appear more than once ({_PRECISION})"
         )
@@ -461,15 +476,17 @@ def _within_field(
                 + ": a table appended to itself, or merged with one that has a row per channel "
                 "or plane"
             )
-        findings.append(
+        elif chance:
+            continue
+        log.findings.append(
             {
                 "check": "repeated within a field",
-                "field": names[i],
-                "other_field": names[i],
+                "field": log.names[i],
+                "other_field": log.names[i],
                 "observations": n,
                 "detail": detail,
-                "group": groups[i],
-                "other_group": groups[i],
+                "group": log.groups[i],
+                "other_group": log.groups[i],
             }
         )
 

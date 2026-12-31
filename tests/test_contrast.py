@@ -39,7 +39,7 @@ from _helpers_workflows import DOCS, READOUT, _acquisition
 from scipy import stats
 
 from morphocoverage._style import CAUTION, Status
-from morphocoverage._wording import WITHIN_FAMILY
+from morphocoverage._wording import NOT_CORRECTED, p_value
 from morphocoverage.plots import plots_of_data
 from morphocoverage.retrospective.report_status import conditions_status
 from morphocoverage.sampling_unit import (
@@ -68,7 +68,6 @@ from morphocoverage.sampling_unit.reading_text import (
 )
 from morphocoverage.sampling_unit.repeat_plan import repeat_plan
 from morphocoverage.workflows import Setup, report
-from morphocoverage.workflows._html_cards import significant_summary
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data" / "lab"))
 import catalog
@@ -93,6 +92,12 @@ def test_no_test_within_a_repeat_gives_the_status_reason_never_one_well_each_a6_
     assert unknown == "no well recorded, so treated as one well per condition and repeat"
     for text in (said, unknown):
         assert "each condition has one well" not in text
+    # One well on some sides only: how many there are, and the one reason that holds for all.
+    some = _no_within_test(_contrast([ONE_WELL, UNREACHABLE, UNREACHABLE], [1, 2, 3], [2, 2, 3]))
+    assert some == (
+        "conditions have 1 to 3 wells in each repeat and the control 2 to 3, too few wells a side "
+        "for the test to reach p ≤ 0.05"
+    )
 
 
 def test_contrasts_are_ordered_by_identity_not_by_set_iteration():
@@ -168,8 +173,9 @@ def test_h3_one_technical_repeat_on_a_side_gets_no_test():
     )
     row = contrast.table.iloc[0]
     assert np.isnan(row["p_value"]) and "only one technical repeat" in row["status"]
-    assert "the fields of one well share its conditions, so there is no test" in " ".join(
-        contrast.summary().split()
+    assert (
+        "The fields of one technical repeat share its conditions, so there is no test"
+        in " ".join(contrast.summary().split())
     )
     objects["y"] = objects["x"] * 2
     ranking = feature_ranking(objects, fovs, features=["x", "y"], **common)
@@ -385,7 +391,7 @@ def test_h19_an_untested_contrast_keeps_its_effect_sizes():
     assert np.isfinite(row["effect_full"]) and np.isfinite(row["d_objects"])
     assert len(result.effects) == 4
     text = " ".join(result.summary().split())
-    assert "No well-level test within a repeat in the contrast: only one technical repeat" in text
+    assert "No test within a repeat in the contrast: only one technical repeat" in text
     assert "d on cells" in text and "JCS effect size" in text
 
 
@@ -577,15 +583,15 @@ COMMON = {
 }
 
 
-def test_g3_bonferroni_counts_the_contrasts_tested():
+def test_g3_the_contrasts_tested_are_counted():
     # Five wells a side, so the test within a repeat can reach p <= 0.05 and is run.
     objects, fovs = _two_conditions(shift=1.0, field_sd=0.3, n_wells=5)
     kept = fovs[~((fovs["biological_repeat"] == "R2") & (fovs["condition"] == "control"))]
     result = condition_contrast(
         objects[objects["image_file"].isin(kept["image_file"])], kept, **COMMON
     )
-    assert "Bonferroni over 1 comparison:" in " ".join(result.summary(detail="full").split())
-    assert "Bonferroni-corrected over 1 comparison;" in " ".join(result.summary().split())
+    assert "Bonferroni" not in " ".join(result.summary(detail="full").split())
+    assert "1 comparison, not corrected;" in " ".join(result.summary().split())
 
 
 def test_g4_the_jcs_line_is_kept_without_a_repeat_column():
@@ -645,7 +651,7 @@ def test_the_plan_powers_the_paired_test_on_the_log_ratios():
     ratios = np.log(table["mean"] / table["control_mean"])
     assert row["change"] == pytest.approx(np.exp(ratios.mean()))
     # A 20% change, consistent across repeats: the paired test needs few repeats.
-    assert 2 <= row["repeats_needed"] <= 4
+    assert 2 <= row["repeats_needed"] <= 6
     assert table["log_ratio_se"].notna().all() and table["difference_se"].notna().all()
     # A mean at or below zero: the plan uses the differences, as the paired test does.
     signed = table.assign(control_mean=-table["control_mean"])
@@ -661,11 +667,11 @@ def screen():
     )
 
 
-def test_the_report_says_once_that_the_false_discovery_rate_is_within_each_family(screen):
+def test_the_report_says_once_that_no_p_is_corrected(screen):
     joined = " ".join(screen.summary().split())
-    assert joined.count(WITHIN_FAMILY) == 1
+    assert joined.count(NOT_CORRECTED) == 1
     docs = (DOCS / "advanced" / "common" / "what_happens.md").read_text()
-    assert "controls the false discovery rate within each family" in " ".join(docs.split())
+    assert "No correction for the number of tests" in " ".join(docs.split())
 
 
 def test_one_well_per_condition_is_no_within_repeat_technical_replication(screen):
@@ -679,7 +685,7 @@ def test_three_repeats_show_each_repeats_change_and_the_interval_once_said_limit
     assert row["repeats"] == 3 and np.isfinite(row["ci_low"]) and row["ci_low"] < row["ci_high"]
     assert row["repeat_contrasts"].count(": ") == 3
     joined = " ".join(screen.summary().split())
-    assert "in the 3 repeats, ×0.56 overall, 95% t interval ×0.35 to ×0.917" in joined
+    assert "in the 3 repeats, ×0.56 overall, 95% t interval ×0.35 to ×0.92" in joined
     assert joined.count("very limited biological replication") == 1
     assert LIMITED_REPLICATION in joined
 
@@ -715,10 +721,10 @@ def test_a_declared_difference_replaces_the_automatic_ratio():
     )
     assert automatic.repeats["fold_change"].notna().all()
     assert declared.repeats["fold_change"].isna().all()
-    assert declared.repeats["q_paired_t_normalised"].isna().all()
+    assert declared.repeats["p_paired_t_normalised"].isna().all()
     joined = " ".join(declared.summary().split())
     assert "the differences from each repeat's control, as declared in the Setup" in joined
-    assert "the raw q: the feature is declared on the difference scale" in joined
+    assert "the raw values: the feature is declared on the difference scale" in joined
     discovery = feature_discovery(
         objects,
         fovs,
@@ -829,15 +835,8 @@ def test_a_condition_without_the_control_is_named_once(designs):
     assert reading.count(line) == 1
     assert " ".join(discovery.summary().split()).count(line) == 1
     summary = " ".join(contrast_summary(contrast, "full").split())
-    assert "No well-level test within a repeat" not in summary
+    assert "No test within a repeat" not in summary
     assert summary.count("Not tested across repeats: cond3") == 1
-
-    class Result:
-        pass
-
-    result = Result()
-    result.discovery, result.results = discovery, {}
-    assert significant_summary(result, str).count(line) == 1
 
 
 def test_a_repeat_without_the_control_is_said_where_the_repeats_are(designs):
@@ -856,22 +855,15 @@ def test_a_control_only_repeat_is_said_in_the_balance_line(designs):
 
 
 def test_counts_are_each_conditions_own(designs):
-    contrast, discovery = designs["E2"]
+    contrast, _ = designs["E2"]
     text = " ".join(contrast_summary(contrast, "full").split())
     assert "Across the biological repeats, 1 to 4 per condition (each repeat's value" in text
     assert "With 2 and 1 biological repeats holding both sides, cond2 and cond4 are" in text
     assert "the control as provided is pooled from biological repeats the condition was not" in (
         text
     )
-    assert "(1, 2 and 3 of them)" in text
-
-    class Result:
-        pass
-
-    result = Result()
-    result.discovery, result.results = discovery, {}
-    words = significant_summary(result, str)
-    assert "reproducible across the biological repeats, 1 to 4 per condition" in words
+    # A condition in one repeat reads the control of that repeat, so it is not named here.
+    assert "(1 and 2 of them)" in text
 
 
 def test_one_repeat_is_read_as_one_repeat(designs):
@@ -890,15 +882,16 @@ def test_the_contrasts_are_one_table_each_caveat_once_and_every_number_in_full()
         objects, fovs, feature="x", control=CONTROL_CONDITION, n_permutations=400, n_draws=5
     )
     short = result.summary()
-    header = r"contrast\s+fields\s+cells\s+tech\.\s+d on cells\s+d on field means"
-    assert re.search(header, short)
+    # The short form has the d and p of the page, and says where the d of each repeat is.
+    assert re.search(r"condition\s+d, p\s+values", short) and "d on field means" not in short
+    assert "the d of each repeat, are in the full report" in _flat_text(short)
     assert _flat_text(short).count("compare means") == 1
     assert _flat_text(short).count("drawn with replacement") == 1
     full = result.summary(detail="full")
     for row in result.table.to_dict("records"):
         for column in ("d_objects", "d_fields", "d_technical", "effect_full"):
             assert f"{row[column]:.2f}" in full
-        assert f"p = {row['p_value']:.3g}" in full
+        assert f"p {p_value(row['p_value'])}" in full
         assert f"{int(row['distinct_assignments'])} distinct assignments" in full
     for row in result.effects.to_dict("records"):
         assert f"{row['median']:.2f} ({row['q25']:.2f} to {row['q75']:.2f})" in full

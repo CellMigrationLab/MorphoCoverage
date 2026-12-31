@@ -1,4 +1,5 @@
-"""Question 6: a field's influence scales with its group (owner, 2026-10-05).
+"""“Any issues with your measurements?”: a field's influence scales with its group (owner,
+2026-10-05).
 
 On the owner's ECM data, 3-5 images a group, leaving almost any image out moved its group's
 mean by the fixed 10%, so 91 of 236 images were listed. A field is now listed only when its
@@ -95,10 +96,14 @@ def test_groups_of_fewer_than_four_fields_are_named_once_as_not_judged():
     small = result.settings["skipped_small"]
     assert len(small) == 4 and {s["reason"] for s in small} == {"fewer than 4 fields"}
     text = " ".join(result.summary().split())
-    said = "Influence not judged: fewer than 4 fields in 4 groups (ctrl · repeat r2,"
+    said = "Not checked whether one field changes the result: fewer than 4 fields in "
+    said += "4 groups (ctrl · repeat r2,"
     assert text.count(said) == 1
     full = " ".join(result.summary(detail="full").split())
-    assert "Influence not judged: fewer than 4 fields in ctrl · repeat r2" in full
+    assert (
+        "Not checked whether one field changes the result: fewer than 4 fields in ctrl · repeat r2"
+        in full
+    )
 
 
 def _says_checked(text: str) -> bool:
@@ -118,8 +123,8 @@ def test_when_every_group_is_too_small_influence_is_not_checked_and_the_report_s
         flat = " ".join(text.split())
         assert not _says_checked(flat)
         assert (
-            "Influence on the result was not checked: no group could be tested by leaving one "
-            "field out (fewer than 4 fields in 6 groups)."
+            "Not checked whether one field changes the result: no group could be tested by leaving "
+            "one field out (fewer than 4 fields in 6 groups)."
         ) in flat
     headline = inspect_status(result)[1]
     assert headline == (
@@ -136,7 +141,7 @@ def test_when_every_mean_is_zero_influence_is_not_checked_and_the_report_says_so
     assert len(result.settings["skipped_summaries"]) == 6
     flat = " ".join(result.summary().split())
     assert (
-        "Influence on the result was not checked: no group could be tested by leaving one "
+        "Not checked whether one field changes the result: no group could be tested by leaving one "
         "field out (a mean of 0 in 6 groups)."
     ) in flat
     assert not _says_checked(flat)
@@ -164,7 +169,7 @@ def test_with_four_fields_a_group_influence_is_checked():
     assert "influence" in result.settings["checked"]
     assert result.settings["skipped_small"] == []
     flat = " ".join(result.summary().split())
-    assert "Influence on the result was not checked" not in flat
+    assert "Not checked whether one field changes the result: no group" not in flat
     assert list(result.fovs["reason"].unique()) == ["influence"]  # weighed: the planted field
 
 
@@ -236,7 +241,9 @@ def test_mixed_reasons_are_all_said_and_the_headline_short_and_full_text_agree(m
     why = headline.split("influence not checked: ", 1)[1]
     for text in (result.summary(), result.summary(detail="full")):
         flat = " ".join(text.split())
-        assert f"Influence on the result was not checked: {why}." in flat  # the same reasons
+        assert (
+            f"Not checked whether one field changes the result: {why}." in flat
+        )  # the same reasons
     assert "influence not assessed" not in headline
 
 
@@ -298,6 +305,7 @@ def test_a_field_is_influential_when_it_moves_the_result():
     assert "removing it lowers drug's mean of x in this repeat" in detail
     assert "its change against the control goes from ×" in detail
     assert result.settings["influence_on"] == "result"
+    assert result.settings["influence_of"] == "x"
 
 
 def _influence(objects, fovs, control):
@@ -377,7 +385,7 @@ def test_a_group_without_a_comparison_in_its_repeat_is_named_never_checked_473()
     unpaired = result.settings["skipped_unpaired"]
     assert [entry["label"] for entry in unpaired] == ["drug · repeat r4"]
     text = " ".join(result.summary().split())
-    assert "Influence on the result not judged in drug · repeat r4" in text
+    assert "Not checked in drug · repeat r4 whether one field" in text
     # No repeat holds both: influence is not checked at all.
     split = objects.assign(repeat_group=objects["condition"] + "_" + objects["repeat_group"])
     fields = fovs.assign(repeat_group=fovs["condition"] + "_" + fovs["repeat_group"])
@@ -399,7 +407,7 @@ def test_a_comparison_without_a_mean_on_one_side_is_named_with_its_own_reason_47
     missing = result.settings["skipped_summaries"]
     assert {entry["label"] for entry in missing} == {"ctrl · repeat r1", "drug · repeat r1"}
     assert {entry["reason"] for entry in missing} == {
-        "has no value on one side of this repeat's comparison, so there is no result to sway"
+        "has no value on one side of this repeat's comparison"
     }
     assert "influence" in result.settings["checked"]  # r2 and r3 are judged
 
@@ -453,14 +461,14 @@ def test_a_condition_paired_in_one_repeat_is_not_judged_beside_others_714():
     assert [e["label"] for e in settings["skipped_one_repeat"]] == ["drugB · repeat r1"]
     assert settings["one_repeat_conditions"] == ["drugB"]
     assert {e["reason"] for e in settings["skipped_one_repeat"]} == {
-        "one paired biological repeat only for drugB, so there is no result across repeats to sway"
+        "only one repeat has both drugB and its control"
     }
     assert PLANTED in _flagged(result)  # drug's planted field is still judged
     assert not any(p.startswith("B") for p in _flagged(result))
     _, headline = inspect_status(result)
     assert headline.endswith("; influence not assessed for drugB: one paired biological repeat")
     text = " ".join(result.summary().split())
-    assert "Influence on the result not judged in drugB · repeat r1" in text
+    assert "Not checked in drugB · repeat r1 whether one field" in text
 
 
 def test_a_planted_control_field_is_named_with_the_condition_it_sways_714():

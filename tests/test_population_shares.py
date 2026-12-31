@@ -40,7 +40,7 @@ def test_the_figure_draws_every_repeat_and_calls_the_test_exploratory(shares):
     assert sum(len(c.get_offsets()) for c in panel.collections) == 9
     legend = " ".join(figure.legend_artist.get_text().split())
     assert "one biological repeat" in legend and "(exploratory: paired t-test" in legend
-    assert "n = 3 biological repeats, Benjamini-Hochberg over 2 tests" in legend
+    assert "n = 3 biological repeats)" in legend
 
 
 def test_a_table_without_fields_or_repeats_gets_its_shares_and_no_test():
@@ -102,7 +102,7 @@ def test_the_reason_without_a_test_is_the_true_one():
     # The only group is the declared rare label's: the report compares the label's share.
     labelled = population_shares(objects, fovs, _setup(fingerprint=()))
     assert labelled.groups == ["G1"] and not len(labelled.tests)
-    assert "Not tested: its cells carry the declared label" in _legend(labelled)
+    assert "Not tested: this group is the declared label" in _legend(labelled)
     # One condition only.
     one = [t[t["condition"].eq("arrest")] for t in (objects, fovs)]
     alone = population_shares(*one, _setup(**PLAIN, control=None))

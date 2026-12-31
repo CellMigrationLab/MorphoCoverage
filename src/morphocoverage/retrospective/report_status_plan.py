@@ -1,4 +1,5 @@
-"""The statuses of the report's planning answers, questions 4, 5 and 7 (see ``report_status``).
+"""The statuses of the report's planning answers, “How many fields should I image next time?”, “What
+did the extra fields buy?” and “More fields or more samples?” (see ``report_status``).
 
 ``report_status`` documents every question's rule and re-exports these; they
 live apart only to keep each module under 600 lines.
@@ -12,11 +13,14 @@ import pandas as pd
 
 from .._style import Status, among, worst
 from .._wording import count, fields, listing, number, percent, plural
+from ..sampling_unit._text_bank import section
 from ._text import column_word, sample_word
 from .adequacy import ALL_CRITERIA
 from .adequacy_text import _tail_value, _unjudged
 from .effort_text import LEANING_SHARE
 from .protocol_text import protocol_answers, served_cell
+
+TEXT = section("status").plan
 
 # Fewer independent units than this make a protocol's field count uncertain.
 FEW_UNITS = 5
@@ -41,7 +45,8 @@ def _reliable_from(rows: pd.DataFrame) -> int | None:
 
 
 def _reliability_status(reliability: Any) -> Answer:
-    """Question 4 from the per-group curves alone: never ✅, as nothing was checked across
+    """“How many fields should I image next time?” from the per-group curves alone: never ✅, as
+    nothing was checked across
     samples; ❌ when no criterion reached ``RELIABLE_SHARE`` in every group."""
     curve, keys = reliability.curve, list(reliability.group_cols)
     labels = reliability.settings.get("labels", {})
@@ -63,10 +68,10 @@ def _reliability_status(reliability: Any) -> Answer:
     skipped = len(getattr(reliability, "skipped", ()))
     if skipped:
         where = f"in the {count(groups, 'group')} assessed"
-    apart = f"; {skipped} more not assessed (too few fields)" if skipped else ""
+    apart = TEXT["skipped"].format(skipped=skipped) if skipped else ""
     share = percent(RELIABLE_SHARE)
     if not reached:
-        return Status.PROBLEM, f"{share} of acquisitions enough {where} for no target{apart}"
+        return Status.PROBLEM, TEXT["no target"].format(share=share, where=where, apart=apart)
     text = (
         f"{fields(max(reached))}: {share} of acquisitions enough {where} for "
         f"{among(len(reached), total, 'target')}"
@@ -113,7 +118,7 @@ def _left_unjudged(protocol: Any, answers: list[dict[str, Any]], sample: str) ->
 
 
 def next_time_status(reliability: Any, protocol: Any) -> Answer:
-    """4. How many fields should I image next time? (see the module)."""
+    """How many fields should I image next time? (see the module)."""
     if protocol is None:
         if reliability is None:
             return Status.NOT_ASSESSED, "not assessed"
@@ -150,7 +155,7 @@ def next_time_status(reliability: Any, protocol: Any) -> Answer:
     # The targets that were not served, counted: their names are in the section's table.
     for missed, what in (
         (short, "not reached"),
-        (shown, "not shown (held-back fields cap it)"),
+        (shown, TEXT["capped"]),
         (unjudged, "not judged"),
     ):
         if missed:
@@ -162,7 +167,7 @@ def next_time_status(reliability: Any, protocol: Any) -> Answer:
 
 
 def bought_status(adequacy: Any) -> Answer:
-    """5. What did the extra fields buy? (see the module)."""
+    """What did the extra fields buy? (see the module)."""
     if adequacy is None:
         return Status.NOT_ASSESSED, "not assessed"
     rows = adequacy.realized[adequacy.realized["criterion"] == ALL_CRITERIA]
@@ -175,12 +180,9 @@ def bought_status(adequacy: Any) -> Answer:
         return Status.NOT_ASSESSED, "not assessed"
     sustained = rows["sustained_realized"].dropna().astype(float)
     if sustained.empty:
-        never = "held-back fields never reliably confirmed everything wanted"
+        never = TEXT["never confirmed"]
         return Status.CAUTION, f"{never}{apart}"
-    head = (
-        f"held-back fields confirmed everything wanted from field {number(sustained.median())} "
-        "(median)"
-    )
+    head = TEXT["confirmed"].format(field=number(sustained.median()))
     tail = _tail_value(rows["sustained_realized"])
     if len(sustained) < len(rows):
         share = percent(1 - len(sustained) / len(rows))
@@ -190,7 +192,7 @@ def bought_status(adequacy: Any) -> Answer:
 
 
 def effort_status(effort: Any) -> Answer:
-    """7. More fields or more samples? (see the module)."""
+    """More fields or more samples? (see the module)."""
     if effort is None:
         return Status.NOT_ASSESSED, "not assessed"
     if effort.comparisons.empty:
@@ -198,10 +200,7 @@ def effort_status(effort: Any) -> Answer:
         if "single" in reasons and "unit holds observations" in reasons:
             # A pilot with one well per condition: say what would answer it next time.
             sample = sample_word(effort.settings.get("hierarchy", {}))
-            return Status.NOT_ASSESSED, (
-                f"not estimable with one {sample} per condition; image at least 2 per "
-                "condition next time to answer it"
-            )
+            return Status.NOT_ASSESSED, TEXT["one sample"].format(sample=sample)
         return Status.NOT_ASSESSED, "not assessed"
     strata_cols = list(effort.settings.get("strata", []))
     word = " · ".join(column_word(c) for c in strata_cols) or "stratum"
@@ -216,7 +215,7 @@ def effort_status(effort: Any) -> Answer:
         else ""
     )
     if resolved == total:
-        return Status.OK, f"a better split of the same fields found in {among(total, total, word)}"
+        return Status.OK, TEXT["better split"].format(groups=among(total, total, word))
     units = sorted({int(u) for u in effort.comparisons["units"]})
     few = (
         count(units[0], sample) if len(units) == 1 else f"{units[0]} to {count(units[-1], sample)}"
@@ -226,7 +225,9 @@ def effort_status(effort: Any) -> Answer:
         # Few samples is the design: answered as far as it goes, with the estimates' reading.
         leaning_strata = _leaning_strata(effort, effort.settings.get("hierarchy", {}).get("sample"))
         leaning = (
-            f"; the estimates lean to more {plural(sample)} in {among(leaning_strata, total, word)}"
+            TEXT["leaning"].format(
+                samples=plural(sample), groups=among(leaning_strata, total, word)
+            )
             if leaning_strata
             else ""
         )

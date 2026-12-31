@@ -103,7 +103,7 @@ def test_zero_centred_features_are_not_checked_for_relative_influence():
         objects, fovs, feature_cols=["a"], summaries=[Summary("a", "mean")], count_ratio=None
     )
     assert result.fovs.empty  # used to flag 19 of 20 fields at about 99%
-    assert "influence on the mean of a was not checked" in result.summary()
+    assert "whether one field changes the mean of a" in result.summary()
 
 
 def test_a_lone_deviant_field_is_found_in_a_small_group():
@@ -235,10 +235,9 @@ def test_g8_a_summary_that_is_zero_is_reported_not_dropped():
     skipped = pd.DataFrame(result.settings["skipped_summaries"]).set_index("group")
     assert skipped.loc["condition=A", "reason"].startswith("is 0 here")
     # The group by its value (the section names its column), once per group in full.
-    assert "was not checked in A: it is 0 here" in result.summary(detail="full")
-    assert "was not checked in 2 groups (A and B): it is 0 here" in " ".join(
-        result.summary().split()
-    )
+    full = " ".join(result.summary(detail="full").split())
+    assert "Not checked in A whether" in full and "it is 0 here" in full
+    assert "Not checked in 2 groups (A and B) whether" in " ".join(result.summary().split())
 
 
 def test_g9_a_summary_skipped_in_one_group_names_that_group():
@@ -255,8 +254,8 @@ def test_g9_a_summary_skipped_in_one_group_names_that_group():
     assert [(s["group"], s["summary"]) for s in skipped] == [("condition=B", "mean of w")]
     assert result.settings["checked"] == ["influence"]  # checked in A
     text = result.summary()
-    assert "The influence on the mean of w was not checked in B" in text
-    assert "(influence checked)" in text
+    assert "Not checked in B whether one field changes the mean of w" in text
+    assert "Checked: whether one field changes a result." in text
     assert "Analysis groups: condition." in result.summary(detail="full")
 
 
@@ -280,7 +279,7 @@ def test_a_feature_measured_in_two_fields_is_not_judged_on_another_features_fiel
     assert skipped["summary"] == "mean of a"
     assert inspect_status(result)[0] is Status.CAUTION
     text = " ".join(result.summary().split())
-    assert "mean of a was not checked in A: it has a value in fewer than 4 fields here" in text
+    assert "in A whether one field changes the mean of a: it has a value in fewer than 4" in text
     # The only summary: the group, as before.
     alone = inspect_fovs(objects, fovs, summaries=[Summary("a", "mean")], **common)
     assert alone.settings["skipped_small"] and not alone.settings["skipped_summaries"]
@@ -317,7 +316,9 @@ def test_g11_the_influence_threshold_is_a_positive_number():
 
 def test_g3_the_expected_count_gives_the_rates_upper_bound():
     inspection = InspectionResult(
-        pd.DataFrame({"reason": ["new state"] * 4, "condition": list("abcd"), "f": list("wxyz")}),
+        pd.DataFrame(
+            {"reason": "new state", "value": 3.0, "condition": list("abcd"), "f": list("wxyz")}
+        ),
         ("condition",),
         {"fov_key": ["condition", "f"], "n_fovs": 336, "n_fovs_judged": 336},
     )
@@ -325,7 +326,7 @@ def test_g3_the_expected_count_gives_the_rates_upper_bound():
     high = upper_bound(0, 56, 0.95)
     # "about 0, up to 18": never "0 to 17.5 ... expected by chance" (audit 10, A20).
     assert "false alarms alone would give about 0, up to 18, of the 336 fields judged" in statement
-    assert "so these are compatible with chance" in statement
+    assert "compatible with chance" not in statement and "with 12 cells in all" in statement
     assert f"0 of 56 fields, 0%, at most {percent(high)} at 95% confidence" in statement
     assert high == pytest.approx(0.052, abs=1e-3)
     assert "about 0 of 336" not in statement
@@ -428,7 +429,7 @@ def test_f5_f11_f13_inspection_says_what_it_could_not_look_for():
         count_ratio=None,
         group_cols=["condition", "biological_repeat"],
     )
-    assert "New states were not looked for in" in result.summary()
+    assert "New kinds were not looked for in" in result.summary()
     assert "missing values in feature_b (1 observation)" in result.summary()
     labels = [Summary("area", q).label for q in (0.01, 0.02, 0.03, 0.11, 0.22, 0.025)]
     assert labels[:5] == [f"{n} percentile of area" for n in ("1st", "2nd", "3rd", "11th", "22nd")]

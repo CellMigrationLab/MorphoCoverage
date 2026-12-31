@@ -1,0 +1,53 @@
+# “In short”: one row for each condition, in the words of the sections.
+
+title = "In short"
+general = "Each answer is explained in its own section, the full table is in Details."
+# Without a control there is no table.
+general_alone = "Each answer is explained in its own section."
+table = """
+“No” in the first column does not show that there is no effect. {enough}A feature can be counted
+more than once in the last column."""
+# Where fields were recorded.
+enough = """
+“{Imaged} enough” is about fields: you can have enough fields and still need more repeats. """
+heads = [
+  "Reproducible difference from {control}?",
+  "{Imaged} enough?",
+  "What should I add?",
+]
+# In place of the first, under a design declared unpaired.
+unpaired_head = "Difference from {control}?"
+per_field = "the number of {many} per field in {conditions}"
+
+[answers]
+first = "To check first: {things}."
+next = "Next experiment: {next}"
+# {expected}: of [expected], for the comparisons that were tested. An average: when features measure
+# nearly the same, one experiment can have many more or none.
+chance = """
+{n} of {of} {are} reproducible. If nothing differed, {expected} would be on average, by chance."""
+# The same under a design declared unpaired.
+"chance, unpaired" = """
+{n} of {of} {are} shown to differ. If nothing differed, {expected} would be on average, by chance."""
+
+[expected]
+some = "up to about {number}"
+none = "fewer than 1"
+
+[things]
+images = [
+  "thing in the images",
+  "things in the images",
+]
+copies = [
+  "copy of a field",
+  "copies of fields",
+]
+fields = [
+  "field",
+  "fields",
+]
+tables = [
+  "thing in the tables",
+  "things in the tables",
+]

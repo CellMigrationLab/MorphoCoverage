@@ -26,7 +26,7 @@ report, before its questions (``docs/advanced/report/questions.md``):
   biological repeats, by Welch's t-test on the repeat means (MorphoBricks-Spec ADR 0017);
   the report runs it with ``Setup(design="unpaired")``;
 - ``feature_ranking``: the same tests for every declared feature, gated by
-  Benjamini-Hochberg q-values and ranked by |d| as fiberfeatures scores a
+  p-values and ranked by |d| as fiberfeatures scores a
   feature set, to choose which features the report plots (REPORT, R7).
 - ``feature_discovery``: the ranking the report draws its features by, the
   cell-level gate with the paired test beside it. fiberfeatures scores its

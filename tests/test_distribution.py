@@ -94,7 +94,7 @@ def test_a_condition_whose_values_do_not_vary_has_no_spread_to_test(constant):
     objects, fovs = _normal_logs(lambda rng, n: np.full(n, constant))
     result = distribution_contrast(objects, fovs, features=["area"], control={"condition": "ctrl"})
     spread = result.tests.set_index("statistic").loc["spread"]
-    assert np.isnan(spread["mean"]) and np.isnan(spread["p"]) and np.isnan(spread["q"])
+    assert np.isnan(spread["mean"]) and np.isnan(spread["p"])
     assert "spread" not in [s for found in result.differing()["statistic"] for s in found]
     assert spread_words(spread) == "no spread in 3 of 3 repeats, not tested"
     assert "no spread in 3 of 3 repeats" in distribution_text(result)
@@ -215,7 +215,7 @@ def test_beyond_the_mean_trend_only_from_six_repeats():
             "repeats": [3, 6],
             "lower": [3, 6],
             "higher": [0, 0],
-            "q": [0.4, 0.4],
+            "p": [0.4, 0.4],
         }
     )
     assert list(_consistent(rows)["feature"]) == ["b"]
@@ -246,8 +246,8 @@ def test_a_condition_that_splits_its_cells_is_said_to():
     assert split_words(result, "ctrl") == ""
 
 
-def test_the_distribution_families_are_counted_as_corrected():
-    """#302: families of 4 and 8 tests read as "6 tests in each of 2 sub-experiments"."""
+def test_the_distribution_tests_are_counted_by_sub_experiment():
+    """#302: sub-experiments of 4 and 8 tests read as "6 tests in each of 2 sub-experiments"."""
     from morphocoverage.sampling_unit.distribution import DistributionContrast, tests_words
 
     def result(sizes):
@@ -262,7 +262,7 @@ def test_the_distribution_families_are_counted_as_corrected():
 
 @pytest.mark.parametrize("alpha", [5, 0, 1, -0.1, float("nan"), True, "0.05"])
 def test_the_distribution_gate_refuses_an_alpha_that_is_not_a_probability(alpha):
-    """#310: alpha=5 (meant as 5%) passed every finite q without a word."""
+    """#310: alpha=5 (meant as 5%) passed every finite p without a word."""
     objects, fovs = _three()
     with pytest.raises(ValueError, match="alpha must be between 0 and 1"):
         distribution_contrast(

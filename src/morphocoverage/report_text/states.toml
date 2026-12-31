@@ -1,0 +1,78 @@
+# The reference of the unusual cells.
+[outliers]
+"few reference" = "fewer than {k} control observations left when one control {unit} is set aside"
+
+# What the p of the best trial cannot say.
+[reference]
+"several conditions" = """
+{conditions} conditions compared: the p is against no difference between any of them; a low p does
+not say that the worst pair, or every pair, differs. For one pair, give pairs=[(condition,
+control)]"""
+"fields shuffled" = """
+fields shuffled one by one: if fields share a well, name it ({column!r} or unit_col), or the p is
+too small"""
+"few assignments" = """
+{assignments} distinct assignments, fewer than {least}: the shuffles cannot resolve a difference"""
+"few shuffles" = """
+too few shuffles: raise n_shuffles ({shuffles} random ones give no p below {p:.2g})"""
+alike = """
+many assignments score alike: the smallest p they can give is {smallest:.2g}, so a difference
+cannot reach a low p"""
+unscored = "{unscored} shuffles left a trial without a score, counted as at least the best"
+
+# Why a trial has no score.
+[score]
+"too few" = "too few fields or neighbours to score"
+"one repeat" = "single biological repeat: within-repeat separation only, not its reproducibility"
+"no shared repeat" = "the two conditions share no biological repeat"
+"no repeat scored" = "no repeat could be scored (too few fields, neighbours or repeats)"
+"no pair" = "no pair of conditions shares a biological repeat"
+"not shared" = "not scored, no shared biological repeat: {named}"
+"empty fields" = "{fields} fields of the FOV table have no observation: {named}"
+"incomplete fields" = "{fields} compared fields hold no complete observation: {named}"
+"no variation" = "no feature varies over the compared observations"
+"one shared" = "whole-table score needs two shared repeats ({status})"
+
+# The weights of the feature tables with the highest score.
+[weights]
+"too few" = """
+No weights can be scored: this needs two conditions that share {repeats} biological repeats or more, with
+{fields} fields of each or more in each repeat. The report keeps its own weights."""
+"no score" = "No weights can be scored: {reason}. The report keeps its own weights."
+best = """
+The best weights for these data: {shares}. They score {score} (is each condition like
+itself, and are the conditions different from each other; higher is better)."""
+unused = "At 0%, a table is not used: {tables}."
+present = "The present weights ({shares}) score {score}."
+same = "These are the present weights."
+alone = "Each table alone: {scores}."
+first = "The {n} highest scores: {sets}. Sets with nearly the same score are about as good."
+"fields left out" = "{fields} without a complete observation in every table left out."
+unpaired = "Not read, as they share fewer than {repeats} repeats: {pairs}."
+kept = """
+The weights were chosen for the highest score on these data, so the score is not a test of a
+difference. The report keeps its own weights."""
+
+# Why the cells of a group were not scored.
+[unusual]
+"no reference" = "no reference group in the repeats of its sub-experiment"
+"no other reference" = "no other reference group to score against"
+"no own control" = "its own control is missing from the repeat"
+"missing values" = "none of its {n} {words} has a value of every feature"
+
+# Whether the neighbours of a cell share its condition or its repeat.
+[separation]
+neighbours = """
+{space}: {share} of neighbours share the condition, against {chance} by chance; {over}."""
+repeats = "Within a condition,{raw} {share} share the repeat, against {chance} by chance."
+"repeats first" = " Here the repeats separate more than the conditions."
+"no second field" = """
+as no biological repeat with two conditions has a second field of one of them (neighbours never
+come from an observation's own field)"""
+"no pair" = "as no biological repeat holds two conditions"
+"one well" = """
+Each condition is imaged in one well per biological repeat, no within-repeat technical replication,
+so a difference between wells reads here as a separation of the conditions."""
+"wells unknown" = """
+The wells are not given, so a difference between the wells of the conditions reads here as a
+separation of the conditions."""

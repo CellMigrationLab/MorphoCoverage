@@ -1,7 +1,7 @@
 {
  "name": "a18_tagged_none_image_tech_fp_expl",
  "kind": "axes",
- "checks": "features; no condition test; the field questions on the images; a fingerprint on the explainable features",
+ "checks": "features; no condition test; the field questions on the images; a fingerprint on the named features",
  "axes": {
   "tables": "tagged",
   "controls": "none",
@@ -69,11 +69,11 @@
    "conditions": "no control is declared"
   },
   "table_column": true,
-  "headlines": {
-   "enough": "the covariance fingerprint not assessable"
-  },
   "separation_spaces": [
-   "Explainable"
+   "Named features"
+  ],
+  "full": [
+   "The covariance fingerprint: not assessable"
   ],
   "html": false
  }

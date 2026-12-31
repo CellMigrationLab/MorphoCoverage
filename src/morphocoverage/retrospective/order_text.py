@@ -1,4 +1,5 @@
-"""The words of "Could I have sampled more efficiently?" (question 8), short and full.
+"""The words of "Could I have sampled more efficiently?" (“Could I have sampled more efficiently?”),
+short and full.
 
 ``efficiency_summary(result, detail)`` writes an ``EfficiencyResult`` (medians
 over hold-outs and orders, for all the criteria together):
@@ -29,13 +30,13 @@ from .._caveats import caveat_lines
 from .._style import among, check_detail, group_columns, group_label, span, table, wrap
 from .._wording import count, duration, listing, number, percent
 from .._wording import fields as fields_text
+from ..sampling_unit._text_bank import section
 from ._text import order_name, skipped_labels
 
-_NULL = "a null result, not a preference for any order"
-_TRAVEL = (
-    "Medians over hold-outs and orders; stage travel is the straight-line path between "
-    "successive fields."
-)
+TEXT = section("replay").order
+
+_NULL = TEXT["no preference"]
+_TRAVEL = TEXT["travel"]
 # Rows of groups where the orders differ, in the short form.
 SHORT_GROUPS = 8
 
@@ -79,7 +80,7 @@ def _groups(result: Any) -> list[tuple[dict[str, Any], pd.DataFrame]]:
 def _apart(comparison: dict[str, Any]) -> str:
     """``6 fields apart``: between the orders that got there, said when one never did."""
     missing = any(v is None for v in comparison["medians"].values())
-    among = " between the orders that got there" if missing else ""
+    among = TEXT["got there"] if missing else ""
     return f"{fields_text(comparison['gap'])} apart{among}"
 
 
@@ -169,25 +170,18 @@ def _unjudged_caution(result: Any) -> list[str]:
         return []
     left = int(frame["unjudged"].fillna(0).sum())
     runs = int(frame["runs"].sum())
-    return [
-        (
-            f"{left} of {count(runs, 'run')} could not be judged at any field count (the "
-            "outcome was undefined) and are left out of the medians"
-        )
-    ]
+    return [TEXT["left out"].format(unjudged=left, runs=count(runs, "run"))]
 
 
 def order_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
-    """The short form of question 8 under ``indent``, and its caveats (see the module)."""
+    """The short form of “Could I have sampled more efficiently?” under ``indent``, and its caveats
+    (see the module)."""
     keys = list(result.group_cols)
     unit = result.settings.get("stage_unit", "µm")
     compared = group_comparison(result)
     n = len(compared)
     where = f" ({group_columns(keys)})" if keys else ""
-    head = (
-        f"Fields until reliably enough {_judged(result)}, median over hold-outs and orders, "
-        f"in {count(n, 'group')}{where}:"
-    )
+    head = TEXT["head"].format(judged=_judged(result), groups=count(n, "group"), where=where)
     frame = result.table
     timed = "median_time" in frame and frame["median_time"].notna().any()
     columns = ["order", "fields", "stage travel", *(["time"] if timed else []), "never enough"]
@@ -199,9 +193,7 @@ def order_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
     open_ = [c for c in compared if c["verdict"] == "open"]
     if differ:
         orders = list(dict.fromkeys(frame["order"]))
-        lines.append(
-            " " * indent + f"The orders differ by more than one field in {among(len(differ), n)}:"
-        )
+        lines.append(" " * indent + TEXT["differ"].format(groups=among(len(differ), n)))
         rows = [
             [
                 group_label(c["group"]),
@@ -220,13 +212,12 @@ def order_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
             more = count(len(differ) - SHORT_GROUPS, "group")
             lines.append(" " * (indent + 2) + f"and {more} more (report_full.txt).")
     if same:
-        text = f"In {among(len(same), n)} the orders do not differ by more than one field: {_NULL}."
+        text = TEXT["same"].format(groups=among(len(same), n), reading=_NULL)
         lines.append(wrap(text, indent, hang=indent + 2))
     if open_:
         labels = [group_label(c["group"]) for c in open_]
-        text = (
-            f"Not compared in {count(len(open_), 'group')} ({listing(labels, 3)}): some order "
-            "was not reliably enough in half or more of its runs."
+        text = TEXT["not compared"].format(
+            groups=count(len(open_), "group"), named=listing(labels, 3)
         )
         lines.append(wrap(text, indent, hang=indent + 2))
     lines += [
@@ -242,14 +233,14 @@ def _cells(row: dict[str, Any], unit: str) -> tuple[str, str, str, str, str]:
     runs, unjudged = int(row["runs"]), int(row.get("unjudged", 0) or 0)
     left_out = f"{unjudged} of {count(runs, 'run')}" if unjudged else "–"
     if unjudged == runs:
-        return "not judged (undefined in every run)", "–", "–", "–", left_out
+        return TEXT["not judged"], "–", "–", "–", left_out
     never = (
         f"{percent(1 - row['reached'])} of runs, within {_available(row).removeprefix('the ')}"
         if row["reached"] < 1
         else "–"
     )
     if _missing(row["median_fovs"]):
-        return "not in half or more of runs", "–", "–", never, left_out
+        return TEXT["not in half"], "–", "–", never, left_out
     travel = "–" if _missing(row["median_travel"]) else _distance(row["median_travel"], unit)
     time = "–" if _missing(row.get("median_time")) else f"about {duration(row['median_time'])}"
     return fields_text(row["median_fovs"]), travel, time, never, left_out
@@ -265,8 +256,7 @@ def _full(result: Any) -> str:
         lines.append(f"Analysis groups: {group_columns(keys)}.")
     lines.append(
         wrap(
-            f"Could the same positions have been visited in a better order? Reliably enough "
-            f"{_judged(result)}, per group and order:",
+            TEXT["question, full"].format(judged=_judged(result)),
             0,
             hang=2,
         )
@@ -288,8 +278,9 @@ def _full(result: Any) -> str:
     if same:
         lines.append(
             wrap(
-                f"The orders do not differ by more than one field {_judged(result)} in "
-                f"{listing(same, len(same))}: {_NULL}.",
+                TEXT["same, full"].format(
+                    judged=_judged(result), groups=listing(same, len(same)), reading=_NULL
+                ),
                 0,
                 hang=2,
             )
@@ -300,7 +291,7 @@ def _full(result: Any) -> str:
             [f"{group_label(c['group'])} ({_apart(c)})" for c in differ],
             len(differ),
         )
-        lines.append(wrap(f"The orders differ by more than one field in {named}.", 0, hang=2))
+        lines.append(wrap(TEXT["differ, full"].format(groups=named), 0, hang=2))
     lines.append(_TRAVEL)
     lines += [wrap(line, 0, hang=2) for line in skipped_labels(result.skipped, result.group_cols)]
     return "\n".join(lines)

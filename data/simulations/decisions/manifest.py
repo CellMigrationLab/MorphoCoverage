@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 NAME = "run.json"
 # These read results and make none, so a change in them does not make a run another run.
-READERS = frozenset({"summary.py", "colab.py", "manifest.py", "real_parameters.py"})
+READERS = frozenset({"summary.py", "__main__.py", "manifest.py", "real_parameters.py"})
 _KEYS = ["point", "replicate", "method"]
 
 

@@ -15,7 +15,7 @@ feature space, as data for the page's script, with the static figures beside.
 from __future__ import annotations
 
 import html
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -24,8 +24,9 @@ import pandas as pd
 
 from .._palette import GREY, condition_palette
 from .._parallel import at_once
-from .._wording import listing, unpaired_code
-from ..embedding import MIN_FEATURES, Embedding, UmapPoints
+from .._style import condition_name
+from .._wording import unpaired_code
+from ..embedding import Embedding, UmapPoints
 from ..metadata import CONDITION_COLUMN, sorted_labels
 from ..normalize import control_mean_problem, normalize_to_control
 from ..plots_embedding import embedding_figures
@@ -39,28 +40,49 @@ from ._feature_space import (
     features_words,
     separation_in_report,
     space_names,
+    weight_words,
 )
-from ._file_names import names_in, unique_name
+from ._file_names import unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
-from ._html_figures import figure_block, file_stem, save
+from ._html_figures import file_stem
 from ._html_map_controls import colour_menu, find_box, values_controls
 from ._html_map_highlight import HIGHLIGHT_CONTROL, highlight_columns
-from ._html_map_sets import GROUPS_BESIDE, GROUPS_FOUND, Extras, _held, _set
+from ._html_map_sets import (
+    GROUPS_BESIDE,
+    GROUPS_FOUND,
+    Extras,
+    _held,
+    _set,
+    drawn_loadings,
+    named_lines,
+    only_features,
+    space_words,
+)
 from ._html_map_spaces import Placed, _maps, _with_umaps, started_umaps
 from ._html_map_text import (
+    METHOD_NAMES,
     METHOD_WORDS,
-    NEIGHBOURS,
-    ONE_CONDITION,
+    NO_NEIGHBOURS,
     VALUE_HELP,
     VIEW_ORDER,
-    centred_note,
+    VIEW_WORDS,
+    Neighbours,
+    batch_words,
     comparison_table,
-    divided_words,
+    neighbours_part,
+    separation_table,
+    unmapped_note,
 )
+from ._html_methods import with_ranking
+from ._html_render import legend_box
+from ._html_static import legend_text, map_text, printed
+from ._method_scores import method_scores
 from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
 from ._populations import population_of
+from .answers import overall
+from .answers.words import Words
 from .figures import colour_note, highlighted
 from .retrospective import Report
 
@@ -78,7 +100,7 @@ def _tables(
     tables = {"raw": objects}
     control = setup.figure_control
     unnormalisable = None
-    # The explainable features only are divided by a control: none in an embedding-only report.
+    # The named features only are divided by a control: none in an embedding-only report.
     if control is not None and CONDITION_COLUMN in control and setup.columns:
         if setup.own_references is None:
             aside = constant_features(objects, setup)  # no map reads them
@@ -100,20 +122,6 @@ def _tables(
     return tables, unnormalisable
 
 
-def _unmapped_note(setup: Any, mapped: dict[str, Embedding]) -> str:
-    """The feature spaces of ``MIN_FEATURES`` columns or more without a map, as fewer of them
-    vary, in one sentence; empty when each has its map."""
-    absent = [
-        name
-        for name, (columns, _) in space_names(setup).items()
-        if len(columns) >= MIN_FEATURES and name not in mapped
-    ]
-    if not absent:
-        return ""
-    why = f"No map of {listing(absent, 4)}: fewer than {MIN_FEATURES} features vary there."
-    return f'<p class="note">{html.escape(why)}</p>'
-
-
 class _Legend(NamedTuple):
     """The conditions of the maps as the page draws them: their names (the control first),
     their order, the hits kept in colour past 12, the colours, the colour note and how many
@@ -131,7 +139,8 @@ class _Legend(NamedTuple):
 class _Sets:
     """What every map's data shares: the separations by values, the values whose PCs the
     populations counted (``declared``), the first space, the held clause, the extras riding
-    on the points, the conditions' order and the names of the explainable tables."""
+    on the points, the conditions' order, and the names of the explainable tables, the
+    named features that stand beside the axes of each other table (``along``)."""
 
     separations: dict[str, Any]
     declared: str
@@ -140,12 +149,14 @@ class _Sets:
     extras: Extras
     order: dict[Any, int]
     explainable: tuple[str, ...]
+    along: dict[str, list[str]]
 
 
 def _with_groups(
     result: Report, objects: pd.DataFrame, fovs: pd.DataFrame
 ) -> tuple[pd.DataFrame, pd.Series | None, str]:
-    """``objects`` with each observation's group of question 10 (``None`` without any), and the
+    """``objects`` with each observation's group of “Are there distinct groups of cells?”
+    (``None`` without any), and the
     column that holds it: never one the tables have (a feature named ``population``)."""
     found = population_of(result.results.get("populations"), objects)
     held = {str(c).casefold() for c in (*objects, *fovs)}
@@ -167,6 +178,20 @@ class _Ready(NamedTuple):
     placed: dict[tuple[str, str], UmapPoints]
 
 
+class Maps(NamedTuple):
+    """The overall view of the data: the interactive maps with what is under them (empty without
+    any), what they leave out, what goes in their Details, and the closest neighbours of each
+    condition (``neighbours_part``)."""
+
+    markup: str = ""
+    left: str = ""
+    details: str = ""
+    alike: Neighbours = NO_NEIGHBOURS
+
+
+NO_MAPS = Maps()
+
+
 def embeddings(
     result: Report,
     objects: pd.DataFrame,
@@ -174,9 +199,9 @@ def embeddings(
     folder: Path,
     start: Callable[..., Any] = at_once,
     workers: int = 1,
-) -> Callable[[], tuple[str, list[str]]]:
+) -> Callable[[], Maps]:
     """The interactive PCA and UMAP (its data and its markup), and the static figures; none
-    (``("", [])``) when no feature space has ``MIN_FEATURES`` features that vary. ``start``
+    (``NO_MAPS``) when no feature space has ``MIN_FEATURES`` features that vary. ``start``
     (``_parallel.work_beside``) runs each step, the UMAPs beside each other in its ``workers``
     (``started_umaps``); they are under way when this returns, and calling what it returns waits for
     them and draws the section."""
@@ -208,19 +233,20 @@ def _ready(result: Report, objects: pd.DataFrame, fovs: pd.DataFrame) -> _Ready:
 
 def _section(
     result: Report, ready: _Ready, umaps: dict[tuple[str, str], Placed], folder: Path
-) -> tuple[str, list[str]]:
+) -> Maps:
     """The maps' section, its files written (``embeddings``)."""
     paired, found, column, label, top, tables, unnormalisable, maps, _ = ready
     objects, fovs, setup = paired.objects, paired.fovs, paired.setup
     populations = list(result.results["populations"].populations.names) if found is not None else []
-    control = setup.figure_control
+    # The control has its colour and place, as in the feature figures, also when no repeat pairs it.
+    control = result.setup.figure_control
     maps = _with_umaps(read_together(setup), maps, umaps)
     if not maps:
-        return "", []
+        return NO_MAPS
     if "normalised" in tables and "normalised" not in maps:
-        unnormalisable = f"fewer than {MIN_FEATURES} features vary once normalised"
+        unnormalisable = overall.TEXT.batch["too few features"]
     centring = _centring_note(result, setup, (objects, fovs), "centred" in maps)
-    centring += _unmapped_note(setup, maps["raw"])
+    centring += unmapped_note(setup, maps["raw"])
     spaces = list(maps["raw"])
     several = len(spaces) > 1
     # How far the conditions separate in each space, under its map (owner, 2026-10-05).
@@ -241,24 +267,34 @@ def _section(
     first = maps["raw"][spaces[0]]
     features = [f for f in ranked if f"z:{f}" in first.points][:MAP_FEATURES]
     legend = _legend(first.points, (control or {}).get(CONDITION_COLUMN), result.discovery)
-    declared = _declared(setup, maps)
+    declared, along = _declared(setup, maps), {name: list(setup.columns) for name in own}
     extras, tables_named = (features, populations, label, column), tuple(explainable_blocks(setup))
     shared = _Sets(
-        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named
+        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named, along
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
-    data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces)
+    only_features(sets, setup.columns)
+    data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces, own)
     data["highlight"] = highlight_columns(unpaired_code(result.settings) is None)
     shown, data_files = _files(maps, own, separations[declared], folder, paired)
-    comparison = comparison_table(separations[declared]) if several else ""
-    static = _static(shown, spaces, control, legend, folder)
-    shown_views = ("normalised" in maps, "centred" in maps)
-    batch = _batch_words(setup, fovs, unnormalisable, shown_views)
-    notes = (neighbours, centring, batch)
-    markup = _controls(data, spaces, len(setup.columns)) + _body(
-        data, legend.note, comparison, data_files, notes
+    comparison = (
+        comparison_table(separations[declared]) if several else separation_table(separations)
     )
-    return markup, static
+    static = _static(shown, spaces, control, legend, folder)
+    said = _legends(result.said.words, shown, tables_named, [f for f, _ in static.values()])
+    under, paper = printed(static, folder), legend_text(*map(html.escape, said))
+    shown_views = ("normalised" in maps, "centred" in maps)
+    notes = (neighbours, centring, batch_words(setup, fovs, unnormalisable, shown_views))
+    data |= {"unit": setup.unit_word, "units": setup.unit_words}
+    markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
+    coloured = dict(zip(data["conditions"], data["colours"], strict=True))
+    drawn = result.said.words, coloured
+    alike = neighbours_part(separations, data["values"][0], spaces, drawn, folder)
+    alike = with_ranking(alike, method_scores(objects, fovs, setup), drawn, folder)
+    alike = alike._replace(details=f"{comparison}<p>{html.escape(neighbours)}</p>")
+    missing = len(objects) - len(first.points)
+    left = overall.left_out(result.said.words, missing) if missing else ""
+    return Maps(markup, left, _details(data["values"], data_files, notes[1:]), alike)
 
 
 def _centring_note(
@@ -272,7 +308,7 @@ def _centring_note(
     line = centring_line(objects, fovs, setup, ran) if centred else ""
     contrast = result.results.get("contrast")
     gaps = contrast.settings.get("acquisition_gaps", []) if contrast is not None else []
-    with_centred = " ".join(p for p in (centred_note(line), gap_maps_line(gaps)) if p)
+    with_centred = " ".join(p for p in (line, gap_maps_line(gaps)) if p)
     uncentred = gap_maps_line(gaps, centred=False)
     if centred:
         return f'<p class="note">{html.escape(with_centred)}</p>'
@@ -284,10 +320,10 @@ def _neighbours(raw_separation: Any, fovs: pd.DataFrame) -> str:
     condition, that there is nothing to separate."""
     # One well per condition and repeat: a well difference reads as a condition's (audit 8).
     wells = raw_separation.well_line() if raw_separation is not None else ""
-    neighbours = f"{NEIGHBOURS} {wells}".rstrip()
+    neighbours = f"{overall.TEXT.counted} {wells}".rstrip()
     one = CONDITION_COLUMN not in fovs or fovs[CONDITION_COLUMN].nunique() < 2
     if raw_separation is None and one:
-        neighbours = ONE_CONDITION  # nothing to separate, said with why (audit 10, C29)
+        return overall.TEXT.one_condition  # nothing to separate, said with why (audit 10, C29)
     return neighbours
 
 
@@ -324,13 +360,16 @@ def _declared(setup: Any, maps: dict[str, dict[str, Embedding]]) -> str:
 def _built(maps: dict[str, dict[str, Embedding]], shared: _Sets, values: str, space: str) -> dict:
     """The PCA's and the UMAP's data of one space in one values."""
     scored = shared.separations[values]
-    line = scored.line(space) if scored is not None else ""
+    line = scored.notes(space) if scored is not None else ""
     here = shared.held if values == shared.declared and space == shared.first_space else ""
     given = (shared.order, values, shared.extras, here, line, shared.explainable)
-    return {
+    built = {
         method: _set(maps[values][space], short, *given)
         for method, short in (("PCA", "pc"), ("UMAP", "umap"))
     }
+    if built["PCA"] and space in shared.along:
+        built["PCA"]["along"] = named_lines(maps[values][space].points, shared.along[space])
+    return built
 
 
 def _view_sets(
@@ -370,10 +409,11 @@ def _page_data(
     label: str | None,
     sets: dict[str, Any],
     spaces: list[str],
+    own: list[str],
 ) -> dict[str, Any]:
-    """The maps' data for the page's script."""
+    """The maps' data for the page's script (``own``: the other tables)."""
     return {
-        "conditions": [str(n) for n in legend.names],
+        "conditions": [condition_name(n) for n in legend.names],
         "colours": legend.colours,
         "grey": GREY,
         "counts": legend.counts,
@@ -382,7 +422,11 @@ def _page_data(
         "populations": populations,
         "label": label,
         "values": sorted(sets, key=lambda v: VIEW_ORDER.get(v, len(VIEW_ORDER))),
+        "view_words": VIEW_WORDS,
         "sets": sets,
+        "other_tables": own,
+        "drawn_words": overall.TEXT.drawn,
+        "along_how": overall.TEXT.axes["named, how"],
         **({"tables": spaces} if len(spaces) > 1 else {}),
     }
 
@@ -414,7 +458,7 @@ def _files(
     )
     if separation is not None:
         path = write_csv(separation.table, folder, "separation.csv")
-        data_files.append((path, "Neighbours sharing the condition, per repeat (CSV)"))
+        data_files.append((path, overall.TEXT.neighbours_file))
     return shown, data_files
 
 
@@ -424,23 +468,40 @@ def _static(
     control: Any,
     legend: _Legend,
     folder: Path,
-) -> list[str]:
-    """The static PCA and UMAP of each map shown, saved, as figure blocks."""
+) -> dict[str, tuple[Any, str]]:
+    """The static PCA and UMAP of each map shown, by file name, each with what it shows."""
     several = len(spaces) > 1
     taken: set[str] = set()
     stems = {space: file_stem(space, taken) for space in spaces}
-    # Beside the features' figures: a feature may be named as a map ("pca_raw").
-    saved = names_in(folder, ".png")
-    static = []
+    static = {}
     for values, space, embedding in shown:
         drawn = embedding_figures(embedding, control=control, highlight=legend.hits)
         key = f"{values}_{stems[space]}" if several else values
         for method, figure in drawn.items():
-            name = unique_name(f"{method}_{key}", saved)
             caption = f"{method.upper()}, {values}" + (f", {space}" if several else "")
-            caption += f". {legend.note}" if legend.note else ""
-            static.append(figure_block(save(figure, folder, name), name, caption))
+            static[f"{method}_{key}"] = figure, caption
     return static
+
+
+def _legends(
+    words: Words,
+    shown: list[tuple[str, str, Embedding]],
+    named: Sequence[str],
+    figures: Sequence[Any],
+) -> list[str]:
+    """The text for a figure legend of each map ``shown``, in the order of the static ``figures``;
+    ``named``: the tables of named features."""
+    said, drawn = [], iter(figures)
+    several = len({space for _, space, _ in shown}) > 1
+    for values, name, embedding in shown:
+        space = space_words(embedding.settings, named)
+        values = f"{name}, {values}" if several else values
+        said.append(
+            map_text(words, values, embedding, space, drawn_loadings(embedding), next(drawn))
+        )
+        if embedding.points["umap1"].notna().any():
+            said.append(map_text(words, values, embedding, space, "", next(drawn)))
+    return said
 
 
 def _controls(data: dict[str, Any], spaces: list[str], n_features: int) -> str:
@@ -457,113 +518,77 @@ def _controls(data: dict[str, Any], spaces: list[str], n_features: int) -> str:
         f'aria-pressed="{str(i == 0).lower()}">{html.escape(t)}</button>'
         for i, t in enumerate(spaces)
     )
+    several = (
+        _group("Feature table", "", table_buttons) if len(spaces) > 1 else "",
+        _group("Method", "Map ", buttons),
+        _group("Values", "Values ", values_buttons) + method_menu
+        if len(data["values"]) > 1
+        else "",
+    )
     return (
-        '<div class="viz" data-viz="embedding"><div class="controls">'
-        + (
-            f'<span class="seg" role="group" aria-label="Feature table">{table_buttons}</span>'
-            if len(spaces) > 1
-            else ""
-        )
-        + f'<span class="seg" role="group" aria-label="Method">{buttons}</span>'
-        + (
-            f'<span class="seg" role="group" aria-label="Values">{values_buttons}</span>'
-            + method_menu
-            if len(data["values"]) > 1
-            else ""
-        )
+        f'<div class="viz" data-viz="embedding"><div class="controls">{"".join(several)}'
         + colour_menu(data, n_features)
         + find_box(data["conditions"], data["colours"])
-        + '<button type="button" class="dl full">Enlarge</button>'
-        '<span class="note">Click an entry in the legend to hide it, double-click to show '
-        "it alone; draw around points (the lasso is on) to see which conditions and "
-        "populations they come from; colour the map by a "
-        "feature to see where its high and low values sit; ◯ rings a population.</span></div>"
         + HIGHLIGHT_CONTROL
+        + '<button type="button" class="dl full">Enlarge</button></div>'
     )
 
 
-def _body(
-    data: dict[str, Any],
-    note: str,
-    comparison: str,
-    data_files: list[tuple[str, str]],
-    notes: tuple[str, str, str],
-) -> str:
-    """The maps themselves, their notes (``notes``: the neighbours, the centring paragraph
-    and the end of the batch note), the data behind them and the data for the script."""
-    neighbours, centring, batch = notes
+def _group(name: str, label: str, buttons: str) -> str:
+    """A group of buttons of which one is chosen, after its ``label``."""
     return (
-        '<div class="viz-body"><div class="pl-embed"></div>'
+        f'<span class="ctl">{label}<span class="seg" role="group" aria-label="{name}">{buttons}'
+        "</span></span>"
+    )
+
+
+def _body(data: dict[str, Any], note: str, paper: str) -> str:
+    """The map, the panel of the points drawn around beside it, the legend its script writes
+    (``note``: how the conditions are coloured when they are many; ``paper``: the text for a
+    figure legend) and the data it reads."""
+    several = len(data["conditions"]) > 1
+    how = overall.TEXT.click if several else ""
+    question = f"One dot is one {html.escape(data['unit'])}"
+    said = f'<p class="note">{html.escape(note)}</p>' if note else ""
+    lines = '<div class="map-legend" aria-live="polite"></div>'
+    return (
+        '<div class="viz-body"><div class="map-side"><div class="pl-embed"></div>'
+        '<p class="note map-along"></p><p class="note map-outside" aria-live="polite"></p>'
+        f'<p class="note hide-tip">{how}</p></div>'
         '<div class="selection" aria-live="polite"></div></div>'
-        '<p class="caption note" style="white-space: pre-line"></p>'
-        + (f'<p class="note">{html.escape(note)}</p>' if note else "")
-        + (
-            '<p class="note"><strong>Normalisation.</strong> '
-            + html.escape(" ".join(f"{METHOD_WORDS[v]}: {VALUE_HELP[v]}" for v in data["values"]))
-            + "</p>"
-            if len(data["values"]) > 1
-            else ""
-        )
-        + comparison
-        + f'<p class="tools">Data behind the maps: {data_buttons(data_files)}</p>'
-        f'<p class="note">{html.escape(neighbours)}</p>'
-        + centring
-        + '<p class="note">Both describe, they do not test: a separation is a pattern to read '
-        "with the tests between conditions. On raw values a separation can be a batch between "
-        + batch
+        + legend_box((question, lines), more=said + paper)
         + '<script type="application/json" id="embedding-data">'
         + json_island(data)
-        + "</script>"
+        + "</script></div>"
     )
 
 
-def maps_body(setup: Any, viz: str, static: list[str]) -> str:
-    """The maps' section: every feature at once (with other feature tables, a map per table,
-    the combined one first), the interactive maps, the static figures folded."""
+def _details(values: list[str], data_files: list[tuple[str, str]], notes: Sequence[str]) -> str:
+    """What the Details of the maps say: the values, the axes of the map shown (its script writes
+    them) and the data (``notes``: the centring paragraph and the batch)."""
+    centring, batch = notes
+    means = "".join(
+        f"<p><strong>{name}:</strong> {html.escape(VALUE_HELP[v])}</p>"
+        for v, name in ((v, METHOD_NAMES.get(v, METHOD_WORDS[v])) for v in values)
+    )
+    return (
+        f"{means if len(values) > 1 else ''}"
+        f"{centring}<p>{batch}</p>"
+        f"<h4>{overall.TEXT.axes_title}</h4>"
+        '<p class="map-caption" style="white-space: pre-line"></p>'
+        f'<p class="tools">Data behind the maps: {data_buttons(data_files)}</p>'
+    )
+
+
+def maps_notes(setup: Any) -> str:
+    """Above the maps: with other feature tables, what each map holds, and what is left out."""
     left = left_out_line(setup)
     setup = read_together(setup)
-    words = f"every {setup.unit_word} a point"
-    intro = f"All {len(setup.columns)} features at once, {words}."
-    if setup.feature_tables and len(space_names(setup)) == 1:  # one table, nothing else
-        intro = f"All {features_words(setup)} at once, {words}."
-    elif setup.feature_tables:
-        intro = (
-            f"All {features_words(setup)} ({', '.join(setup.feature_tables)}) at once, "
-            f"{words}: the weighted combined map first, then one per table."
+    intro = ""
+    if setup.feature_tables and len(space_names(setup)) > 1:
+        tables = ", ".join(setup.feature_tables)
+        named = f" ({tables})" if len(setup.feature_tables) > 1 else ""
+        intro = overall.TEXT.tables.format(
+            features=features_words(setup), tables=named, weight=weight_words(setup)
         )
-    return (
-        f"<p>{html.escape(intro)}</p>"
-        + (f'<p class="note">{html.escape(left)}</p>' if left else "")
-        + f"{viz}"
-        "<details><summary>Static PCA and UMAP (PNG and PDF)</summary>"
-        f'<div class="figures">{"".join(static)}</div></details>'
-    )
-
-
-def _batch_words(
-    setup: Any, fovs: pd.DataFrame, unnormalisable: str | None, views: tuple[bool, bool]
-) -> str:
-    """The end of the maps' note: which view takes a batch between repeats out, among the
-    ``views`` the page shows (the normalised one, the centred one); normalised values the
-    page does not show are never said to take it out."""
-    normalised, centred = views
-    if not setup.columns:  # an embedding-only report: the tables are never divided
-        # The map's view; the separation by condition compares within each repeat already.
-        view = (
-            "the centred view takes out of the map"
-            if centred
-            else "a control would let the centred view take out of the map"
-        )
-        return f"repeats, which {view}.</p></div>"
-    if not normalised and unnormalisable is None:  # no control read: none declared or paired
-        return (
-            "repeats; values normalised to each repeat's control mean would take it out, "
-            "but the report reads no control, so none are shown.</p></div>"
-        )
-    if unnormalisable is None:
-        divided = html.escape(divided_words(setup, fovs), quote=False)
-        return f"repeats, which the normalised values ({divided}) take out.</p></div>"
-    return (
-        "repeats; values normalised to each repeat's control mean would take it out, "
-        f"but they are not shown: {html.escape(unnormalisable)}.</p></div>"
-    )
+    return "".join(f'<p class="note">{html.escape(line)}</p>' for line in (intro, left) if line)

@@ -42,7 +42,7 @@ def test_the_condition_alone_is_compared_and_said_exploratory(lone):
     tests = lone.results["unshared"].tests
     assert set(tests["condition"]) == {"B"} and set(tests["control_condition"]) == {"ctrl"}
     area = tests.set_index("feature").loc["area"]
-    assert area["d"] > 2 and area["q_cells"] <= 0.05 and area["evidence_level"] == "exploratory"
+    assert area["d"] > 2 and area["p_cells"] <= 0.05 and area["evidence_level"] == "exploratory"
     assert (area["repeats"], area["control_repeats"], area["repeats_shared"]) == (3, 3, 0)
     assert tests.set_index("feature").loc["speed", "evidence_level"] == "not a candidate"
     for detail in ("short", "full"):
@@ -67,7 +67,8 @@ def test_nothing_the_paired_conditions_get_moves(lone):
     )
     assert without.results["unshared"] is None and HEAD not in without.summary()
     assert lone.document.statuses["conditions"] == without.document.statuses["conditions"]
-    assert "B" not in lone.document.headlines["conditions"].replace("Benjamini", "").split()
+    headline = lone.document.headlines["conditions"]
+    assert "B: Not known: no repeat holds both B and its control" in headline
 
 
 def test_each_condition_is_compared_with_its_own_control():
@@ -84,7 +85,7 @@ def test_a_control_declared_on_two_columns_and_a_single_feature():
     found = report(objects, fovs, _setup({"condition": "ctrl", "batch": "b1"}, ("area",)))
     tests = found.results["unshared"].tests
     assert list(tests["condition"]) == ["B"] and list(tests["control_condition"]) == ["ctrl"]
-    assert tests["d"].iloc[0] > 2 and tests["q_cells"].iloc[0] == tests["p_cells"].iloc[0]
+    assert tests["d"].iloc[0] > 2 and tests["p_cells"].iloc[0] <= 0.05
 
 
 def test_an_unpaired_design_keeps_its_own_screen():
@@ -111,7 +112,7 @@ def test_a_comparison_that_was_not_run_says_why(tmp_path):
     assert tests.loc["speed", "evidence_level"] == "described only"
     said = " ".join(found.summary().split())
     reason = tests.loc["speed", "status"]
-    assert f"Not tested: {reason} (B, speed)." in said and "over this test alone" in said
+    assert f"Not tested: {reason} (B, speed)." in said
     html_report(found, flat, fovs, tmp_path)
     assert f"Not tested: {reason} (B, speed)." in (tmp_path / "report.html").read_text("utf-8")
 
@@ -122,7 +123,7 @@ def test_too_few_values_are_described_only_with_the_reason():
     one = ["condition", "biological_repeat"]
     found = report(objects.drop_duplicates(one), fovs.drop_duplicates(one), _setup(ONE))
     tests = found.results["unshared"].tests
-    assert tests[["d", "p_cells", "q_cells"]].isna().all().all()
+    assert tests[["d", "p_cells"]].isna().all().all()
     assert set(tests["evidence_level"]) == {"described only"}
     said = " ".join(found.summary().split())
     assert f"{HEAD}: B was imaged" in said and "could not be compared with it" in said

@@ -98,4 +98,4 @@ def test_the_guide_s_first_analysis_checks_the_tables_and_writes_the_report(
     assert any((output / "figures").iterdir())
     report = (output / "report_short.txt").read_text(encoding="utf-8")
     assert report.startswith("Microscopist's report — 144 cells in 24 fields")
-    assert "At a glance" in report and "What is in the dataset" in report
+    assert "In short" in report and "What is in the dataset" in report

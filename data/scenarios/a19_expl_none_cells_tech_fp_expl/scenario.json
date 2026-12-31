@@ -1,7 +1,7 @@
 {
  "name": "a19_expl_none_cells_tech_fp_expl",
  "kind": "axes",
- "checks": "features; no condition test; a fingerprint on the explainable features",
+ "checks": "features; no condition test; a fingerprint on the named features",
  "axes": {
   "tables": "expl",
   "controls": "none",
@@ -57,11 +57,11 @@
    "conditions": "no control is declared"
   },
   "table_column": false,
-  "headlines": {
-   "enough": "the covariance fingerprint within its tolerance"
-  },
   "separation_spaces": [
    "Features"
+  ],
+  "full": [
+   "The covariance fingerprint, read on"
   ],
   "html": false
  }

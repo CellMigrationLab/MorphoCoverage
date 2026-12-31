@@ -1,7 +1,7 @@
 """The report as a cell biologist reads it (owner decisions of 2026-10-01, after a reading of
 the four lab reports by a biologist): the verdict says "reproducible across repeats", the
 markers say what was found, the advice names each condition's repeats, the correction
-family is counted, and a figure-legend paragraph gives n, the test, the adjusted p and the
+family is counted, and a figure-legend paragraph gives n, the test, the p and the
 change."""
 
 import re
@@ -18,6 +18,7 @@ from morphocoverage.workflows._html_plan import _difference_goal
 from morphocoverage.workflows._html_render import chip
 from morphocoverage.workflows._html_sections import what_checked
 from morphocoverage.workflows._html_tests import figure_legends
+from morphocoverage.workflows.answers.sections import SECTIONS
 from morphocoverage.workflows.setup import Setup
 
 LAB = Path(__file__).resolve().parents[1] / "data" / "lab"
@@ -31,27 +32,34 @@ def glioma():
     contrast = condition_contrast(
         *data.tables, feature="Mean Speed", control=data.control, observation_unit="track"
     )
-    return data, contrast
+    return data, contrast, _alone(data, *data.tables, "Mean Speed", "track")
+
+
+def _alone(data, objects, fovs, feature, unit):
+    """The feature discovery of a report of one feature."""
+    given = {"features": [feature], "control": data.control, "observation_unit": unit}
+    return feature_discovery(objects, fovs, n_permutations=99, **given)
 
 
 def test_the_plan_names_the_repeats_each_condition_needs(glioma):
-    """CCT8 needs about 5 repeats, CCT7 more than 30: one number for all four was wrong. The
-    plan of the next experiment gives them condition by condition."""
-    _, contrast = glioma
+    """CCT8 needs about 6 repeats (1.5 times 4), CCT7 more than 30: one number for all four was
+    wrong. The plan of the next experiment gives them condition by condition."""
+    _, contrast, discovery = glioma
     result = SimpleNamespace(
         setup=SimpleNamespace(readout="Mean Speed", columns=("Mean Speed",)),
-        discovery=None,
+        discovery=discovery,
+        settings={},
         results={"contrast": contrast},
     )
     _, panel = _difference_goal(result)
     cells = r"<tr><td>Mean Speed</td><td>(.*?)</td><td>.*?</td><td>(.*?)</td>"
     rows = dict(re.findall(cells, panel))
-    assert rows["siCCT8#5"] == rows["siCCT8#8"] == "5"
+    assert rows["siCCT8#8"] == "6" and "siCCT8#5" not in rows  # reproducible already
     assert rows["siCCT7#3"] == rows["siCCT7#6"] == "more than 30"
 
 
 def test_the_correction_family_is_counted_per_sub_experiment(glioma):
-    data, _ = glioma
+    data, *_ = glioma
     discovery = feature_discovery(
         *data.tables,
         features=list(data.feature_cols),
@@ -60,13 +68,13 @@ def test_the_correction_family_is_counted_per_sub_experiment(glioma):
         observation_unit="track",
     )
     text = " ".join(discovery.summary().split())
-    assert "Benjamini-Hochberg within each sub-experiment: 26 tests in each of 2" in text
+    assert "p ≤ 0.05: 26 tests in each of 2" in text
 
 
-def _legends(contrast, readout, unit):
+def _legends(contrast, discovery, readout, unit):
     """The page's figure legends for a one-feature report of ``contrast``."""
     result = SimpleNamespace(
-        discovery=None,
+        discovery=discovery,
         results={"contrast": contrast},
         setup=Setup(readout=readout, observation_unit=unit),
     )
@@ -74,57 +82,37 @@ def _legends(contrast, readout, unit):
 
 
 def test_the_legend_gives_n_the_test_the_family_and_the_change(glioma):
-    _, contrast = glioma
-    box = _legends(contrast, "Mean Speed", "tracks")["Mean Speed"]
+    _, contrast, discovery = glioma
+    box = _legends(contrast, discovery, "Mean Speed", "tracks")["Mean Speed"]
     # n is the tracks shown, given per condition when the conditions are not compared in the
     # same repeats (owner, 2026-10-02); the control counted in the 6 repeats it pairs with.
-    assert box.startswith(
-        "n = 590 tracks shown. siCCT7#3: n = 92 tracks from 3 repeats, at least 28 per repeat; "
-    )
-    assert "siCTRL: n = 184 tracks from 6 repeats, at least 22 per repeat. Paired t-test" in box
+    assert "590 tracks in total. Biological repeats: siCTRL, n = 6 (184 tracks, at least 22" in box
+    assert "siCCT7#3, n = 3 (92 tracks, at least 28 per repeat)" in box
+    assert "two-sided paired t-test" in box
     assert "per sub-experiment" not in box and "one well" not in box
-    assert "within each sub-experiment (2 tests in each of 2 sub-experiments" in box
-    # The numbers of the table across repeats: the change, the mean d, adjusted p and p.
-    assert "siCCT8#5: change ×0.65, d -1.06, adjusted p 0.0506 (p 0.0494)" in box
-    assert "adjusted p ≤ 0.05" in box and " q " not in box
+    # The numbers of the table across repeats: the change, the d and the p.
+    assert "siCCT8#5, 0.65-fold (d = −1.00, p = 0.0494)" in box
+    assert " q " not in box
 
 
 def test_one_repeat_gets_a_descriptive_legend_and_no_test():
     data = catalog.load("cct8_cdm_morphology")
     objects, fovs = data.tables
-    one = condition_contrast(
-        objects[objects["biological_repeat"] == "1"],
-        fovs[fovs["biological_repeat"] == "1"],
-        feature="Area",
-        control=data.control,
-        observation_unit="cell",
-    )
-    box = _legends(one, "Area", "cells")["Area"]
-    assert box.startswith(
-        "n = 70 cells shown, from 1 biological repeat, at least 18 per condition; no test "
-        "across repeats (it needs 3)."
-    )
-    assert "Described as one experiment: " in box
-    assert "siCCT8#5: change ×0.82, d -0.48" in box
+    pilot = [table[table["biological_repeat"] == "1"] for table in (objects, fovs)]
+    one = condition_contrast(*pilot, feature="Area", control=data.control, observation_unit="cell")
+    box = _legends(one, _alone(data, *pilot, "Area", "cell"), "Area", "cells")["Area"]
+    assert "n = 1 biological repeat (70 cells in total, at least 18 per condition)." in box
+    assert "No test was performed across repeats (fewer than 3 repeats)." in box
+    assert "siCCT8#5, 0.82-fold (d = −0.48)" in box
 
 
 def test_the_markers_say_what_was_found():
-    assert "Not yet" in chip(Status.CAUTION, "enough", "to compare ...: shown in 0 of 1 comparison")
-    assert "Partly" in chip(Status.CAUTION, "enough", "shown in 2 of 6 comparisons")
-    assert "Enough" in chip(Status.OK, "enough", "shown in 2 of 2 comparisons")
-    # No rule met is no fault of the data: the page said "Check the data first" on clean data.
-    for before in ("", "small-state representation not assessed; "):
-        unmet = chip(Status.CAUTION, "enough", f"{before}no rule met in any of the 2 wells")
-        assert "Not yet" in unmet and "Check the data" not in unmet
-    dirty = "2 fields are copies; no rule met in any of the 2 wells"
-    assert "Check the data first" in chip(Status.PROBLEM, "enough", dirty)
-    assert "No conclusion (n = 1)" in chip(
-        Status.NOT_ASSESSED, "conditions", "x, 1 condition in one biological repeat (n = 1, so"
-    )
-    assert "Differs" in chip(Status.OK, "conditions", "reproducible across repeats: a")
-    trend = "Area, ...: same direction in every repeat, not significant: a (lower)"
-    assert "Trend only" in chip(Status.CAUTION, "conditions", trend)
-    assert "Nothing flagged" in chip(Status.OK, "inspect", "no field stands out")
+    """Every badge has its words, never a colour alone; no answer is a fault of the data."""
+    said = {key: SECTIONS[key].badges for key in ("enough", "conditions", "inspect")}
+    assert said["enough"][Status.OK] == "Enough" and said["conditions"][Status.OK] == "Differs"
+    for badges in said.values():
+        assert all(badges[s] for s in (Status.OK, Status.CAUTION, Status.NOT_ASSESSED))
+        assert all(word in chip(status, word) for status, word in badges.items())
 
 
 def test_a_rule_that_does_not_apply_is_not_listed_as_checked():
@@ -178,13 +166,5 @@ def test_a_caution_in_the_section_does_not_turn_differs_into_a_caution():
         result = report(*data.tables, run_lab.setup_for(data))
     status = result.document.statuses["conditions"]
     headline = result.document.headlines["conditions"]
-    assert status is Status.OK and headline.startswith("4 of 10 features reproducible")
+    assert status is Status.OK and "4 of 10 features are reproducible" in headline
     assert "⚠️" in result.document.short["conditions"]
-
-
-def test_fields_to_inspect_only_where_a_field_is_named():
-    judged = "no field stands out; some reasons not judged in some groups"
-    assert "Partly checked" in chip(Status.CAUTION, "inspect", judged)
-    named = f"{judged}; integrity names 2 fields"
-    assert "Fields to inspect" in chip(Status.CAUTION, "inspect", named)
-    assert "Fields to inspect" in chip(Status.CAUTION, "inspect", "3 fields to look at")

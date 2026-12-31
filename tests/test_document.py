@@ -60,8 +60,10 @@ def test_p7_8_findings_are_grouped_capped_and_named_among_the_fields_to_look_at(
     rows = [line for line in result.summary().splitlines() if "copied field" in line]
     assert len(rows) == 1 and "3 pairs" in rows[0]
     document = _with_integrity(microscopist_report(), result)
-    assert "name 6 fields in 3 findings" in document.sections["inspect"]
-    assert any("Data integrity" in note for note in document.notes)
+    assert any(
+        "found 3 copies of fields. Every answer counts each" in " ".join(note.split())
+        for note in document.notes
+    )
     assert "Data integrity" in document.limits()
 
 
@@ -74,8 +76,10 @@ def test_p1_7_the_report_names_the_variance_between_technical_repeats():
     profile = document.sections["profile"]
     assert "Between technical repeats (x): in 2 condition and repeat groups" in profile
     assert "as much as their fields alone predict" in profile
-    assert "only more technical repeats reduce (optimise, question 7)" in profile
-    assert any("Each 'enough' is per technical repeat" in note for note in document.notes)
+    assert "only more technical repeats reduce" in profile
+    # The comparison's "enough" resamples the wells: only each well's own says nothing of them.
+    assert "Each well's own 'enough' says nothing about this variation" in profile
+    assert any("Each well's own 'enough' is for that well alone" in note for note in document.notes)
 
 
 def test_p1_8_a_group_that_pools_technical_repeats_says_so_beside_enough():
@@ -91,7 +95,7 @@ def test_p1_8_a_group_that_pools_technical_repeats_says_so_beside_enough():
 def test_p1_9_the_limits_say_what_was_not_read_or_not_recorded():
     setup = Setup(readout="x", features=("x", "y"))
     notes = coverage_notes({"variability": object()}, setup)
-    assert any("read the readout (x) only" in n and "(y)" in n for n in notes)
+    assert any("use only x." in " ".join(n.split()) and "(y)" in n for n in notes)
     assert any("No stage coordinates:" in n for n in notes)
     assert any("No acquisition order:" in n for n in notes)
     placed = Setup(readout="x", stage_cols=("sx", "sy"), acquisition_order_col="t")
@@ -99,9 +103,9 @@ def test_p1_9_the_limits_say_what_was_not_read_or_not_recorded():
     # Every note is standing: options left at their defaults (no stage coordinates, no
     # acquisition order) are notes on what was not assessed, not cautions about these data.
     kinds = {n.split(" ")[0]: is_assumption(n) for n in notes}
-    assert kinds == {"The": True, "No": True}
+    assert kinds == {"How": True, "No": True}
     # Nothing left unassessed still reads as "on the assumptions stated", never "everything".
-    assessed = MicroscopistReport({}, pd.DataFrame(), inputs={})
+    assessed = MicroscopistReport({"enough": "Enough."}, pd.DataFrame(), inputs={})
     closing = assessed.limits()
     assert "Every question could be answered; the assumptions each answer rests on" in closing
     assert "everything" not in closing
@@ -112,17 +116,18 @@ def test_issue_151_the_coverage_note_names_only_the_analyses_that_ran():
 
     setup = Setup(readout="x", features=("x", "y"))
     (note, *_) = coverage_notes({"variability": object()}, setup)
-    assert "only, so a heavy tail or a between-well spread in the other declared features (y)" in (
-        " ".join(note.split())
-    )
-    assert "enter" not in note and "novelty" not in note
+    said = "use only x. How much the other declared features (y) vary between fields or wells is"
+    assert said in " ".join(note.split())
+    assert "used for" not in note and "novelty" not in note
     ran = {"variability": object(), "unusual": object(), "ranking": object()}
     (note, *_) = coverage_notes(ran, setup)
-    assert "(y) enter the unusual cells and the feature ranking, so" in " ".join(note.split())
+    assert "(y) are used for the unusual cells and the feature ranking: how much" in " ".join(
+        note.split()
+    )
     custom = Setup(readout="x", features=("x", "y"), rules=(FixedFOVStrategy(4),))
     (note, *_) = coverage_notes(ran, custom)
     assert "stopping rule" not in note
-    assert "The Foundation and the inspection's influence" in note
+    assert "How much the fields differ and the reasons to inspect a field" in note
 
 
 def test_dead_private_surface_stays_removed():
@@ -187,10 +192,7 @@ def test_assemble_puts_the_integrity_checks_in_the_overview_without_one():
     assert document.overview.startswith(
         "❌ Data integrity — 1 finding in 2 fields (structure to inspect, not a judgment)\n"
     )
-    assert (
-        "⚠️ 6. Which fields should I look at? — not assessed; needs inspect_fovs; integrity "
-        "names 2 fields"
-    ) in document.summary()
+    assert any(note.startswith("Data integrity: ") for note in document.notes)
 
 
 def test_a_text_added_to_a_short_section_goes_before_its_caveats_each_once():

@@ -23,8 +23,8 @@ COLOURS = (
     "#e87ba4",
     "#008300",
     "#4a3aa7",
-    "#e34948",
-    "#00a3b4",
+    "#b00020",
+    "#5cc9e6",
     "#8c564b",
     "#b0469c",
     "#6b7f00",
@@ -53,6 +53,16 @@ def condition_palette(
     first = 0 if lead or control is None else 1
     coloured = dict(zip([*lead, *picked], COLOURS[first:], strict=False))
     return {c: coloured.get(c, GREY) for c in conditions}
+
+
+def from_zero(ax: Any) -> None:
+    """The value axis of ``ax`` with 0 in it, as a ratio is read: it starts at 0, or lower when
+    a value drawn is negative."""
+    low, high = ax.dataLim.intervaly
+    if low > high:  # nothing drawn
+        return
+    bottom, top = ax.get_ylim()
+    ax.set_ylim(0 if low >= 0 else bottom, 0 if high <= 0 else top)
 
 
 def style_axes(ax: Any, *, grid: str = "y") -> None:

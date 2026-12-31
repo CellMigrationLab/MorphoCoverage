@@ -27,25 +27,25 @@ take no room. The figure's title is the feature; what it shows is its legend, at
 the bottom. Under the plot (panel A), with two or more conditions, the matrices of
 every pair of conditions, as Plot&Stats draws them (`plots(..., pairwise=False)`
 leaves them out), side by side when the figure is wide enough, else one under the
-other, the legend then lettered (A) to (C), the repeats before the observations (owner, 25
-December 2026). Panel B: the paired t-test on the repeats' means, its uncorrected p
-(`p_paired`) below the diagonal and above it `q_paired`, the adjusted p of the report's table
-across repeats, for each condition against its control: one comparison has one adjusted p. An
-empty square has none: a pair of two treatments, or a figure drawn without the report
-(`ranking=result.discovery`, or with one feature `ranking=result.results["contrast"]`). The
-test needs 3 repeats that imaged both: "–" with fewer, "=" not assessed when the difference is
-the same in every repeat imaged both, so the test has no variance to test with, never read as
-not significant (#90). Panel C: Cohen's d on the observations below the diagonal, the row's
-condition minus the column's (signed, blue lower, red higher), and above it the randomization
-test on d (the condition labels shuffled over every observation of the two conditions, pooled
-over the repeats, 1999 shuffles seeded from `random_state`), Benjamini-Hochberg corrected over
-the pairs of the figure (q, green and bold at 0.05). It compares the observations themselves; it
+other, the legend then lettered (A) to (D) (owner, 28 December 2026: one heatmap for each
+number, and one d and one p for each comparison). With one value for each repeat (a blot), only the paired t-test is drawn, as panel B. Each pair is drawn once, its row's condition against its column's. Panel B: Cohen's d
+on the observations, the row's condition minus the column's (blue lower, red higher). Panel C:
+the p of the randomization test on d, not
+corrected for the number of tests, green at 0.05 or less. Both follow the rule of the report's
+tables ([“Do the features differ between conditions?”](conditions.md)), on the repeats that imaged both conditions:
+each repeat is divided by the mean of the column's condition when possible, and the same number of
+observations is taken from each repeat when their numbers differ. A pair with the control shows
+the numbers of the report's tables; the other pairs are tested with 1999 shuffles seeded from
+`random_state`. Panel D: the p of the paired t-test on
+the repeats' means. It needs 3 repeats that imaged both: "–" with fewer, "=" not assessed when
+the difference is the same in every repeat imaged both, so the test has no variance to test
+with, never read as not significant (#90). The test of panel C compares the observations themselves; it
 does not show that the difference is reproducible. When the repeats differ it passes more often
 than 5% without an effect. A pair imaged in different repeats is marked †, since the
 difference between batches is in it; when no condition shares a repeat with its control
-(an unpaired design, question 9's "nothing compared"), such pairs are left out of the
+(an unpaired design, “Do the features differ between conditions?” "nothing compared"), such pairs are left out of the
 matrix and of `<feature>_pairs.csv` instead, and with no pair left the figure has no
-panels B and C and no pairs table (`plots_pairwise.pairwise_contrasts` gives
+such panels and no pairs table (`plots_pairwise.pairwise_contrasts` gives
 the table, and each figure carries it as `figure.pairwise`). Every object is a
 jittered point in its condition's colour (the HTML report's colours), shaped by
 technical repeat (`technical_col`, by default
@@ -68,45 +68,39 @@ raise so that you choose; all four are arguments (`max_conditions`,
 the shapes that can be told apart, raises. The features must be
 declared in the setup, and the plots use the same normalised values as the
 report when `normalize` is set; the value axis then says "relative to
-control" (`plots_of_data(..., value_note=...)` adds any such note). With `folder`, each figure is saved as a PNG.
+control" and starts at 0, or lower when a value is negative
+(`plots_of_data(..., value_note=...)` adds any such note). With `folder`, each figure is saved as a PNG.
 Without `features`, the readout is plotted; given the report's
 discovery (`plots(objects, fovs, setup, ranking=result.discovery)`), the five
 best-ranked features are plotted instead (`top=`): those that pass the cell-level
-gate, those reproducible across repeats first, then the largest |d|, as [question 9](conditions.md#many-features) describes, the readout among them
+gate, those reproducible across repeats first, then the largest |d|, as [“Do the features differ between conditions?”](conditions.md#many-features) describes, the readout among them
 only when it ranks (and alone when none does: the report is neutral) (`ranking=result.ranking`
 takes the ranking over whole technical repeats instead).
 
-## Raw values, and the report's result beside them
+## The report's result beside the plot
 
-Panel C always uses the values the plot draws, and says so: "statistics on raw values", or "on
-normalised values". Panel B compares the log ratios of the repeat means when every value of
-the feature is positive. Dividing a repeat by its control does not change those ratios, so its p is the same
-in both views, and the panel says so; otherwise it compares the differences of the values
-drawn. For the share of a rare state, the plot draws one point per field while panel C uses
-the cells. The report's findings do not depend on what is plotted: "Do the conditions differ?" reads each feature normalised to its control
-([Normalised values](conditions.md#normalised-values)). So under a plot of **raw** values a
-small table gives the report's result for that feature beside them (owner, 2026-12-22):
+The panels do not depend on the values the plot draws, raw or normalised, and each says what it
+uses: "on normalised values, the same number of cells from each repeat, in the repeats that hold
+both conditions". Panel D compares the log ratios of the repeat means when every value of the
+feature is positive, otherwise the differences between them. For the share of a rare state, the plot
+draws one point per field while panels B and C use the cells. `<feature>_pairs.csv` also holds
+`d_all` and `p_all`, every raw observation of the shared repeats pooled. A small table under the panels
+gives the report's result for that feature:
 
-- one row per condition against its control: Cohen's d and the adjusted p of the exploratory
-  screen, the change, and the adjusted p on the repeat means when at least 3 biological repeats
-  hold both. With fewer, one sentence says so. Both adjusted p are over every feature and
-  condition of the sub-experiment, panel B's are the same, those of panel C over the pairs of the figure only;
-- every number is the one of `feature_discovery.csv`, read and not computed again. It differs
-  from panel C because the values are normalised, because the p is adjusted over other tests,
-  and because the screen draws as many observations from each repeat when the
-  repeats are unequal;
+- one row per condition against its control: Cohen's d and the p of the exploratory
+  screen, the change, and the p on the repeat means when at least 3 biological repeats
+  hold both. With fewer, one sentence says so;
+- every number is the one of `feature_discovery.csv`, read and not computed again, and the one of
+  the panels;
 - a pair without the control has no such result, so it has no row. With several controls, each
   row names its comparison (`siA vs ctrl`);
 - a feature whose control mean is zero, negative or undefined in a repeat cannot be normalised:
   the report then used raw values too, and the table says so with the reason, for the
   conditions concerned. A condition without an exploratory test is named with its reason, and
-  no values are given for it;
-- with one feature the report makes no such table: a sentence points to its result in "Do the
-  conditions differ?".
+  no values are given for it.
 
-A plot of normalised values gets the labels only. `figure.report_result` holds the table of a
-figure made with `ranking=result.discovery` (`None` without it, or on normalised values). In
-`<feature>_pairs.csv` the column `values` says which values each pair was compared on.
+`figure.report_result` holds the table of a figure made with `ranking=result.discovery` (`None`
+without it).
 
 ## On the page
 
@@ -123,18 +117,13 @@ repeat, technical repeat and field, or a median for its quartiles; zoom by
 dragging; "Enlarge" fills the window. Beyond 4000 observations a figure
 draws a seeded sample of each cluster, and says so (the summaries and tests use
 every observation). Under it, as in Plot&Stats, the matrix of every pair of
-conditions in two panels: (B) the paired t-test on the repeats' means, its uncorrected p below
-the diagonal and above it the adjusted p of the report's table, against the control only (with 3
-repeats that imaged both; it holds its false-positive rate but has little power on three); (C)
-Cohen's d below the diagonal (the row's condition minus the column's) and above it the
-randomization test on d, every observation of the two conditions shuffled as Plot&Stats does,
-Benjamini-Hochberg corrected over the pairs of that figure (a split figure tests its own
-conditions). A pair imaged in
+conditions in three heatmaps: (B) Cohen's d, the row's condition minus the column's; (C) the p of
+the randomization test on d (a split figure tests its own conditions); (D) the p of the paired t-test on the repeats' means
+(with 3 repeats that imaged both; it holds its false-positive rate but has little power on
+three). A pair imaged in
 different repeats is marked †, since the batch is in its difference
-(`plots_pairwise`), and left out when no condition shares a repeat with its control. With several controls the normalised values divide each condition by
-its own control, so there only two conditions normalised to the same control are compared:
-every other pair is marked ≠, "different references: not compared", with no d and no test,
-and the raw values compare it; the legend reads "the pair of a condition and its own control
+(`plots_pairwise`), and left out when no condition shares a repeat with its control. With several controls each pair is still divided by its own column in each shared repeat, so
+every pair is compared, the same in both views; the legend reads "the pair of a condition and its own control
 answers the question" instead of "the row and the column of the control" (owner,
 2026-10-05). The words are a legend under the panels, "(A)", "(B)", "(C)",
 as in a paper. The static figure (PNG and PDF, for papers) is folded
@@ -143,13 +132,16 @@ under each, with the same matrix under the plot.
 Up to 12 conditions, every condition, the control included, has a colour of its own (no
 grey, hard to see);
 past 12, the control and the conditions reproducible across repeats (else the
-cell-level screen's best-ranked candidates), at most 11, keep a colour and the
-others are grey, which the caption says, and "Find a condition" highlights any
+cell-level screen's best-ranked candidates), at most 11, those with the largest d
+(the largest fold change where there is no d), keep a colour and the others are
+grey, which the caption says with how many there are, and "Find a condition" highlights any
 one (each part of a split feature figure colours its own conditions, the control
 always blue). Long names are cut with an ellipsis in the matrices, the heatmap
 and the legends, whole on hover and in the CSV; the heatmap keeps its cells
 readable and scrolls sideways, its rows the conditions when they outnumber the
-features.
+features. With too few values for any d (one well for each condition and repeat),
+the heatmap shows the fold changes, the conditions with the largest one first; its
+colour is full at twice or half the control, and `heatmap_d.csv` has the change.
 
 Every figure carries the data it draws as CSV, beside its PNG and PDF (in
 `figures/` and inside the page), to draw it again outside: per

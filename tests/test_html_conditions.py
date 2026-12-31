@@ -1,6 +1,6 @@
-"""The "Do the conditions differ?" card (owner decisions of 2026-10-02): no planning tab and
-no plan on the page, no readout block repeating the readings, "Show more" holding the
-assumptions only, each figure with its legend whose numbers are its Across repeats rows,
+"""The "Do the features differ between conditions?" card (owner decisions of 2026-10-02): no
+planning tab and no plan on the page, no readout block repeating the readings, "Show more" holding
+the assumptions only, each figure with its legend whose numbers are its Across repeats rows,
 the per-repeat d as a column of that tab, no "limited by" verdict and no q on the page."""
 
 import html
@@ -11,12 +11,12 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 from _helpers_rare_fingerprint import PLAIN, _screen, _screen_report
+from _helpers_reports import across_of
 
 from morphocoverage._wording import change, p_value
-from morphocoverage.sampling_unit.legend_text import _wells, n_sentence
+from morphocoverage.sampling_unit.legend_text import _wells, fold, n_sentence
 from morphocoverage.workflows import html_report
 from morphocoverage.workflows._html_across import d_per_repeat
-from morphocoverage.workflows._html_tests import _family, across_frame
 
 
 @pytest.fixture(scope="module")
@@ -62,23 +62,23 @@ def test_no_readout_block_repeats_the_readings(card):
 
 def test_show_more_holds_the_assumptions_only(card):
     _, _, section = card
-    more = section[section.index("<summary>Show more</summary>") :]
-    more = more[: more.index("</details>")]
-    text = _text(more)
-    assert text.startswith("Show more Assumptions")
-    assert "<table" not in more and "Within each repeat (exploratory):" not in text
+    text = _text(section[section.rindex("<summary>Details</summary>") :])
+    assert "Within each repeat (exploratory):" not in text
     assert "Repeats needed" not in text and "Most repeats searched" not in text
 
 
 def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_tables):
     result, _, section = card
-    frame = across_frame(result)
+    frame = across_of(result)
     blocks = re.split(r'<div class="feature" data-spec=', section)[1:]
     assert blocks
     for block in blocks:
         feature = html.unescape(re.search(r"<h4>([^<]*)</h4>", block).group(1)).rsplit(": ", 1)[0]
         legend = re.search(
-            r'<summary>For a figure legend</summary><p class="legend-box">(.*?)</p>', block
+            r'<details class="vignette">.*?For a figure legend</strong></p>'
+            r'<p class="paper">(.*?)</p></details>',
+            block,
+            re.DOTALL,
         )
         assert legend, feature
         words = _text(re.sub(r'<span class="tip".*?</span>', "", legend.group(1)))
@@ -91,15 +91,16 @@ def test_each_figure_has_a_legend_whose_numbers_are_its_across_rows(card, card_t
         repeats = int(rows["repeats"].max())
         least = int(rows["repeat_observations_min"].min())
         words = re.sub(r" ([,;.])", r"\1", words)  # the tags' spaces before punctuation
-        head = f"n = {shown} cells shown, from {repeats} biological repeats, 2 wells per "
-        assert words.startswith(head + "condition in each repeat, "), words[:120]
-        assert f"at least {least} per condition and repeat; paired t-test" in words
+        assert words.startswith(f"{feature} in "), words[:120]
+        n = f"n = {repeats} biological repeats ({shown:,} cells in total, at least {least} per "
+        assert f"{n}condition and repeat; 2 wells per condition in each repeat)" in words
+        assert (
+            "P values of two-sided paired t-tests on the means of the biological repeats" in words
+        )
         for r in rows.itertuples():
-            clause = (
-                f"{r.condition}: change {change(r.change, r.values)}, "
-                f"d {r.d_per_repeat_mean:+.2f}, adjusted p {p_value(r.adjusted_p)} "
-                f"(p {p_value(r.p)})"
-            )
+            p = f"= {p_value(r.p)}".replace("= ≤", "≤")
+            d = f"{r.d:+z.2f}".replace("-", "−")
+            clause = f"{r.condition}, {fold(change(r.change, r.values))} (d = {d}, p {p})"
             assert clause in words
 
 
@@ -108,12 +109,12 @@ def test_the_across_repeats_tab_gives_the_d_per_repeat_of_every_row(card):
     panel = section[section.index('id="tests-panel-0"') :]
     table = panel[: panel.index("</table>")]
     heads = [_text(h) for h in re.findall(r"<th>(.*?)</th>", table)]
-    column = heads.index("d per repeat: mean (range)")
+    column = heads.index("mean of the d of each repeat (range)")
     cells = [
         [_text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row)]
         for row in re.findall(r"<tr>(.*?)</tr>", table)[1:]
     ]
-    frame = across_frame(result)
+    frame = across_of(result)
     assert [row[column] for row in cells] == [d_per_repeat(r) for r in frame.itertuples()]
     assert frame["d_per_repeat_mean"].notna().all()
     # The readout's per-repeat d is the one its own contrast computes.
@@ -174,21 +175,11 @@ def test_wells_and_the_correction_family_are_said_as_the_legend_says_them():
     )
     assert n_sentence(counts, "ctrl", "cells", _wells(contrast)) == (
         (
-            "n = 315 cells shown, from 3 biological repeats, 3 wells per condition in each "
-            "repeat, at least 40 per condition and repeat"
+            "n = 3 biological repeats (315 cells in total, at least 40 per condition and "
+            "repeat; 3 wells per condition in each repeat)"
         ),
         False,
     )
-    repeats = pd.DataFrame(
-        {
-            "condition": [f"c{i}" for i in range(12)],
-            "experiment": [i // 2 for i in range(12)],
-            "p_paired_t": [0.01] * 12,
-            "p_paired_t_normalised": [0.01] * 12,
-        }
-    )
-    result = SimpleNamespace(discovery=None, results={"contrast": SimpleNamespace(repeats=repeats)})
-    assert _family(result) == "2 conditions at once in each of 6 sub-experiments"
 
 
 def test_the_legend_counts_only_repeats_holding_the_condition_and_the_control():
@@ -205,10 +196,10 @@ def test_the_legend_counts_only_repeats_holding_the_condition_and_the_control():
     text, by_condition = n_sentence(counts, "ctrl", "cells")
     assert by_condition
     assert text == (
-        "n = 295 cells shown. a: n = 93 cells from 3 repeats, at least 30 per repeat, and 33 "
-        "in repeats without the control, not compared; b: n = 63 cells from 3 repeats, at "
-        "least 20 per repeat; ctrl: n = 78 cells from 3 repeats, at least 25 per repeat, and "
-        "28 in repeats without another condition, not compared"
+        "295 cells in total. Biological repeats: ctrl, n = 3 (78 cells, at least 25 per repeat; "
+        "28 cells in repeats without another condition, not compared); a, n = 3 (93 cells, at "
+        "least 30 per repeat; 33 cells in repeats without the control, not compared); b, n = 3 "
+        "(63 cells, at least 20 per repeat)"
     )
     table = pd.DataFrame(
         {
@@ -227,8 +218,7 @@ def test_the_heatmap_names_its_axes(card):
     _, _, section = card
     heatmap = section[section.index('class="heatmap"') : section.index("</svg>")]
     assert "condition, against siCTRL" in heatmap and "feature, best-ranked first" in heatmap
-    # Its key comes first and names the test behind each value and mark.
-    key = section[section.index('class="note hm-legend"') : section.index('class="heatmap"')]
-    assert "randomization test" in key and "paired t-test on the repeat means" in key
-    # Each pairwise panel says what its two triangles hold.
-    assert section.count('class="panel-key"') >= 2 and "◣ lower left: Cohen" in section
+    # Its legend names the test behind each mark, and each pairwise panel what its halves hold.
+    text = _text(section)
+    assert "Reproducible: also the paired t-test on" in text
+    assert section.count('class="panel-key"') >= 2 and "How large is the difference?" in text

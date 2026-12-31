@@ -16,9 +16,11 @@ import pandas as pd
 
 from ._checks import is_integer
 
-# Benjamini-Hochberg bounds the false discovery rate of each family it corrects, never of the
-# report as a whole (plan v2, owner, 2026-10-06): said once where the families are listed.
-WITHIN_FAMILY = "The false discovery rate is controlled within each family, not across the report."
+# No correction for the number of tests (owner, 28 December 2026): the exploratory and the
+# reproducible test are enough; the reader is told what that costs.
+NOT_CORRECTED = (
+    "No p is corrected for the number of tests: among many tests, some p ≤ 0.05 arise by chance."
+)
 
 
 def percent(value: float) -> str:
@@ -71,15 +73,16 @@ def rate(value: float) -> str:
 
 
 def p_value(value: float) -> str:
-    """A p- or q-value in a sentence: ``< 0.001``, two significant digits below 0.01, four
+    """A p-value in a sentence: ``≤ 0.001`` (the least that 999 shuffles
+    can give), two significant digits below 0.01, four
     decimals from 0.045 to 0.055 (so a value either side of 0.05 never reads 0.050), three
     below 0.1, else two;
     ``–`` for NaN. The figures' cells write it the same way (``plots_pairwise.format_p``)."""
     value = float(value)
     if math.isnan(value):
         return "–"
-    if value < 0.001:
-        return "< 0.001"
+    if value <= 0.001:
+        return "≤ 0.001"
     if 0.045 <= value < 0.055:
         # Either side of 0.05 at four decimals, so a value that misses never reads 0.050.
         return f"{value:.4f}"
@@ -87,17 +90,25 @@ def p_value(value: float) -> str:
 
 
 def change(value: float, values: str = "normalised") -> str:
-    """The change against the control the paired t-test compares: a fold change of the means
-    (``×1.25``; three decimals within 10% of no change and five digits within 0.1%, so a tiny
-    change never reads ``×1.00``), or with raw ``values`` the difference of the means (``+3.2``);
-    ``–`` for NaN."""
+    """The change against the control the paired t-test compares: a fold change of the means with
+    two decimals (``×1.25``; owner, 27 December 2026), three when two give 1, or with raw
+    ``values`` the difference of the means (``+3.2``); ``–`` for NaN."""
     value = float(value)
     if math.isnan(value):
         return "–"
     if values != "normalised":
         return f"{value:+.3g}"
-    off = abs(value - 1)
-    return f"×{value:.2f}" if off >= 0.1 else f"×{value:.3f}" if off >= 0.001 else f"×{value:.5g}"
+    return f"×{value:.3f}" if value != 1 and f"{value:.2f}" == "1.00" else f"×{value:.2f}"
+
+
+def change_range(low: float, high: float, values: str = "normalised") -> str:
+    """The 95% range of a ``change``: ``×1.10 to ×1.40``. A range of fold changes that leaves out
+    1 never ends in ``×1.000``: that end is ``just above ×1.000`` or ``just below ×1.000``."""
+    ends = [change(end, values) for end in (low, high)]
+    if values == "normalised" and (low > 1 or high < 1):
+        side = "above" if low > 1 else "below"
+        ends = [f"just {side} {end}" if float(end[1:]) == 1 else end for end in ends]
+    return ends[0] if ends[0] == ends[1] else " to ".join(ends)
 
 
 def contrasts_words(text: str, values: str) -> str:
@@ -114,9 +125,10 @@ def number(value: float) -> str:
 
 
 def count(n: float, word: str, plural: str | None = None) -> str:
-    """``1 field``, ``3 fields``, ``2.5 fields`` (``plural`` defaults to ``plural(word)``)."""
+    """``1 field``, ``2.5 fields``, ``12,294 fields`` (``plural`` defaults to ``plural(word)``)."""
     many = plural if plural is not None else _plural(word)
     written = number(n)  # singular when the number as written is 1 (1.04 reads "1 field")
+    written = f"{int(written):,}" if written.isdigit() else written
     return f"{written} {word if written == '1' else many}"
 
 

@@ -2,7 +2,7 @@
 share them.
 
 A descriptive score, with no p-value (owner, 2026-10-05), to read each map and to compare
-feature tables side by side (the explainable features, a DINOv2 and a DINOv3 embedding, and
+feature tables side by side (the named features, a DINOv2 and a DINOv3 embedding, and
 their weighted combined space):
 
 - **by condition**: per biological repeat, each observation's ``k`` nearest neighbours among
@@ -48,7 +48,7 @@ chance) / (1 - chance)``; the repeats separate more when theirs is larger and at
 
 The features of a space are robustly standardised (``embedding``'s median and MAD, a
 feature with one value left out), then weighted when the space is the combined one
-(``blocks``: each table divided by its first singular value, ``feature_tables.mfa_weights``)
+(``blocks``: its feature tables, ``feature_tables.mfa_weights``)
 or has fixed ``weights``; distances are Euclidean. An observation missing a value of the
 space is left out (counted); a repeat holding one condition says nothing and is left out
 (counted). Above ``MAX_POINTS`` observations a group is scored on a seeded sample of the
@@ -69,6 +69,7 @@ import pandas as pd
 from ._checks import as_count, check_seed
 from ._frozen import owned
 from ._identity import typed_labels
+from ._report_text import section
 from ._seeds import group_rng
 from ._style import table
 from ._wording import count, listing, percent
@@ -76,6 +77,8 @@ from .embedding import _sample, _standardised, combined
 from .feature_tables import COMBINED
 from .metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
 from .schema import fov_positions, unit_words, validate_input_tables
+
+TEXT = section("states").separation
 
 K = 10
 MAX_POINTS = 2000
@@ -104,11 +107,13 @@ class Separation:
     condition; ``repeat_share``, ``repeat_chance`` and ``conditions`` by repeat; ``left_out``:
     the observations missing a value, ``single``: the repeats of one condition,
     ``one_field``: the repeats whose conditions hold one field each);
-    ``settings``."""
+    ``settings``; ``conditions``: the score by condition of each condition alone, one row per
+    space, biological repeat (``group``) and condition, the same means over its observations."""
 
     table: pd.DataFrame
     spaces: pd.DataFrame
     settings: dict[str, Any]
+    conditions: pd.DataFrame | None = None
 
     def repeats_first(self, space: str) -> bool:
         """Whether the repeats separate more than the conditions in ``space`` (see the
@@ -136,19 +141,26 @@ class Separation:
             if row["repeats"] > 1
             else "in its one repeat"
         )
-        text = (
-            f"{space}: {percent(row['share'])} of neighbours share the condition, against "
-            f"{percent(row['chance'])} by chance; {over}."
+        text = TEXT["neighbours"].format(
+            space=space, share=percent(row["share"]), chance=percent(row["chance"]), over=over
         )
         # The repeats on the raw values under a normalised or centred map (audit 8): said.
         raw = " on the raw values," if self.settings.get("repeat_raw") else ""
         if row["conditions"]:
-            text += (
-                f" Within a condition,{raw} {percent(row['repeat_share'])} share the repeat, "
-                f"against {percent(row['repeat_chance'])} by chance."
+            text += " " + TEXT["repeats"].format(
+                raw=raw, share=percent(row["repeat_share"]), chance=percent(row["repeat_chance"])
             )
+        return " ".join(filter(None, (text, self.notes(space))))
+
+    def notes(self, space: str) -> str:
+        """What ``line`` says of ``space`` that the table of its shares does not: why it was not
+        scored, the repeats separating more, the observations left out."""
+        rows = self.spaces[self.spaces["space"] == space]
+        if not len(rows) or not rows.iloc[0]["repeats"]:
+            return self.line(space)
+        row, text = rows.iloc[0], ""
         if self.repeats_first(space):
-            text += " Here the repeats separate more than the conditions."
+            text += TEXT["repeats first"]
         unit = self.settings.get("observation_unit", "observation")
         if row["left_out"]:
             text += f" {count(int(row['left_out']), unit)} with a missing value left out."
@@ -157,17 +169,14 @@ class Separation:
             where = "; ".join(f"{listing(c, 4)} in {r}" for r, c in row["dropped_where"])
             why = self.settings.get("dropped_reasons", {}).get(space, "no value here")
             text += f" {count(int(dropped), unit)} of {where} left out: {why}."
-        return text
+        return text.strip()
 
     @staticmethod
     def _unscored(rows: pd.DataFrame) -> str:
         """Why no biological repeat of a space was scored by condition (#493)."""
         if len(rows) and rows.iloc[0].get("one_field", 0):
-            return (
-                "as no biological repeat with two conditions has a second field of one of them "
-                "(neighbours never come from an observation's own field)"
-            )
-        return "as no biological repeat holds two conditions"
+            return TEXT["no second field"]
+        return TEXT["no pair"]
 
     def well_line(self) -> str:
         """With one well per condition and repeat, or wells not given, that a difference
@@ -175,16 +184,9 @@ class Separation:
         several wells."""
         wells = self.settings.get("wells")
         if wells == "one":
-            return (
-                "Each condition is imaged in one well per biological repeat, no within-repeat "
-                "technical replication, so a difference between wells reads here as a "
-                "separation of the conditions."
-            )
+            return TEXT["one well"]
         if wells == "unknown":
-            return (
-                "The wells are not given, so a difference between the wells of the conditions "
-                "reads here as a separation of the conditions."
-            )
+            return TEXT["wells unknown"]
         return ""
 
     def ranked(self) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -277,9 +279,17 @@ def _scores(
     k: int,
     share_ties: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, int] | None:
+    """``_scored`` without the observations scored."""
+    found = _scored(points, labels, blocks, k, share_ties)
+    return None if found is None else found[:3]
+
+
+def _scored(
+    points: np.ndarray, labels: np.ndarray, blocks: np.ndarray, k: int, share_ties: bool = True
+) -> tuple[np.ndarray, np.ndarray, int, np.ndarray] | None:
     """Per observation that has a possible neighbour of its own label outside its block: the
-    share of its ``k`` nearest such candidates with its label, and that share by chance; and
-    the ``k`` used (see the module). ``None`` when no observation has one. Without
+    share of its ``k`` nearest such candidates with its label, and that share by chance; the
+    ``k`` used and the rows scored (see the module). ``None`` when no observation has one. Without
     ``share_ties`` (the parameter-search score, whose values it keeps), the neighbours tied at
     the last place are taken as they come."""
     # Compared as whole numbers: comparing the names of every pair took most of the time (#489).
@@ -300,7 +310,7 @@ def _scores(
     else:
         nearest = np.argpartition(distance, k - 1, axis=1)[:, :k]
         shares = same[scored[:, None], nearest].mean(axis=1)
-    return shares, own[scored] / pool[scored], k
+    return shares, own[scored] / pool[scored], k, scored
 
 
 def _group_rows(
@@ -310,9 +320,11 @@ def _group_rows(
     meta: pd.DataFrame,
     blocks: np.ndarray,
     settings: tuple[int, int, int],
+    alone: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], int, int]:
     """The rows of one score of one space (``condition``: per repeat; ``repeat``: per
-    condition), and the groups left out: of one label, and of one field per label."""
+    condition), and the groups left out: of one label, and of one field per label.
+    ``alone`` takes the rows of each label by itself (``Separation.conditions``)."""
     k, max_points, random_state = settings
     within, label = (
         (REPEAT_COLUMN, CONDITION_COLUMN)
@@ -329,11 +341,19 @@ def _group_rows(
             continue
         rng = group_rng(random_state, {within: group})
         chosen = members[_sample(labels_all[members], max_points, rng)]
-        found = _scores(z[chosen], labels_all[chosen], blocks[chosen], k)
+        found = _scored(z[chosen], labels_all[chosen], blocks[chosen], k)
         if found is None:
             one_field += 1
             continue
-        shares, chance, k_here = found
+        shares, chance, k_here, scored = found
+        if alone is not None:
+            named = meta[label].to_numpy()[chosen][scored]
+            by = pd.DataFrame({"share": shares, "chance": chance}).groupby(named, sort=False)
+            alone += [
+                {"space": name, "group": group, "condition": who, "observations": len(rows_of)}
+                | rows_of.mean().to_dict()
+                for who, rows_of in by
+            ]
         rows.append(
             {
                 "space": name,
@@ -379,14 +399,15 @@ def _space(
 
 class _Inputs(NamedTuple):
     """What every space of one ``separation`` call reads: the tables, the raw values the
-    score by repeat reads, the validator's column arguments and ``(k, max_points,
-    random_state)``."""
+    score by repeat reads, the validator's column arguments, ``(k, max_points,
+    random_state)`` and the rows of each condition alone (filled as they are scored)."""
 
     objects: pd.DataFrame
     fovs: pd.DataFrame
     repeat_values: pd.DataFrame | None
     common: dict[str, Any]
     settings: tuple[int, int, int]
+    alone: list[dict[str, Any]]
 
 
 def _score_space(
@@ -406,7 +427,9 @@ def _score_space(
     if z.size:
         here = meta.loc[complete].reset_index(drop=True)
         own = _blocks(here, positions[complete])
-        found, single, one_field = _group_rows(name, "condition", z, here, own, inputs.settings)
+        found, single, one_field = _group_rows(
+            name, "condition", z, here, own, inputs.settings, inputs.alone
+        )
     left_out, dropped, where = int((~complete).sum()), 0, []
     # By repeat, always on the raw values (owner, 2026-10-06, audit 8).
     if inputs.repeat_values is not None and inputs.repeat_values is not objects:
@@ -481,7 +504,7 @@ def separation(
         "observation_unit": observation_unit,
     }
     rows, summaries, unit, wells = [], [], "observation", "unknown"
-    inputs = _Inputs(objects, fovs, repeat_values, common, (k, max_points, random_state))
+    inputs = _Inputs(objects, fovs, repeat_values, common, (k, max_points, random_state), [])
     for name, features in spaces.items():
         combine = ((weights or {}).get(name), (blocks or {}).get(name))
         found, summary, unit, wells = _score_space(name, features, combine, inputs)
@@ -496,7 +519,12 @@ def separation(
         "repeat_raw": repeat_values is not None and repeat_values is not objects,
         "dropped_reasons": dict(dropped_reasons or {}),
     }
-    return Separation(pd.DataFrame(rows, columns=_COLUMNS), pd.DataFrame(summaries), described)
+    alone = pd.DataFrame(
+        inputs.alone, columns=["space", "group", "condition", "observations", "share", "chance"]
+    )
+    return Separation(
+        pd.DataFrame(rows, columns=_COLUMNS), pd.DataFrame(summaries), described, alone
+    )
 
 
 __all__ = ["MAX_POINTS", "NOTABLE", "K", "Separation", "lift", "separation"]

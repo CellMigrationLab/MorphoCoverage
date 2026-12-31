@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from morphocoverage._style import Status
 from morphocoverage.sampling_unit import find_populations
 from morphocoverage.sampling_unit._population_rule import (
     Rule,
@@ -15,9 +16,11 @@ from morphocoverage.sampling_unit._population_rule import (
     population_rule,
     terms_code,
 )
-from morphocoverage.sampling_unit.populations import _purity
-from morphocoverage.workflows._populations import rule_words
+from morphocoverage.sampling_unit.populations import CLEAR, _purity
+from morphocoverage.workflows._populations import PopulationsResult, rule_words
 from morphocoverage.workflows._rule_values import rule_labels
+from morphocoverage.workflows._said import Said, in_groups
+from morphocoverage.workflows.answers.words import Words
 
 
 def _tables(values: np.ndarray, seed: int = 0):
@@ -41,9 +44,45 @@ def _found(values: np.ndarray) -> pd.DataFrame:
     return find_populations(objects, fovs, features=features, observation_unit="cell").table
 
 
-def test_a_gaussian_has_no_population():
+def test_a_gaussian_has_no_group_that_stands_clearly_apart():
+    """Its clusters are shown, exploratory (owner, 28 December 2026), never as clear ones."""
     rng = np.random.default_rng(1)
-    assert _found(rng.normal(size=(2400, 4))).empty
+    table = _found(rng.normal(size=(2400, 4)))
+    assert (table.loc[table["kind"] == "group", "purity"] < CLEAR).all()
+
+
+def _said(found, p: float | None = 0.4, **left) -> Said:
+    """The answer when every group's share was tested with this ``p`` (None: no control)."""
+    tests = pd.DataFrame({"feature": found.of_kind("group"), "p_paired": p})
+    tests.attrs.update({"unpaired": [], "undeclared": [], **left})
+    result = PopulationsResult(found, None if p is None else tests, None, "control")
+    return in_groups(Words(), {"populations": result})
+
+
+def test_no_group_stands_clearly_apart_only_when_no_share_differs_either():
+    """HDBSCAN cuts an even cloud into pieces: they stay listed. The answer says that none stands
+    clearly apart only when every share was tested and none differs (owner, 29 December 2026)."""
+    objects, fovs, features = _tables(np.random.default_rng(1).normal(size=(2400, 12)))
+    found = find_populations(objects, fovs, features=features, observation_unit="cell")
+    count = f"{len(found.of_kind('group'))} groups"
+    assert len(found.of_kind("group")) > 5 and found.settings["one_cloud"] is True
+    none = f"No group stands clearly apart ({count} listed, exploratory)."
+    assert _said(found)[:2] == (none, Status.CAUTION)  # the groups are there to look at
+    counted = (f"{count} (exploratory).", Status.CAUTION)
+    assert _said(found, 0.002)[:2] == counted  # a share differs
+    assert _said(found, np.nan)[:2] == counted  # fewer than 3 repeats: not tested
+    assert _said(found, None)[:2] == counted  # no control
+    assert _said(found, unpaired=["b"])[:2] == counted
+    assert _said(found, undeclared=["b"])[:2] == counted
+
+
+def test_a_clear_group_is_never_said_to_be_one_cloud():
+    rng = np.random.default_rng(1)
+    values = np.vstack([rng.normal(size=(2300, 6)), rng.normal(size=(100, 6)) + [6, 6, 0, 0, 0, 0]])
+    objects, fovs, features = _tables(values)
+    found = find_populations(objects, fovs, features=features, observation_unit="cell")
+    assert found.settings["one_cloud"] is False
+    assert _said(found).text == "1 group (exploratory)."
 
 
 def test_a_line_is_at_most_a_group_to_validate():
@@ -54,13 +93,23 @@ def test_a_line_is_at_most_a_group_to_validate():
     assert set(table["kind"]) <= {"main", "group"}
 
 
+def test_a_slice_of_features_that_repeat_one_another_does_not_stand_clearly_apart():
+    """Ten features that measure two things: a slice of the flat cloud holds 91% or more of its
+    neighbours, without any group."""
+    rng = np.random.default_rng(1)
+    values = rng.normal(size=(2400, 2)) @ rng.normal(size=(2, 10))
+    table = _found(values + rng.normal(0, 0.1, (2400, 10)))
+    purity = table.loc[table["kind"] == "group", "purity"]
+    assert 0.91 <= purity.max() < CLEAR
+
+
 def test_a_separate_blob_is_a_group_with_a_rule_that_finds_it():
     rng = np.random.default_rng(1)
     values = np.vstack([rng.normal(size=(2160, 4)), rng.normal(size=(240, 4)) + [5, 0, 0, 0]])
     table = _found(values).set_index("population")
     assert list(table["kind"]) == ["main", "group"]
     assert table.loc["G1", "observations"] == pytest.approx(240, abs=12)
-    assert table.loc["G1", "purity"] >= 0.94
+    assert table.loc["G1", "purity"] >= CLEAR
     # One threshold on the feature that sets it apart, right on held-out cells.
     assert table.loc["G1", "rule"].startswith("f0 >")
     assert table.loc["G1", "rule_recall"] > 0.95 and table.loc["G1", "rule_precision"] > 0.95
@@ -156,7 +205,7 @@ def test_a_group_in_one_field_is_checked_on_held_out_cells_and_says_so():
     # The numbers are the procedure's, the rule shown fitted on every cell.
     words = rule_words(row, "cells")
     assert "fitted on all the cells" in words
-    assert "refitted with cells held out (the group is in one field)" in words
+    assert "Fitted again without some cells (the group is in one field)" in words
     assert "whole fields" in rule_words(row.replace("cells", "fields"), "cells")
 
 

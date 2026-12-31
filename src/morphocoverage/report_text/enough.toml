@@ -1,0 +1,120 @@
+# “Did I image enough?”.
+
+title = "Did I {image} enough?"
+general = """
+If you had {imaged} other fields of the same samples, would the result stay almost the same?"""
+# Above the curves and above the table of the results.
+curves = "Each curve shows how much a result would move with fewer or more fields."
+table = """
+Stable: the result moves by {STABLE_SD} SD or less, or by {SHARE_WORDS} of the difference or less
+(the limit). ±: how much the result would change with other fields of the same samples; with 1 or
+2 repeats, how far with {PLANNED_REPEATS} repeats like yours. “Close to the limit”: another
+calculation could change the answer. The difference itself can change with more repeats, and then
+this answer too. Repeats with fewer than {MIN_FIELDS} fields are left out. SD: the spread of the
+{many} of both conditions."""
+alone = "Here one field holds one {one}: more fields means more {many}."
+assumes = "Your wells are typical. More fields cannot show whether other wells would differ."
+samples_assume = """
+Your samples are typical. More fields cannot show whether other samples would differ."""
+like = "{PLANNED_REPEATS} repeats like {these}."
+more_rows = "{n} more in {file}."
+# In Details: how it is calculated, then the precise mean of each well.
+how = [
+  """
+In each draw, whole fields are taken at random {place}. The same field can be taken again. The
+difference from the control is calculated in each repeat, in SD of the {many} of both conditions,
+and averaged over the repeats. The number in the table is 1.96 times the standard error of this
+average. The SD is that of the {many} you have, the same in every draw: it can change too with other
+fields, most for a very large difference, and this is not counted.""",
+  """
+The limits ({STABLE_SD} SD, or {SHARE_WORDS} of the difference, the mean of the repeats) are a choice. “Close to the
+limit”: less than {NEAR} away from it. A new calculation could give the other answer.""",
+  """
+With fewer than {PLANNED_REPEATS} repeats, the number is the one expected with {PLANNED_REPEATS}
+repeats like yours.""",
+]
+precise_question = "This is another question. You do not need it to see a difference."
+precise_table = """
+A mean is precise when its error is at most {limit}, also at the upper limit of that error,
+counting fields. At least {fields} fields are needed to judge this, and {MIN_FIELDS} to say how many
+fields are needed. That number is a guide: it assumes that more fields vary as these do."""
+
+precise_heads = [
+  "feature",
+  "{wells} with a precise mean",
+  "error of the mean now",
+  "{fields} needed in the {well} that needs most",
+]
+not_judged = "not judged: fewer than {fields} fields"
+# The badge when the answer is no everywhere ([words] has the others).
+badge_no = "No"
+declared_title = "What you declared to look for"
+differ_title = "How much the fields and the {wells} differ"
+
+# The curves: read aloud, then their legend.
+[curves_legend]
+aria = "{name}: how much the result moves, against the fields {place}"
+limit = """
+100%, the most that a stable result may move: {STABLE_SD} SD, or {SHARE_WORDS} of the difference
+when that is more."""
+now = "The fields that you have now{median}. Right of it: what more fields would bring."
+median = ", the median of the results"
+
+# What you declared to look for: a rare phenotype, then a fingerprint.
+[declared]
+rare = "The rare phenotype “{name}” was seen in at least {fields} {where}."
+"covariance fingerprint" = "How {features} vary together"
+fingerprint = "The fingerprint{of}"
+"not assessable" = "{what}: not known, as {reason}."
+"not judged" = "{what}: not known in any {well}."
+within = """
+{what} is measured precisely enough {where}: for these {wells} only, and with fields spread over
+the {well}, not side by side."""
+
+[answers]
+"not known" = "Not known: {reason}."
+donors = "Not known, as each condition has different donors."
+"no control" = "Not known: no control was named."
+yes = "Yes."
+"yes, planned" = "Yes, if you {image} {PLANNED_REPEATS} repeats like {these}."
+uncertain = "Reproducible, but its size is uncertain. For its size: {more}."
+no = "No: {more} are needed."
+"one well" = "Only one well per repeat for {where}."
+close = "Close to the limit."
+moves = "± {moves} SD (limit {limit})."
+
+[more]
+fields = "about {n} fields {place}"
+many = "more than {PRACTICAL} times the fields"
+
+# The line of one condition: how many of its results are stable.
+[lines]
+"one yes" = "Yes."
+"one no" = "No."
+"one uncertain" = "Not yet: the difference is reproducible, but its size is uncertain."
+all = "Yes, for all {of}."
+some = "Yes, for {n} of {of}."
+none = "No (0 of {of})."
+"all, planned" = "Yes, for all {of}, if you {image} {PLANNED_REPEATS} repeats like {these}."
+"some, planned" = """
+Yes, for {n} of {of}, if you {image} {PLANNED_REPEATS} repeats like {these}."""
+"none, planned" = "No (0 of {of}), even with {PLANNED_REPEATS} repeats like {these}."
+"one yes, planned" = "Yes, if you {image} {PLANNED_REPEATS} repeats like {these}."
+"one no, planned" = "No, even with {PLANNED_REPEATS} repeats like {these}."
+uncertain = "{n} more: the difference is reproducible, but its size is uncertain."
+"only uncertain" = """
+Not yet for {n} of {of}: the difference is reproducible, but its size is uncertain."""
+others = "No for {n}."
+
+[precise]
+now = "{n} of {of} {have_} a precise mean of {feature}."
+"one yes" = "The mean of {feature} is precise."
+"one no" = "The mean of {feature} is not precise yet."
+general = "How precise is the mean of each {well}?"
+needs = "{Fields} fields{where} (you have {have})."
+"not known" = "Not known whether the mean of {feature} is precise: {reason}."
+
+[words]
+ok = "Enough"
+caution = "Not for all"
+not_assessed = "Not known"

@@ -1,0 +1,89 @@
+# “What can this report not tell?”, “Where are my results?” and “About the input”.
+
+title = "What can this report not tell?"
+general = "What was not checked, or cannot be known from these data."
+files_title = "Where are my results?"
+files_checked = "What was checked, and the settings"
+input_title = "About the input"
+input_general = "What the program left out, renamed or could not read before the analysis."
+
+[answers]
+unmeasured = "Whether something changed that you did not measure."
+staining = "Whether a difference between repeats comes from staining, imaging or biology."
+preparation = """
+Whether a difference between repeats comes from the preparation, the measurement or biology."""
+position = "Whether the position on the plate plays a role. Change the wells between repeats."
+order = "Whether something changed slowly during imaging."
+neighbours = "Whether neighbouring fields are alike."
+"new kinds" = "Whether there are new kinds of {many}. You can ask for it: see Details."
+overall = "Whether the conditions look different overall: at least 3 features are needed."
+
+[files]
+files = "In {files}. Open Details to save them."
+linked = """
+The {n} largest ({size}) open from the figures folder beside this page: keep the page with its
+folder."""
+"linked, one" = """
+The largest ({size}) opens from the figures folder beside this page: keep the page with its
+folder."""
+missing = "Not found, so not attached: {files}."
+
+[input]
+"left out" = "{n} of {total} {many} were left out: {reasons}."
+border = "Large {many} touch the border more often."
+small = """
+{n} of {total} {many} are very small and have no nucleus. Look at the outlines first."""
+rows = "Each row is one {one}: no fields are recorded."
+"name fields" = """
+To use a field, a well or an animal instead, name its column in the settings file, under
+[entry.columns]: position_id = "..."."""
+unused = """
+Columns that are not used: {names}. The analysis does not look at them: every row counts,
+whatever they say."""
+
+# The reasons of the feature extraction in plain words; any other is given as it is.
+[reasons]
+border = "cut by the image border"
+"fewer than min_region_size=" = "with fewer than "
+
+# Why a value was not measured, by the reason that the feature extraction records.
+[not_measured]
+no_overlapping_nucleus = "in {many} with no overlapping nucleus"
+nucleus_below_min_overlap = "in {many} with too little overlap with a nucleus"
+nucleus_assigned_to_other_cell = "in {many} whose nucleus belongs to another cell"
+zero_perimeter = "in {many} with a perimeter of zero"
+
+# What the run checked, a line each, in the Details of “Where are my results?”.
+[checked]
+readout = """
+Readout: {readout}; its mean over all {many} is the summary compared."""
+"no readout" = """
+Readout: none; the other feature tables are compared whole (no named features, so the
+mean-precision rules are not applicable)."""
+features = "Features: {n} ({names})."
+negative = """
+Negative control: {control}; every condition is compared with it, within each biological repeat."""
+"negative, unpaired" = """
+Negative control: {control}; every condition is compared with it over the whole table: {why}."""
+"not paired" = "the biological repeats could not be paired with it ({code})"
+positive = """
+Positive control: {control}; it checks that the features see a change."""
+precision = """
+Precision asked: the mean of {readout} within {tolerances} of its value (judged on held-back
+fields by optimise; the stopping rules stop when its standard error is a set share of the mean)."""
+"own controls" = """
+Values: each condition divided by its own control's mean in its repeat for the figures; levels
+across experiments are read on the raw values."""
+normalised = "Values: divided by each repeat's control mean."
+raw = """
+Values: as measured (the tests between conditions also use them normalised)."""
+rules = "Stopping rules checked: {rules}."
+"not applicable" = """
+Not applicable to {many}: {rules} (it counts objects such as cells), so it was not used."""
+"not declared" = "Not declared, so not checked: {what}."
+
+[undeclared]
+positive = "a positive control"
+fingerprint = "a phenotypic fingerprint"
+rare = "a rare population"
+order = "the acquisition order and stage positions"

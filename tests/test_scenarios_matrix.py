@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib
+from _helpers_reports import across_of
 from _helpers_scenarios import NAMES, _page, _report
 
 matplotlib.use("Agg")
@@ -32,7 +33,6 @@ import pytest
 
 from morphocoverage._style import Status, width
 from morphocoverage._unpaired import UNPAIRED
-from morphocoverage.retrospective.report_status_conditions import NOTHING_COMPARED
 from morphocoverage.sampling_unit._groups import NO_CONTROL
 from morphocoverage.sampling_unit.contrast_repeats import MIN_REPEATS, TREND_REPEATS
 from morphocoverage.sampling_unit.contrast_text import ONE_UNIT
@@ -40,8 +40,7 @@ from morphocoverage.sampling_unit.reading_text import CONFIRMED, CONSISTENT
 from morphocoverage.sampling_unit.repeat_plan import repeats_needed
 from morphocoverage.workflows import Setup, optimise
 from morphocoverage.workflows._enough_targets import NO_TARGET
-from morphocoverage.workflows._html_map_text import NEIGHBOURS, ONE_CONDITION
-from morphocoverage.workflows._html_tests import across_frame
+from morphocoverage.workflows.answers import overall
 
 SCENARIOS = Path(__file__).resolve().parents[1] / "data" / "scenarios"
 sys.path.insert(0, str(SCENARIOS))
@@ -109,7 +108,7 @@ def _words(result: Any) -> None:
     for raw in (result.summary(), result.summary("full")):  # A22: prose wrapped, tables apart
         assert all(width(line) <= 100 or "  " in line.strip() for line in raw.splitlines())
     assert full.count("Shown: the 95% interval") <= 1  # A22: said once, not per feature
-    across = across_frame(result)
+    across = across_of(result)
     if not across.empty and across["repeats"].max() != 3:  # C24: the 3-repeat clause only at 3
         assert "with 3 biological repeats only large" not in full
         assert "with 3 repeats only large" not in full
@@ -143,12 +142,13 @@ def _words(result: Any) -> None:
 
 
 def _tolerance_counts(result: Any) -> None:
-    """T1: "within its tolerance in N of M" says the fingerprint's own counts, per criterion:
-    N groups meeting it of M judged (audit 10)."""
+    """T1: "N of M wells reach it" says the fingerprint's own counts, per criterion: N groups
+    meeting it of M judged (audit 10)."""
     precision = result.results.get("fingerprint_precision")
-    headline = result.document.headlines.get("enough", "")
+    section = " ".join(result.document.sections.get("enough", "").split())
     said = {
-        (int(n), int(m)) for n, m in re.findall(r"within its tolerance in (\d+) of (\d+)", headline)
+        (int(n), int(m))
+        for n, m in re.findall(r"The largest allowed is [\d.]+: (\d+) of (\d+)", section)
     }
     if precision is None or not said:
         return
@@ -162,15 +162,13 @@ def _tolerance_counts(result: Any) -> None:
 
 def _tests(result: Any, truth: dict[str, Any]) -> None:
     """The tests across repeats: what is tested, what is found, what is not."""
-    across = across_frame(result)
+    across = across_of(result)
     whole = result.results.get("whole_table")
     if not across.empty:  # the trend line from 6 repeats only (owner, 2026-10-06)
         trend = across["verdict"] == CONSISTENT
         assert (across.loc[trend, "repeats"] >= TREND_REPEATS).all()
-    if whole is not None and "same way in every" in result.document.headlines["conditions"]:
-        assert (whole.tests["repeats"] >= TREND_REPEATS).any()
     if truth.get("untested_across"):
-        assert across.empty or across["adjusted_p"].isna().all()
+        assert across.empty or across["p"].isna().all()
     if "untested_whole" in truth:
         statuses = whole.tests["status"]
         assert (statuses != "tested").all()
@@ -191,29 +189,27 @@ def _tests(result: Any, truth: dict[str, Any]) -> None:
     for feature, conditions in truth.get("planted", {}).items():
         for condition in conditions:
             row = across[(across["feature"] == feature) & (across["condition"] == condition)]
-            assert len(row) == 1 and row["adjusted_p"].iloc[0] <= ALPHA
+            assert len(row) == 1 and row["p"].iloc[0] <= ALPHA
             assert (row["higher"] == row["repeats"]).all()
             assert row["verdict"].iloc[0] == CONFIRMED
-    headline = result.document.headlines.get("conditions", "")
-    if "beyond the mean" in headline:  # C27: the exploratory part marked at a glance
-        assert "beyond the mean (exploratory)" in headline
     for feature, conditions in truth.get("trend", {}).items():
         for condition in conditions:
             row = across[(across["feature"] == feature) & (across["condition"] == condition)]
-            assert len(row) == 1 and row["adjusted_p"].iloc[0] > ALPHA
+            assert len(row) == 1 and row["p"].iloc[0] > ALPHA
             assert row["verdict"].iloc[0] == CONSISTENT
-            # T5, C15: the glance names the trend, never only the significant conditions.
-            assert "trend: " in headline and f"{condition} higher in every repeat" in headline
+            # T5, C15: the report names the trend, never only the significant conditions.
+            said = f"{condition} — same direction in every repeat, not significant: higher in"
+            assert said in " ".join(result.summary("full").split())
     if not across.empty:
         nulls = across["condition"].isin(truth.get("null_conditions", ()))
         nulls |= across["feature"].isin(truth.get("null_features", ()))
-        assert not (across.loc[nulls, "adjusted_p"] <= ALPHA).any()
+        assert not (across.loc[nulls, "p"] <= ALPHA).any()
         assert not across.loc[nulls, "verdict"].isin([CONFIRMED, CONSISTENT]).any()
     for table, conditions in truth.get("whole_table_planted", {}).items():
         rows = whole.tests[whole.tests["table"] == table].set_index("condition")
-        assert all(rows.loc[c, "q_repeats"] <= ALPHA for c in conditions)
+        assert all(rows.loc[c, "p_repeats"] <= ALPHA for c in conditions)
         null = rows.index.isin(truth.get("null_conditions", ()))
-        assert not (rows.loc[null, "q_repeats"] <= ALPHA).any()
+        assert not (rows.loc[null, "p_repeats"] <= ALPHA).any()
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -246,12 +242,14 @@ def test_the_whole_distribution_alone_runs_when_its_fingerprint_is_not_assessabl
     setup = Setup(**{**loaded.setup, "tolerances": ()})
     result = _report(loaded, setup)
     enough = " ".join(result.document.sections["enough"].split())
-    assert "not assessable: its median group holds 4 images" in enough
+    assert "not assessable: a typical well holds 4 images" in enough
     assert NO_TARGET in enough
     merged = loaded.objects.merge(loaded.feature_tables["DINO1"])
-    with pytest.raises(ValueError, match="No declared target can be judged") as error:
+    with pytest.raises(
+        ValueError, match="Nothing that you declared to look for can be judged"
+    ) as error:
         optimise(merged, loaded.fovs, setup, fov_counts=[2], reservoir_fraction=0.5)
-    assert "not assessable: its median group holds 4 images" in str(error.value)
+    assert "not assessable: a typical well holds 4 images" in str(error.value)
 
 
 def test_the_page_says_nothing_was_compared_when_no_repeat_holds_a_condition_and_its_control(
@@ -266,8 +264,8 @@ def test_the_page_says_nothing_was_compared_when_no_repeat_holds_a_condition_and
     _page(result, loaded, {"table_column": False}, tmp_path)
     page = (tmp_path / "report.html").read_text()
     headline = result.document.headlines["conditions"]
-    assert headline != NOTHING_COMPARED and UNPAIRED in headline
-    assert "exploratory" in headline
+    assert headline.startswith("a: Not known: no repeat holds both a and its control")
+    assert UNPAIRED in " ".join(result.summary("full").split())
     assert "Not shown across repeats" not in page
     assert "compared with it over the whole table" in page
 
@@ -298,7 +296,7 @@ def test_the_axes_cover_every_pair_of_values_at_least_once_and_each_value_twice(
 
 def _allowed(pair: dict[str, str]) -> bool:
     """Whether two axis values can go together: normalisation and a positive control need a
-    control, and a positive control or a fingerprint on explainable features need them."""
+    control, and a positive control or a fingerprint on named features need them."""
     embedding = pair.get("tables", "").startswith("embed")
     if pair.get("normalize") == "True" and pair.get("controls") == "none":
         return False
@@ -313,7 +311,7 @@ def test_the_page_of_one_condition_says_there_is_nothing_to_separate(tmp_path: P
     result = _report(loaded, Setup(**loaded.setup))
     _page(result, loaded, {"table_column": False}, tmp_path)
     page = (tmp_path / "report.html").read_text()
-    assert ONE_CONDITION in page and NEIGHBOURS not in page
+    assert overall.TEXT.one_condition in page and overall.TEXT.counted not in page
 
 
 def test_the_rows_across_experiments_of_the_acquisition_block_scenario() -> None:
@@ -329,8 +327,8 @@ def test_a_positive_control_no_better_than_false_alarms_is_not_judged() -> None:
     # called new; the answer cannot tell them apart, it is not a weak representation.
     loaded = make_scenarios.load("a02_expl_several_norm_cells_tech_positive")
     result = _report(loaded, Setup(**loaded.setup))
-    headline = result.document.headlines["controls"]
-    assert "cannot tell the positive control from the reference" in headline
+    section = " ".join(result.document.sections["controls"].split())
+    assert "Cannot tell the positive control from the reference" in section
     assert result.document.statuses["controls"] is not Status.PROBLEM
 
 
@@ -345,7 +343,9 @@ def test_a_pure_shift_does_not_differ_beyond_the_mean() -> None:
     loaded = make_scenarios.load("a25_mix_several_norm_cells_tech_fp_expl")
     result = _report(loaded, Setup(**loaded.setup))
     headline = result.document.headlines["conditions"]
-    assert "the distribution differs" not in headline
+    # Twelve tests, none corrected (owner, 28 December 2026): what passes is near 0.05.
+    shape = result.results["distribution"].tests
+    assert (shape["p"].dropna() > 0.005).all() and "p (0.0" not in headline
     assert "same way in every repeat" not in " ".join(result.summary("full").split())
 
 

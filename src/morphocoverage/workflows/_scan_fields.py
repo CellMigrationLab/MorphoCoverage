@@ -12,7 +12,14 @@ from typing import Any, NamedTuple
 
 import pandas as pd
 
-from .._single_values import ADDED_FOV_COLUMN, averaged_readings, row_names, rows_are_units
+from .._data_problems import _examples
+from .._single_values import (
+    ADDED_FOV_COLUMN,
+    averaged_readings,
+    row_names,
+    rows_are_units,
+    single_values,
+)
 from ..metadata import (
     CONDITION_COLUMN,
     MORPHOBRICKS_FOV_CANDIDATES,
@@ -35,10 +42,39 @@ def fov_column(objects: pd.DataFrame, fov_col: str | None) -> str | None:
     return None
 
 
-def few_fields_line(
+def check_lines(
+    objects: pd.DataFrame,
+    fov_col: str | None,
+    control: Mapping[str, Any] | None,
+    features: Sequence[str],
+    unit: str | None,
+) -> tuple[str, ...]:
+    """What a check says before the run of tables that it accepts: comparisons that "Did I image
+    enough?" cannot judge, and values of 0 in a table of single values."""
+    return *_few_fields_line(objects, fov_col, control), *_zero_lines(objects, features, unit)
+
+
+def _zero_lines(
+    objects: pd.DataFrame, features: Sequence[str], unit: str | None
+) -> tuple[str, ...]:
+    """The values of exactly 0 of each feature, where each condition and repeat has one value (a
+    band that was not seen, or not measured)."""
+    if not single_values(objects, unit):
+        return ()
+    zeros = {f: objects[f].eq(0) for f in features if f in objects}
+    return tuple(
+        f"{feature} is exactly 0 in {_examples(objects, rows, [CONDITION_COLUMN, REPEAT_COLUMN])}. "
+        "If it was not measured, leave the cell empty. With a 0, this feature is compared by the "
+        "difference from the control, not by the ratio."
+        for feature, rows in zeros.items()
+        if rows.any()
+    )
+
+
+def _few_fields_line(
     objects: pd.DataFrame, fov_col: str | None, control: Mapping[str, Any] | None
 ) -> tuple[str, ...]:
-    """What a check says before the run when "Did I sample enough?" cannot judge some comparison:
+    """What a check says before the run when "Did I image enough?" cannot judge some comparison:
     a condition of one biological repeat holds observations in fewer than ``MIN_FIELDS`` fields.
     Empty with enough fields, without a control, a condition or a recorded field."""
     column = fov_column(objects, fov_col)
@@ -53,7 +89,7 @@ def few_fields_line(
     if fewest >= MIN_FIELDS:
         return ()
     line = (
-        f'"Did I sample enough?" needs at least {MIN_FIELDS} fields a side, the condition and its '
+        f'"Did I image enough?" needs at least {MIN_FIELDS} fields a side, the condition and its '
         f"control, in each biological repeat; the fewest here is {fewest}."
     )
     return (line,)

@@ -1,9 +1,9 @@
-"""The last section of the HTML page, "Plan the next experiment" (private; ``html_report``;
-owner, 2026-10-02): the reader picks what the next experiment should get right, or what the
-microscope should watch for, and gets the code, filled in with this dataset's values.
+"""The Details of "How should I plan the next experiment?" on the HTML page (private;
+``html_report``; owner, 2026-10-02): the reader picks what the next experiment should get right, or
+what the microscope should watch for, and gets the code, filled in with this dataset's values.
 
 - **Want to optimise your imaging?** The mean of a feature in every well, a group of cells
-  (from "Are there populations or groups of cells?") or the declared rare phenotype seen in
+  (from "Are there distinct groups of cells?") or the declared rare phenotype seen in
   enough fields of every well, the declared fingerprint: ``optimise`` on these data. A
   difference from the control is planned in repeats, not fields: the repeats a paired t-test
   on the repeat means needs (``repeat_plan``), with no code.
@@ -21,17 +21,21 @@ from __future__ import annotations
 
 import html
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Any
 
 import pandas as pd
 
+from .._condition_ids import PairingRefused
 from .._identity import IdentityKey, identity_key
+from .._single_values import of_samples
 from .._stopping_settings import min_fovs_words
 from .._style import rule_label
 from .._wording import count, listing, percent_fine, plural, rate
+from ..retrospective.report_enough import RULES_HEAD
 from ..retrospective.report_status import group_word
-from ..sampling_unit.reading_text import CONFIRMED, condition_readings
-from ..sampling_unit.repeat_plan import POWER
+from ..sampling_unit._text_bank import section
+from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
 from ..strategies._averaging_cv import BOUND_FIELDS
 from ._enough_targets import held_back_note
 from ._html_next import (
@@ -55,33 +59,27 @@ from ._html_plan_repeats import (
     not_everywhere,
 )
 from ._html_render import text_html
-from ._html_tabs import NOTHING_LIVE, choose
+from ._html_tabs import choose
+from ._live_rate import about_limit
 from ._population_rule_words import relative_rules, rule_words
 from ._rule_values import group_labels, labels_code, live_labels_code, live_labels_words
 from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
 
+TEXT = section("next_time")
+PICK, OPTIMISE, DIFFERENCE, LIVE = TEXT.pick, TEXT.optimise, TEXT.difference, TEXT.live
 # Seeing a phenotype: the chance asked (a rule's risk is its complement) and the fields.
-DETECTION = 0.95
-OCCURRENCES = 3
+DETECTION, OCCURRENCES = RARE_CHANCE, RARE_FIELDS
 # The folder the acquisition writes each field to, and the watcher reads.
 LIVE_FOLDER = "live"
 
 
-# The headings the stopping rules sit under in the text report's "Did I sample enough?".
-_RULES_HEADS = (
-    "The stopping rules, as optimise and live run them (on the readout):",
-    "The precision of each group's own mean:",
-)
-
-
 def _rules_note(result: Any) -> str:
     """How the stopping rules did on these fields, on the readout: the table the text report
-    gives in "Did I sample enough?", its assumptions left there."""
+    gives in "Did I image enough?", its assumptions left there."""
     text = result.document.short.get("enough", "")
-    head = next((h for h in _RULES_HEADS if h in text), None)
-    if head is None:
+    if RULES_HEAD not in text:
         return ""
-    rest = text[text.index(head) + len(head) :].lstrip("\n")
+    rest = text.partition(RULES_HEAD)[2].lstrip("\n")
     kept = []
     for line in rest.splitlines():
         if line.strip().startswith("Assumptions"):
@@ -90,10 +88,8 @@ def _rules_note(result: Any) -> str:
     body = "\n".join(kept).strip("\n")
     if not body:
         return ""
-    return (
-        f"<p>How the stopping rules did on these fields, on the mean of "
-        f"{html.escape(result.setup.readout)}:</p>" + text_html(body)
-    )
+    said = OPTIMISE["rules"].format(readout=result.setup.readout)
+    return f"<p>{html.escape(said)}</p>{text_html(body)}"
 
 
 def _fingerprint_note(result: Any) -> str:
@@ -160,19 +156,10 @@ def _mean_goal(result: Any, feature: str, counts: list[int], extra: str) -> tupl
     readout = result.setup.readout
     # The features reproducible across repeats come first (``_features``): no suffix, which
     # would read as if optimise planned that significance (ChatGPT audit A1, 2026-10-02).
-    option = f"The mean of {feature} in every well"
+    option = OPTIMISE["mean, choice"].format(feature=feature)
     if not counts:
-        sentence = (
-            "These wells hold too few fields for optimise to replay: image more fields per "
-            f"well first, then plan the fields for {feature}."
-        )
-        return option, _panel(sentence, extra=extra)
-    sentence = (
-        f"Optimise replays each well's fields against fields held back from it: how many "
-        f"fields hold the mean of {feature} within {_tolerances(result)}, in “How many "
-        "fields next time?”, and how reliable each stopping rule was, which says the rule "
-        "to run live."
-    )
+        return option, _panel(OPTIMISE["mean, few fields"].format(feature=feature), extra=extra)
+    sentence = OPTIMISE["mean"].format(feature=feature, tolerances=_tolerances(result))
     declared = _mean_tolerances(result.setup)[1]
     return option, _panel(sentence, _optimise_code(feature, counts, readout, declared), extra)
 
@@ -187,7 +174,7 @@ def _plans(result: Any) -> list[tuple[str, Any]]:
     return [(f, contrasts[f]) for f in _features(result) if f in contrasts]
 
 
-def _confirmed_pairs(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
+def _done(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
     """The (feature, condition) pairs reproducible across repeats."""
     confirmed = _confirmed(result)
     if confirmed is None:
@@ -196,15 +183,21 @@ def _confirmed_pairs(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
     return {(identity_key(f), identity_key(c)) for f, c in pairs}
 
 
+def _all_done(result: Any, already: list[str], few: bool) -> str:
+    """That every condition is reproducible, for the features of ``already`` only; ``few``: some
+    conditions have too few repeats to tell."""
+    of = " with 3 or more repeats" if few else ""
+    named = f" for {listing(already, 6)}" if already else ""  # never for every feature
+    done = DIFFERENCE["done"].format(few=of, features=named)
+    return done + not_everywhere(result, already)
+
+
 def _difference_goal(result: Any) -> tuple[str, str] | None:
     """The repeats each condition not yet reproducible across repeats would need, per
     feature; with too few repeats, how many to plan."""
     discovery = result.discovery
-    few = (
-        _repeats_line(discovery)
-        if discovery is not None and discovery.tests is not None and len(discovery.tests)
-        else ""
-    )
+    tested = discovery is not None and discovery.tests is not None and len(discovery.tests)
+    few = _repeats_line(discovery) if tested else ""
     option = "A difference from the control"
     pilots = pilot_conditions(discovery)
     plans = _plans(result)
@@ -215,57 +208,42 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     if not plans:
         return None
     rows, shown = _plan_rows(plans, pilots, _done(result))
-    already = list(dict.fromkeys(shown))
-    known = f" Reproducible across repeats already: {listing(already, 6)}." if already else ""
+    already = list(shown)
+    named = [f"{feature} ({listing(held, 3)})" for feature, held in shown.items()]
     pilot = f"<p>{html.escape(few)}</p>" if few else ""
     if not rows:
-        of = " with 3 or more repeats" if few else ""
-        named = f" for {listing(already, 6)}" if already else ""  # never for every feature
-        done_words = f"Every condition{of} is reproducible across repeats{named}."
-        return option, _panel(done_words + not_everywhere(result, already), extra=pilot)
-    sentence = (
-        "Optimise plans each well's own measurements, not a comparison: a difference from "
-        "the control is planned in biological repeats. For each condition not yet "
-        "reproducible across repeats, the repeats a paired t-test on the repeat means needs "
-        f"for {rate(POWER)} power, if the change and the variation seen here recur, each "
-        f"repeat with its own control.{known}"
-    )
+        return option, _panel(_all_done(result, already, bool(few)), extra=pilot)
+    planned = listing(list(dict.fromkeys(row[0] for row in rows)), 6)
+    said = [DIFFERENCE["repeats"].format(features=planned)]
+    if not no_field((result.settings or {}).get(UNIT_KEY)):
+        said.insert(0, DIFFERENCE["not fields"])
+    if named:
+        said.append(DIFFERENCE["known"].format(names=listing(named, 6)))
     if any(row[3].startswith(NOT_ASSESSABLE) for row in rows):  # said, never dropped (#90)
-        sentence += " Not assessable: these data give no plan, for the reason in its row."
-    return option, _panel(sentence, extra=_plan_table(rows) + few_note(plans, rows) + pilot)
-
-
-def _done(result: Any) -> set[tuple[IdentityKey, IdentityKey]]:
-    """The (feature, condition) pairs reproducible across repeats; without a feature
-    discovery (one feature), the readout's own verdicts."""
-    done = _confirmed_pairs(result)
-    contrast = result.results.get("contrast")
-    if not done and contrast is not None:
-        readings = condition_readings(contrast)
-        if len(readings):
-            confirmed = readings.loc[readings["verdict"] == CONFIRMED, "condition"]
-            done = {(identity_key(result.setup.readout), identity_key(c)) for c in confirmed}
-    return done
+        said.append(DIFFERENCE["not assessable"])
+    return option, _panel(" ".join(said), extra=_plan_table(rows) + few_note(plans, rows) + pilot)
 
 
 def _group(result: Any) -> Any | None:
-    """The group of "Are there populations or groups of cells?" to plan for, with a rule
+    """The group of "Are there distinct groups of cells?" to plan for, with a rule
     and not the declared rare label's; ``None`` otherwise."""
     populations = (getattr(result, "results", {}) or {}).get("populations")
-    row = _chosen_population(populations) if populations is not None else None
-    if row is None or not row["rule"]:
+    row = _chosen_population(populations, ruled=True) if populations is not None else None
+    if row is None:
         return None
     if _labelled(populations, str(row.name), result.setup.rare_label):
         return None
     return row
 
 
-def _target_code(name: str, incidence: float, prevalence: float | None, phenotype: str) -> str:
+def _target_code(
+    incidence: float, prevalence: float | None, phenotype: str, fields: int = OCCURRENCES
+) -> str:
     share = f"object_prevalence={round(prevalence, 4)}, " if prevalence is not None else ""
     return (
         f"target = RareTarget(fov_incidence={round(incidence, 4)}, {share}"
         f"detection_probability={DETECTION},\n"
-        f"                    min_fov_occurrences={OCCURRENCES}, phenotype={phenotype!r})\n"
+        f"                    min_fov_occurrences={fields}, phenotype={phenotype!r})\n"
     )
 
 
@@ -288,7 +266,10 @@ def _group_goals(
     if row is None or objects is None:
         return [], []
     name, terms = str(row.name), list(row["rule_terms"])
-    labelled = group_labels(result, objects, fovs, terms)
+    try:
+        labelled = group_labels(result, objects, fovs, terms)
+    except PairingRefused:  # fallback: no repeat to normalise by, so no cell can be labelled
+        return [], []
     found = _incidence(result, objects, fovs, labelled)
     if found is None:
         return [], []
@@ -296,11 +277,8 @@ def _group_goals(
     prevalence = float(labelled.mean())
     phenotype = f"{name}: {row['rule']}"
     among, unseen = found.words()
-    rarest = (
-        f"It is planned on the condition where it is rarest{among}, {found.condition}{unseen}: "
-        f"{percent_fine(incidence)} of its fields hold it."
-    )
-    seen = f"{name} seen in at least {count(OCCURRENCES, 'field')} of every well"
+    fields = count(OCCURRENCES, "field")
+    seen = OPTIMISE["seen"].format(name=name, fields=fields)
     live = [_live_rare(result, fovs, name, found, None, phenotype, terms)]
     if nothing := found.everywhere(name):
         return [(seen, _panel(nothing))], live
@@ -310,7 +288,7 @@ def _group_goals(
         "from morphocoverage import RareTarget\n"
         "from morphocoverage.workflows import optimise\n\n"
         + labels
-        + _target_code(name, incidence, prevalence, phenotype)
+        + _target_code(incidence, prevalence, phenotype)
         + f"setup = replace(result.setup, rare=target, rare_label={name!r})\n"
         f"plan = optimise(objects, fovs, setup, fov_counts={counts}, "
         f"reservoir_fraction={RESERVOIR})\n"
@@ -318,22 +296,16 @@ def _group_goals(
     )
     relative = relative_rules(result.results["populations"], result.setup)
     rule = rule_words(row, result.setup.unit_words, relative)
-    plan_sentence = (
-        f"Once {name} is validated on the images, label its {result.setup.unit_words} with "
-        f"its rule, {rule}, and declare it: optimise says "
-        f"how many fields find it in at least {count(OCCURRENCES, 'field')} of every well, in "
-        f"“How many fields next time?”. {rarest}"
-    )
+    places = {"among": among, "unseen": unseen, "condition": found.condition}
+    places |= {"many": result.setup.unit_words, "share": percent_fine(incidence)}
+    plan_sentence = OPTIMISE["group"].format(name=name, rule=rule, fields=fields, **places)
     optimise = [(seen, _panel(plan_sentence, plan_code if counts else ""))]
     return optimise, live
 
 
 def _not_before(setup: Any) -> str:
     """The fields every live rule waits for (owner, 26 December 2026)."""
-    return (
-        f'No live rule says "enough" before {min_fovs_words(setup.min_fovs)} of a well, except a '
-        "number of fields you chose as a rule."
-    )
+    return LIVE["not before"].format(fields=min_fovs_words(setup.min_fovs))
 
 
 def _live_rare(
@@ -345,9 +317,12 @@ def _live_rare(
     phenotype: str,
     terms: Sequence[Sequence[Any]] | None,
 ) -> tuple[str, str]:
-    """Stop each well once ``name`` has been seen in ``OCCURRENCES`` fields, or once enough
-    fields without it show it rarer than in ``rarest``'s condition."""
-    option = f"…{name} has been seen in {count(OCCURRENCES, 'field')}"
+    """Stop each well once ``name`` has been seen in ``OCCURRENCES`` fields (a declared one, without
+    ``terms``, in those it declares), or once enough fields without it show it rarer than in
+    ``rarest``'s condition."""
+    rare = result.setup.rare
+    fields = OCCURRENCES if terms or rare is None else rare.min_fov_occurrences
+    option = f"…{name} has been seen in {count(fields, 'field')}"
     if nothing := rarest.everywhere(name):
         return option, _panel(nothing)
     setup, incidence = result.setup, rarest.incidence
@@ -362,7 +337,7 @@ def _live_rare(
         "from morphocoverage import ObjectiveConfig, RareTarget\n"
         "from morphocoverage.strategies import RareIncidenceStrategy\n"
         "from morphocoverage.workflows import LiveFolder, live_session\n\n"
-        + _target_code(name, incidence, prevalence, phenotype)
+        + _target_code(incidence, prevalence, phenotype, fields)
         + f"setup = replace(result.setup, rare=target, rare_label={name!r}"
         + _cleared(setup, keep_rare=True)
         + ")\n"
@@ -376,20 +351,12 @@ def _live_rare(
         + f"#   write_fov({LIVE_FOLDER!r}, field_objects, {_meta_comment(fovs)})\n"
         f'LiveFolder({LIVE_FOLDER!r}, session).watch(interval=1.0, until_stop="latest_group")'
     )
-    labelling = (
-        f"The acquisition labels each field's {setup.unit_words} with {name}'s rule as it "
-        f"writes them.{live_labels_words(result)}"
-        if terms
-        else f"The acquisition writes each {setup.unit_word}'s {name} label with its field."
-    )
     among, unseen = rarest.words()
-    sentence = (
-        f"Each well stops once {name} has been seen in {count(OCCURRENCES, 'field')}, or once "
-        f"enough fields without it show it in fewer than {percent_fine(incidence)} of fields, "
-        f"as in {rarest.condition}, where it is rarest{among} here{unseen}; "
-        f"the posterior risk of stopping too early is {rate(risk)}. "
-        f"{_not_before(setup)} {labelling}"
-    )
+    places = {"among": among, "unseen": unseen, "condition": rarest.condition}
+    places |= {"one": setup.unit_word, "many": setup.unit_words, "risk": rate(risk)}
+    places |= {"fields": count(fields, "field"), "share": percent_fine(incidence)}
+    places |= {"how": live_labels_words(result) if terms else "", "not_before": _not_before(setup)}
+    sentence = LIVE["rare" if terms else "rare, declared"].format(name=name, **places)
     return option, _panel(sentence, code)
 
 
@@ -416,17 +383,9 @@ def _declared_goals(
     )
     label = setup.rare_label
     if setup.rare is not None and label is not None:
-        fields = setup.rare.min_fov_occurrences
-        sentence = (
-            f"{label} is declared: optimise says how many fields find it in at least "
-            f"{count(fields, 'field')} of every well, in “How many fields next time?”."
-        )
-        optimise.append(
-            (
-                f"{label} seen in at least {count(fields, 'field')} of every well",
-                _panel(sentence, code, notes.get("rare", "")),
-            )
-        )
+        places = {"name": label, "fields": count(setup.rare.min_fov_occurrences, "field")}
+        panel = _panel(OPTIMISE["declared"].format(**places), code, notes.get("rare", ""))
+        optimise.append((OPTIMISE["seen"].format(**places), panel))
         if objects is not None and label in objects:
             found = _incidence(result, objects, fovs, objects[label])
             if found is not None:
@@ -446,13 +405,9 @@ def _declared_goals(
                 )
     precision = result.results.get("fingerprint_precision")
     unread = precision is not None and "not_assessable" in precision
-    # Not assessable in any table: nothing optimise could judge (question 2 says why).
+    # Not assessable in any table: nothing optimise could judge (“Did I image enough?” says why).
     if setup.fingerprint and not (unread and precision["not_assessable"].notna().all()):
-        sentence = (
-            "The fingerprint is declared: optimise judges each of its criteria on fields "
-            "held back from each well, in “How many fields next time?”."
-        )
-        markup = _panel(sentence, code, notes.get("fingerprint", ""))
+        markup = _panel(OPTIMISE["fingerprint"], code, notes.get("fingerprint", ""))
         optimise.append(("The fingerprint in every well", markup))
     return optimise, live
 
@@ -483,35 +438,28 @@ def _live_mean(
         f"LiveFolder({LIVE_FOLDER!r}, live_session(setup)).watch(interval=1.0, "
         'until_stop="latest_group")'
     )
-    option = f"…the mean of {feature} is known"
-    stops = (
-        f"its stopping rules estimate the standard error of the mean of {feature} at no more "
-        f"than {rate(tolerances[0])} of it (a 95% interval reaches about twice as far either side)"
-    )
-    judged = f" The rule per field can judge its limit from {BOUND_FIELDS} fields on."
-    if setup.rules is not None:  # the user's own rules, which may read no precision (#550)
-        judged = ""
+    option = LIVE["mean, choice"].format(feature=feature)
+    said = [LIVE["mean"].format(feature=feature, limit=rate(tolerances[0])), _not_before(setup)]
+    if setup.rules is None:
+        rules = replace(setup, tolerances=tolerances).stopping_rules()
+        said += about_limit(rule.parameters for rule in rules)
+        said.append(LIVE["limit"].format(fields=BOUND_FIELDS))
+    else:  # the user's own rules, which may read no precision (#550)
         named = listing([rule_label(r, setup.unit_word) for r in setup.rules], 4)
-        option = f"…the declared stopping rules are met (readout {feature})"
-        stops = f"the stopping rules declared are met: {named}"
-    sentence = f"Each well stops once {stops}. {_not_before(setup)}{judged} " + (
-        "Optimise, above, says how reliable each rule was on these data."
-        if replayed
-        else "How reliable these rules are is not known yet: these wells hold too few fields "
-        "for optimise to check them."
-    )
-    return option, _panel(sentence, code)
+        option = LIVE["declared rules, choice"].format(feature=feature)
+        said[0] = LIVE["declared rules"].format(rules=named)
+    said.append(LIVE["replayed" if replayed else "not replayed"])
+    return option, _panel(" ".join(said), code)
 
 
 def _repeats_only(result: Any) -> str:
     """The body when no field was recorded: nothing planned in fields, only the repeats."""
-    said = (
-        f"<p>How many fields to image, and when the microscope should stop: {NO_FIELD}.</p>"
-        "<h3>What should the next experiment get right?</h3>"
-    )
+    said = f"<h3>{PICK['right']}</h3>"
+    if not of_samples(result.results):
+        said = f"<p>{PICK['no fields'].format(why=NO_FIELD)}</p>{said}"
     difference = _difference_goal(result)
     if difference is None:
-        return said + "<p>No number of repeats can be planned from these data.</p>"
+        return said + f"<p>{PICK['no repeats']}</p>"
     option, panel = difference
     return f"{said}<p><b>{html.escape(option)}</b></p>{panel}"
 
@@ -555,13 +503,11 @@ def plan_card(
     alone = [_live_mean(result, f, fovs, bool(counts)) for f in _features(result)]
     live = [*group_live, *declared_live, *alone]
     body = (
-        "<p>Pick what the next experiment should get right, or what the microscope should "
-        "watch for: the code below continues the session that made this report "
-        "(objects, fovs and result).</p>"
-        "<h3>Want to optimise your imaging?</h3>"
-        + choose("plan-optimise", "What should the next experiment get right?", optimise)
-        + "<h3>Want to focus on a specific phenotype on the microscope?</h3>"
-        + choose("plan-live", "Stop each well once…", live, NOTHING_LIVE)
-        + '<p class="note">Live decides when to stop imaging a well, not where to image.</p>'
+        f'<p>{PICK["how"]} <a href="#open-data">{PICK["open"]}</a>.</p>'
+        f"<h3>{OPTIMISE['title']}</h3>"
+        + choose("plan-optimise", PICK["right"], optimise, PICK["nothing"])
+        + f"<h3>{LIVE['title']}</h3>"
+        + choose("plan-live", "Stop each well once…", live, LIVE["nothing"])
+        + f'<p class="note">{PICK["note"].format(spread=LIVE["spread"])}</p>'
     )
     return annotate(body)

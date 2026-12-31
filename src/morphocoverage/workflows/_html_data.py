@@ -7,7 +7,7 @@
 - ``embedding_data``: the PCA and UMAP coordinates of every point, with its condition,
   repeat, field, observation (its index in the observation table), ``label_id`` when the
   table has one, population and standardised features, and the PCA loadings.
-- ``heatmap_data``: Cohen's d and the q-values of every feature and condition.
+- ``heatmap_data``: Cohen's d and the p-values of every feature and condition.
 - ``across_data``: with several controls, the secondary rows of every feature.
 
 Each is written in ``folder`` (the report's ``figures``) by ``write_csv``, so that
@@ -28,13 +28,15 @@ from typing import Any
 
 import pandas as pd
 
+from .._gels import APART_COLUMN
 from .._repeat_groups import with_folders
-from .._statistics_roles import Q_UNPAIRED, across_column
-from .._wording import unpaired_code
+from .._statistics_roles import P_UNPAIRED, across_column
+from .._wording import count, unpaired_code
 from ..sampling_unit.across_text import ACROSS_CSV
 from ._feature_space import table_of, with_table
 from ._file_names import names_in, unique_name
 from ._html_plotly import _observations
+from .answers import limits
 
 # The columns of a feature's observations, named as the MorphoBricks tables name them.
 _NAMES = {"technical": "technical_repeat"}
@@ -62,8 +64,8 @@ _TYPES = {
 # The most the page carries inside it, in bytes (owner, 2026-10-05: "embed up to a
 # budget"): past it, the largest of the figures folder's files are linked, not embedded.
 EMBED_BUDGET = 25 * 1024 * 1024
-# A file the page links to rather than carries, and a PNG it carries once, as its image.
-LINKED, IN_IMAGE = "", "img"
+# A file the page links to rather than carries.
+LINKED = ""
 
 
 def page_files(
@@ -71,16 +73,15 @@ def page_files(
     texts: dict[str, str],
     attach: Sequence[Path],
     budget: int = EMBED_BUDGET,
-) -> tuple[dict[str, list[Any]], dict[str, str]]:
+) -> dict[str, list[Any]]:
     """Every file the page carries or links to, by the path it is saved under: the figures
     this run wrote in ``folder/figures`` (``folder``: the run's own staging folder, so an
     earlier run's are never among them), the ``texts`` written here, and the ``attach`` files; each
     ``[type, base64, bytes]``. The texts and attachments are always carried, an attachment
-    whose name is taken as ``<name>_2`` (``_3``, ...), a missing one not (``files_card`` says
+    whose name is taken as ``<name>_2`` (``_3``, ...), a missing one not (``files_body`` says
     so); the figures'
     files, smallest first, while all of it stays within ``budget``, the others linked
-    (``LINKED``: the page's button opens ``figures/<name>``). A PNG carried is written once,
-    as its image's data (``IN_IMAGE``); the second value maps those paths to their base64."""
+    (``LINKED``: the page's button opens ``figures/<name>``)."""
     files: dict[str, list[Any]] = {}
     for name, text in texts.items():
         mime = _TYPES.get(Path(name).suffix, "text/plain")
@@ -92,7 +93,6 @@ def page_files(
         files[_free_name(path, files)] = [mime, base64.b64encode(data).decode(), len(data)]
     used = sum(entry[2] for entry in files.values())
     figures = [path for path in (folder / "figures").glob("*") if path.suffix in _TYPES]
-    images: dict[str, str] = {}
     carried: dict[str, list[Any]] = {}
     for path in sorted(figures, key=lambda p: (p.stat().st_size, p.name)):
         name, size = f"figures/{path.name}", path.stat().st_size
@@ -101,11 +101,8 @@ def page_files(
             continue
         used += size
         data = base64.b64encode(path.read_bytes()).decode()
-        if path.suffix == ".png":
-            images[name] = data
-            data = IN_IMAGE
         carried[name] = [_TYPES[path.suffix], data, size]
-    return {**dict(sorted(carried.items())), **files}, images
+    return {**dict(sorted(carried.items())), **files}
 
 
 def _free_name(path: Path, files: dict[str, list[Any]]) -> str:
@@ -118,43 +115,46 @@ def _free_name(path: Path, files: dict[str, list[Any]]) -> str:
     return name
 
 
-def inline_images(markup: str, images: dict[str, str]) -> str:
-    """Each carried PNG's ``<img src="figures/...">`` given its data, so the page shows it
-    without the folder; a PNG past the budget keeps its relative path."""
-    for name, data in images.items():
-        markup = markup.replace(f'src="{name}"', f'src="data:image/png;base64,{data}"')
-    return markup
+# The code to go on with these data (each code of the page needs it first).
+OPEN_DATA = """<h3 id="open-data">Open the data in Python</h3>
+<p>The other code on this page needs these lines first. “features” is the folder or the table with
+your features. “settings_used.toml” is in the folder of this page. Write the complete paths.</p>
+<pre><code>\
+from morphocoverage.workflows import report
+from morphocoverage.workflows.open_entry import open_folder
+
+objects, fovs, setup = open_folder("features", settings="settings_used.toml")
+result = report(objects, fovs, setup, integrity=True)</code></pre>
+<p>You made this report in Python? Then you have objects, fovs and result already.</p>"""
 
 
-def files_card(files: dict[str, list[Any]], attach: Sequence[str | Path] = ()) -> str:
-    """The card listing every file the page carries or links to, each with its size and
-    save button; a line names the ``attach`` files that were not found."""
+def files_answer(files: dict[str, list[Any]], attach: Sequence[str | Path]) -> str:
+    """How many files the page carries or links to, and the ``attach`` files not found."""
+    said = [limits.TEXT.files["files"].format(files=count(len(files), "file"))]
+    if linked := [entry[2] for entry in files.values() if entry[1] == LINKED]:
+        said.append(
+            limits.TEXT.files["linked" if len(linked) > 1 else "linked, one"].format(
+                n=len(linked), size=f"{sum(linked) / 1024**2:.0f} MB"
+            )
+        )
+    if missing := dict.fromkeys(str(p) for p in attach if not Path(p).is_file()):
+        said.append(limits.TEXT.files["missing"].format(files=", ".join(missing)))
+    return " ".join(said)
+
+
+def files_body(files: dict[str, list[Any]], checked: str) -> str:
+    """The Details of "Where are my results?": each file with its size and save button, what was
+    ``checked`` and the settings (markup)."""
     rows = "".join(
         f'<tr><td>{html.escape(name)}</td><td class="num">'
         f"{entry[2] / 1024:.0f} kB</td><td>{download(name, 'Save')}</td></tr>"
         for name, entry in files.items()
     )
-    linked = [entry[2] for entry in files.values() if entry[1] == LINKED]
-    note = (
-        "Everything this report was made with and from is inside this page: save any file "
-        "with its button, no folder needed. The figures and their data are also in the "
-        "figures folder beside it."
-        if not linked
-        else f"The page carries its files up to {EMBED_BUDGET // 1024**2} MB in all; the "
-        f"{len(linked)} largest, {sum(linked) / 1024**2:.0f} MB, open from the figures folder "
-        "beside it, so keep the page with its folder."
+    table = (
+        '<h3>All files</h3><div class="table-wrap"><table class="sortable"><thead><tr>'
+        f"<th>file</th><th>size</th><th></th></tr></thead><tbody>{rows}</tbody></table></div>"
     )
-    if (tests := "feature_discovery.csv") in files:  # carried by the page alone
-        note += f" {tests} is not written beside the page: save it from here."
-    missing = list(dict.fromkeys(str(p) for p in attach if not Path(p).is_file()))
-    if missing:
-        names = html.escape(", ".join(missing))
-        note += f'</p><p class="note">Not found, so not attached: {names}.'
-    return (
-        f'<section class="card" id="files"><h2>Files</h2><p class="note">{note}</p>'
-        '<div class="table-wrap"><table class="sortable"><thead><tr><th>file</th><th>size</th>'
-        f"<th></th></tr></thead><tbody>{rows}</tbody></table></div></section>"
-    )
+    return OPEN_DATA + table + checked
 
 
 def json_island(data: Any) -> str:
@@ -203,10 +203,11 @@ def feature_data(
         for figure in figures.get(values, ()):
             summaries = getattr(figure, "cluster_summaries", None)
             if summaries is not None and len(summaries):
-                repeats.append(summaries.rename(columns=_NAMES).assign(values=values))
+                own = summaries.drop(columns="n").rename(columns=_NAMES)
+                repeats.append(own.assign(values=values))
             table_ = getattr(figure, "pairwise", None)
             if table_ is not None and len(table_):
-                pairs.append(table_.assign(values=values))
+                pairs.append(table_)
     files = []
     if points:
         frame = pd.concat(points, ignore_index=True)
@@ -218,7 +219,8 @@ def feature_data(
         )
         files.append((write_csv(frame, folder, f"{name}_repeats.csv"), "Repeat summaries (CSV)"))
     if pairs:
-        frame = pd.concat(pairs, ignore_index=True).drop_duplicates(["values", "first", "second"])
+        frame = pd.concat(pairs, ignore_index=True).drop_duplicates(["first", "second"])
+        frame = frame.loc[:, frame.columns != APART_COLUMN]
         # The feature's table, with explainable tables (owner, 2026-10-06; audit 8B); the
         # label's share is no table's feature: an empty cell, as in the tests' CSVs.
         owner = table_of(next(iter(setups.values()))) if setups else {}
@@ -271,12 +273,12 @@ HEATMAP_COLUMNS = [
     "condition",
     "control_condition",
     "d",
-    "q_cells",
+    "p_cells",
     "passes",
     "repeats",
     "lower",
     "higher",
-    "q_paired",
+    "p_paired",
     "confirmed",
 ]
 
@@ -291,7 +293,9 @@ def heatmap_data(discovery: Any, folder: Path, unpaired: Any = None) -> list[tup
     order = {f: i for i, f in enumerate(discovery.ranking["feature"])}
     # Each feature's table after it, with explainable tables (owner, 2026-10-06).
     named = ["feature", *(["table"] if "table" in tests else []), *HEATMAP_COLUMNS[1:]]
-    named += [Q_UNPAIRED] if Q_UNPAIRED in tests else []  # a declared unpaired design
+    named += [P_UNPAIRED] if P_UNPAIRED in tests else []  # a declared unpaired design
+    # Without any d the heatmap shows the change.
+    named += ["change", "paired_values"] * bool(tests["d"].isna().all())
     code = unpaired_code(getattr(discovery, "settings", None))
     frame = tests.reindex(columns=named).assign(**across_column(tests, code, unpaired))
     frame = frame.assign(_rank=frame["feature"].map(order)).sort_values("_rank", kind="stable")
@@ -305,7 +309,7 @@ def across_data(contrast: Any, folder: Path, setup: Any = None) -> list[tuple[st
     """The secondary rows of every feature (``ACROSS_CSV``, owner 2026-10-05): kind, label,
     feature (and its table, with explainable tables and ``setup``), the biological repeats
     each used (named), the change (a fold change, or the difference for a feature with a
-    value that is not positive), p and q; empty without them."""
+    value that is not positive), p; empty without them."""
     every = getattr(contrast, "settings", {}).get("across_features")
     if every is None:
         across = getattr(contrast, "across", None)
@@ -328,7 +332,6 @@ def across_data(contrast: Any, folder: Path, setup: Any = None) -> list[tuple[st
             "lower": every["lower"],
             "higher": every["higher"],
             "p_paired_t": every["p_paired_t"],
-            "q_paired_t": every["q_paired_t"],
             "status": every["status"],
         }
     )

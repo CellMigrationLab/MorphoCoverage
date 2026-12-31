@@ -116,7 +116,8 @@ def test_the_report_counts_every_acquired_field(ran):
     assert record["run_folder"]["input_kind"] == "feature_table"
     assert record["run_folder"]["fovs_from_observations"] is False
     short = (output / "report_short.txt").read_text(encoding="utf-8")
-    assert short.startswith("Microscopist's report — 28 cells in 17 fields")
+    assert short.startswith("Columns that are not used: sample_id, roi_name, ")
+    assert "\n\nMicroscopist's report — 28 cells in 17 fields" in short
     full = (output / "report_full.txt").read_text(encoding="utf-8")
     assert "28 cells in 17 acquired fields, 1 of them without cells" in " ".join(full.split())
     # Fields, fields without cells and cells of each condition and repeat: the failed image is
@@ -138,7 +139,7 @@ def test_the_area_comparison_matches_the_hand_calculation(ran):
     _, _, output = ran
     page = (output / "report.html").read_text(encoding="utf-8")
     files = json.loads(re.search(r'id="files-data">(.*?)</script>', page).group(1))
-    result = pd.read_csv(io.BytesIO(base64.b64decode(files["feature_discovery.csv"][1])))
+    result = pd.read_csv(io.BytesIO(base64.b64decode(files["figures/feature_discovery.csv"][1])))
     area = result.set_index("feature").loc["roi_area_px"]
     assert (area["observations"], area["control_observations"], area["repeats"]) == (14, 14, 3)
     assert (area["higher"], area["lower"]) == (3, 0)

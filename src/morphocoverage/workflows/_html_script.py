@@ -2,7 +2,7 @@
 sortable tables, the light and dark switch, downloads of the files the page carries, figures
 enlarged on a click and the glossary drawer. The Plotly figures are ``_html_plotly_script``'s."""
 
-SCRIPT = """
+SCRIPT = r"""
 (function () {
   // Sortable tables: click a header to sort by it.
   document.querySelectorAll('table.sortable').forEach(function (table) {
@@ -14,11 +14,14 @@ SCRIPT = """
         th.setAttribute('aria-sort', down ? 'descending' : 'ascending');
         function key(row) {
           var text = row.cells[column].textContent.trim();
-          var number = parseFloat(text.replace(/[<>≤≥%+]/g, '').replace('−', '-'));
-          return isNaN(number) ? text.toLowerCase() : number;
+          // A number, with or without a sign, a unit or words after it; a date or a name is text.
+          var found = /^[<>≤≥+×±]*\s*([-−]?[\d,]*\.?\d+(?:e[-+]?\d+)?)(?![\w.-])/i.exec(text);
+          return found ? parseFloat(found[1].replace(/,/g, '').replace('−', '-')) :
+            text.toLowerCase();
         }
         rows.sort(function (a, b) {
           var x = key(a), y = key(b);
+          if (typeof x !== typeof y) return typeof x === 'number' ? -1 : 1;
           if (x < y) return down ? 1 : -1;
           if (x > y) return down ? -1 : 1;
           return 0;
@@ -100,8 +103,8 @@ SCRIPT = """
     var saved = localStorage.getItem('mc-theme');
     if (saved) document.documentElement.setAttribute('data-theme', saved);
   } catch (e) {}
-  // Downloads: every file the page carries, saved from the data inside it (a PNG from its
-  // image's data); a file past what the page carries opens from the folder beside it.
+  // Downloads: every file the page carries, saved from the data inside it; a file past what the
+  // page carries opens from the folder beside it.
   var store = document.getElementById('files-data');
   var files = store ? JSON.parse(store.textContent) : {};
   document.addEventListener('click', function (event) {
@@ -111,11 +114,6 @@ SCRIPT = """
     if (!entry) return;
     var link = document.createElement('a'), data = entry[1];
     link.download = path.split('/').pop();
-    if (data === 'img') {
-      var image = Array.prototype.filter.call(document.querySelectorAll('img[data-file]'),
-        function (node) { return node.dataset.file === path; })[0];
-      data = image && image.src.indexOf('data:') === 0 ? image.src.split(',')[1] : '';
-    }
     if (!data) {
       link.href = path; link.target = '_blank'; link.rel = 'noopener';
       document.body.appendChild(link); link.click(); link.remove();
@@ -184,6 +182,17 @@ SCRIPT = """
     var node = event.target.closest && event.target.closest(zoomable);
     if (node && event.key === 'Enter' && !lightbox.contains(node)) enlarge(node);
   });
+  // What is wider than the page says so, now and after each change of its size.
+  if (window.ResizeObserver) {
+    var sizes = new ResizeObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var box = entry.target;
+        box.classList.toggle('cut', box.scrollWidth > box.clientWidth + 2);
+      });
+    });
+    document.querySelectorAll('.table-wrap, .heatmap-scroll, .pair-row .panel').forEach(
+      function (box) { sizes.observe(box); });
+  }
   // The glossary drawer: the side tab, the sidebar link and every underlined term open it at
   // the entry; its search keeps the entries whose words match.
   var drawer = document.getElementById('glossary');

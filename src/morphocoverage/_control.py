@@ -173,8 +173,7 @@ def comparison_pairs(comparisons: Sequence[tuple[Any, Any]]) -> dict[str, tuple[
 # The contrast table: one row per test (owner, 2026-10-05). ``kind`` says which: a condition
 # against its own control (the main verdicts), a control against the master control on raw
 # values, or two conditions each normalised to its own control (``condition_control`` and
-# ``reference_control``). ``family`` is the Benjamini-Hochberg family of the secondary rows;
-# the main verdicts are corrected within each sub-experiment.
+# ``reference_control``). ``family`` groups the secondary rows.
 OWN, MASTER_RAW, ACROSS = "own_control", "vs_master_raw", "across_normalised"
 KINDS = (OWN, MASTER_RAW, ACROSS)
 CONTRAST_COLUMNS = [

@@ -7,7 +7,8 @@ from _helpers_feature_tables import KEY, _batch, _cells, _table
 
 from morphocoverage.feature_tables import attach_feature_tables
 from morphocoverage.separation import Separation, _scores, separation
-from morphocoverage.workflows._html_map_text import comparison_table
+from morphocoverage.workflows._html_map_text import NO_NEIGHBOURS, comparison_table, neighbours_part
+from morphocoverage.workflows.answers.words import Words
 
 
 def test_one_well_per_condition_says_a_well_difference_reads_as_a_condition_separation():
@@ -118,14 +119,50 @@ def test_the_combined_space_is_shown_apart_under_feature_table():
     spaces = pd.DataFrame(
         [
             {"space": "Combined", "features": 9, "share": 0.9, "chance": 0.3, "repeats": 3},
-            {"space": "Explainable", "features": 3, "share": 0.4, "chance": 0.3, "repeats": 3},
+            {"space": "Named features", "features": 3, "share": 0.4, "chance": 0.3, "repeats": 3},
             {"space": "DINO", "features": 6, "share": 0.8, "chance": 0.3, "repeats": 3},
         ]
     ).assign(repeat_share=0.3, repeat_chance=0.3, conditions=3, left_out=0, single=0)
     found = Separation(pd.DataFrame(), spaces, {})
     lines = found.comparison().splitlines()
     assert lines[0].split()[:2] == ["feature", "table"]
-    assert [line.split()[0] for line in lines[1:]] == ["DINO", "Explainable", "Combined"]
+    assert [line.split()[0] for line in lines[1:]] == ["DINO", "Named", "Combined"]
     page = comparison_table(found)
     assert "<th>feature table</th>" in page and "Combined: all the tables at once" in page
-    assert page.index("DINO") < page.index("Explainable") < page.index("Combined")
+    assert page.index("DINO") < page.index("Named features") < page.index("Combined")
+
+
+def test_each_condition_alone_averages_to_the_score_of_its_repeat():
+    merged, fovs, names = _batch()
+    found = separation(merged, fovs, spaces={"DINO": names})
+    alone, table = found.conditions, found.table
+    for row in table[table["score"] == "condition"].itertuples():
+        mine = alone[alone["group"] == row.group]
+        assert mine["observations"].sum() == row.observations
+        for column in ("share", "chance"):
+            mean = np.average(mine[column], weights=mine["observations"])
+            assert mean == pytest.approx(getattr(row, column))
+
+
+def test_the_bars_of_the_neighbours_start_with_the_clearest_condition(tmp_path):
+    alone = pd.DataFrame(
+        {
+            "space": "all",
+            "group": ["r1", "r1", "r1", "r2", "r2", "r2"],
+            "condition": ["ctrl", "far", "near"] * 2,
+            "share": [0.9, 0.8, 0.2, 0.9, 0.6, 0.2],
+            "chance": [0.8, 0.2, 0.2] * 2,
+        }
+    )
+    spaces = pd.DataFrame({"space": ["all"], "share": 0.6, "chance": 0.3, "repeats": 2})
+    counted = pd.DataFrame({"space": ["all"], "score": "condition", "k": 10})
+    found = {"raw": Separation(counted, spaces, {}, alone)}
+    part = neighbours_part(found, "raw", ["all"], (Words(), {}), tmp_path)
+    answer, figure = part.answer, part.markup
+    assert (
+        answer
+        == "All conditions together (median of the repeats): 60% of a cell's closest neighbours "
+        "are from its own condition. By chance: 30%."
+    )
+    assert figure.index("far") < figure.index("ctrl") < figure.index("near")
+    assert neighbours_part({"raw": None}, "raw", ["all"], (Words(), {}), tmp_path) == NO_NEIGHBOURS

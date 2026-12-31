@@ -161,7 +161,7 @@ def test_the_summary_states_the_shares_and_what_each_status_means():
     text = _run(objects, fovs, fov_counts=(2, 6)).summary()
     assert "Feature 'x'" in text and "within 0.2" in text
     assert "more fields a side than remain outside the held-back ones" in text
-    assert "question 9" in text
+    assert "“Do the features differ between conditions?”" in " ".join(text.split())
     assert all(len(line) <= 100 for line in text.splitlines())
     null_objects, null_fovs = _tables(0.0)
     null = _run(null_objects, null_fovs, fov_counts=(2,))

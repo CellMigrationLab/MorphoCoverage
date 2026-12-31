@@ -258,8 +258,6 @@ def test_a_fingerprint_judged_in_no_well_is_said_and_not_assessed():
 
     from _helpers_rare_fingerprint import _setup
 
-    from morphocoverage._style import Status
-    from morphocoverage.workflows._enough_targets import targets_status
     from morphocoverage.workflows._html_enough import _targets
 
     precision = _precision(("_0.tif",))
@@ -269,12 +267,7 @@ def test_a_fingerprint_judged_in_no_well_is_said_and_not_assessed():
         "The fingerprint, loose: not judged in any well: no defined error on "
         f"{span(shares, 'percent')} of the random halves, more than 10%."
     )
-    setup = _setup()
-    assert targets_status(None, precision, setup) == (
-        [Status.NOT_ASSESSED],
-        ["the fingerprint judged in none of 18"],
-    )
-    result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
+    result = SimpleNamespace(setup=_setup(), results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
-    assert lines == ["The fingerprint is not judged in any well."]
+    assert lines == ["The fingerprint: not known in any well."]
     assert [(name, mark) for name, mark, _ in tabs] == [("fingerprint", "➖")]

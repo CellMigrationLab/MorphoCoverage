@@ -105,6 +105,7 @@ from ._results import (
     Plan,
     Report,
 )
+from ._said import with_said
 from ._sampling_unit import refuse_rows, with_sampling_unit
 from ._setup_parts import planning_jobs, report_jobs, with_own_workers
 from ._shared import (
@@ -169,7 +170,7 @@ def report(
     ``feature_tables`` are other feature tables for the same observations, by name, each a
     DataFrame (non-explainable, a DINO embedding, owner 2026-10-05) or ``(DataFrame,
     "explainable" or "non-explainable")`` (owner, 2026-10-06), checked and attached
-    (``attach_feature_tables``). An explainable table's columns are explainable features,
+    (``attach_feature_tables``). An explainable table's columns are named features,
     tested one by one. The others are never tested feature by feature; they join the maps, the
     populations (in each table and in the weighted combined space, ``_feature_space``), the
     copy checks (on each table apart) and their own fingerprints, never novelty or unusual
@@ -209,10 +210,10 @@ def report(
         return replace(rebuilt_embedding_report(alone, single, **rebuilt), source=source, rows=rows)
     # One observation per field: the rows are read as fields, new judged across fields (plan v2).
     per_field = not one_per_field(objects, fovs, setup)
-    reasons: dict[str, str] = {} if per_field else one_per_field_reasons(setup)
     declared, setup = setup, setup if per_field else field_setup(setup)
-    results: dict[str, Any] = {}
-    results["overview"] = overview(objects, fovs, setup, data_check, tables, **rebuilt)
+    seen = overview(objects, fovs, setup, data_check, tables, **rebuilt)
+    results: dict[str, Any] = {"overview": seen}
+    reasons = {} if per_field else one_per_field_reasons(declared, seen.settings)
     results["variability"] = fov_variability(objects, fovs, feature=setup.readout, **setup.common)
     prepared = setup.prepared(objects, fovs)
     # The definition of new reads the normalised values when normalize is declared (plan v2).
@@ -232,8 +233,7 @@ def report(
     if setup.rare_label is not None:
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     gaps = comparisons(objects, fovs, setup, prepared, reasons, results, paired)
-    enough = _sufficiency(objects, fovs, setup, space)
-    if enough is not None:  # fields without observations unknown when rebuilt (bq B2)
+    if (enough := _sufficiency(objects, fovs, setup, space)) is not None:
         results["sufficiency"] = report_only(unknown_empty_sufficiency(enough, **rebuilt), setup)
     results["inspection"] = _inspection(novel, objects, fovs, setup, space, results, per_field)
     settings = {
@@ -247,8 +247,8 @@ def report(
     said_as_run(reasons, paired.refused, results)
     with_folder_labels(results, paired.pairing)
     now_read, unused = sampled.now(objects, fovs), unused_control(paired)
-    document = report_document(results, setup, per_field, reasons, gaps, now_read, unused)
-    return Report(results, document, declared, reasons, settings, source, rows)
+    said = report_document(results, setup, per_field, reasons, gaps, now_read, unused)
+    return with_said(Report(results, said, declared, reasons, settings, source, rows))
 
 
 def _sufficiency(
@@ -531,6 +531,10 @@ def document(*parts: Report | Plan) -> MicroscopistReport:
         elif "random_state" in part.settings:
             sentences.append(plan_settings(part.settings))
     merged_document = with_reasons(assemble(merged, parts[0].setup), reasons)
+    for part in parts:
+        if isinstance(part, Report):  # the answers are those of the report
+            said = replace(part, results=merged, document=merged_document)
+            merged_document = with_said(said).document
     return with_settings(merged_document, [said for said in sentences if said])
 
 

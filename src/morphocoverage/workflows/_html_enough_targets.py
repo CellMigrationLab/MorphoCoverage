@@ -1,4 +1,4 @@
-"""The declared rare phenotype and fingerprint in the page's "Did I sample enough?" (private;
+"""The declared rare phenotype and fingerprint in the page's "Did I image enough?" (private;
 ``_html_enough``): a line each for the top of the card and a tab each."""
 
 from __future__ import annotations
@@ -10,13 +10,15 @@ import pandas as pd
 from .._style import NOT_ASSESSED
 from .._wording import count, joined_clauses, listing, plural
 from ._enough_targets import (
-    NO_TARGET,
     assessable_reason,
     fingerprint_lines,
-    no_target_judged,
     rare_lines,
 )
+from ._fingerprint_space import EXPLAINABLE
 from ._html_render import text_html
+from .answers import enough
+
+TEXT = enough.TEXT.declared
 
 
 def _targets(result: Any, word: str, field: str) -> tuple[list[str], list[tuple[str, str, str]]]:
@@ -34,8 +36,6 @@ def _targets(result: Any, word: str, field: str) -> tuple[list[str], list[tuple[
         lines += [
             _criterion_line(precision, criterion, len(criteria), word) for criterion in criteria
         ]
-        if no_target_judged(precision, setup):
-            lines.append(NO_TARGET)
         tabs += _fingerprint_tab(precision, setup, word, field)
     return lines, tabs
 
@@ -54,23 +54,23 @@ def _rare_target(
         else f"in {int(seen.sum())} of {count(len(rows), word)}"
         + _seen_by_condition(seen, rows, word)
     )
-    line = f"The rare phenotype, {name}, was seen in at least {count(k, field)} {where}."
+    line = TEXT["rare"].format(name=name, fields=count(k, field), where=where)
     text = "\n".join(rare_lines(clustering, setup, word, field))
     return line, ("rare phenotype", "✅" if seen.all() else "⚠️", text_html(text))
 
 
 def _seen_by_condition(seen: pd.Series, rows: pd.DataFrame, word: str) -> str:
-    """Where the rare phenotype was seen, condition by condition (``: every a well, ...``),
+    """Where the rare phenotype was seen, condition by condition (``: every well of a, ...``),
     or nothing when no condition saw it."""
     parts = []
     for condition, block in seen.groupby(rows["condition"], sort=False):
         if block.all():
             parts.append(("every", str(condition)))
         elif block.any():
-            parts.append((f"{int(block.sum())} of {len(block)}", str(condition)))
+            parts.append((f"{int(block.sum())} of the {count(len(block), word)}", str(condition)))
     full = [c for kind, c in parts if kind == "every"]
-    said = [f"every {listing(full, len(full))} {word}"] if full else []
-    said += [f"{kind} {c} {plural(word)}" for kind, c in parts if kind != "every"]
+    said = [f"every {word} of {listing(full, len(full))}"] if full else []
+    said += [f"{kind} of {c}" for kind, c in parts if kind != "every"]
     return f": {joined_clauses(said)}" if said else ""
 
 
@@ -88,11 +88,13 @@ def _criterion_line(precision: pd.DataFrame, criterion: Any, criteria: int, word
         else ("" if criteria == 1 else f", {criterion},")
     )
     reason = assessable_reason(rows)
-    what = rows["noun"].iloc[0] if "noun" in rows else "fingerprint"
+    features = table_name if table_name == EXPLAINABLE else f"the features{named}"
+    what = TEXT[rows["noun"].iloc[0] if "noun" in rows else "fingerprint"]
+    what = what.format(of=named, features=features)
     if reason is not None:  # a wide table and small groups (owner, 2026-10-06)
-        return f"The {what}{named} is not assessable: {reason}."
+        return TEXT["not assessable"].format(what=what, reason=reason)
     if not len(own):
-        return f"The {what}{named} is not judged in any {word}."
+        return TEXT["not judged"].format(what=what, well=word)
     met = int(own["met"].sum())
     every = (precision["criterion"] == criterion).sum() == len(own)
     within = (
@@ -100,7 +102,7 @@ def _criterion_line(precision: pd.DataFrame, criterion: Any, criteria: int, word
         if met == len(own) and every
         else f"in {met} of {count(len(own), word)}" + ("" if every else " judged")
     )
-    return f"The {what}{named} is within its tolerance {within}."
+    return TEXT["within"].format(what=what, where=within, well=word, wells=plural(word))
 
 
 def _fingerprint_tab(

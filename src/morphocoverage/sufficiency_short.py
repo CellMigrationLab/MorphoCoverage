@@ -3,7 +3,7 @@
 ``SufficiencyReport.summary()`` (``detail="short"``) states, across the
 analysis groups at once:
 
-- **Did I sample enough?** One row per rule, by its readable name
+- **Did I image enough?** One row per rule, by its readable name
   (``_style.rule_label``): in how many groups its own threshold was met by
   the acquired fields, and after how many fields it was first met in the
   recorded order (the range over groups) and in the random orders (the
@@ -35,13 +35,12 @@ from typing import Any
 import pandas as pd
 
 from ._caveats import assumption, caveat_lines, is_assumption
+from ._report_text import section
 from ._rule_tallies import (
     _ever_met,
     _group,
     _warning_list,
-    answering_first,
     rule_tallies,
-    several_per_field,
 )
 from ._style import (
     among,
@@ -59,6 +58,8 @@ from .order_check import order_caveat
 from .schema import observation_words
 from .sufficiency_null import split_uninformative, uninformative_sentence
 from .sufficiency_text import NAME_THE_REPEAT, no_repeat_named, not_reached
+
+TEXT = section("sufficiency").short
 
 
 def _present(value: Any) -> bool:
@@ -101,7 +102,7 @@ def _stops_cell(stops: pd.DataFrame, config: str, kind: str, groups: int) -> str
         return text
     # Some orders never met it: said first, the fields only for those that did (audit).
     that = "the order" if stopped == 1 else f"the {stopped}"
-    return f"never in {total - stopped} of {total} orders; {text} in {that} that met it"
+    return TEXT["never"].format(missed=total - stopped, orders=total, text=text, met=that)
 
 
 def met_count(tally: Mapping[str, Any], word: str | None = None) -> str:
@@ -130,7 +131,7 @@ def met_where(tally: Mapping[str, Any], word: str) -> str:
     if not waiting or tally["groups"] > waiting + undefined:
         return f"was met in {met_count(tally, word)}"
     also = f"; undefined in {count(undefined, word)}" if undefined else ""
-    return f"could not be judged: too few fields for this rule in {count(waiting, word)}{also}"
+    return TEXT["not judged"].format(groups=count(waiting, word), also=also)
 
 
 def _met_cell(report: Any, tally: dict[str, Any]) -> str:
@@ -147,13 +148,13 @@ def _rules_table(report: Any, tallies: list[dict[str, Any]], indent: int) -> lis
     kinds = [k for k in ("recorded", "permuted") if k in set(report.stops.get("order_kind", []))]
     header = [
         "rule",
-        "met with the fields that hold observations"
+        TEXT["met, observations"]
         if report.fovs_from_observations
         else "met with the fields acquired",
         *(("fields when first met",) if "recorded" in kinds else ()),
     ]
     if "permuted" in kinds:
-        header.append("fields needed in random orders: median (10 to 90%)")
+        header.append(TEXT["random orders"])
     rows = []
     for tally in tallies:
         cells = [tally["label"], _met_cell(report, tally)]
@@ -161,22 +162,15 @@ def _rules_table(report: Any, tallies: list[dict[str, Any]], indent: int) -> lis
         rows.append(cells)
     where = "the group" if groups == 1 else f"{groups} groups"
     pad = " " * indent
-    lines = [f"{pad}Each rule by its own threshold (not a held-out check), in {where}:"]
+    lines = [pad + TEXT["rules"].format(where=where)]
     lines.append(table(rows, header, indent=indent + 2))
     if kinds:
         spreads = []
         if groups > 1 and "recorded" in kinds:
             spreads.append("recorded: the range over groups")
         if groups > 1 and "permuted" in kinds:
-            spreads.append(
-                "random: the median of the groups' medians, 10 to 90% from the lowest to the "
-                "highest group"
-            )
-        first = (
-            ["Fields when first met: in the order acquired, when it first said enough"]
-            if "recorded" in kinds
-            else ["Fields when first met in random orders"]
-        )
+            spreads.append(TEXT["random spread"])
+        first = [TEXT["recorded"]] if "recorded" in kinds else [TEXT["random"]]
         text = "; ".join([*first, *spreads])
         lines.append(wrap(f"{text}.", indent, hang=indent + 2))
     if no_repeat_named(report):
@@ -210,20 +204,14 @@ def _novelty_lines(report: Any, target: float | None) -> tuple[list[str], list[s
     confidence = percent(float(estimable["confidence"].iloc[0]))
     lines.append(_one_more_field(estimable, groups, keys, confidence))
     unseen = _span(estimable["unseen_state_max_frequency"], percent)
-    lines.append(
-        f"Not yet seen: a state no field has shown is in at most {unseen} of fields "
-        f"({confidence} confidence); rarer states can remain."
-    )
+    lines.append(TEXT["unseen"].format(share=unseen, confidence=confidence))
     technical = _technical_lines(estimable, groups, confidence)
     lines += technical
-    lines += _few_lines(estimable, keys, confidence)
+    lines += _few_lines(estimable, keys)
     if target is not None:
         # The fields still needed are projections: the full form gives them, the short form
         # points there (they read as a plan, not as what these fields showed).
-        lines.append(
-            "How many more fields would rule out unseen states, or bring the next-field bound "
-            f"below {percent(target)}, is in the full report (report_full.txt)."
-        )
+        lines.append(TEXT["still needed"].format(target=percent(target)))
     return lines, _novelty_cautions(report, estimable, groups, target, bool(technical))
 
 
@@ -235,15 +223,11 @@ def _one_more_field(
     new = estimable[estimable["fovs_with_new"].astype(int) > 0]
     if new.empty:
         where = "" if groups == 1 else f", in {among(len(estimable), groups)}"
-        return (
-            f"One more field: no field showed a state counted as new{where}; nominal "
-            f"{confidence} bound for the next field {bound}."
-        )
+        return TEXT["nothing new"].format(where=where, confidence=confidence, bound=bound)
     if groups == 1:
         shown = count(int(new["fovs_with_new"].iloc[0]), "field")
-        return (
-            f"One more field: {shown} showed a state counted as new; chance "
-            f"{percent(new['chance_new'].max())}, nominal {confidence} bound {bound}."
+        return TEXT["new, one group"].format(
+            shown=shown, chance=percent(new["chance_new"].max()), confidence=confidence, bound=bound
         )
     named = listing(
         [
@@ -252,10 +236,12 @@ def _one_more_field(
         ],
         limit=3,
     )
-    return (
-        f"One more field: fields with a state counted as new in "
-        f"{among(len(new), len(estimable))}: {named}; chance up to "
-        f"{percent(new['chance_new'].max())}, nominal {confidence} bound {bound}."
+    return TEXT["new"].format(
+        groups=among(len(new), len(estimable)),
+        named=named,
+        chance=percent(new["chance_new"].max()),
+        confidence=confidence,
+        bound=bound,
     )
 
 
@@ -267,9 +253,8 @@ def _technical_lines(estimable: pd.DataFrame, groups: int, confidence: str) -> l
         return []
     share = _span(technical["unseen_state_max_technical_share"], percent)
     return [
-        (
-            f"Pooled technical repeats ({among(len(technical), groups)}): a state none of them "
-            f"showed is in at most {share} of technical repeats ({confidence} confidence)."
+        TEXT["technical"].format(
+            groups=among(len(technical), groups), share=share, confidence=confidence
         )
     ]
 
@@ -281,48 +266,31 @@ def _novelty_cautions(
     pooled, a target claimed at a fixed number of fields, states never counted, fields
     without observations."""
     cautions = [
-        assumption(
-            "the next-field bound is approximate: the leave-one-field-out outcomes share their "
-            "reference fields"
-        ),
-        assumption(
-            "the novelty bounds treat fields as independent, representative draws: neighbouring "
-            "fields acquired in a raster over patchy states make them too low"
-        ),
+        assumption(TEXT["approximate"]),
+        assumption(TEXT["independent"]),
     ]
     if pooled:
-        cautions.append(
-            "fields of one technical repeat are not independent of each other: where a group pools "
-            "technical repeats, the field bound is optimistic"
-        )
+        cautions.append(TEXT["technical fields"])
     if target is not None:
         cautions.append(
             assumption(
-                "every novelty bound holds at a number of fields fixed in advance, not at the "
-                "first field where it passes: stopping there is premature more often than "
-                f"{percent(1 - float(estimable['confidence'].iloc[0]))} of the time"
+                TEXT["fixed in advance"].format(
+                    share=percent(1 - float(estimable["confidence"].iloc[0]))
+                )
             )
         )
     m = estimable["min_novel_observations"].dropna()
     words = observation_words(report)[1]
     if len(m) and int(m.max()) > 1:
-        cautions.append(
-            assumption(
-                f"a state carried by fewer than {int(m.max())} similar {words} per field is "
-                "never counted, however many fields hold it"
-            )
-        )
+        cautions.append(assumption(TEXT["few cells"].format(fewest=int(m.max()), words=words)))
     # Said only where known: unknown (<NA>, a rebuilt FOV table) is not none (#688).
     empty = estimable[estimable["fovs_without_observations"].astype("Int64").gt(0).fillna(False)]
     if len(empty):
-        cautions.append(
-            f"in {among(len(empty), groups)} the field counts include fields without "
-            "observations, which cannot show a state"
-        )
+        cautions.append(TEXT["empty fields"].format(groups=among(len(empty), groups)))
     return cautions
 
 
-def _few_lines(frame: pd.DataFrame, keys: Sequence[str], confidence: str) -> list[str]:
+def _few_lines(frame: pd.DataFrame, keys: Sequence[str]) -> list[str]:
     """States seen in few fields: which groups hold one, and what seeing one again takes."""
     if "few_fovs" not in frame or not frame["few_fovs"].map(_present).any():
         return []
@@ -331,7 +299,7 @@ def _few_lines(frame: pd.DataFrame, keys: Sequence[str], confidence: str) -> lis
     lines = []
     unjudged = len(frame) - len(rows)
     if unjudged:
-        lines.append(f"Seen in few fields: not estimable in {among(unjudged, len(frame))}.")
+        lines.append(TEXT["few fields, not estimable"].format(groups=among(unjudged, len(frame))))
     if rows.empty:
         return lines
     fewest = int(rows["fewest_recurrent_fovs"].min())
@@ -340,7 +308,7 @@ def _few_lines(frame: pd.DataFrame, keys: Sequence[str], confidence: str) -> lis
     single = len(rows) == 1
     if holding.empty:
         who = "no field holds" if single else "no group holds"
-        lines.append(f"Seen in few fields: {who} a state seen in only {span} fields.")
+        lines.append(TEXT["few fields, none"].format(who=who, fields=span))
         return lines
     who = (
         f"{count(int(holding['fovs_with_state_in_few'].iloc[0]), 'field')} hold"
@@ -348,19 +316,14 @@ def _few_lines(frame: pd.DataFrame, keys: Sequence[str], confidence: str) -> lis
         else f"{among(len(holding), len(rows))} hold"
     )
     where = "" if single else f" ({_labels(holding, keys)})"
-    lines.append(
-        f"Seen in few fields: {who} a state seen in only {span} fields{where}; look at those "
-        "fields before calling the sample settled."
-    )
+    lines.append(TEXT["few fields"].format(who=who, fields=span, where=where))
     return lines
 
 
 def uniformity_assumption(label: str, unit: str) -> str:
     """The standing assumption of a rule that treats ``unit`` observations as independent
     (``rule_tallies``' label), as the rules' text and the HTML page state it."""
-    return assumption(
-        f"{label} treats {plural(unit)} as independent: it assumes a spatially uniform sample"
-    )
+    return assumption(TEXT["uniform"].format(label=label, units=plural(unit)))
 
 
 # The mean-precision rule per field with its upper-95 SD: its bound is a bootstrap of whole fields.
@@ -372,11 +335,7 @@ def field_bound_assumption(label: str, own: pd.DataFrame) -> str | None:
     (a rule's rows of the final table) are that rule's; ``None`` otherwise (owner, 2026-10-05)."""
     if "strategy" not in own or not own["strategy"].astype(str).str.startswith(_FIELD_BOUND).any():
         return None
-    return assumption(
-        f"{label}: in simulations its upper bound, a bootstrap of whole fields, covered the true "
-        "averaging error about 85 to 95% of the time with uneven field sizes and 93 to 99% "
-        "with Poisson sizes"
-    )
+    return assumption(TEXT["field bound"].format(label=label))
 
 
 def _rule_cautions(
@@ -394,12 +353,7 @@ def _rule_cautions(
         own = final[final["config_id"].eq(config)]
         groups = len(own)
         if not tally["data_rule"]:
-            cautions.append(
-                assumption(
-                    f"{label}: a fixed amount of effort reaching its target says nothing about "
-                    "what the data show"
-                )
-            )
+            cautions.append(assumption(TEXT["effort"].format(label=label)))
         if own["assumes_spatial_uniformity"].astype(bool).any():
             cautions.append(uniformity_assumption(label, unit))
         if bound := field_bound_assumption(label, own):
@@ -418,10 +372,7 @@ def _rule_cautions(
                     f"{listing([merge_numbers(texts) for texts in alike.values()])}"
                 )
         if tally["lost"]:
-            cautions.append(
-                f"{label} was met and then lost as more fields arrived, in "
-                f"{among(tally['lost'], groups)}"
-            )
+            cautions.append(TEXT["lost"].format(label=label, groups=among(tally["lost"], groups)))
         stops += _order_cautions(report, own, keys)
     return cautions + _stop_cautions(stops)
 
@@ -520,7 +471,7 @@ def _new_in_short(report: Any) -> str | None:
     if len(m) and int(max(m)) == 1:  # one observation per field (plan v2): a field's own
         unit = observation_words(report)[0]
         least = f"{'an' if unit[:1] in 'aeiou' else 'a'} {unit}"
-    return f"'New': {least} that {shown}; the exact definition is in the full report."
+    return TEXT["new means"].format(least=least, shown=shown)
 
 
 def short_summary(report: Any, target: float | None = None) -> str:
@@ -530,11 +481,9 @@ def short_summary(report: Any, target: float | None = None) -> str:
 
 
 __all__ = [
-    "answering_first",
     "field_bound_assumption",
     "met_count",
     "rule_tallies",
-    "several_per_field",
     "short_parts",
     "short_summary",
     "uniformity_assumption",

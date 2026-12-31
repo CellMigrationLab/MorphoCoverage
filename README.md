@@ -89,10 +89,10 @@ It does **not**:
 
 Keep in mind:
 
-- Each cell is a unique individual, and comparing cells describes the cells imaged, even with one
-  biological repeat. Only the claim that a difference is reproducible needs biological repeats: the
-  paired test on the repeat means needs 3 repeats or more. Cell-level p and q values are exploratory:
-  they check the distribution of the data and are not evidence of reproducibility.
+- Each cell is counted once, as its own measurement, and comparing cells describes the cells
+  imaged, even with one biological repeat. Only the claim that a difference is reproducible needs
+  biological repeats: the paired test on the repeat means needs 3 repeats or more. Cell-level p
+  values are exploratory: they check the distribution of the data and are not evidence of reproducibility.
 - Without the FOV table, fields with no observation are missing, so the imaging effort is undercounted
   and every sampling answer is optimistic; the report says so first.
 - A completed dataset tells what its own fields support, not how many fields a new experiment needs:
@@ -111,7 +111,7 @@ format, the setup, the tests behind each answer, and the developer pages.
   boundary, why fields matter, the report, the current status and the planned development
 - [Data format](docs/common/data_format.md) and [the setup](docs/common/setup.md)
 - [Running a report](docs/advanced/report/running_a_report.md), [the report's questions](docs/advanced/report/questions.md)
-  and [Do the conditions differ?](docs/advanced/report/conditions.md)
+  and [Do the features differ between conditions?](docs/advanced/report/conditions.md)
 - [What happens for what you provide](docs/advanced/common/what_happens.md) and the [glossary](docs/advanced/common/glossary.md)
 - [Optimise](docs/advanced/optimise/optimise.md), [the live session](docs/advanced/live/live_session.md) and
   [benchmarking](docs/advanced/optimise/benchmarking.md)

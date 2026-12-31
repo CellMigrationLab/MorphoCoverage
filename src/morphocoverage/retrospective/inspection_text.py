@@ -1,4 +1,5 @@
-"""The words of "Which fields should I look at?" (question 6), short and full.
+"""The words of "Any issues with your measurements?" (“Any issues with your
+measurements?”), short and full.
 
 ``inspection_summary(result, detail)`` writes an ``InspectionResult``:
 
@@ -13,9 +14,8 @@
   reason.
 
 ``inspection_parts(result, indent)`` gives the short form as ``(lines,
-cautions)`` so the report can print the caveats of question 6 once, at the
-end of its section.
-"""
+cautions)`` so the report can print the caveats of “Any issues with your measurements?” once,
+at the end of its section."""
 
 from __future__ import annotations
 
@@ -31,7 +31,10 @@ from .._unpaired_declared import INFLUENCE_KEY
 from .._wording import count, listing
 from .._wording import fields as fields_text
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN
+from ..sampling_unit._text_bank import section
 from ..strategies.novelty_null import uninformative_line
+
+TEXT, CHECKED = section("inspection").inspection, section("inspection").checked
 
 # Fields listed in the short form; the full form lists every one.
 SHORT_FIELDS = 8
@@ -41,8 +44,8 @@ def _not_an_error(result: Any) -> str:
     """None of these is an error; "a large field" only where a count or an influence is a
     reason, never for a new state in one observation per field (audit 10, A22)."""
     large = bool({reason for reason, _ in reason_counts(result)} & {"count", "influence"})
-    what = "biology, technique or simply a large field" if large else "biology or technique"
-    return f"None of these is called an error: look at the images to see whether it is {what}."
+    what = TEXT["a large field"] if large else "biology or technique"
+    return TEXT["not an error"].format(what=what)
 
 
 # Each reason in a few words, for the short form's first line.
@@ -55,13 +58,13 @@ _REASON_WORDS = {
 _SKIPPED = (
     (
         "skipped_summaries",
-        "The influence on the {summary} was not checked in {groups}: it {reason}",
+        TEXT["influence not checked"],
     ),
-    ("skipped_neighbours", "Stage neighbours were not compared in {groups}: {reason}"),
-    ("skipped_novelty", "New states were not looked for in {groups}: {reason}"),
-    ("skipped_small", "Influence not judged: {reason} in {groups}"),
-    ("skipped_unpaired", "Influence on the result not judged in {groups}: {reason}"),
-    ("skipped_one_repeat", "Influence on the result not judged in {groups}: {reason}"),
+    ("skipped_neighbours", TEXT["neighbours not compared"]),
+    ("skipped_novelty", TEXT["new states not looked for"]),
+    ("skipped_small", TEXT["influence not judged"]),
+    ("skipped_unpaired", TEXT["result not judged"]),
+    ("skipped_one_repeat", TEXT["result not judged"]),
 )
 
 
@@ -133,17 +136,17 @@ def _empty(result: Any) -> str:
     checked = result.settings.get("checked")
     why = influence_unweighed(result.settings)
     declared = result.settings.get(INFLUENCE_KEY)  # the unpaired design (Spec ADR 0017)
-    unchecked = f" Influence on the result was not checked: {why}." if why else ""
+    unchecked = TEXT["result not checked"].format(why=why) if why else ""
     if declared:
         unchecked = f" {declared[0].upper()}{declared[1:]}."
     if checked is not None and not checked:
         # Nothing was judged: saying that no field stands out would read as a clean bill.
-        return (
-            "No field was checked: no reason was turned on (summaries, novelty, "
-            "count_ratio or stage_cols), or none could be judged in any group." + unchecked
-        )
-    which = f" ({', '.join(checked)} checked)" if checked else ""
-    return f"No field stands out under the declared thresholds{which}.{unchecked}"
+        return TEXT["no field checked"] + unchecked
+    what = ", ".join(CHECKED[reason] for reason in checked or ())
+    said = TEXT["checked"].format(what=what) if what else ""
+    skipped = any(result.settings.get(key) for key, _ in _SKIPPED)
+    kind = "none stands out, in part" if skipped or unchecked else "none stands out"
+    return TEXT[kind].format(checked=said, unchecked=unchecked)
 
 
 def reason_counts(result: Any) -> list[tuple[str, int]]:
@@ -166,7 +169,7 @@ def _reason_words(result: Any, reason: str) -> str:
         return "sways the result"
     others = int((result.settings.get("novelty") or {}).get("min_other_fovs", 1))
     if reason == "new state" and others > 1:  # one observation per field (plan v2)
-        return f"a state fewer than {others} other fields show"
+        return TEXT["new state"].format(others=others)
     return _REASON_WORDS.get(reason, reason)
 
 
@@ -183,12 +186,23 @@ def _elsewhere(result: Any, indent: int) -> list[str]:
     return [wrap(sentence, indent, hang=indent + 2)] if sentence else []
 
 
-def inspection_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
-    """The short form of question 6 under ``indent``, and its caveats (see the module)."""
+def inspection_parts(
+    result: Any, indent: int = 0, listed: bool = True
+) -> tuple[list[str], list[str]]:
+    """The short form of “Any issues with your measurements?” under ``indent``, and its caveats
+    (see the module). ``listed=False``: without the fields, which the report lists itself with
+    the copies and the acquisition anomalies (``workflows._said``)."""
     cautions = _skipped(result, full=False)
     if result.fovs.empty:
         empty = [wrap(_empty(result), indent, hang=indent + 2)]
         return [*empty, *_elsewhere(result, indent)], cautions
+    lines = _listed(result, indent) if listed else []
+    lines.append(wrap(_not_an_error(result), indent, hang=indent + 2))
+    return [*lines, *_elsewhere(result, indent)], cautions
+
+
+def _listed(result: Any, indent: int) -> list[str]:
+    """How many fields to reopen and the reasons, then the first of them, a row each."""
     groups, _, _ = _keys(result)
     listed = _fields(result)
     _, group_count = tally(result)
@@ -218,8 +232,7 @@ def inspection_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]
     if len(listed) > SHORT_FIELDS:
         more = len(listed) - SHORT_FIELDS
         lines.append(" " * (indent + 2) + f"and {fields_text(more)} more (report_full.txt).")
-    lines.append(wrap(_not_an_error(result), indent, hang=indent + 2))
-    return [*lines, *_elsewhere(result, indent)], cautions
+    return lines
 
 
 def _full(result: Any) -> str:
@@ -236,7 +249,7 @@ def _full(result: Any) -> str:
             label = field_group(result, group) if groups else "All fields"
             if label != current:
                 current = label
-                lines.append(f"{label}: fields to reopen before trusting the result")
+                lines.append(TEXT["reopen"].format(label=label))
             first = own.iloc[0]
             extra = ", ".join(f"{c} {first[c]}" for c in trace)
             reasons = "; ".join(own["detail"])

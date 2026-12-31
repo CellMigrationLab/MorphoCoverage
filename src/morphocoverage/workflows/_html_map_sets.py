@@ -13,12 +13,15 @@ import numpy as np
 import pandas as pd
 
 from .._identity import row_keys
-from .._wording import percent
-from ..embedding import Embedding
+from .._wording import count, percent
+from ..embedding import Embedding, axis_correlations
 from ..metadata import CONDITION_COLUMN
 from ..sampling_unit.populations import MAX_COMPONENTS, VARIANCE
 from ._html_map_text import combined_words, share_lines
+from .answers import overall
 from .retrospective import Report
+
+AXES = overall.TEXT.axes
 
 # The column the groups found ride in on the points, and its name when the tables given have a
 # column (a feature) of that name.
@@ -92,19 +95,24 @@ def _ids(values: pd.Series) -> list[Any]:
 
 # The strongest loadings named under the PCA for each axis (#75).
 TOP_LOADINGS = 3
+# How strongly an axis goes with the named feature nearest to it, by its rank correlation.
+AXIS_WORDS = ((0.7, "strongly"), (0.5, "in part"), (0.0, "weakly"))
 
 
 def _held(result: Report) -> str:
     """How many PCs hold ``VARIANCE`` of the variance of the declared values, as the
-    populations counted them (``populations._components``), as a clause; empty without."""
+    populations counted them (``populations._components``: on other values than the map's), as a
+    line; empty without."""
     found = result.results.get("populations")
     if found is None:
         return ""
     k = found.populations.settings.get("components")
     if not k:
         return ""
-    many = f"{k} or more" if k >= MAX_COMPONENTS else str(k)
-    return f", {many} PCs hold {percent(VARIANCE)} of it"
+    many = f"{k} or more PCs" if k >= MAX_COMPONENTS else count(k, "PC")
+    return AXES["groups"].format(
+        pcs=many, hold="holds" if k == 1 else "hold", share=percent(VARIANCE)
+    )
 
 
 def _loading_lines(loadings: pd.DataFrame, explained: tuple[float, float]) -> list[str]:
@@ -118,9 +126,25 @@ def _loading_lines(loadings: pd.DataFrame, explained: tuple[float, float]) -> li
         column = loadings[f"pc{axis}"]
         strongest = column.abs().sort_values(ascending=False, kind="stable").index
         named = ", ".join(
-            f"{loadings.at[i, 'feature']} {column[i]:+.2f}" for i in strongest[:TOP_LOADINGS]
+            f"{loadings.at[i, 'feature']} {column[i]:+z.2f}" for i in strongest[:TOP_LOADINGS]
         )
-        lines.append(f"PC{axis}, strongest loadings: {named}; a feature with + is higher {side}.")
+        lines.append(AXES["loadings"].format(axis=axis, named=named, side=side))
+    return lines
+
+
+def named_lines(points: pd.DataFrame, features: Sequence[str]) -> list[str]:
+    """One line per PC of another table's map: the ``TOP_LOADINGS`` named features that go most
+    with it, and how strongly (``AXIS_WORDS``); none without named features."""
+    features = [f for f in features if f"z:{f}" in points and points[f"z:{f}"].notna().any()]
+    if not features:
+        return []
+    found, lines = axis_correlations(points, features), []
+    for axis, side in ((1, "to the right"), (2, "towards the top")):
+        column = found[f"pc{axis}"]
+        first = column.abs().sort_values(ascending=False, kind="stable").index[:TOP_LOADINGS]
+        strength = next(word for least, word in AXIS_WORDS if abs(column[first[0]]) >= least)
+        named = ", ".join(f"{f} {column[f]:+.2f}" for f in first)
+        lines.append(AXES["named"].format(axis=axis, strength=strength, named=named, side=side))
     return lines
 
 
@@ -136,7 +160,7 @@ def _set(
 ) -> dict[str, Any] | None:
     """One map's data: its points, caption (with ``line``, how far the conditions separate in
     it, last), axis titles, arrows and what rides on each point (``_extras``); ``explainable``:
-    the names of the tables of explainable features."""
+    the names of the tables of named features."""
     x, y = (f"{method}1", f"{method}2")
     points = embedding.points.dropna(subset=[x, y])
     if points.empty:
@@ -145,12 +169,12 @@ def _set(
     fields = _fields(points, embedding.settings)
     named = [c for c in fields["field_cols"] if c != CONDITION_COLUMN]
     labels = [" · ".join(str(v) for v in row if pd.notna(v)) for row in points[named].values]
-    n = _space_words(embedding.settings, explainable)
+    n = space_words(embedding.settings, explainable)
     if method == "pc":
-        arrows, caption, labels_xy = _pca(embedding, points, n, values, held)
+        arrows, caption, labels_xy = _pca(embedding, points, n, values)
     else:
         arrows, caption, labels_xy = _umap(embedding.settings, n, values)
-    caption = f"{caption}\n{line}" if line else caption
+    caption = "\n".join(filter(None, [caption, held if method == "pc" else "", line]))
     return {
         "x": [round(float(v), 4) for v in points[x]],
         "y": [round(float(v), 4) for v in points[y]],
@@ -158,6 +182,7 @@ def _set(
         "labels": labels,
         **fields,
         "caption": caption,
+        "about": n.replace("standardised ", ""),
         "xlabel": labels_xy[0],
         "ylabel": labels_xy[1],
         "arrows": arrows,
@@ -177,9 +202,9 @@ def _drawing_order(points: pd.DataFrame, order: dict) -> tuple[pd.DataFrame, lis
     return points, points["_rank"].astype(int).tolist()
 
 
-def _space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> str:
+def space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> str:
     """What a map is of: its standardised features, or the feature tables combined
-    (``explainable``: the names of those of explainable features)."""
+    (``explainable``: the names of those of named features)."""
     n = f"{len(settings['features'])} standardised features"
     shares = settings.get("table_shares")
     if shares:  # the combined space of several feature tables (owner, 2026-10-06)
@@ -188,21 +213,26 @@ def _space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> s
 
 
 def _pca(
-    embedding: Embedding, points: pd.DataFrame, n: str, values: str, held: str
+    embedding: Embedding, points: pd.DataFrame, n: str, values: str
 ) -> tuple[list[list[Any]], str, tuple[str, str]]:
     """A PCA map's arrows, caption and axis titles."""
     first, second = embedding.explained
     loadings = embedding.loadings
     shares = embedding.settings.get("table_shares")
     arrows, drawn = _arrows(loadings, points)
-    head = (
-        f"PCA of {n} ({values} values): PC1 {percent(first)} and "
-        f"PC2 {percent(second)} of the variance{held}; arrows: {drawn}."
-    )
+    shown = {"first": percent(first), "second": percent(second), "drawn": drawn}
+    head = AXES["pca"].format(n=n, values=values, **shown)
     # The combined map: each table's share of each axis, not loadings of a table's
     # columns under arrows of explainable ones (owner, 2026-10-06).
     shown_lines = (
-        share_lines(shares, embedding.explained)
+        share_lines(
+            {
+                name: held
+                for name, held in shares.items()
+                if embedding.settings["table_columns"][name]
+            },
+            embedding.explained,
+        )
         if shares
         else _loading_lines(loadings, embedding.explained)
     )
@@ -210,15 +240,25 @@ def _pca(
     return arrows, caption, (f"PC1 ({percent(first)})", f"PC2 ({percent(second)})")
 
 
+def _shown(loadings: pd.DataFrame) -> tuple[pd.DataFrame, str]:
+    """The loadings drawn as arrows, and what they are."""
+    shown = loadings[loadings["top"]]
+    if len(shown):
+        return shown, AXES["arrows, ranked"]
+    size = np.hypot(loadings["pc1"], loadings["pc2"])
+    shown = loadings.loc[size.sort_values(ascending=False).index[:5]]
+    return shown, AXES["arrows"].format(n=len(shown))
+
+
+def drawn_loadings(embedding: Embedding) -> str:
+    """What the arrows of a PCA map are."""
+    return _shown(embedding.loadings)[1]
+
+
 def _arrows(loadings: pd.DataFrame, points: pd.DataFrame) -> tuple[list[list[Any]], str]:
     """The PCA's arrows, scaled to the points, and what they draw: the loadings of the
     best-ranked features, or the 5 largest when no feature ranks."""
-    shown = loadings[loadings["top"]]
-    drawn = "the loadings of the best-ranked features"
-    if shown.empty:
-        size = np.hypot(loadings["pc1"], loadings["pc2"])
-        shown = loadings.loc[size.sort_values(ascending=False).index[:5]]
-        drawn = f"the {len(shown)} largest loadings, as no feature ranks"
+    shown, drawn = _shown(loadings)
     reach = 0.8 * float(np.nanmax(np.hypot(points["pc1"], points["pc2"])) or 1.0)
     longest = float(np.hypot(shown["pc1"], shown["pc2"]).max()) or 1.0
     arrows = [
@@ -228,13 +268,20 @@ def _arrows(loadings: pd.DataFrame, points: pd.DataFrame) -> tuple[list[list[Any
     return arrows, drawn
 
 
+def only_features(sets: dict[str, Any], columns: Sequence[Any]) -> None:
+    """Leaves out of ``sets``, the maps' data at any depth, the arrows that name no feature of
+    ``columns``: a single column of an embedding means nothing to a reader."""
+    if "arrows" in sets:
+        sets["arrows"] = [a for a in sets["arrows"] if a[0] in set(map(str, columns))]
+        return
+    for held in sets.values():
+        if isinstance(held, dict):
+            only_features(held, columns)
+
+
 def _umap(
     settings: dict[str, Any], n: str, values: str
 ) -> tuple[list[list[Any]], str, tuple[str, str]]:
     """A UMAP map's arrows (none), caption and axis titles."""
-    caption = (
-        f"UMAP of {n} ({values} values), "
-        f"{settings['umap_points']} observations (n_neighbors {settings['n_neighbors']}, "
-        f"min_dist {settings['min_dist']:g}); its axes have no units."
-    )
+    caption = AXES["umap"].format_map({**settings, "n": n, "values": values})
     return [], caption, ("UMAP 1", "UMAP 2")

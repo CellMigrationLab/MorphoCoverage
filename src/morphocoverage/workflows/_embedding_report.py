@@ -1,13 +1,14 @@
 """The report of an embedding-only Setup (private; ``retrospective.report``).
 
-A Setup with no readout and no explainable features (owner, 2026-10-06) reads the other
-feature tables alone: the questions that need explainable features say so once each, with the
+A Setup with no readout and no named features (owner, 2026-10-06) reads the other
+feature tables alone: the questions that need named features say so once each, with the
 ➖ marker (``NOT_APPLICABLE``), and the rest is answered on the tables:
 
-- "Do the conditions differ?": the whole-table test of each table (``_whole_table``), the
+- "Do the features differ between conditions?": the whole-table test of each table
+(``_whole_table``), the
   only test, which the answer leads with; the per-feature discovery, the heatmap and the
   SuperPlots are not applicable;
-- "Did I sample enough?": the fingerprint of each table (on its first principal components,
+- "Did I image enough?": the fingerprint of each table (on its first principal components,
   ``_fingerprint_space``) and the labelled phenotype, as the user chose; per feature it is
   not applicable, and the mean-precision rules (no readout) are said once, in the
   declaration;
@@ -15,9 +16,8 @@ feature tables alone: the questions that need explainable features say so once e
 - the maps, the populations, the separation and the copy checks of each table, as in any
   report.
 
-The Foundation, question 1 (what the features can see) and the fields to check (influence
-on the readout) are not applicable.
-"""
+The Foundation, “Would I see a known effect?” (what the features can see) and the fields to check
+(influence on the readout) are not applicable."""
 
 from __future__ import annotations
 
@@ -33,6 +33,8 @@ from .._wording import count
 from ..data_check import check_designed_tables
 from ..metadata import REPEAT_COLUMN
 from ..retrospective import dataset_overview
+from ..sampling_unit._text_bank import section
+from ._answers import answers_in_report
 from ._contrasts import own_references
 from ._document import assemble, with_reasons
 from ._enough_targets import fingerprint_precision
@@ -50,24 +52,26 @@ from ._pairing import Paired, said_alone, unused_control
 from ._populations import populations_in_report
 from ._rare_share import unlabelled_note
 from ._results import PLAN_TITLE, Plan, Report
+from ._said import with_said
 from ._sampling_unit import rows_are_units
 from ._shared import control_checks, rare_clustering
-from ._whole_table import whole_table_in_report
+from ._similarity import similarity_in_report
+from ._whole_table import parts_in_report, whole_table_in_report
 
 if TYPE_CHECKING:
     from .setup import Setup
 
-NOT_APPLICABLE = "not applicable: no explainable features"
-CENTRED_VALUES = (
-    "the other feature tables centred per biological repeat (Batch, below), never divided"
-)
-# The parts of a question that need explainable features, by question.
+TEXT = section("tables")
+
+NOT_APPLICABLE = "not applicable: no named features"
+CENTRED_VALUES = TEXT.batch["values"]
+# The parts of a question that need named features, by question.
 _PARTS = {
     "unit": "",
     "controls": "",
     "inspect": "",
-    "enough": "➖ Per feature (the difference from the control, the mean's precision): ",
-    "conditions": "➖ Per feature (the discovery, the heatmap, SuperPlots): ",
+    "enough": TEXT.not_applicable["enough"],
+    "conditions": TEXT.not_applicable["conditions"],
     "profile": "➖ Fields against random observations: ",
 }
 
@@ -78,7 +82,7 @@ def embedding_reasons(
     fovs: pd.DataFrame | None = None,
     per_field: bool = True,
 ) -> dict[str, str]:
-    """By question, what needs explainable features, once each (see the module); a question
+    """By question, what needs named features, once each (see the module); a question
     without any answer on the tables is ``NOT_APPLICABLE`` as a whole, or says the real
     reason when another one keeps it from running (``_other_reasons``, audit 8B)."""
     answered = {
@@ -107,26 +111,18 @@ def _one_reason(parts: list[str]) -> str:
 
 
 def _other_reasons(setup: Setup, fovs: pd.DataFrame | None, per_field: bool) -> dict[str, str]:
-    """By question, why it has no answer on the tables when the lack of explainable features
+    """By question, why it has no answer on the tables when the lack of named features
     is not the reason: no control, no repeat column, no target declared, one observation per
     field."""
     units = setup.unit_words
     found: dict[str, str] = {}
     if not setup.fingerprint and setup.rare_label is None:
-        found["enough"] = (
-            "not applicable: no target declared; declare the fingerprint of a table "
-            "(fingerprint) or a labelled phenotype (rare with rare_label)"
-        )
+        found["enough"] = TEXT.not_applicable["no target"]
     if setup.reference_control is None:
         found["conditions"] = f"not applicable: {NO_CONTROL}"  # plan v2 (owner, 2026-10-06)
-        found["profile"] = (
-            f"not applicable: unusual {units} are judged against the control, and none is declared"
-        )
+        found["profile"] = TEXT.not_applicable["no control"].format(many=units)
     elif fovs is not None and REPEAT_COLUMN not in fovs:
-        found["conditions"] = (
-            "not applicable: no biological repeat column, and the whole-table test compares "
-            "the repeats"
-        )
+        found["conditions"] = TEXT.not_applicable["no repeats"]
     for key, reason in ({} if per_field else one_per_field_reasons(setup)).items():
         found[key] = _one_reason([r for r in (found.get(key), reason) if r])  # within a field
     return found
@@ -160,7 +156,7 @@ def embedding_report(
     if not setup.feature_tables:
         raise ValueError(
             "a Setup without a readout reads the other feature tables alone: pass them, "
-            "feature_tables={name: table}, or declare a readout and the explainable features"
+            "feature_tables={name: table}, or declare a readout and the named features"
         )
     refuse_nothing_left(setup)
     common = setup.common
@@ -176,7 +172,7 @@ def embedding_report(
     overview = dataset_overview(
         objects,
         fovs,
-        feature_cols=table_columns(setup)[:1],  # validated by one; no explainable feature
+        feature_cols=table_columns(setup)[:1],  # validated by one; no named feature
         # normalize centres the tables, never divides them (owner, 2026-10-06).
         normalized=CENTRED_VALUES if setup.normalize is not None else None,
         control=setup.single_control,
@@ -197,12 +193,15 @@ def embedding_report(
         )
     if setup.rare_label is not None:
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
-    # The only test of "Do the conditions differ?" (owner, 2026-10-06).
+    # The only test of "Do the features differ between conditions?" (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
+    results["whole_parts"] = parts_in_report(objects, fovs, setup)
     if setup.fingerprint:
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
     results["populations"] = populations_in_report(analysed, fovs, setup, objects)
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
+    results["answers"] = answers_in_report(results, objects, fovs, setup, {})
+    results["similarity"] = similarity_in_report(objects, fovs, setup, paired, None)
     reasons = embedding_reasons(results, setup, fovs, per_field)
     if "profile" in side:  # the groups pool the control: the reason, not "no features" (#561)
         reasons["profile"] = side["profile"]
@@ -212,7 +211,7 @@ def embedding_report(
     document = with_reasons(assemble(results, setup, per_field, in_fields, unused), reasons)
     notes = [*missing_notes(objects, fovs, setup), unlabelled_note(objects, setup)]
     document = replace(document, notes=(*document.notes, *(note for note in notes if note)))
-    return Report(results, document, declared, reasons, settings)
+    return with_said(Report(results, document, declared, reasons, settings))
 
 
 def embedding_plan(
@@ -228,7 +227,7 @@ def embedding_plan(
     samples when a hierarchy allows; no stopping rule to replay (no readout), and no effort
     projection (it reads the readout)."""
     why = "there is no readout" if setup.readout is None else "no mean target (tolerances=())"
-    no_rule = f"not applicable: no stopping rule, as {why}"
+    no_rule = TEXT.not_applicable["no rule"].format(why=why)
     for key in ("bought", "order"):
         reasons.setdefault(key, no_rule)
     reasons.setdefault("effort", NOT_APPLICABLE if setup.readout is None else no_rule)

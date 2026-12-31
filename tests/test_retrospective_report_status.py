@@ -141,7 +141,6 @@ def test_enough_status_with_late_stops_and_nothing_new_not_shown(monkeypatch):
         | {"warned": False, "flagged": False, "lost": False},
     ]
     monkeypatch.setattr(report_status, "rule_tallies", lambda sufficiency: tallies)
-    monkeypatch.setattr(report_status, "has_resolution", lambda contrast: False)
     monkeypatch.setattr(report_status, "_premature", lambda calibration: 0.5)
     monkeypatch.setattr(report_status, "group_word", lambda result: "group")
     assert report_status.enough_status(object()) == (
@@ -166,7 +165,6 @@ def test_conditions_status_from_contrasts_alone_and_from_a_ranking_alone(monkeyp
         {
             "status": ["ok", "ok"],
             "d_fields": [0.5, -1.2],
-            "p_bonferroni": [0.01, 0.2],
             "p_value": [0.01, 0.2],
             "condition": ["a", "b"],
         }
@@ -176,15 +174,15 @@ def test_conditions_status_from_contrasts_alone_and_from_a_ranking_alone(monkeyp
     assert module.conditions_status(contrast, None) == (
         Status.CAUTION,
         (
-            "2 contrasts, |d| on field means 0.5 to 1.2; 1 of 2 tested differ (Bonferroni "
-            "p ≤ 0.05); opposite signs between repeats"
+            "2 contrasts, |d| on field means 0.5 to 1.2; 1 of 2 tested differ "
+            "(p ≤ 0.05); opposite signs between repeats"
         ),
     )
     contrast = SimpleNamespace(table=table, repeats=pd.DataFrame({"x": [1]}), settings=settings)
     assert module.conditions_status(contrast, None) == (
         Status.CAUTION,
         (
-            "across (biological_repeat); within repeats: 1 of 2 tested differ (Bonferroni p ≤ "
+            "across (biological_repeat); within repeats: 1 of 2 tested differ (p ≤ "
             "0.05); opposite signs between repeats"
         ),
     )

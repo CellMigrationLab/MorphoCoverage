@@ -113,8 +113,8 @@ def test_a_target_beyond_the_projection_range_is_said_not_a_crash():
     row = report.next_fov.iloc[0]
     assert pd.isna(row["extra_fovs_to_rule_out_target"])
     assert pd.isna(row["extra_fovs_if_nothing_new"])
-    assert row["answer"].count("more than 100000 more FOVs") == 2
-    assert "more than 100000 more fields" in " ".join(report.summary("full").split())
+    assert row["answer"].count("more than 100,000 more FOVs") == 2
+    assert "more than 100,000 more fields" in " ".join(report.summary("full").split())
 
 
 def test_new_observations_lists_only_cells_of_new_fovs_without_features():

@@ -6,8 +6,7 @@ listed in the [advanced documentation](advanced/README.md).
 
 ## Before you start
 
-You need Python 3.11 to 3.14 and Git. On Windows, use Python 3.11 with v0.4.0: with a newer Python it
-refuses unchanged tables (corrected in the next release). On a Mac, you need an Apple chip (M1 or later): a
+You need Python 3.11 to 3.14 and Git. On a Mac, you need an Apple chip (M1 or later): a
 package MorphoCoverage uses has no ready-made version for Intel Macs. MorphoCoverage does not read images or
 masks and does not measure features: it reads the features another tool measured (fiberfeatures,
 MorphoObjects, MorphoFeature, CellProfiler or any other), one row per observation, with the field of view
@@ -16,21 +15,17 @@ is the observation unit (the FOV itself, for FOV-level measurements).
 
 Decide these before the first run, because MorphoCoverage never guesses them: the feature columns to
 analyse, the readout (the one feature of the main comparison), what one row is (`cell`, `nucleus`,
-`patch`, ...), and the control condition. Each cell is a unique individual, and
+`patch`, ...), and the control condition. Each cell is counted once, as its own measurement, and
 comparing cells describes the cells imaged. Only the claim that a difference is reproducible needs
 biological repeats: the paired test on the repeat means needs 3 repeats or more.
 
 ## Installation
 
-Install the latest release, v0.4.0, into a new virtual environment:
+Install the latest release, v0.5.1, into a new virtual environment:
 
 ```bash
-python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.4.0"
+python -m pip install "morphocoverage @ git+https://github.com/CellMigrationLab/MorphoCoverage.git@v0.5.1"
 ```
-
-**Not in v0.4.0, but in the version after it:** tables without a field of view
-([Western blots and other single values](#western-blots-and-other-single-values)) and `features = "all"`. Your first
-analysis works with v0.4.0.
 
 ## Prepare your inputs
 
@@ -75,10 +70,9 @@ pipeline, MorphoFeature's run folder with its MorphoCoverage export, is read the
 ## Choose your main measurements before you look
 
 Before you open a report, write down the few measurements your question is about, and name them in
-`features`. Every feature you list is one more test, and the correction for many tests then asks for a
-stronger difference from each. In a public Cell Painting example (two conditions, three repeats), the
-nuclear area was reproducible across repeats among 11 chosen measurements (q 0.045) and not among 161
-(q 0.093), on the same nuclei.
+`features`. Every feature you list is one more test, and the p-values are not corrected for their
+number: among many features, some candidates arise by chance, more when the averages change between
+repeats. Reproducible is stricter: the difference must also hold across the repeats.
 
 Look at the rest afterwards, in another output folder. On a feature output, `features = "all"` takes every
 measurement except the positions and identifiers, and the report says how many columns it left out. What
@@ -86,10 +80,14 @@ such a report finds is exploratory: a candidate for your next experiment. Do not
 measurements from it.
 
 Plan at least 5 fields a side, for the condition and for its control, in each biological repeat. With fewer,
-"Did I sample enough?" says "not assessable"; `morphocoverage check` says so before the run. How precise
+"Did I image enough?" says "not assessable"; `morphocoverage check` says so before the run. How precise
 each well's own mean is needs 6 fields per well.
 
 ## Your first analysis
+
+**No table yet?** Two small tables with their settings, with made-up values, are in the folder
+[`data/morphobricks`](../data/morphobricks/README.md) of the repository: download `made_up_patches.csv`,
+`made_up_fovs.csv` and `made_up_settings.toml` into one folder, and put their names in the example below.
 
 This example checks the tables, then writes the report. Run it in the folder that holds `features.csv`,
 `fovs.csv` and `settings.toml`:
@@ -154,6 +152,17 @@ control = {condition = "control"}
   the readings of a sample in a column `technical_repeat` (`1`, `2`). They are averaged first, so each blot
   counts once, and the report says how many readings and blots there were. Without that column, write the
   mean of the readings in one row: two rows would be read as two separate blots. Cells are never averaged.
+- **Gels:** when the lanes of one repeat are on several gels, name the gel of each value in a column `gel`
+  (`gel1`, `gel2`), and put the control on every gel. Gels are compared within a repeat, so the same names
+  can come back in the next one. When no gel of a repeat holds both a condition and its control, their
+  difference can come from the gel, and the report names the condition and the repeat in a warning. If this
+  is so in every repeat, the difference is shown and never called reproducible. If it is so in some repeats
+  only, all repeats are used and the answers stay the same.
+  Without the column, the report assumes that each gel has its own control lane.
+- **Two proteins:** give each protein its own column of values. With both in one column, and their names in
+  a column `protein`, `antibody` or `target`, the values are averaged together, and the report warns.
+- **Saturated bands:** mark them in a column `saturated` (`true` or `false`). The report names them in a
+  warning and keeps their values in the test.
 - **Normalised values:** divide by the loading control before. Values already divided by the control (the
   control is 1 or 100 in every repeat) are read too; the report then says that the control has no spread.
 - **Decimal point:** write `1.25`, with `,` between the columns. Where Excel writes `1,25`, it puts `;`
@@ -183,18 +192,24 @@ and `report_full.txt` (the report in sentences), `scan.txt` (the design scan), `
 report was run with (`morphocoverage_answers.json`), the settings used (`settings_used.toml`) and the run's
 record (`morphobricks_entry.json`).
 
-Open `report_short.txt` or `report.html`. The report opens with a verdict per question ("At a glance"),
+Open `report_short.txt` or `report.html`. The report opens with a verdict per question ("In short"),
 each with its marker: ✅ fine, ⚠️ look at this, ❌ a problem that changes how to read the answers,
 ➖ not assessed. Then it says what is in the dataset: the numbers of cells, fields, conditions and
 biological repeats. Check that the
-conditions, repeats and fields are the ones you acquired. In "Do the conditions differ?", a difference is
-reproducible only when it holds across the biological repeats; the cell-level screen is exploratory: its p
-and q values only check the distribution of the data. Every answer is explained in
+conditions, repeats and fields are the ones you acquired. In "Do the features differ between conditions?", a difference is
+reproducible only when it holds across the biological repeats; the cell-level screen is exploratory: its
+p-values only check the distribution of the data. Every answer is explained in
 [the report's questions](advanced/report/questions.md).
+
+The number of cells (or other outlined objects) per field is shown, never tested. A condition's answer
+gives it when its average over the fields of the biological repeats that hold both is at least 2-fold
+higher or lower than the control's, and it is on the same side in every one of these repeats. It can be
+an effect of the condition, or cells without an outline: look at the images with their outlines before
+you read the other differences.
 
 ## If something does not work
 
-- **`ImportError: cannot import name 'check_table'`**: v0.2.0 or older is installed; install v0.4.0
+- **`ImportError: cannot import name 'check_table'`**: v0.2.0 or older is installed; install v0.5.1
   ([Installation](#installation)).
 - **The data check has errors** (`coverage_tables_refused`): each problem says where it is and how to fix it;
   `check.summary(detail="full")` shows example rows.

@@ -98,7 +98,7 @@ def test_the_overview_counts_what_was_built(reported, tables):
     counts = tables[2]["counts"]
     text = reported.document.overview
     assert (
-        f"{counts['cells']} cells in {counts['fields']} acquired fields, "
+        f"{counts['cells']:,} cells in {counts['fields']} acquired fields, "
         f"{counts['empty_fields']} of them without cells" in text
     )
     assert f"{counts['technical_repeats']} technical repeats" in text
@@ -138,7 +138,7 @@ def test_the_drug_effect_is_found_in_every_repeat_with_fields_as_the_unit(report
     )
     assert (contrast["d_fields"] > contrast["d_objects"]).all()
     assert (contrast["permutation_unit"] == "technical_repeat").all()
-    assert (contrast["p_bonferroni"] < 0.05).all()
+    assert (contrast["p_value"] < 0.05).all()
 
 
 def test_only_the_affected_feature_is_ranked(reported, tables):

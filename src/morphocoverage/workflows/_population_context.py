@@ -1,16 +1,17 @@
-"""What question 10's groups are, read against the conditions (private; ``_populations``,
-``_html_next``; owner, 2026-10-06, audit 10: A7, A8, C3, C4, A13).
+"""What “Are there distinct groups of cells?” groups are, read against the conditions (private;
+``_populations``, ``_html_next``; owner, 2026-10-06, audit 10: A7, A8, C3, C4, A13).
 
 - **Mostly one condition** (``composition``): a group of which one condition holds
   ``MOSTLY`` or more of the cells is that condition's shift, not a subpopulation (a condition
   94% in a group and its control 0% is the condition, seen as a group).
 - **In one image** (``group_words``): a group whose cells all lie in one field is that image,
-  not a result, whichever condition it is of (owner, 26 December 2026).
+  whichever condition it is of (owner, 26 December 2026): said, never left out.
 - **Against the compared control** (``against_controls``): a group's defining features are
   its cells' Cohen's d against the cells of the control its cells are compared with (each
   condition's own control; a control's parent, else itself), not against every cell pooled,
   so a group of a condition's cells that reads "low area" against cells pooled over two
-  experiments 2.4-fold apart reads "high area" against its control, as question 9 does.
+  experiments 2.4-fold apart reads "high area" against its control, as “Do the conditions
+  differ?” does.
 - **Values when experiments differ** (``compared_values``): with several controls and no
   ``normalize``, the groups are found on the values normalised to each condition's own
   control (the other tables centred per repeat), as with ``normalize``, so raw values pooled
@@ -18,8 +19,8 @@
 - **A rule on few values** (``few_valued``): a rule that thresholds a feature taking few
   distinct values (``_value_checks.has_few_values``) is said, as it rests on the cells off its
   most common value.
-- **Ranking** (``by_evidence``): the most different condition is the one of the smallest q,
-  then the largest effect; without any q, the largest effect (before, the order of the rows).
+- **Ranking** (``by_evidence``): the most different condition is the one of the smallest p,
+  then the largest effect; without any p, the largest effect (before, the order of the rows).
 - **Rare** (``RARE_SHARE``): the page suggests declaring a group as the rare phenotype only
   when it holds at most this share of the cells and is not mostly one condition.
 """
@@ -38,6 +39,7 @@ from .._wording import listing, percent
 from ..metadata import CONDITION_COLUMN
 from ..normalize import control_mean_problem
 from ..retrospective._value_checks import has_few_values
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.populations import DEFINING, defined_by
 from ..statistics import cohen_d
 from ._contrasts import not_divided
@@ -46,22 +48,18 @@ from ._missing_features import not_read, read_together
 if TYPE_CHECKING:
     from .setup import Setup
 
+TEXT = section("populations")
+
 # One condition holding this share of a group's cells: its shift, not a subpopulation.
 MOSTLY = 0.9
 # The page suggests a group as the rare phenotype at most at this share of the cells: an
 # engineering threshold, not calibrated (kept, owner, 2026-10-06).
 RARE_SHARE = 0.1
 # Under the table when the groups are described against their compared controls.
-AGAINST_WORDS = (
-    "Defined by: each group's {units} against those of the control they are compared with, "
-    "a group mostly of a control against every other {unit}."
-)
+AGAINST_WORDS = TEXT.group["against"]
 # When a control mean cannot divide the values: the groups are found on them as given.
-NOT_NORMALISED = "Clustered on the values as given, not normalised to each condition's own control"
-EXPERIMENTS_DIFFER = (
-    "on values normalised to each condition's own control, as the experiments have their own "
-    "controls"
-)
+NOT_NORMALISED = TEXT.method["not normalised"]
+EXPERIMENTS_DIFFER = TEXT.method["experiments differ"]
 
 
 def composition(marked: pd.DataFrame, name: str) -> tuple[Any, float] | None:
@@ -77,18 +75,18 @@ def composition(marked: pd.DataFrame, name: str) -> tuple[Any, float] | None:
 
 
 def group_words(context: Mapping[str, Any], units: str) -> str:
-    """What a group is when it is no subpopulation: ``all in one image: not a result`` (owner,
+    """What a group is when it is probably no subpopulation: all in one image (owner,
     26 December 2026), else mostly one condition (``mostly_words``), else empty."""
     if context.get("one_image"):
-        return "all in one image: not a result"
+        return TEXT.group["one image"]
     mostly = context.get("mostly")
     return mostly_words(mostly, units) if mostly else ""
 
 
 def mostly_words(mostly: tuple[Any, float], units: str) -> str:
-    """``mostly a1, 94% of its cells: its shift, not a subpopulation``."""
+    """``mostly a1, 94% of its cells: the difference between the conditions can be the reason``."""
     condition, share = mostly
-    return f"mostly {condition}, {percent(share)} of its {units}: its shift, not a subpopulation"
+    return TEXT.group["mostly"].format(condition=condition, share=percent(share), many=units)
 
 
 def _controls_of(setup: Setup, conditions: pd.Series) -> set[Any] | None:
@@ -170,7 +168,7 @@ def compared_values(
 
 
 def _own_control_problem(raw: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> str | None:
-    """``for the control MOCK, in biological_repeat=R1, the control mean of 'x' is negative
+    """``for the control MOCK, in repeat R1, the control mean is negative for x
     (-0.3)``: the first own control whose mean cannot divide the values (zero, negative or
     undefined; ``normalize.control_mean_problem``, the case ``normalize_to_own`` refuses),
     or ``None``."""
@@ -202,14 +200,11 @@ def few_valued(row: Any, marked: pd.DataFrame) -> list[str]:
 def few_words(features: list[str], units: str) -> str:
     """``its rule thresholds count, a feature with few distinct values: ...``."""
     what = "features" if len(features) > 1 else "a feature"
-    return (
-        f"its rule thresholds {listing(features)}, {what} with few distinct values: the rule "
-        f"rests on the {units} off the most common value"
-    )
+    return TEXT.group["few values"].format(features=listing(features), what=what, many=units)
 
 
 def by_evidence(tests: pd.DataFrame) -> pd.DataFrame:
-    """The tests ordered by evidence: the smallest q, then the largest effect (|d|)."""
+    """The tests ordered by evidence: the smallest p, then the largest effect (|d|)."""
     return tests.assign(_effect=-tests["d"].abs()).sort_values(
-        ["q_paired", "_effect", "p_paired"], na_position="last"
+        ["p_paired", "_effect"], na_position="last"
     )

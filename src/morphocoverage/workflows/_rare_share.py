@@ -17,12 +17,13 @@ fields do. ``unlabelled_note`` says how many cells that is, once, among the repo
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
 from .._wording import count
 from ..data_check import validate_input_tables
+from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 
 if TYPE_CHECKING:
     from .setup import Setup
@@ -51,6 +52,17 @@ def with_share(objects: pd.DataFrame, setup: Setup) -> pd.DataFrame:
             f"{setup.rare_label!r}; rename your column"
         )
     return objects.assign(**{share: objects[setup.rare_label].astype(float)})
+
+
+def condition_shares(shared: pd.DataFrame, setup: Setup) -> dict[Any, float]:
+    """The share of each condition, the mean of its biological repeats; ``shared``: the objects
+    ``with_share``. Empty without a label."""
+    share = share_column(setup)
+    if share is None or share not in shared or CONDITION_COLUMN not in shared:
+        return {}
+    repeat = [REPEAT_COLUMN] if REPEAT_COLUMN in shared else []
+    each = shared.groupby([CONDITION_COLUMN, *repeat], observed=True)[share].mean()
+    return {name: float(own.mean()) for name, own in each.groupby(level=0, observed=True)}
 
 
 def unlabelled_note(objects: pd.DataFrame, setup: Setup) -> str | None:

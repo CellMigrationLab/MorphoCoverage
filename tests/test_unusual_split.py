@@ -5,6 +5,7 @@ values relative to each own control in its repeat, exploratory."""
 from __future__ import annotations
 
 import warnings
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -16,6 +17,8 @@ from morphocoverage.sampling_unit.acquisition import AcquisitionAnomalies, acqui
 from morphocoverage.workflows import Setup, report
 from morphocoverage.workflows._shared import control_checks
 from morphocoverage.workflows._unusual_values import _own_mask, centred_on_own_control, ratio_scale
+from morphocoverage.workflows.answers import fields
+from morphocoverage.workflows.answers.words import Words
 
 FEATURES = ("area", "intensity_mean", "ecc")
 # The share of the control's observations called unusual (``unusual_objects``' quantile):
@@ -116,8 +119,8 @@ def test_a_ten_fold_gap_between_experiments_is_acquisition_not_biology(two_exper
     )
     glance = _flat(short[: short.index("What is in the dataset")])
     assert "acquisition: controls apart in intensity" in glance
-    profile = _flat(short[short.index("3. What is limiting my sampling?") :])
-    assert "exploratory" in profile.split("6. Which fields")[0]
+    profile = _flat(short[short.rindex("What limits my sampling?") :])
+    assert "exploratory" in profile.split("Which fields")[0]
 
 
 def test_a_bright_repeat_neither_reads_as_biology_nor_hides_a_population():
@@ -215,6 +218,27 @@ def test_a_field_far_from_its_condition_and_repeat_is_an_acquisition_anomaly():
     assert clean.found == 0 and clean.line().startswith("none: no field 5 SDs or more")
 
 
+def test_the_fields_far_on_most_features_come_first_and_none_is_left_out():
+    objects, fovs = _tables(("ctrl", "a"), repeats=2, fields=10, cells=5)
+    first = objects["condition"].eq("a") & objects["biological_repeat"].eq("R1")
+    objects.loc[first & objects["position_id"].eq(3), "intensity_mean"] *= 1000.0
+    objects.loc[first & objects["position_id"].eq(6), ["area", "intensity_mean"]] *= 10.0
+    found = acquisition_anomalies(objects, fovs, feature_cols=FEATURES)
+    assert found.fields["position_id"].tolist() == [6, 3]
+    assert found.fields["features"].tolist() == [2, 1]
+    assert (found.in_features(1), found.in_features(2), found.in_features(3)) == (2, 1, 0)
+
+
+def test_the_answer_counts_the_fields_that_differ_in_many_features():
+    said = fields.answer(Words(), 168, 7280, most=36)[1]
+    assert said == "168 of 7,280 fields (36 of them in 10 features or more) to check."
+    # Said only when it sets some apart.
+    for most in (0, 5):
+        assert "features or more" not in fields.answer(Words(), 5, 40, most=most)[1]
+    assert fields.unusual("area", 6.0, "20% larger", 4).endswith("; and 3 other features")
+    assert fields.unusual("area", 6.0, "20% larger").endswith("(20% larger)")
+
+
 def _scenario(name: str):
     """A scenario of ``data/scenarios`` (``make_scenarios.load``), its Setup built and its
     tables attached as the report attaches them."""
@@ -258,7 +282,9 @@ def test_acquisition_qc_reads_the_test_scale_and_one_scale_pooled_over_groups():
     assert 3.5 < row["fold"] < 4.5 and row["log_scale"]
     line = _flat(planted.line())
     assert "(area, 9.3 SDs above, ×3.9)" in line
-    assert "about 0.00017 expected by chance in the 288 values of a field and feature" in line
+    assert (
+        "by chance, almost none of the 288 values checked would be this far (about 0.00017" in line
+    )
     # A null log-normal, field medians of skewed cells: none on the log scale.
     rng = np.random.default_rng(3)
     rows = [
@@ -285,7 +311,8 @@ def test_acquisition_qc_reads_the_test_scale_and_one_scale_pooled_over_groups():
 
 def test_one_image_per_field_lists_a_qc_field_once_not_again_as_a_new_state():
     """Audit 10 (A1c): with one observation per field the acquisition anomalies read single
-    observations, so a field they name is not listed again as a new state in question 6."""
+    observations, so a field they name is not listed again as a new state in “Any issues with
+    your measurements?”."""
     from morphocoverage.workflows import default_novelty
 
     # 30 fields a group: novelty on 3 features is informative there (null rate 5%).
@@ -315,7 +342,7 @@ def test_one_image_per_field_lists_a_qc_field_once_not_again_as_a_new_state():
 def test_unusual_shares_read_against_the_controls_and_say_when_they_restate_a_shift():
     """Audit 10 (A5, B8, C32, A15/B9; owner, 2026-10-06): the controls' own share flagged is
     always printed as the background; the shares are of each scored group; one feature is
-    "not informative beyond the mean shift in question 9", with no table of shares; a group
+    "not informative beyond the difference of the means", with no table of shares; a group
     with no unusual observation reads "– (none unusual; refits flag k)", never 0% agreement."""
     objects, fovs = _tables(("ctrl", "a"), repeats=3, fields=6, cells=15, planted="a")
     found = unusual_objects(objects, fovs, feature_cols=list(FEATURES), reference=CTRL)
@@ -325,15 +352,19 @@ def test_unusual_shares_read_against_the_controls_and_say_when_they_restate_a_sh
     flagged, scored = int(controls["unusual"].sum()), int(controls["scored"].sum())
     assert f"unusual, {flagged} of {scored}; a condition's share reads against it" in short
     assert "Background" in _flat(found.summary(detail="full"))
+    # Wells differ, so a larger share than the controls' is no difference by itself.
+    said = "The share of unusual cells is often two or three times that of the controls"
+    assert said in short
     # A group with no unusual observation: no agreement, the refits' count instead.
     none = found.groups[(found.groups["status"] == "ok") & (found.groups["unusual"] == 0)]
     assert len(none) and none["seed_agreement"].isna().all()
-    assert "– (none unusual" in short and "agree on only 0%" not in short
+    assert "– (none unusual" in short and "only 0% of the unusual" not in short
     # One feature: the shares restate the shift; no table, no stability caution.
     one = unusual_objects(objects, fovs, feature_cols=["area"], reference=CTRL)
     text = _flat(one.summary())
-    assert "not informative beyond the mean shift in question 9, so no share is given" in text
-    assert "refits agree" not in text and "unstable" not in text and "Background" not in text
+    assert "not informative beyond the difference of the means, so no share is given" in text
+    assert "calculated again" not in text and "unstable" not in text and "Background" not in text
+    assert said not in text
 
 
 def test_the_glance_reads_each_scored_group_and_one_feature_says_nothing():
@@ -343,10 +374,17 @@ def test_the_glance_reads_each_scored_group_and_one_feature_says_nothing():
     found = unusual_objects(objects, fovs, feature_cols=list(FEATURES), reference=CTRL)
     glance = unusual_alone(found)
     assert "of each group that is not a control, against " in glance
-    assert "of the controls' own (exploratory)" in glance
+    assert "each scored against the other controls (exploratory)" in glance
+    assert "images)" not in glance and "cells)" not in glance  # three groups: a range of shares
+    alone = found.groups["reference_group"].astype(bool).copy()
+    alone[alone.index[~alone][0]] = True  # the controls and one other group
+    share = unusual_alone(replace(found, groups=found.groups[alone].assign(unusual=1, scored=9)))
+    assert "(1 of 9 " in share
     one = unusual_objects(objects, fovs, feature_cols=["area"], reference=CTRL)
     assert unusual_alone(one) == ""
-    assert "not informative beyond the mean shift" in states_lines(None, one, "cells")[0]
+    assert (
+        "not informative beyond the difference of the means" in states_lines(None, one, "cells")[0]
+    )
 
 
 def test_the_fields_not_judged_for_quality_control_are_counted_beside_those_judged_a18():
@@ -377,6 +415,20 @@ def test_tied_field_medians_are_not_said_to_be_too_few_fields():
         feature_cols=["spots"],
     )
     assert "as no condition and repeat holds 8 fields" in few.line()
+
+
+def test_one_step_of_the_data_is_no_anomaly():
+    # Whole grey levels: most fields have the same median, one is a single level lower.
+    levels = {f"f{i:02d}": 3 for i in range(80)} | {"f00": 2, "f01": 1}
+    rows = [
+        {"condition": "ctrl", "position_id": field, "grey": level + shift}
+        for field, level in levels.items()
+        for shift in (-1, 0, 0, 0, 1)
+    ]
+    objects = pd.DataFrame(rows)
+    fovs = objects[["condition", "position_id"]].drop_duplicates(ignore_index=True)
+    found = acquisition_anomalies(objects, fovs, feature_cols=["grey"]).fields
+    assert list(found["field"]) == ["ctrl · f01"]
 
 
 def test_a_condition_named_by_a_number_is_centred_on_its_text_control():

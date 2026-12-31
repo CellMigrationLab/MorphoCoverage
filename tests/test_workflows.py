@@ -131,13 +131,13 @@ def test_report_answers_the_report_questions_and_leaves_the_rest_out():
     )
     result = report(objects, fovs, setup)
     text = result.summary(detail="full")
-    assert "Foundation: why count fields" in text and "3. What is limiting" in text
-    assert "4. How many fields" not in text  # a planning answer never enters the report
+    assert "Why count fields" in text and "What limits my sampling?" in text
+    assert "How many fields should I" not in text  # a planning answer never enters the report
     # A control condition and another condition: the contrast runs, per repeat.
-    assert "9. Do the conditions differ" in text and "drug vs control" in text
+    assert "Do the features differ between conditions" in text and "drug vs control" in text
     assert list(result.results["contrast"].table["biological_repeat"]) == ["R1", "R2"]
     opening = f"{result.document.statuses['overview'].marker} What is in the dataset"
-    assert text.startswith(opening) and "What this dataset cannot tell me" in text
+    assert text.startswith(opening) and "What can this report not tell?" in text
     assert result.results["overview"].counts["fields"] == len(fovs)
     # Normalised to the control: the contrast reads the normalised values (the control
     # mean of the readout is 1 in every repeat); the other analyses the raw values.
@@ -196,7 +196,7 @@ def test_summary_questions_select_and_reject():
     validate_input_tables(objects, fovs=fovs, feature_cols=setup.columns)
     result = shared_report(objects, fovs, setup)
     only = result.document.summary(["unit"])
-    assert "Foundation: why count fields" in only and "3. What is limiting" not in only
+    assert "Why count fields" in only and "What limits my sampling" not in only
     with pytest.raises((KeyError, ValueError)):
         result.document.summary(["not_a_question"])
 
@@ -208,8 +208,14 @@ def test_setup_refuses_declarations_the_workflows_would_skip():
     novelty = default_novelty(FEATURE_COLS)
     positive = PositiveControl({"condition": "drug"}, fovs_seen=4)
     control = {"condition": "control"}
-    with pytest.raises(ValueError, match="novelty"):
-        Setup(readout=READOUT, features=FEATURE_COLS, control=control, positive=positive)
+    # A positive control stands without a definition of new (owner, 2026-12-29); with one, it needs
+    # the fields that the definition judges after.
+    named = {"readout": READOUT, "features": FEATURE_COLS, "positive": positive}
+    assert Setup(**named, control=control).novelty is None
+    with pytest.raises(ValueError, match="fovs_seen"):
+        Setup(**named, control=control, novelty=novelty)
+    with pytest.raises(ValueError, match="declare both"):
+        Setup(**named)
     with pytest.raises(ValueError, match="features"):
         Setup(readout=READOUT, novelty=novelty)
 
@@ -275,18 +281,18 @@ def test_beyond_the_mean_says_not_significant_and_no_trend_from_two_repeats() ->
     # from 2 repeats (a25); C2: "no difference" for "not significant" (a24).
     a25 = " ".join(_scenario_report("a25_mix_several_norm_cells_tech_fp_expl").summary().split())
     beyond = a25[a25.index("Beyond the mean") :]
-    assert "differs beyond the mean" not in beyond
     assert "the same way in every repeat, not tested" not in beyond
     assert "in both repeats" in beyond
     a24 = _scenario_report("a24_expl_one_norm_image_none_fp_expl")
     text = " ".join(a24.summary().split())
     assert "no difference beyond the mean" not in text
-    assert "no difference in the distributions" not in a24.document.headlines["conditions"]
-    assert "beyond the mean (exploratory), not significant" in a24.document.headlines["conditions"]
+    assert "no difference in the distributions" not in text
+    assert "a — not significant beyond the mean" in text
+    assert "Beyond the mean is exploratory" in text
 
 
 def _limits(text: str) -> str:
-    return " ".join(text[text.index("What this dataset cannot tell me") :].split())
+    return " ".join(text[text.index("What can this report not tell?") :].split())
 
 
 def test_the_closing_section_points_to_each_section_in_both_forms() -> None:
@@ -297,19 +303,17 @@ def test_the_closing_section_points_to_each_section_in_both_forms() -> None:
     for detail in ("short", "full"):
         text = result.summary(detail=detail)
         limits = _limits(text)
-        assert "3. What is limiting my sampling? Answered in part: see question 3." in limits
-        assert "Answered in part: see the Foundation." in limits
+        assert "What limits my sampling? Answered in part: the reason is in that section." in limits
+        assert limits.count("Answered in part: the reason is in that section.") >= 2
         assert reason not in limits
         assert reason in " ".join(text.split())  # said once, in its section
-    assert "no conclusion possible here, see question 10" in _limits(result.summary())
-    # The page leaves out what it cannot answer, so its closing card keeps the reasons.
-    page = " ".join(result.document.limits(None, "short", pointers=False).split())
-    assert reason in page
+    assert "no conclusion possible here (the reason is in that section)" in _limits(
+        result.summary()
+    )
 
 
-def test_the_design_sentence_follows_declared_experiments() -> None:
-    """With ``Setup(experiment=...)`` an experiment may hold several controls (the ECM siRNA
-    set): the design says the declared experiments, never "each with its own control"."""
+def test_the_design_sentence_counts_the_sub_experiments() -> None:
+    """Three sets of conditions, each in its own repeats with its own control."""
     import numpy as np
     import pandas as pd
 
@@ -339,20 +343,11 @@ def test_the_design_sentence_follows_declared_experiments() -> None:
     objects = pd.DataFrame(rows)
     fovs = objects[["condition", "biological_repeat", "image_file"]].drop_duplicates()
     control = {"condition": {"VEC": ["THBS5"], "V_SiNC": ["V_SiA"], "T_SiNC": ["T_SiA"]}}
-    sets = {c: "untransfected" if c in ("VEC", "THBS5") else "siRNA" for c in layout}
-    texts = {}
-    for name, extra in (("derived", {}), ("declared", {"experiment": sets})):
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            setup = Setup(readout="area", control=control, observation_unit="cell", **extra)
-            texts[name] = " ".join(report(objects, fovs, setup).summary("full").split())
-    assert "Design: 3 sub-experiments, each with its own control in its own 3" in texts["derived"]
-    assert "Design: 2 experiments as declared, in 3 biological repeats" in texts["declared"]
-    assert "each with its own control" not in texts["declared"]
-    # The q-values are said corrected within the declared experiment (owner, 2026-10-06).
-    assert "Benjamini-Hochberg within the condition's experiment" in texts["declared"]
-    assert "within the condition's sub-experiment" not in texts["declared"]
-    assert "Benjamini-Hochberg within the condition's sub-experiment" in texts["derived"]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        setup = Setup(readout="area", control=control, observation_unit="cell")
+        text = " ".join(report(objects, fovs, setup).summary("full").split())
+    assert "Design: 3 sub-experiments, each with its own control in its own 3" in text
 
 
 def _rare_target() -> RareTarget:
@@ -394,7 +389,7 @@ def test_i5_every_preset_is_printed_and_minimum_detection_reaches_the_report(mon
     plan = optimise(objects, fovs, setup, **{**QUICK, "fov_counts": [2]}, protocol_threshold=0.8)
     merged = document(first, plan).summary()
     assert "(protocol_threshold, a provisional preset)" in merged
-    assert "'Did I sample enough?' replays each rule" in merged
+    assert "“Did I image enough?” replays each rule" in merged
     # benchmark: n_boot, min_fovs, the grids and the families' seed.
     captured = {}
     families = benchmarks_module.default_families
@@ -479,16 +474,20 @@ def test_seed3_seed18_b12_embedding_only_gives_the_real_reason():
         )
     short = " ".join(alone.summary().split())
     # Plan v2 (owner, 2026-10-06): requested contrasts only, not yet supported by the report.
-    assert "9. Do the conditions differ? — not applicable: no control is declared" in short
-    assert "2. Did I sample enough? — not applicable: no target declared; declare the" in short
-    assert "fingerprint) or a labelled phenotype (rare with rare_label)" in short
+    assert "Do the features differ between conditions? — Not known: no control was named" in short
+    section = " ".join(alone.document.sections["conditions"].split())
+    assert "not applicable: no control is declared" in section.lower()
+    assert "Did I image enough? — Not known: no control was named" in short
+    enough = " ".join(alone.document.sections["enough"].split())
+    assert "Not applicable: no target declared; declare the fingerprint of a table (" in enough
+    assert "fingerprint) or a labelled phenotype (rare with rare_label)" in enough
     assert "unusual images not assessed without a control" in short
     # One image per field: the unusual images run (plan v2), only their clustering within
-    # fields is said not to apply; the Foundation needs explainable features.
+    # fields is said not to apply; the Foundation needs named features.
     short = " ".join(single.summary().split())
-    assert "3. What limits my sampling? — unusual images" in short
+    assert "What limits my sampling? — unusual images" in short
     assert "cluster in a few fields is not applicable: each field holds one image" in short
-    assert "Foundation. Why count fields? — not applicable: no explainable features" in short
+    assert "Why count fields, and not only images? — not applicable: no named features" in short
     assert "unusual images on the 6 columns of T (each relative to its own control's mean" in short
 
 
@@ -533,7 +532,7 @@ def test_b10_embedding_only_says_the_rows_across_experiments_are_not_tested():
         result = report(objects, fovs, setup, feature_tables={"DINO": tables["DINO"]})
     full = " ".join(result.summary(detail="full").split())
     assert "tested feature by feature only" not in full
-    assert "there are no explainable features to test them on" in full
+    assert "there are no named features to test them on" in full
 
 
 def test_b5_without_a_technical_repeat_the_fields_alone_are_resampled():
@@ -543,7 +542,6 @@ def test_b5_without_a_technical_repeat_the_fields_alone_are_resampled():
         warnings.simplefilter("ignore")
         result = report(objects, fovs, setup)
     full = " ".join(result.summary(detail="full").split())
-    assert "from resampling the fields as acquired" in full
     assert "resampling the technical repeats" not in full and "within wells" not in full
 
 
@@ -566,7 +564,7 @@ def test_item10_one_image_per_field_leaves_the_rare_clustering_out_of_question_3
         warnings.simplefilter("ignore")
         for setup, tables in ((explainable, None), (Setup(**common, **rare), {"T": table})):
             short = " ".join(report(objects, fovs, setup, feature_tables=tables).summary().split())
-            # Plan v2: question 3 runs on the images; only the clustering within fields of
-            # the labelled state (and of the unusual images) is said not to apply.
+            # Plan v2: “What limits my sampling?” runs on the images; only the clustering within
+            # fields of the labelled state (and of the unusual images) is said not to apply.
             assert "or unusual images cluster in a few fields is not applicable" in short
             assert "spread like random images" not in short

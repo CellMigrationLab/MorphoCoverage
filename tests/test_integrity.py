@@ -21,7 +21,7 @@ from _helpers_tables import (
 )
 from _helpers_workflows import _flat
 
-from morphocoverage import integrity_checks
+from morphocoverage import check_tables, integrity_checks
 from morphocoverage._integrity_tables import integrity_by_table
 from morphocoverage._style import NOT_ASSESSED, OK, PROBLEM, Status
 from morphocoverage.feature_tables import attach_feature_tables
@@ -145,6 +145,40 @@ def test_one_shared_observation_needs_three_continuous_features():
     assert (
         "one shared observation can be a coincidence" in status.loc["copied small field", "reason"]
     )
+
+
+def _pixels(n_fields: int = 6, size: int = 376) -> pd.DataFrame:
+    """Nuclei with an area in whole pixels and the diameter calculated from it."""
+    rng = np.random.default_rng(1)
+    area = np.round(rng.normal(6000, 1200, n_fields * size)).clip(500)
+    fields = np.repeat([f"f{i}" for i in range(n_fields)], size)
+    table = pd.DataFrame({"position_id": fields, "area": area, "row": range(len(area))})
+    return table.assign(diameter=np.sqrt(4 * area / np.pi))
+
+
+def _pixel_findings(objects: pd.DataFrame) -> dict[str, int]:
+    fovs = objects[["position_id"]].drop_duplicates()
+    features = ["area", "diameter"]
+    found = integrity_checks(objects, fovs, feature_cols=features, observation_unit="nucleus")
+    codes = [p.code for p in check_tables(objects, fovs, feature_cols=features).problems]
+    counts = dict(zip(found.findings["check"], found.findings["observations"], strict=True))
+    return counts | {code: 1 for code in codes if code == "repeated_observations"}
+
+
+def test_two_features_equal_by_chance_are_no_copies_and_copies_are_still_found():
+    table, columns = _pixels(), ["area", "diameter"]
+    assert _pixel_findings(table) == {}
+    first, second = (np.flatnonzero(table["position_id"] == name) for name in ("f0", "f1"))
+    block = table.copy()
+    block.loc[second[:40], columns] = table.loc[first[:40], columns].to_numpy()
+    assert _pixel_findings(block) == {"repeated block": 40}
+    half = table.copy()
+    mixed = np.random.default_rng(2).permutation(first)[:250]
+    half.loc[second[:250], columns] = table.loc[mixed, columns].to_numpy()
+    assert list(_pixel_findings(half)) == ["shared observations"]
+    twice = pd.concat([table, table[table["position_id"] == "f2"]], ignore_index=True)
+    twice["row"] = range(len(twice))
+    assert list(_pixel_findings(twice)) == ["repeated within a field", "repeated_observations"]
 
 
 def test_quantized_features_make_the_copy_checks_not_applicable():
@@ -427,14 +461,14 @@ def test_a_copy_confined_to_one_table_is_found_and_named():
     second = (objects["image_file"] == "a_R1_1.tif").to_numpy()
     values[second] = values[first]  # the embedding of one image computed twice
     merged = attach_feature_tables(objects, fovs, {"DINO": _table(objects, values, "d")}).objects
-    columns = {"explainable": ["x0", "x1", "x2"], "DINO": [f"d{j}" for j in range(6)]}
+    columns = {"named features": ["x0", "x1", "x2"], "DINO": [f"d{j}" for j in range(6)]}
     pooled = integrity_checks(merged, fovs, feature_cols=[c for v in columns.values() for c in v])
     assert pooled.findings.empty
     found = integrity_by_table(merged, fovs, tables=columns)
     assert list(found.findings["check"]) == ["copied field"]
     assert list(found.findings["table"]) == ["DINO"]
     assert "copied field in DINO" in found.summary()
-    assert "each feature table apart: explainable (3 columns) and DINO (6 columns)" in " ".join(
+    assert "each feature table apart: named features (3 columns) and DINO (6 columns)" in " ".join(
         found.summary().split()
     )
 

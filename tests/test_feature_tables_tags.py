@@ -1,6 +1,6 @@
 """Feature tables tagged explainable or non-explainable (owner, 2026-10-06): the tags and
-their refusal, the column names found in two tables, one correction family over every
-explainable table, MFA weights across them, the result tables grouped by table, the guided
+their refusal, the column names found in two tables, every
+explainable table tested, MFA weights across them, the result tables grouped by table, the guided
 session recording each tag; a bare DataFrame stays non-explainable, as before."""
 
 import json
@@ -12,7 +12,6 @@ import pandas as pd
 import pytest
 
 from morphocoverage.feature_tables import attach_feature_tables, mfa_weights, read_tag
-from morphocoverage.sampling_unit._experiments import corrected
 from morphocoverage.transforms import BlockWeights, Chain
 from morphocoverage.workflows import Setup, guide, html_report, report, scan_design
 from morphocoverage.workflows._feature_space import (
@@ -114,7 +113,7 @@ def test_a_bare_table_is_non_explainable_and_gives_the_report_of_before():
     assert bare.summary(detail="full") == named.summary(detail="full")
     assert bare.setup.explainable_tables is None and bare.setup.feature_tables
     # No explainable table, no table column: the result tables as before.
-    assert "(non-explainable)" not in bare.summary(detail="full")
+    assert "(read as a whole)" not in bare.summary(detail="full")
 
 
 # --- 2. Names -------------------------------------------------------------------------------
@@ -138,10 +137,10 @@ def test_two_embeddings_with_the_same_column_names_load_together():
         attach_feature_tables(objects, fovs, {"DINO": (dino.assign(z=0), "explainable")})
 
 
-# --- 3. Tests: one family over every explainable table --------------------------------------
+# --- 3. Tests: every explainable table ------------------------------------------------------
 
 
-def test_both_explainable_tables_are_tested_in_one_family_named_by_table(tagged):
+def test_both_explainable_tables_are_tested_and_named_by_table(tagged):
     _, _, result, _ = tagged
     tests = result.discovery.tests
     tables = dict(zip(tests["feature"], tests["table"], strict=True))
@@ -150,9 +149,6 @@ def test_both_explainable_tables_are_tested_in_one_family_named_by_table(tagged)
     assert tables["int0"] == "CellProfiler"
     assert not any(f.startswith("f") and f[1:].isdigit() for f in tables)  # DINOv2 never
     assert list(tests.columns).index("table") == list(tests.columns).index("feature") + 1
-    # One Benjamini-Hochberg family over every explainable feature, per sub-experiment.
-    expected = corrected(tests["p_cells"], tests["experiment"])
-    np.testing.assert_allclose(tests["q_cells"], expected, equal_nan=True)
     assert len(tests) == 2 * len(result.setup.columns)
     # The whole-table test reads the non-explainable table only.
     whole = result.results["whole_table"]
@@ -204,7 +200,7 @@ def test_a_wide_correlated_table_weighs_as_much_as_a_narrow_one():
     columns, blocks = explainable_space(setup)
     assert blocks == {"A": narrow, "B": wide}
     columns, weights, words = unusual_space(objects, fovs, setup)
-    assert "each of their 2 tables weighted by MFA" in words
+    assert "each of their 2 tables given the same weight" in words
     z = objects[columns].to_numpy()
     z = (z - np.median(z, axis=0)) / (1.4826 * np.median(np.abs(z - np.median(z, axis=0)), axis=0))
     weighted = z * np.array([weights[c] for c in columns])
@@ -234,7 +230,7 @@ def test_one_explainable_table_is_not_weighted():
     assert unusual_space(objects, fovs, alone)[1] is None
     # All the features from one explainable table: one table, nothing weighted either.
     one = Setup(readout="a0", features=features, explainable_tables={"A": features})
-    assert explainable_space(one)[1] is None and copy_tables(one) == {"explainable": features}
+    assert explainable_space(one)[1] is None and copy_tables(one) == {"named features": features}
 
 
 # --- 5. Maps and copy checks per table ------------------------------------------------------
@@ -243,9 +239,9 @@ def test_one_explainable_table_is_not_weighted():
 def test_each_explainable_table_has_its_map_and_its_copy_checks(tagged):
     _, _, result, _ = tagged
     names = list(space_names(result.setup))
-    assert names[:2] == ["Combined", "Explainable"]
+    assert names[:2] == ["Combined", "Named features"]
     assert {"observation table", "fiberfeatures", "CellProfiler", "DINOv2"} <= set(names)
-    assert space_names(result.setup)["Explainable"][1] is not None  # weighted by MFA
+    assert space_names(result.setup)["Named features"][1] is not None  # weighted by MFA
     assert list(copy_tables(result.setup)) == [
         "observation table",
         "fiberfeatures",
@@ -253,8 +249,9 @@ def test_each_explainable_table_has_its_map_and_its_copy_checks(tagged):
         "DINOv2",
     ]
     overview = result.summary(detail="full")
-    assert "fiberfeatures (explainable): 2 feature columns" in overview
-    assert "Explainable features by table: observation table 1, fiberfeatures 2" in overview
+    assert "fiberfeatures (named features): 2 feature columns" in overview
+    assert "DINOv2 (read as a whole): " in overview
+    assert "Named features by table: observation table 1, fiberfeatures 2" in overview
     assert "every column of these tables when none is declared" in overview
 
 
@@ -335,11 +332,12 @@ def test_answers_saved_without_tags_read_as_non_explainable(tmp_path):
     assert "DINO (non-explainable, a DataFrame)" in "\n".join(result.answers.lines())
 
 
-def test_the_page_lists_features_under_their_table_and_its_tables_name_it(tagged, tmp_path):
+def test_the_tables_as_files_name_each_feature_s_table_and_the_page_does_not_repeat_it(
+    tagged, tmp_path
+):
     objects, fovs, result, tables = tagged
     page = _quiet(html_report, result, objects, fovs, tmp_path, feature_tables=tables)
-    text = page.read_text()
-    assert '<span class="tab-group" role="presentation">CellProfiler</span>' in text
+    assert '<br><span class="note">CellProfiler</span></td>' not in page.read_text()
     for name in ("tests_across_repeats.csv", "tests_cell_level.csv", "heatmap_d.csv"):
         frame = pd.read_csv(next(tmp_path.rglob(name)))
         assert list(frame.columns)[:2] == ["feature", "table"], name

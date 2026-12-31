@@ -22,7 +22,7 @@ pairs them: the condition's analysis groups of the repeat against the control's)
    curve of reference quality (the design of ``sampling_reliability``).
 3. **Is the reference clear?** Its 95% interval comes from resampling the
    held-back fields (technical repeats, then their fields;
-   ``contrast_sampling.sampling_row``, the interval question 2 uses). A split
+   ``contrast_sampling.sampling_row``, the interval “Did I image enough?” uses). A split
    whose interval includes 0, or whose held-back fields hold observations in
    fewer than two fields on a side, has no reference: the difference is not
    established there, so a reduced acquisition cannot be judged against it.
@@ -43,8 +43,8 @@ is a provisional preset, printed with the result; the right tolerance depends
 on the effect the experiment must resolve, so it is a parameter.
 
 Limits: draws and splits describe one repeat's fields, not independent
-replicates; whether the difference holds across repeats is question 9. The
-held-back reference is itself a finite sample, so the shares understate how
+replicates; whether the difference holds across repeats is “Do the features differ between
+conditions?”. The held-back reference is itself a finite sample, so the shares understate how
 often ``k`` fields give the repeat's true difference. Draws treat the fields of
 a side as exchangeable, as random-position sampling does. Every draw is seeded
 from the contrast's labels, the split and ``k``, so adding a ``k``, a condition
@@ -75,19 +75,18 @@ from ..metadata import (
     TECHNICAL_REPEAT_COLUMN,
     column_names,
 )
-from ..sampling_unit._common import groups, validated
+from ..sampling_unit._common import Groups, groups, validated
 from ..sampling_unit._units import (
     Described,
+    compared_units,
     contrasts_of,
     control_label,
     describe_groups,
     reference_of,
     resolve_columns,
-    side_units,
     sides,
 )
 from ..sampling_unit.contrast_sampling import LEVEL, N_BOOT, sampling_row
-from ..schema import ValidatedInput
 from ..statistics import cohen_d
 
 DEFAULT_FOV_COUNTS = (2, 3, 5, 8, 10, 15, 20)
@@ -372,15 +371,17 @@ def _contrast_rows(
 
 def _all_contrast_rows(
     described: Described,
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
+    all_groups: Groups,
     control: Mapping[str, Any] | None,
     settings: Mapping[str, Any],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The rows of every repeat and condition against its control, and of every split."""
     feature, technical_col = settings["feature"], settings["technical_col"]
     rows, references = [], []
-    for repeat, condition in contrasts_of(described):
-        treated, controls = sides(described, repeat, condition)
+    contrasts = contrasts_of(described)
+    chosen = [sides(described, *contrast) for contrast in contrasts]
+    read = compared_units(all_groups, feature, chosen, technical_col)
+    for (repeat, condition), (_, controls), units in zip(contrasts, chosen, read, strict=True):
         base = {
             REPEAT_COLUMN: repeat,
             "condition": condition,
@@ -390,8 +391,7 @@ def _all_contrast_rows(
         if not controls:
             rows += [{**base, "fovs": k, "status": NO_CONTROL} for k in settings["fov_counts"]]
             continue
-        t_units, _ = side_units(all_groups, feature, treated, technical_col)
-        c_units, _ = side_units(all_groups, feature, controls, technical_col)
+        (t_units, _), (c_units, _) = units
         contrast_rows, contrast_references = _contrast_rows(base, t_units, c_units, settings)
         rows += contrast_rows
         references += contrast_references
@@ -549,7 +549,8 @@ def _summary(result: EffectPreservation) -> str:
         "d is Cohen's d of every field. The held-back fields are a finite sample, so these "
         "shares understate how often k fields give the repeat's true difference. Each share "
         "describes one repeat's fields; whether the difference holds across "
-        f"{column_word(REPEAT_COLUMN)}s is question 9."
+        f"{column_word(REPEAT_COLUMN)}s is another question: “Do the features differ between "
+        f"conditions?”."
     )
     parts = [wrap(title), wrap(intro), "", table(lines, columns, align="llr" + "r" * len(counts))]
     parts += ["", *(wrap(note) for note in notes), wrap(closing)]

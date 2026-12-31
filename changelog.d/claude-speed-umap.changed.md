@@ -1,1 +1,0 @@
-- The UMAPs of the report page run beside each other, at most four at once, when the report has worker processes (`Setup.n_jobs`): the page is ready sooner, with the same maps and files.

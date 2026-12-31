@@ -86,18 +86,18 @@
   ],
   "not_applicable": {
    "conditions": "Per feature",
-   "controls": "no explainable features",
+   "controls": "no named features",
    "enough": "Per feature",
-   "inspect": "no explainable features",
+   "inspect": "no named features",
    "profile": "Fields against random",
-   "unit": "no explainable features"
+   "unit": "no named features"
   },
   "table_column": false,
-  "headlines": {
-   "enough": "the covariance fingerprint of DINO1 not assessable"
-  },
   "separation_spaces": [
    "DINO1"
+  ],
+  "full": [
+   "The covariance fingerprint of DINO1: not assessable"
   ],
   "html": false
  }

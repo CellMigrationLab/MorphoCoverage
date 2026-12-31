@@ -132,10 +132,10 @@ def whole_distribution_not_assessable() -> Scenario:
         {
             "results": ["fingerprint_precision", "whole_table", "populations"],
             "absent": ["contrast", "discovery", "sufficiency"],
-            "headlines": {"enough": "the covariance fingerprint of DINO1 not assessable"},
             "full": [
-                "not assessable: its median group holds 5 images",
-                "No declared target can be judged on these data.",
+                "The covariance fingerprint of DINO1: not assessable",
+                "not assessable: a typical group holds 5 images",
+                "Nothing that you declared to look for can be judged with these data.",
             ],
             "html": True,
             "table_column": False,

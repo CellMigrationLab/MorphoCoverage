@@ -25,10 +25,12 @@ from morphobricks_preprocessing import position_id
 
 from .._described_shape import EXPORT_MALFORMED, DescriptionRefused
 from .._observation_units import unit_words
-from .._wording import count, listing, rate
+from .._wording import count, listing
 from ..applicability import DETAIL, PROVIDER, STATE, Measured
 from ..described import ExperimentBlock
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS
+from .answers import limits
+from .answers.words import Words
 
 ROWS = "applicability_rows"
 REMOVED = "removed_all_missing"
@@ -100,22 +102,26 @@ def checked_rows(rows: pd.DataFrame, record: Mapping[str, Any]) -> pd.DataFrame:
     return rows
 
 
-def _reason(row: Mapping[str, Any]) -> str:
-    """One reason in words: ``12 border_truncated (fiberfeatures: cut at the edge)``."""
+def _reason(row: Mapping[str, Any], said: Words) -> str:
+    """One reason in words: ``12 in cells with a perimeter of zero``; one that has no words in the
+    text bank as recorded: ``12 border_truncated (fiberfeatures: cut at the edge)``."""
+    if known := limits.TEXT.not_measured.get(row[DETAIL]):
+        return f"{row['values']:,} {said(known)}"
     why = ": ".join(str(row[key]) for key in (PROVIDER, DETAIL) if row[key])
     return f"{row['values']:,} {row[STATE]}" + (f" ({why})" if why else "")
 
 
-def values_note(measured: Measured) -> str | None:
+def values_note(measured: Measured, unit: str | None = None) -> str | None:
     """The values left out for not being measurements, by reason; ``None`` when there are none."""
     reasons = measured.reasons
     if reasons.empty:
         return None
+    said = Words(*unit_words(unit))
     total, numbers = int(reasons["values"].sum()), int(reasons["numbers"].sum())
     note = (
         f"Only measured values count: {count(total, 'value')} that the feature extraction marks "
         f"as not measured {'is' if total == 1 else 'are'} left out of every analysis: "
-        f"{listing([_reason(r) for r in reasons.to_dict('records')], _REASONS)}."
+        f"{listing([_reason(r, said) for r in reasons.to_dict('records')], _REASONS)}."
     )
     if numbers:
         note += (
@@ -138,6 +144,15 @@ def _by_kind(dropped: Mapping[str, Mapping[str, int]]) -> list[tuple[tuple[str, 
         for reason, n in by_reason.items():
             totals[_OWN_NUMBER.sub("", reason), provider] += n
     return totals.most_common()
+
+
+def _left_out(reason: str) -> str:
+    """The ``reason`` in plain words; an entry that ends with ``=`` is for what a reason starts
+    with (``fewer than min_region_size=25 pixels``)."""
+    start = f"{reason.partition('=')[0]}="
+    if start in limits.TEXT.reasons:
+        return limits.TEXT.reasons[start] + reason.removeprefix(start)
+    return limits.TEXT.reasons.get(reason, reason)
 
 
 def without_field(images: Sequence[str], fovs: pd.DataFrame) -> tuple[str, ...]:
@@ -218,13 +233,8 @@ def specks_note(
     specks = int((small & without).sum())
     if small.mean() < SPECK_SHARE or 2 * specks <= int(small.sum()):
         return None
-    _, plural = unit_words(unit)
-    return (
-        f"Look at the masks first: {specks:,} of {len(area):,} {plural} are far smaller than the "
-        f"others (area below {rate(SPECK_AREA)} of the typical one with a nucleus) and have no "
-        "nucleus. They are probably pieces left by the segmentation, and they can change every "
-        "answer below. Clean the masks, measure again, and make the report again."
-    )
+    said = Words(*unit_words(unit))
+    return said(limits.TEXT.input["small"], n=f"{specks:,}", total=f"{len(area):,}")
 
 
 def observations_note(record: Mapping[str, Any]) -> str | None:
@@ -233,19 +243,21 @@ def observations_note(record: Mapping[str, Any]) -> str | None:
     fields = record.get(PER_FOV, [])
     kept, dropped = (sum(f[key] for f in fields) for key in ("kept", "dropped"))
     lost = record.get(LEFT_OUT, [])
-    _, plural = unit_words(record.get("observation_unit"))
+    said = Words(*unit_words(record.get("observation_unit")))
     parts = []
     if dropped:
         grouped = _by_kind(record.get(DROPPED_BY, {}))
-        reasons = [f"{n:,} {reason} ({provider})" for (reason, provider), n in grouped]
-        why = f": {listing(reasons, _REASONS)}" if reasons else ""
-        parts.append(
-            f"The feature extraction left out {dropped:,} of the {kept + dropped:,} {plural} of "
-            f"these fields before this analysis{why}. Every number here is about the others."
-        )
+        reasons = [f"{n:,} {_left_out(reason)}" for (reason, _), n in grouped]
+        if len(grouped) == 1:  # the number is said already
+            reasons = [_left_out(grouped[0][0][0])]
+        numbers = {"n": f"{dropped:,}", "total": f"{kept + dropped:,}"}
+        why = listing(reasons, _REASONS) or "no reason was recorded"
+        parts.append(said(limits.TEXT.input["left out"], reasons=why, **numbers))
+        if any(reason == "border" for (reason, _), _n in grouped):
+            parts.append(said(limits.TEXT.input["border"]))
     if lost:
         parts.append(
-            f"{count(len(lost), 'more field')} held {plural}, all of them left out by the "
+            f"{count(len(lost), 'more field')} held {said.many}, all of them left out by the "
             "feature extraction: not analysed, and not counted as empty."
         )
     return " ".join(parts) or None

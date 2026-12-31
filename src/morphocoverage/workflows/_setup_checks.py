@@ -36,7 +36,6 @@ own_setup_fields = owned(
     "feature_tables",
     "explainable_tables",
     "scales",
-    "experiment",
     "targets",
     "left_out_features",
     "units",
@@ -47,7 +46,7 @@ def normalise_sequences(setup: Setup) -> None:
     """Refuse a readout that is not one column name, and store the sequence fields as
     tuples (a string refused)."""
     if setup.readout is not None and (not isinstance(setup.readout, str) or not setup.readout):
-        raise TypeError("readout must be one column name (None: no explainable features)")
+        raise TypeError("readout must be one column name (None: no named features)")
     if isinstance(setup.features, TakenByPrefix) and not setup.unnamed_features:
         object.__setattr__(setup, "unnamed_features", setup.features.unnamed)
     for name in (
@@ -117,7 +116,7 @@ def check_unpaired(setup: Setup) -> None:
         return
     if setup.readout is None:
         raise ValueError(
-            'design="unpaired" tests explainable features, one at a time; a whole feature table '
+            'design="unpaired" tests named features, one at a time; a whole feature table '
             "has no unpaired test: declare a readout, or leave design out"
         )
     named = control.get(MORPHOBRICKS_GROUP_COLUMNS[0])

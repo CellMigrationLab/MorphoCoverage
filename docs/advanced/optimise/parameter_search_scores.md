@@ -13,14 +13,14 @@ found = score_parameter_trial(
 )
 found.score, found.status, found.reason, found.limitation, found.batch_flag
 found.pairs     # one row per pair of conditions: shared repeats, score, status, batch
-found.repeats   # per pair and biological repeat (neighbour and energy)
+found.repeats   # per pair and biological repeat (every method but `whole_table`; for `both`, those of its two parts)
 ```
 
 The scores were tried in fiberfeatures' optimizer study (draft PR #363) and are ported here
 with one change: the field is the sampling unit, so the neighbour score weighs fields equally
 and the energy score reads field means.
 
-## The three scores
+## The six scores
 
 Every score is read **within a biological repeat**, so a batch between repeats never passes for
 a separation; a pair's score is the median over the repeats it shares, and the trial's the worst
@@ -29,18 +29,59 @@ pair's (`aggregate="worst"`, the default) or their mean (`"mean"`).
 | `method` | What it reads | Weights |
 |---|---|---|
 | `neighbour` (A, default) | The features robustly standardised over the compared observations; per repeat, the share of each observation's `k` nearest neighbours (none from its own field or well) with its condition, against chance, as `separation` reads it. Shares and chances are averaged per field, then over fields; the lift `(share - chance) / (1 - chance)` is 0 at chance and 1 when perfect. | applied after standardisation |
+| `neighbour_all` (E) | As `neighbour`, for each condition alone, its neighbours searched among every compared condition: two conditions that look the same lower it even when both differ from the control. `found.pairs` holds a row per condition. | applied after standardisation |
 | `energy` (B) | Each field's mean, robustly standardised over the compared fields; per repeat, the energy distance between the two conditions' fields (two fields a side at least). | applied after standardisation |
 | `whole_table` (C) | The [whole-table test](../report/questions.md)'s mean projection of each repeat's shift on the other repeats' shift (`whole_table_tests`, one permutation). Needs two shared repeats. | not applied: its scaling by the within-group residuals would cancel them |
+| `distance` (D) | Each field's mean, robustly standardised over the compared fields; per repeat, Cohen's d between the two conditions' fields along the direction of their shift in the other repeats. In SD, no upper limit, about 0 when the repeats share no shift. Two fields a side and two shared repeats at least. | applied after standardisation |
+| `both` (F) | Made from E and D: log2(1 + s × d) of each pair, `s` the mean of E for its two conditions (0 when below chance) and `d` its D, each already the median of its repeats. As much below 0 when `d` is below 0. | as E and D |
 
 ## Which score when
 
-Use `neighbour`, the default. In a [simulated and real-plate comparison](../../../data/simulations/settings_search/REPORT.md)
+The report ranks the sets of features by two questions, then by both together, each the mean over the conditions or
+over every two of them (`control=None`):
+
+- *Is each condition like itself?* `method="neighbour_all"`.
+- *Are the conditions different from each other?* `method="distance"`.
+- *Both together*: `method="both"`, log2(1 + s × d), with s the mean like-itself score
+  of the two conditions and d their distance in SD.
+
+```python
+from morphocoverage.sampling_unit import TrialScoreOptions, score_parameter_trial
+
+options = TrialScoreOptions(aggregate="mean")
+objective = score_parameter_trial(objects, fovs, features=columns, method="both", options=options).score
+```
+
+The report's scores are these, with `aggregate="mean"` (the default of a search is `"worst"`) and only the pairs that
+share two repeats with two fields a side; a search with a pair that cannot be scored is `not_assessed`. "Combined"
+also needs the report's `weights=` (one per column): each table is divided by its first singular value, then the
+named features count for one half and the image models for the other. Without them the score of all tables together
+differs from the report's.
+
+**How the two parts share the influence.** Relative changes count the same: when the conditions are hardly like
+themselves (s from 0.2 to 0.3, +50 %), it moves the score as much as a distance going from 4 to 6 SD; once they are
+like themselves (0.8 to 0.9, +12 %), as much as from 8 to 9 SD. So `s` leads when it is weak and the distance leads
+afterwards. At or below chance the score is 0, whatever the distance. When the repeats do not shift the same way the
+distance, and the score, are below 0.
+
+On the log scale a pair adds less and less as it moves further apart, but an easy pair still raises the mean.
+The value depends on the conditions included, because the neighbours are searched among all of them: compare
+scores only on the same conditions and fields. Whether settings chosen with `both` also work on new repeats has not been tested
+yet. A technical effect that is the same in every repeat (a condition always in the same wells) counts as a
+difference in every one of these scores: check the chosen settings on new repeats.
+
+`neighbour` is the default. In a [simulated and real-plate comparison](../../../data/simulations/settings_search/REPORT.md)
 of five scores, none was clearly better at finding the best settings, for named features or for
 embeddings.
 
 - `neighbour` reads any difference in the distribution, not only a shift of the centre, and is
   bounded (0 at chance, 1 when perfect), so trials compare on one scale; it saturates at 1 when
   the conditions are far apart.
+- `distance` keeps rising then: twice the difference gives twice the score. Copies of a column do not
+  change it; new columns that differ raise it and columns of noise lower it. On one plate-based data set (3 compounds, 3
+  repeats, 18 fields a condition) a difference 25% larger raised it by about 3 times its own spread, one 10%
+  larger by 1.2 to 1.5 times: small gains need more fields. It reads the field means and a shift
+  the repeats share, not a change within the fields.
 - `energy` reads the field means: it sees a shift of whole fields, not a change within them. It
   chose worse settings than `neighbour` with named features.
 - `whole_table` rewards a shift that repeats the same way in every repeat, the question the
@@ -56,6 +97,38 @@ condition's own score, so one that does not differ is not hidden by the others.
 
 **No score sees through a bad layout.** When each condition sits on its own plate, every score rewards
 the plate. Check the winning setting on fields the search never saw, against your default setting.
+
+## The best weights of the feature tables
+
+In "Combined" the named features count for one half and the image models for the other
+([the rule](../report/feature_tables_and_maps.md)). `try_table_weights` finds the weights with the highest score on your
+data. It takes the tables as `report` does:
+
+```python
+from morphocoverage.workflows import try_table_weights
+
+found = try_table_weights(objects, fovs, setup, feature_tables={"DINOv2": dino, "Cell-DINO": cell_dino})
+print(found.summary())
+found.shares    # the best share of each table
+found.table     # every set of shares tried, the best first
+```
+
+- **What is tried.** Each table's share of "Combined", in equal steps from 0 to 100%: tenths with 2 tables, fifths with
+  3, thirds with 4, larger steps with more, at most 21 sets of shares. A table at 0% is not used.
+  `shares=[{"DINOv2": 3, "Cell-DINO": 1}, ...]` tries your own instead. The present weights and each table alone are
+  always tried, and named in the column `weights`.
+- **How they are scored.** By the score `both` above, its mean over every two conditions, on all the biological repeats:
+  the score of the ranking in the report. `itself` and `apart` are its two parts. When two sets score the same, the
+  closest to the present weights is kept.
+- **How to read it.** Sets with nearly the same score are about as good. The weights were chosen for the highest score on
+  these data, so the score is not a test of a difference.
+
+On a public JUMP subset (4 conditions, 3 repeats, 216 fields, one row a field; named features, DINOv2 and Cell-DINO) the best
+weights are DINOv2 80% and Cell-DINO 20%, with a score of 3.13; DINOv2 80% and named features 20% score 3.12, DINOv2
+alone 3.08 and the present weights 2.88. With a table of noise beside DINOv2, the noise gets 0%.
+
+It needs two conditions that share 2 repeats, with 2 fields of each in both; without them it says that no weights can be
+scored. The report keeps its own weights, and has no setting for others.
 
 ## Pairs
 
@@ -88,7 +161,7 @@ Repeats are paired by `repeat_group`, as every paired analysis pairs them.
 
 ### Repeats that cannot be scored
 
-`energy` needs two fields a side in a repeat, and `neighbour` a possible neighbour outside an
+`energy`, `distance` and `both` need two fields a side in a repeat (the last two also two shared repeats), and `neighbour` a possible neighbour outside an
 observation's own field or well. A shared repeat without them has no value (NaN in
 `found.repeats`) and the pair's median leaves it out, which can move the score a lot when the
 repeats differ. The trial stays `scored`, and `limitation` and the pair's `reason` name the
@@ -159,7 +232,7 @@ found.trials                  # each trial's own score, status and reason
   `not_assessed`.
 
 It is a reading of the search, not a test that the effect repeats: that is the biological repeats'
-to say (the paired test of [question 9](../report/conditions.md)). Its cost is the number of
+to say (the paired test of [“Do the features differ between conditions?”](../report/conditions.md)). Its cost is the number of
 shuffles times the number of trials times one score.
 
 ## Settings

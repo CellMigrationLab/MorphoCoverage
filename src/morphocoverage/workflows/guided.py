@@ -25,15 +25,14 @@
    proposed to confirm), then the tests that will run, one per line with its family (with
    ``guide(description=...)``, the description's default controls instead, and its target
    suggestions to confirm: ``_guided_described``, #631); an
-   optional positive control (a condition known to change the phenotype, for question 1);
-   whether the average of each feature differs, the whole distribution (shape, spread,
+   optional positive control (a condition known to change the phenotype, for “Would I see a known
+   effect?”); whether the average of each feature differs, the whole distribution (shape, spread,
    tails; no mean target, ``tolerances=()``, owner 2026-10-06), or both (stored as
-   ``population``, ``fingerprint``, ``both``); the features to
-   assess (several, or all the numeric columns); the readout among them; an optional column
-   that marks a phenotype (true/false or 0/1 per observation: ``Setup.rare_label``, its
-   share the rare target's prevalence, seen in ``RARE_FIELDS`` fields with
-   ``RARE_DETECTION``); and for the whole distribution, its tolerance (no default has a
-   published meaning, so the user states it).
+   ``population``, ``fingerprint``, ``both``); the features to assess (several, or all the
+   numeric columns); the readout among them; an optional column that marks a phenotype
+   (true/false or 0/1 per observation: ``Setup.rare_label``, its share the rare target's
+   prevalence, seen in ``RARE_FIELDS`` fields with ``RARE_DETECTION``); and for the whole
+   distribution, its tolerance (no default has a published meaning, so the user states it).
 5. **Save** the answers to ``ANSWERS_FILE`` in the folder, ask whether to run the report now
    (the default) or stop there (as ``run_report=False``), then run the **report** with the
    ``Setup`` they make, and save it through the entry's writer (``write_report``, the
@@ -70,11 +69,11 @@ from ..multivariate_outcomes import CovarianceError
 from ..objectives import RareTarget
 from ..provenance import table_checksum
 from ..retrospective.criteria import OutcomeCriterion
+from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
 from . import _answers_json
 from . import _guided_ask as q
 from ._entry_report import ANSWERS_FILE, write_report
 from ._feature_space import features_words
-from ._guided_controls import ask_experiment
 from ._guided_described import ask_any_controls, ask_targets
 from ._guided_runtime import rough_runtime
 from ._guided_tables import (
@@ -103,8 +102,7 @@ DEFAULT_FOLDER = "morphocoverage_results"
 # The reference fields seen before a positive-control field is judged (PositiveControl).
 POSITIVE_FIELDS = 10
 # The rare target of a phenotype column (presets, as the page's suggested code uses them).
-RARE_DETECTION = 0.95
-RARE_FIELDS = 3
+RARE_DETECTION = RARE_CHANCE
 
 
 @dataclass
@@ -118,8 +116,7 @@ class Answers:
     ``dataset`` records the tables the answers were given for: paths, rows, the observation table's
     ``checksum`` and the FOV table's ``fovs_checksum`` (``None`` without one). ``scales``: the
     features named like an intensity or an area and the scale confirmed (``ask_scales``; plan v2,
-    owner, 2026-10-06). ``experiment``: each condition's experiment when the user said sets are
-    separate experiments, or one screen (``ask_experiment``; audit 10, owner, 2026-10-06).
+    owner, 2026-10-06).
     ``targets``: the grouping confirmed from the description's suggestions (#631); with a
     description (``dataset["description"]``) and no ``control``, its references are the controls.
     ``sampling_unit``: the column naming the samples, or ``None`` (``ask_sampling_unit``).
@@ -140,8 +137,8 @@ class Answers:
     control_parents: dict[str, Any] | None = None
     master_control: Any = None
     rare_label: str | None = None
+    new_kinds: bool = False
     scales: dict[str, str] | None = None
-    experiment: dict[str, Any] | None = None
     targets: dict[str, str] | None = None
     design: str = PAIRED
     sampling_unit: str | None = None  # the column chosen when no field was recorded
@@ -162,7 +159,7 @@ class Answers:
             if self.readout is not None or self.aim not in q.TABLE_AIMS:
                 raise ValueError(
                     "choose at least one feature, or, with other feature tables and no "
-                    f"explainable feature, readout=None and an aim among {q.TABLE_AIMS}"
+                    f"named feature, readout=None and an aim among {q.TABLE_AIMS}"
                 )
             if "label" in self.aim and self.rare_label is None:
                 raise ValueError(f"aim={self.aim!r} needs the phenotype column (rare_label)")
@@ -175,7 +172,7 @@ class Answers:
         self, tables: Mapping[str, Sequence[str]] | None = None
     ) -> tuple[OutcomeCriterion, ...]:
         """The fingerprint criteria the answers declare (none for the population aim): the
-        explainable features', and with other feature tables (``tables``: each name and its
+        named features', and with other feature tables (``tables``: each name and its
         columns) one per table, each with its own verdict at the same tolerance (owner,
         2026-10-06)."""
         if self.aim in ("population", "label"):
@@ -189,7 +186,7 @@ class Answers:
                 "lower_is_better",
                 f"the covariance of the standardised features {within}",
             )
-            for _ in ([1] if self.features else [])  # none without explainable features
+            for _ in ([1] if self.features else [])  # none without named features
         ]
         for name, columns in (tables or {}).items():
             criteria.append(
@@ -218,15 +215,14 @@ class Answers:
             values["fingerprint"] = self.fingerprint(scan.settings.get("feature_tables"))
         if self.aim == "fingerprint":  # the whole distribution: no mean target (owner, 2026-10-06)
             values["tolerances"] = ()
-        if (goal == "fingerprint" and self.features) or self.positive is not None:
-            # A positive control is judged by the definition of new.
+        # Only when asked for (owner, 2026-12-29); a calibration checks this definition.
+        if self.features and (self.new_kinds or fields.get("calibration") is not None):
             values["novelty"] = default_novelty(tuple(self.features))
         if self.positive is not None:
             values["positive"] = PositiveControl(dict(self.positive), fovs_seen=POSITIVE_FIELDS)
         if self.rare_label is not None:
             values["rare"], values["rare_label"] = self.rare_target(scan), self.rare_label
         values["scales"] = self.scales or None
-        values["experiment"] = self.experiment or None
         values["targets"] = dict(self.targets) if self.targets else None  # confirmed (#631)
         values.update(fields)
         return from_answers(scan.setup, self.readout, goal=goal, **values)
@@ -270,7 +266,7 @@ class Answers:
             (
                 f"Features ({len(self.features)}): {', '.join(self.features)}".rstrip(".") + "."
                 if self.features
-                else "Features: none explainable; the other feature tables alone."
+                else "No named features; the other feature tables alone."
             ),
             f"Readout: {self.readout or 'none'}.",
             f"One row is a {self.observation_unit}.",
@@ -291,9 +287,6 @@ class Answers:
             )
         if self.fingerprint_tolerance is not None:
             lines.append(f"Fingerprint tolerance: {percent(self.fingerprint_tolerance)}.")
-        if self.experiment:
-            named = listing(sorted({str(e) for e in self.experiment.values()}), 4)
-            lines.append(f"Experiments, each corrected on its own: {named}.")
         lines += [targets_line(self.targets)] if self.targets else []
         lines += [design_line(self.control is not None)] if self.design != PAIRED else []
         return lines + q.scale_lines(self.scales or {})
@@ -443,7 +436,6 @@ def _questions(
         scan = rescan(unit, sampled)
     # The description's controls are not asked when it gives them (#631).
     control, parents, master, asked = ask_any_controls(ask, say, scan)
-    experiment = ask_experiment(ask, say, scan, asked)
     positive = q.ask_positive(ask, say, scan, asked)
     targets = ask_targets(ask, say, scan)
     tables = scan.settings.get("feature_tables") or {}
@@ -451,7 +443,7 @@ def _questions(
     labels = q.label_columns(scan.objects, taken)
     numeric = [c for c in scan.settings["feature_cols"] if c not in labels]
     if not numeric and tables:
-        # No explainable feature, other tables given (owner, 2026-10-06): no feature or
+        # No named feature, other tables given (owner, 2026-10-06): no feature or
         # readout question, the aim among the targets that need no readout.
         features, readout, scales = [], None, {}
         rare_label = q.ask_rare_label(ask, say, labels)
@@ -478,7 +470,6 @@ def _questions(
         master_control=master,
         rare_label=rare_label,
         scales=scales or None,
-        experiment=experiment,
         targets=targets,
         sampling_unit=sampled,
     ), scan

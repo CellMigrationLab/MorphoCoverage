@@ -3,7 +3,7 @@ owner, 2026-10-05).
 
 On the owner's ECM data ``Porosity X (mean)`` and ``Porosity Y (mean)`` were copies of
 ``Porosity (mean)``, itself exactly 1 - ``HDM``: one measurement was counted four times in
-every Benjamini-Hochberg family, in the heatmap and in the discovery. So the declared
+every list of tests, in the heatmap and in the discovery. So the declared
 features of the observation table (the explainable ones; the other feature tables, whose
 dimensions are expected to correlate, are not checked) are compared pair by pair, on the
 rows where both are finite (at least ``MIN_ROWS``):
@@ -255,7 +255,7 @@ def group_sentence(group: dict[str, Any]) -> str:
     what = "one measurement" if exact else "close to one measurement,"
     n = len(group["features"])
     return (
-        f"{NAME}: {joined_clauses(clauses)}: {what} counted {_times(n)} in each test family; "
+        f"{joined_clauses(clauses)}: {what} counted {_times(n)} among the features; "
         "keep one of them."
     )
 
@@ -302,12 +302,12 @@ def place_sentence(place: dict[str, Any], pooled: list[dict[str, Any]]) -> str |
         exact = all(found["kind"] != "near" for _, _, found in place["relations"])
         what = "one measurement" if exact else "close to one measurement,"
         return (
-            f"{NAME}: within each experiment, {joined_clauses(clauses)}, a and b differing between "
-            f"experiments: {what} counted {_times(n)} in each test family; keep one of them. "
+            f"within each experiment, {joined_clauses(clauses)}, a and b differing between "
+            f"experiments: {what} counted {_times(n)} among the features; keep one of them. "
             "The experiments may have been processed differently."
         )
     return (
-        f"{NAME}: in {listing(place['conditions'], 6)} only, {joined_clauses(clauses)}; elsewhere "
+        f"in {listing(place['conditions'], 6)} only, {joined_clauses(clauses)}; elsewhere "
         "they are not one measurement, so the experiments may have been processed differently."
     )
 
@@ -316,8 +316,8 @@ def relation_checks(
     data: ValidatedInput,
     experiments: Mapping[Any, Sequence[Any]] | None = None,
     condition_col: str = CONDITION_COLUMN,
-) -> tuple[str, ...]:
-    """One sentence per group of related features on all rows, then, with several
+) -> tuple[tuple[str, str], ...]:
+    """``NAME`` and one sentence per group of related features on all rows, then, with several
     ``experiments`` (each control's conditions, ``workflows._contrasts.experiments``), one
     per set of experiments a relation holds in alone (see the module); empty when none."""
     groups = related_features(data)
@@ -326,11 +326,11 @@ def relation_checks(
     if rest:
         firsts = [group["features"][0] for group in rest]
         sentences.append(
-            f"{NAME}: {len(rest)} more groups, starting with {listing(firsts, 4)}: each "
-            "repeats one measurement in each test family; keep one feature of each."
+            f"{len(rest)} more groups, starting with {listing(firsts, 4)}: each "
+            "repeats one measurement among the features; keep one feature of each."
         )
     if experiments:
         places = experiment_relations(data, experiments, condition_col)
         said = [place_sentence(place, groups) for place in places[:_GROUPS]]
         sentences += [sentence for sentence in said if sentence]
-    return tuple(sentences)
+    return tuple((NAME, sentence) for sentence in sentences)

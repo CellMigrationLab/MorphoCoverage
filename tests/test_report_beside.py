@@ -3,7 +3,6 @@ raw plot (``workflows._report_beside``): read from the discovery, never computed
 
 from __future__ import annotations
 
-import html
 import re
 import sys
 import warnings
@@ -66,7 +65,7 @@ def test_no_number_of_the_report_or_the_pairs_changed(public, tmp_path):
     # The numbers of main at f970bb5c, before the result was written beside the raw plots.
     result, objects, fovs, _ = public
     tests = result.discovery.tests.set_index(["feature", "condition"])
-    columns = ["d", "p_cells", "q_cells", "p_paired", "q_paired", "change"]
+    columns = ["d", "p_cells", "p_paired", "change"]
     main = pd.read_json(Path(__file__).parent / "report_beside_main.json", orient="split")
     main = main.set_index(["feature", "condition"])
     np.testing.assert_allclose(
@@ -75,16 +74,15 @@ def test_no_number_of_the_report_or_the_pairs_changed(public, tmp_path):
     assert list(tests["evidence_level"]) == list(main.loc[tests.index, "evidence_level"])
     html_report(result, objects, fovs, tmp_path)
     pairs = pd.read_csv(tmp_path / "figures" / "Round_pairs.csv")
-    assert list(pairs.columns)[-1] == "values" and set(pairs["values"]) == {"raw", "normalised"}
-    d = {"raw": [-2.01705, -2.2319, -0.23246], "normalised": [-1.98716, -2.1095, -0.225662]}
-    q = {"raw": [0.00075, 0.00075, 0.204], "normalised": [0.00075, 0.00075, 0.2135]}
-    for values, rows in pairs.groupby("values"):
-        np.testing.assert_allclose(rows["d"], d[values], rtol=1e-5)
-        np.testing.assert_allclose(rows["q"], q[values], rtol=1e-5)
-        # The report's own adjusted p against the control, none for the two treatments (owner, 25
-        # December 2026; before, one over the pairs of the figure).
-        reported = [*main.loc["Round", "q_paired"], np.nan]
-        np.testing.assert_allclose(rows["q_paired"], reported, rtol=1e-6)
+    # One row for each pair, whatever values are drawn; every raw value pooled beside it.
+    np.testing.assert_allclose(pairs["d_all"], [-2.01705, -2.2319, -0.23246], rtol=1e-5)
+    against = pairs[pairs["first"].eq("siCTRL")]
+    assert len(pairs) == 3 and len(against) == 2
+    for ours, reported in (("d", "d"), ("p", "p_cells"), ("p_paired", "p_paired")):
+        sign = -1 if ours == "d" else 1  # the pair is the control minus the condition
+        np.testing.assert_allclose(
+            sign * against[ours], main.loc["Round"].loc[against["second"], reported], rtol=1e-4
+        )
 
 
 def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(public):
@@ -96,24 +94,23 @@ def test_a_raw_figure_names_its_values_and_shows_the_discoverys_own_numbers(publ
         [
             r.condition,
             f"{r.d:+.2f}",
-            p_value(r.q_cells),
+            p_value(r.p_cells),
             change(r.change),
             change(r.median_change),  # beside the mean (owner, 26 December 2026)
-            p_value(r.q_paired),
+            p_value(r.p_paired),
         ]
         for r in tests.itertuples()
     ]
-    assert "against siCTRL: on normalised values" in found.title
+    assert "compared with siCTRL (normalised values)" in found.title
     # The pair of the two siRNAs has no result in the report, so no row.
     assert len(figure.pairwise) == 3 and len(found.rows) == 2
     words = _words(figure)
-    assert "(C): statistics on raw values, the values drawn above" in words
-    assert "(B): compares the log ratios of the repeat means, the same for raw" in words
-    assert found.title in words
-    family = "Both adjusted p are over every feature and condition of the sub-experiment"
-    assert any(note.startswith(family) for note in found.notes)
-    assert "exploratory: it describes the cells imaged" in words
-    assert "reproducible across biological repeats" in found.notes[-1]
+    assert "calculated on normalised values" in words and "on raw values" not in words
+    assert "in the repeats that hold both conditions" in words
+    assert "ompares the log ratios of the repeat means" in words
+    assert found.title not in words  # the page has the table, in Details
+    assert not any("corrected" in note for note in found.notes)
+    assert "Exploratory: it describes the observations imaged" in words
 
 
 def test_nothing_overlaps_in_the_static_figure(public):
@@ -126,44 +123,26 @@ def test_nothing_overlaps_in_the_static_figure(public):
         assert not [j for j, two in enumerate(boxes[:i]) if one.overlaps(two)]
 
 
-def test_a_normalised_figure_only_gains_its_label(public):
+def test_a_normalised_figure_shows_the_same_numbers(public):
     result, objects, fovs, setup = public
     normalised = replace(setup, normalize="control_mean")
     [figure] = _figure(result, objects, fovs, normalised, "Round")
-    assert figure.report_result is None
-    words = _words(figure)
-    assert "statistics on normalised values" in words and "The report's result" not in words
+    [raw] = _figure(result, objects, fovs, setup, "Round")
+    assert figure.report_result == raw.report_result
+    pd.testing.assert_frame_equal(figure.pairwise, raw.pairwise)
 
 
-def test_the_page_shows_each_views_label_and_the_result_with_the_raw_view(public, tmp_path):
+def test_the_page_shows_one_label_and_one_result_for_both_views(public, tmp_path):
     result, objects, fovs, _ = public
     page = html_report(result, objects, fovs, tmp_path).read_text(encoding="utf-8")
     block = page[page.index('<div class="feature" data-spec="Round"') :]
-    block = block[: block.index('<div class="figure-legend">')]
-    assert block.count('data-view="raw"><strong>Statistics on raw values') == 1
-    assert block.count('data-view="normalised" hidden><strong>Statistics on normalised') == 1
-    assert block.count("<strong>Compares the log ratios of the repeat means, the same for") == 2
-    beside = re.search(r'<div class="beside" data-view="raw">(.*)', block, re.DOTALL).group(1)
-    assert beside.count("<tr><td>") == 2 and "on normalised values" in beside
+    block = block.split('<div class="feature"', 2)[1]
+    assert block.count("<strong>Calculated on normalised values") == 2
+    assert block.count("<strong>Compares the log ratios of the repeat means") == 1
+    assert block.index("<summary>Details</summary>") < block.index('<div class="beside">')
+    beside = re.search(r'<div class="beside">(.*)', block, re.DOTALL).group(1)
+    assert beside.count("<tr><td>") == 2 and "(normalised values)" in beside
     assert "querySelectorAll('[data-view]')" in page
-
-
-def test_a_sentence_under_every_figure_is_said_once_above_them(public, tmp_path):
-    result, objects, fovs, setup = public
-    path = html_report(result, objects, fovs, tmp_path)
-    page = html.unescape(path.read_text(encoding="utf-8"))
-    grid = page[page.index('<div class="feature-grid">') :]
-    above, *figures = re.split(r'<div class="feature" data-spec=', grid)
-    assert len(figures) > 1
-    [figure] = _figure(result, objects, fovs, setup, "Round")
-    # The report's result in the normalised view is the same table, so one figure's notes do.
-    shared = [note for note in figure.report_result.notes if note in above]
-    assert len(shared) == 3 and "The thick line is the median" in above
-    for said in [*shared, "The thick line is the median", "hover for its repeat, well and field"]:
-        assert grid.count(said) == 1, said
-    # What is of one figure stays with it, and the static figure keeps every sentence.
-    assert all("each biological repeat side by side" in block for block in figures)
-    assert shared[0] in _words(figure)
 
 
 @pytest.mark.parametrize("held", [1, 2])
@@ -171,10 +150,10 @@ def test_one_or_two_repeats_say_why_there_is_no_test_across_repeats(held):
     case = _case({"ctrl": REPEATS[:held], "siA": REPEATS[:held]}, {"siA": 0.4})
     [figure] = _figure(*case)
     found = figure.report_result
-    level = "adjusted p, nucleus level"
-    assert found.columns == ["condition", "d", level, "change", "change of the median"]
+    fold = "fold change of the"
+    named = ["condition", "Cohen's d", "p, randomization test"]
+    assert found.columns == [*named, f"{fold} mean", f"{fold} median"]
     assert "fewer than 3 biological repeats hold a condition and the control" in found.notes[-1]
-    assert "it describes the nuclei imaged" in found.notes[0]
 
 
 def test_fourteen_conditions_each_have_one_row_in_their_part():
@@ -199,11 +178,11 @@ def test_an_unpaired_design_has_its_result_without_the_panels():
     [figure] = _figure(*_case(layout, {"siA": 0.4}, design="unpaired"))
     assert len(figure.axes) == 1 and "(B):" not in _words(figure)
     found = figure.report_result
-    assert "over the whole table" in found.title and len(found.rows) == 1
-    assert "biological repeats" in found.notes[-1]
+    assert len(found.rows) == 1 and found.columns[-1] == "p, Welch t-test"
+    assert "exploratory" in " ".join(found.notes)
 
 
-def test_a_control_mean_that_cannot_divide_is_said_with_the_reason():
+def test_a_feature_with_negative_values_is_said_with_the_reason():
     def signed(objects):
         return objects.assign(area=objects["area"] - 20)
 
@@ -211,10 +190,19 @@ def test_a_control_mean_that_cannot_divide_is_said_with_the_reason():
     [figure] = _figure(*case)
     found = figure.report_result
     assert not case[0].discovery.tests.query("feature == 'area'")["normalised"].any()
-    assert found.title.endswith("also on raw values")
-    assert "the control mean of 'area' is negative" in found.notes[0]
+    assert found.title.endswith("(raw values)")
+    assert "the feature has negative values" in found.notes[0]
     # The other feature is normalised, as the report read it.
-    assert "on normalised values" in _figure(*case, "length")[0].report_result.title
+    assert "(normalised values)" in _figure(*case, "length")[0].report_result.title
+
+
+def test_a_feature_with_a_zero_says_that_its_repeat_means_are_raw():
+    def with_a_zero(objects):
+        return objects.assign(area=objects["area"].where(objects.index != 0, 0.0))
+
+    case = _case({"ctrl": REPEATS, "siA": REPEATS}, {"siA": 0.4}, with_a_zero)
+    title = _figure(*case)[0].report_result.title
+    assert title.endswith("(normalised values; the change and the paired t-test on raw values)")
 
 
 def test_without_the_reports_discovery_there_is_no_result():
@@ -222,9 +210,7 @@ def test_without_the_reports_discovery_there_is_no_result():
     setup = Setup(readout="area", control=CONTROL)
     [figure] = plots(objects, fovs, setup)["area"]
     words = _words(figure)
-    assert figure.report_result is None and "on raw values" in words
-    # One feature: a sentence points to the report's result.
-    assert words.count("is in “Do the conditions differ?”.") == 1
+    assert figure.report_result is None and "calculated on normalised values" in words
 
 
 def test_the_paired_p_is_the_same_in_both_views_when_it_compares_log_ratios(public):
@@ -240,8 +226,9 @@ def test_panel_c_says_when_it_compares_the_differences_of_the_values_drawn():
         return objects.assign(area=objects["area"] - 20)
 
     [figure] = _figure(*_case({"ctrl": REPEATS, "siA": REPEATS}, {"siA": 0.4}, signed))
-    said = "(B): compares the differences between the repeat means, on raw values"
-    assert said in _words(figure)
+    assert any(
+        "The change is a difference of the raw means" in note for note in figure.report_result.notes
+    )
 
 
 @pytest.mark.parametrize("missing", [["siA"], ["siA", "siB"]])
@@ -251,7 +238,7 @@ def test_a_condition_without_an_exploratory_test_says_nothing_on_its_values(miss
     result, objects, fovs, setup = _case(layout, {"siA": 0.4})
     tests = result.discovery.tests.copy()
     left = tests["condition"].isin(missing)
-    tests.loc[left, ["d", "p_cells", "q_cells"]] = np.nan
+    tests.loc[left, ["d", "p_cells"]] = np.nan
     tests.loc[left, "normalised"] = False
     tests.loc[left, "status"] = "too few values"
     ranking = replace(result.discovery, tests=tests)
@@ -261,9 +248,9 @@ def test_a_condition_without_an_exploratory_test_says_nothing_on_its_values(miss
     assert "raw values too" not in said and "also on raw" not in said
     assert "positive control mean" not in said and "but on raw values" not in said
     assert f"No nucleus-level test for {' and '.join(missing)}: too few values." in found.notes
-    assert ("on normalised values" in found.title) == (len(missing) == 1)
-    assert ("d" in found.columns) == (len(missing) == 1)
-    assert "adjusted p, repeat means" in found.columns
+    assert ("normalised values" in found.title) == (len(missing) == 1)
+    assert ("Cohen's d" in found.columns) == (len(missing) == 1)
+    assert "p, paired t-test" in found.columns
 
 
 def test_a_constant_feature_gives_no_values_in_the_title():
@@ -273,22 +260,36 @@ def test_a_constant_feature_gives_no_values_in_the_title():
     case = _case({"ctrl": REPEATS, "siA": REPEATS}, {"siA": 0.4}, constant)
     [figure] = _figure(*case, "length")
     found = figure.report_result
-    assert found.title == "The report's result for this feature, against ctrl"
+    assert found.title == "Results for this feature, compared with ctrl"
     assert any("one value everywhere" in note for note in found.notes)
     assert "(B):" not in _words(figure)
 
 
-def test_only_the_comparison_that_could_not_be_normalised_is_named_raw():
-    def signed(objects):
-        shift = np.where(objects["condition"].isin(["other", "siB"]), 60, 0)
-        return objects.assign(area=objects["area"] - shift)
+@pytest.mark.parametrize("signed", [False, True])
+def test_only_the_comparison_that_could_not_be_normalised_is_named_raw(signed):
+    """A control of zeros cannot divide its own condition; a feature with negative values is
+    raw for every condition (owner, 29 December 2026)."""
+
+    def changed(objects):
+        zero = np.where(objects["condition"] == "other", 0, objects["area"])
+        return objects.assign(area=objects["area"] - objects["area"].mean() if signed else zero)
 
     layout = {c: REPEATS for c in ("ctrl", "siA", "other", "siB")}
     control = {"condition": {"ctrl": ["siA"], "other": ["siB"]}}
-    [figure] = _figure(*_case(layout, {"siA": 0.4}, signed, control=control))
+    [figure] = _figure(*_case(layout, {"siA": 0.4}, changed, control=control))
     found = figure.report_result
-    assert found.title.endswith("but on raw values for siB vs other")
-    assert found.notes[0].startswith("Raw values for siB vs other, since")
+    if signed:
+        assert found.title.endswith("against its own control (raw values)")
+        assert found.notes[0] == (
+            "Raw values, since the feature has negative values, so a ratio to the control has "
+            "no meaning."
+        )
+        return
+    assert found.title.endswith(
+        "but raw values for siB vs other; the change and the paired t-test on raw values)"
+    )
+    assert found.notes[0].startswith("Raw values for siB vs other, since a feature is normalised")
+    assert "the control mean is zero for area" in found.notes[0]
 
 
 def test_the_share_of_a_rare_state_says_that_the_panels_use_the_cells():
@@ -299,22 +300,18 @@ def test_the_share_of_a_rare_state_says_that_the_panels_use_the_cells():
     layout = {"ctrl": REPEATS, "siA": REPEATS}
     case = _case(layout, {"siA": 0.4}, label, rare=_rare(), rare_label="mitotic")
     words = _words(_figure(*case, "mitotic share")[0])
-    assert "(C): statistics on the nuclei, each 1 (in the state) or 0, on raw values" in words
+    assert "on the nuclei, each 1 (in the state) or 0, as normalised values" in words
     assert "each point above is the share of a field" in words
     assert "the values drawn above" not in words
 
 
-def test_the_last_column_stays_clear_of_the_edge_of_a_narrow_figure():
+def test_the_panels_of_long_names_stay_inside_the_figure():
     control = "non-targeting control siRNA pool number five (Dharmacon)"
     other = "siRNA against integrin subunit beta 1 lot 2026-01 pool"
     layout = {control: REPEATS, other: REPEATS}
     [figure] = _figure(*_case(layout, {other: 0.4}, control={"condition": control}))
-    right = max(t.get_window_extent().x1 for t in figure.texts)
-    assert right <= figure.bbox.x1 - 0.1 * figure.dpi
-    # The names of the columns take several lines there, and still cover nothing.
-    [head] = [t for t in figure.texts if t.get_text() == "change of the\nmedian"]
-    box = head.get_window_extent()
-    assert not [t for t in figure.texts if t is not head and box.overlaps(t.get_window_extent())]
+    boxes = [ax.get_tightbbox() for ax in figure.axes]
+    assert min(b.x0 for b in boxes) >= 0 and max(b.x1 for b in boxes) <= figure.bbox.x1
 
 
 def test_a_table_with_one_value_per_repeat_never_says_that_raw_values_were_needed():
@@ -326,5 +323,5 @@ def test_a_table_with_one_value_per_repeat_never_says_that_raw_values_were_neede
     [figure] = _figure(result, objects, fovs, setup)
     found = figure.report_result
     said = " ".join([found.title, *found.notes])
-    assert "on raw values" not in said and "positive control mean" not in said
-    assert found.rows[0][0] == "siA" and "adjusted p, repeat means" in found.columns
+    assert "raw values" not in said and "positive control mean" not in said
+    assert found.rows[0][0] == "siA" and "p, paired t-test" in found.columns

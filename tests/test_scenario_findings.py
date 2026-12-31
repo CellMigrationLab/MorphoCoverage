@@ -52,7 +52,7 @@ def test_one_condition_declared_the_control_gives_the_real_reason_in_question_9(
             loaded.objects, loaded.fovs, Setup(**loaded.setup), feature_tables=loaded.feature_tables
         )
     headline = result.document.headlines["conditions"]
-    assert "the FOV table holds one condition, ctrl, so no other condition" in headline
+    assert headline == "Only one condition: nothing to compare"
     assert "needs a control condition" not in headline
 
 

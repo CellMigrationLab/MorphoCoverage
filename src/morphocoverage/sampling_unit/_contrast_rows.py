@@ -15,16 +15,17 @@ import numpy as np
 
 from .._seeds import group_rng
 from ..metadata import REPEAT_COLUMN
-from ..schema import ValidatedInput
 from ..statistics import cohen_d, field_sample, fields_holding, jcs_effect_size
+from ._common import Groups
 from ._groups import NO_CONTROL, Described
 from ._units import (
     FIELD,
+    Side,
+    compared_units,
     control_label,
     randomization_test,
     reference_of,
     separation_d,
-    side_units,
     sides,
     unit_means,
     values_per_repeat,
@@ -37,7 +38,7 @@ from .object_rules import RANDOM_OBJECTS, WHOLE_FOVS
 class _ContrastRun(NamedTuple):
     """The checked arguments and the analysis groups of one condition_contrast call."""
 
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]]
+    all_groups: Groups
     described: Described
     feature: str
     control: Mapping[str, Any] | None
@@ -64,8 +65,10 @@ def _contrast_rows(
     pooled: dict[Any, dict[str, Any]] = {}
     # Each reference's observations by repeat (one reference with a single control).
     control_cells: dict[Any, dict[Any, np.ndarray]] = {}
-    for repeat, condition in contrasts:
-        row, effects = _contrast_row(run, repeat, condition, pooled, control_cells)
+    chosen = [sides(run.described, *contrast) for contrast in contrasts]
+    read = compared_units(run.all_groups, run.feature, chosen, run.technical_col)
+    for contrast, compared, units in zip(contrasts, chosen, read, strict=True):
+        row, effects = _contrast_row(run, contrast, compared, units, pooled, control_cells)
         rows.append(row)
         effect_rows += effects
     for side in pooled.values():
@@ -75,14 +78,16 @@ def _contrast_rows(
 
 def _contrast_row(
     run: _ContrastRun,
-    repeat: Any,
-    condition: Any,
+    contrast: tuple[Any, Any],
+    compared: tuple[list[dict[str, Any]], list[dict[str, Any]]],
+    units_of: tuple[Side, Side],
     pooled: dict[Any, dict[str, Any]],
     control_cells: dict[Any, dict[Any, np.ndarray]],
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """One contrast's row and its effect-size rows; its sides added to pooled and
+    """The row of one contrast (repeat, condition) and its effect-size rows; its sides
+    (``compared``: their groups, ``units_of``: their fields) added to pooled and
     control_cells. A repeat without the control gives a row without a test."""
-    treated, controls = sides(run.described, repeat, condition)
+    (repeat, condition), (treated, controls) = contrast, compared
     base = {
         REPEAT_COLUMN: repeat,
         "condition": condition,
@@ -91,8 +96,7 @@ def _contrast_row(
     }
     if not controls:
         return {**base, **_NO_TEST, "status": f"{NO_CONTROL} {run.repeat_col}={repeat}"}, []
-    t_units, t_acquired = side_units(run.all_groups, run.feature, treated, run.technical_col)
-    c_units, c_acquired = side_units(run.all_groups, run.feature, controls, run.technical_col)
+    (t_units, t_acquired), (c_units, c_acquired) = units_of
     t_objects = np.concatenate([f for u in t_units for f in u])
     c_objects = np.concatenate([f for u in c_units for f in u])
     rng = group_rng(run.random_state, base)
@@ -115,7 +119,6 @@ def _contrast_row(
             if units > FEW_UNITS_D
             else np.nan
         ),
-        "p_bonferroni": np.nan,
         "effect_full": jcs_effect_size(t_objects, c_objects),
     }
     reference = reference_of(run.described, condition, run.control, run.condition_col)
@@ -124,7 +127,7 @@ def _contrast_row(
         pooled[condition]["held"] = tuple(
             values_per_repeat(run.all_groups, run.feature, side) for side in (treated, controls)
         )
-    # Question 2 with a control: do the fields acquired resolve this difference? Its own
+    # “Did I image enough?” with a control: do the fields acquired resolve this difference? Its own
     # generator, so the draws below are unchanged.
     own = group_rng(run.random_state, {**base, "question": "enough"})
     row.update(sampling_row(t_units, c_units, row["d_objects"], own))
@@ -269,7 +272,6 @@ _NO_TEST = {
     "permutation_unit": FIELD,
     "distinct_assignments": np.nan,
     "p_value": np.nan,
-    "p_bonferroni": np.nan,
     "p_exact": False,
     "p_floor": np.nan,
     "effect_full": np.nan,

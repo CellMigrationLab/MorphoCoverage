@@ -29,7 +29,7 @@ In one line each:
   assume a representative sample of objects; a microscope acquires objects
   through spatial fields. Does that difference matter for this dataset?
 - **REPORT: can I trust the experiment I already performed?** Can I detect
-  the phenotype? Did I sample enough? What am I still missing? What limited me?
+  the phenotype? Did I image enough? What am I still missing? What limited me?
   Which images should I inspect? What can these data not tell me? Do the
   conditions differ, and how confidently?
 - **OPTIMISE: how should I design the next experiment?** How many FOVs? How
@@ -72,8 +72,8 @@ guide is the first run:
    - [Running a report](report/running_a_report.md): the design scan, the guided
      session, `report`, the HTML page;
    - [The report's questions](report/questions.md), in the order of the page;
-   - [Did I sample enough?](report/did_i_image_enough.md);
-   - [Do the conditions differ?](report/conditions.md): the tests, several controls and
+   - [Did I image enough?](report/did_i_image_enough.md);
+   - [Do the features differ between conditions?](report/conditions.md): the tests, several controls and
      the contrast table;
    - [Figures](report/figures.md) and [Feature tables and maps](report/feature_tables_and_maps.md),
      with the separation score;
@@ -88,8 +88,9 @@ guide is the first run:
    - [Sampling objectives](optimise/sampling_objectives.md);
    - [Benchmarking](optimise/benchmarking.md): rules scored at matched risk;
    - [Parameter-search scores](optimise/parameter_search_scores.md): one score per trial of a
-     segmentation or feature-extraction parameter search, `score_parameter_trial`, and the best
-     trial against chance, `max_over_trials_reference`.
+     segmentation or feature-extraction parameter search, `score_parameter_trial`, the best
+     trial against chance, `max_over_trials_reference`, and the best weights of the feature tables,
+     `try_table_weights`.
 5. LIVE, in `live/`:
    - [The live session](live/live_session.md): `live_session`, `LiveFolder`, `LiveTables`;
    - [Stopping rules](live/stopping_rules.md): reading a stop, and its calibration;
@@ -106,7 +107,8 @@ guide is the first run:
    - [Open work](../developer/common/open_work.md), in order.
 
 Records, kept as they were written: [preliminary findings](../developer/preliminary_findings.md),
-[audits](../developer/audit/README.md) and [proposals](../developer/proposals/candidate_estimators_roadmap.md).
+[audits](../developer/audit/README.md) and [proposals](../developer/proposals/candidate_estimators_roadmap.md), with
+[whether the advice of the report holds](../developer/proposals/does-the-advice-hold.md) against a known truth.
 
 ## Reading the question tables
 

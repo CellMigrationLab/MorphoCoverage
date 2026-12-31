@@ -1,1 +1,0 @@
-- Data format guide: the text for an unpaired design says that the exploratory screen still runs, and when to declare `design = "unpaired"`.

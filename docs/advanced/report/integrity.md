@@ -55,7 +55,7 @@ look like any field's.
 `integrity_checks(objects, fovs, feature_cols=...)` compares every acquired
 field with every other one, across groups, on the declared features. With
 [other feature tables](feature_tables_and_maps.md#other-feature-tables-embeddings),
-the report and the scan run the checks on the explainable features and on
+the report and the scan run the checks on the named features and on
 each table apart, and give the union, naming the table each copy was found in
 (owner, 2026-10-06): pooled, a copy confined to one table, an embedding
 computed twice for one image, was missed.
@@ -92,6 +92,11 @@ through float32 (parquet, HDF5, `.npy`) or a six-digit export still matches:
 - **repeated within a field**: a field holds many of its observations twice
   ("the field holds its observations 1 to 28 again from observation 29": a table
   appended to itself, or merged with one that has a row per channel);
+  With values in fewer than 3 continuous features, observations can be equal by
+  chance (an area in whole pixels and the diameter calculated from it: about 17
+  of 376 nuclei in each field). For "shared observations" and "repeated within a
+  field" they then count only when they are half the smaller field; a run of 10
+  in the same order is always found, as a repeated block;
 - **repeated field summary**: two fields with the same number of
   observations and the same mean of every feature (to 12 significant digits)
   although their observations differ (a summary row copied).
@@ -136,8 +141,8 @@ integrity=True)`): what the tables hold includes the structure to inspect
 before reading any answer. Findings are grouped by check and pair of groups
 (28 copies from one well into another make one line, not 28) and the list is
 capped. They do not change any other analysis, but the report says so: the
-fields they name are listed under "6. Which fields should I look at?" and in
-"What this dataset cannot tell me", since every answer counts them as
+fields they name are listed under "Any issues with your measurements?" and in
+"What can this report not tell?", since every answer counts them as
 independent fields.
 
 ## 5. How they were validated

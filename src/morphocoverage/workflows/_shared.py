@@ -50,6 +50,7 @@ from ..sampling_unit import (
     fov_clustering,
     object_rule_check,
 )
+from ..sampling_unit._text_bank import section
 from ..schema import ValidatedInput, validate_input_tables
 from ..statistics import log_scale
 from ..strategies import FixedFOVStrategy
@@ -62,6 +63,8 @@ from ._feature_space import attached, table_columns, unusual_space
 from ._rare_share import compared_columns
 from ._shared_parts import feature_results, unusual_clustering, unusual_result
 from .setup import Setup
+
+TEXT = section("document")
 
 
 class DataCheckWarning(UserWarning):
@@ -271,11 +274,7 @@ def replay_rules(
             **decided.settings,
             "criteria": [c.parameters for c in criteria],
             "labels": {c.name: c.label for c in criteria},
-            **(
-                {"values": "stopping rules on raw values; outcome criteria on normalised values"}
-                if prepared is not raw
-                else {}
-            ),
+            **({"values": TEXT.settings["values"]} if prepared is not raw else {}),
         },
     )
 
@@ -329,10 +328,7 @@ def report_only(sufficiency: SufficiencyReport, setup: Setup) -> SufficiencyRepo
     declared = {rule.config_id for rule in setup.stopping_rules()}
     enough = sufficiency.enough.copy()
     extra = ~enough["config_id"].isin(declared)
-    enough.loc[extra, "answer"] = (
-        "report-only rule, not one of the setup's rules (not run live, not calibrated): "
-        + enough.loc[extra, "answer"]
-    )
+    enough.loc[extra, "answer"] = TEXT.settings["report only"] + enough.loc[extra, "answer"]
     return replace(sufficiency, enough=enough)
 
 
@@ -385,9 +381,7 @@ def control_checks(
     common = setup.common
     pooled = pooled_columns(objects, fovs, setup, list(reference))
     if pooled:
-        reasons["unit"] = pooling_reason(
-            "the object-rule check against the control is", setup, pooled
-        )
+        reasons["unit"] = pooling_reason(TEXT.not_assessed["rule check"], setup, pooled)
         if setup.features or setup.embedding_only:
             reasons["profile"] = pooling_reason(
                 f"unusual {setup.unit_words} and their clustering are", setup, pooled
@@ -404,7 +398,7 @@ def control_checks(
             random_state=setup.random_state,
             **common,
         )
-    # On the explainable features when there are any, whatever the other tables; without
+    # On the named features when there are any, whatever the other tables; without
     # them, on the tables' weighted combined space (owner, 2026-10-06), each relative to its
     # own control in its repeat (plan v2).
     raw_columns = unusual_space(objects, fovs, setup)[0]
@@ -448,25 +442,17 @@ def conditions(
     held = fovs[CONDITION_COLUMN].nunique() if CONDITION_COLUMN in fovs.columns else 0
     if setup.compares and held == 1:  # the real reason, not the generic need (F10)
         only = fovs[CONDITION_COLUMN].dropna().iloc[0]
-        reasons["conditions"] = (
-            f"not applicable: the FOV table holds one condition, {only}, so no other "
-            "condition is compared with the control"
-        )
+        reasons["conditions"] = TEXT.not_assessed["one condition"].format(condition=only)
     if not setup.compares and setup.control is None and held > 1:
         reasons["conditions"] = f"not applicable: {NO_CONTROL}"  # plan v2 (owner, 2026-10-06)
     if not (setup.compares and held > 1):
         return {}
     pooled = pooled_columns(objects, fovs, setup, [CONDITION_COLUMN, REPEAT_COLUMN])
     if pooled:
-        reasons["conditions"] = pooling_reason(
-            "the condition contrast and the feature ranking are", setup, pooled
-        )
+        reasons["conditions"] = pooling_reason(TEXT.not_assessed["contrast"], setup, pooled)
         return {}
-    results = {"contrast": readout_contrast(objects, fovs, setup)}
-    compared = compared_columns(setup)
-    if len(compared) > 1:
-        results.update(feature_results(objects, fovs, setup, results["contrast"], compared))
-    return results
+    contrast = readout_contrast(objects, fovs, setup)
+    return feature_results(objects, fovs, setup, contrast, compared_columns(setup))
 
 
 def readout_contrast(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> ConditionContrast:
@@ -480,7 +466,6 @@ def readout_contrast(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) ->
         random_state=setup.random_state,
         fields_independent=setup.fields_independent,
         scale=setup.scale_of(setup.readout),
-        families=setup.families(fovs),  # declared experiments (audit 10, 2026-10-06)
         **({"control": setup.control} if table is None else {"contrasts": table}),
         **setup.common,
     )

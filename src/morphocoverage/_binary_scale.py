@@ -124,6 +124,17 @@ def scaled_exactly(*arrays: np.ndarray) -> tuple[tuple[np.ndarray, ...], bool]:
     return tuple(np.ldexp(a, low) for a in arrays), True
 
 
+# One side of a comparison: its number of values, their mean and variance.
+Side = tuple[int, float, float]
+
+
+def pooled_sd(first: Side, second: Side) -> float:
+    """The SD of both sides together, that of Cohen's d: the root of their variances, each
+    weighed by its number of values less one."""
+    (n1, _, var1), (n2, _, var2) = first, second
+    return math.sqrt(max(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2), 0.0))
+
+
 def _fractions(values: np.ndarray) -> list[Fraction]:
     return [Fraction(float(x)) for x in np.asarray(values, dtype=float).ravel()]
 

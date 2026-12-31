@@ -4,7 +4,7 @@ Every analysis needs a sampling unit. It is the field of view by default (``posi
 ``image_file``, ``fov_id``), or the column ``Setup(fov_col=...)`` names, such as a well or an
 animal. When the tables have neither, each row is its own sampling unit: a western blot has no
 field, and one value per lane. A row stands in for a field where the conditions are compared, and
-only there: "Did I sample enough?" and the Foundation say that no field was recorded
+only there: "Did I image enough?" and the Foundation say that no field was recorded
 (``with_unit_note``).
 
 ``with_sampling_unit`` completes the tables given without a FOV table; tables with one are
@@ -32,6 +32,7 @@ from ..metadata import (
     column_has_values,
 )
 from ..retrospective.report import NO_FIELD, REPORT_TITLE
+from ..sampling_unit._text_bank import section
 from ..schema import MissingFovTableWarning, fov_table_from_observations
 from ._scan_fields import ADDED_FOV_COLUMN, fov_column, row_names, rows_are_units
 from ._scan_parts import groups_with_values
@@ -41,15 +42,13 @@ if TYPE_CHECKING:
     from ..retrospective import MicroscopistReport
     from .setup import Setup
 
+TEXT = section("declared")
+
 UNIT_KEY = "sampling_unit"  # the setting that says it
-ROWS = "Sampling unit: each row, as no column names a field of view and none was chosen."
-# The answers on the fields themselves, by question, and what the report says in their place.
-FIELD_ANSWERS = ("unit", "enough")
+ROWS = TEXT.unit["rows"]
+# What was measured on the fields themselves, and what the report says in its place.
 FIELD_RESULTS = ("variability", "object_rules", "sufficiency")
-NO_FIELD_TEXT = (
-    "Not assessed: no field recorded. Each row counts as one field for comparing the conditions "
-    "only."
-)
+NO_FIELD_TEXT = TEXT.unit["not assessed"]
 
 
 # Names that are likely a field's, though not read as one ("FOV", "image name", ...).
@@ -107,14 +106,11 @@ def _rows_said(objects: pd.DataFrame, setup: Setup, readings: str | None) -> str
     found = f" {readings}" if readings else ""
     if like:
         named = listing([repr(c) for c in like], 3)
-        found += (
-            f" The table has {named}: if it names the field, choose it as the sampling unit "
-            f"(in Python, Setup(fov_col={like[0]!r}))."
-        )
+        found += " " + TEXT.unit["named"].format(columns=named, first=like[0])
     if empty:
         found += f" The table's {listing([repr(c) for c in empty], 3)} is empty."
-    if row_names_for(objects) is None:  # the report keeps its own words
-        found = f" Where this report says field, read row.{found}"
+    if row_names_for(objects, setup) is None:  # the report keeps its own words
+        found = TEXT.unit["say row"].format(found=found)
     return ROWS + found
 
 
@@ -151,26 +147,35 @@ def rows_screened(result: Any) -> Any:
     return replace(result, settings={**result.settings, NO_FIELD_KEY: True})
 
 
-def with_unit_note(document: MicroscopistReport, said: str | None) -> MicroscopistReport:
+def with_unit_note(
+    document: MicroscopistReport, said: str | None, single: bool = False
+) -> MicroscopistReport:
     """``document`` with what its sampling unit is, first among the notes every answer is read
     with; unchanged when its fields are fields of view (``said`` is ``None``). When each row is
     the unit, no field was recorded: it stands in for one where the conditions are compared, and
-    the answers on the fields themselves are not assessed (owner, 2026-12-23)."""
+    "Did I image enough?" is not assessed (owner, 2026-12-23), and why fields are counted is
+    not asked. With one value for each condition and repeat (``single``) nothing limits the
+    sampling within a repeat, so that is not asked either (owner, 29 December 2026)."""
     if said is None:
         return document
     document = replace(document, notes=(said, *document.notes))
     if not no_field(said):
         return document
     text = wrap(NO_FIELD_TEXT, 2, hang=2)
-    return replace(
-        document,
-        title=document.title.replace(REPORT_TITLE, "Report", 1),
-        sections=document.sections | dict.fromkeys(FIELD_ANSWERS, text),
-        short=document.short | dict.fromkeys(FIELD_ANSWERS, text),
-        headlines=document.headlines | dict.fromkeys(FIELD_ANSWERS, NO_FIELD),
-        statuses=document.statuses | dict.fromkeys(FIELD_ANSWERS, Status.NOT_ASSESSED),
-        inputs=document.inputs | dict.fromkeys(FIELD_ANSWERS, "not assessed"),
-    )
+    said_of = {
+        "sections": text,
+        "short": text,
+        "headlines": NO_FIELD,
+        "statuses": Status.NOT_ASSESSED,
+        "inputs": "not assessed",
+    }
+    left = {"unit", "profile"} if single else {"unit"}
+    parts: dict[str, Any] = {
+        name: {k: v for k, v in getattr(document, name).items() if k not in left}
+        | {"enough": value}
+        for name, value in said_of.items()
+    }
+    return replace(document, title=document.title.replace(REPORT_TITLE, "Report", 1), **parts)
 
 
 def with_sampling_unit(
@@ -184,7 +189,11 @@ def with_sampling_unit(
         if isinstance(fovs, pd.DataFrame) and rows_are_units(objects, fovs):
             readings = readings_said(objects, setup.observation_unit)
             return SampledTables(
-                objects, fovs, False, _rows_said(objects, setup, readings), row_names_for(objects)
+                objects,
+                fovs,
+                False,
+                _rows_said(objects, setup, readings),
+                row_names_for(objects, setup),
             )
         if rebuilt and setup.fov_col is not None:  # as the design scan completes the tables
             return SampledTables(objects, fovs, rebuilt, *_unit_said(setup.fov_col, objects))
@@ -199,7 +208,7 @@ def with_sampling_unit(
         said = _rows_said(given, setup, readings_said(objects, setup.observation_unit))
     fovs = _units_table(objects, column, setup)
     if rows:
-        return SampledTables(objects, fovs, False, said, row_names_for(objects))
+        return SampledTables(objects, fovs, False, said, row_names_for(objects, setup))
     return SampledTables(objects, fovs, True, *_unit_said(column, objects))
 
 
@@ -210,8 +219,8 @@ def _unit_said(column: str, objects: pd.DataFrame) -> tuple[str | None, Any]:
         return None, None
     names, said = unit_names(column, objects), f"Sampling unit: {column!r}"
     if names is None:
-        return f"{said}. Where this report says field, read {column}.", None
-    return f"{said}, in place of the field of view.", names
+        return TEXT.unit["say it"].format(said=said, column=column), None
+    return TEXT.unit["in place"].format(said=said), names
 
 
 def _units_table(objects: pd.DataFrame, column: str, setup: Setup) -> pd.DataFrame:
@@ -230,5 +239,5 @@ def _declared(setup: Setup) -> list[str]:
     """The columns of the unit's table a Setup names: the control's, the order, the stage."""
     selectors = (setup.control, getattr(setup.positive, "selector", None))
     named = [c for s in selectors if isinstance(s, Mapping) for c in s]
-    one = [setup.acquisition_order_col, setup.experiment]
-    return [*named, *(c for c in one if isinstance(c, str)), *(setup.stage_cols or ())]
+    order = [setup.acquisition_order_col] if setup.acquisition_order_col is not None else []
+    return [*named, *order, *(setup.stage_cols or ())]

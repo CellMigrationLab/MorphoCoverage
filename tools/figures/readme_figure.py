@@ -14,7 +14,7 @@ MorphoCoverage 0.3.0 candidate d9e596c, aim population, readout Cells__area).
 
 - Input: the design drawn from the output's coverage/Cells/fovs.parquet and objects table (one
   square per FOV, one dot per cell, grouped by biological repeat).
-- Questions: the report's "At a glance" rows and markers, parsed from its report.html, shown
+- Questions: the report's "In short" rows and markers, parsed from its report.html, shown
   under short names (SHORT below).
 - Output: a screenshot of report.html (headless Google Chrome) and panel A of the report's
   figures/Cells__area.png at its own pixels.
@@ -52,19 +52,19 @@ CHIP_COLOURS = {"ok": "#2e7d32", "caution": "#b26a00", "na": "#6b6b6b", "bad": "
 SHORT = {  # the report's question -> the short name shown
     "The data": "Data clean?",
     "Fields to check (quality control)": "Fields to check?",
-    "Are there populations or groups of cells?": "Groups of cells?",
-    "Do the conditions differ?": "Conditions differ?",
-    "Did I sample enough?": "Imaged enough?",
+    "Are there distinct groups of cells?": "Groups of cells?",
+    "Do the features differ between conditions?": "Conditions differ?",
+    "Did I image enough?": "Imaged enough?",
     "What limits the sampling?": "Sampling limit?",
     "Why count fields, and not only cells?": "Why count fields?",
-    "Can these features detect what I care about?": "Features sensitive?",
+    "Would I see a known effect?": "Features sensitive?",
 }
 WIDTH, HEIGHT = 16, 5.4
 OUT = Path("docs/images/morphocoverage_report_cells_area.png")
 
 
 def glance(report: str) -> list[tuple[str, str, str, str]]:
-    """Return the report's At a glance rows: question, chip kind, chip word, answer."""
+    """Return the report's In short rows: question, chip kind, chip word, answer."""
     rows = re.findall(
         r'<span class="q">(.*?)<br><span class="chip (\w+)"><span aria-hidden="true">.*?</span> '
         r'(.*?)</span></span><span class="a">(.*?)</span></a>',

@@ -142,7 +142,7 @@ def test_i6_the_positive_control_pairs_within_repeats_by_default_and_prints_pool
 
 def test_i15_declaration_claims_new_phenotypes_only_with_a_definition_of_new():
     text = " ".join(_setup().declaration())
-    assert "new phenotypes are not assessed (no definition of new" in text
+    assert "new phenotypes are not assessed (the setting novelty was not given" in text
     assert "and new phenotypes; definition of new: not declared" not in text
     assert "normalizes the mean-precision rule" not in Setup.__doc__
     assert "object_rule_check" in Setup.__doc__
@@ -362,13 +362,13 @@ def test_the_setup_declares_a_scale_per_feature_and_refuses_what_it_cannot_use()
     assert setup.scale_of("shape") is None  # undeclared: the automatic rule
     with pytest.raises(ValueError, match="'ratio' or 'difference'"):
         Setup(readout="area", features=("area",), scales={"area": "log"})
-    with pytest.raises(ValueError, match="not declared explainable features"):
+    with pytest.raises(ValueError, match="not declared named features"):
         Setup(readout="area", features=("area",), scales={"speed": "ratio"})
 
 
 # Setup.__post_init__: each message, and the first check that fires when two would.
 SETUP_ERRORS = [
-    ({"readout": ""}, TypeError, "readout must be one column name (None: no explainable features)"),
+    ({"readout": ""}, TypeError, "readout must be one column name (None: no named features)"),
     ({"features": "area"}, TypeError, "features must be a sequence, not a string"),
     ({"intensity_features": "x"}, TypeError, "intensity_features must be a sequence, not a string"),
     ({"group_cols": "x"}, TypeError, "group_cols must be a sequence of column names"),
@@ -541,12 +541,9 @@ def test_the_declaration_short_form_names_the_rules_and_states_each_caveat_once(
 def test_changing_what_was_passed_in_never_changes_a_setup():
     # The dictionaries were the caller's own, so a checked declaration could change (#542).
     control = {"condition": {"ctrl": ["A"], "vehicle": ["B"]}}
-    experiment = {"A": "one", "B": "two"}
-    setup = Setup(readout="area", control=control, experiment=experiment)
+    setup = Setup(readout="area", control=control)
     control["condition"]["ctrl"].append("C")
-    experiment["A"] = "two"
     assert setup.control == {"condition": {"ctrl": ["A"], "vehicle": ["B"]}}
-    assert setup.experiment == {"A": "one", "B": "two"}
     with pytest.raises(TypeError):
         setup.control["condition"] = "D"
     assert replace(setup, readout="length").control == setup.control

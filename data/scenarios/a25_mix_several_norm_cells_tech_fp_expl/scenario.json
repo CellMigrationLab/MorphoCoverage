@@ -1,7 +1,7 @@
 {
  "name": "a25_mix_several_norm_cells_tech_fp_expl",
  "kind": "axes",
- "checks": "features; own controls and the rows across experiments; normalised and centred views; a fingerprint on the explainable features",
+ "checks": "features; own controls and the rows across experiments; normalised and centred views; a fingerprint on the named features",
  "axes": {
   "tables": "mix",
   "controls": "several",
@@ -82,13 +82,13 @@
   ],
   "not_applicable": {},
   "table_column": true,
-  "headlines": {
-   "enough": "the covariance fingerprint of the explainable features within its tolerance"
-  },
   "separation_spaces": [
    "Combined",
    "DINO1",
-   "Explainable"
+   "Named features"
+  ],
+  "full": [
+   "The covariance fingerprint of the named features, read on"
   ],
   "contrast_kinds": [
    "across_normalised",

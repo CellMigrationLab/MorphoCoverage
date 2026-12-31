@@ -22,7 +22,6 @@ ratio from the fields of ``hybrid`` that were chosen at random (elsewhere, that 
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -31,7 +30,7 @@ import numpy as np
 
 from morphocoverage.retrospective.stage import dispersed_order
 
-from .runner import Method, Module, Point, Rule, main
+from .runner import Method, Module, Point
 from .tissue import Imaged, acquire, tissue_from
 
 BUDGET = 40
@@ -141,8 +140,5 @@ MODULE = Module(
     simulate=simulate,
     points=tuple(Point(name, "stress", params) for name, params in SCENARIOS.items()),
     methods=METHODS,
-    rules=(Rule("main", gate="", coverage=False, objective="share_error", maximise=False),),
+    shows=("found_5", "found_10", "found_20", "share_ratio", "share_error", "random_part_ratio"),
 )
-
-if __name__ == "__main__":
-    main("decisions.scout", sys.argv[1:])

@@ -59,7 +59,7 @@ def test_the_questions_are_asked_and_the_answers_saved(tmp_path):
     setup = result.setup
     assert setup.readout == "area" and setup.features == ("area", "aspect")
     assert setup.fingerprint[0].threshold == pytest.approx(0.15)
-    assert setup.novelty is not None
+    assert setup.novelty is None  # new kinds: only when asked for (owner, 2026-12-29)
 
 
 def test_saved_answers_are_continued_or_deleted(tmp_path):
@@ -185,7 +185,7 @@ def test_the_session_ends_with_the_report_saved(tmp_path):
     assert "report.html, one file to open with a double click" in script.text
     assert (tmp_path / f"{tmp_path.name}.zip").exists()
     page = (tmp_path / "report.html").read_text()
-    assert "All 3 features at once" in page and "embedding-data" in page
+    assert "Do the conditions look different overall?" in page and "embedding-data" in page
     for name in ("area", "pca_raw", "umap_raw", "pca_normalised", "umap_normalised"):
         for kind in ("png", "pdf"):
             assert (tmp_path / "figures" / f"{name}.{kind}").exists()
@@ -355,15 +355,14 @@ def _eight_features():
     return objects.assign(**{f"f{i}": values[:, i] for i in range(8)})
 
 
-def test_many_features_are_said_once_in_the_session_s_own_words(tmp_path):
-    """The session silenced the warning; then it was printed twice, with a file name and advice
-    on a Setup that the session never asks for (#658)."""
+def test_many_features_need_no_warning_when_new_kinds_are_not_asked_for(tmp_path):
+    """The warning is on the definition of new, which the session never asks for (#658)."""
     answers = ["y", "", "", "", "", "both", "all", "", "", ""]
     with warnings.catch_warnings(record=True) as given:
         warnings.simplefilter("always")
         result, script = _run(_eight_features(), tmp_path, answers, n_jobs=1)
-    assert result.report is not None and result.setup.novelty is not None
-    assert script.said.count(f"Note: {MANY}") == 1
+    assert result.report is not None and result.setup.novelty is None
+    assert MANY not in script.said
     assert [w for w in given if issubclass(w.category, NoveltyDimensionWarning)] == []
 
 
@@ -379,6 +378,7 @@ def test_the_answers_setup_warns_in_the_same_words():
         readout="f0",
         observation_unit="cell",
         fingerprint_tolerance=0.2,
+        new_kinds=True,
     )
     with pytest.warns(NoveltyDimensionWarning) as given:
         answers.setup(scan_design(objects, feature_cols=many))
@@ -395,7 +395,7 @@ def test_a_fingerprint_with_other_tables_has_one_criterion_per_table():
         observation_unit="cell",
         fingerprint_tolerance=0.2,
     )
-    # Owner, 2026-10-06: the explainable features and each table apart, each its verdict.
+    # Owner, 2026-10-06: the named features and each table apart, each its verdict.
     explainable, dino = answers.fingerprint({"DINOv2": tuple(f"d{i}" for i in range(8))})
     assert explainable.metric.features == ("area", "aspect")
     assert dino.metric.features == tuple(f"d{i}" for i in range(8))
@@ -511,7 +511,6 @@ def test_answers_name_every_optional_answer():
         positive={"condition": "YAP"},
         rare_label="m",
         fingerprint_tolerance=0.1,
-        experiment={"a": "e1", "A": "e2"},
         scales={"area": "log"},
         dataset={
             "feature_tables": [
@@ -528,9 +527,8 @@ def test_answers_name_every_optional_answer():
         "One row is a cell.",
         "Other feature tables: D (non-explainable, a DataFrame), E (explainable, x.csv).",
         "Positive control: YAP.",
-        "Phenotype column: m (its share as the rare target, seen in 3 fields with 95% chance).",
+        "Phenotype column: m (its share as the rare target, seen in 2 fields with 95% chance).",
         "Fingerprint tolerance: 10%.",
-        "Experiments, each corrected on its own: e1 and e2.",
     ]
 
 
@@ -575,12 +573,10 @@ def test_357_saved_labels_keep_their_type(tmp_path):
         "area",
         "cell",
         positive={"condition": day},
-        experiment={1: "first", 2: "second"},
     )
     save_answers(tmp_path, answers)
     loaded = load_answers(tmp_path)
     assert loaded.control == {"condition": 1} and loaded.positive == {"condition": day}
-    assert loaded.experiment == {1: "first", 2: "second"}
     with pytest.raises(TypeError, match="write that column as text"):
         save_answers(tmp_path, replace(answers, positive={"condition": object()}))
 

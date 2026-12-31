@@ -593,7 +593,7 @@ def _measured(
             )
         except ValueError as error:
             raise _refused(EXPORT_MALFORMED, str(error)) from error
-        notes.insert(0, values_note(measured))
+        notes.insert(0, values_note(measured, unit))
         tables = {name: (table, *found.tables[name][1:]) for name, table in measured.tables.items()}
         found = replace(found, objects=measured.objects, tables=tables, dropped=measured.dropped)
     return replace(found, notes=tuple(note for note in (specks, *notes) if note))

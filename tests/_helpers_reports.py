@@ -19,6 +19,7 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import report
 
 # The run's folder, set by conftest.py and inherited by its worker processes.
@@ -57,3 +58,8 @@ def _build(kept: Path, objects: Any, fovs: Any, setup: Any, options: dict[str, A
     with os.fdopen(handle, "wb") as file:
         pickle.dump(result, file)
     os.replace(part, kept)
+
+
+def across_of(result: Any) -> Any:
+    """The table across repeats of a report, as its page reads it."""
+    return across_frame(result.discovery, result.setup.unit_word)

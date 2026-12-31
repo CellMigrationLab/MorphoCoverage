@@ -1,12 +1,12 @@
-"""Question 2's guard: a definition of new that calls a homogeneous population new says nothing.
+"""“Did I image enough?” guard: a definition of new that calls a homogeneous population new says
+nothing.
 
 ``strategies.novelty_null`` measures a definition's own false-alarm rate at a group's size and
-feature count. Question 3 and the fields to check already stop listing new states where that
-rate is above 20%; question 2 must do the same (audit of the THBS5 and Silencing reports, A2):
-a "chance of a new state in one more field" and the "fields still needed" read from such a
-definition are not evidence about the biology. A group in that case keeps its counts but gets
-``uninformative`` (the reason) and ``null_rate`` in the ``next_fov`` table.
-"""
+feature count. “What limits my sampling?” and the fields to check already stop listing new states
+where that rate is above 20%; “Did I image enough?” must do the same (audit of the THBS5 and
+Silencing reports, A2): a "chance of a new state in one more field" and the "fields still needed"
+read from such a definition are not evidence about the biology. A group in that case keeps its
+counts but gets ``uninformative`` (the reason) and ``null_rate`` in the ``next_fov`` table."""
 
 from __future__ import annotations
 

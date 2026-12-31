@@ -1,5 +1,5 @@
 """The tests behind the reading (owner, 2026-10-02, after an audit): one correction family on
-the page, the tests explained before their tables, p and the adjusted p in their own columns,
+the page, the tests explained before their tables, p and the p in their own columns,
 and no version of the cell-level screen whose control comes from other repeats."""
 
 import html
@@ -17,16 +17,16 @@ from _helpers_sampling_unit import _tables as _discovery_tables
 
 from morphocoverage.sampling_unit.discovery import feature_discovery
 from morphocoverage.sampling_unit.reading_text import LIMITED_REPLICATION
+from morphocoverage.sampling_unit.repeats_verdict import across_frame
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._families import _CELL_VERSIONS, shared_family
-from morphocoverage.workflows._html_across import _across, across_frame
-from morphocoverage.workflows._html_maps import _batch_words
-from morphocoverage.workflows._html_render import adjusted_p
-from morphocoverage.workflows._html_sections import _heatmap_key
+from morphocoverage.workflows._html_across import _across
+from morphocoverage.workflows._html_heatmap import _legend
+from morphocoverage.workflows._html_map_text import batch_words
 from morphocoverage.workflows._html_tests import _cells, _other_versions
 
 # A q left on the page: before a number or comparison, in brackets, before a colon, or
-# corrected / uncorrected (docs/advanced/report/conditions.md: the adjusted p throughout).
+# corrected / uncorrected (docs/advanced/report/conditions.md: the p throughout).
 _Q = re.compile(r"(?<![\w-])q(?: ?[<≤=:]| \d| (?:un)?corrected\b|\))|\(q\)")
 
 
@@ -36,21 +36,21 @@ def screen():
     return objects, fovs, result
 
 
-def test_the_readout_takes_the_correction_of_every_feature(screen):
+def test_the_readout_takes_the_discoverys_numbers(screen):
     _, _, result = screen
     contrast, tests = result.results["contrast"], result.discovery.tests
     mine = tests[tests["feature"] == result.setup.readout].set_index("condition")
     for row in contrast.repeats.itertuples():
-        assert row.q_paired_t_normalised == pytest.approx(mine.loc[row.condition, "q_paired"])
+        assert row.p_paired_t_normalised == pytest.approx(mine.loc[row.condition, "p_paired"])
         assert row.p_paired_t == pytest.approx(mine.loc[row.condition, "p_paired_raw"])
     cells = contrast.cells.set_index("condition")
     for condition, test in mine.iterrows():
         version = _CELL_VERSIONS[(bool(test["normalised"]), bool(test["balanced"]))]
-        assert cells.loc[condition, f"q_{version}"] == pytest.approx(test["q_cells"])
+        assert cells.loc[condition, f"p_{version}"] == pytest.approx(test["p_cells"])
         assert cells.loc[condition, f"d_{version}"] == pytest.approx(test["d"])
     assert contrast.settings["family_features"] == len(set(tests["feature"]))
     short = " ".join(result.document.short["conditions"].split())
-    assert "within the condition's sub-experiment, over its 3 features and their" in short
+    assert "No p is corrected for the number of tests" in short
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
@@ -59,18 +59,17 @@ def test_the_tests_are_explained_before_their_tables(screen, tmp_path):
     page = html_report(result, objects, fovs, tmp_path).read_text()
     body = re.sub(r"<script.*?</script>", "", page, flags=re.DOTALL)
     section = body[body.index('id="conditions"') : body.index('id="enough"')]
-    tests = section[section.index("The tests behind the reading") :]
+    tests = section[section.index("<h3>The tests</h3>") :]
     assert tests.index("The tests, in short") < tests.index("<table")
     assert "Paired t-test on the biological repeat means: reproducibility" in tests
     assert "Cell-level screen: exploratory" in tests
-    assert "<th>p</th><th>adjusted p</th>" in tests
-    # The q-value is called the adjusted p in the page's text, its tables and sentences:
-    # "q 0.26", "q ≤", "(q)", "q:" and "q corrected" alike.
+    assert "<th>p</th>" in tests and "<th>p</th><th>p</th>" not in tests
+    # One p, never a q (owner, 28 December 2026).
     text = html.unescape(re.sub(r"<[^>]+>", " ", section))
     assert not _Q.search(text), _Q.search(text)
     for name in ("tests_across_repeats", "tests_cell_level"):
         frame = pd.read_csv(tmp_path / "figures" / f"{name}.csv")
-        assert {"p", "adjusted_p"} <= set(frame.columns)
+        assert "p" in frame and "adjusted_p" not in frame
 
 
 def test_the_legend_of_a_labelled_share_counts_the_fields_its_figure_draws():
@@ -89,23 +88,22 @@ def test_the_legend_of_a_labelled_share_counts_the_fields_its_figure_draws():
     # The scatters of the panel are its points.
     drawn = sum(len(c.get_offsets()) for c in figure.axes[0].collections if hasattr(c, "get_sizes"))
     assert drawn == len(fovs) - 1
-    assert legends["mitotic share"].startswith(f"n = {drawn} fields shown")
-    assert "Points: fields, each its share of labelled cells" in legends["mitotic share"]
-    assert legends["area"].startswith(f"n = {len(objects)} cells shown")
+    assert f"({drawn} fields in total" in legends["mitotic share"]
+    assert "individual fields, each with its share of labelled cells" in legends["mitotic share"]
+    assert f"({len(objects):,} cells in total" in legends["area"]
 
 
 def test_the_screen_as_provided_is_not_shown_with_another_repeats_control():
     row = {
         "condition": "<b>drug",
-        "other_control_repeats": 3,
+        "withheld": True,
         **{
             f"{k}_{s}": v
             for s in ("cells", "cells_normalised")
-            for k, v in (("d", 0.5), ("p", 0.01), ("q", 0.02))
+            for k, v in (("d", 0.5), ("p", 0.01))
         },
         "d_balanced": -0.2,
         "p_balanced": 0.3,
-        "q_balanced": 0.3,
         "p_balanced_normalised": np.nan,
     }
     frame = pd.DataFrame(
@@ -125,24 +123,9 @@ def test_names_and_the_observed_unit_are_text_in_every_sentence():
     )
     controls = {"condition": {"c1": {"drug": "<b>a"}, "c2": {"drug": "other"}}}
     setup = Setup(readout="x", control=controls)
-    words = _batch_words(setup, fovs, None, (True, False))
+    words = batch_words(setup, fovs, None, (True, False))
     assert "&lt;b&gt;a in &lt;b&gt;r2" in words
-    assert "<b>" not in words + _heatmap_key("<b>cell")
-
-
-def test_the_page_calls_the_q_value_the_adjusted_p():
-    markup = "<p>paired t-test p 0.21, q 0.26; q ≤ 0.05; raw: d, p (q); the q-value</p>"
-    assert adjusted_p(markup) == (
-        "<p>paired t-test p 0.21, adjusted p 0.26; adjusted p ≤ 0.05; raw: d, p (adjusted p); "
-        "the q-value</p>"
-    )
-    assert adjusted_p('<a data-q="q 1">x</a>') == '<a data-q="q 1">x</a>'
-    # The forms an audit found left over (2026-10-02).
-    fixed = adjusted_p("<p>q: the version the reading uses; p uncorrected, q corrected</p>")
-    assert fixed == (
-        "<p>adjusted p: the version the reading uses; p uncorrected, the adjusted p corrected</p>"
-    )
-    assert not _Q.search(fixed) and _Q.search("p uncorrected, q corrected")
+    assert "<b>" not in words + _legend("&lt;b&gt;a", ("", ""), ("3 repeats", False, ""), "●✓", "")
 
 
 def test_the_page_table_and_its_csv_carry_each_repeats_change_and_the_interval(tmp_path):
@@ -158,9 +141,9 @@ def test_the_page_table_and_its_csv_carry_each_repeats_change_and_the_interval(t
     result = SimpleNamespace(
         discovery=discovery,
         results={"contrast": None},
-        setup=SimpleNamespace(readout="area", unit_word="cell"),
+        setup=SimpleNamespace(readout="area", unit_word="cell", unit_words="cells"),
     )
-    frame = across_frame(result)
+    frame = across_frame(discovery)
     assert {"repeat_contrasts", "ci_low", "ci_high"} <= set(frame.columns)
     markup, _ = _across(result, tmp_path)
     assert "<th>change in each repeat</th><th>95% t interval</th>" in markup
@@ -190,14 +173,13 @@ class _Discovery:
         {
             "feature": ["area"],
             "condition": ["A"],
-            "p_paired": [0.01],
-            "q_paired": [0.02],
+            "p_paired": [0.02],
             "paired_values": ["raw"],
-            "p_cells": [0.03],
-            "q_cells": [0.04],
+            "p_cells": [0.04],
             "d": [0.5],
             "normalised": [False],
             "balanced": [False],
+            "confirmed": [False],
         }
     )
     settings: ClassVar[dict] = {}
@@ -205,22 +187,19 @@ class _Discovery:
 
 def test_shared_family_leaves_conditions_the_discovery_did_not_test():
     contrast = _Contrast(
-        pd.DataFrame({"condition": ["A", "B"], "p_paired_t": [0.5, 0.6], "q_paired_t": [0.5, 0.6]}),
+        pd.DataFrame({"condition": ["A", "B"], "p_paired_t": [0.5, 0.6]}),
         pd.DataFrame(
             {
                 "condition": ["A", "B"],
                 "d_cells": [0.0, 0.0],
                 "p_cells": [1.0, 1.0],
-                "q_cells": [1.0, 1.0],
             }
         ),
         {"x": 1},
     )
     shared = shared_family(contrast, _Discovery(), "area")
-    assert shared.repeats.to_csv(index=False) == (
-        "condition,p_paired_t,q_paired_t\nA,0.01,0.02\nB,0.6,0.6\n"
-    )
+    assert shared.repeats.to_csv(index=False) == "condition,p_paired_t\nA,0.02\nB,0.6\n"
     assert shared.cells.to_csv(index=False) == (
-        "condition,d_cells,p_cells,q_cells\nA,0.5,0.03,0.04\nB,0.0,1.0,1.0\n"
+        "condition,d_cells,p_cells\nA,0.5,0.04\nB,0.0,1.0\n"
     )
     assert shared.settings == {"x": 1, "family_features": 1, "family_share": None}

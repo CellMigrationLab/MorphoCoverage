@@ -1145,7 +1145,8 @@ False positives without an effect, normalised, at `s_rep` 0.25 (0.5):
   positives even when the repeats agree perfectly (`s_rep` 0), and it shrinks d (0.73 for 1.0).
   Normalising cuts that to 9% (22% at 0.25). The balanced test, against the control of the
   condition's own repeats, gives 2% raw and 4% normalised, as with equal repeats.
-- **A very small repeat** (8 cells against 100) is left out of the balanced test. The result
+- **A very small repeat** (8 cells against 100) was left out of the balanced test (until 28
+  December 2026; since then every cell is used, unbalanced, with a warning). The result
   matches two repeats of 100, as the label at 100 cells says. The paired t keeps it as one repeat
   and stays at 2-5%, at some cost in power (77% against 88% at d 1.0 and `s_rep` 0).
 - **The small-repeat rule** now compares a repeat with the median repeat, not the largest. With

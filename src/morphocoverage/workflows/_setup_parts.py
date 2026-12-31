@@ -8,7 +8,7 @@ Shared-private: re-exported by ``workflows.setup``, where they are imported from
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import wraps
@@ -18,8 +18,6 @@ import numpy as np
 import pandas as pd
 
 from .._checks import check_seed, is_integer, is_number
-from .._control import comparison_label
-from .._identity import ambiguous_values
 from .._machine import available_cpus, available_memory, workers_start_safely
 from .._parallel import (
     ChosenWorkers,
@@ -32,7 +30,7 @@ from .._parallel import (
 from .._wording import count, rate
 from ..calibration import check_calibration
 from ..evidence import Component
-from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, refuse_former_repeat
+from ..metadata import REPEAT_COLUMN, refuse_former_repeat
 from ..objectives import REQUIRED_COMPONENTS, ObjectiveConfig, SamplingObjective
 from ..outcomes import RareStateDetected, RelativeMeanError
 from ..retrospective.criteria import OutcomeCriterion
@@ -114,8 +112,8 @@ class PositiveControl:
 
 
 def check_positive(setup: Setup) -> None:
-    """A positive control is a ``PositiveControl``, checked against the control with the
-    definition of new: refused otherwise, with what to declare."""
+    """A positive control is a ``PositiveControl``, checked against the control, and with a
+    definition of new also by it: refused otherwise, with what to declare."""
     if setup.positive is None:
         return
     if not isinstance(setup.positive, PositiveControl):
@@ -123,10 +121,7 @@ def check_positive(setup: Setup) -> None:
     if setup.reference_control is None:
         raise ValueError("a positive control is checked against the control: declare both")
     if setup.novelty is None:
-        raise ValueError(
-            "a positive control is judged with the definition of new: declare novelty "
-            "(and features), or leave the positive control out"
-        )
+        return
     # Fewer seen fields than the definition of new needs: no field is ever judged (F10).
     novelty, seen = setup.novelty, setup.positive.fovs_seen
     needed = max(novelty.min_fovs, novelty.min_other_fovs)
@@ -140,7 +135,7 @@ def check_positive(setup: Setup) -> None:
 
 
 def check_scales(setup: Setup) -> None:
-    """``scales`` (plan v2, owner, 2026-10-06): a mapping of explainable features to
+    """``scales`` (plan v2, owner, 2026-10-06): a mapping of named features to
     ``"ratio"`` (the paired test across repeats on the log ratio to the control) or
     ``"difference"``, stored as a dict; a feature not declared keeps the automatic rule
     (``statistics.log_scale``). A name that is no declared explainable column is refused once
@@ -163,7 +158,7 @@ def check_scales(setup: Setup) -> None:
         unknown = sorted(set(setup.scales) - known)
         if unknown:
             raise ValueError(
-                f"scales names {unknown[:3]}, not declared explainable features: a scale is "
+                f"scales names {unknown[:3]}, not declared named features: a scale is "
                 "declared for the features tested one by one (readout, features)"
             )
 
@@ -307,17 +302,17 @@ def warn_novelty_dimension(setup: Setup) -> None:
 
 
 def check_embedding_only(setup: Setup) -> None:
-    """An embedding-only Setup (``readout=None``, owner 2026-10-06) declares no explainable
+    """An embedding-only Setup (``readout=None``, owner 2026-10-06) declares no named
     feature, nothing to normalise and no intensity: refused otherwise, with what to do."""
     if setup.readout is not None:
         return
     if setup.features:
         raise ValueError(
-            "features are explainable features, read one by one: declare the readout among "
+            "features are named features, read one by one: declare the readout among "
             "them (readout=None declares none, for a report on the other feature tables alone)"
         )
     if setup.intensity_features:
-        raise ValueError("intensity_features are explainable features: readout=None has none")
+        raise ValueError("intensity_features are named features: readout=None has none")
 
 
 def check_few_fovs(setup: Setup) -> None:
@@ -335,69 +330,6 @@ def check_few_fovs(setup: Setup) -> None:
             f"({setup.novelty.min_other_fovs}): a state seen in that many other fields is "
             "already not new"
         )
-
-
-def check_experiment(setup: Setup) -> None:
-    """``experiment`` is ``None``, a column name, or a mapping condition -> experiment (kept
-    as a dict); anything else is refused (audit 10, owner, 2026-10-06)."""
-    value = setup.experiment
-    if value is None or (isinstance(value, str) and value):
-        return
-    if not isinstance(value, Mapping) or not value:
-        raise TypeError(
-            "experiment must be a FOV-table column naming each condition's experiment, or a "
-            "mapping condition -> experiment, such as {'THBS5': 'untransfected'}"
-        )
-    _one_type_each(value.values())
-    object.__setattr__(setup, "experiment", dict(value))
-
-
-def _one_type_each(experiments: Iterable[Any]) -> None:
-    """Refuse declared experiments that are different values but equal as numbers (``True``
-    and ``1``), which would silently share one correction family (#283)."""
-    for same in ambiguous_values(list(experiments)):
-        shown = " and ".join(f"{v!r} ({type(v).__name__})" for v in same)
-        raise ValueError(f"experiment holds {shown}, equal as numbers: write each as text")
-
-
-def experiment_families(setup: Setup, fovs: pd.DataFrame) -> dict[Any, Any] | None:
-    """Each condition's declared experiment (``Setup.experiment``), ``None`` without one: the
-    mapping as declared, or the FOV table's column, one experiment per condition (a control
-    serving several experiments is left out: a test belongs to its condition's)."""
-    value = setup.experiment
-    if value is None:
-        return None
-    if isinstance(value, Mapping):
-        return _with_labels(dict(value), setup)
-    if value not in fovs.columns:
-        raise ValueError(
-            f"experiment names {value!r}, which is not a column of the FOV table: name the "
-            "column holding each condition's experiment, or pass a mapping condition -> "
-            "experiment"
-        )
-    pairs = fovs[[CONDITION_COLUMN, value]].dropna().drop_duplicates()
-    _one_type_each(fovs[value].dropna().tolist())
-    counts = pairs[CONDITION_COLUMN].value_counts()
-    controls = set((setup.own_references or {}).values())
-    controls |= {(setup.single_control or {}).get(CONDITION_COLUMN)}
-    several = [c for c in counts.index[counts > 1] if c not in controls]
-    if several:
-        raise ValueError(
-            f"experiment: {several[:3]} hold several values of {value!r}; a condition other "
-            "than a control belongs to one experiment"
-        )
-    multiple = set(counts.index[counts > 1])
-    found = dict(zip(pairs[CONDITION_COLUMN], pairs[value], strict=True))
-    return _with_labels({c: e for c, e in found.items() if c not in multiple}, setup)
-
-
-def _with_labels(families: dict[Any, Any], setup: Setup) -> dict[Any, Any]:
-    """``families`` with each comparison's label (``THBS5_SiFBN2 vs THBS5_SiNC``) mapped to
-    its condition's experiment, as the tests name the rows of several controls."""
-    for condition, reference in setup.comparisons or ():
-        if condition in families:
-            families.setdefault(comparison_label(condition, reference), families[condition])
-    return families
 
 
 def setup_objective(setup: Setup) -> ObjectiveConfig:
@@ -458,7 +390,7 @@ def check_objective_and_calibration(setup: Setup) -> None:
     if setup.novelty is None:
         raise ValueError(
             "calibration checks the next-field prediction, which needs a definition of new: "
-            "declare novelty (or features with a fingerprint or a positive control)"
+            "declare novelty"
         )
     check_calibration(setup.novelty, setup.calibration)
 

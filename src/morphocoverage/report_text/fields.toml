@@ -1,0 +1,70 @@
+# “Any issues with your measurements?”.
+
+title = "Any issues with your measurements?"
+general = """
+Each field is compared with the other fields of the same condition and repeat. Your tables are
+checked for errors."""
+assumes = "The other fields are good. Focus and outlines are not checked here."
+values_general = "Your tables are checked for errors."
+# Above the table of the copies: every answer counts them.
+copies_table = """
+These fields hold the same data as another field, all of it or a part. Their {many} are counted
+twice in every answer. Look for the reason, for example a file read twice, and keep one of them."""
+twice = "the same field, twice"
+more_rows = "{n} more in report_full.txt."
+# Above the table of the fields and above what is to check in the tables.
+fields_table = """
+These fields differ from the other fields of the same condition and repeat. Such a field can be
+an artefact or real biology: look at its image, then decide. Nothing was removed. You can also
+run the report without it: the code is below. The more features you measure, the more fields are
+listed: start at the top, with those that differ in most features. A feature that is 0 in most
+{many} lists a field easily. A whole repeat that differs is not listed: compare the repeats
+{compare}."""
+tables_table = "Things to check in your files. Some can be normal for your data."
+values_assume = "The values are good measurements."
+# In Details: what “unusual values” means, and above the code.
+unusual = """
+Unusual values: {usual} SDs or more from the other fields of the same condition and repeat. SD
+is the usual spread between fields. {Chance}."""
+without = """
+The report without the fields that you choose: uncomment them in the code and run it. Compare
+the two reports before you decide."""
+
+[answers]
+"no features" = "Not known: there are no named features."
+"to check" = "{things} to check."
+"too few" = "Not known: too few fields in each repeat to compare them."
+nothing = "Nothing to check."
+some = "Not all repeats could be checked."
+alone = "With so few {many} for each condition and repeat, no {one} is compared with others."
+tables = "{things} to check in the tables."
+details = "See Details."
+"per field" = """
+The number of {many} per field in {conditions} is far from that of the control: see “Do the features
+differ between conditions?”."""
+many = " ({n} of them in {features} features or more)"
+
+# Why a field is listed.
+[reasons]
+unusual = "{feature}: {n} times the usual spread between fields, {side} ({difference})"
+more = "; and {n}"
+number = "{cells}. The other fields: about {others}"
+moves = "Without this field, the mean of {feature} changes by {percent}"
+
+# What the checks of the tables found: what it may be, and what to do.
+[tables]
+empty = "Look at their images. Normal if nothing was there."
+unpaired = "Not used for the test across repeats. {Image} both together."
+missing = "Check that this is expected."
+"few values" = "Normal for a count. Else check the measurement."
+computed = "You can keep one of them."
+readings = """
+If they are readings of the same sample, number them in a column technical_repeat: their mean is
+then used."""
+proteins = """
+Give each protein its own column of values: the values of one condition and repeat are averaged
+now."""
+saturated = "The values are used as they are. Measure again with a shorter exposure."
+gels = "Put the control on each gel. The difference in these repeats can come from the gel."
+controls = "Check the staining and the exposure. Use the normalised values."
+other = "Look at the table. If it is an error, correct it and run the report again."

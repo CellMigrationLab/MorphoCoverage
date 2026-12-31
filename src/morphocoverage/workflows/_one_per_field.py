@@ -14,12 +14,12 @@ coincide, and the questions about fields are asked of the rows as fields:
   so the report, ``optimise``, ``benchmark`` and a live session agree) calls a field's
   observation new when no other field holds one within the radius: a state seen once,
   exploratory (module P10 of the validation protocol);
-- "Did I sample enough?" per field, with that definition.
+- "Did I image enough?" per field, with that definition.
 
 The acquisition anomalies then read single observations too, so a field they name is not
-listed again as a new state in question 6 (``listed_once``; owner, 2026-10-06, audit 10: 8
-of 9 such fields were also "new states", one list calling them never biological, the other
-a new biological state).
+listed again as a new state in “Any issues with your measurements?” (``listed_once``; owner,
+2026-10-06, audit 10: 8 of 9 such fields were also "new states", one list calling them never
+biological, the other a new biological state).
 
 Only the ideas within a field stay not applicable (``one_per_field_reasons``): unusual cells
 or a labelled state clustering in a few fields (a field of one holds a state or not), and
@@ -32,14 +32,19 @@ Shared-private: used by ``workflows.retrospective``, ``_shared`` and ``_embeddin
 from __future__ import annotations
 
 import warnings
+from collections.abc import Mapping
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
 from .._identity import typed_frame
-from .._wording import count
+from .._plain_words import alone
+from .._single_values import SAMPLES
+from .._wording import NO_FIELD_KEY, count
 from ..data_check import validate_input_tables
+from ..sampling_unit._text_bank import section
 from ..schema import OBJECT_LIKE_UNITS, resolve_observation_unit
 from ..strategies.support_novelty import (
     SupportNoveltyStrategy,
@@ -52,6 +57,8 @@ if TYPE_CHECKING:
     from ..retrospective.inspection import InspectionResult
     from ..sampling_unit.acquisition import AcquisitionAnomalies
     from .setup import Setup
+
+TEXT = section("targets")
 
 # The word for an observation that is a whole field (one cell per image).
 FIELD_UNIT = "image"
@@ -70,7 +77,7 @@ def field_unit(setup: Setup) -> str | None:
     nuclei or undeclared objects (an unusual cell is an unusual image), else the declared
     unit (a patch, a field summary)."""
     unit, declared = resolve_observation_unit(setup.observation_unit)
-    return FIELD_UNIT if not declared or unit in OBJECT_LIKE_UNITS else setup.observation_unit
+    return FIELD_UNIT if not declared or unit in OBJECT_LIKE_UNITS else setup.unit_word
 
 
 def field_setup(setup: Setup) -> Setup:
@@ -93,25 +100,29 @@ def field_setup(setup: Setup) -> Setup:
         return replace(setup, **fields)
 
 
-def one_per_field_reasons(setup: Setup) -> dict[str, str]:
+def one_per_field_reasons(
+    setup: Setup, seen: Mapping[str, Any] = MappingProxyType({})
+) -> dict[str, str]:
     """By question, what stays not applicable with one observation per field: the ideas
-    within a field (see the module), each with its reason (``with_reasons``)."""
-    unit, words = setup.unit_word, setup.unit_words
+    within a field (see the module), each with its reason (``with_reasons``). ``seen``: the
+    overview's settings, which say when no field was recorded, or nothing imaged."""
+    if seen.get(SAMPLES):
+        return {}
+    unit, words, rows = setup.unit_word, setup.unit_words, seen.get(NO_FIELD_KEY, False)
     reasons: dict[str, str] = {}
-    if setup.mean_target and setup.reference_control is not None:
-        reasons["unit"] = (
-            f"the mean-precision count rule is not checked with whole fields: each field holds "
-            f"one {unit}, so random {words} and whole fields are the same draws"
-        )
+    if not rows and setup.mean_target and setup.reference_control is not None:
+        reasons["unit"] = alone(TEXT.one_per_field, "rule", unit).format(one=unit, many=words)
     clustered = [
         *(["the labelled state"] if setup.rare_label is not None else []),
         *([f"unusual {words}"] if setup.reference_control is not None else []),
     ]
     if clustered:
         verb = "clusters" if clustered[-1] == "the labelled state" else "cluster"  # C13
+        states = " or ".join(clustered)
         reasons["profile"] = (
-            f"whether {' or '.join(clustered)} {verb} in a few fields is not applicable: each "
-            f"field holds one {unit}, so a field holds a state or not"
+            TEXT.one_per_field["no field"].format(states=states, verb=verb)
+            if rows
+            else alone(TEXT.one_per_field, "state", unit).format(states=states, verb=verb, one=unit)
         )
     return reasons
 
@@ -119,7 +130,8 @@ def one_per_field_reasons(setup: Setup) -> dict[str, str]:
 def listed_once(
     inspection: InspectionResult | None, anomalies: AcquisitionAnomalies | None, setup: Setup
 ) -> InspectionResult | None:
-    """Question 6 without the new states of the fields the acquisition anomalies name, said
+    """“Any issues with your measurements?” without the new states of the fields the
+    acquisition anomalies name, said
     in one sentence (``settings["listed_elsewhere"]``): with one observation per field both
     read the same single observations (see the module). Unchanged when none is named."""
     if inspection is None or anomalies is None or not anomalies.found or inspection.fovs.empty:
@@ -133,10 +145,9 @@ def listed_once(
         return inspection
     fields = len(set(own[drop]))
     unit, units = setup.unit_word, setup.unit_words
-    sentence = (
-        f"{count(fields, 'field')} named among the acquisition anomalies "
-        f"{'is' if fields == 1 else 'are'} not listed again as new states: each field holds one "
-        f"{unit}, so both read the same single {units}."
+    are = "is" if fields == 1 else "are"
+    sentence = alone(TEXT.one_per_field, "listed once", unit).format(
+        fields=count(fields, "field"), are=are, one=unit, many=units
     )
     settings = {**inspection.settings, "listed_elsewhere": sentence}
     kept = inspection.fovs[~drop].reset_index(drop=True)

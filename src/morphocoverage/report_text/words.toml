@@ -1,0 +1,31 @@
+# What a sentence takes from what was recorded: {place} and {compare}; then the
+# analyses that are exploratory.
+
+[place]
+wells = "in each well"
+"no wells" = "for each condition in each repeat"
+
+# Where to compare the repeats.
+[compare]
+plotted = "in the figures of “Do the features differ between conditions?”"
+"not plotted" = "on the map (“Highlight”)"
+
+# In place of the words before it, where each field is a whole well: a number of fields is one of
+# wells, and one advice holds both numbers.
+[whole_wells]
+"2 wells for each condition in each repeat" = """
+2 wells for each condition in each repeat ({MIN_FIELDS} or more to see if you imaged enough)"""
+"fields for each condition in each repeat" = "wells for each condition in each repeat"
+"Fields: at least" = "Wells: at least"
+
+# The analyses not validated by the benchmark yet, and what is said of them.
+[exploratory]
+one = "{names} is exploratory: the method is not validated yet."
+several = "{names} are exploratory: the methods are not validated yet."
+covariance = "the covariance fingerprint"
+fingerprint = "the fingerprint"
+rare = "the rare target"
+novelty = "the search for new kinds"
+positive = "the positive control's check, on the definition of new"
+distribution = "beyond the mean"
+populations = "the comparison of the groups between conditions"

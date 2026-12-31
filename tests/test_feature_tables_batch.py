@@ -48,7 +48,7 @@ def test_an_unbalanced_design_is_centred_on_the_conditions_in_every_repeat():
         np.testing.assert_allclose(centred.loc[rows.index, "d0"], rows["d0"] - centre)
     line = centring_line(merged, fovs, setup)
     assert "per-condition medians of ctrl and b, the conditions in every repeat" in line
-    # Unusual observations read the explainable features here (audit 8B, seed 6).
+    # Unusual observations read the named features here (audit 8B, seed 6).
     assert "the populations and the separation of the conditions read them" in line
 
 

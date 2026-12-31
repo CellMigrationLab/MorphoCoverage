@@ -185,8 +185,8 @@ def test_one_condition_compares_nothing_and_the_rest_runs(reported) -> None:
     result, page = reported["no condition"]
     assert {"populations", "sufficiency", "variability", "overview"} <= set(result.results)
     assert "contrast" not in result.results
-    assert "➖ 9. Do the conditions differ?" in result.summary()
-    assert "The whole dataset at once" in page
+    assert "➖ Do the features differ between conditions?" in result.summary()
+    assert "Do the conditions look different overall?" in page
 
 
 def test_the_page_draws_a_table_without_a_condition_column(reported) -> None:
@@ -194,7 +194,7 @@ def test_the_page_draws_a_table_without_a_condition_column(reported) -> None:
     ``KeyError: None``), every observation in them."""
     for case in ("no condition", "neither"):
         page = reported[case][1]
-        assert '"name": "single"' in page or '"name":"single"' in page
+        assert '"name": "all fields"' in page or '"name":"all fields"' in page
 
 
 def test_one_repeat_skips_the_t_test_with_its_reason(tmp_path) -> None:
@@ -213,7 +213,7 @@ def test_one_repeat_skips_the_t_test_with_its_reason(tmp_path) -> None:
     assert "contrast" in result.results
     short = _flat(result.summary())
     assert "1 biological repeat (single)" in short
-    assert "no test across repeats: n = 1" in short
+    assert "Not known: 1 repeat holds both drug and its control, at least 3 are needed" in short
     html_report(result, objects, fovs, tmp_path)
 
 
@@ -450,7 +450,7 @@ def test_a_whole_table_keeps_main_caution(case) -> None:
     text = _flat(report(objects, fovs, setup).summary(detail="full"))
     reading = text.split("drug — no repeats paired:")[1].split(". ")[0]
     assert re.search(
-        r"cell-level screen \(exploratory\) q [^(]+ \(normalised; the whole table cannot show "
+        r"cell-level screen \(exploratory\) p [^(]+ \(normalised; the whole table cannot show "
         r"how much repeats vary: at typical variation, with no real effect this test gives "
         r"p ≤ 0\.05 in \d+% to \d+% of experiments\)\.?$",
         reading,
@@ -517,7 +517,9 @@ def test_one_repeat_describes_the_cells_and_reads_no_cell_level_p_as_a_finding()
     ):
         assert old not in text
     for framing in ("pseudo-replicat", "sampled cells", "cell sampling"):
-        question = text.split("9. Do the conditions differ, and how")[1].split("Assumptions")[0]
+        question = text.split("Do the features differ between conditions?")[-1].split(
+            "Assumptions"
+        )[0]
         assert framing not in question
 
 
@@ -552,7 +554,7 @@ def test_a_fov_level_table_reads_its_own_unit(tmp_path) -> None:
     assert result.settings["single_levels"] == NO_REPEAT
     text = _flat(result.summary())
     assert "a check of the data's distribution, not of reproducibility" in text
-    question = text.split("9. Do the conditions differ")[1].split("Assumptions")[0]
+    question = text.split("Do the features differ between conditions")[1].split("Assumptions")[0]
     assert "cell" not in question
     html_report(result, *lean, tmp_path)
 

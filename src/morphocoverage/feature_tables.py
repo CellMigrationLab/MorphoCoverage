@@ -6,13 +6,13 @@ allowed: ``{"fiberfeatures": (table, "explainable"), "DINOv2": (table, "non-expl
 A bare DataFrame is non-explainable, as before. The tag is read ignoring case, ``_`` or a
 space for the hyphen (``"non_explainable"``); any other tag is refused.
 
-- An **explainable** table's columns are explainable features, as the observation table's own
+- An **explainable** table's columns are named features, as the observation table's own
   numeric columns are (an implicit explainable table): declared in ``Setup.features``, each is
-  tested one by one (the discovery, the heatmap, SuperPlots, "Did I sample enough?").
+  tested one by one (the discovery, the heatmap, SuperPlots, "Did I image enough?").
 - A **non-explainable** table, such as the deep-learning embeddings of a DINO model, is never
-  tested feature by feature; with the explainable features it makes the maps, the
+  tested feature by feature; with the named features it makes the maps, the
   populations, the copy checks and a fingerprint of its own, never novelty, which reads the
-  explainable features only (owner, 2026-10-05 and 2026-10-06; ``workflows``,
+  named features only (owner, 2026-10-05 and 2026-10-06; ``workflows``,
   ``docs/common/data_format.md``).
 
 A column name found in two tables is kept in the observation table and prefixed with its
@@ -43,28 +43,22 @@ with one empty cell is read as decimals; ``_observation_keys``). A table must:
 - hold no infinite value; missing values are kept and counted (``missing``), never
   imputed, and each analysis that reads the table leaves out the observations missing one
   of its values, and says how many;
-- have a non-empty name of its own (``"explainable"``, ``"combined"`` and ``"observation
-  table"`` name the explainable features, the weighted combined space and the observation
+- have a non-empty name of its own (``"named features"``, ``"explainable"``, ``"combined"`` and
+  ``"observation table"`` name the named features, the weighted combined space and the observation
   table's own features beside explainable tables).
 
 Every problem is collected and raised at once (``ValueError``), naming the table. A column
 with one value everywhere is accepted and listed (``constant``): no analysis can use it.
 
-``mfa_weights`` gives the weight of each column in the weighted combined space (owner,
-2026-10-06): every table, robustly standardised, is divided by its own first singular value
-over ``sqrt(n - 1)``, as in multiple factor analysis (MFA), so that each table's first axis
-has variance 1 and none outweighs another, whatever its number of columns, however
-correlated they are and whatever the order of the tables (owner, 2026-10-06, audit 8; before,
-the first table kept weight 1 and set the scale of the others). ``table_shares`` gives each
-table's share of a principal axis of that space. With one table, or without other tables,
-nothing is weighted and every analysis is as before.
+``mfa_weights`` gives the weight of each column in the weighted combined space, and
+``table_shares`` each table's share of a principal axis of that space (``_table_weights``). With
+one table, or without other tables, nothing is weighted.
 """
 
 from __future__ import annotations
 
-import hashlib
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
@@ -84,6 +78,7 @@ from ._observation_keys import (
     observed_keys,
 )
 from ._repeat_groups import REPEAT_GROUP_COLUMN
+from ._table_weights import mfa_weights, table_shares
 from ._within_identity import (
     LABEL_COLUMN,
     PATCH_COLUMN,
@@ -100,16 +95,16 @@ from .metadata import (
     refuse_former_repeat,
 )
 
-# The names of the explainable features, of the weighted combined space, and of the
+# The names of the named features, of the weighted combined space, and of the
 # observation table's own declared features beside explainable tables (owner, 2026-10-06).
-EXPLAINABLE = "explainable"
+EXPLAINABLE = "named features"
 COMBINED = "combined"
 OBSERVATION_TABLE = "observation table"
-RESERVED_NAMES = (EXPLAINABLE, COMBINED, OBSERVATION_TABLE)
 # The two tags of a table (owner, 2026-10-06); a bare DataFrame is non-explainable.
 EXPLAINABLE_TAG = "explainable"
 NON_EXPLAINABLE_TAG = "non-explainable"
 TAGS = (EXPLAINABLE_TAG, NON_EXPLAINABLE_TAG)
+RESERVED_NAMES = (EXPLAINABLE, EXPLAINABLE_TAG, COMBINED, OBSERVATION_TABLE)
 # Columns that describe a row rather than measure it: never a feature of another table.
 _METADATA = {
     *MORPHOBRICKS_SHARED_COLUMNS,
@@ -160,21 +155,23 @@ class FeatureTables:
         """The non-explainable tables and their columns, in the order given."""
         return {n: c for n, c in self.columns.items() if self.tags.get(n) != EXPLAINABLE_TAG}
 
-    def lines(self, tags: bool | None = None) -> list[str]:
+    def lines(self, tags: bool | None = None, left_out: Collection[str] = ()) -> list[str]:
         """One sentence per table: its columns, how it matched, the columns renamed, its
         missing values and what they remove, its constant columns. Each table's tag is said
-        with ``tags``, by default when an explainable table is among them."""
+        with ``tags``; by default, in the report's words when an explainable table is among
+        them. ``left_out``: the columns that the analyses do not read, so that their gaps remove
+        no row."""
         key = ", ".join(self.identity)
+        said = {EXPLAINABLE_TAG: EXPLAINABLE, NON_EXPLAINABLE_TAG: "read as a whole"}
         tagged = bool(self.explainable) if tags is None else tags
         lines = []
         for name, columns in self.columns.items():
             missing, rows = self.missing[name], self.incomplete[name]
-            gaps = (
-                f"{count(missing, 'missing value')} in {count(rows, 'row')}, which every "
-                f"analysis reading {name} leaves out, counted there"
-                if missing
-                else "no missing value"
-            )
+            gaps = "no missing value"
+            if missing:
+                gaps = f"{count(missing, 'missing value')} in {count(rows, 'row')}"
+                if not set(columns) & set(left_out):
+                    gaps += f", which every analysis reading {name} leaves out, counted there"
             empty = [c for c in columns if missing and self.objects[c].isna().all()]
             if empty:
                 gaps += f"; no value at all in {listing(empty, _SHOWN)}"
@@ -192,7 +189,8 @@ class FeatureTables:
                     f"; {listing(list(renamed), _SHOWN)} {also} in another table, so named "
                     f"{listing(finals, _SHOWN)} here"
                 )
-            label = f"{name} ({self.tags.get(name, NON_EXPLAINABLE_TAG)})" if tagged else name
+            tag = self.tags.get(name, NON_EXPLAINABLE_TAG)
+            label = f"{name} ({tag if tags else said[tag]})" if tagged else name
             lines.append(
                 f"{label}: {count(len(columns), 'feature column')}, every observation matched "
                 f"once by {key}; {gaps}."
@@ -264,7 +262,7 @@ def _name_problems(name: object, seen: list[str]) -> list[str]:
     folded = name.strip().casefold()
     if folded in RESERVED_NAMES:
         reason = (
-            f"{name!r} names the explainable features, the observation table or the combined "
+            f"{name!r} names the named features, the observation table or the combined "
             "space; "
             "give the table another name"
         )
@@ -504,64 +502,6 @@ def _blocks(
         found.incomplete[label] = int(block.isna().any(axis=1).sum())
         found.constant[label] = _constant(block)
     return found
-
-
-# The first singular values already computed (``_first_singular``), by the digest of the values.
-_SINGULAR: dict[tuple[Any, ...], float] = {}
-_MAX_SINGULAR = 1024
-
-
-def _first_singular(part: np.ndarray) -> float:
-    """The first singular value of ``part``, kept for the length of the program: a report
-    weighs the same wide table for its maps, its groups and its separation, seconds each time.
-
-    It is kept under the SHA-256 of every value of ``part``, read again at each call (and its
-    shape and type), never under the table: a table changed in place has another digest and is
-    computed. Only the number is kept, never the values."""
-    key = (part.shape, part.dtype.str, hashlib.sha256(np.ascontiguousarray(part)).digest())
-    found = _SINGULAR.get(key)
-    if found is None:
-        found = float(np.linalg.svd(part, compute_uv=False)[0])
-        if len(_SINGULAR) >= _MAX_SINGULAR:
-            _SINGULAR.clear()
-        _SINGULAR[key] = found
-    return found
-
-
-def mfa_weights(
-    z: np.ndarray, features: Sequence[str], blocks: Mapping[str, Sequence[str]]
-) -> np.ndarray:
-    """Each column's weight in the weighted combined space (see the module): ``z`` holds the
-    robustly standardised ``features``, ``blocks`` each table's columns. With two tables or
-    more, a table is weighted ``sqrt(n - 1)`` over the first singular value of its columns
-    centred on their means, so its first axis has variance 1 whatever the order of the
-    tables (owner, 2026-10-06, audit 8); with one, nothing is weighted. A column of no block,
-    or of a table without variance, keeps 1."""
-    weights = np.ones(len(features))
-    position = {f: i for i, f in enumerate(features)}
-    tables = [[position[c] for c in columns if c in position] for columns in blocks.values()]
-    tables = [index for index in tables if index]
-    if len(tables) < 2:
-        return weights
-    for index in tables:
-        part = z[:, index] - z[:, index].mean(axis=0)
-        singular = _first_singular(part) if len(z) else 0.0
-        if singular > 0:
-            weights[index] = np.sqrt(len(z) - 1) / singular
-    return weights
-
-
-def table_shares(
-    loadings: np.ndarray, features: Sequence[str], blocks: Mapping[str, Sequence[str]]
-) -> dict[str, list[float]]:
-    """Each table's share of each principal axis: the sum of its columns' squared loadings
-    (``loadings``: one row per feature, one column per axis, each axis of unit length)."""
-    position = {f: i for i, f in enumerate(features)}
-    shares = {}
-    for name, columns in blocks.items():
-        index = [position[c] for c in columns if c in position]
-        shares[name] = [float(np.square(loadings[index, axis]).sum()) for axis in range(2)]
-    return shares
 
 
 __all__ = [

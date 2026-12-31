@@ -210,7 +210,7 @@ def test_seed19_the_whole_distribution_declares_no_mean_target():
     whole, both = setup("fingerprint"), setup("both")
     assert whole.tolerances == () and whole.stopping_rules() == ()
     assert whole.objective().objective is SamplingObjective.DISTRIBUTION
-    assert whole.novelty is not None and whole.fingerprint  # novelty as before
+    assert whole.novelty is None and whole.fingerprint  # new kinds: only when asked for
     said = NO_MEAN.format(readout="area")
     assert [line for line in whole.declaration() if line == said] == [said]
     assert both.tolerances == (0.05, 0.025) and both.stopping_rules()

@@ -234,8 +234,8 @@ def test_a_repeat_group_without_its_control_is_named_whatever_its_folder():
     ]
     # No repeat group holds both: the design pairs nothing (an unpaired design).
     assert warning.title == (
-        "The design pairs nothing (W_REFERENCE_UNPAIRED): no repeat holds both a condition "
-        "and its control, and 1 repeat has no control field; only the exploratory screen can run."
+        "No repeat holds both a condition and its control (W_REFERENCE_UNPAIRED). "
+        "1 repeat has no control field. Only the exploratory screen can run."
     )
     assert "leave them out" not in warning.fix
     assert "'G2'" in warning.where and "G2: DrugA/rep1" in warning.where
@@ -317,7 +317,7 @@ def test_a_condition_id_that_is_not_a_label_is_refused_by_name():
 def _map_data(result, objects, fovs, folder):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        markup, _ = embeddings(result, objects, fovs, folder)()
+        markup = "".join(embeddings(result, objects, fovs, folder)()[:3])
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     return markup, data, pd.read_csv(folder / "embedding_raw.csv")
 
@@ -355,7 +355,7 @@ def test_the_maps_name_the_conditions_by_their_ids_without_repeat_groups(tmp_pat
     assert set(points["condition"]) == {"ctrl", "drug_a"}
     assert set(points["folder"]) == {"CTRL", "DrugA"}
     # No control is read: no normalised values are said to take a batch out.
-    assert "normalised values (" not in markup and "reads no control" in markup
+    assert "normalised values (" not in markup and "no control was named" in markup
 
 
 def test_the_maps_of_an_unpaired_report_read_no_control(tmp_path):
@@ -364,7 +364,7 @@ def test_the_maps_of_an_unpaired_report_read_no_control(tmp_path):
     result = _report(objects, fovs, _setup(control=CONTROL))
     markup, data, points = _map_data(result, objects, fovs, tmp_path)
     assert data["values"] == ["raw"] and data["conditions"] == ["ctrl", "drug_a"]
-    assert set(points["condition"]) == {"ctrl", "drug_a"} and "reads no control" in markup
+    assert set(points["condition"]) == {"ctrl", "drug_a"} and "no control was named" in markup
 
 
 # --- by B2: condition IDs that cannot be read are refused by check as by run -------------------
@@ -431,7 +431,7 @@ def test_an_embedding_only_report_says_why_its_control_was_not_compared():
     assert result.setup.control == {"condition": "control"}  # the declaration given
     for section in ("conditions", "profile"):
         assert result.not_assessed[section].startswith("not compared (repeat_group_absent)")
-    assert result.not_assessed["unit"] == "not applicable: no explainable features"
+    assert result.not_assessed["unit"] == "not applicable: no named features"
     assert "control (folder ctrl)" in result.settings["repeat_pairing"]
     assert ("control", None, "ctrl", None) in result.settings["folder_labels"]
     assert "Not compared (repeat_group_absent)" in result.summary(detail="full")

@@ -1,1 +1,0 @@
-- GitHub shares the whole suite's test files out by how long they take, not alphabetically, and runs the example notebooks in a job of their own, `notebooks`, beside `check`, which finishes sooner: the same tests and checks.

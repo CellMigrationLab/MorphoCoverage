@@ -4,11 +4,9 @@ the code to run it. Planning the next experiment, with ``optimise`` and ``live``
 last section (``_html_plan``, which reuses ``fov_counts``, ``_optimise_code`` and
 ``_repeats_line``).
 
-- ``populations_next``: for a group (the most enriched, else the largest but the main one),
-  validate it on its images (for example a few of its fields, with their counts), then,
-  when it is rare and not mostly one condition, label it with its rule and declare it as the
-  rare phenotype, so ``report`` says whether it was seen in enough fields (owner, 2026-10-06,
-  audit 10).
+- ``declare_group``: for a rare group (the most enriched, else the largest but the main one), the
+  code that labels it with its rule and declares it as the rare phenotype, so ``report`` says
+  whether it was seen in enough fields (owner, 2026-10-06, audit 10).
 - ``fields_next``: run the report again without the fields found to be artefacts.
 
 The code reads ``result`` (the ``Report``), ``objects`` and ``fovs``, as named in the
@@ -18,35 +16,33 @@ Python examples of ``docs/advanced/report/running_a_report.md``.
 from __future__ import annotations
 
 import html
-from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from .._identity import IdentityKey, identity_key, row_keys
+from .._identity import IdentityKey, identity_key
 from .._unpaired import UNPAIRED, features_to_watch, unpaired_plan
 from .._unpaired_declared import declared_plan, declared_unpaired
-from .._wording import count, listing, percent_fine, unpaired_code
-from ..data_check import validate_input_tables
+from .._wording import listing, unpaired_code
 from ..metadata import MORPHOBRICKS_GROUP_COLUMNS, REPEAT_GROUP_COLUMN
 from ..sampling_unit._discovery_ranking import none_screened
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_repeats import MIN_REPEATS
 from ..sampling_unit.populations import traits
+from ..sampling_unit.result_rules import RARE_CHANCE, RARE_FIELDS
 from ..schema import observation_words
 from ._enough_targets import HELD_BACK
-from ._population_context import RARE_SHARE, by_evidence, group_words
-from ._population_rule_words import relative_rules, rule_words
-from ._population_spaces import described, found_words
+from ._population_context import RARE_SHARE, by_evidence
+from ._population_spaces import described
 from ._populations import labelled_populations, one_image_groups, tested_populations
 from ._rule_values import group_labels, labels_code
 
+TEXT = section("next_time")
 # The reservoir optimise holds back to judge each stop, as in docs/advanced/report/questions.md (one
 # value with the fingerprint's answer, ``_enough_targets.HELD_BACK``).
 RESERVOIR = HELD_BACK
-# The fields named to open for a group.
-FIELDS_SHOWN = 3
 _COUNTS = (2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96)
 
 
@@ -80,6 +76,16 @@ def _block(steps: Sequence[tuple[str, str]]) -> str:
         for line, code in steps
     )
     return f'<div class="next"><h3>What to do next</h3>{parts}</div>'
+
+
+CONTROL_CODE = """<p>Write the name of your condition and run:</p><pre><code>\
+from dataclasses import replace
+from morphocoverage.workflows import PositiveControl, html_report, report
+
+known = {"condition": "NAME OF YOUR CONDITION"}
+setup = replace(result.setup, positive=PositiveControl(known, fovs_seen=10))
+result = report(objects, fovs, setup, integrity=True)
+html_report(result, objects, fovs, "report_with_positive_control")</code></pre>"""
 
 
 # The code runs in a notebook as it is; a script needs the guard, as it uses several processes.
@@ -133,29 +139,17 @@ def _repeats_line(discovery: Any) -> str:
         return declared_plan(unit, screened)
     if code is not None:
         # The repeats are there, unpaired (owner decision 68): never "with 1 biological repeat".
-        return (
-            "The biological repeats could not be paired with the control "
-            f"({code}), so no difference can be called reproducible across repeats: the "
-            "paired t-test on the repeat means was skipped. Declare which folders are one "
-            f"biological repeat (a '{REPEAT_GROUP_COLUMN}' column in the FOV table, the same "
-            "value for a condition's folder and its control's) and run the report again."
-            + features_to_watch(unit, screened)
-        )
+        said = TEXT.too_few["unmatched"].format(code=code, column=REPEAT_GROUP_COLUMN)
+        return said + features_to_watch(unit, screened)
     counts = _repeat_counts(discovery)
     pilots = {c: n for c, n in counts.items() if n < MIN_REPEATS}
     if not pilots:
         return ""
     few = sorted(set(pilots.values()))
-    have = " or ".join(str(n) for n in few)
-    plural = "s" if few != [1] else ""
+    have = f"{' or '.join(map(str, few))} biological repeat{'' if few == [1] else 's'}"
     named = "" if len(pilots) == len(counts) else f" for {listing([str(c) for c in pilots], 6)}"
-    return (
-        f"With {have} biological repeat{plural}{named}, no difference can be assessed for "
-        "reproducibility across biological repeats: the test across repeats needs at least "
-        f"{MIN_REPEATS}. Plan at least "
-        f"{MIN_REPEATS} (more for small effects), each with its own control."
-        + features_to_watch(unit, screened)
-    )
+    said = TEXT.too_few["repeats"].format(have=have, named=named)
+    return said + features_to_watch(unit, screened)
 
 
 def pilot_conditions(discovery: Any) -> set[IdentityKey]:
@@ -165,18 +159,22 @@ def pilot_conditions(discovery: Any) -> set[IdentityKey]:
     return {identity_key(c) for c, n in _repeat_counts(discovery).items() if n < MIN_REPEATS}
 
 
-def _chosen_population(populations: Any) -> Any | None:
+def _chosen_population(populations: Any, ruled: bool = False) -> Any | None:
     """The group to follow: the most consistently enriched, else the largest (never the main
-    population, nor a group all in one image: not a result); its row of the table."""
+    population, nor a group all in one image: not a result); its row of the table. ``ruled``:
+    among the groups with a rule, which the cells of other images can be labelled with."""
     table = populations.populations.table
     single = one_image_groups(populations)
     tested = [n for n in tested_populations(populations.populations) if n not in single]
+    if ruled:
+        rules = table.set_index("population")["rule"]
+        tested = [name for name in tested if rules[name]]
     if not tested:
         return None
     name = tested[0]
     enrichment = populations.enrichment
-    if enrichment is not None and len(enrichment) and "q_paired" in enrichment:
-        # The smallest q, then the largest effect (audit 10).
+    if enrichment is not None and len(enrichment):
+        # The smallest p, then the largest effect (audit 10).
         rows = by_evidence(enrichment[enrichment["feature"].isin(tested)])
         if len(rows):
             name = str(rows["feature"].iloc[0])
@@ -189,114 +187,35 @@ def _labelled(populations: Any, name: str, label: str | None) -> bool:
     return bool(label) and name in labelled_populations(overlap)
 
 
-def _group_fields(
-    result: Any, populations: Any, objects: pd.DataFrame | None, fovs: pd.DataFrame, name: str
-) -> list[tuple[str, int]]:
-    """Fields holding the group's cells, the most first (at most ``FIELDS_SHOWN``), each
-    with its count of them, named by their FOV key, to open."""
-    features = populations.populations.settings.get("features") or []
-    if objects is None or not features:
-        return []
-    data = validate_input_tables(
-        objects, fovs=fovs, feature_cols=features[:1], **result.setup.common
-    )
-    key = [c for c in data.fov_key if c in data.objects]
-    inside = populations.populations.membership(name).reindex(data.objects.index)
-    mine = data.objects.loc[inside.eq(1).to_numpy(), key]
-    held = Counter(row_keys(mine, key))  # counted by the typed key: field 1 is not field "1"
-    return [
-        (" · ".join(text for text, _ in field), count)
-        for field, count in held.most_common(FIELDS_SHOWN)
-    ]
+def _shift(populations: Any, name: str, share: float) -> bool:
+    """Whether a group is no rare phenotype to declare: all in one image, mostly one condition
+    (its shift), or more than ``RARE_SHARE`` of the cells (owner, 2026-10-06, audit 10, A13)."""
+    held = (getattr(populations, "context", {}) or {}).get(name, {})
+    return bool(held.get("one_image") or held.get("mostly") or share > RARE_SHARE)
 
 
-def not_rare(populations: Any, name: str, share: float, units: str) -> str:
-    """Why a group is not suggested as the rare phenotype, or empty: all in one image,
-    mostly one condition (its shift), or more than ``RARE_SHARE`` of the cells (owner,
-    2026-10-06, audit 10, A13)."""
-    what = group_words((getattr(populations, "context", {}) or {}).get(name, {}), units)
-    if what:
-        return f"It is {what}, so it is not a rare phenotype to declare."
-    if share > RARE_SHARE:
-        return (
-            f"It holds {percent_fine(share)} of the {units}, more than "
-            f"{percent_fine(RARE_SHARE)}: not a rare phenotype to declare."
-        )
-    return ""
-
-
-def populations_next(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame | None = None) -> str:
-    """What to do after "Are there populations or groups of cells?": validate the group on
-    its images, then label it with its rule and study it as the rare phenotype; empty
-    without a group."""
+def declare_group(result: Any, fovs: pd.DataFrame, objects: pd.DataFrame) -> str:
+    """The code that declares a group as the rare phenotype; empty without a rare group, or when
+    it is the declared label's already."""
     populations = (getattr(result, "results", {}) or {}).get("populations")
     row = _chosen_population(populations) if populations is not None else None
     if row is None:
         return ""
     name, share = str(row.name), float(row["share"])
-    label = result.setup.rare_label
-    units = result.setup.unit_words
-    if _labelled(populations, name, label):
-        line = (
-            f"Nothing to declare again for {name}: the label {label} already marks its "
-            f"{units}, and “Did I sample enough?” says whether they were seen in enough fields."
-        )
-        return _block([(line, "")])
-    fields = _group_fields(result, populations, objects, fovs, name)
-    # A group only another feature table found has no rule in the explainable features.
-    what = traits(row["defining"][:2]) if described(row) else found_words(row)
-    validate = (
-        f"First validate {name} ({percent_fine(share)} of the {units}; "
-        f"{what}): open the images of its fields{_where(result, row, fields)}; check "
-        f"that its {units} are one state, not the end of a gradient or an artefact."
-    )
-    why_not = not_rare(populations, name, share, units)
-    if why_not:  # a whole condition, or not rare: never suggested as the rare phenotype
-        return _block([(f"{validate} {why_not}", "")])
-    study = _study(rule_words(row, units, relative_rules(populations, result.setup)), units)
-    phenotype = f"{name}: {what}" if described(row) else name
-    by_position = bool(result.settings.get("rows_by_position"))
+    named = _labelled(populations, name, result.setup.rare_label)
+    if named or _shift(populations, name, share):
+        return ""
+    # A group only another feature table found has no rule in the named features.
+    phenotype = f"{name}: {traits(row['defining'][:2])}" if described(row) else name
     if row["rule"]:
-        labels = None
-        if objects is not None:  # the share of cells the rule labels, else the cluster's
-            labels = group_labels(result, objects, fovs, row["rule_terms"])
-            share = float(labels.mean())
+        # The share of cells that the rule labels, else the cluster's.
+        labels = group_labels(result, objects, fovs, row["rule_terms"])
+        share = float(labels.mean())
         labelled = labels_code(result, name, row["rule_terms"], labels)
     else:
-        labelled = _membership_code(name, by_position)
+        labelled = _membership_code(name, bool(result.settings.get("rows_by_position")))
     code = _declare_code(labelled, name, share, phenotype)
-    return _block([(validate, ""), (study, code.rstrip("\n"))])
-
-
-def _where(result: Any, row: pd.Series, fields: list[tuple[str, int]]) -> str:
-    """A few of the group's fields, with their counts: not "most of its cells" (audit 10,
-    A13); empty without."""
-    units = result.setup.unit_words
-    cells = int(row["observations"])
-    shown = sum(held for _, held in fields)
-    return (
-        f", for example {listing([f for f, _ in fields], FIELDS_SHOWN)} ({shown} of its "
-        f"{count(cells, result.setup.unit_word, units)})"
-        if fields
-        else ""
-    )
-
-
-def _study(rule: str, units: str) -> str:
-    """How to study a validated group: label its cells (with its ``rule`` when it has one)
-    and declare it as the rare phenotype."""
-    if rule:
-        return (
-            f"If it is, label its {units} with its rule, {rule}, and declare it as the rare "
-            "phenotype: the report then says in “Did I sample enough?” whether it was seen in "
-            "enough fields of every well. The rule labels new acquisitions the same way; adjust "
-            "its thresholds after looking at the images."
-        )
-    return (
-        f"If it is, label its {units} (the clustering's labels) and declare it as the "
-        "rare phenotype: the report then says in “Did I sample enough?” whether it was seen in "
-        "enough fields of every well."
-    )
+    return _block([(section("groups").declare.format(name=name), code.rstrip("\n"))])
 
 
 def _membership_code(name: str, by_position: bool) -> str:
@@ -317,8 +236,9 @@ def _declare_code(labelled: str, name: str, share: float, phenotype: str) -> str
         "from morphocoverage import RareTarget\n"
         "from morphocoverage.workflows import report\n\n" + labelled + "setup = replace(\n"
         "    result.setup,\n"
-        f"    rare=RareTarget(object_prevalence={round(share, 4)}, detection_probability=0.95,\n"
-        f"                    min_fov_occurrences=3, phenotype={phenotype!r}),\n"
+        f"    rare=RareTarget(object_prevalence={round(share, 4)}, "
+        f"detection_probability={RARE_CHANCE},\n"
+        f"                    min_fov_occurrences={RARE_FIELDS}, phenotype={phenotype!r}),\n"
         f"    rare_label={name!r},\n"
         ")\n"
         "result = report(objects, fovs, setup)\n"
@@ -354,7 +274,8 @@ _NAME_ROWS = (
 def fields_next(
     fields: Sequence[Sequence[Any]], key: Sequence[str], unnamed: bool | None = None
 ) -> str:
-    """What to do after "Fields to check": once the images confirm a field is an artefact,
+    """What to do after "Any issues with your measurements?": once the images confirm
+    a field is an artefact,
     the report again without it (``fields``: the flagged fields' values of ``key``, the
     field's identity, one copy of each pair the integrity checks name). The code lists them
     all commented out, to uncomment the line of each one the images show to be an artefact:
@@ -374,19 +295,14 @@ def fields_next(
         "from morphocoverage.workflows import report\n\n"
         f"key = {list(key)!r}\n"
         "# Every field flagged above (one copy of each pair), commented out: uncomment the\n"
-        "# line of each field the images show to be an artefact.\n"
+        "# line of each field that you want to leave out.\n"
         f"artefacts = [\n{listed}]\n"
         "# Matched on the typed values: 1 and '1' are two fields.\n"
         f"{kept}inside = pd.MultiIndex.from_frame(objects[key]).isin(artefacts)\n"
         f"result = report(objects[~inside], {fovs}, "
         "result.setup, integrity=True)"
     )
-    line = (
-        "Open the images of the fields above: keep those that show biology. If you confirm "
-        "that some should be excluded (out of focus, debris, a field exported twice), "
-        "uncomment them in the code below and run the report again without them."
-    )
-    return _block([(line, code)])
+    return _block([(section("fields").without, code)])
 
 
 def list_fields(columns: Sequence[str]) -> str:
@@ -396,9 +312,4 @@ def list_fields(columns: Sequence[str]) -> str:
         "from morphocoverage.schema import fov_table_from_observations\n\n"
         f"fovs = fov_table_from_observations(objects, {list(columns)!r})"
     )
-    return (
-        "<p>The report was given no list of the fields, and the plan needs one: a table with a "
-        "row per field imaged, the empty ones too. If you have none, make it from the "
-        "observations first. The empty fields are then left out, so the plan counts too few.</p>"
-        f"<pre><code>{html.escape(code)}</code></pre>"
-    )
+    return f"<p>{TEXT.unlisted_fields}</p><pre><code>{html.escape(code)}</code></pre>"

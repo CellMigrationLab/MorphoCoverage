@@ -52,7 +52,7 @@ def _cli_refuses(capsys, table: Path, settings: dict, code: str) -> None:
     before = sorted(p.name for p in table.parent.iterdir())
     for command in ("run", "check"):
         assert main([command, str(table), "--settings", str(path)]) == 1
-        assert json.loads(capsys.readouterr().err)["code"] == code
+        assert json.loads(capsys.readouterr().err.splitlines()[-1])["code"] == code
     assert sorted(p.name for p in table.parent.iterdir()) == before
 
 

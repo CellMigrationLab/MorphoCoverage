@@ -14,6 +14,9 @@ from .._seeds import group_key
 from ..metadata import CONDITION_COLUMN
 from ..schema import ValidatedInput, fov_positions
 from ._experiments import repeat_experiments
+from ._text_bank import section
+
+TEXT = section("tests").control_means
 
 # Repeat control means differing by more than this factor are flagged (D3).
 REFERENCE_SHIFT = 1.5
@@ -90,9 +93,6 @@ def _shift(pooled: dict[str, np.ndarray]) -> tuple[float, str] | None:
     ratio = levels[high] / levels[low]
     if ratio <= REFERENCE_SHIFT:
         return None
-    return ratio, (
-        f"the control means of the repeats differ by {ratio:.1f}x (repeat {low}: "
-        f"{levels[low]:.3g}, repeat {high}: {levels[high]:.3g}); each repeat is judged "
-        "against its own control, but a shift that large may be a batch effect or a change "
-        "of units (a feature exported in other units in one repeat)"
+    return ratio, TEXT["shifted"].format(
+        ratio=ratio, low=low, low_mean=levels[low], high=high, high_mean=levels[high]
     )

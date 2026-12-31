@@ -1,40 +1,34 @@
 """Every pair of conditions for one feature, as the lab's Plot&Stats notebook shows them
 under each plot: the effect size and the test, in one matrix.
 
-- ``pairwise_contrasts``: for every pair of conditions, Cohen's d on the observations
-  (``statistics.cohen_d``, the row's condition minus the column's: signed, so lower and
-  higher read apart) and the randomization test on it, as Plot&Stats runs it: the condition
-  labels shuffled over the observations of the two conditions (``contrast_cells.
-  cell_randomization``, ``N_PERMUTATIONS`` shuffles), taken from the repeats that imaged
-  both, so each condition meets the control of its own repeats (as the reading does). Two
-  conditions imaged in different repeats (two sub-experiments) get their d, marked †, and
-  no test: the batch between their repeats would be in it. The p-values are
-  Benjamini-Hochberg corrected over the pairs of the figure (``q``); the report's tables
-  correct over every feature and condition, and the figure's note says so. The paired
-  t-test on the repeats' means stands before it (``p_paired``, for pairs imaged in
-  ``MIN_REPEATS`` shared repeats, uncorrected); its adjusted p, ``q_paired``, is the report's
-  table's, for the comparisons with the control alone (``with_reported``; owner, 25 December
-  2026), never a second one over the figure's pairs. Pairs without the control are not declared
-  comparisons: they describe, as the notebook's do. With several controls, the normalised
-  values divide each condition by its own control, so only two conditions normalised to the
-  same control are compared there; the other pairs are marked ≠, "different references: not
-  compared" (owner, 2026-10-05).
+- ``pairwise_contrasts``: for every pair of conditions, Cohen's d on the observations (the
+  row's condition minus the column's: signed, so lower and higher read apart) and its
+  randomization test, by the one rule of the report's tables (``contrast_cells.trusted_test``;
+  owner, 28 December 2026: one comparison has one d and one p), on the repeats that imaged both,
+  each divided by the mean of the column's condition in the same repeat. So it is the same for raw
+  and normalised values, whatever control each condition has. A pair the report compared takes
+  the report's own numbers (``reported``: the shuffles differ). ``d_all`` and ``p_all``, for the
+  CSV, pool every raw value of these repeats. Two conditions imaged in different repeats
+  (two sub-experiments) get their d, marked †, and no test: the batch between their repeats would
+  be in it. No p-value is corrected for the number of tests (owner, 28 December 2026). The
+  paired t-test on the repeats' means stands beside it (``p_paired``, for pairs imaged in
+  ``MIN_REPEATS`` shared repeats). Pairs without the control are not declared comparisons: they
+  describe, as the notebook's do.
 - ``add_pairwise``: the matrix drawn under a ``plots.plots_of_data`` figure, the figure made
   taller for it: the lower-left triangle holds d (blue lower, red higher, full colour at
-  ``D_CAP``), the upper-right triangle the q-value (green and bold at or below ``ALPHA``,
+  ``D_CAP``), the upper-right triangle the p-value (green and bold at or below ``ALPHA``,
   darker the smaller; grey above it), and † where the two conditions were imaged in
   different repeats.
 
-The randomization test compares the observations themselves: it finds
-differences between these cells, and when the difference varies between repeats it passes
-more often than ``ALPHA`` without an effect ("Do the conditions differ?" gives that chance
-for the readout); the paired test holds its rate but needs the repeats.
+The randomization test finds differences between these cells; when the difference varies between
+repeats it passes more often than ``ALPHA`` without an effect ("Do the features differ between
+conditions?" gives that chance for the readout). The paired test holds its rate but needs the
+repeats.
 """
 
 from __future__ import annotations
 
-import textwrap
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from itertools import combinations
 from typing import TYPE_CHECKING, Any
 
@@ -44,19 +38,21 @@ from matplotlib.figure import Figure
 
 from ._checks import as_count, check_seed
 from ._figure_layout import grow_bottom, panel_letter, remove_legend, sentences, set_legend
-from ._palette import MUTED
-from ._plain_words import held, plain
+from ._gels import APART_COLUMN, APART_MARK, APART_WHY, with_apart
+from ._palette import INK, MUTED
 from ._repeat_groups import named_by_id, repeat_level
+from ._repeat_statistics import has_negative
 from ._seeds import group_rng
 from ._statistics_roles import EXPLORATORY_SCREEN, REPRODUCIBILITY_ROLE, exploratory_sentences
 from ._too_few import MIN_PER_REPEAT, MIN_VALUES, TOO_FEW, too_few_values
+from ._unequal_words import HOW_COUNTED, few_named, unequal_words
 from ._wording import p_value, shortened
 from .data_check import validate_input_tables
 from .metadata import CONDITION_COLUMN, sorted_labels
-from .sampling_unit.contrast_cells import UNRESOLVED, cell_test, for_correction
+from .sampling_unit.contrast_cells import UNRESOLVED, cell_test, trusted_test
 from .sampling_unit.contrast_repeats import MIN_REPEATS
 from .schema import fov_positions
-from .statistics import ALPHA, benjamini_hochberg, cohen_d, log_scale, paired_t, repeat_values
+from .statistics import ALPHA, cohen_d, log_scale, paired_t, repeat_values
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -65,66 +61,63 @@ if TYPE_CHECKING:
 D_CAP = 2.0
 N_PERMUTATIONS = 1999
 # The longest condition name a matrix writes in full: longer ones are cut with an ellipsis
-# (the pairs' CSV holds them whole), so the slanted labels stay clear of the legend.
+# (the pairs' CSV holds them whole).
 LABEL_CHARACTERS = 24
-# The panels' titles, with what each is good for (owner, 2026-10-02).
-# In the order drawn, the repeats before the observations (owner, 25 December 2026): panel B
-# the paired test, panel C the randomization test (``panel_letters``).
-PAIRED_PANEL, CELL_PANEL = "paired", "cells"
+# The question each panel answers and what answers it, in the order drawn (owner, 28 December
+# 2026: one heatmap a number): B the size, C every observation, D the repeats
+# (``panel_letters``). Each pair is drawn once: its row's condition against its column's.
+SIZE_PANEL, CELL_PANEL, PAIRED_PANEL = "size", "cells", "paired"
 PANEL_TITLES = {
-    PAIRED_PANEL: "paired t-test, repeat means: reproducibility, conservative with few repeats",
-    CELL_PANEL: f"d · randomization test: {EXPLORATORY_SCREEN}, false positives when repeats "
-    "differ",
+    SIZE_PANEL: "How large is the difference?",
+    CELL_PANEL: "Do the measured values differ on average?",
+    PAIRED_PANEL: "Is the difference reproducible?",
 }
-# Which test each triangle of a panel shows (owner, 2026-10-02): the lower left below the
-# diagonal, the upper right above it.
-PANEL_KEYS = {
-    PAIRED_PANEL: "◣ lower left: p · ◥ upper right: adjusted p of the report's table, against "
-    "the control only",
-    CELL_PANEL: "◣ lower left: Cohen's d · ◥ upper right: adjusted p",
+PANEL_TESTS = {
+    SIZE_PANEL: "Cohen's d: the difference of the means in units of the spread of the values.",
+    CELL_PANEL: f"p of a randomization test on the values. {EXPLORATORY_SCREEN.capitalize()}: "
+    "risk of false positives when repeats are different.",
+    PAIRED_PANEL: "p of a paired t-test on the means of the repeats. Conservative with few "
+    "repeats.",
 }
+# The same in the static figure, whose legend holds the rest.
+SHORT_TITLES = {
+    SIZE_PANEL: "Cohen's d",
+    CELL_PANEL: "p, randomization test",
+    PAIRED_PANEL: "p, paired t-test",
+}
+# How wide a figure may be made, in inches, for its panels to stand in one row.
+ONE_ROW = 14.8
 # A pair whose cell-level test is numerically unresolved (``_null_counts.UNRESOLVED``): its
 # own mark, never the "–" of a pair without a test (ChatGPT review bs).
 UNRESOLVED_MARK = "?"
-# What each panel is good for, in a line (owner, 2026-10-02).
 PAIR_READING = exploratory_sentences()
+SIZE_NOTE = (
+    "Every pair of conditions, each once: Cohen's d, the row's condition minus the column's "
+    "(blue lower, red higher, full colour at |d| ≥ 2). The row and the column of the control "
+    "answer the question, the other squares describe."
+)
 PAIRED_READING = (
     f"The test that {REPRODUCIBILITY_ROLE}: it holds its false-positive rate when the "
-    "repeats differ, but "
-    "it is conservative, more so with few repeats (with 3, only large, consistent effects "
-    "reach 0.05)."
+    "repeats differ, but it is conservative, more so with few repeats (with 3, only large, "
+    "consistent effects reach 0.05)."
 )
 PAIR_NOTE = (
-    f"{PAIR_READING} Every pair of conditions; the row and the column of the control answer "
-    "the question, the other squares describe. Lower left: Cohen's d, the row's condition "
-    "minus the column's (blue lower, red higher, full colour at |d| ≥ 2). Upper right: the "
-    "randomization test on d, as Plot&Stats runs it, on the repeats that imaged both "
-    "conditions (so each condition meets the control of its own repeats), adjusted over the "
-    "pairs of this figure (Benjamini-Hochberg; green at ≤ 0.05, darker the smaller); the "
-    "tables adjust over every feature and condition, so their values differ. †: the two "
-    "conditions were imaged in different repeats (two sub-experiments): d describes, and "
+    f"{PAIR_READING} The randomization test on d, on the repeats that "
+    "imaged both conditions (so each condition meets the control of its own repeats); not "
+    "corrected (green at ≤ 0.05, darker the smaller). †, on d: the two conditions were "
+    "imaged in different repeats (two sub-experiments): d describes, and "
     "they are not tested, since the difference between their repeats would be in it. "
     f"{UNRESOLVED_MARK}: numerically unresolved, no p (the arithmetic cannot order the "
-    "shuffles at the values' precision); counted in the adjustment as a test that rejects "
-    "nothing."
+    "shuffles at the values' precision)."
 )
-# Several controls (owner, 2026-10-05): each condition is normalised to its own control, so
-# in the normalised values only two conditions normalised to the same control are compared.
-APART = "different references: not compared"
 # A pair of conditions with no biological repeat in common: d described (†), no test.
 DIFFERENT_REPEATS = "imaged in different repeats"
-APART_MARK = "≠"
 # Why a pair imaged in shared repeats has no cell-level test: too few values (``TOO_FEW``,
 # ``contrast_cells.too_few_values``, one rule with the tables: no d either), or no spread at all.
 NO_SPREAD = "one value everywhere"
-PAIR_NOTE_SEVERAL = PAIR_NOTE.replace(
-    "the row and the column of the control answer the question",
-    "the pair of a condition and its own control answers the question",
-).replace(
-    "they are not tested, since the difference between their repeats would be in it.",
-    "they are not tested, since the difference between their repeats would be in it. "
-    f"{APART_MARK}: in the normalised values, two conditions normalised to different "
-    "controls, so not compared there; the raw values compare them.",
+SIZE_NOTE_SEVERAL = SIZE_NOTE.replace(
+    "The row and the column of the control answer the question",
+    "The pair of a condition and its own control answers the question",
 )
 FEW_NOTE = (
     f"–: no d and no randomization test: they need at least {MIN_PER_REPEAT} values in a typical "
@@ -133,10 +126,8 @@ FEW_NOTE = (
 PAIRED_NOTE = (
     f"{PAIRED_READING} The paired t-test on the biological repeats' means: each condition's "
     "mean paired with the other's in every repeat that imaged both (on the log ratios when "
-    "every value of the feature is positive). Lower left: its p-value, unadjusted; upper "
-    "right: the adjusted p of the report's table across repeats, for each condition against "
-    "its control. An empty square has none: a pair of two treatments, or a figure drawn "
-    "without the report. Green at ≤ 0.05, darker the smaller; – : fewer than 3 "
+    "every value of the feature is positive); not corrected. Green at ≤ 0.05, darker the "
+    "smaller; – : fewer than 3 "
     "repeats imaged both; =: not assessed, the difference is the same in every repeat imaged "
     "both, so the paired test has no variance to test with (not a result of no difference)."
 )
@@ -144,28 +135,31 @@ PAIRED_NOTE = (
 SAME_MARK = "="
 
 
-def pair_notes(table: pd.DataFrame, several: bool = False) -> list[str]:
-    """The randomization panel's notes for a pair ``table`` (``several`` controls), with the limits
-    of the test when a pair is below them; those limits alone when every pair is."""
+def pair_notes(table: pd.DataFrame, many: str = "observations") -> list[str]:
+    """The randomization panel's notes for a pair ``table`` of ``many``: how the test counts, the
+    warning of very small repeats and the limits of the test when a pair is below them; those
+    limits alone when every pair is."""
     few = table["status"] == TOO_FEW
-    note = [] if len(table) and few.all() else [PAIR_NOTE_SEVERAL if several else PAIR_NOTE]
+    note = (
+        []
+        if len(table) and few.all()
+        else [PAIR_NOTE, HOW_COUNTED.format(many=many, control="the column's condition")]
+    )
+    note += [said] if (said := unequal_words(table["few_repeats"], many)) else []
     return [*note, FEW_NOTE] if few.any() else note
 
 
-def pair_note(table: pd.DataFrame, several: bool = False) -> str:
+def pair_note(table: pd.DataFrame, many: str = "observations") -> str:
     """``pair_notes`` in one text."""
-    return " ".join(pair_notes(table, several))
+    return " ".join(pair_notes(table, many))
 
 
 def unpaired_words(pair: Any) -> tuple[str, str]:
-    """The paired panel's mark and words for a pair without its p (#90): ``APART_MARK`` normalised
-    to different controls, ``–`` fewer than ``MIN_REPEATS`` repeats imaged both, ``SAME_MARK``
-    enough, with the same difference in each (NaN is dropped and a log ratio needs every value
-    positive, so nothing else leaves ``paired_t`` without a p): not assessed, never read as
-    not significant."""
+    """The paired panel's mark and words for a pair without its p (#90): ``–`` fewer than
+    ``MIN_REPEATS`` repeats imaged both, ``SAME_MARK`` enough, with the same difference in each
+    (NaN is dropped and a log ratio needs every value positive, so nothing else leaves
+    ``paired_t`` without a p): not assessed, never read as not significant."""
     shared = int(pair.shared_repeats)
-    if pair.status == APART:
-        return APART_MARK, f"normalised to different controls, {APART}"
     if shared < MIN_REPEATS:
         return "–", f"not tested ({shared} repeats imaged both, fewer than {MIN_REPEATS})"
     return SAME_MARK, (
@@ -174,30 +168,24 @@ def unpaired_words(pair: Any) -> tuple[str, str]:
     )
 
 
-def paired_square(pair: Any, lower: bool) -> tuple[float, str, str]:
-    """A square of the paired panel: its p, its text and, without a p, why (empty where only the
-    adjusted p is missing: the report's table has none for this pair, ``with_reported``)."""
-    value = float(pair.p_paired if lower else pair.q_paired)
+def paired_square(pair: Any) -> tuple[float, str, str]:
+    """A square of the paired panel: its p, its text and, without a p, why. A pair without a
+    shared gel shows its p, marked and never coloured."""
+    value = float(pair.p_paired)
+    if np.isfinite(value) and getattr(pair, APART_COLUMN, False):
+        return np.nan, f"{format_p(value)}{APART_MARK}", f"p {format_p(value)}, but {APART_WHY}"
     if np.isfinite(value):
         return value, format_p(value), ""
-    if np.isfinite(float(pair.p_paired)):
-        return np.nan, "", "no adjusted p: only a comparison with the control is in the table"
     return np.nan, *unpaired_words(pair)
 
 
-def panel_letters(across: bool = True) -> dict[str, str]:
-    """The letter of each panel under the plot (which is A), in the order they are drawn; the
-    randomization panel alone without ``across`` (no biological repeat declared)."""
-    shown = list(PANEL_TITLES) if across else [CELL_PANEL]
-    return dict(zip(shown, "BC", strict=False))
-
-
-def with_reported(table: pd.DataFrame, reported: Mapping[tuple[str, str], float]) -> pd.DataFrame:
-    """The pairs ``table`` with ``q_paired`` from the report: ``reported`` holds the adjusted p
-    of its table across repeats by ``(condition, control)``; a pair it does not hold has none."""
-    pairs = zip(table["first"].astype(str), table["second"].astype(str), strict=True)
-    found = [reported.get((a, b), reported.get((b, a), np.nan)) for a, b in pairs]
-    return table.assign(q_paired=np.array(found, dtype=float))
+def panel_letters(table: pd.DataFrame, across: bool = True) -> dict[str, str]:
+    """The letter of each panel under the plot (which is A), in the order they are drawn: without
+    the paired test when no pair can have it (``across``), and without the others when each of
+    their squares is a dash (one value for each repeat)."""
+    dashes = len(table) > 0 and table["status"].eq(TOO_FEW).all()
+    shown = [p for p in PANEL_TITLES if (across if p == PAIRED_PANEL else not dashes)]
+    return dict(zip(shown, "BCD", strict=False))
 
 
 PAIR_COLUMNS = [
@@ -209,10 +197,13 @@ PAIR_COLUMNS = [
     "second_observations",
     "shared_repeats",
     "p",
-    "q",
     "p_paired",
-    "q_paired",
     "paired_values",
+    "normalised",
+    "balanced",
+    "few_repeats",
+    "d_all",
+    "p_all",
     "status",
 ]
 # The colours of d (lower, higher, the middle) and of p (strongest, weakest).
@@ -249,16 +240,14 @@ def pairwise_contrasts(
     observation_unit: str | None = None,
     n_permutations: int = N_PERMUTATIONS,
     random_state: int = 0,
-    references: Mapping[Any, Any] | None = None,
     scale: str | None = None,
+    reported: Mapping[tuple[Any, Any], Mapping[str, Any]] | None = None,
 ) -> pd.DataFrame:
     """One row per pair of ``conditions`` (all, the ``control`` first, by default); see the
     module. ``first`` and ``second`` follow the order of the conditions; each pair's shuffles
-    are seeded from ``random_state``, the feature and the pair. ``references``, each
-    condition's own control when the values are normalised to it (several controls): a pair
-    of conditions normalised to different controls gets no d and no test (``APART``).
-    ``q_paired`` is empty: the report's table has it (``with_reported``).
-    ``scale``: the feature's declared scale (``Setup.scales``), else the automatic rule."""
+    are seeded from ``random_state``, the feature and the pair. ``scale``: the feature's
+    declared scale (``Setup.scales``), else the automatic rule. ``reported``: by ``(condition,
+    control)``, the report's own row (``trusted_test``'s names), taken as it is."""
     # Zero shuffles would give every pair p = 1 as if the test had run.
     n_permutations = as_count(n_permutations, "n_permutations")
     random_state = check_seed(random_state)
@@ -290,24 +279,18 @@ def pairwise_contrasts(
         list(conditions) if conditions is not None else sorted_labels(frame["condition"], control)
     )
     by_condition = {c: block for c, block in frame.groupby("condition", sort=False)}
-    log = log_scale(frame["value"].to_numpy(), scale, repr(feature))
+    every = frame["value"].to_numpy()
+    scales = log_scale(every, scale, repr(feature)), has_negative(every)
     rows = []
     for first, second in combinations(order, 2):
         a, b = by_condition.get(first), by_condition.get(second)
         if a is None or b is None:
             continue
-        if references is not None and references.get(first) != references.get(second):
-            rows.append(_apart(feature, first, second, a, b))
-            continue
-        rows.append(_pair(feature, (first, second), a, b, log, n_permutations, random_state))
-    table = pd.DataFrame(rows, columns=[c for c in PAIR_COLUMNS if c not in ("q", "q_paired")])
-    # An unresolved cell-level test stays in the family as one that rejects nothing, no q.
-    unresolved = (table["status"] == UNRESOLVED).to_numpy(dtype=bool)
-    p_values = for_correction(table["p"].to_numpy(float), unresolved)
-    q = benjamini_hochberg(p_values) if len(table) else np.array([])
-    table["q"] = np.where(unresolved, np.nan, q)
-    table["q_paired"] = np.nan
-    return table[PAIR_COLUMNS]
+        settings = n_permutations, random_state, reported or {}
+        rows.append(_pair(feature, (first, second), a, b, scales, settings))
+    table = pd.DataFrame(rows, columns=PAIR_COLUMNS)
+    within = repeat if repeat in data.observations else None
+    return with_apart(table, data.observations, data.observation_unit, within)
 
 
 def _pair(
@@ -315,68 +298,57 @@ def _pair(
     pair: tuple[Any, Any],
     a: pd.DataFrame,
     b: pd.DataFrame,
-    log: bool,
-    n_permutations: int,
-    random_state: int,
+    scales: tuple[bool, bool],
+    settings: tuple[int, int, Mapping[tuple[Any, Any], Mapping[str, Any]]],
 ) -> dict:
-    """One pair of conditions compared: d and the cell-level test on the repeats that imaged
-    both, the paired test on the repeat means."""
+    """One pair of conditions compared (``scales``: whether the feature is read as log ratios
+    and whether it has negative values; ``settings``: the shuffles, the random state and the
+    report's rows), on the repeats that imaged both: pooling a repeat that one side was not imaged
+    in reads a batch as an effect. Without such a repeat (two sub-experiments), d alone (†)."""
+    n_permutations, random_state, reported = settings
     first, second = pair
     repeats_a = {r: g.to_numpy() for r, g in a.groupby("repeat", sort=False)["value"]}
     repeats_b = {r: g.to_numpy() for r, g in b.groupby("repeat", sort=False)["value"]}
-    p_paired, paired_values, shared = _paired(repeats_a, repeats_b, log)
-    # Compared on the repeats that imaged both (each condition against the control of
-    # its own repeats): pooling repeats one side was not imaged in reads a batch as an
-    # effect. Two conditions with no repeat in common (two sub-experiments) get their d,
-    # described (†), and no test: the batch between their repeats would be in it.
-    common = set(repeats_a) & set(repeats_b)
-    own = [len(x) for x in repeats_a.values()], [len(x) for x in repeats_b.values()]
-    few = too_few_values(repeats_a, repeats_b, None if common else own)
-    if common:
-        a = a[a["repeat"].isin(common)]
-        b = b[b["repeat"].isin(common)]
-    if few:
-        d, p, status = np.nan, np.nan, TOO_FEW if common else DIFFERENT_REPEATS
-    elif common:
-        rng = group_rng(random_state, {"feature": feature, "first": first, "second": second})
-        d, p, unresolved = cell_test(
-            a["value"].to_numpy(), b["value"].to_numpy(), n_permutations, rng
-        )
-        status = "ok" if np.isfinite(p) else UNRESOLVED if unresolved else NO_SPREAD
-    else:
-        d, p = cohen_d(a["value"].to_numpy(), b["value"].to_numpy()), np.nan
-        status = DIFFERENT_REPEATS
-    return {
-        "feature": feature,
-        "first": first,
-        "second": second,
-        "d": d,
-        "observations": len(a),
-        "second_observations": len(b),
-        "shared_repeats": shared,
-        "p": p,
-        "p_paired": p_paired,
-        "paired_values": paired_values,
-        "status": status,
-    }
+    p_paired, paired_values, shared = _paired(repeats_a, repeats_b, scales[0])
+    row = {"feature": feature, "first": first, "second": second, "shared_repeats": shared}
+    row |= {"p_paired": p_paired, "paired_values": paired_values}
+    common = [r for r in repeats_a if r in repeats_b]
+    if not common:
+        own = [len(x) for x in repeats_a.values()], [len(x) for x in repeats_b.values()]
+        few = too_few_values(repeats_a, repeats_b, own)
+        d = np.nan if few else cohen_d(a["value"].to_numpy(), b["value"].to_numpy())
+        sizes = {"observations": len(a), "second_observations": len(b)}
+        return {**row, **sizes, "d": d, "d_all": d, "status": DIFFERENT_REPEATS}
+    by_a, by_b = {r: repeats_a[r] for r in common}, {r: repeats_b[r] for r in common}
+    seed = {"feature": feature, "first": first, "second": second}
+    if pair in reported:
+        row |= _as_row(reported[pair])
+    elif (second, first) in reported:
+        row |= _as_row(reported[(second, first)], turned=True)
+    else:  # the row of the figure, later in the order, against its column
+        rng = group_rng(random_state, seed)
+        test = trusted_test(by_b, by_a, by_a, n_permutations, rng, signed=scales[1])
+        status = TOO_FEW if test["too_few"] else UNRESOLVED if test["unresolved"] else "ok"
+        few = few_named((second, first), test["few"])
+        row |= _as_row({**test, "status": status, "few_repeats": few}, turned=True)
+    if row["status"] != TOO_FEW:
+        pooled = (np.concatenate(list(side.values())) for side in (by_a, by_b))
+        every = cell_test(*pooled, n_permutations, group_rng(random_state, seed))
+        row |= {"d_all": every.d, "p_all": every.p}
+    return row
 
 
-def _apart(feature: str, first: Any, second: Any, a: pd.DataFrame, b: pd.DataFrame) -> dict:
-    """A pair normalised to different controls: counted, not compared (``APART``)."""
-    shared = len(set(a["repeat"]) & set(b["repeat"]))
-    return {
-        "feature": feature,
-        "first": first,
-        "second": second,
-        "d": np.nan,
-        "observations": len(a),
-        "second_observations": len(b),
-        "shared_repeats": shared,
-        "p": np.nan,
-        "p_paired": np.nan,
-        "paired_values": "",
-        "status": APART,
-    }
+def _as_row(test: Mapping[str, Any], turned: bool = False) -> dict[str, Any]:
+    """The columns of a pair from a condition's ``test`` against its control; ``turned``: the
+    pair names the control first."""
+    d, p, status = float(test["d"]), float(test["p"]), test["status"]
+    if not np.isfinite(p) and status not in (TOO_FEW, UNRESOLVED):
+        status = NO_SPREAD
+    sizes = [test["observations"], test["control_observations"]]
+    first, second = reversed(sizes) if turned else sizes
+    row = {"d": -d if turned else d, "p": p, "status": status}
+    row |= {"observations": first, "second_observations": second}
+    return row | {key: test[key] for key in ("normalised", "balanced", "few_repeats")}
 
 
 def _mix(start: tuple, end: tuple, share: float) -> tuple[float, float, float]:
@@ -391,7 +363,7 @@ def d_colour(d: float) -> tuple[float, float, float]:
 
 
 def p_shade(p: float) -> float:
-    """How strongly a corrected p is shaded: 0 above ``ALPHA`` (so a p that does not pass is
+    """How strongly a p is shaded: 0 above ``ALPHA`` (so a p that does not pass is
     never coloured as if it did), then from 0.3 at ``ALPHA`` to 1 at 0.001."""
     if not np.isfinite(p) or p > ALPHA:
         return 0.0
@@ -400,13 +372,13 @@ def p_shade(p: float) -> float:
 
 
 def p_colour(p: float) -> tuple[float, float, float]:
-    """The colour of a corrected p (``p_shade``): grey when it does not pass, green when it
+    """The colour of a p (``p_shade``): grey when it does not pass, green when it
     does, darker the smaller."""
     return _mix(P_WEAK, P_STRONG, p_shade(p))
 
 
 def format_p(p: float) -> str:
-    """A p-value in a cell, written as in a sentence (``_wording.p_value``: ``< 0.001``, two
+    """A p-value in a cell, written as in a sentence (``_wording.p_value``: ``≤ 0.001``, two
     significant digits below 0.01, four decimals near 0.05; owner, 2026-10-12)."""
     return p_value(p)
 
@@ -416,18 +388,16 @@ def _ink(colour: tuple[float, float, float]) -> str:
 
 
 def _cells_d(pair: Any, row: Any) -> tuple[str, tuple, str]:
-    """The randomization panel, lower left: d of the row's condition minus the column's."""
-    if pair.status == APART:
-        return APART_MARK, d_colour(np.nan), "normal"
+    """The size panel: d of the row's condition minus the column's."""
     d = pair.d if pair.first == row else -pair.d
-    text = "–" if not np.isfinite(d) else f"{d:+.2f}"
+    text = "–" if not np.isfinite(d) else f"{d:+z.2f}"
     if np.isfinite(d) and pair.shared_repeats == 0:
         text += "†"  # different repeats: the batch is in d too
     return text, d_colour(d), "normal"
 
 
 def _cells_p(value: float, status: str = "") -> tuple[str, tuple, str]:
-    """A p- or q-value cell: green at or below ``ALPHA``, ``UNRESOLVED_MARK`` for a
+    """A p-value cell: green at or below ``ALPHA``, ``UNRESOLVED_MARK`` for a
     numerically unresolved test, "–" when there is none (a pair imaged in different repeats
     is not tested: its † is on its d)."""
     if status == UNRESOLVED:
@@ -437,15 +407,6 @@ def _cells_p(value: float, status: str = "") -> tuple[str, tuple, str]:
     return format_p(value), p_colour(value), "bold" if value <= ALPHA else "normal"
 
 
-def _title(panel: str, side: float) -> str:
-    """A panel's title and the key of its triangles, wrapped to its width (``side`` inches at
-    9.5 pt), so it never runs into the panel beside it."""
-    width = max(16, int(side / 0.075))
-    # One line per triangle, so a glyph never parts from its words.
-    parts = [*PANEL_TITLES[panel].split(": ", 1), *PANEL_KEYS[panel].split(" · ")]
-    return "\n".join(line for part in parts for line in textwrap.wrap(part, width))
-
-
 def _matrix(
     ax: Axes,
     conditions: list[Any],
@@ -453,25 +414,23 @@ def _matrix(
     panel: str,
     *,
     ylabels: bool,
-    side: float,
+    inches: float,
 ) -> None:
-    """Draw ``CELL_PANEL`` (d and the randomization q) or ``PAIRED_PANEL`` (the paired p and
-    the report's q)."""
+    """Draw one ``panel``: a square (``inches`` wide) for each pair, its row against its column."""
     n = len(conditions)
     lookup = {(r.first, r.second): r for r in table.itertuples()}
-    font = 11 if n <= 8 else 8.5
+    font = min(8.0, 18 * inches)
     for i, row in enumerate(conditions):
-        for j, column in enumerate(conditions):
-            if i == j:
-                ax.add_patch(_square(j, i, (0.97, 0.97, 0.96)))
-                continue
+        for j, column in enumerate(conditions[:i]):
             pair = lookup.get((row, column)) or lookup.get((column, row))
             if pair is None:
                 continue
-            if panel == CELL_PANEL:
-                cell = _cells_d(pair, row) if i > j else _cells_p(float(pair.q), pair.status)
+            if panel == SIZE_PANEL:
+                cell = _cells_d(pair, row)
+            elif panel == CELL_PANEL:
+                cell = _cells_p(float(pair.p), pair.status)
             else:
-                value, mark, _ = paired_square(pair, i > j)
+                value, mark, _ = paired_square(pair)
                 cell = (mark, *_cells_p(value)[1:])
             text, colour, weight = cell
             ax.add_patch(_square(j, i, colour))
@@ -481,11 +440,14 @@ def _matrix(
                 text,
                 ha="center",
                 va="center",
-                fontsize=font if len(text) < 6 else font - 1.5,
+                fontsize=min(font, 100 * inches / max(len(text), 1)),
                 color=_ink(colour),
                 weight=weight,
             )
     labels = [shortened(c, LABEL_CHARACTERS) for c in conditions]
+    # Every condition is a row and a column (owner, 28 December 2026); itself: a grey square.
+    for i in range(n):
+        ax.add_patch(_square(i, i, SELF))
     ax.set_xlim(0, n)
     ax.set_ylim(n, 0)
     ax.set_xticks(np.arange(n) + 0.5)
@@ -499,7 +461,7 @@ def _matrix(
         ax.set_ylabel("condition", fontsize=font, color=MUTED, labelpad=4)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_title(_title(panel, side), fontsize=9.5, loc="left", color=MUTED, pad=8)
+    ax.set_title(SHORT_TITLES[panel], fontsize=9, loc="left", color=INK, pad=6)
 
 
 def add_pairwise(
@@ -507,54 +469,66 @@ def add_pairwise(
     table: pd.DataFrame,
     conditions: Sequence[Any],
     several: bool = False,
-    rows: tuple[str, str] | None = None,
     across: bool = True,
-    imaged: bool = True,
+    many: str = "observations",
+    uses: Mapping[str, str] | None = None,
+    wording: Callable[[str], str] = str,
 ) -> None:
-    """The panels under the figure's plot (``panel_letters``: B, the paired t-test on the
-    repeats' means, then C, d and the randomization test), side by side when the figure is wide
-    enough, else one under the other; the legend says what each shows (``several``: with several
-    controls, ``PAIR_NOTE_SEVERAL``). ``rows``, the unit in words, singular and plural, when
-    each row is its own sampling unit (``_plain_words``): the legend then names no image.
-    Without ``across`` (no biological repeat is declared), the randomization test stands alone;
-    ``imaged`` is false for a table without images. Nothing with fewer than two conditions."""
+    """The panels under the figure's plot (``panel_letters``: B Cohen's d, C the randomization test,
+    D the paired t-test on the repeats' means), as many side by side as the width of the figure
+    holds; the legend says what each shows (``several`` controls:
+    ``SIZE_NOTE_SEVERAL``). Without ``across`` (no biological repeat is declared), no paired test
+    is drawn; ``many``: the word for the observations; ``uses``: what each panel reads, for the
+    legend; ``wording``: the legend's words of a table without images (``_plain_words``). Nothing
+    with fewer than two conditions."""
     conditions = list(conditions)
     n = len(conditions)
     if n < 2 or table.empty:
         return
+    # The paired test where a pair has the repeats for it: never a panel of dashes only.
+    letters = panel_letters(table, across and bool(table["shared_repeats"].ge(MIN_REPEATS).any()))
+    if not letters:
+        return
+    figure.panels = letters
     caption = getattr(figure, "caption", "")
     remove_legend(figure)  # written again under the new panels
-    cell = 0.72 if n <= 8 else max(0.4, 5.6 / n)
     # The labels and, beside them, the axis title ("condition", "against").
-    label_w = 0.55 + min(2.5, 0.11 * max(len(shortened(c, LABEL_CHARACTERS)) for c in conditions))
+    longest = max(len(shortened(c, LABEL_CHARACTERS)) for c in conditions)
+    label_w = 0.45 + min(1.9, 0.075 * longest)
+    width, height = figure.get_size_inches()
+    # Squares as small as can be read, when that puts every panel in one row.
+    room = ((width - label_w) / len(letters) - 0.25) / n
+    cell = float(np.clip(room, 0.34, 0.45))
     side = cell * n
-    width = figure.get_size_inches()[0]
-    beside = label_w + 0.3 + 2 * side + 0.7 <= width - 0.2
-    # The cells, the slanted labels and the panel title (two lines, more when it wraps).
-    letters = panel_letters(across)
-    lines = max(_title(p, side).count("\n") + 1 for p in letters)
-    # Above the cells, the panel title (0.16 inch a wrapped line) and a gap that clears panel
-    # A's tick labels; below them, the slanted labels and "against". With two conditions the
-    # cells are narrow, the title wraps to many lines, and the old fixed gap let it overprint
-    # panel A's labels (audit A7).
-    above = 0.16 * lines + 0.45
-    below = label_w * 0.6 + 0.4
+    slot = max(side, 1.55) + 0.25  # room for a panel's title and the gap after it
+    row = label_w + len(letters) * slot
+    if width < row <= ONE_ROW:
+        figure.set_size_inches(row, height)
+        width = row
+    beside = max(1, min(len(letters), int((width - label_w) / slot + 0.01)))
+    above, below = 0.45, label_w * 0.6 + 0.25  # the title; the slanted labels and "against"
     row_h = side + above + below
-    extra = row_h if beside else len(letters) * row_h
+    extra = -(-len(letters) // beside) * row_h
     grow_bottom(figure, extra)
     total = figure.get_size_inches()[1]
-    left = label_w + 0.3
-    top = (extra - above - side) / total
     panel_letter(figure.axes[0], "A", pad=22)
     for k, (panel, letter) in enumerate(letters.items()):
-        x, y = (left + k * (side + 0.7), top) if beside else (left, top - k * row_h / total)
-        ax = figure.add_axes([x / width, y, side / width, side / total])
-        _matrix(ax, conditions, table, panel, ylabels=k == 0 or not beside, side=side)
-        panel_letter(ax, letter, pad=8)
-    units = rows[1] if rows else None
-    notes = {PAIRED_PANEL: PAIRED_NOTE, CELL_PANEL: pair_note(table, several)}
-    legend = [sentences(caption), *(plain(notes[panel], units) for panel in letters)]
-    set_legend(figure, legend if imaged else [held(text) for text in legend])
+        down, over = divmod(k, beside)
+        x, y = label_w + over * slot, extra - down * row_h - above - side
+        ax = figure.add_axes([x / width, y / total, side / width, side / total])
+        _matrix(ax, conditions, table, panel, ylabels=over == 0, inches=cell)
+        panel_letter(ax, letter, pad=6)
+    notes = {PAIRED_PANEL: PAIRED_NOTE, CELL_PANEL: pair_note(table, many)}
+    notes[PAIRED_PANEL] += f" {APART_MARK}: {APART_WHY}." * (APART_COLUMN in table)
+    notes[SIZE_PANEL] = SIZE_NOTE_SEVERAL if several else SIZE_NOTE
+    for panel, said in (uses or {}).items():
+        if said and panel in letters:
+            notes[panel] += f" This panel: {said}."
+    set_legend(figure, [wording(t) for t in (sentences(caption), *map(notes.get, letters))])
+
+
+# The square of a condition against itself.
+SELF = (0.84, 0.84, 0.83)
 
 
 def _square(x: float, y: float, colour: tuple[float, float, float]) -> FancyBboxPatch:
@@ -572,8 +546,6 @@ def _square(x: float, y: float, colour: tuple[float, float, float]) -> FancyBbox
 
 __all__ = [
     "ALPHA",
-    "APART",
-    "APART_MARK",
     "CELL_PANEL",
     "DIFFERENT_REPEATS",
     "D_CAP",
@@ -582,9 +554,12 @@ __all__ = [
     "PAIRED_PANEL",
     "PAIR_COLUMNS",
     "PAIR_NOTE",
-    "PAIR_NOTE_SEVERAL",
-    "PANEL_KEYS",
+    "PANEL_TESTS",
+    "PANEL_TITLES",
     "SAME_MARK",
+    "SIZE_NOTE",
+    "SIZE_NOTE_SEVERAL",
+    "SIZE_PANEL",
     "add_pairwise",
     "d_colour",
     "format_p",
@@ -596,5 +571,4 @@ __all__ = [
     "pairwise_contrasts",
     "panel_letters",
     "unpaired_words",
-    "with_reported",
 ]
