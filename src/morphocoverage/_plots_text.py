@@ -111,6 +111,10 @@ def title(
 _AXIS_UNITS = {"um": "µm", "um^2": "µm²", "um^3": "µm³", "px": "pixels", "px^2": "pixels²"}
 
 
+# The note on the value axis of values divided by the control's mean.
+RELATIVE = "relative to control"
+
+
 def axis_name(feature: str, note: str | None, unit: str | None) -> str:
     """The value axis's name: the feature with the ``note`` on its values (normalised: no
     unit is left), else with its ``unit`` where the table names one, the feature then in words

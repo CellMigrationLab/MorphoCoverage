@@ -332,7 +332,7 @@ def test_g2_the_chance_expectation_counts_only_fields_judged_for_new_states(synt
     assert inspection.settings["n_fovs_judged"] == 120
     controls = _pooled(reference_lofo=(3, 60))
     statement = _new_state_rows(inspection, controls)[0]["statement"]
-    assert "of the 120 fields judged, so these are compatible with chance" in statement
+    assert "of the 120 fields judged, a number that can be far too low" in statement
 
 
 def test_g7_the_redundancy_distance_is_a_point_estimate_with_its_pairs():
@@ -405,7 +405,7 @@ def test_g20_rates_of_another_definition_of_new_are_not_combined():
         controls, settings={**controls.settings, "novelty_definition": "one definition"}
     )
     inspection = InspectionResult(
-        pd.DataFrame({"reason": ["new state"], "condition": ["a"], "f": ["w"]}),
+        pd.DataFrame({"reason": ["new state"], "value": [3.0], "condition": ["a"], "f": ["w"]}),
         ("condition",),
         {"fov_key": ["condition", "f"], "n_fovs_judged": 30, "novelty_definition": "another"},
     )
@@ -593,7 +593,7 @@ def test_a_strong_plate_and_a_weak_one_are_said_to_be_pooled_wherever_the_rate_i
     line, _ = detection_line(sufficiency, controls)
     assert "at 95% confidence, pooled over all plates):" in line
     inspection = InspectionResult(
-        pd.DataFrame({"reason": ["new state"], "plate": ["P2"], "f": ["w"]}),
+        pd.DataFrame({"reason": ["new state"], "value": [3.0], "plate": ["P2"], "f": ["w"]}),
         ("plate",),
         {"fov_key": ["plate", "f"], "n_fovs": 40, "n_fovs_judged": 40},
     )

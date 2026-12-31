@@ -102,7 +102,7 @@ def _criterion_line(precision: pd.DataFrame, criterion: Any, criteria: int, word
         if met == len(own) and every
         else f"in {met} of {count(len(own), word)}" + ("" if every else " judged")
     )
-    return TEXT["within"].format(what=what, where=within)
+    return TEXT["within"].format(what=what, where=within, well=word, wells=plural(word))
 
 
 def _fingerprint_tab(

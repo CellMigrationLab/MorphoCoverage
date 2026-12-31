@@ -42,7 +42,8 @@ not change with the other features or conditions of the call. Figures are
 a notebook and save with ``savefig`` without touching global state. Each carries
 ``cluster_summaries``: per cluster drawn, its condition, ``biological_repeat`` (``None`` when
 pooled), x position and width, its number of values ``n``, its ``median`` and quartiles
-(``quartile_low``, ``quartile_high``), and ``caption``, what it shows (one clause per line),
+(``quartile_low``, ``quartile_high``), ``from_zero``, whether its value axis starts at 0
+(values relative to the control), and ``caption``, what it shows (one clause per line),
 so another rendering (the HTML report's) draws the same numbers. The caption is the figure's
 legend, at its bottom (``_figure_layout``); its title is the feature.
 """
@@ -66,11 +67,13 @@ from ._palette import (
     MARKERS,
     MUTED,
     condition_palette,
+    from_zero,
     style_axes,
 )
 from ._plain_words import row_units
 from ._plots_clusters import _draw_cluster, _mask, _most_technical
 from ._plots_text import (
+    RELATIVE,
     axis_name,
     condition_counts,
     in_lines,
@@ -282,7 +285,8 @@ def plots_of_data(
     their defaults; any other absent column raises, and so does an
     analysis-group column none of the three names.
     ``value_note`` is added to the value axis label, for example
-    ``"relative to control"`` for normalised values; else ``units``, each feature's unit where
+    ``"relative to control"`` for normalised values, whose axis starts at 0 (lower for
+    negative values); else ``units``, each feature's unit where
     known (``{"Nuclei__area": "um^2"}``), names the axis
     (``_plots_text.axis_name``). Conditions are drawn in sorted order, the ``control``
     condition (``{"condition": "MOCK"}``) first.
@@ -428,6 +432,9 @@ def _figure(
     ax = figure.add_subplot(111)
     beside = legend(ax, layout, plot.shapes, n_technical)
     summaries, repeat_labels = _draw_clusters(plot, ax, feature, values, slots, colours)
+    figure.from_zero = plot.value_note == RELATIVE
+    if figure.from_zero:
+        from_zero(ax)
     counts = [condition_counts(plot, c, values) for c in chunk]
     longest, slant = _label_axes(figure, slots, repeat_labels, counts, beside)
     rows = row_units(plot.data)

@@ -87,7 +87,11 @@ def test_the_count_chance_gives_is_said_without_a_positive_control():
     assert ((new["condition"] == "c0") & (new["position_id"] == 4)).any()
     statement = _new_state_rows(result, None)[0]["statement"]
     assert "; false alarms alone would give about" in statement
-    assert "of the 20 fields judged, so these are" in statement
+    assert "of the 20 fields judged, a number that can be far too low on real data" in statement
+    # The stated rate alone says nothing of "more than chance": the numbers, and the images.
+    assert f"new states come from {len(new)} field" in statement
+    assert f"with {int(new['value'].sum())} cells in all" in statement
+    assert "than chance" not in statement and "open their images" in statement
     assert "a homogeneous population of the same sizes" in statement
 
 

@@ -45,6 +45,7 @@ from .._figure_layout import sentences, set_legend
 from .._frozen import owned
 from .._observation_units import normalize_observation_unit, observation_words
 from .._plain_words import DECLARED_INDEPENDENT, MEASUREMENT_COLUMN, plain
+from .._plots_text import RELATIVE
 from .._single_levels import with_single_levels
 from .._statistics_roles import EVIDENCE_COLUMN, EVIDENCE_NOTE_COLUMN
 from .._unpaired_declared import PAIRED, UNPAIRED_DESIGN
@@ -88,7 +89,6 @@ TESTS = {PAIRED: "paired t-test", UNPAIRED_DESIGN: "Welch's t-test", INDEPENDENT
 CELL_LEVEL_TEST, NO_REPEAT = "randomization test on Cohen's d", "no biological repeat declared"
 # The replicate of a condition that no repeat holds beside the control.
 NO_SHARED_REPEAT = "no repeat shared with the control"
-RELATIVE = "relative to control"
 VALUES = {"normalised": "fold change", "raw": "difference"}
 TEST_COLUMNS = [
     "feature",

@@ -15,11 +15,11 @@ def answer(words: Words, state: str, groups: int = 0) -> str:
 
 
 def new_kind(
-    words: Words, listed: int, chance: float | None, informative: bool = True, every: bool = True
+    words: Words, listed: int, held: int, informative: bool = True, every: bool = True
 ) -> str:
-    """How many fields are listed for a new kind, and how many chance gives (None: not known);
-    ``every``: no group was too small to look in."""
+    """How many fields are listed for a new kind, and how many observations of it they ``held``
+    in all; ``every``: no group was too small to look in."""
     if not listed:
         return TEXT.new_answers["few" if not informative else "none" if every else "some"]
-    kind = "listed" if chance is None else "chance"
-    return words(TEXT.new_answers[kind], fields=count(listed, "field"), chance=f"{chance or 0:.0f}")
+    cells = count(held, words("{one}"), words("{many}"))
+    return words(TEXT.new_answers["listed"], fields=count(listed, "field"), held=cells)

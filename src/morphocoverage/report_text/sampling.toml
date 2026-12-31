@@ -99,6 +99,9 @@ beyond the difference of the means, so no share is given."""
 background = """
 Background: the controls' own {words}, scored the same way against the other control groups, are
 {share} unusual, {flagged} of {scored}; a condition's share reads against it."""
+"share by chance" = """
+The share of unusual {words} is often two or three times that of the controls without any real
+difference: each value is relative to its control, and wells or samples differ anyway."""
 "blind spot" = """
 A state the reference already holds, at any share, is not unusual: only its share can change, and
 the populations (“Are there distinct groups of {words}?”) compare each condition's share of such a

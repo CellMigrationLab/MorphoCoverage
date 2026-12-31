@@ -48,6 +48,8 @@ drug_B | No (0 of 1 feature). | Not known: one value for each repeat.
 
 - Many more repeats than you have would be needed (more than 30 in all).
 
+1 of 2 tested comparisons is reproducible. If nothing differed, fewer than 1 would be on average, by chance.
+
 Next experiment: Repeats: up to 12 for each condition (you have 5) are not expected to make more results reproducible.
 
 **Details**
@@ -326,7 +328,7 @@ figures/tests_cell_level.csv | 0 kB
 
 report_short.txt | 7 kB
 
-report_full.txt | 11 kB
+report_full.txt | 12 kB
 
 ### What was read
 

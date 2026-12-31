@@ -431,6 +431,27 @@ def test_the_axis_names_the_unit_and_the_n_leaves_out_what_is_not_counted():
     assert [t.get_text() for t in ax.get_xticklabels()] == ["c0\n8 cells", "c1\n8 cells"]
 
 
+def test_the_axis_of_values_relative_to_the_control_starts_at_0():
+    """Owner, 31 December 2026: a graph that does not start at 0 is bad practice. A negative
+    value stays inside the axis; other values keep the axis of their own range."""
+    objects, fovs = _tables()
+    common = {"features": ["x"], "group_cols": GROUPS, "technical_col": "well"}
+    near = objects.assign(x=1 + 0.01 * np.tanh(objects["x"]))
+
+    def limits(table, note="relative to control"):
+        figure = plots_of_data(table, fovs, value_note=note, **common)["x"][0]
+        return figure.from_zero, *figure.axes[0].get_ylim()
+
+    zero, bottom, top = limits(near)
+    assert zero and bottom == 0 and near["x"].max() < top < 1.1
+    assert limits(near.assign(x=near["x"] - 0.99))[1] == 0  # no room below the smallest value
+    zero, bottom, top = limits(near.assign(x=near["x"].where(near.index > 0, -0.5)))
+    assert zero and bottom < -0.5 and top > near["x"].max()
+    assert limits(near.assign(x=-near["x"]))[2] == 0
+    zero, bottom, _ = limits(near, None)
+    assert not zero and bottom > 0.9
+
+
 def test_a_cluster_is_the_same_whatever_else_is_drawn_and_however_the_rows_are_sorted():
     objects, fovs = _tables()
     common = {"group_cols": GROUPS, "technical_col": "well"}

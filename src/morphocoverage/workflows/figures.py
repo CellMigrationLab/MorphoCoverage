@@ -12,6 +12,7 @@ from matplotlib.figure import Figure
 
 from .._palette import COLOURS, GREY
 from .._plain_words import held
+from .._plots_text import RELATIVE
 from .._repeat_groups import pairs_nothing_declared
 from .._single_values import rows_are_units
 from .._unpaired_declared import UNPAIRED_DESIGN
@@ -93,7 +94,7 @@ def plots(
     prepared = with_share(with_left_out(objects, setup).prepared(objects, fovs), setup)
     options = {
         "random_state": setup.random_state,
-        "value_note": None if setup.normalize is None else "relative to control",
+        "value_note": None if setup.normalize is None else RELATIVE,
         "units": setup.units,
         "control": setup.figure_control,
         **settings,

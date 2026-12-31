@@ -646,7 +646,7 @@ Unusual cells (exploratory, farther from the ctrl reference than all but 1% of i
 
 ⚠️ Only one control group to compare with (ctrl · repeat 2026_01_12 and ctrl · repeat 2026_01_05) for ctrl · repeat 2026_01_05 and ctrl · repeat 2026_01_12: a shift between them raises the share of unusual cells.
 
-Assumptions A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there distinct groups of cells?”) compare each condition's share of such a state with its control's.
+Assumptions The share of unusual cells is often two or three times that of the controls without any real difference: each value is relative to its control, and wells or samples differ anyway. A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there distinct groups of cells?”) compare each condition's share of such a state with its control's.
 
 ## Is the difference from the control seen, and what should I add?
 
