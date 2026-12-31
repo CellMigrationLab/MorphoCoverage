@@ -23,7 +23,7 @@ from .._control import check_comparisons
 from .._repeat_groups import pair_by_repeat_group
 from ..metadata import column_names
 from ..schema import ValidatedInput
-from ._common import groups, validated
+from ._common import Groups, groups, validated
 from ._groups import Described
 from ._units import check_arguments, describe_groups, resolve_columns
 
@@ -57,7 +57,7 @@ class ScreenOpening(NamedTuple):
     random_state: int
     repeat_col: str | None
     technical_col: str | None
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]]
+    all_groups: Groups
     described: Described
 
     def compared(self, request: ScreenRequest) -> dict[str, Any]:

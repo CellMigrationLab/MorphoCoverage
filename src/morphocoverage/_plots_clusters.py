@@ -69,6 +69,8 @@ def _draw_cluster(
     x, width = slot
     half = 0.4 * width
     ranks: dict[tuple, int] = {}
+    # The technical repeats in a row that share a shape are drawn at once, in their order.
+    points: list[tuple[str, list[np.ndarray]]] = []
     for top, replicate in _unit_keys(observed, rows, layout):
         # Shapes by rank within the top-level unit (the biological repeat), as the legend says.
         rank = ranks.get(top, 0)
@@ -78,9 +80,13 @@ def _draw_cluster(
         if not len(y):
             continue
         marker = MARKERS[rank] if rank < len(MARKERS) else OTHER_MARKER
-        jitter = rng.uniform(-half, half, size=len(y))
+        if not points or points[-1][0] != marker:
+            points.append((marker, []))
+        points[-1][1].append(y)
+    for marker, held in points:
+        y = np.concatenate(held)
         ax.scatter(
-            x + jitter,
+            x + rng.uniform(-half, half, size=len(y)),
             y,
             s=16,
             alpha=0.5,

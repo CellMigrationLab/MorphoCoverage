@@ -200,7 +200,7 @@ def embedding_report(
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
     results["populations"] = populations_in_report(analysed, fovs, setup, objects)
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
-    results["answers"] = answers_in_report(results, objects, fovs, setup)
+    results["answers"] = answers_in_report(results, objects, fovs, setup, {})
     results["similarity"] = similarity_in_report(objects, fovs, setup, paired, None)
     reasons = embedding_reasons(results, setup, fovs, per_field)
     if "profile" in side:  # the groups pool the control: the reason, not "no features" (#561)
