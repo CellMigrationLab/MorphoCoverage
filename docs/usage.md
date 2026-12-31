@@ -201,6 +201,11 @@ reproducible only when it holds across the biological repeats; the cell-level sc
 p-values only check the distribution of the data. Every answer is explained in
 [the report's questions](advanced/report/questions.md).
 
+The number of cells (or other outlined objects) per field is shown, never tested: a condition's answer
+gives it when it is at least 2-fold higher or lower than the control's in every biological repeat.
+It can be an effect of the condition, or cells without an outline: look at the images with their outlines
+before you read the other differences.
+
 ## If something does not work
 
 - **`ImportError: cannot import name 'check_table'`**: v0.2.0 or older is installed; install v0.5.1
