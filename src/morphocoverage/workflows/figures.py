@@ -15,12 +15,14 @@ from .._plain_words import held
 from .._repeat_groups import pairs_nothing_declared
 from .._single_values import rows_are_units
 from .._unpaired_declared import UNPAIRED_DESIGN
+from .._wording import change
 from ..embedding import MIN_FEATURES, embed
 from ..metadata import CONDITION_COLUMN
 from ..plots import plots_of_data
 from ..plots_embedding import embedding_figures
 from ..plots_pairwise import DIFFERENT_REPEATS, add_pairwise, pairwise_contrasts
 from ..sampling_unit import FeatureDiscovery, FeatureRanking
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.ranking import TOP_FEATURES
 from ._families import reported
 from ._file_names import unique_name
@@ -29,10 +31,12 @@ from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
 from ._report_beside import panel_words, report_result
 from ._shared import check_workflow_inputs
+from .answers.conditions import largest_first
 from .setup import Setup
 
 # What a path separates, or Windows refuses in a file name.
 _NOT_IN_A_FILE_NAME = '/\\:*?"<>|'
+_COLOURED = section("overall").coloured
 
 
 def plots(
@@ -234,39 +238,36 @@ def paired_only(
 
 def highlighted(ranking: Any, most: int = len(COLOURS) - 1) -> tuple[list[Any], str]:
     """The conditions a figure of more than 12 keeps in colour beside the control (owner,
-    2026-10-05), at most ``most``, and the words that say which: those reproducible across
-    repeats on any feature, else the cell-level screen's candidates, else those with the
-    largest effects, each by its largest |d|. None without a discovery."""
+    2026-10-05), at most ``most``, and the words that say which (for ``colour_note``): those
+    reproducible across repeats on any feature, else the cell-level screen's candidates, else those
+    with the largest effects, in the order of the results (``largest_first``). None without a
+    discovery."""
     tests = getattr(ranking, "tests", None)
     if not isinstance(ranking, FeatureDiscovery) or tests is None or not len(tests):
         return [], ""
-    order = tests.assign(_size=tests["d"].abs()).sort_values(
-        "_size", ascending=False, kind="stable"
-    )
-    for column, words in (
-        ("confirmed", "reproducible across repeats"),
-        ("passes", "best-ranked candidates of the cell-level screen"),
-        ("_size", "with the largest effects"),
-    ):
-        mask = order[column].notna() if column == "_size" else order[column].fillna(False)
-        names = list(dict.fromkeys(order.loc[mask.astype(bool), "condition"]))
+    sized = tests["d"].notna()
+    moved = [change(c, v) for c, v in zip(tests["change"], tests["paired_values"], strict=True)]
+    order = largest_first(tests.assign(change=moved, sized=sized | tests["change"].notna()))
+    size = _COLOURED["d" if sized.any() else "fold"]
+    for column in ("confirmed", "passes", "sized"):
+        mask = order[column].fillna(False).astype(bool)
+        names = list(dict.fromkeys(order.loc[mask, "condition"]))
         if names:
-            return names[:most], words
+            kind = "some" if len(names) > most and column != "sized" else "all"
+            said = {"which": _COLOURED[column], "of": f"{len(names)}", "size": size}
+            return names[:most], _COLOURED[kind].format(shown="{shown}", **said)
     return [], ""
 
 
 def colour_note(colours: dict[Any, str], words: str) -> str:
     """What a figure past 12 conditions colours, in a sentence; empty when every condition
-    has its own colour."""
+    has its own colour. ``words``: those of ``highlighted``."""
     greyed = sum(colour == GREY for colour in colours.values())
     if not greyed:
         return ""
     shown = len(colours) - greyed - 1
-    which = f"the {shown} conditions {words}" if shown else "no other condition"
-    return (
-        f"With {len(colours)} conditions, the control and {which} are in colour; "
-        f"the other {greyed} are grey."
-    )
+    which = words.format(shown=shown) if shown else _COLOURED["none"]
+    return _COLOURED["note"].format(conditions=len(colours), which=which, grey=greyed)
 
 
 def embedding_plots(

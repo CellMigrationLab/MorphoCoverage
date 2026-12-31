@@ -17,6 +17,7 @@ from morphocoverage.embedding import _pca, _standardised, embed
 from morphocoverage.plots import plots_of_data
 from morphocoverage.plots_embedding import embedding_figures
 from morphocoverage.plots_pairwise import pairwise_contrasts
+from morphocoverage.sampling_unit import FeatureDiscovery
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._html_data import (
     LINKED,
@@ -85,7 +86,7 @@ def test_past_12_the_control_and_the_hits_are_coloured_the_rest_grey():
     # Without the control drawn, its blue stays unused.
     without = condition_palette(names[1:], "ctrl", hits)
     assert COLOURS[0] not in without.values()
-    note = colour_note(palette, "reproducible across repeats")
+    note = colour_note(palette, "the {shown} conditions reproducible across repeats")
     assert "the 11 conditions reproducible across repeats are in colour" in note
     assert "the other 28 are grey" in note
     assert colour_note(condition_palette(names[:5], "ctrl"), "x") == ""
@@ -196,21 +197,38 @@ def test_highlighted_takes_the_significant_conditions_else_the_candidates():
     class Discovery:
         pass
 
-    from morphocoverage.sampling_unit import FeatureDiscovery
-
     tests = pd.DataFrame(
         {
             "condition": ["a", "b", "c", "a"],
             "d": [0.5, -2.0, 1.0, 3.0],
             "passes": [True, True, False, True],
             "confirmed": [False, True, False, False],
+            "change": np.nan,
+            "paired_values": "normalised",
         }
     )
     discovery = FeatureDiscovery(tests, pd.DataFrame(), {})
-    assert highlighted(discovery) == (["b"], "reproducible across repeats")
+    assert highlighted(discovery) == (["b"], "the {shown} conditions reproducible across repeats")
     none = FeatureDiscovery(tests.assign(confirmed=False), pd.DataFrame(), {})
     assert highlighted(none)[0] == ["a", "b"]
     assert highlighted(None) == ([], "") and highlighted(Discovery()) == ([], "")
+
+
+def test_without_a_d_the_largest_fold_changes_are_coloured_and_the_map_says_how_many():
+    """A screen with one well per condition and repeat has no d: the first in the alphabet were in
+    colour, called "the 11 conditions reproducible" of 59."""
+    names = [f"c{i:02d}" for i in range(20)]
+    folds = [1 + i / 10 for i in range(19)] + [0.1]
+    tests = pd.DataFrame({"condition": names, "d": np.nan, "change": folds})
+    tests["paired_values"], tests["passes"], tests["confirmed"] = "normalised", False, True
+    hits, words = highlighted(FeatureDiscovery(tests, pd.DataFrame(), {}))
+    assert hits == ["c19", *reversed(names[9:19])]
+    note = colour_note(condition_palette(["ctrl", *names], "ctrl", hits), words)
+    assert "11 of the 20 conditions reproducible across repeats, those with the largest fold" in note
+    assert "the other 9 are grey" in note
+    with_d = FeatureDiscovery(tests.assign(d=range(20, 0, -1)), pd.DataFrame(), {})
+    hits, words = highlighted(with_d)
+    assert hits == names[:11] and "the largest Cohen's d" in words
 
 
 def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnumber():
