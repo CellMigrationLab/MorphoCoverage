@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..._style import Status
-from ..._wording import listing, p_value, percent_fine
+from ..._wording import change, listing, p_value, percent_fine
 from ...sampling_unit import result_rules as rules
 from ...sampling_unit._text_bank import section
 from .compared import why_not
@@ -85,6 +85,14 @@ def largest_first(rows: pd.DataFrame) -> pd.DataFrame:
     """``rows`` by ``_sizes``. Equal ones stay in the order of the ranking."""
     sizes = _sizes(rows).sort_values(["d", "fold"], ascending=False, kind="stable")
     return rows.loc[sizes.index]
+
+
+def tests_by_size(tests: pd.DataFrame) -> pd.DataFrame:
+    """The discovery's ``tests`` as the results are ordered: the reproducible ones, then the others,
+    each ``largest_first``."""
+    moved = [change(c, v) for c, v in zip(tests["change"], tests["paired_values"], strict=True)]
+    order = largest_first(tests.assign(change=moved)).index
+    return tests.loc[order].sort_values("confirmed", ascending=False, kind="stable")
 
 
 def counted(rows: pd.DataFrame) -> dict[str, Any]:

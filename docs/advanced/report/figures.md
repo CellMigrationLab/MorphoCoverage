@@ -138,7 +138,9 @@ one (each part of a split feature figure colours its own conditions, the control
 always blue). Long names are cut with an ellipsis in the matrices, the heatmap
 and the legends, whole on hover and in the CSV; the heatmap keeps its cells
 readable and scrolls sideways, its rows the conditions when they outnumber the
-features.
+features. With too few values for any d (one well for each condition and repeat),
+the heatmap shows the fold changes, the conditions with the largest one first; its
+colour is full at twice or half the control, and `heatmap_d.csv` has the change.
 
 Every figure carries the data it draws as CSV, beside its PNG and PDF (in
 `figures/` and inside the page), to draw it again outside: per

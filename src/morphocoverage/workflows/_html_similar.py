@@ -114,20 +114,24 @@ class Clusters:
             "cuts": cuts,
         }
 
-    def legend(self, many: str, conditions: Sequence[Any]) -> tuple[str, str]:
-        """How the clustered order of the heatmap of the ``conditions`` is made, for its legend."""
+    def legend(
+        self, many: str, conditions: Sequence[Any], transposed: bool = False
+    ) -> tuple[str, str]:
+        """How the clustered order of the heatmap of the ``conditions`` is made, for its legend;
+        ``transposed``: they are its rows."""
         ordered, said = self.ordered(conditions), section("conditions").clustered
         how = clustering_words(ordered, self.rows)
         near = said[f"Lines{self.rows}"].format(
             features=count(len(self.features), "feature"),
             groups=count(len(set(feature_groups(self.tree))), "group"),
         )
+        down, across = ("Columns", "Rows") if transposed else ("Rows", "Columns")
         lines = {
             "Type": capital(how),
-            "Rows": said[f"Rows{self.rows}"].format(many=html.escape(many)),
+            down: said[f"Rows{self.rows}"].format(many=html.escape(many)),
         }
         if self.similar is not None and ordered:
-            lines["Columns"] = said["Columns"]
+            lines[across] = said["Columns"]
             near += f" {said['once']}" * (not self.rows)
         lines |= {"Lines": near, "": said["order"]}
         return said["title"], _lines(lines)

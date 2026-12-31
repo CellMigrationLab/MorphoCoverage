@@ -201,10 +201,26 @@ def heatmap_text(
     return f"{said} {clustered}" if clustered else said
 
 
-def marks_text(many: str, marks: str, test: str, repeats: str, absent: str) -> str:
+def fold_text(against: str, marks: str, clustered: str, written: bool, full: float) -> str:
+    """``heatmap_text`` of the fold changes, in full colour at ``full`` times the control."""
+    said = CONDITIONS["heatmap, fold"].format(
+        against=against,
+        mean_of=CONDITIONS["each control"] if against == "its control" else against,
+        shown=CONDITIONS["written" if written else "unwritten"],
+        marks=marks if written else "",
+        full=f"{full:g}",
+        low=f"{1 / full:g}",
+    )
+    return f"{said.rstrip()} {clustered}".rstrip()
+
+
+def marks_text(
+    many: str, marks: str, test: str, repeats: str, absent: str, fold: bool = False
+) -> str:
     """What the ``marks`` that a heatmap draws mean: ● and ✓ (the ``test`` on the means of the
-    ``repeats``); without ``repeats``, why there is no such test (``absent``)."""
-    ticks = "ticks" if "●" in marks else "ticks, no dots"
+    ``repeats``; ``fold``: the only one); without ``repeats``, why there is no such test
+    (``absent``)."""
+    ticks = "ticks, fold" if fold else "ticks" if "●" in marks else "ticks, no dots"
     said = [CONDITIONS["dots"].format(many=many)] if "●" in marks else []
     if "✓" in marks:
         said.append(CONDITIONS[ticks].format(many=many, test=test, repeats=repeats))
@@ -229,6 +245,7 @@ def moves_text(words: Words, have: str, medians: bool) -> str:
 __all__ = [
     "buttons",
     "clustering_words",
+    "fold_text",
     "heatmap_text",
     "legend_text",
     "map_text",

@@ -91,6 +91,10 @@ unpaired = "Not shown"
 heatmap = """
 Difference of each feature from {against}. {shown} Cohen's d of the {many}{divided}{same}
 (red, higher; blue, lower; full colour at |d| ≥ {cap}). {marks}"""
+"heatmap, fold" = """
+Difference of each feature from {against}. {shown} the fold change: the mean of the condition divided
+by the mean of {mean_of} in each repeat, then the geometric mean of the repeats (red, higher; blue,
+lower; full colour at ×{full} or ×{low}). {marks}"""
 written = "Colours and numbers show"
 unwritten = "Colours show"
 # The marks, only those that the figure draws: {dots}, then the ticks, then why there is no test.
@@ -104,6 +108,7 @@ ticks = "Ticks (✓), p ≤ 0.05 also in {test} on the means of {repeats}."
 "ticks, no dots" = """
 Ticks (✓), p ≤ 0.05 in a randomization test on the {many} (exploratory) and in {test} on the means
 of {repeats}."""
+"ticks, fold" = "Ticks (✓), p ≤ 0.05 in {test} on the means of {repeats}."
 "not tested" = "No test was performed across repeats (fewer than {MIN_REPEATS} repeats)."
 clustered = """
 In the clustered version, features are ordered by {CLUSTERING}, with 1 − |Spearman's ρ| as the
@@ -263,6 +268,7 @@ squares = "Each square compares one condition with {against}. {how}"
 colours = """
 Cohen's d, the size of the difference. Blue: lower than {against}. Red: higher. The colour is
 full from {cap}. The grey middle: almost no difference. Point at a square for its numbers."""
+first = ""
 grey = "The control, {against}: the others are compared with it."
 "●" = """
 Candidate: the randomization test gives p ≤ 0.05. Exploratory: risk of false positives when
@@ -275,6 +281,25 @@ share = """
 The share of “{label}” has its own marks. It is not counted as a feature: Details give its answer."""
 none = """
 No heatmap: too few values for Cohen's d. The figures below show the changes."""
+
+# In place of those above, where the values are too few for any d (one for each condition and repeat).
+[heatmap_fold]
+picture = "Fold change of every feature against the control"
+first = ", largest change first"
+squares = """
+Each square compares one condition with {against}. It shows the fold change, as the values are too
+few for Cohen's d. The conditions with a reproducible result come first, the largest change first."""
+colours = """
+Fold change: in each repeat, the mean of the condition divided by the mean of {against}; then the
+geometric mean of the repeats. Blue: lower than {against}. Red: higher. The colour is full from
+×{full} or ×{low}. The grey middle: almost no difference. A fold change says nothing of the spread
+of the values. Point at a square for its numbers."""
+raw = """
+A number with + or - is a difference in the unit of the feature, not a fold change: it has no
+colour."""
+"✓" = "{test} on the means of {repeats} gives p ≤ 0.05."
+few = "No fold change could be calculated."
+number = "Colour, and number where it fits: the fold change"
 
 # The figure of a feature: what its dots are, by how the repeats are drawn, then its legend.
 [figures]

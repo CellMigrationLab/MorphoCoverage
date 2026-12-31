@@ -15,7 +15,6 @@ from .._plain_words import held
 from .._repeat_groups import pairs_nothing_declared
 from .._single_values import rows_are_units
 from .._unpaired_declared import UNPAIRED_DESIGN
-from .._wording import change
 from ..embedding import MIN_FEATURES, embed
 from ..metadata import CONDITION_COLUMN
 from ..plots import plots_of_data
@@ -31,7 +30,7 @@ from ._pairing import figure_inputs
 from ._rare_share import compared_columns, plotted_values, share_column, with_share
 from ._report_beside import panel_words, report_result
 from ._shared import check_workflow_inputs
-from .answers.conditions import largest_first
+from .answers.conditions import tests_by_size
 from .setup import Setup
 
 # What a path separates, or Windows refuses in a file name.
@@ -240,14 +239,13 @@ def highlighted(ranking: Any, most: int = len(COLOURS) - 1) -> tuple[list[Any], 
     """The conditions a figure of more than 12 keeps in colour beside the control (owner,
     2026-10-05), at most ``most``, and the words that say which (for ``colour_note``): those
     reproducible across repeats on any feature, else the cell-level screen's candidates, else those
-    with the largest effects, in the order of the results (``largest_first``). None without a
+    with the largest effects, in the order of the results (``tests_by_size``). None without a
     discovery."""
     tests = getattr(ranking, "tests", None)
     if not isinstance(ranking, FeatureDiscovery) or tests is None or not len(tests):
         return [], ""
     sized = tests["d"].notna()
-    moved = [change(c, v) for c, v in zip(tests["change"], tests["paired_values"], strict=True)]
-    order = largest_first(tests.assign(change=moved, sized=sized | tests["change"].notna()))
+    order = tests_by_size(tests.assign(sized=sized | tests["change"].notna()))
     size = _COLOURED["d" if sized.any() else "fold"]
     for column in ("confirmed", "passes", "sized"):
         mask = order[column].fillna(False).astype(bool)

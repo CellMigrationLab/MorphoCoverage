@@ -291,7 +291,7 @@ def test_why_a_condition_has_no_result(can, said):
 
 def _tests(**given):
     row = {"feature": ["area"], "condition": "drug", "control_condition": "ctrl", "d": np.nan}
-    row |= {"status": NO_SPREAD, "p_paired": np.nan, "p_cells": np.nan}
+    row |= {"status": NO_SPREAD, "p_paired": np.nan, "p_cells": np.nan, "change": np.nan}
     row |= {"confirmed": False, "passes": False, "repeats": 1, "lower": 0, "higher": 1}
     return pd.DataFrame(row | given)
 

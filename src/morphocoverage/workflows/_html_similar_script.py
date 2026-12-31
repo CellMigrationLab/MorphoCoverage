@@ -131,22 +131,29 @@ SIMILAR_SCRIPT = r"""
     block.querySelector('.static').hidden = true;
     block.querySelector('.controls').hidden = false;
     // What is drawn: the rows and columns in the order asked; a null column is the control.
+    // With the conditions as rows, a null row is the control (all.down: their first order).
+    function rowsIn() { return clustered ? all.rows : all.down || numbers(all.features); }
     function drawnIn(field, empty) {
-      var rows = clustered ? all.rows : numbers(all.features);
+      var rows = rowsIn();
       var cols = clustered ? all.cols : all.best;
       return rows.map(function (r) {
-        return cols.map(function (c) { return c === null ? empty : all[field][r][c]; });
+        return cols.map(function (c) {
+          return r === null || c === null ? empty : all[field][r][c];
+        });
       });
     }
     var again = resizable(block, function (large) {
-      var t = theme(), rows = clustered ? all.rows : numbers(all.features);
+      var t = theme(), rows = rowsIn();
       var cols = clustered ? all.cols : all.best;
       var m = rows.length, n = cols.length, size = large ? 13 : m > 16 ? 10.5 : 12;
-      var features = rows.map(function (r) { return cutName(all.features[r], large ? 60 : 44); });
-      var conditions = cols.map(function (c) {
-        return cutName(c === null ? all.control : all.conditions[c], large ? 40 : 20);
+      var features = rows.map(function (r) {
+        return cutName(r === null ? all.control : all.features[r], large ? 60 : 44);
       });
-      var tree = clustered ? (large ? 150 : 70) : 0;
+      var conditions = cols.map(function (c) {
+        return cutName(c === null ? all.control : all.conditions[c],
+          large || all.down ? 40 : 20);
+      });
+      var tree = clustered && all.tree.length ? (large ? 150 : 70) : 0;
       var above = clustered && all.above.length ? (large ? 90 : 46) : 6;
       var left = tree + Math.ceil(longestOf(features) * size * 0.57) + 10;
       var room = (block.clientWidth || 860) - left - 8;
@@ -163,7 +170,15 @@ SIMILAR_SCRIPT = r"""
           shapes.push({ type: 'line', xref: 'paper', yref: 'y', x0: tree / inner, x1: 1,
             y0: r - 0.5, y1: r - 0.5, line: { color: t.muted, width: 0.8 } });
         });
+        (all.across || []).forEach(function (c) {
+          shapes.push({ type: 'line', xref: 'x2', yref: 'y', x0: c - 0.5, x1: c - 0.5,
+            y0: -0.5, y1: m - 0.5, line: { color: t.muted, width: 0.8 } });
+        });
       }
+      rows.forEach(function (r, i) {
+        if (r === null) shapes.push({ type: 'rect', xref: 'x2', yref: 'y', x0: -0.5, x1: n - 0.5,
+          y0: i - 0.47, y1: i + 0.47, fillcolor: 'rgba(128,128,128,.28)', line: { width: 0 } });
+      });
       cols.forEach(function (c, i) {
         if (c === null) shapes.push({ type: 'rect', xref: 'x2', yref: 'y', x0: i - 0.47,
           x1: i + 0.47, y0: -0.5, y1: m - 0.5, fillcolor: 'rgba(128,128,128,.28)',
@@ -181,7 +196,7 @@ SIMILAR_SCRIPT = r"""
       var said = { x: [], y: [], text: [], hover: [], ink: [] };
       rows.forEach(function (r, y) {
         cols.forEach(function (c, x) {
-          if (c === null) return;
+          if (r === null || c === null) return;
           var d = all.d[r][c];
           var mark = full ? all.text[r][c] : all.text[r][c].replace(/^[^●✓–]*/, '');
           // Plotly takes an empty text away and never draws in its place again.
@@ -195,14 +210,14 @@ SIMILAR_SCRIPT = r"""
         customdata: said.hover, textfont: { size: large ? 12 : full ? 11 : 10, color: said.ink },
         xaxis: 'x2', yaxis: 'y', hovertemplate: '%{customdata}<extra></extra>' });
       if (clustered) {
-        traces = traces.concat(branchTraces(all.tree, false, 'x', 'y'));
+        if (tree) traces = traces.concat(branchTraces(all.tree, false, 'x', 'y'));
         if (all.above.length) traces = traces.concat(branchTraces(all.above, true, 'x2', 'y2'));
       }
       Plotly.react(node, traces, merge(base(t), {
         width: width, height: height, margin: { l: 0, r: 8, t: 0, b: below }, shapes: shapes,
         showlegend: false, dragmode: large ? 'zoom' : false,
         xaxis: bare({ domain: [0, tree ? tree / inner : 0.001], fixedrange: true, anchor: 'y',
-          range: [topOf(all.tree) * 1.04, 0], showticklabels: false }),
+          range: [(all.tree.length ? topOf(all.tree) : 1) * 1.04, 0], showticklabels: false }),
         xaxis2: bare({ domain: [left / inner, 1], range: [-0.5, n - 0.5],
           tickvals: numbers(cols), ticktext: conditions.map(escape), tickangle: -38,
           tickfont: { size: size + 1 }, anchor: 'y' }),
