@@ -47,7 +47,8 @@ class Words:
         named["compare"] = TEXT.compare["plotted" if self.plotted else "not plotted"]
         said = text.format(**{**named, **values})
         for fields, wells in TEXT.whole_wells.items() if self.whole_wells else ():
-            said = said.replace(fields, wells)
+            # A text can pass here twice.
+            said = said if wells in said else said.replace(fields, wells)
         return said
 
 

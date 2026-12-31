@@ -267,8 +267,8 @@ def _to_add(words: Words, answers: Any, held: Sequence[conditions.Group]) -> Sai
         " ".join(about(line, g.rows["condition"].iloc[0]) for line in lines)
         for lines, g in zip(own, held, strict=True)
     ]
-    left = [(g.name, [line]) for g, line in zip(held, named, strict=True) if line]
-    return Said(every, lines=left)
+    left = [(g.name, [line or plan.TEXT.nothing_more]) for g, line in zip(held, named, strict=True)]
+    return Said(every, lines=left if any(named) else ())
 
 
 def _positive(setup: Any) -> Any:

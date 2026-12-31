@@ -64,10 +64,11 @@ def glance_table(
     rows = [short.row(words, group, planned, full=full) for group in held]
     every, adds = plan.by_condition([add for *_, add in rows])
     for group, (differs, imaged, _), add in zip(held, rows, adds, strict=True):
-        todo = "".join(f"<li>{_t(line)}</li>" for line in add or [plan.TEXT.nothing_more])
+        todo = "".join(f"<li>{_t(line)}</li>" for line in add)
+        todo = f'<ul class="short">{todo}</ul>' if add else _t(plan.TEXT.nothing_more)
         differs = _tick(conditions.status(group.rows)) + _t(differs)
         imaged = _tick(enough.status(group.rows)) + _t(imaged)
-        cells = (_t(group.name), differs, imaged, f'<ul class="short">{todo}</ul>')
+        cells = (_t(group.name), differs, imaged, todo)
         body.append(f"<tr>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>")
     inside = f"<thead><tr><th>condition</th>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
     above = f"<p>{_t(every)}</p>" if every else ""

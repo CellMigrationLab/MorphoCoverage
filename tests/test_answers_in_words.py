@@ -539,6 +539,7 @@ def test_a_table_of_whole_wells_is_advised_in_wells_and_once():
     assert plan.add(wells, next(rows.itertuples())) == [line.removesuffix(".")]
     (alone,) = plan.lines(wells, rows.assign(advice=rules.FIVE_FIELDS), brief=True)
     assert alone.startswith(f"At least {rules.MIN_FIELDS} wells for each condition in each repeat")
+    assert wells(line) == line  # said again, the number of wells is not added twice
     # Several cells in a well, or several fields, keep both.
     assert len(plan.lines(WORDS, rows, brief=True)) == 2
     assert len(plan.lines(Words(alone=True), rows, brief=True)) == 2
@@ -561,9 +562,9 @@ def test_the_advice_that_is_the_same_for_every_condition_is_said_once():
     rows[0] = rows[0].assign(advice=f"{rules.MORE_REPEATS}; {rules.TWO_WELLS}")
     held = conditions.groups(pd.concat(rows, ignore_index=True))
     page = glance_table(WORDS, held, np.nan, "ctrl")
-    assert page.count("At least 2 wells") == 1 and page.count("<li>–</li>") == conditions.FEW
+    assert page.count("At least 2 wells") == 1 and page.count("<td>–</td>") == conditions.FEW
     add = _to_add(WORDS, None, held)
     assert add.text.endswith("can come from the well, not from the condition.")
-    assert [name for name, _ in add.lines] == ["drug0"]
+    assert [line for _, (line,) in add.lines][1:] == ["–"] * conditions.FEW
     (_, (line,)), *_ = _to_add(WORDS, None, held[:1]).lines
     assert line.endswith("can come from the well, not from drug0.")

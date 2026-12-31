@@ -131,8 +131,9 @@ under each, with the same matrix under the plot.
 Up to 12 conditions, every condition, the control included, has a colour of its own (no
 grey, hard to see);
 past 12, the control and the conditions reproducible across repeats (else the
-cell-level screen's best-ranked candidates), at most 11, keep a colour and the
-others are grey, which the caption says, and "Find a condition" highlights any
+cell-level screen's best-ranked candidates), at most 11, those with the largest d
+(the largest fold change where there is no d), keep a colour and the others are
+grey, which the caption says with how many there are, and "Find a condition" highlights any
 one (each part of a split feature figure colours its own conditions, the control
 always blue). Long names are cut with an ellipsis in the matrices, the heatmap
 and the legends, whole on hover and in the CSV; the heatmap keeps its cells
