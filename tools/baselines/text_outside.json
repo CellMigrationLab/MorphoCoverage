@@ -126,7 +126,6 @@
  "workflows/benchmarks.py": 9,
  "workflows/cli.py": 7,
  "workflows/entry.py": 3,
- "workflows/figures.py": 2,
  "workflows/guided.py": 18,
  "workflows/live.py": 1,
  "workflows/measurements.py": 2,
