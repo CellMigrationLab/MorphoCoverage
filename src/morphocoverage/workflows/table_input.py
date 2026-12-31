@@ -91,7 +91,10 @@ SEPARATORS = {"csv": ",", "tsv": "\t"}
 SPREADSHEETS = (".xlsx", ".xlsm", ".xls", ".ods")
 PYARROW_INSTALL = "pip install pyarrow"
 # A table is one object set (T3): the setting that chooses one is refused with a table.
-TABLE_ABSENT = {"entry.object_set": "a feature table is one object set; it chooses none"}
+TABLE_ABSENT = {
+    "entry.object_set": "a feature table is one object set; it chooses none",
+    "entry.images": "a feature table names no images",
+}
 OBSERVATIONS, FOVS = "observations", "fovs"
 # The columns read by their name, without a setting; any other that no setting names is not used,
 # and the first of them are named.

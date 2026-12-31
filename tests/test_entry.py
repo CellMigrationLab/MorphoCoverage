@@ -206,7 +206,7 @@ def test_every_answer_field_is_a_setting_or_a_fact_of_the_tables() -> None:
     assert fields == set(entry.ANSWER_SETTINGS) | set(entry.ANSWER_FACTS)
     assert not set(entry.ANSWER_SETTINGS) & set(entry.ANSWER_FACTS)
     table = {"format", "fovs", "columns", "group_cols", "select"}  # how a feature table is read
-    assert set(common) == {*entry.ANSWER_SETTINGS, "object_set", "n_jobs", *table}
+    assert set(common) == {*entry.ANSWER_SETTINGS, "object_set", "images", "n_jobs", *table}
     assert declared()["common"] == {}  # no shared key (Spec ADR 0013): MorphoCoverage takes none
     assert [k for k in entry.ANSWER_SETTINGS if common[k].has_default] == ["design"]
     assert common["design"].default == Setup(readout="x").design == "paired"
