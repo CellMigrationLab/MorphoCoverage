@@ -197,7 +197,8 @@ versions = "The other versions, for the readout ({readout})"
 "beyond the mean" = """
 Per biological repeat against its own control: the spread (the condition's SD over the
 control's) and the 10%, 50% and 90% quantiles (their shift in control SDs), each tested across
-the repeats like a mean. Differs: p ≤ 0.05."""
+the repeats like a mean. Differs: p ≤ 0.05 for at least one of the four. Where nothing differs,
+this still happens for about 1 feature in 6."""
 
 # “The tests, in short”: the name of each test and what it does.
 [explained]

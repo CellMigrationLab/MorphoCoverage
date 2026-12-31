@@ -422,7 +422,7 @@ A The typical difference of one feature (root mean square over all of them), in 
 
 Tree The closest conditions are joined first (agglomerative hierarchical clustering with average linkage). It is not a test: a tree always draws groups. Blue: the branch comes back in 80% or more when the fields are drawn again. Trust only these.
 
-B Exploratory: the fields of both conditions are mixed at random in each repeat. Green: p of 0.05 or less. Risk of false positives when repeats are different.
+B Exploratory: the fields of both conditions are mixed at random in each repeat. Green: p of 0.05 or less. Fields of one well are alike, so p can be 0.05 or less without an effect. Read the map across the repeats (C).
 
 C Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats, on the log of the distance over that of chance. The features that differ can be others in each repeat. Green: p of 0.05 or less.
 
