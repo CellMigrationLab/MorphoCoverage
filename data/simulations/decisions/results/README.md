@@ -19,8 +19,10 @@ the run.
 - SD: the spread of the cells. "False": found where nothing differs.
 - **Uncertainty** (95% interval of the simulation): with 10,000 experiments at most 1 point on each
   side, and 0.4 near 5%; with 1,000 at most 3.1; with 250 (P7) at most 6.2.
-- Unless said otherwise: 15 fields of 20 cells for each condition and repeat, one well (P6: 30 fields of about
-  40 cells; P7: 10 fields). Repeats hold 20% of the variance, fields 10%, wells 5%. "Wells differ more": 15%, as in the public set idr0028.
+- Unless said otherwise: 15 fields of 20 cells for each condition and repeat, one well
+  (P6: 30 fields of about 40 cells; P7: 10 fields). Repeats hold 20% of the variance, fields 10%,
+  wells 5%. "Wells differ more": 15%, as in the public set idr0028.
+- "Harder designs" are the stress tests of the protocol. They have no limit and choose nothing.
 
 ## P1: one feature
 
@@ -28,10 +30,14 @@ the run.
 effect, 10,000 experiments each.
 
 - **False:** 4.9% on average (4.3 to 5.3%), against an aim of 5%.
+- **Harder designs**, no effect: 3.7 to 6.0% in 16 designs (1,000 experiments each), such as skewed
+  values, lost cells or very uneven fields. In 32 mixed designs of 250 experiments: 2.8 to 8.4%
+  (each up to 3.4 points either side), where the exploratory test gives a candidate in 42 to 91%.
 - The exploratory test alone gives a candidate in 66% (43 to 84%), because wells and fields differ.
   When nothing varies but the cells, it gives 4.6 to 5.7%. The chance that the report's formula gives is
   54% on average, so it is too low here.
-- The 95% interval of the paired test holds the truth in 94 to 96% of the experiments of each design.
+- The 95% interval of the paired test holds the truth in 94 to 96% of the experiments of each design
+  (92 to 97% in the mixed ones).
 
 | Real difference, called reproducible | 3 repeats | 4 repeats | 6 repeats |
 |---|---|---|---|
@@ -57,11 +63,31 @@ effect, 10,000 experiments each.
 
 **Question:** can a model compare them? **Limits:** false at most 6%, coverage at least 93%.
 
-- The paired test cannot answer 3 of the 6 kinds of design that have an answer. The model answers
-  all of them, with 4.6 to 5.3% false. When the effect differs between repeats: 7.7% (6.0 to 9.4%).
-- **No winner, by a fault of the protocol.** With 1,000 experiments in 12 of the designs, even a
-  perfect method would almost never pass the limit of the coverage; it needs 10,000 in each. The
-  measured coverage of the model is 94 to 96%.
+Run twice: the first run could not decide (below), so these are the numbers of the second, 10,000
+experiments for each design.
+
+- **Three methods:** the paired test (today); a model that uses all repeats; and a mix, the paired
+  test where it can answer and the model elsewhere.
+- **All three pass both limits.** False: 4.6 to 5.3% where they answer. Coverage: 95% (94.6 to 95.4%).
+- The paired test cannot answer 3 of the 6 kinds of design. The model answers all.
+
+| A real difference of 1 SD, p at most 0.05 | Paired test | Model | Mix |
+|---|---|---|---|
+| Every repeat holds all conditions, 4 repeats | 96% | 100% | 96% |
+| The control is absent from one of 4 repeats | 71% | 98% | 71% |
+| Each repeat holds the control and two of three conditions, 4 repeats | no answer | 96% | 96% |
+| Two conditions compared only through a third, 4 and 6 repeats | no answer | 61%, 97% | 61%, 97% |
+| A difference between two differences, in separate repeats, 4 and 6 repeats | no answer | 37%, 75% | 37%, 75% |
+
+- **The protocol's rule selects the model**, since it finds the most. Whether the program uses it is the
+  owner's decision. It would give an estimate with its interval; only the paired test can call a
+  difference reproducible.
+- **Harder designs** (1,000 experiments each): the model gives 7.0% false (5.4 to 8.6%) when the effect
+  differs between repeats, 7.7% in the first run. In the others: 0 to 5.8%.
+- **The first run had no winner, by a fault of the protocol.** With 1,000 experiments in 12 of the
+  designs, even a perfect method would almost never pass the limit of the coverage. The change was
+  written into the [protocol](../../../../docs/common/validation.md#deviations) before the second run,
+  and after the first was read. The first run gave the model 4.6 to 5.3% false and a coverage of 94 to 96%.
 
 ## P3: a whole embedding
 
@@ -84,12 +110,14 @@ answer after a rotation of the embedding.
 
 - **The exploratory shuffle of the fields is no evidence of an effect.** With one well that is not
   named and 20 cells per field, its p is 0.05 or less in 97 to 99% of the experiments without an
-  effect; with one image per field, in 16 to 21%. The fields of one well are alike, and the shuffle
-  takes them as independent. "Reproducible" does not use this test.
+  effect; with uneven fields in 40%, in an embedding of
+  few real dimensions in 77%, and with one image per field in 16 to 21%.
+  The fields of one well are alike, and the shuffle takes them as independent. "Reproducible" does not use this test.
 - **The shift between repeats** (centring): the present median and the three simple alternatives
-  leave the same error, to 0.001. The two stronger corrections are not better overall.
+  leave the same error, to 0.001 (0.002 with uneven fields). The two stronger
+  corrections are not better overall.
 - The three tests for a change of distribution are positive in practically every experiment without an effect
-  when a field holds 20 cells (24 to 42% with one image). None can be used.
+  when a field holds 20 cells (81 to 93% with uneven fields, 24 to 42% with one image). None can be used.
 
 ## P4: when to stop imaging, for a mean
 
@@ -105,7 +133,7 @@ answer after a rotation of the embedding.
 - More fields do not repair the well. With one well, the well itself is more than 5% from the
   sample's mean in 44% of the samples (75% for very skewed values); with 6 wells, in 6%.
 - **In simulated tissue** (`p4_tissue.csv`), 5% too early without structure, 18 to 21% with structure
-  and fields at random, and 30 to 61% with fields side by side.
+  and fields at random, and 30 to 61% with fields side by side. Fields spread out: 2 to 18%.
 
 ## P5: a report with many features
 
@@ -128,8 +156,10 @@ answer after a rotation of the embedding.
 
 - **No method passes for the share of cells.** Each cell as independent: wrong in 4.6 to 61%. The
   better methods, which count fields: 2.3 to 8.0%, and 36 to 40% with fields side by side.
+- **Harder designs** for these methods: wrong in 22 to 59% when the cells lie in crowded patches, and in
+  11 to 37% when labels are often wrong (6% with a correction for known label errors).
 - For the share of fields that hold such a cell, Wilson's interval passes (3.9 to 5.0%), but not
-  with fields side by side (24%).
+  with fields side by side (24%) or when other cells get the label by mistake (up to 66%).
 - **Fields chosen on an overview** (`scout.csv`): when the overview shows the region, 5 fields find it
   in every experiment, against 11% at random. The cells are then counted 14 times too often; fields
   at random beside them keep the right number.
@@ -141,6 +171,8 @@ answer after a rotation of the embedding.
 - **Without any group, 41% of the reports (37 to 44%) call at least one group different.** The test
   of one group is right (2.6% of the groups tested): a report lists 14, 19 and 28 groups with 3, 4
   and 6 repeats, and tests each.
+- Other data where no share differs: 23 to 32% of the reports with a rare group, 35% with a group that
+  overlaps the rest, and 31 to 34% without a group in an embedding or when fields differ more.
 - A clear group (20% of the cells) with the same share: called different in 5.7% (4.3 to 7.6%).
 
 | A real group whose share differs: found and called different | 3 repeats | 4 repeats | 6 repeats |
@@ -162,6 +194,7 @@ answer after a rotation of the embedding.
 | Ordinary | 30 | 17% | 17% | 98% | 7% |
 | Fields differ more | 60 | 18% | 18% | 83% | 17% |
 | Fields side by side | 60 | 17% | 23% | 91% | 47% |
+| Values with extreme cells (heavy tails) | 60 | 25% | 29% | 65% | 18% |
 | Read as true for other wells | 30 | 17% | 34% | 92% | 90% |
 
 - Right on average for the well imaged, with fields spread out. Not for other wells, nor for fields
@@ -184,10 +217,12 @@ answer after a rotation of the embedding.
 **Question:** how many are marked when nothing is unusual?
 
 - **Unusual cells:** 1.1 to 1.2% of the control's cells, as intended, but 2.5 to 2.7% of the
-  condition's, 7.5% when wells differ more, and 28% when the mean moves by 1 SD.
+  condition's, 3.1 to 3.8% with fields that differ more, 15 features or 5 fields, 7.5% when wells
+  differ more, and 28% when the mean moves by 1 SD.
 - A planted state (2% of the cells) is marked in 98% of its cells at 4 SD, and in 38% at 2 SD.
 - **New kinds: the stated rate is far too low.** 4.2% of the fields are marked, where the report's
-  calculation gives 0.4%. With 15 features: 16% (stated 5%). With 5 fields per well: 22% (stated 9%).
+  calculation gives 0.4%. With 15 features: 16% (stated 5%). With 5 fields per well: 22% (stated 9%). When
+  fields differ more: 10%, and with very skewed values: 8.5% (both stated 0.4%).
 - A real new kind of 12 cells in one field is found in 99%, one of 5 cells in 59% (5 SD away).
 
 ## P11: the separation score
@@ -195,7 +230,8 @@ answer after a rotation of the embedding.
 **Question:** what does it read when nothing differs?
 
 - With one well for each condition and repeat: 59% of the neighbours are of the same condition, where
-  chance gives 48%; 77% when wells differ more. More repeats do not help.
+  chance gives 48%; 77% when wells differ more, and
+  64% with 384 columns. More repeats do not help.
 - With two named wells: 33%, as by chance. The score cannot tell a treatment from a single well.
 
 ## Limits missed
@@ -207,7 +243,7 @@ answer after a rotation of the embedding.
 | P4, false stops of the live rule at most 6% | 13% on average | rule unchanged; the program says how often it stops too early |
 | P6, wrong intervals of a rare share at most 7% | up to 7.3% for the best | nothing to choose |
 
-P2's limit of the coverage could not be passed, so it says nothing about the methods.
+P2's methods pass their limits, in its second run.
 
 ## What changed in the program
 
@@ -229,8 +265,8 @@ Texts only; no test, p or number changed.
 - The live rule. Its printed rate of early stops comes from another study
   ([956](https://github.com/CellMigrationLab/MorphoCoverage/pull/956)), not from P4.
 - What the exploratory test shuffles, and repeats with few cells (warned of, never left out).
-- Open: ratios for counts with zeros (P1), and a model for conditions that do not share every
-  repeat (P2).
+- Open: ratios for counts with zeros (P1), and the model for conditions that do not share every
+  repeat, which the protocol's rule selects (P2).
 
 ## What this does not show
 
@@ -257,10 +293,11 @@ in P3 the shuffle, the tests of a distribution and the centrings have at most 1,
 
 | Modules | Commit of the run | Experiments x methods |
 |---|---|---|
-| P1, P2, P4, P5, P6, `scout` | `e3b8d96f` | 6,211,000 |
+| P1, P4, P5, P6, `scout` | `e3b8d96f` | 5,797,000 |
+| P2, second run (seed 20261231) | `8cea7a58` | 738,000 |
 | P3, P7 to P11 | `a833f208` | 1,846,500 |
 
-Seed 20261006; `src/` is the same in both. In 11 of the 8,057,500 a method gave no value: 4 in P4, 2 in
-P3 (a method only compared) and 5 in P8. The first 3 experiments of 5 or 6 designs of every module
+The other seeds are 20261006, and `src/` is the same in those two. In 11 of the
+8,381,500 a method gave no value: 4 in P4, 2 in P3 (a method only compared) and 5 in P8. The first 3 experiments of 5 or 6 designs of every module
 were run again on the code of 31 December, after 0.5.1: all 1,338 rows are identical. P0 (61 checks
 pass, 6 fail as recorded) is a test file.

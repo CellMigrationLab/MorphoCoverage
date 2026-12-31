@@ -28,7 +28,7 @@ from morphocoverage.metadata import CONDITION_COLUMN, REPEAT_COLUMN
 
 from .candidates import fixed_block
 from .design import connected_incomplete, design_from, disconnected
-from .runner import Method, Module, Point, Rule
+from .runner import FULL, Method, Module, Point, Rule
 from .scalar import ScalarData, generate, scalar_from
 
 FEATURE = "x0"
@@ -198,7 +198,12 @@ def points() -> tuple[Point, ...]:
             effects = tuple(EFFECTS[name].items())
             out.append(
                 Point(
-                    f"core_{name}_n{n}", "core", {**base, "effects": effects}, False, CLASSES[name]
+                    f"core_{name}_n{n}",
+                    "core",
+                    {**base, "effects": effects},
+                    False,
+                    CLASSES[name],
+                    full=FULL["core_null"],  # the coverage gate reads these too
                 )
             )
     not_estimable = {

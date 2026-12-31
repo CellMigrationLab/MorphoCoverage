@@ -186,7 +186,7 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
 |---|---|---|---|
 | P0 | Analytical and design validation | low | tests, never dropped |
 | P1 | Core repeat inference | medium | run; measures, minimum SI |
-| P2 | Incomplete and complex contrasts | low-medium | run, no winner (its limit could not be passed); minimum SI |
+| P2 | Incomplete and complex contrasts | low-medium | run twice; the model passes and is selected, for the owner to decide; minimum SI |
 | P3 | Whole-embedding inference | high | run, the rotation gate missed; minimum SI |
 | P4 | Sequential mean sufficiency | high | run, the gate missed by the live rule; minimum SI |
 | P5 | Many features | low | run; measures, minimum SI |
@@ -585,6 +585,17 @@ runs P0's tests into `p0/p0.txt`; when they fail, no module after it in the same
     needs 10,000 replicates in these designs.
   - P1: `stress_zero_inflated_effect` and `stress_heteroscedastic` were marked as null designs and
     have an effect. Both are marked right from now on; no gate reads them.
+- **2026-12-31, P2 is run again with more replicates; written before any result of that run.**
+  - What: the 12 core designs of P2 with an effect get 10,000 replicates instead of 1,000. All of
+    P2 is run again with a new seed, **20261231**, so no replicate of the first run is used.
+  - Why: the coverage gate reads all 24 core designs that can be answered. With 1,000 replicates in
+    12 of them, a method whose coverage is exactly 95% passes about 6 times in a million. With
+    10,000 in each it passes practically always, so the gate can tell the methods apart.
+  - Unchanged: the designs, the methods, the limits (false at most 6%, coverage at least 93%), the
+    ties and the order of the rule. The result of this run is read in place of the first one,
+    whatever it is, and the first one stays reported.
+  - The results of the first run were known when this was written. The winner, if there is one, is
+    proposed to the owner, who decides.
 
 ## References
 - Anderson MJ (2001). A new method for non-parametric multivariate analysis of variance.
