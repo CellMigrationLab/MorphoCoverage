@@ -111,6 +111,18 @@ def test_the_text_report_says_the_same_and_the_numbers_are_a_file(three):
     assert "results_and_advice.csv" in page
 
 
+def test_what_chance_gives_is_said_once_on_the_page_and_in_the_text_report(three, one):
+    result, page = three
+    table = result.results["answers"].table
+    yes = int(table["result"].eq(rules.REPRODUCIBLE).sum())
+    said = f"{yes} of 3 tested comparisons {'is' if yes == 1 else 'are'} reproducible. "
+    said += "If nothing differed, fewer than 1 would be on average, by chance."
+    assert said in _words(page, "glance") and page.count("If nothing differed") == 1
+    for detail in ("short", "full"):
+        assert " ".join(result.summary(detail=detail).split()).count(said) == 1
+    assert "If nothing differed" not in one[1] + one[0].summary()
+
+
 def test_the_file_never_calls_a_result_of_different_donors_reproducible():
     compared = [rules.COMPARED, rules.DONORS, rules.DONORS]
     result = [rules.REPRODUCIBLE, rules.REPRODUCIBLE, rules.NOT_REPRODUCIBLE]

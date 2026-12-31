@@ -56,6 +56,8 @@ vehicle, DINO1 | No. | Not known: at least 5 fields for each condition in each r
 
 - At least 5 fields for each condition in each repeat.
 
+3 of 8 tested comparisons are reproducible. If nothing differed, fewer than 1 would be on average, by chance.
+
 Next experiment: Fields: at least 5 for each condition in each repeat, to know how many are enough. Repeats: up to 12 for each condition (you have 6) are not expected to make more results reproducible.
 
 **Details**
@@ -326,7 +328,7 @@ Cells that are alike are put in groups, whatever their condition. All groups are
 
 4 groups (exploratory).
 
-Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). No p is given when the difference is exactly the same in every repeat, for example 100% against 0%: the test needs some variation. P1, when it is there, is the rest of one search: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
+Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). No p is given when the difference is exactly the same in every repeat, for example 100% against 0%: the test needs some variation. P1, when it is there, is the rest of one search: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). Compared with the control here: 4 groups, 8 comparisons in all. Where nothing differs, about 1 comparison in 20 still has p ≤ 0.05, by chance. The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
@@ -818,7 +820,7 @@ Unusual cells (exploratory, farther from the ctrl reference than all but 1% of i
 
 ⚠️ Calculated again with other random draws of the control cells, only 0 to 87% of the unusual cells are the same in 3 of 10 groups (ctrl · repeat 2026_01_26, ctrl · repeat 2026_02_12 and strong · repeat 2026_02_12; below 90%): treat those labels as unstable.
 
-Assumptions A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there distinct groups of cells?”) compare each condition's share of such a state with its control's.
+Assumptions The share of unusual cells is often two or three times that of the controls without any real difference: each value is relative to its control, and wells or samples differ anyway. A state the reference already holds, at any share, is not unusual: only its share can change, and the populations (“Are there distinct groups of cells?”) compare each condition's share of such a state with its control's.
 
 ## Is the difference from the control seen, and what should I add?
 

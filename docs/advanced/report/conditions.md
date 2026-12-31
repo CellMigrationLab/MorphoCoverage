@@ -1,6 +1,8 @@
 # Do the features differ between conditions? The tests of “Do the features differ between conditions?”, their assumptions and limitations
 
 > **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. Among many features some candidates therefore arise by chance, more when the averages change between repeats; reproducible is stricter, since the difference must also hold across the repeats. The report says so.
+>
+> **How many by chance** (owner, 31 December 2026). "In short" says how many of the tested comparisons (a condition and a feature, or an image embedding) are reproducible, and how many would be if nothing differed: at most about 0.05 times their number. It is an upper limit because a reproducible result needs p ≤ 0.05 across the repeats and, where it was run, in the randomization test too. It is an average: when features measure nearly the same, one experiment can have many more, or none. It says nothing about one result and changes none. It is left out when fewer than 2 comparisons were tested.
 
 “Do the features differ between conditions?” of the report compares each condition with the declared control. It
 gives three things, each on raw and on normalised values:

@@ -193,7 +193,7 @@ _FIGURES = r"""
           range: [Math.min.apply(null, xs) - 0.7, Math.max.apply(null, xs) + 0.7] },
         yaxis: { title: { text: wrapName(spec.ylabel, 40).map(escape).join('<br>'),
           font: { size: 15 }, standoff: 12 }, gridcolor: t.grid, zeroline: false,
-          automargin: true },
+          automargin: true, rangemode: spec.from_zero ? 'tozero' : 'normal' },
         annotations: named.filter(function (k) {
           // 'single' is CellPatcher's word for no such level.
           return k.biological_repeat && k.biological_repeat !== 'single';

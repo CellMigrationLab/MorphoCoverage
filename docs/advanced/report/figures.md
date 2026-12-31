@@ -68,7 +68,8 @@ raise so that you choose; all four are arguments (`max_conditions`,
 the shapes that can be told apart, raises. The features must be
 declared in the setup, and the plots use the same normalised values as the
 report when `normalize` is set; the value axis then says "relative to
-control" (`plots_of_data(..., value_note=...)` adds any such note). With `folder`, each figure is saved as a PNG.
+control" and starts at 0, or lower when a value is negative
+(`plots_of_data(..., value_note=...)` adds any such note). With `folder`, each figure is saved as a PNG.
 Without `features`, the readout is plotted; given the report's
 discovery (`plots(objects, fovs, setup, ranking=result.discovery)`), the five
 best-ranked features are plotted instead (`top=`): those that pass the cell-level

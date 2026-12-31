@@ -7,11 +7,10 @@ its point estimate to its one-sided upper bound; without one, from the definitio
 own null rate at each judged group's size (``strategies.novelty_null``), its expected count
 and the 95th percentile of the count over all groups, each group's fields a binomial at its
 own rate (fields taken as independent; one pooled rate gave too high a limit when the rates
-differ, #533). The sentence says whether the
-fields found are compatible with chance (owner, 2026-10-06, audit 10: "New states come from
-4 fields; false alarms alone would give about 8, up to 25, so these are compatible with
-chance"; before, "8 to 24.5 of the 336 fields judged expected by chance", and nothing
-without a positive control, where 18 null fields of 150 read as findings).
+differ, #533). The sentence gives the fields and the observations found beside this count, and
+asks to open their images. It never says that they are more, or no more, than chance gives: on
+simulated data without a new kind, ten times more fields were found than the null rate says
+(benchmark of 31 December 2026).
 
 Shared-private: used by ``report_profile``.
 """
@@ -21,12 +20,16 @@ from __future__ import annotations
 from math import ceil
 from typing import Any
 
-from .._wording import percent
+from .._wording import count, percent
 from ..bounds import most_by_chance, upper_bound
+from ..sampling_unit._text_bank import section
+from ..schema import observation_words
 from ._control_rates import _CONFIDENCE, _false_alarm_rate, _mismatch
 from .controls import ControlResult
 from .controls_text import pooled_over
 from .inspection import InspectionResult
+
+TEXT = section("profile").profile
 
 
 def _reference(
@@ -79,9 +82,10 @@ def _null(inspection: InspectionResult) -> tuple[float, float, str, int] | None:
     return expected, most, source, fields
 
 
-def chance_words(found: int, controls: ControlResult | None, inspection: InspectionResult) -> str:
-    """``; false alarms alone would give about 8, up to 25, of the 336 fields judged, so these
-    are compatible with chance: <where the rate comes from>``, or empty (see the module)."""
+def chance_words(controls: ControlResult | None, inspection: InspectionResult) -> str:
+    """``; false alarms alone would give about 8, up to 25, of the 336 fields judged, a number
+    that can be far too low on real data (where the rate comes from)``, or empty (see the
+    module)."""
     settings: dict[str, Any] = inspection.settings
     judged = settings.get("n_fovs_judged", settings.get("n_fovs"))
     if not judged:
@@ -97,10 +101,8 @@ def chance_words(found: int, controls: ControlResult | None, inspection: Inspect
         if null is None:
             return ""
         expected, most, source, judged = null
-    verdict = "compatible with chance" if found <= most else "more than chance alone gives"
-    return (
-        f"; false alarms alone would give about {round(expected)}, up to {ceil(most)}, of "
-        f"the {judged} fields judged, so these are {verdict}: {source}"
+    return TEXT["false alarms"].format(
+        expected=round(expected), most=ceil(most), judged=judged, source=source
     )
 
 
@@ -115,7 +117,12 @@ def new_state_rows(
         return []
     keys = [c for c in inspection.settings.get("fov_key", []) if c in new.columns]
     found = new[keys].drop_duplicates().shape[0]
-    statement = f"new states come from {found} fields" + chance_words(found, controls, inspection)
+    unit, words = observation_words(inspection.settings)
+    statement = TEXT["new states"].format(
+        fields=count(found, "field"),
+        held=count(int(new["value"].sum()), unit, words),
+        chance=chance_words(controls, inspection),
+    )
     return [
         {
             "item": "new states",

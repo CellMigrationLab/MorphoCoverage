@@ -170,12 +170,13 @@ def in_groups(words: Words, results: Mapping[str, Any]) -> Said:
 
 def _in_new_kinds(words: Words, results: Mapping[str, Any], listed: int) -> Said:
     """“Do some fields hold a new kind?”."""
-    settings = results["inspection"].settings
+    marked, settings = results["inspection"].fovs, results["inspection"].settings
     # Groups too small to look in are not groups without a new kind.
     informative = not settings.get("uninformative_novelty") and settings.get("n_fovs_judged") != 0
-    chance, every = settings.get("new_state_by_chance"), not settings.get("skipped_novelty")
+    held = int(marked.loc[marked["reason"] == "new state", "value"].sum()) if listed else 0
+    every = not settings.get("skipped_novelty")
     status = None if informative or listed else Status.NOT_ASSESSED
-    return Said(groups.new_kind(words, listed, chance, informative, every), status)
+    return Said(groups.new_kind(words, listed, held, informative, every), status)
 
 
 def _share(words: Words, results: Mapping[str, Any], setup: Any, condition: Any) -> str:
@@ -333,6 +334,7 @@ def said(result: Any) -> Answered:
             short.first_line(words, first, len(lost)),
             lines=[(str(c), [conditions.per_field(words, n)]) for c, n in lost.items()],
         ),
+        "chance": Said(short.by_chance(words, table)),
         "before-compare": Said(*reversed(images.answer(words, listed, unchecked))),
         "inspect": Said(*reversed(in_fields)),
         "populations": in_groups(words, results),
@@ -360,8 +362,10 @@ def _first(result: Any, key: str) -> str:
         more = _enough_text(result.said, table_of(result.results))
     elif key == "inspect":
         more = _fields_text(result.said)
-    elif key == "conditions" and similar:
-        more = _block([f"{overall.TEXT.similar_title} {similar}"])
+    elif key == "conditions":
+        chance = result.said.sections["chance"].text
+        alike = f"{overall.TEXT.similar_title} {similar}" if similar else ""
+        more = _block([line for line in (chance, alike) if line])
     return "\n".join(filter(None, (said, more)))
 
 

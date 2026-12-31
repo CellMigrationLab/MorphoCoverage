@@ -284,7 +284,7 @@ def _glance_card(built: _Built) -> Card:
     """ "In short": a row for each condition, what to check first and the next experiment; the
     names, every advice and the reasons are in Details."""
     first, answers, words = built.said("glance"), built.answers, built.words
-    after, table, details = [first.text], "", ""
+    after, table, details = [built.said("chance").text, first.text], "", ""
     if answers is None:
         # Without a table each answer has its question.
         named = [f"{title_of(k)} {built.said(k).text}" for k in ("conditions", "enough")]
