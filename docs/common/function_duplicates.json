@@ -847,7 +847,8 @@
     "workflows.answers.short = section('short')",
     "workflows.answers.words = section('words')",
     "workflows.population_shares = section('populations')",
-    "workflows.sampling_plan = section('document')"
+    "workflows.sampling_plan = section('document')",
+    "workflows.table_weights = section('states').weights"
    ],
    "TITLE": [
     "_integrity_text = 'Data integrity'",

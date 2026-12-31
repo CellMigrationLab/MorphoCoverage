@@ -98,6 +98,38 @@ condition's own score, so one that does not differ is not hidden by the others.
 **No score sees through a bad layout.** When each condition sits on its own plate, every score rewards
 the plate. Check the winning setting on fields the search never saw, against your default setting.
 
+## The best weights of the feature tables
+
+In "Combined" the named features count for one half and the image models for the other
+([the rule](../report/feature_tables_and_maps.md)). `try_table_weights` finds the weights with the highest score on your
+data. It takes the tables as `report` does:
+
+```python
+from morphocoverage.workflows import try_table_weights
+
+found = try_table_weights(objects, fovs, setup, feature_tables={"DINOv2": dino, "Cell-DINO": cell_dino})
+print(found.summary())
+found.shares    # the best share of each table
+found.table     # every set of shares tried, the best first
+```
+
+- **What is tried.** Each table's share of "Combined", in equal steps from 0 to 100%: tenths with 2 tables, fifths with
+  3, thirds with 4, larger steps with more, at most 21 sets of shares. A table at 0% is not used.
+  `shares=[{"DINOv2": 3, "Cell-DINO": 1}, ...]` tries your own instead. The present weights and each table alone are
+  always tried, and named in the column `weights`.
+- **How they are scored.** By the score `both` above, its mean over every two conditions, on all the biological repeats:
+  the score of the ranking in the report. `itself` and `apart` are its two parts. When two sets score the same, the
+  closest to the present weights is kept.
+- **How to read it.** Sets with nearly the same score are about as good. The weights were chosen for the highest score on
+  these data, so the score is not a test of a difference.
+
+On a public JUMP subset (4 conditions, 3 repeats, 216 fields, one row a field; named features, DINOv2 and Cell-DINO) the best
+weights are DINOv2 80% and Cell-DINO 20%, with a score of 3.13; DINOv2 80% and named features 20% score 3.12, DINOv2
+alone 3.08 and the present weights 2.88. With a table of noise beside DINOv2, the noise gets 0%.
+
+It needs two conditions that share 2 repeats, with 2 fields of each in both; without them it says that no weights can be
+scored. The report keeps its own weights, and has no setting for others.
+
 ## Pairs
 
 - With `control`: each condition against it.

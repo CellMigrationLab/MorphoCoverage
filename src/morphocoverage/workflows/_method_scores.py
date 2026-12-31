@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 MEASURES = {"itself": "neighbour_all", "apart": "distance", "both": "both"}
 _KEPT = ["condition", "reference", "score", "repeats"]
 # The repeats two conditions must share for their distance.
-_REPEATS = 2
+SHARED_REPEATS = 2
 
 
 class MethodScores(NamedTuple):
@@ -58,7 +58,7 @@ class MethodScores(NamedTuple):
     unscored: dict[str, str]
 
 
-def _same_fields(
+def same_fields(
     objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, spaces: dict[str, Any]
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """The tables without the fields where a space has no complete observation."""
@@ -72,7 +72,7 @@ def _same_fields(
     return objects[keep[positions]], fovs[keep]
 
 
-def _shared_pairs(fovs: pd.DataFrame, least: int) -> list[tuple[Any, Any]]:
+def shared_pairs(fovs: pd.DataFrame, least: int) -> list[tuple[Any, Any]]:
     """Every two conditions that share ``least`` repeats with ``MIN_FIELDS`` fields of each."""
     fields = fovs.groupby([CONDITION_COLUMN, REPEAT_COLUMN], sort=False).size()
     held = {c: set() for c in pd.unique(fovs[CONDITION_COLUMN])}
@@ -97,10 +97,10 @@ def _scored(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> MethodSc
     spaces = space_names(setup)
     if len(spaces) < 2 or not {CONDITION_COLUMN, REPEAT_COLUMN} <= set(fovs):
         return None
-    kept, fields = _same_fields(objects, fovs, setup, spaces)
+    kept, fields = same_fields(objects, fovs, setup, spaces)
     if fields[CONDITION_COLUMN].nunique() < 2:
         return None
-    asked = {"itself": _shared_pairs(fields, 1), "apart": _shared_pairs(fields, _REPEATS)}
+    asked = {"itself": shared_pairs(fields, 1), "apart": shared_pairs(fields, SHARED_REPEATS)}
     options = TrialScoreOptions(aggregate="mean", random_state=setup.random_state, **setup.common)
     rows, unscored = [], {}
     for name, (columns, blocks) in spaces.items():
@@ -132,4 +132,11 @@ def _scored(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> MethodSc
     return MethodScores(scores, pairs, len(fovs) - len(fields), options.k, unpaired, unscored)
 
 
-__all__ = ["MEASURES", "MethodScores", "method_scores"]
+__all__ = [
+    "MEASURES",
+    "SHARED_REPEATS",
+    "MethodScores",
+    "method_scores",
+    "same_fields",
+    "shared_pairs",
+]

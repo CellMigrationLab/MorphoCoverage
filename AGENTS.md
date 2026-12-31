@@ -349,7 +349,7 @@ src/morphocoverage/
     glossary.py            # the report's glossary: every test, rule and term in plain words, with its papers
     embedding.py           # PCA and UMAP of the declared features (embed): coordinates and loadings, no figure
     feature_tables.py      # feature tables tagged explainable or not (a DINO embedding, ...): validated against the observation table, attached as named blocks, names found twice prefixed
-    _table_weights.py      # private: a space's tables with their side (`Tables`), and their weights in the combined space: MFA, then one half for the named features, one half for the other tables
+    _table_weights.py      # private: a space's tables with their side (`Tables`), and their weights in the combined space: MFA, then one half for the named features, one half for the other tables, or the shares given (`Tables.weighted`)
     applicability.py       # measured_only: the values a feature brick marks as not measured read as missing, counted by reason (owner, 2026-11-03; #603)
     separation.py          # how far the conditions, and the repeats, separate in a feature space: the share of each observation's neighbours, outside its field, with its condition (repeat) against chance (descriptive)
     plots_embedding.py     # the PCA biplot (the top features as arrows) and the UMAP, coloured by condition
@@ -610,6 +610,7 @@ src/morphocoverage/
         _cells_per_field.py  # private: the line on the outlined cells per field of a condition far from its control's, in the answer to "Do the features differ between conditions?"; a description, no test (owner, 2026-12-25)
         _missing_features.py # private: the features missing for more than 1% of the observations measured in their table, left out of what reads every feature at once (`read_together`) and named; a named feature kept, its cost said (owner, 2026-12-22)
         _population_spaces.py # private: “Are there distinct groups of cells?” groups found in each feature space and merged by Jaccard index
+        table_weights.py   # try_table_weights: the shares of the feature tables in "Combined" with the highest score `both` on these data, beside every other set tried; never changes the report's weights
         population_shares.py  # population_shares: each group's share per condition and repeat, the report's enrichment tests and a figure (#796)
         _population_tests.py  # private: “Are there distinct groups of cells?” enrichment tests across repeats
         _population_text_parts.py  # private: parts of “Are there distinct groups of cells?” text: how the groups were searched, the answer without a group, the conditions not compared, the assumptions
