@@ -7,6 +7,7 @@ import json
 import re
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
@@ -25,7 +26,7 @@ from morphocoverage.workflows._cell_images import (
     recorded_images,
     with_images,
 )
-from morphocoverage.workflows._cell_pictures import edges, take_pictures
+from morphocoverage.workflows._cell_pictures import Pictures, edges, take_pictures
 
 SETUP = Setup("area", features=["area", "DNA__mean"], control={"condition": "ctrl"}, n_jobs=1)
 FILES = "figures/pictures.csv"
@@ -280,3 +281,29 @@ def test_the_size_counts_the_files_to_download(drawn, tmp_path, monkeypatch) -> 
     _page(drawn, tmp_path / "b")
     assert pd.read_csv(tmp_path / "a" / FILES)["feature"].nunique() == 2
     assert pd.read_csv(tmp_path / "b" / FILES)["feature"].nunique() == 1
+
+
+def test_every_condition_of_an_unpaired_design_is_shown() -> None:
+    """Ten patients in each condition, named after it: the first eight of each are shown."""
+    rows = [
+        (name, f"{name}{patient}", i, 5.0 + 4 * (name == "drug") + patient / 50 + i / 10)
+        for name in ("ctrl", "drug")
+        for patient in range(10)
+        for i in range(8)
+    ]
+    objects = pd.DataFrame(rows, columns=["condition", "biological_repeat", "label_id", "area"])
+    objects["repeat_group"] = objects["biological_repeat"]
+    objects = objects.assign(technical_repeat="single", position_id="f1")
+    fovs = objects.drop(columns=["label_id", "area"]).drop_duplicates()
+    setup = dataclasses.replace(SETUP, features=["area"], design="unpaired")
+    (shown,) = choose(report(objects, fovs, setup), objects, objects)
+    assert list(shown.conditions) == ["ctrl", "drug"]
+    assert shown.repeats == [f"{name}{i}" for name in ("ctrl", "drug") for i in range(8)]
+    assert shown.left_out == ["ctrl8", "ctrl9", "drug8", "drug9"]
+    # The static figure starts each line at the left: eight repeats wide, not sixteen.
+    pictures = Pictures(shown, [None] * len(shown.cells), width=10.0)
+    figure = _html_pictures._figure(pictures, "typical", paired=False)
+    names = {t.get_text(): t.get_position() for t in figure.axes[0].texts}
+    assert names["ctrl0"][0] == names["drug0"][0] == 0 and names["ctrl0"][1] < names["drug0"][1]
+    assert max(x for x, _ in names.values()) < 8 * 3.3
+    plt.close(figure)

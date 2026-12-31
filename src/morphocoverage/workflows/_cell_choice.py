@@ -5,6 +5,8 @@ made from the table alone, before any image is opened.
   reproducible across repeats first, then the other candidates, the largest difference first.
 - **The conditions**: the control, then those the feature is reproducible for, those it is a
   candidate for and the others, each by the size of the difference.
+- **The repeats**: the first ``REPEATS`` of each condition, and every condition shown in them. In
+  an unpaired design each condition has repeats of its own, and all of them are seen.
 - **The observations**, in each condition and biological repeat: the ``TYPICAL`` ones with values
   closest to the median of that condition in that repeat, and the one closest to each of the
   ``RANGE`` percentiles. Equal distances: the order of the field's name, then of the outline's
@@ -71,9 +73,7 @@ def _conditions(tests: pd.DataFrame, present: set[Any]) -> dict[Any, str]:
     return {name: mark for name, mark in found.items() if name in present}
 
 
-def choose(
-    result: Any, objects: pd.DataFrame, named: pd.DataFrame, features: int = FEATURES
-) -> list[Shown]:
+def choose(result: Any, objects: pd.DataFrame, named: pd.DataFrame) -> list[Shown]:
     """What to show of the report ``result``: ``objects`` are its observations, whose folder names
     lead to the images, ``named`` the same rows with the conditions and repeats of the report."""
     discovery = result.discovery
@@ -88,7 +88,7 @@ def choose(
     )
     held["shown_condition"] = named[CONDITION_COLUMN].to_numpy()
     held["shown_repeat"] = named[REPEAT_COLUMN].to_numpy()
-    return [_shown(discovery.tests, held, objects, name) for name in ranked[:features]]
+    return [_shown(discovery.tests, held, objects, name) for name in ranked[:FEATURES]]
 
 
 def _shown(tests: pd.DataFrame, held: pd.DataFrame, objects: pd.DataFrame, feature: str) -> Shown:
@@ -98,12 +98,15 @@ def _shown(tests: pd.DataFrame, held: pd.DataFrame, objects: pd.DataFrame, featu
     every = _conditions(tests[tests["feature"] == feature], set(values["shown_condition"]))
     conditions = dict(list(every.items())[:CONDITIONS])
     values = values[values["shown_condition"].isin(list(conditions))]
-    repeats = sorted_labels(list(values["shown_repeat"].unique()))
-    left = [str(name) for name in [*list(every)[CONDITIONS:], *repeats[REPEATS:]]]
-    values = values[values["shown_repeat"].isin(repeats[:REPEATS])]
+    held = [values.loc[values["shown_condition"] == name, "shown_repeat"] for name in conditions]
+    mine = [sorted_labels(list(repeats.unique())) for repeats in held]
+    repeats = list(dict.fromkeys(name for names in mine for name in names[:REPEATS]))
+    others = dict.fromkeys(name for names in mine for name in names if name not in repeats)
+    left = [str(name) for name in [*list(every)[CONDITIONS:], *others]]
+    values = values[values["shown_repeat"].isin(repeats)]
     groups = values.groupby(["shown_condition", "shown_repeat"], sort=False)
     cells = pd.concat([chosen_in(group) for _, group in groups], ignore_index=True)
-    return Shown(feature, conditions, repeats[:REPEATS], cells, left)
+    return Shown(feature, conditions, repeats, cells, left)
 
 
 __all__ = ["CONDITIONS", "FEATURES", "KEY", "LABEL", "RANGE", "REPEATS", "TYPICAL", "Shown"]

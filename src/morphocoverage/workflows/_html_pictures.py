@@ -228,7 +228,7 @@ def _feature(built: Any, pictures: Pictures, paired: bool) -> str:
     switch = choice(panels, label=built.words(TEXT.views["label"]))
     stem = unique_name("pictures_" + "".join(c if c.isalnum() else "_" for c in name), set())
     figures = {
-        f"{stem}_{view}": (_figure(pictures, view), TEXT.views[view])
+        f"{stem}_{view}": (_figure(pictures, view, paired), TEXT.views[view])
         for view in VIEWS
         if any(m is not None for m in pictures.made)
     }
@@ -280,30 +280,34 @@ def _legend(pictures: Pictures, name: str, unit: str, paired: bool) -> str:
     return seen + legend_box(*parts, more=legend_text(*texts))
 
 
-def _figure(pictures: Pictures, view: str) -> Any:
-    """The static figure of one view: a row for each condition, its repeats side by side."""
+def _figure(pictures: Pictures, view: str, paired: bool) -> Any:
+    """The static figure of one view: a row for each condition, its repeats side by side, named
+    once above when the conditions share them (``paired``), else above those of each row."""
     shown = pictures.shown
     cells = shown.cells[shown.cells["view"] == view]
-    conditions, repeats = list(shown.conditions), list(shown.repeats)
-    across, down = len(repeats) * (TYPICAL + 0.3), len(conditions) * 1.28
+    conditions, repeats = list(shown.conditions), shown.repeats
+    held = cells.groupby("shown_condition")["shown_repeat"].agg(set)
+    columns = {c: [r for r in repeats if paired or r in held[c]] for c in conditions}
+    group, step = TYPICAL + 0.3, 1.28 if paired else 1.55
+    across, down = max(map(len, columns.values())) * group, len(conditions) * step
     size = min(0.85, 11 / across)
     figure, ax = plt.subplots(figsize=(across * size, down * size))
     ax.set(xlim=(0, across - 0.3), ylim=(down, -0.35), aspect="equal")
     ax.axis("off")
     small = {"fontsize": 7, "va": "top", "ha": "center"}
     for row in cells.itertuples():
-        x = repeats.index(row.shown_repeat) * (TYPICAL + 0.3) + row.order
-        y = conditions.index(row.shown_condition) * 1.28
+        x = columns[row.shown_condition].index(row.shown_repeat) * group + row.order
+        y = conditions.index(row.shown_condition) * step
         ax.text(x + 0.48, y + 0.99, written(row.value), **small)
         if (made := pictures.made[row.Index]) is not None:
             shades = _shades(made, pictures.channel, pictures.limits[row.shown_repeat])
             _placed(ax, made, shades, (x, y))
     long = 0.96 * _bar(pictures.width) / pictures.width
     ax.plot([0.9 - long, 0.9], [0.9, 0.9], color="white", linewidth=2, zorder=4)
-    for i, repeat in enumerate(repeats):
-        ax.text(i * (TYPICAL + 0.3), -0.1, str(repeat), fontsize=8)
-    for i, condition in enumerate(conditions):
-        ax.text(-0.1, i * 1.28 + 0.5, str(condition), fontsize=8, ha="right", va="center")
+    for i, (condition, named) in enumerate(columns.items()):
+        ax.text(-0.1, i * step + 0.5, str(condition), fontsize=8, ha="right", va="center")
+        for j, repeat in enumerate(named if i == 0 or not paired else []):
+            ax.text(j * group, i * step - 0.1, str(repeat), fontsize=8)
     return figure
 
 
