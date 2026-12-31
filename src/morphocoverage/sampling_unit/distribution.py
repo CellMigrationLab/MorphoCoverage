@@ -79,11 +79,11 @@ from ._common import groups, validated
 from ._experiments import experiments
 from ._text_bank import section
 from ._units import (
+    compared_units,
     contrasts_of,
     control_label,
     describe_groups,
     resolve_columns,
-    side_units,
     sides,
 )
 from .contrast_repeats import MIN_REPEATS, directions
@@ -309,15 +309,12 @@ def _fields(
     """Per condition (or comparison), the fields holding values of ``feature`` of each side
     per repeat (``by_t``, ``by_c``: lists of arrays) and its control's label."""
     pooled: dict[Any, dict[str, Any]] = {}
-    for repeat, condition in contrasts:
-        treated, controls = sides(described, repeat, condition)
+    chosen = [sides(described, *contrast) for contrast in contrasts]
+    read = compared_units(all_groups, feature, chosen, technical_col)
+    for (repeat, condition), (_, controls), found in zip(contrasts, chosen, read, strict=True):
         if not controls:
             continue
-        found = [
-            side_units(all_groups, feature, chosen, technical_col)[0]
-            for chosen in (treated, controls)
-        ]
-        t_fields, c_fields = ([f for u in units for f in u if len(f)] for units in found)
+        t_fields, c_fields = ([f for u in units for f in u if len(f)] for units, _ in found)
         if not t_fields or not c_fields:
             continue
         side = pooled.setdefault(

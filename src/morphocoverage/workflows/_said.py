@@ -44,7 +44,7 @@ from .answers import (
 )
 from .answers.compared import nothing_compared
 from .answers.sections import SECTIONS
-from .answers.words import Words
+from .answers.words import Words, about
 
 # The conditions named in a line; the CSV file and the page have every one.
 NAMED = 12
@@ -256,10 +256,20 @@ def _imaged_enough(
     return Said(enough.precise(words, answers.needs), enough.precise_status(answers.needs))
 
 
-def _to_add(words: Words, answers: Any, held: Iterable[conditions.Group]) -> Lines:
-    """What to add for each condition, with the repeats that the next experiment is said for."""
+def _to_add(words: Words, answers: Any, held: Sequence[conditions.Group]) -> Said:
+    """What to add for every condition, then for each, with the repeats that the next experiment is
+    said for."""
     planned = np.nan if answers is None else next_time.planned(answers.needs, answers.table)
-    return [(g.name, [" ".join(plan.lines(words, g.rows, g.word, planned))]) for g in held]
+    # The condition is named after the lines are compared.
+    same = [g.rows.assign(condition="the condition") for g in held]
+    said = [plan.lines(words, rows, g.word, planned) for rows, g in zip(same, held, strict=True)]
+    every, own = plan.by_condition(said)
+    named = [
+        " ".join(about(line, g.rows["condition"].iloc[0]) for line in lines)
+        for lines, g in zip(own, held, strict=True)
+    ]
+    left = [(g.name, [line or plan.TEXT.nothing_more]) for g, line in zip(held, named, strict=True)]
+    return Said(every, lines=left if any(named) else ())
 
 
 def _positive(setup: Any) -> Any:
@@ -329,7 +339,7 @@ def said(result: Any) -> Answered:
         "populations": in_groups(words, results),
         "conditions": _differ(words, results, setup, held),
         "enough": _imaged_enough(words, results, held),
-        "plan": Said("", lines=_to_add(words, answers, held)),
+        "plan": _to_add(words, answers, held),
         "next": Said(following),
         "controls": _known_effect(words, results, setup),
         "similar": Said("" if alike is None else overall.similar(words, alike)),
@@ -398,7 +408,9 @@ def _fields_text(made: Answered) -> str:
 def _enough_text(made: Answered, table: pd.DataFrame | None) -> str:
     """What the text report says after the answer of “Did I image enough?”: what to add, the next
     experiment and the answer of each result."""
-    lines = [f"To add: {name}: {line}" for name, (line,) in made.sections["plan"].lines[:NAMED]]
+    add = made.sections["plan"]
+    lines = [add.text] if add.text else []
+    lines += [f"To add: {name}: {line}" for name, (line,) in add.lines[:NAMED]]
     if following := made.sections["next"].text:
         lines.append(short.TEXT.answers["next"].format(next=following))
     return "\n\n".join(filter(None, (_block(lines), enough_rows(made.words, table))))

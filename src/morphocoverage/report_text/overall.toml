@@ -159,6 +159,7 @@ scale = "within the conditions"
 map = """
 {method} of {n} {many}{sampled}{held}, based on {space} ({values} values). Each dot is one {one}, coloured by
 condition{sizes}. {axes}{outside}"""
+"map, grey" = "{more}, in grey"
 sampled = " drawn at random from {every} (the same share of each condition)"
 outside = " The view leaves out {n}."
 pca = "PC1 and PC2 explain {first} and {second} of the variance. Arrows show {drawn}."
@@ -310,3 +311,17 @@ explainable = "{own} of {n} tables, standardised, each table given the same weig
 others = """
 {own} and {columns} of {tables}, standardised, one half of the weight on the named features and
 the other half on the other columns"""
+
+# Which conditions of a map keep a colour, when they are more than the colours. {shown} of {of}: the
+# conditions of that kind, those with the largest {size}.
+[coloured]
+note = """
+With {conditions} conditions, the control and {which} are in colour; the other {grey} are grey."""
+all = "the {shown} conditions {which}"
+some = "{shown} of the {of} conditions {which}, those with the largest {size},"
+none = "no other condition"
+confirmed = "reproducible across repeats"
+passes = "that are candidates (exploratory)"
+sized = "with the largest effects"
+d = "Cohen's d"
+fold = "fold change"
