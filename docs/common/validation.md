@@ -186,7 +186,7 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
 |---|---|---|---|
 | P0 | Analytical and design validation | low | tests, never dropped |
 | P1 | Core repeat inference | medium | run; measures, minimum SI |
-| P2 | Incomplete and complex contrasts | low-medium | run, no winner (its limit could not be passed); minimum SI |
+| P2 | Incomplete and complex contrasts | low-medium | run twice; the model passes and is selected, for the owner to decide; minimum SI |
 | P3 | Whole-embedding inference | high | run, the rotation gate missed; minimum SI |
 | P4 | Sequential mean sufficiency | high | run, the gate missed by the live rule; minimum SI |
 | P5 | Many features | low | run; measures, minimum SI |

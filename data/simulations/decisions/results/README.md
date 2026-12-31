@@ -63,11 +63,31 @@ effect, 10,000 experiments each.
 
 **Question:** can a model compare them? **Limits:** false at most 6%, coverage at least 93%.
 
-- The paired test cannot answer 3 of the 6 kinds of design that have an answer. The model answers
-  all of them, with 4.6 to 5.3% false. When the effect differs between repeats: 7.7% (6.0 to 9.4%).
-- **No winner, by a fault of the protocol.** With 1,000 experiments in 12 of the designs, even a
-  perfect method would almost never pass the limit of the coverage; it needs 10,000 in each. The
-  measured coverage of the model is 94 to 96%.
+Run twice: the first run could not decide (below), so these are the numbers of the second, 10,000
+experiments for each design.
+
+- **Three methods:** the paired test (today); a model that uses all repeats; and a mix, the paired
+  test where it can answer and the model elsewhere.
+- **All three pass both limits.** False: 4.6 to 5.3% where they answer. Coverage: 95% (94.6 to 95.4%).
+- The paired test cannot answer 3 of the 6 kinds of design. The model answers all.
+
+| A real difference of 1 SD, p at most 0.05 | Paired test | Model | Mix |
+|---|---|---|---|
+| Every repeat holds all conditions, 4 repeats | 96% | 100% | 96% |
+| The control is absent from one of 4 repeats | 71% | 98% | 71% |
+| Each repeat holds the control and two of three conditions, 4 repeats | no answer | 96% | 96% |
+| Two conditions compared only through a third, 4 and 6 repeats | no answer | 61%, 97% | 61%, 97% |
+| A difference between two differences, in separate repeats, 4 and 6 repeats | no answer | 37%, 75% | 37%, 75% |
+
+- **The protocol's rule selects the model**, since it finds the most. Whether the program uses it is the
+  owner's decision. It would give an estimate with its interval; only the paired test can call a
+  difference reproducible.
+- **Harder designs** (1,000 experiments each): the model gives 7.0% false (5.4 to 8.6%) when the effect
+  differs between repeats, 7.7% in the first run. In the others: 0 to 5.8%.
+- **The first run had no winner, by a fault of the protocol.** With 1,000 experiments in 12 of the
+  designs, even a perfect method would almost never pass the limit of the coverage. The change was
+  written into the [protocol](../../../../docs/common/validation.md#deviations) before the second run,
+  and after the first was read. The first run gave the model 4.6 to 5.3% false and a coverage of 94 to 96%.
 
 ## P3: a whole embedding
 
@@ -223,7 +243,7 @@ answer after a rotation of the embedding.
 | P4, false stops of the live rule at most 6% | 13% on average | rule unchanged; the program says how often it stops too early |
 | P6, wrong intervals of a rare share at most 7% | up to 7.3% for the best | nothing to choose |
 
-P2's limit of the coverage could not be passed, so it says nothing about the methods.
+P2's methods pass their limits, in its second run.
 
 ## What changed in the program
 
@@ -245,8 +265,8 @@ Texts only; no test, p or number changed.
 - The live rule. Its printed rate of early stops comes from another study
   ([956](https://github.com/CellMigrationLab/MorphoCoverage/pull/956)), not from P4.
 - What the exploratory test shuffles, and repeats with few cells (warned of, never left out).
-- Open: ratios for counts with zeros (P1), and a model for conditions that do not share every
-  repeat (P2).
+- Open: ratios for counts with zeros (P1), and the model for conditions that do not share every
+  repeat, which the protocol's rule selects (P2).
 
 ## What this does not show
 
@@ -273,10 +293,11 @@ in P3 the shuffle, the tests of a distribution and the centrings have at most 1,
 
 | Modules | Commit of the run | Experiments x methods |
 |---|---|---|
-| P1, P2, P4, P5, P6, `scout` | `e3b8d96f` | 6,211,000 |
+| P1, P4, P5, P6, `scout` | `e3b8d96f` | 5,797,000 |
+| P2, second run (seed 20261231) | `8cea7a58` | 738,000 |
 | P3, P7 to P11 | `a833f208` | 1,846,500 |
 
-Seed 20261006; `src/` is the same in both. In 11 of the 8,057,500 a method gave no value: 4 in P4, 2 in
+The other seeds are 20261006, and `src/` is the same in those two. In 11 of the 8,381,500 a method gave no value: 4 in P4, 2 in
 P3 (a method only compared) and 5 in P8. The first 3 experiments of 5 or 6 designs of every module
 were run again on the code of 31 December, after 0.5.1: all 1,338 rows are identical. P0 (61 checks
 pass, 6 fail as recorded) is a test file.
