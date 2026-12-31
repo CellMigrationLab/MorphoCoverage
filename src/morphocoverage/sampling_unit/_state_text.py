@@ -135,6 +135,8 @@ def background_share(result: Any) -> float | None:
     if "reference_group" not in groups:
         return None
     ok = groups[groups["reference_group"].astype(bool) & (groups["status"] == "ok")]
+    if not len(ok):  # a table where no group was scored has no column of scores
+        return None
     scored = int(ok["scored"].sum())
     return int(ok["unusual"].sum()) / scored if scored else None
 
@@ -160,6 +162,14 @@ def _blind_spot(words: str) -> Any:
     """What the reference cannot show: a state the control already holds (``words``: the
     observations, plural)."""
     return assumption(UNUSUAL["blind spot"].format(words=words))
+
+
+def _share_by_chance(result: Any, words: str) -> list[Any]:
+    """How far a condition's share can be from the controls' without a difference; nothing when
+    no two shares are given to compare."""
+    if single_feature(result) or background_share(result) is None:
+        return []
+    return [assumption(UNUSUAL["share by chance"].format(words=words))]
 
 
 def _nothing_to_score(result: Any) -> bool:
@@ -240,7 +250,8 @@ def unusual_parts(result: Any, indent: int = 0) -> tuple[list[str], list[str]]:
     if not single_feature(result) and background(result, words):
         lines.append(wrap(background(result, words), indent, hang=indent + 2))
     observed = observation_words(result.settings)[1]
-    return lines, [*_unusual_cautions(result, words), _blind_spot(observed)]
+    standing = [*_share_by_chance(result, words), _blind_spot(observed)]
+    return lines, [*_unusual_cautions(result, words), *standing]
 
 
 def unusual_full(result: Any, indent: int = 0) -> str:

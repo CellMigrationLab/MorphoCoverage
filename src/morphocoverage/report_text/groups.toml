@@ -13,6 +13,10 @@ control: its share in each condition). No p is given when the difference is exac
 the same in every repeat, for example 100% against 0%: the test needs some variation. P1, when it is
 there, is the rest of one search: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining,
 imaging, handling)."""
+# {groups}, {comparisons}: how many p values the table was chosen from.
+compared = """
+Compared with the control here: {groups}, {comparisons} in all. Where nothing differs, about 1
+comparison in {ONE_IN} still has p ≤ {ALPHA}, by chance."""
 images = "Open the images of a group before you use it."
 none_here = "No group was found there."
 one_image = "“All in one image”: the image can be the reason. Look at it first."
@@ -37,8 +41,8 @@ assumes = """
 The measured features can tell such groups apart. Other features can give other groups."""
 new_title = "Do some fields hold a new kind of {one}?"
 new_general = """
-A listed field holds at least 3 similar {many} that no other field shows. Some fields are listed
-by chance."""
+A listed field holds at least 3 similar {many} that no other field shows. Fields are also listed
+when there is no new kind, so look at the images."""
 # In Details, above the code that declares a group.
 declare = """
 Is {name} one real state on its images? Then declare it as your rare phenotype: the next report
@@ -56,5 +60,4 @@ found = "{groups} (exploratory)."
 few = "Not known: too few fields."
 none = "No field listed."
 some = "No field listed. Not all repeats could be checked."
-listed = "{fields} listed."
-chance = "{fields} listed. By chance: about {chance}."
+listed = "{fields} listed, with {held} in all."

@@ -221,7 +221,8 @@ def test_a_group_the_fingerprint_cannot_be_judged_in_is_named():
     assert "fewer than 4" in text
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, tabs = _targets(result, "well", "field")
-    assert lines == ["The fingerprint is measured precisely enough in 17 of 17 wells judged."]
+    said = "The fingerprint is measured precisely enough in 17 of 17 wells judged: for these wells"
+    assert lines == [f"{said} only, and with fields spread over the well, not side by side."]
     assert [mark for _, mark, _ in tabs] == ["⚠️"]  # not ✅ with a well not judged (#333)
     result.results["fingerprint_precision"] = precision[precision["met"].notna()]
     assert [mark for _, mark, _ in _targets(result, "well", "field")[1]] == ["✅"]

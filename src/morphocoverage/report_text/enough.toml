@@ -67,7 +67,9 @@ rare = "The rare phenotype “{name}” was seen in at least {fields} {where}."
 fingerprint = "The fingerprint{of}"
 "not assessable" = "{what}: not known, as {reason}."
 "not judged" = "{what}: not known in any {well}."
-within = "{what} is measured precisely enough {where}."
+within = """
+{what} is measured precisely enough {where}: for these {wells} only, and with fields spread over
+the {well}, not side by side."""
 
 [answers]
 "not known" = "Not known: {reason}."
