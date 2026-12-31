@@ -82,7 +82,7 @@
   },
   "table_column": true,
   "separation_spaces": [
-   "Explainable"
+   "Named features"
   ],
   "contrast_kinds": [
    "across_normalised",

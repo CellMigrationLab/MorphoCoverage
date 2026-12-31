@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..._style import Status
-from ..._wording import listing, p_value, percent_fine
+from ..._wording import change, listing, p_value, percent_fine
 from ...sampling_unit import result_rules as rules
 from ...sampling_unit._text_bank import section
 from .compared import why_not
@@ -37,9 +37,17 @@ class Group(NamedTuple):
 
 def groups(table: pd.DataFrame) -> list[Group]:
     """The conditions of ``ResultAnswers.table``, those with a reproducible result first, then by
-    the size of their differences; an image embedding has its own row, by its name."""
+    the size of their differences; then the image embeddings, each with its own row, in the same
+    order of the conditions."""
     found = [Group(*part, part[2]["kind"].iloc[0] != "feature") for part in _parts(table)]
-    return sorted(found, key=lambda g: (not _reproducible(g.rows).any(), -_size(g.rows)))
+    best = sorted(found, key=lambda g: (g.whole, not _reproducible(g.rows).any(), *_size(g.rows)))
+    order = list(dict.fromkeys(g.condition for g in best))
+    return sorted(found, key=lambda g: (g.whole, order.index(g.condition)))
+
+
+def ordered(table: pd.DataFrame) -> pd.DataFrame:
+    """``ResultAnswers.table`` in the order of ``groups``."""
+    return pd.concat([group.rows for group in groups(table)])
 
 
 def _parts(table: pd.DataFrame) -> Iterator[tuple[str, Any, pd.DataFrame]]:
@@ -55,29 +63,42 @@ def _reproducible(rows: pd.DataFrame) -> pd.Series:
     return rows["result"].eq(rules.REPRODUCIBLE)
 
 
-def _size(rows: pd.DataFrame) -> float:
-    """The largest d shown of the reproducible results, else of all; without a d, the largest
-    mean of the d of each repeat."""
-    shown = rows["d"].astype(float).fillna(rows["difference"]).abs()
-    sizes = shown.where(_reproducible(rows)).dropna()
-    sizes = sizes if len(sizes) else shown.dropna()
-    return float(sizes.max()) if len(sizes) else -1.0
-
-
-def _largest_first(rows: pd.DataFrame) -> pd.DataFrame:
-    """``rows`` by the size of d, the one of the figures (owner, 2026-12-29); without a d (one
-    value in each repeat), by the fold change. Equal ones stay in the order of the ranking."""
+def _sizes(rows: pd.DataFrame) -> pd.DataFrame:
+    """The size of each result: of d, the one of the figures (owner, 2026-12-29), and of its fold
+    change (``×1.25``), which decides where there is no d (one value in each repeat)."""
     folds = rows["change"].astype(str).str.extract(r"^×(\d*\.?\d+)$")[0].astype(float)
-    sizes = pd.DataFrame(
+    return pd.DataFrame(
         {"d": rows["d"].astype(float).abs(), "fold": np.log(folds.where(folds > 0)).abs()}
     )
-    return rows.loc[sizes.sort_values(["d", "fold"], ascending=False, kind="stable").index]
+
+
+def _size(rows: pd.DataFrame) -> tuple[float, ...]:
+    """The place of a condition, the largest first: the largest of ``_sizes`` of its reproducible
+    results, else of all; without a d, the largest mean of the d of each repeat."""
+    sizes = _sizes(rows)
+    sizes["d"] = sizes["d"].fillna(rows["difference"].abs())
+    best = sizes.where(_reproducible(rows)).max().fillna(sizes.max()).fillna(-1.0)
+    return tuple(-best)
+
+
+def largest_first(rows: pd.DataFrame) -> pd.DataFrame:
+    """``rows`` by ``_sizes``. Equal ones stay in the order of the ranking."""
+    sizes = _sizes(rows).sort_values(["d", "fold"], ascending=False, kind="stable")
+    return rows.loc[sizes.index]
+
+
+def tests_by_size(tests: pd.DataFrame) -> pd.DataFrame:
+    """The discovery's ``tests`` as the results are ordered: the reproducible ones, then the others,
+    each ``largest_first``."""
+    moved = [change(c, v) for c, v in zip(tests["change"], tests["paired_values"], strict=True)]
+    order = largest_first(tests.assign(change=moved)).index
+    return tests.loc[order].sort_values("confirmed", ascending=False, kind="stable")
 
 
 def counted(rows: pd.DataFrame) -> dict[str, Any]:
     """The values of an answer that counts the reproducible features of ``rows`` and names those
     with the largest difference first."""
-    yes = _largest_first(rows[_reproducible(rows)])
+    yes = largest_first(rows[_reproducible(rows)])
     return {**of(len(yes), len(rows), "feature"), "names": names(yes["feature"])}
 
 
@@ -101,21 +122,36 @@ def total(words: Words, held: list[Group]) -> str:
         if len(held) == 1:
             return why_not(words, held[0].rows)
         few = all(group.rows["compared"].eq(rules.FEW_REPEATS).all() for group in held)
-        return TEXT.answers[rules.FEW_REPEATS if few else "not known"]
+        shown = TEXT.answers["figures"] if few and words.plotted else ""
+        return f"{TEXT.answers[rules.FEW_REPEATS if few else 'not known']} {shown}".strip()
     if len(held) <= FEW:
-        return words(TEXT.answers["each"], each="; ".join(_count(words, group) for group in held))
-    yes = sum(int(_reproducible(own).sum()) for own in rows)
-    return words(TEXT.answers["total"], **of(yes, sum(map(len, rows)), "result"))
+        each = "; ".join(_count(words, group) for group in held)
+        return words(TEXT.answers[_kind("each", rows[0])], each=each)
+    yes, known = sum(int(_reproducible(own).sum()) for own in rows), sum(map(len, rows))
+    left = sum(len(group.rows) for group in held) - known
+    others = TEXT.answers["others"].format(left=left) if left else ""
+    said = TEXT.answers[_kind("total", rows[0])]
+    return words(said, **of(yes, known, "result"), others=others)
+
+
+def unpaired(table: pd.DataFrame) -> bool:
+    """Whether the design is declared unpaired: a difference is never called reproducible."""
+    return bool(table["compared"].isin(rules.DECLARED_DONORS).any())
+
+
+def _kind(kind: str, rows: pd.DataFrame) -> str:
+    """The key of an answer in the words of the design of ``rows``."""
+    return f"{kind}, unpaired" if unpaired(rows) else kind
 
 
 def _count(words: Words, group: Group) -> str:
-    """``BI-2536 9 of 14 features``; an image embedding: yes or no."""
+    """``BI-2536: 9 of 14 features``; an image embedding: yes or no."""
     if why_not(words, group.rows):
-        return f"{group.name} not known"
+        return f"{group.name}: not known"
     yes = _reproducible(group.rows)
     if group.whole:
-        return f"{group.name} {'yes' if yes.all() else 'no'}"
-    return f"{group.name} {yes.sum()} of {words('{of}', **of(1, len(yes), group.word))}"
+        return f"{group.name}: {'yes' if yes.all() else 'no'}"
+    return f"{group.name}: {yes.sum()} of {words('{of}', **of(1, len(yes), group.word))}"
 
 
 def answer(words: Words, group: Group) -> str:
@@ -132,7 +168,8 @@ def answer(words: Words, group: Group) -> str:
         shown = f" (p {p_value(p)})" if np.isfinite(p) else ""
         return words(TEXT.answers["whole yes" if yes.all() else "whole no"], p=shown)
     kind = "one" if len(yes) == 1 else "reproducible"
-    said = words(TEXT.answers[kind if yes.any() else "none"], **counted(group.rows))
+    kind = _kind(kind if yes.any() else "none", group.rows)
+    said = words(TEXT.answers[kind], **counted(group.rows))
     row: Any = next(group.rows.itertuples())
     if row.compared == rules.DONORS:
         said += " " + words(TEXT.answers["donors"], donors=row.donors, control=row.control_donors)
@@ -190,6 +227,16 @@ def status(table: pd.DataFrame) -> Status:
         return Status.OK
     known = table["compared"].isin((rules.COMPARED, rules.DONORS)).any()
     return Status.CAUTION if known else Status.NOT_ASSESSED
+
+
+def about(table: pd.DataFrame | None, status: Status | None) -> tuple[str, str]:
+    """The general text, by the tests that were run and the design, and the badge when an unpaired
+    design needs other words than the section's (else empty)."""
+    donors = table is not None and unpaired(table)
+    badge = TEXT.badge["unpaired"] if donors and status is Status.CAUTION else ""
+    if table is not None and not table["candidate"].notna().any():
+        return TEXT.paired_only, badge
+    return vars(TEXT)["general, unpaired" if donors else "general"], badge
 
 
 def assumes(table: pd.DataFrame | None, lanes: bool = False) -> str:

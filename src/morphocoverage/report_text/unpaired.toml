@@ -51,7 +51,7 @@ compared and no test is run."""
 "one test" = """
 the unpaired design has one test across biological repeats, Welch's t-test on their means"""
 "needs pairs" = """
-not assessed under the unpaired design ({code}): it reads the control of the same biological
+not assessed under the unpaired design: it reads the control of the same biological
 repeat, which an unpaired design does not have"""
 "split folders" = """
 The repeat folders are not independent ({code}): one biological repeat holds several folders of a

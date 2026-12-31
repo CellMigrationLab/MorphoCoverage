@@ -42,14 +42,14 @@ VIEW_ORDER = {"normalised": 0, "raw": 1, "centred": 2}
 
 
 def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
-    """The combined map's columns in words: ``17 explainable features and 768 columns of 2
-    other tables, standardised, each table given the same weight``
-    (``explainable``: the names of the tables of explainable features, when several)."""
+    """The combined map's columns in words: ``17 named features and 768 columns of 2
+    other tables, standardised, one half of the weight on the named features ...``
+    (``explainable``: the names of the tables of named features, when several)."""
     named = {EXPLAINABLE, *explainable}
     explained = sum(c for n, c in columns.items() if n in named)
-    own = count(explained, "explainable feature")
+    own = count(explained, "named feature")
     others = {n: c for n, c in columns.items() if n not in named}
-    if not others:  # the explainable features alone, weighted across their tables
+    if not others:  # the named features alone, weighted across their tables
         return overall.TEXT.combined["explainable"].format(own=own, n=len(columns))
     tables = f"{len(others)} other tables" if len(others) > 1 else f"the table {next(iter(others))}"
     held = count(sum(others.values()), "column")
@@ -61,7 +61,7 @@ def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> 
 
 
 def share_lines(shares: dict[str, list[float]], explained: tuple[float, float]) -> list[str]:
-    """Each shown axis of the combined map with each table's share of it: ``PC1: explainable
+    """Each shown axis of the combined map with each table's share of it: ``PC1: named features
     42%, DINOv2 58%.`` (an axis that holds no variance left out)."""
     lines = []
     for axis in range(2):
@@ -117,74 +117,118 @@ def _space_row(found: dict[str, Any], view: str, space: str) -> Any:
 
 
 class Neighbours(NamedTuple):
-    """How alike the observations of each condition are: the ``answer``, the figure (``markup``),
-    its Details, and what its static figure draws; all empty when it is not
-    counted."""
+    """How alike the observations of each condition are: the ``answer``, the figure (``markup``) and
+    its Details; all empty when it is not counted."""
 
     answer: str = ""
     markup: str = ""
     details: str = ""
-    bars: Sequence[Bar] = ()
-
-    def under(self, table: str, how: str, folder: Path) -> Neighbours:
-        """With what is under the figure (its files in ``folder``) and, in Details, the ``table``
-        of every kind of values and ``how`` it is counted."""
-        details = f"{table}<p>{html.escape(how)}</p>"
-        if not self.bars:
-            return self._replace(details=details)
-        drawn = {"neighbours": (neighbours_figure(self.bars), "Closest neighbours")}
-        markup = self.markup + printed(drawn, folder)
-        return self._replace(markup=markup, details=details)
 
 
 NO_NEIGHBOURS = Neighbours()
 
 
-def neighbours_part(
-    found: dict[str, Any], view: str, space: str, words: Words, colours: dict[str, str]
-) -> Neighbours:
-    """How alike the observations of each condition are, against chance, on the map shown first
-    (``view``: its values, ``space``: its feature table): the answer (``answers.overall``) and
-    its figure, a bar for each condition with its legend. A description, as ``separation``: it
-    calls no condition different."""
-    row, held = _space_row(found, view, space), found.get(view)
+def _bars(found: dict[str, Any], view: str, space: str, colours: dict[str, str]) -> list[Bar]:
+    """The closest neighbours of each condition with the values ``view`` of ``space``, the clearest
+    first; none when they are not counted."""
+    held = found.get(view)
     rows = getattr(held, "conditions", None)
-    rows = pd.DataFrame() if rows is None else rows[rows["space"].eq(space)]
-    if row is None or not len(rows):
-        return NO_NEIGHBOURS
+    if rows is None or _space_row(found, view, space) is None:
+        return []
     bars = []
-    for name, mine in rows.groupby(rows["condition"].astype(str), sort=False):
+    for name, mine in rows[rows["space"].eq(space)].groupby(rows["condition"].astype(str)):
         share, chance = float(mine["share"].median()), float(mine["chance"].median())
-        bars.append((lift(share, chance), name, share, chance, list(mine["share"])))
-    bars.sort(key=lambda bar: -bar[0])
-    lines = "".join(
-        f'<tr><td><span class="swatch" style="background:{colours.get(name, "#9e9e9e")}">'
-        "</span>"
-        f'{html.escape(name)}</td><td><span class="alike"><span class="bar" style="width:'
-        f'calc({share:.4f} * 100%);background:{colours.get(name, "#9e9e9e")}"></span>'
-        + "".join(f'<i style="left:calc({s:.4f} * 100%)"></i>' for s in repeats if len(repeats) > 1)
-        + f'<span class="mark" style="left:calc({chance:.4f} * 100%)"></span></span></td>'
-        f"<td><strong>{percent(share)}</strong></td><td>{percent(chance)}</td></tr>"
-        for _, name, share, chance, repeats in bars[:ALIKE_ROWS]
+        bars.append(Bar(name, share, chance, list(mine["share"]), colours.get(name, "#9e9e9e")))
+    return sorted(bars, key=lambda bar: -lift(bar.share, bar.chance))
+
+
+def _drawn(bar: Bar) -> str:
+    """A bar with its repeats and what chance gives."""
+    dots = bar.repeats if len(bar.repeats) > 1 else []
+    return (
+        f'<span class="alike"><span class="bar" style="width:calc({bar.share:.4f} * 100%);'
+        f'background:{bar.colour}"></span>'
+        + "".join(f'<i style="left:calc({share:.4f} * 100%)"></i>' for share in dots)
+        + f'<span class="mark" style="left:calc({bar.chance:.4f} * 100%)"></span></span>'
     )
-    rest = len(bars) - ALIKE_ROWS
-    more = f'<p class="note">And {rest} more.</p>' if rest > 0 else ""
-    several = rows["group"].nunique() > 1
+
+
+def bars_table(heads: Sequence[str], lines: Sequence[str], css: str, more: int) -> str:
+    """A table of bars, with how many conditions it leaves out."""
+    head = "".join(f"<th>{html.escape(h)}</th>" for h in heads)
+    rest = f'<p class="note">{overall.TEXT.methods["more"].format(n=more)}</p>' if more > 0 else ""
+    return (
+        f'<div class="table-wrap"><table class="{css}"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{''.join(lines)}</tbody></table></div>{rest}"
+    )
+
+
+def _condition(bar: Bar) -> str:
+    """The name of a condition with its colour."""
+    swatch = f'<span class="swatch" style="background:{bar.colour}"></span>'
+    return f"<td>{swatch}{html.escape(bar.name)}</td>"
+
+
+def _one(bars: list[Bar]) -> str:
+    """The bars of one set of features, with their numbers."""
+    lines = [
+        f"<tr>{_condition(bar)}<td>{_drawn(bar)}</td><td><strong>{percent(bar.share)}</strong></td>"
+        f"<td>{percent(bar.chance)}</td></tr>"
+        for bar in bars[:ALIKE_ROWS]
+    ]
+    return bars_table(overall.TEXT.alike_heads, lines, "alikes", len(bars) - ALIKE_ROWS)
+
+
+def _side_by_side(panels: dict[str, list[Bar]]) -> str:
+    """The bars of every set of features, a column each, the conditions in the order of the
+    first."""
+    first = next(iter(panels.values()))
+    held = {name: {bar.name: bar for bar in bars} for name, bars in panels.items()}
+    lines = []
+    for bar in first[:ALIKE_ROWS]:
+        cells = ""
+        for bars in held.values():
+            own = bars.get(bar.name)
+            cells += "<td>–</td>" if own is None else f"<td>{_drawn(own)}{percent(own.share)}</td>"
+        lines.append(f"<tr>{_condition(bar)}{cells}</tr>")
+    heads = [overall.TEXT.alike_heads[0], *panels]
+    return bars_table(heads, lines, "alikes methods", len(first) - ALIKE_ROWS)
+
+
+def neighbours_part(
+    found: dict[str, Any],
+    view: str,
+    spaces: Sequence[str],
+    drawn: tuple[Words, dict[str, str]],
+    folder: Path,
+) -> Neighbours:
+    """How alike the observations of each condition are, against chance: the answer, of the first
+    of ``spaces`` (``answers.overall``), and the figure, the bars of each of them side by side (the
+    values ``view``, or as measured where a table has no others), its files in ``folder``. A
+    description, as ``separation``: it calls no condition different."""
+    words, colours = drawn
+    panels = {}
+    for space in spaces:
+        own = view if _space_row(found, view, space) is not None else "raw"
+        if bars := _bars(found, own, space, colours):
+            name = space if own == view else overall.TEXT.methods["as measured"].format(name=space)
+            panels[name] = bars
+    if not (bars := panels.get(spaces[0])):
+        return NO_NEIGHBOURS
+    row, held = _space_row(found, view, spaces[0]), found[view]
+    several = max(len(bar.repeats) for bar in bars) > 1
     legend = legend_line("▬", f"The share{' (median of the repeats)' if several else ''}.")
     legend += legend_line("●", "One repeat.") if several else ""
     legend += legend_line("┃", "By chance.")
-    paper = html.escape(neighbours_text(words, view, space, int(rows["group"].nunique()), held))
-    head = "".join(f"<th>{h}</th>" for h in overall.TEXT.alike_heads)
-    figure = (
-        f'<div class="table-wrap"><table class="alikes"><thead><tr>{head}</tr></thead>'
-        f"<tbody>{lines}</tbody></table></div>{more}"
-        + legend_box(("", legend), more=legend_text(paper))
-    )
-    return Neighbours(
-        overall.neighbours(words, float(row["share"]), float(row["chance"]), several),
-        figure,
-        bars=[Bar(b[1], b[2], b[3], b[4], colours.get(b[1], "#9e9e9e")) for b in bars],
-    )
+    space = overall.TEXT.methods["each alone"].format(name=spaces[0])
+    space = spaces[0] if len(panels) == 1 else space
+    repeats = [len(bar.repeats) for bar in bars]
+    paper = html.escape(neighbours_text(words, view, spaces[0], space, repeats, held))
+    figure = _one(bars) if len(panels) == 1 else _side_by_side(panels)
+    markup = figure + legend_box(("", legend), more=legend_text(paper))
+    markup += printed({"neighbours": (neighbours_figure(panels), "")}, folder)
+    answer = overall.neighbours(words, float(row["share"]), float(row["chance"]), several)
+    return Neighbours(answer, markup)
 
 
 def separation_table(found: dict[str, Any]) -> str:

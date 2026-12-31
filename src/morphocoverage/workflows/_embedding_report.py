@@ -1,7 +1,7 @@
 """The report of an embedding-only Setup (private; ``retrospective.report``).
 
-A Setup with no readout and no explainable features (owner, 2026-10-06) reads the other
-feature tables alone: the questions that need explainable features say so once each, with the
+A Setup with no readout and no named features (owner, 2026-10-06) reads the other
+feature tables alone: the questions that need named features say so once each, with the
 ➖ marker (``NOT_APPLICABLE``), and the rest is answered on the tables:
 
 - "Do the features differ between conditions?": the whole-table test of each table
@@ -56,16 +56,16 @@ from ._said import with_said
 from ._sampling_unit import rows_are_units
 from ._shared import control_checks, rare_clustering
 from ._similarity import similarity_in_report
-from ._whole_table import whole_table_in_report
+from ._whole_table import parts_in_report, whole_table_in_report
 
 if TYPE_CHECKING:
     from .setup import Setup
 
 TEXT = section("tables")
 
-NOT_APPLICABLE = "not applicable: no explainable features"
+NOT_APPLICABLE = "not applicable: no named features"
 CENTRED_VALUES = TEXT.batch["values"]
-# The parts of a question that need explainable features, by question.
+# The parts of a question that need named features, by question.
 _PARTS = {
     "unit": "",
     "controls": "",
@@ -82,7 +82,7 @@ def embedding_reasons(
     fovs: pd.DataFrame | None = None,
     per_field: bool = True,
 ) -> dict[str, str]:
-    """By question, what needs explainable features, once each (see the module); a question
+    """By question, what needs named features, once each (see the module); a question
     without any answer on the tables is ``NOT_APPLICABLE`` as a whole, or says the real
     reason when another one keeps it from running (``_other_reasons``, audit 8B)."""
     answered = {
@@ -111,7 +111,7 @@ def _one_reason(parts: list[str]) -> str:
 
 
 def _other_reasons(setup: Setup, fovs: pd.DataFrame | None, per_field: bool) -> dict[str, str]:
-    """By question, why it has no answer on the tables when the lack of explainable features
+    """By question, why it has no answer on the tables when the lack of named features
     is not the reason: no control, no repeat column, no target declared, one observation per
     field."""
     units = setup.unit_words
@@ -156,7 +156,7 @@ def embedding_report(
     if not setup.feature_tables:
         raise ValueError(
             "a Setup without a readout reads the other feature tables alone: pass them, "
-            "feature_tables={name: table}, or declare a readout and the explainable features"
+            "feature_tables={name: table}, or declare a readout and the named features"
         )
     refuse_nothing_left(setup)
     common = setup.common
@@ -172,7 +172,7 @@ def embedding_report(
     overview = dataset_overview(
         objects,
         fovs,
-        feature_cols=table_columns(setup)[:1],  # validated by one; no explainable feature
+        feature_cols=table_columns(setup)[:1],  # validated by one; no named feature
         # normalize centres the tables, never divides them (owner, 2026-10-06).
         normalized=CENTRED_VALUES if setup.normalize is not None else None,
         control=setup.single_control,
@@ -195,11 +195,12 @@ def embedding_report(
         results["rare_clustering"] = rare_clustering(objects, fovs, setup)
     # The only test of "Do the features differ between conditions?" (owner, 2026-10-06).
     results["whole_table"] = whole_table_in_report(objects, fovs, setup)
+    results["whole_parts"] = parts_in_report(objects, fovs, setup)
     if setup.fingerprint:
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
     results["populations"] = populations_in_report(analysed, fovs, setup, objects)
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
-    results["answers"] = answers_in_report(results, objects, fovs, setup)
+    results["answers"] = answers_in_report(results, objects, fovs, setup, {})
     results["similarity"] = similarity_in_report(objects, fovs, setup, paired, None)
     reasons = embedding_reasons(results, setup, fovs, per_field)
     if "profile" in side:  # the groups pool the control: the reason, not "no features" (#561)

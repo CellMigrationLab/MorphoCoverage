@@ -1,6 +1,8 @@
 # Do the features differ between conditions? The tests of “Do the features differ between conditions?”, their assumptions and limitations
 
 > **No correction for the number of tests** (owner, 28 December 2026). Every p-value is the test's own and is read against 0.05; the exploratory and the reproducible test are kept. Among many features some candidates therefore arise by chance, more when the averages change between repeats; reproducible is stricter, since the difference must also hold across the repeats. The report says so.
+>
+> **How many by chance** (owner, 31 December 2026). "In short" says how many of the tested comparisons (a condition and a feature, or an image embedding) are reproducible, and how many would be if nothing differed: at most about 0.05 times their number. It is an upper limit because a reproducible result needs p ≤ 0.05 across the repeats and, where it was run, in the randomization test too. It is an average: when features measure nearly the same, one experiment can have many more, or none. It says nothing about one result and changes none. It is left out when fewer than 2 comparisons were tested.
 
 “Do the features differ between conditions?” of the report compares each condition with the declared control. It
 gives three things, each on raw and on normalised values:
@@ -86,7 +88,7 @@ row per test, shown in the report and saved as `contrasts.csv`:
   raw comparisons across experiments assume the experiments were imaged and processed alike.
 
 For the ECM design above that is 7 + 3 + 1 = 11 rows per feature. The secondary rows are
-tested on the repeat means, with no cell-level test, for every explainable feature (owner,
+tested on the repeat means, with no cell-level test, for every named feature (owner,
 2026-10-05), and the discovery and the heatmap still read the main verdicts only. "Compared across experiments" gives the
 readout's rows first, each with the biological repeats it used and, for an
 `across_normalised` row, which of the two ratios (differences, for a feature tested as
@@ -535,7 +537,8 @@ that files read the same under both designs (`confirmed`, `p_unpaired` and the h
 same); else `evidence_note` says `unpaired test not significant`, or `unpaired test not
 assessed:` with the code. When both pass in opposite directions, the note and the report say so.
 When one individual's images are in several folders (`repeat_group_merged`) the test is refused, and
-wherever the report counts or resamples the folders it says that they are not independent.
+wherever the report counts or resamples the folders it says that they are not independent. In
+`results_and_advice.csv` the `result` is `differs between these biological repeats` or `not shown to differ`.
 
 These answers read the control of the same biological repeat, which this design does not have.
 The report gives each as "not assessed under the unpaired design (needs_paired_design)":
@@ -681,7 +684,7 @@ figures, which plot one point per field, its share of labelled cells, while the
 tests keep the cells). The share is tested with the features (the
 main rows and the rows across experiments), and every count names it apart from them: "0
 of 4 features and the mitotic share are candidates" (owner, 2026-10-06). With a fingerprint, the report also compares
-beyond the mean the distribution of each explainable feature the fingerprint reads (none
+beyond the mean the distribution of each named feature the fingerprint reads (none
 for a fingerprint declared on a DINO table alone, which the section says once): per
 biological repeat against its own control, the spread (the SD ratio) and the 10%, 50% and
 90% quantiles (their shift beyond the shift of the mean, in control SDs), each on the
@@ -733,8 +736,8 @@ whole (owner, 2026-10-06; `sampling_unit.whole_table`, words in `workflows._whol
 for each condition against its own control, does its centre in the table move away from the
 control's, the same way in every biological repeat? It runs for every other feature table
 of every report, beside the per-feature tests, and is the only test of this question in a
-report without explainable features ([embedding-only
-reports](../../common/setup.md#embedding-only-reports-no-explainable-features)). The comparisons
+report without named features ([embedding-only
+reports](../../common/setup.md#embedding-only-reports-no-named-features)). The comparisons
 are the main rows of the contrast table (each condition against its own control, a control
 against its parent); its rows across experiments are tested feature by feature only, as a
 difference of log ratios has no meaning in an embedding, and the report says so once.

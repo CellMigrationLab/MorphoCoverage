@@ -74,7 +74,7 @@
   },
   "table_column": true,
   "separation_spaces": [
-   "Explainable"
+   "Named features"
   ],
   "html": false,
   "null_features": [

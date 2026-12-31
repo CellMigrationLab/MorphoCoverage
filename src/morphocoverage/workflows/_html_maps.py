@@ -24,6 +24,7 @@ import pandas as pd
 
 from .._palette import GREY, condition_palette
 from .._parallel import at_once
+from .._style import condition_name
 from .._wording import unpaired_code
 from ..embedding import Embedding, UmapPoints
 from ..metadata import CONDITION_COLUMN, sorted_labels
@@ -39,6 +40,7 @@ from ._feature_space import (
     features_words,
     separation_in_report,
     space_names,
+    weight_words,
 )
 from ._file_names import unique_name
 from ._html_data import data_buttons, embedding_data, json_island, write_csv
@@ -52,6 +54,7 @@ from ._html_map_sets import (
     _held,
     _set,
     drawn_loadings,
+    named_lines,
     only_features,
     space_words,
 )
@@ -70,8 +73,10 @@ from ._html_map_text import (
     separation_table,
     unmapped_note,
 )
+from ._html_methods import with_ranking
 from ._html_render import legend_box
 from ._html_static import legend_text, map_text, printed
+from ._method_scores import method_scores
 from ._missing_features import constant_features, left_out_line, read_together
 from ._pairing import paired_inputs
 from ._population_spaces import found_words
@@ -95,7 +100,7 @@ def _tables(
     tables = {"raw": objects}
     control = setup.figure_control
     unnormalisable = None
-    # The explainable features only are divided by a control: none in an embedding-only report.
+    # The named features only are divided by a control: none in an embedding-only report.
     if control is not None and CONDITION_COLUMN in control and setup.columns:
         if setup.own_references is None:
             aside = constant_features(objects, setup)  # no map reads them
@@ -134,7 +139,8 @@ class _Legend(NamedTuple):
 class _Sets:
     """What every map's data shares: the separations by values, the values whose PCs the
     populations counted (``declared``), the first space, the held clause, the extras riding
-    on the points, the conditions' order, and the names of the explainable tables."""
+    on the points, the conditions' order, and the names of the explainable tables, the
+    named features that stand beside the axes of each other table (``along``)."""
 
     separations: dict[str, Any]
     declared: str
@@ -143,6 +149,7 @@ class _Sets:
     extras: Extras
     order: dict[Any, int]
     explainable: tuple[str, ...]
+    along: dict[str, list[str]]
 
 
 def _with_groups(
@@ -231,7 +238,8 @@ def _section(
     paired, found, column, label, top, tables, unnormalisable, maps, _ = ready
     objects, fovs, setup = paired.objects, paired.fovs, paired.setup
     populations = list(result.results["populations"].populations.names) if found is not None else []
-    control = setup.figure_control
+    # The control has its colour and place, as in the feature figures, also when no repeat pairs it.
+    control = result.setup.figure_control
     maps = _with_umaps(read_together(setup), maps, umaps)
     if not maps:
         return NO_MAPS
@@ -259,31 +267,31 @@ def _section(
     first = maps["raw"][spaces[0]]
     features = [f for f in ranked if f"z:{f}" in first.points][:MAP_FEATURES]
     legend = _legend(first.points, (control or {}).get(CONDITION_COLUMN), result.discovery)
-    declared = _declared(setup, maps)
+    declared, along = _declared(setup, maps), {name: list(setup.columns) for name in own}
     extras, tables_named = (features, populations, label, column), tuple(explainable_blocks(setup))
     shared = _Sets(
-        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named
+        separations, declared, spaces[0], _held(result), extras, legend.order, tables_named, along
     )
     sets = {values: _view_sets(maps, shared, values, own) for values in maps}
     only_features(sets, setup.columns)
-    data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces)
+    data = _page_data(legend, features, _population_rows(result, found), label, sets, spaces, own)
     data["highlight"] = highlight_columns(unpaired_code(result.settings) is None)
     shown, data_files = _files(maps, own, separations[declared], folder, paired)
     comparison = (
         comparison_table(separations[declared]) if several else separation_table(separations)
     )
     static = _static(shown, spaces, control, legend, folder)
-    under = printed(static, folder)
-    paper = legend_text(*map(html.escape, _legends(result.said.words, shown, tables_named)))
+    said = _legends(result.said.words, shown, tables_named, [f for f, _ in static.values()])
+    under, paper = printed(static, folder), legend_text(*map(html.escape, said))
     shown_views = ("normalised" in maps, "centred" in maps)
-    batch = batch_words(setup, fovs, unnormalisable, shown_views)
-    notes = (neighbours, centring, batch)
+    notes = (neighbours, centring, batch_words(setup, fovs, unnormalisable, shown_views))
     data |= {"unit": setup.unit_word, "units": setup.unit_words}
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
-    alike = neighbours_part(
-        separations, data["values"][0], spaces[0], result.said.words, coloured
-    ).under(comparison, neighbours, folder)
+    drawn = result.said.words, coloured
+    alike = neighbours_part(separations, data["values"][0], spaces, drawn, folder)
+    alike = with_ranking(alike, method_scores(objects, fovs, setup), drawn, folder)
+    alike = alike._replace(details=f"{comparison}<p>{html.escape(neighbours)}</p>")
     missing = len(objects) - len(first.points)
     left = overall.left_out(result.said.words, missing) if missing else ""
     return Maps(markup, left, _details(data["values"], data_files, notes[1:]), alike)
@@ -355,10 +363,13 @@ def _built(maps: dict[str, dict[str, Embedding]], shared: _Sets, values: str, sp
     line = scored.notes(space) if scored is not None else ""
     here = shared.held if values == shared.declared and space == shared.first_space else ""
     given = (shared.order, values, shared.extras, here, line, shared.explainable)
-    return {
+    built = {
         method: _set(maps[values][space], short, *given)
         for method, short in (("PCA", "pc"), ("UMAP", "umap"))
     }
+    if built["PCA"] and space in shared.along:
+        built["PCA"]["along"] = named_lines(maps[values][space].points, shared.along[space])
+    return built
 
 
 def _view_sets(
@@ -398,10 +409,11 @@ def _page_data(
     label: str | None,
     sets: dict[str, Any],
     spaces: list[str],
+    own: list[str],
 ) -> dict[str, Any]:
-    """The maps' data for the page's script."""
+    """The maps' data for the page's script (``own``: the other tables)."""
     return {
-        "conditions": [str(n) for n in legend.names],
+        "conditions": [condition_name(n) for n in legend.names],
         "colours": legend.colours,
         "grey": GREY,
         "counts": legend.counts,
@@ -412,6 +424,9 @@ def _page_data(
         "values": sorted(sets, key=lambda v: VIEW_ORDER.get(v, len(VIEW_ORDER))),
         "view_words": VIEW_WORDS,
         "sets": sets,
+        "other_tables": own,
+        "drawn_words": overall.TEXT.drawn,
+        "along_how": overall.TEXT.axes["named, how"],
         **({"tables": spaces} if len(spaces) > 1 else {}),
     }
 
@@ -468,17 +483,24 @@ def _static(
     return static
 
 
-def _legends(words: Words, shown: list[tuple[str, str, Embedding]], named: Sequence[str]) -> list:
-    """The text for a figure legend of each map ``shown``, in the order of the static figures;
-    ``named``: the tables of explainable features."""
-    said = []
+def _legends(
+    words: Words,
+    shown: list[tuple[str, str, Embedding]],
+    named: Sequence[str],
+    figures: Sequence[Any],
+) -> list[str]:
+    """The text for a figure legend of each map ``shown``, in the order of the static ``figures``;
+    ``named``: the tables of named features."""
+    said, drawn = [], iter(figures)
     several = len({space for _, space, _ in shown}) > 1
     for values, name, embedding in shown:
         space = space_words(embedding.settings, named)
         values = f"{name}, {values}" if several else values
-        said.append(map_text(words, values, embedding, space, drawn_loadings(embedding)))
-        if "umap1" in embedding.points:
-            said.append(map_text(words, values, embedding, space, ""))
+        said.append(
+            map_text(words, values, embedding, space, drawn_loadings(embedding), next(drawn))
+        )
+        if embedding.points["umap1"].notna().any():
+            said.append(map_text(words, values, embedding, space, "", next(drawn)))
     return said
 
 
@@ -531,7 +553,7 @@ def _body(data: dict[str, Any], note: str, paper: str) -> str:
     lines = '<div class="map-legend" aria-live="polite"></div>'
     return (
         '<div class="viz-body"><div class="map-side"><div class="pl-embed"></div>'
-        '<p class="note map-outside" aria-live="polite"></p>'
+        '<p class="note map-along"></p><p class="note map-outside" aria-live="polite"></p>'
         f'<p class="note hide-tip">{how}</p></div>'
         '<div class="selection" aria-live="polite"></div></div>'
         + legend_box((question, lines), more=said + paper)
@@ -566,5 +588,7 @@ def maps_notes(setup: Any) -> str:
     if setup.feature_tables and len(space_names(setup)) > 1:
         tables = ", ".join(setup.feature_tables)
         named = f" ({tables})" if len(setup.feature_tables) > 1 else ""
-        intro = overall.TEXT.tables.format(features=features_words(setup), tables=named)
+        intro = overall.TEXT.tables.format(
+            features=features_words(setup), tables=named, weight=weight_words(setup)
+        )
     return "".join(f'<p class="note">{html.escape(line)}</p>' for line in (intro, left) if line)

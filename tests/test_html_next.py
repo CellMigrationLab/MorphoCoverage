@@ -209,6 +209,7 @@ def test_quality_control_fields_and_new_states_are_listed_apart():
     from morphocoverage.workflows import default_novelty
     from morphocoverage.workflows._flagged_fields import flagged_fields, new_kinds
     from morphocoverage.workflows._html_fields import fields_body
+    from morphocoverage.workflows._said import _in_new_kinds
 
     rng = np.random.default_rng(1)
     rows = []
@@ -239,7 +240,11 @@ def test_quality_control_fields_and_new_states_are_listed_apart():
     assert "    # ('ctrl', 'R1', 3)," in code and "'R1', 7)" not in code
     listed = new_kinds(results)
     assert "ctrl · repeat R1 · 7" in [name for name, _ in listed] and len(listed) == 2
-    assert groups.new_kind(Words(), len(listed), None) == "2 fields listed."
+    held = int(inspection.fovs.loc[inspection.fovs["reason"] == "new state", "value"].sum())
+    # The numbers and the images to open, never "more than chance" from a stated rate.
+    answer = _in_new_kinds(Words(), results, len(listed)).text
+    assert answer == f"2 fields listed, with {held} cells in all." and held >= 8
+    assert "look at the images" in groups.TEXT.new_general
 
 
 def _code(block: str) -> str:

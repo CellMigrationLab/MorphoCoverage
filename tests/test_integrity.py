@@ -461,14 +461,14 @@ def test_a_copy_confined_to_one_table_is_found_and_named():
     second = (objects["image_file"] == "a_R1_1.tif").to_numpy()
     values[second] = values[first]  # the embedding of one image computed twice
     merged = attach_feature_tables(objects, fovs, {"DINO": _table(objects, values, "d")}).objects
-    columns = {"explainable": ["x0", "x1", "x2"], "DINO": [f"d{j}" for j in range(6)]}
+    columns = {"named features": ["x0", "x1", "x2"], "DINO": [f"d{j}" for j in range(6)]}
     pooled = integrity_checks(merged, fovs, feature_cols=[c for v in columns.values() for c in v])
     assert pooled.findings.empty
     found = integrity_by_table(merged, fovs, tables=columns)
     assert list(found.findings["check"]) == ["copied field"]
     assert list(found.findings["table"]) == ["DINO"]
     assert "copied field in DINO" in found.summary()
-    assert "each feature table apart: explainable (3 columns) and DINO (6 columns)" in " ".join(
+    assert "each feature table apart: named features (3 columns) and DINO (6 columns)" in " ".join(
         found.summary().split()
     )
 

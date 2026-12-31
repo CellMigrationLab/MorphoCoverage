@@ -236,7 +236,7 @@ NOT_FOR_BLOTS = (
     "assumed",
     "well per",
     "cut short",
-    "zero SD",
+    "the same value everywhere",
     "leave it out",
     "leave them out",
     "a microscope acquires",
@@ -286,7 +286,9 @@ def test_a_table_cut_to_one_object_a_repeat_keeps_every_note(unit):
 
 def test_the_report_of_a_table_cut_to_one_cell_a_repeat_keeps_its_notes():
     said = " ".join(report(_blot(), None, _setup(observation_unit="cell")).summary("full").split())
-    assert all(note in said for note in ("zero SD", "a microscope acquires", "30 cells"))
+    assert all(
+        note in said for note in ("the same value everywhere", "a microscope acquires", "30 cells")
+    )
 
 
 @pytest.mark.parametrize("column", ["image_file", "fov_id", "mask_file"])
@@ -506,7 +508,7 @@ def test_the_entry_reads_a_blot_row_by_row(tmp_path):
     given |= {"aim": "population", "control": CONTROL, "observation_unit": "band"}
     done = run_folder(path, settings={"entry": given})
     said = (done.output / "report_short.txt").read_text("utf-8")
-    assert "Each row is one measurement: no fields are recorded." in said
+    assert "Each row is one band: no fields are recorded." in said
     assert "undercounted" not in said and "Report — 8 bands\n" in said and "stage" not in said
     assert json.loads((done.output / "morphobricks_entry.json").read_text("utf-8"))
 

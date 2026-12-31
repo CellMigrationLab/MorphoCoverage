@@ -9,6 +9,13 @@ many features, some candidates arise by chance, more when the averages change be
 Reproducible is stricter: the difference must also hold across the repeats. “Not reproducible”
 does not show that there is no difference. With several controls, also compare the controls with
 each other: a condition can differ from its control as much as two controls differ."""
+# In its place under a design declared unpaired, where no difference is called reproducible.
+"general, unpaired" = """
+Two questions for each feature. Do the {many} differ on average (candidate, exploratory)? Do the
+means of the repeats differ (a test on different repeats on each side)? A difference that is shown
+can still be small: read the size of the difference too. With few repeats, small differences are
+missed. No p is corrected for the number of tests: among many features, some candidates arise by
+chance. “Not shown” does not show that there is no difference."""
 # In its place where no randomization test was run (one value for each repeat).
 paired_only = """
 For each feature: is the difference reproducible? Reproducible does not mean large: read the
@@ -30,6 +37,10 @@ more = "And {n} more."
 reproducible = "{n} of {of} {are} reproducible: {names}."
 one = "Reproducible: {names}."
 none = "0 of {of} {are} reproducible."
+# The same under a design declared unpaired.
+"reproducible, unpaired" = "{n} of {of} {are} shown to differ: {names}."
+"one, unpaired" = "Shown to differ: {names}."
+"none, unpaired" = "0 of {of} {are} shown to differ."
 "whole yes" = "All the columns of this table together: reproducible{p}."
 "whole no" = "All the columns of this table together: not reproducible{p}."
 candidates = "Candidates: {n} of {of}."
@@ -44,10 +55,16 @@ gels = """
 In {repeats}, no gel holds both {condition} and its control, so the difference there can come
 from the gel."""
 each = "Reproducible: {each}."
-total = "{n} of {of} {are} reproducible. “In short” has the answer for each condition."
+"each, unpaired" = "Shown to differ from the control: {each}."
+total = """
+{n} of {of} {are} reproducible.{others} “In short” has the answer for each condition."""
+"total, unpaired" = """
+{n} of {of} {are} shown to differ from the control.{others} “In short” has the answer for each
+condition."""
+others = " {left} more cannot be tested."
 "fewer than 3 repeats" = """
-Not known: at least {MIN_REPEATS} repeats with the control are needed. The figures show the
-differences so far."""
+Not known: at least {MIN_REPEATS} repeats with the control are needed."""
+figures = "The figures show the differences so far."
 "not known" = "Not known. “In short” has the reason for each condition."
 
 # The same, for "In short".
@@ -65,22 +82,52 @@ ok = "Differs"
 caution = "Not reproducible"
 not_assessed = "Not known"
 
+# The badge in place of “Not reproducible” under a design declared unpaired.
+[badge]
+unpaired = "Not shown"
+
 # The text for a figure legend of the heatmap.
 [legends]
 heatmap = """
-Difference of each feature from {against}. Colours and numbers show Cohen's d of the {many}{divided}{same}
-(red, higher; blue, lower; full colour at |d| ≥ {cap}). Dots (●), p ≤ 0.05 in a randomization test
-on the {many} (exploratory). {across} P values were not corrected for multiple comparisons."""
+Difference of each feature from {against}. {shown} Cohen's d of the {many}{divided}{same}
+(red, higher; blue, lower; full colour at |d| ≥ {cap}). {marks}"""
+"heatmap, fold" = """
+Difference of each feature from {against}. {shown} the fold change: the mean of the condition divided
+by the mean of {mean_of} in each repeat, then the geometric mean of the repeats (red, higher; blue,
+lower; full colour at ×{full} or ×{low}). {marks}"""
+written = "Colours and numbers show"
+unwritten = "Colours show"
+# The marks, only those that the figure draws: {dots}, then the ticks, then why there is no test.
+dots = "Dots (●), p ≤ 0.05 in a randomization test on the {many} (exploratory)."
+corrected = "P values were not corrected for multiple comparisons."
 divided = ", calculated after dividing their values by the mean of {against} {where}"
 # After {where}, when some features are not divided.
 "raw for some" = " (raw values for a feature with negative values or a control mean of 0)"
 "each control" = "the control of each condition"
-tested = "Ticks (✓), p ≤ 0.05 also in {test} on the means of n = {repeats}."
+ticks = "Ticks (✓), p ≤ 0.05 also in {test} on the means of {repeats}."
+"ticks, no dots" = """
+Ticks (✓), p ≤ 0.05 in a randomization test on the {many} (exploratory) and in {test} on the means
+of {repeats}."""
+"ticks, fold" = "Ticks (✓), p ≤ 0.05 in {test} on the means of {repeats}."
 "not tested" = "No test was performed across repeats (fewer than {MIN_REPEATS} repeats)."
 clustered = """
 In the clustered version, features are ordered by {CLUSTERING}, with 1 − |Spearman's ρ| as the
 distance between two features."""
+"clustered, tables" = """
+In the clustered version, embeddings and their channels are ordered by {CLUSTERING}, with 1 − Spearman's ρ
+as the distance between two rows, ρ comparing the distances between observations in one row with
+those in the other."""
 "clustered conditions" = "Conditions are ordered by their distance over all features."
+"clustered lines" = """
+Black lines separate groups of features with a rank correlation of about {ALIKE} or more (blue
+branches)."""
+"clustered lines, tables" = """
+Black lines separate groups of rows with a rank correlation of about {ALIKE} or more (blue
+branches)."""
+"conditions lines" = """
+Blue branches between conditions were recovered in at least {TRUSTED} of the trees when the data
+were resampled."""
+"grey" = "Grey, the control ({control})."
 
 # The legend of the clustered order of the heatmap.
 [clustered]
@@ -91,7 +138,12 @@ that joins them, the closer they are."""
 Columns = """
 Similar conditions stand side by side, by their distance over all the features: see “Which
 conditions are more similar to each other?”."""
-grey = "Grey: the control."
+"Rows, tables" = """
+Rows that place the same {many} close together stand side by side: the shorter the branch that joins them,
+the closer they are."""
+"Lines, tables" = """
+Rows between two lines (blue branches) give a similar picture of the data: a correlation of about
+{ALIKE} or more."""
 Lines = """
 Features between two lines (blue branches) say nearly the same: a correlation of about {ALIKE}
 or more ({features}, {groups})."""
@@ -134,8 +186,7 @@ How often this test gives p ≤ 0.05 when there is no effect at all, computed fo
 ({readout}): {rates}: {not_counted}. It is at least 5% where the averages do not change between
 repeats; above it, more false positives."""
 withheld = """
-Not shown as provided for {conditions}: its control would include repeats the condition was not
-imaged in."""
+Not shown as provided for {conditions}: the control would include repeats without the condition."""
 "other versions" = """
 As provided: the {many} pooled as imaged, so the repeat with most weighs most. Raw: not divided
 by each repeat's control mean."""
@@ -178,8 +229,8 @@ repeats. {comparing} {versions} {evidence}""",
 "Beyond the mean" = [
   "Beyond the mean",
   """
-The spread and 10%, 50% and 90% quantiles of each feature the fingerprint reads, per repeat on
-as many fields and observations a field on each side, tested like the means.""",
+The spread and the 10%, 50% and 90% quantiles of each feature, tested like the means. In each
+repeat, both sides use the same number of fields and of {many} per field.""",
 ]
 Reagents = [
   "Reagents of one target",
@@ -211,19 +262,44 @@ there is no repeat to balance over or to take a control from."""
 
 # The legend of the heatmap, and what is said in its place without any number.
 [heatmap]
+picture = "Cohen's d of every feature against the control"
 question = "Which features differ from the control, and how much?"
 squares = "Each square compares one condition with {against}. {how}"
 colours = """
 Cohen's d, the size of the difference. Blue: lower than {against}. Red: higher. The colour is
 full from {cap}. The grey middle: almost no difference. Point at a square for its numbers."""
+first = ""
+grey = "The control, {against}: the others are compared with it."
 "●" = """
 Candidate: the randomization test gives p ≤ 0.05. Exploratory: risk of false positives when
 repeats are different."""
 "✓" = "also {test} on the means of {repeats} gives p ≤ 0.05{alone}."
 alone = ", or alone where there are too few values for d and its test (–)"
 few = "Too few values for d and its test."
+number = "Colour, and number where it fits: Cohen's d"
+share = """
+The share of “{label}” has its own marks. It is not counted as a feature: Details give its answer."""
 none = """
-No heatmap: Cohen's d needs several values in each repeat. The figures below show the changes."""
+No heatmap: too few values for Cohen's d. The figures below show the changes."""
+
+# In place of those above, where the values are too few for any d (one for each condition and repeat).
+[heatmap_fold]
+picture = "Fold change of every feature against the control"
+first = ", largest change first"
+squares = """
+Each square compares one condition with {against}. It shows the fold change, as the values are too
+few for Cohen's d. The conditions with a reproducible result come first, the largest change first."""
+colours = """
+Fold change: in each repeat, the mean of the condition divided by the mean of {against}; then the
+geometric mean of the repeats. Blue: lower than {against}. Red: higher. The colour is full from
+×{full} or ×{low}. The grey middle: almost no difference. A fold change says nothing of the spread
+of the values. Point at a square for its numbers."""
+raw = """
+A number with + or - is a difference in the unit of the feature, not a fold change: it has no
+colour."""
+"✓" = "{test} on the means of {repeats} gives p ≤ 0.05."
+few = "No fold change could be calculated."
+number = "Colour, and number where it fits: the fold change"
 
 # The figure of a feature: what its dots are, by how the repeats are drawn, then its legend.
 [figures]
@@ -237,6 +313,8 @@ One dot is one value. In each column, the repeats are in the same order."""
 "━" = """
 The median of all the repeats. The thin line: the middle half of the values."""
 raw = "Raw values without a unit are in the unit of your table."
+# Beside a text for a figure legend that leaves a gap for the user.
+gap = "Replace the words in brackets with your own."
 squares = """
 Each square compares its row with its column. Each pair is shown once."""
 higher = "The row is higher than the column."

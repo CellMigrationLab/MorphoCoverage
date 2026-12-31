@@ -41,6 +41,9 @@ DEFAULT_OBSERVATION_UNIT = "object"
 # generic objects (``DEFAULT_OBSERVATION_UNIT``, ``observation_unit_declared=False``).
 DEFAULT_UNIT_WORD = "cell"
 
+# A row that sums up a whole field of view is called a field, as the rest of the report does.
+FIELD_LIKE_UNITS = frozenset({"fov", "fovs", "field", "fields", "field_of_view"})
+
 
 def unit_words(observation_unit: str | None, declared: bool = True) -> tuple[str, str]:
     """The observations in words, singular and plural (``nucleus``, ``nuclei``): the
@@ -49,7 +52,12 @@ def unit_words(observation_unit: str | None, declared: bool = True) -> tuple[str
     if observation_unit is None or not declared:
         return DEFAULT_UNIT_WORD, unit_plural(DEFAULT_UNIT_WORD)
     unit = normalize_observation_unit(observation_unit)
-    return unit, unit_plural(unit)
+    return ("field", "fields") if unit in FIELD_LIKE_UNITS else (unit, unit_plural(unit))
+
+
+def rows_are_fields(unit: str, rows: int, fields: int) -> bool:
+    """Whether each row, called ``unit``, is a field itself: the two are then counted once."""
+    return unit == "field" and rows == fields
 
 
 def observation_words(settings: Any) -> tuple[str, str]:

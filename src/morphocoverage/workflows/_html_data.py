@@ -294,6 +294,8 @@ def heatmap_data(discovery: Any, folder: Path, unpaired: Any = None) -> list[tup
     # Each feature's table after it, with explainable tables (owner, 2026-10-06).
     named = ["feature", *(["table"] if "table" in tests else []), *HEATMAP_COLUMNS[1:]]
     named += [P_UNPAIRED] if P_UNPAIRED in tests else []  # a declared unpaired design
+    # Without any d the heatmap shows the change.
+    named += ["change", "paired_values"] * bool(tests["d"].isna().all())
     code = unpaired_code(getattr(discovery, "settings", None))
     frame = tests.reindex(columns=named).assign(**across_column(tests, code, unpaired))
     frame = frame.assign(_rank=frame["feature"].map(order)).sort_values("_rank", kind="stable")

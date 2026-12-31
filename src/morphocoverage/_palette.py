@@ -55,6 +55,16 @@ def condition_palette(
     return {c: coloured.get(c, GREY) for c in conditions}
 
 
+def from_zero(ax: Any) -> None:
+    """The value axis of ``ax`` with 0 in it, as a ratio is read: it starts at 0, or lower when
+    a value drawn is negative."""
+    low, high = ax.dataLim.intervaly
+    if low > high:  # nothing drawn
+        return
+    bottom, top = ax.get_ylim()
+    ax.set_ylim(0 if low >= 0 else bottom, 0 if high <= 0 else top)
+
+
 def style_axes(ax: Any, *, grid: str = "y") -> None:
     """The look of every static plot: light grid lines behind the data, no box, ticks and
     labels in the text colour."""

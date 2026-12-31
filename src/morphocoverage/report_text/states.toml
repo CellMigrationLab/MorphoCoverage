@@ -25,13 +25,33 @@ unscored = "{unscored} shuffles left a trial without a score, counted as at leas
 "too few" = "too few fields or neighbours to score"
 "one repeat" = "single biological repeat: within-repeat separation only, not its reproducibility"
 "no shared repeat" = "the two conditions share no biological repeat"
-"no repeat scored" = "no repeat could be scored (too few fields or neighbours)"
+"no repeat scored" = "no repeat could be scored (too few fields, neighbours or repeats)"
 "no pair" = "no pair of conditions shares a biological repeat"
 "not shared" = "not scored, no shared biological repeat: {named}"
 "empty fields" = "{fields} fields of the FOV table have no observation: {named}"
 "incomplete fields" = "{fields} compared fields hold no complete observation: {named}"
 "no variation" = "no feature varies over the compared observations"
 "one shared" = "whole-table score needs two shared repeats ({status})"
+
+# The weights of the feature tables with the highest score.
+[weights]
+"too few" = """
+No weights can be scored: this needs two conditions that share {repeats} biological repeats or more, with
+{fields} fields of each or more in each repeat. The report keeps its own weights."""
+"no score" = "No weights can be scored: {reason}. The report keeps its own weights."
+best = """
+The best weights for these data: {shares}. They score {score} (is each condition like
+itself, and are the conditions different from each other; higher is better)."""
+unused = "At 0%, a table is not used: {tables}."
+present = "The present weights ({shares}) score {score}."
+same = "These are the present weights."
+alone = "Each table alone: {scores}."
+first = "The {n} highest scores: {sets}. Sets with nearly the same score are about as good."
+"fields left out" = "{fields} without a complete observation in every table left out."
+unpaired = "Not read, as they share fewer than {repeats} repeats: {pairs}."
+kept = """
+The weights were chosen for the highest score on these data, so the score is not a test of a
+difference. The report keeps its own weights."""
 
 # Why the cells of a group were not scored.
 [unusual]

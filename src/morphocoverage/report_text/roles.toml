@@ -26,6 +26,7 @@ shared = """
 and imaging"""
 "shared, images" = """
 {units} of one well or repeat share that repeat's culture, staining and imaging"""
+"shared, wells" = "{units} of one repeat share that repeat's culture, staining and imaging"
 "shared, no fields" = "{units} of one repeat share that repeat's conditions"
 comparing = """
 {individuals} {shared}, so they are not biological repeats. A test on the {units} is {first}{rest}

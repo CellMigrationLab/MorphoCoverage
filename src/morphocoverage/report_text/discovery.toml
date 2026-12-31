@@ -69,6 +69,11 @@ No paired test: fewer than {MIN_REPEATS} biological repeats hold a condition and
 "no variance" = """
 No paired test: the repeat effects do not vary (or a value is missing), so the test has no variance
 to use."""
+# Some conditions have too few repeats, the others no variance.
+"few and flat" = """
+No paired test. {few}: fewer than {MIN_REPEATS} biological repeats hold the condition and the
+control. {flat}: the repeat effects do not vary (or a value is missing), so the test has no variance
+to use."""
 "near identical" = """
 Rests on {MIN_REPEATS} near-identical repeats: {named}. The repeats agree more closely than the
 scatter of their own fields allows (by chance this happens 1 time in {times}), so the small p may

@@ -45,12 +45,12 @@ def test_a_wide_tables_fingerprint_reads_its_first_components_and_says_k():
     dino = precision[precision["table"] == "DINO"]
     assert set(dino["components"]) == {2}
     assert dino["met"].notna().all() and (dino["error"] < 5).all()
-    explainable = precision[precision["table"] == "the explainable features"]
+    explainable = precision[precision["table"] == "the named features"]
     assert explainable["components"].isna().all()  # 2 columns: today's form
     text = " ".join(" ".join(fingerprint_lines(precision, "well", "fields", unit="cell")).split())
     assert (
         "The covariance fingerprint of DINO (DINO the covariance within 50%), read on its first 2 "
-        "principal components (k at most a fifth of the median group's 12 cells and at "
+        "principal components (at most a fifth of the 12 cells of a typical group, and at "
         "most its 60 columns)"
     ) in text
 
@@ -79,8 +79,8 @@ def test_groups_too_small_for_two_components_are_not_assessable_and_say_why():
     assert dino["met"].isna().all() and dino["not_assessable"].notna().all()
     text = " ".join(" ".join(fingerprint_lines(precision, "well", "fields", unit="cell")).split())
     assert (
-        "The covariance fingerprint of DINO (DINO the covariance within 50%): not assessable: its "
-        "typical group holds 8 cells, and at least 10 are needed (for 2 principal components"
+        "The covariance fingerprint of DINO (DINO the covariance within 50%): not assessable: a "
+        "typical group holds 8 cells, and at least 10 are needed"
     ) in text
     result = SimpleNamespace(setup=setup, results={"fingerprint_precision": precision})
     lines, _ = _targets(result, "well", "field")

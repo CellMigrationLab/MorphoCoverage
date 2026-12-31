@@ -16,6 +16,7 @@ Not checked in {groups} whether one field changes the result: {reason}"""
 No field was checked: no reason was turned on (summaries, novelty, count_ratio or stage_cols), or
 none could be judged in any group."""
 "none stands out" = "No field stands out.{checked}{unchecked}"
+"none stands out, in part" = "In what could be checked, no field stands out.{checked}{unchecked}"
 checked = " Checked: {what}."
 "new state" = "a state fewer than {others} other fields show"
 reopen = "{label}: fields to reopen before trusting the result"

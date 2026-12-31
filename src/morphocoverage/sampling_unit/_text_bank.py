@@ -17,11 +17,12 @@ from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES
 from .._wording import NOT_CORRECTED, percent, rate
 from ..embedding import MIN_FEATURES
-from ..separation import K
+from ..separation import MAX_POINTS, K
 from ..statistics import ALPHA, POWER
 from . import _condition_similarity, contrast_cells, repeat_plan
 from . import result_rules as rules
 from .contrast_repeats import TREND_REPEATS
+from .populations import MAP_COMPONENTS
 
 _POWER = Fraction(POWER).limit_denominator(100)
 # What a sentence takes from the rules: written once, where the rule is.
@@ -34,6 +35,7 @@ RULES = {
     "FINE_SD": f"{rules.FINE_SD:g}",
     "FOLLOW_SD": f"{rules.FOLLOW_SD:g}",
     "IMBALANCE": percent(contrast_cells.IMBALANCE - 1),
+    "MAP_COMPONENTS": f"{MAP_COMPONENTS}",
     "MARGIN": f"{repeat_plan.MARGIN:g}",
     "MAX_REPEATS": f"{repeat_plan.MAX_REPEATS}",
     "MIN_BALANCED": f"{contrast_cells.MIN_BALANCED}",
@@ -43,11 +45,13 @@ RULES = {
     "NEAR": percent(rules.NEAR),
     "NEIGHBOURS": f"{K}",
     "NOT_CORRECTED": NOT_CORRECTED,
+    "ONE_IN": f"{1 / ALPHA:g}",
     "POWER": percent(POWER),
     "RARE_CHANCE": rate(rules.RARE_CHANCE),
     "RARE_FIELDS_IN": f"{1 / rules.RARE_SHARE:g}",
     "REPRODUCIBILITY_ROLE": REPRODUCIBILITY_ROLE,
     "SIMILARITY_FIELDS": f"{_condition_similarity.MIN_FIELDS}",
+    "MAX_POINTS": f"{MAX_POINTS:,}",
     "SMALL_D": f"{rules.SMALL_D:g}",
     "STABLE_SD": f"{rules.STABLE_SD:g}",
     "TREND_REPEATS": f"{TREND_REPEATS}",

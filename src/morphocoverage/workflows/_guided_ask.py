@@ -20,7 +20,7 @@ AIMS = {
     "population": "averages",
     "fingerprint": "fingerprint",
     "both": "fingerprint",
-    # Without explainable features, the targets that need no readout (owner, 2026-10-06).
+    # Without named features, the targets that need no readout (owner, 2026-10-06).
     "label": "rare",
     "fingerprint_label": "fingerprint",
 }
@@ -232,13 +232,13 @@ def ask_aim(ask: Ask, say: Say) -> str:
 
 
 def ask_table_aim(ask: Ask, say: Say, label: str | None) -> str:
-    """Without explainable features (owner, 2026-10-06): the whole distribution of each table
+    """Without named features (owner, 2026-10-06): the whole distribution of each table
     (``fingerprint``), the labelled phenotype (``label``) or both (``fingerprint_label``);
     without a label the whole distribution, said, not asked. No average is offered: there is
     no readout."""
     if label is None:
         say(
-            "With no explainable features and no labelled phenotype, the aim is the whole "
+            "With no named features and no labelled phenotype, the aim is the whole "
             "distribution of each table (its fingerprint)."
         )
         return "fingerprint"
@@ -247,7 +247,7 @@ def ask_table_aim(ask: Ask, say: Say, label: str | None) -> str:
         f"the labelled phenotype ({label}) seen in enough fields",
         "both",
     ]
-    prompt = "With no explainable features, what should the imaging get right?"
+    prompt = "With no named features, what should the imaging get right?"
     return choose(ask, say, prompt, list(TABLE_AIMS), TABLE_AIMS[0], labels)
 
 

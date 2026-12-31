@@ -122,7 +122,12 @@ setup = Setup(readout="area", control={"condition": "ctrl"})  # every fiberfeatu
 result = report(objects, fovs, setup, feature_tables={"fiberfeatures": (fiber, "explainable")})
 ```
 
-## Embedding-only reports (no explainable features)
+Two tables made by one image model with other settings (two input sizes) are versions of one model:
+`Setup(table_models={"DINOv2 518": "DINOv2", "DINOv2 224": "DINOv2"})` gives them the weight of one model
+in "Combined" ([how](../advanced/report/feature_tables_and_maps.md#other-feature-tables-embeddings)).
+Read from a MorphoFeature run, this is set for you.
+
+## Embedding-only reports (no named features)
 
 A dataset may have no feature to read one by one, only an embedding such as DINO (owner,
 2026-10-06). Declare no readout and no features, and give the tables to the workflows:
@@ -154,7 +159,7 @@ each table, its only test, which the answer leads with; "Did I image enough?" by
 declared fingerprint and labelled phenotype; unusual observations are judged on the tables'
 weighted combined space (one table: its columns), and the maps, the populations, the
 separation and the copy checks read the tables as in any report. Each part that needs
-explainable features says "not applicable: no explainable features" once, with the ➖
+named features says "not applicable: no named features" once, with the ➖
 marker: the Foundation, “Would I see a known effect?”, the fields to check, and per feature the discovery, the
 heatmap, the SuperPlots and "Did I image enough?". The guided session, when the
 observation table holds no numeric feature (a 0/1 column marking a phenotype aside) and
@@ -241,7 +246,7 @@ that `optimise` and `benchmark` judge on held-back fields (`setup.criteria()`):
   target and so no default mean-precision rule, beside a fingerprint or a rare target: the
   guided "whole distribution", owner 2026-10-06; the declaration says so once, `optimise`
   then judges the other targets and `live_session` needs `rules=`; none in an
-  [embedding-only Setup](#embedding-only-reports-no-explainable-features));
+  [embedding-only Setup](#embedding-only-reports-no-named-features));
 - **a phenotypic fingerprint**: `fingerprint=(OutcomeCriterion(...), ...)`,
   distribution criteria on the declared features, for example
 

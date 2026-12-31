@@ -90,10 +90,6 @@
    "sampling_unit.variability:FOVVariability.summary"
   ],
   [
-   "schema:canonical_fields",
-   "strategies.support_novelty:_fov_names"
-  ],
-  [
    "transforms:RobustStandardize.apply_matrix",
    "transforms:Standardize.apply_matrix"
   ]
@@ -219,7 +215,8 @@
    ],
    "EXPLAINABLE": [
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
-    "feature_tables = 'explainable'"
+    "feature_tables = 'named features'",
+    "workflows._fingerprint_space = 'the named features'"
    ],
    "FAMILIES": [
     "data.simulations.settings_search.fetch = ('AreaShape', 'Intensity', 'Texture', 'Granularity', 'RadialDistribution')",
@@ -267,6 +264,10 @@
     "data.crick_idr.frequency_control = (5, 10, 20)",
     "data.crick_idr.positive_control = (5, 10, 20)"
    ],
+   "GREY": [
+    "_palette = '#bdbcb6'",
+    "workflows._html_heatmap = '#dcdcdc'"
+   ],
    "GROUPS": [
     "data.crick_idr.benchmark = ['condition', 'biological_repeat', 'technical_repeat']",
     "data.crick_idr.datasets = ('condition', 'biological_repeat', 'technical_repeat')",
@@ -299,7 +300,8 @@
     "data.scenarios.make_scenarios = ['condition', 'biological_repeat', 'technical_repeat', 'image_file', 'label_id']",
     "data.simulations.settings_search.summarise = ['kind', 'score', 'geometry']",
     "data.simulations.test_choice = ['repeats', 'cells', 'delta', 's_rep']",
-    "data.simulations.unbalanced = ['scenario', 'delta', 's_rep']"
+    "data.simulations.unbalanced = ['scenario', 'delta', 's_rep']",
+    "workflows._cell_choice = (CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, POSITION)"
    ],
    "KINDS": [
     "_control = (OWN, MASTER_RAW, ACROSS)",
@@ -323,13 +325,18 @@
     "data.simulations.unpaired_welch = 10.0",
     "sampling_unit.contrast_sampling = 0.95"
    ],
+   "LIVE": [
+    "data.simulations.decisions.p4_tissue = {f\"live_{('both' if unit == 'both' else f'per_{unit}')}_{name}\": _live(unit, tol",
+    "workflows._live_rate = section('next_time').live"
+   ],
    "MANY": [
     "workflows.answers.conditions = 12",
     "workflows.answers.next_time = rules.MANY_GUIDE"
    ],
    "MARGIN": [
     "_figure_layout = 0.18",
-    "sampling_unit.repeat_plan = 1.5"
+    "sampling_unit.repeat_plan = 1.5",
+    "workflows._cell_pictures = 1.2"
    ],
    "MARKERS": [
     "_palette = ('o', 's', '^', 'D', 'v', 'P', 'X', '*')",
@@ -346,7 +353,7 @@
     "workflows._html_plotly = 4000"
    ],
    "MAX_REPEATS": [
-    "plots = 8",
+    "plots = SIDE_BY_SIDE",
     "sampling_unit.repeat_plan = 30"
    ],
    "MEAN": [
@@ -374,7 +381,7 @@
     "data.simulations.decisions.p6_rare_frequency = (*(Method(name, _share(run), role, 'share', simplicity, 'missed', intervals=Fals",
     "data.simulations.decisions.scout = tuple((Method(name, _scored(policy, part), role, 'main', rank, 'share_ratio', in",
     "normalize = (CONTROL_MEAN,)",
-    "sampling_unit.trial_score = ('neighbour', 'energy', 'whole_table')"
+    "sampling_unit.trial_score = ('neighbour', 'neighbour_all', 'energy', 'whole_table', 'distance', 'both')"
    ],
    "MIN_FIELDS": [
     "order_check = 5",
@@ -433,6 +440,7 @@
    ],
    "NONE": [
     "sampling_unit.contrast = section('discovery').nothing",
+    "workflows._cell_images = 'none'",
     "workflows._guided_controls = 'none'"
    ],
    "NOT_ASSESSED": [
@@ -450,7 +458,7 @@
     "sampling_unit.result_rules = 'not reproducible'"
    ],
    "NOT_RUN": [
-    "workflows._distribution = f'{HEAD}: not compared, as the fingerprint reads no explainable feature (the dis",
+    "workflows._distribution = f'{HEAD}: not compared, as the fingerprint reads no named feature (the distribut",
     "workflows._html_tests = 'not run: too few values'"
    ],
    "NOVELTY": [
@@ -549,8 +557,8 @@
     "data.lab.cct8_filopodia_screen.convert = '20704995'"
    ],
    "RELATIVE": [
-    "workflows._population_rule_words = \"times the control's mean\"",
-    "workflows.measurements = 'relative to control'"
+    "_plots_text = 'relative to control'",
+    "workflows._population_rule_words = \"times the control's mean\""
    ],
    "REPEATS": [
     "data.scenarios.make_scenarios = tuple((f'2026_0{1 + i // 4}_{5 + 7 * (i % 4):02d}' for i in range(8)))",
@@ -602,6 +610,10 @@
    "RULES": [
     "_packaged_rules = {name: kind for name, kind in PACKAGED.items() if isinstance(kind, type) and iss",
     "sampling_unit._text_bank = {'ALIKE': f'{_condition_similarity.ALIKE:g}', 'ALPHA': f'{ALPHA:g}', 'BALANCED_D"
+   ],
+   "SAID": [
+    "workflows._html_sections = limits.TEXT.checked",
+    "workflows._html_whole = TEXT.whole_figure"
    ],
    "SAME": [
     "data.simulations.group_free = 0.5",
@@ -658,6 +670,10 @@
     "workflows._effect_plan = 12",
     "workflows._unshared_repeats = 12"
    ],
+   "SIDE": [
+    "data.morphobricks.make_made_up = 512",
+    "workflows._cell_pictures = 200"
+   ],
    "SINGLE_REPEAT": [
     "retrospective.effort_text = 'single repeat'",
     "sampling_unit.trial_score = TEXT['one repeat']"
@@ -669,6 +685,10 @@
    "SIZES": [
     "data.crick_idr.jcs_effect_fovs = list(range(10, 501, 10))",
     "data.simulations.decisions.runner = ('smoke', 'pilot', 'full')"
+   ],
+   "SOURCES": [
+    "_generator_match = {(f'{_NUMPY}, normal', 0): lambda seed, n: _numpy_normal(seed, n, 0), (f'{_NUMPY",
+    "workflows.html_report = section('sources')"
    ],
    "SOURCE_COLUMNS": [
     "data.lab.cct7_cct8_glioma_cdm_tracks.convert = [*IDENTIFIERS, *METRICS]",
@@ -717,6 +737,7 @@
     "_unpaired = section('unpaired').unpaired",
     "_unpaired_declared = section('unpaired').declared",
     "order_check = section('order').check",
+    "retrospective._new_states = section('profile').profile",
     "retrospective._report_assembly = section('report').limits",
     "retrospective.adequacy_text = section('replay').adequacy",
     "retrospective.controls_text = section('controls').recognized",
@@ -782,13 +803,14 @@
     "workflows._effect_plan = section('document')",
     "workflows._embedding_report = section('tables')",
     "workflows._enough_targets = section('targets')",
-    "workflows._feature_space = section('tables')",
     "workflows._fingerprint_space = section('tables')",
     "workflows._html_across = conditions.TEXT.repeats",
     "workflows._html_curves = enough.TEXT.curves_legend",
     "workflows._html_enough_targets = enough.TEXT.declared",
+    "workflows._html_methods = overall.TEXT.methods",
     "workflows._html_next = section('next_time')",
     "workflows._html_page = texts('page')",
+    "workflows._html_pictures = section('pictures')",
     "workflows._html_plan = section('next_time')",
     "workflows._html_plan_rarest = section('next_time').rarest",
     "workflows._label_control = section('targets')",
@@ -825,7 +847,8 @@
     "workflows.answers.short = section('short')",
     "workflows.answers.words = section('words')",
     "workflows.population_shares = section('populations')",
-    "workflows.sampling_plan = section('document')"
+    "workflows.sampling_plan = section('document')",
+    "workflows.table_weights = section('states').weights"
    ],
    "TITLE": [
     "_integrity_text = 'Data integrity'",
@@ -887,6 +910,7 @@
    ],
    "_KEPT": [
     "_style = '\\xa0·\\xa0'",
+    "workflows._method_scores = ['condition', 'reference', 'score', 'repeats']",
     "workflows._unit_names = (\"(?<!\\\\w)(?:'|&#x27;)[\\\\w.]+(?:'|&#x27;)\", 'fields?\\\\s+of\\\\s+view', 'no\\\\s+fiel"
    ],
    "_KEYS": [
@@ -912,7 +936,6 @@
    "_NAMED": [
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
     "sampling_unit.acquisition = 4",
-    "workflows._html_static = 12",
     "workflows._missing_features = 12",
     "workflows._report_beside = 4"
    ],
@@ -922,7 +945,12 @@
    ],
    "_NUMBER": [
     "_style = re.compile('(?<![\\\\w.])[-+]?\\\\d+(?:\\\\.\\\\d+)?(?:[eE][-+]?\\\\d+)?')",
-    "workflows._html_render = re.compile('^[−+-]?[<>≤≥]?\\\\d[\\\\d.,]*%?$')"
+    "workflows._html_render = re.compile('^[−+-]?[<>≤≥]?\\\\d[\\\\d.,]*%?$')",
+    "workflows._whole_table = re.compile('_\\\\d+$')"
+   ],
+   "_PLAIN": [
+    "_plain_words = (('the observations imaged', 'the {units} measured'), ('biological repeats with ",
+    "workflows.answers.plan = {rules.FIVE_FIELDS: 'five fields', rules.TWO_WELLS: 'two wells'}"
    ],
    "_POPULATION": [
     "_next_fov = ObjectiveConfig(SamplingObjective.POPULATION)",
@@ -967,7 +995,7 @@
     "sampling_unit.contrast_unpaired = dict.fromkeys(('effect', 'ci_low', 'ci_high', 't', 'df', 'p'), np.nan)"
    ],
    "_WORDS": [
-    "workflows._population_spaces = {EXPLAINABLE: 'the explainable features', COMBINED: 'the combined space'}",
+    "workflows._population_spaces = {EXPLAINABLE: 'the named features', COMBINED: 'the combined space'}",
     "workflows._unit_names = re.compile('|'.join([f\"(?P<kept>{'|'.join(_KEPT)})\", *_ALTERNATIVES]), re.IGNORE"
    ]
   },
@@ -979,6 +1007,10 @@
    "1.02": [
     "_generator_match: 1.02",
     "workflows.notebook_figures: 1.02"
+   ],
+   "1.55": [
+    "plots_pairwise: 1.55",
+    "workflows._html_pictures: 1.55"
    ],
    "1.96": [
     "data.simulations.decisions.p2_contrasts: 1.96",
@@ -994,10 +1026,11 @@
    "1024": [
     "_generator_match: 1024",
     "_machine: 1024",
+    "_table_weights: 1024",
     "data.simulations.settings_search.run_simulations: 1024",
-    "feature_tables: 1024",
     "strategies._averaging_cv: 1024",
     "workflows._html_data: 1024",
+    "workflows._html_pictures: 1024",
     "workflows._setup_parts: 1024",
     "workflows._table_read: 1024",
     "workflows.guided: 1024"
@@ -1025,6 +1058,10 @@
    "20261006": [
     "data.scenarios.make_scenarios: 20261006",
     "data.simulations.decisions.runner: 20261006"
+   ],
+   "255": [
+    "plots_pairwise: 255",
+    "workflows._html_pictures: 255"
    ],
    "3001": [
     "data.scenarios.scenario_edges: 3001",

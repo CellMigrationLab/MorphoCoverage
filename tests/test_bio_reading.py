@@ -86,8 +86,8 @@ def test_the_legend_gives_n_the_test_the_family_and_the_change(glioma):
     box = _legends(contrast, discovery, "Mean Speed", "tracks")["Mean Speed"]
     # n is the tracks shown, given per condition when the conditions are not compared in the
     # same repeats (owner, 2026-10-02); the control counted in the 6 repeats it pairs with.
-    assert "590 tracks in total. Biological repeats: siCCT7#3, n = 3 (92 tracks, at least 28" in box
-    assert "siCTRL, n = 6 (184 tracks, at least 22 per repeat)" in box
+    assert "590 tracks in total. Biological repeats: siCTRL, n = 6 (184 tracks, at least 22" in box
+    assert "siCCT7#3, n = 3 (92 tracks, at least 28 per repeat)" in box
     assert "two-sided paired t-test" in box
     assert "per sub-experiment" not in box and "one well" not in box
     # The numbers of the table across repeats: the change, the d and the p.

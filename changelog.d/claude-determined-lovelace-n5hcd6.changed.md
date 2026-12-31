@@ -1,1 +1,0 @@
-- "Are there distinct groups of cells?": a group stands clearly apart when 96% or more of its cells' nearest neighbours are in it (before, 91%). Features that repeat one another gave clear groups in data without any. No group, share or p changes; a real group that overlaps the rest is still listed, but less often called clear.

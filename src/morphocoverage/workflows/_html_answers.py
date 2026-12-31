@@ -55,19 +55,24 @@ def glance_table(
 ) -> str:
     """ "In short": one row for each condition; ``planned``: the repeats of the next experiment;
     ``full``: every advice and the features' names, for Details."""
-    said = [words(head, control=control) for head in short.TEXT.heads]
+    first = [short.TEXT.unpaired_head] if any(conditions.unpaired(g.rows) for g in held) else []
+    heads = [*first, *short.TEXT.heads[len(first) :]]
+    said = [words(head, control=control) for head in heads]
     keys = ("conditions", "enough", "plan")
     head = "".join(f'<th><a href="#{k}">{_t(s)}</a></th>' for k, s in zip(keys, said, strict=True))
     body = []
-    for group in held:
-        differs, imaged, add = short.row(words, group, planned, full=full)
+    rows = [short.row(words, group, planned, full=full) for group in held]
+    every, adds = plan.by_condition([add for *_, add in rows])
+    for group, (differs, imaged, _), add in zip(held, rows, adds, strict=True):
         todo = "".join(f"<li>{_t(line)}</li>" for line in add)
+        todo = f'<ul class="short">{todo}</ul>' if add else _t(plan.TEXT.nothing_more)
         differs = _tick(conditions.status(group.rows)) + _t(differs)
         imaged = _tick(enough.status(group.rows)) + _t(imaged)
-        cells = (_t(group.name), differs, imaged, f'<ul class="short">{todo}</ul>')
+        cells = (_t(group.name), differs, imaged, todo)
         body.append(f"<tr>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>")
     inside = f"<thead><tr><th>condition</th>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
-    return folded_rows(inside, len(body), "conditions", "even")
+    above = f"<p>{_t(every)}</p>" if every else ""
+    return above + folded_rows(inside, len(body), "conditions", "even")
 
 
 def _tick(status: Status) -> str:
@@ -85,7 +90,8 @@ def lines(said: Sequence[tuple[str, list[str]]]) -> str:
 
 
 def _kind(table: pd.DataFrame) -> str:
-    return "embedding" if table["kind"].ne("feature").all() else "feature"
+    whole = table["kind"].ne("feature")
+    return "embedding" if whole.all() else "feature or embedding" if whole.any() else "feature"
 
 
 def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
@@ -111,7 +117,8 @@ def _matrix(rows: pd.DataFrame, cell: Callable[[Any], tuple[str, str]]) -> str:
     head = "".join(f"<th>{_t(b)}</th>" for b in right)
     name = kind if across else "condition"
     inside = f"<thead><tr><th>{name}</th>{head}</tr></thead><tbody>{body}</tbody>"
-    return folded_rows(inside, len(down), f"{name}s", "answers")
+    mixed = across and rows["kind"].nunique() > 1  # features and embeddings
+    return folded_rows(inside, len(down), "rows" if mixed else f"{name}s", "answers")
 
 
 class _Row:
@@ -128,7 +135,7 @@ def _named(rows: pd.DataFrame) -> list[Any]:
 def enough_view(words: Words, answers: Any, folder: Path) -> str:
     """The figures (their files in ``folder``) and the table of "Did I image enough?", from the
     comparisons with the control."""
-    table = answers.table
+    table = conditions.ordered(answers.table)
     judged = table[table["imaged"] != rules.NOT_JUDGED]
     if judged.empty:
         return ""
@@ -157,11 +164,11 @@ def _symbol(row: Any, control: str) -> str:
     return f'<span class="{css}" title="{_t(said)}">{mark}</span>'
 
 
-def plan_view(words: Words, answers: Any) -> tuple[str, str]:
-    """The table and the Details of "Is the difference from the control seen, and what should I
-    add?"."""
+def plan_view(words: Words, answers: Any) -> tuple[str, str, dict[str, str]]:
+    """The table, the Details and the general texts (``plan.texts``) of "Is the difference from the
+    control seen, and what should I add?"."""
     # The conditions in the order of "In short".
-    table = pd.concat([group.rows for group in conditions.groups(answers.table)])
+    table = conditions.ordered(answers.table)
     control = controls_of(table)
     drawn = answers.repeats
     # No symbol where no repeat of the result could be judged alone.
@@ -173,6 +180,11 @@ def plan_view(words: Words, answers: Any) -> tuple[str, str]:
     for row in drawn.itertuples():
         marks.setdefault((str(row.feature), str(row.condition)), []).append(_symbol(row, control))
 
+    adds = {(row.feature, row.condition): plan.add(words, row) for row in table.itertuples()}
+    # What is added for every result is said once, above the table.
+    every, left = plan.once(list(adds.values()), capital(rules.NOTHING))
+    adds = dict(zip(adds, left, strict=True))
+
     def cell(row: Any) -> tuple[str, str]:
         key = (str(row.feature), str(row.condition))
         good = row.result == rules.REPRODUCIBLE
@@ -180,12 +192,18 @@ def plan_view(words: Words, answers: Any) -> tuple[str, str]:
         said = (
             f"{' '.join(marks.get(key, []))} <strong>{_t(plan.result(words, row))}{fold}</strong>"
         )
-        add = "<br>".join(_t(line) for line in plan.add(words, row))
-        return f'{said.strip()}<br><span class="note">{add}</span>', _GREEN if good else ""
+        own = [_t(x) for x in adds[row.feature, row.condition]]
+        add = f'<br><span class="note">{"<br>".join(own)}</span>' if own else ""
+        return f"{said.strip()}{add}", _GREEN if good else ""
 
     legend = _plan_legend(drawn, table, control)
     symbols = general(plan.TEXT.each_repeat) if marks else ""
-    return f"{_each(table)}{symbols}{_matrix(table, cell)}{legend}", _plan_details(drawn)
+    symbols += general(plan.TEXT.every.format(advice=". ".join(every))) if every else ""
+    return (
+        f"{_each(table)}{symbols}{_matrix(table, cell)}{legend}",
+        _plan_details(drawn),
+        plan.texts(table),
+    )
 
 
 def _each(table: pd.DataFrame) -> str:
@@ -214,7 +232,7 @@ def _plan_legend(drawn: pd.DataFrame, table: pd.DataFrame, control: str) -> str:
             shown.append(legend_line(sign, _t(words.format(control=control))))
     for column, notes, names in (
         ("result", plan.TEXT.result_notes, plan.TEXT.answers),
-        ("follow", plan.TEXT.follow_notes, {}),
+        ("follow", plan.TEXT.follow_notes, plan.TEXT.follow),
     ):
         for key in (key for key in notes if table[column].eq(key).any()):
             shown.append(legend_line("", _t(f"{names.get(key, capital(key))}: {notes[key]}")))

@@ -150,6 +150,7 @@ figure img, svg.heatmap { cursor: zoom-in; }
 .sim h4 { margin: 0; font-size: 14.5px; }
 .sim .note { margin: 1px 0 4px; }
 .hm-viz .controls button.full { margin-left: auto; }
+.hm-plot { overflow-x: auto; }
 [hidden] { display: none !important; }
 .viz-body { display: flex; gap: 20px; align-items: flex-start; }
 .map-side { flex: 1 1 0; min-width: 0; max-width: 820px; }
@@ -284,7 +285,7 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .tools > span { margin-right: 14px; white-space: nowrap; }
 .vignette p.note:empty { display: none; }
 .vignette details { margin: 8px 0 0; }
-.answer { font-size: 16px; }
+.answer { white-space: pre-line; font-size: 16px; }
 .card .table-wrap th { white-space: normal; vertical-align: bottom; min-width: 4.5em; }
 .card .table-wrap td:nth-child(-n+2) { white-space: nowrap; overflow-wrap: normal; }
 .card .table-wrap .findings td { white-space: normal; overflow-wrap: anywhere; min-width: 16ch; }
@@ -343,8 +344,10 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
 .selection th:nth-child(1) { width: 38%; }
 .selection td:nth-child(2) { min-width: 0; }
 .selection .swatch { margin-right: 6px; }
+.alikes { width: 100%; }
 .alikes .swatch { margin-right: 6px; }
 .alikes td:nth-child(2) { width: 55%; min-width: 180px; }
+.alikes.methods td:nth-child(n+2) { width: auto; min-width: 110px; font-size: 12px; }
 .alike { position: relative; display: block; height: 16px; background: var(--surface-2);
   border-radius: 3px; }
 .alike .bar { position: absolute; left: 0; top: 0; height: 16px; max-width: none; min-width: 0;
@@ -353,8 +356,46 @@ footer { color: var(--text-3); font-size: 13px; margin-top: 24px; }
   border-radius: 50%; background: var(--text); }
 .alike .mark { position: absolute; top: -3px; width: 3px; height: 22px; margin-left: -1px;
   background: var(--text); }
+.rank, .rank-key { --mean: #1c5cab; --each: #84b9f3; }
+.ranks { display: flex; flex-wrap: wrap; gap: 14px 48px; margin: 14px 0 8px; }
+.ranks > div { flex: 1 1 420px; max-width: 760px; }
+.ranks h5 { margin: 0 0 6px; font-size: 14.5px; }
+.rank { display: grid; grid-template-columns: max-content minmax(160px, 1fr) max-content;
+  column-gap: 20px; align-items: center; }
+.rank-name { font-size: 14px; }
+.rank-score { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+.rank-track { position: relative; height: 34px; }
+.rank-track b { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+.rank-track > span { position: absolute; top: 16px; height: 2px; background: var(--each); }
+.rank-track i { position: absolute; top: 5px; width: 24px; height: 24px; margin-left: -12px; }
+.rank-track i::before { content: ""; position: absolute; inset: 7.5px; border-radius: 50%;
+  background: var(--each); box-shadow: 0 0 0 2px var(--surface); }
+.rank-track i.mean::before { inset: 5px; background: var(--mean); }
+.rank-track i:hover { z-index: 2; }
+.rank-track i:hover::before { box-shadow: 0 0 0 2px var(--text); }
+.rank-track i:hover::after { content: attr(data-said); position: absolute; bottom: 26px; left: 50%;
+  transform: translateX(-50%); white-space: nowrap; padding: 3px 8px; border-radius: 5px;
+  font: 12.5px system-ui, sans-serif; color: var(--bg); background: var(--text); }
+.rank-key { display: inline-block; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--mean); }
+.rank-key.each { width: 9px; height: 9px; background: var(--each); }
+.rank-axis { position: relative; height: 20px; font-size: 12px; color: var(--text-3);
+  font-variant-numeric: tabular-nums; }
+.rank-axis span { position: absolute; top: 2px; transform: translateX(-50%); }
+.rank-title { font-size: 12.5px; color: var(--text-2); text-align: center; }
+:root[data-theme="dark"] :is(.rank, .rank-key) { --mean: #86b6ef; --each: #2f6db5; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) :is(.rank, .rank-key) {
+    --mean: #86b6ef; --each: #2f6db5; }
+}
 .selection .track { position: relative; display: block; width: 100%; max-width: 110px; height:
   8px; margin: 3px 0 0 auto; background: var(--surface-2); border-radius: 2px; }
+.selection .named th:first-child { width: 62%; }
+.selection .named .bar { background: var(--accent, #0072b2); }
+.map-along { white-space: pre-line; }
+.map-along:empty { display: none; }
+.uses { display: inline-block; margin: 0 0 6px; padding: 1px 8px; border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text-2); font-size: 13px; }
 .selection .track .bar { position: absolute; left: 0; top: 0; height: 8px; max-width: none;
   min-width: 0; border-radius: 2px; }
 .card .table-wrap table.care td { white-space: normal; vertical-align: top; }

@@ -318,6 +318,35 @@ def test_a_rule_on_a_feature_with_few_values_is_said():
     assert few_valued(row, marked) == ["count"]
 
 
+def _tested(repeats, conditions=("drug",)):
+    """The tests of a group for each of ``repeats``; no p below 3 repeats."""
+    rows = [
+        {"feature": f"G{i}", "condition": c, "repeats": n, "p_paired": 0.2 if n >= 3 else np.nan}
+        for i, n in enumerate(repeats, start=1)
+        for c in conditions
+    ]
+    return pd.DataFrame(rows)
+
+
+def test_the_page_says_how_many_groups_were_compared():
+    """With many groups, some p of 0.05 or less come by chance: the page gives the number."""
+
+    def about(tests):
+        found = SimpleNamespace(
+            populations=SimpleNamespace(settings={}, table=pd.DataFrame({"repeats": [3]})),
+            context={},
+            enrichment=tests,
+        )
+        return _about(found, Words(), False)
+
+    said = about(_tested([3] * 19 + [2], ("drug", "dose")))
+    assert "Compared with the control here: 19 groups, 38 comparisons in all." in said
+    assert "about 1 comparison in 20 still has p ≤ 0.05, by chance" in said
+    assert "19 groups, 19 comparisons" in about(_tested([3] * 19))
+    # Without a p, nothing was compared.
+    assert "Compared with" not in about(_tested([2, 2])) and "Compared with" not in about(None)
+
+
 def test_the_table_of_groups_says_only_what_is_true_of_it():
     def about(repeats, spaces, one_image, fields, tests=None, few=False):
         found = SimpleNamespace(
@@ -325,13 +354,13 @@ def test_the_table_of_groups_says_only_what_is_true_of_it():
                 settings={"spaces": spaces}, table=pd.DataFrame({"repeats": repeats})
             ),
             context={"G1": {"one_image": one_image}},
-            enrichment=None if tests is None else pd.DataFrame({"repeats": tests}),
+            enrichment=None if tests is None else _tested(tests),
         )
         return _about(found, Words(fields=fields), few)
 
     assert about([1], [], False, False) == groups.TEXT.table
     assert about([1], [], False, False, [1]) == groups.TEXT.table
-    everything = about([1, 3], ["Explainable", "Combined"], True, True, [3], True)
+    everything = about([1, 3], ["Named features", "Combined"], True, True, [3], True)
     for sentence in (
         groups.TEXT.several,
         groups.TEXT.one_repeat,

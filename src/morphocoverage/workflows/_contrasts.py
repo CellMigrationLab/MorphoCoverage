@@ -463,7 +463,7 @@ def normalisation_problem(
 def not_divided(
     setup: Setup, objects: pd.DataFrame, fovs: pd.DataFrame, among: Iterable[str]
 ) -> dict[str, str]:
-    """The explainable features of ``among`` that a control mean cannot divide, each with why
+    """The named features of ``among`` that a control mean cannot divide, each with why
     (``normalize.undivided_features``: asked together, not one by one)."""
     chosen = set(among)
     asked = [c for c in setup.columns if c in chosen]

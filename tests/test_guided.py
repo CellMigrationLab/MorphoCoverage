@@ -395,7 +395,7 @@ def test_a_fingerprint_with_other_tables_has_one_criterion_per_table():
         observation_unit="cell",
         fingerprint_tolerance=0.2,
     )
-    # Owner, 2026-10-06: the explainable features and each table apart, each its verdict.
+    # Owner, 2026-10-06: the named features and each table apart, each its verdict.
     explainable, dino = answers.fingerprint({"DINOv2": tuple(f"d{i}" for i in range(8))})
     assert explainable.metric.features == ("area", "aspect")
     assert dino.metric.features == tuple(f"d{i}" for i in range(8))

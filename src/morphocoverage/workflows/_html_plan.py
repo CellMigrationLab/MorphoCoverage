@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import html
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Any
 
 import pandas as pd
@@ -59,6 +60,7 @@ from ._html_plan_repeats import (
 )
 from ._html_render import text_html
 from ._html_tabs import choose
+from ._live_rate import about_limit
 from ._population_rule_words import relative_rules, rule_words
 from ._rule_values import group_labels, labels_code, live_labels_code, live_labels_words
 from ._sampling_unit import NO_FIELD, UNIT_KEY, no_field
@@ -211,7 +213,8 @@ def _difference_goal(result: Any) -> tuple[str, str] | None:
     pilot = f"<p>{html.escape(few)}</p>" if few else ""
     if not rows:
         return option, _panel(_all_done(result, already, bool(few)), extra=pilot)
-    said = [DIFFERENCE["repeats"]]
+    planned = listing(list(dict.fromkeys(row[0] for row in rows)), 6)
+    said = [DIFFERENCE["repeats"].format(features=planned)]
     if not no_field((result.settings or {}).get(UNIT_KEY)):
         said.insert(0, DIFFERENCE["not fields"])
     if named:
@@ -438,6 +441,8 @@ def _live_mean(
     option = LIVE["mean, choice"].format(feature=feature)
     said = [LIVE["mean"].format(feature=feature, limit=rate(tolerances[0])), _not_before(setup)]
     if setup.rules is None:
+        rules = replace(setup, tolerances=tolerances).stopping_rules()
+        said += about_limit(rule.parameters for rule in rules)
         said.append(LIVE["limit"].format(fields=BOUND_FIELDS))
     else:  # the user's own rules, which may read no precision (#550)
         named = listing([rule_label(r, setup.unit_word) for r in setup.rules], 4)
@@ -503,6 +508,6 @@ def plan_card(
         + choose("plan-optimise", PICK["right"], optimise, PICK["nothing"])
         + f"<h3>{LIVE['title']}</h3>"
         + choose("plan-live", "Stop each well once…", live, LIVE["nothing"])
-        + f'<p class="note">{PICK["note"]}</p>'
+        + f'<p class="note">{PICK["note"].format(spread=LIVE["spread"])}</p>'
     )
     return annotate(body)

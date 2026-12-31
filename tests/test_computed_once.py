@@ -13,11 +13,18 @@ import pytest
 from morphocoverage import RareTarget, statistics
 from morphocoverage._robust_sd import MAD_TO_SD, NOVELTY, robust_sd, robust_sd_fallback
 from morphocoverage.normalize import control_mean_refusal
-from morphocoverage.sampling_unit import _cell_chance, _reach, contrast_repeats, whole_table
+from morphocoverage.sampling_unit import (
+    _cell_chance,
+    _reach,
+    _units,
+    condition_contrast,
+    contrast_repeats,
+    whole_table,
+)
 from morphocoverage.sampling_unit.contrast_across import MASTER_RAW, _effects
 from morphocoverage.sampling_unit.contrast_cells import normalised
 from morphocoverage.transforms import RobustStandardize
-from morphocoverage.workflows import Setup
+from morphocoverage.workflows import Setup, _enough_features, report
 from morphocoverage.workflows._label_control import label_control
 
 
@@ -183,3 +190,57 @@ def test_one_sign_flip_floor_and_one_cluster_size():
     assert [contrast_repeats.sign_flip_floor(m) for m in (0, 1, 3, 5)] == [1.0, 1.0, 0.25, 0.0625]
     for sizes in ([30, 30, 30], [120, 30, 30], [7, 0, 3]):
         assert _cell_chance.effective_per_well(sizes) == statistics.cluster_size(np.array(sizes))
+
+
+def _single_values(conditions=("ctrl", "a", "b", "c"), repeats=("R1", "R2", "R3")):
+    """A screen with one well, of one value, for each condition and repeat."""
+    rng = np.random.default_rng(3)
+    objects = pd.DataFrame(
+        {
+            "condition": condition,
+            "biological_repeat": repeat,
+            "repeat_group": repeat,
+            "image_file": f"{condition}_{repeat}.tif",
+            "area": rng.normal(20, 2),
+            "speed": rng.normal(5, 1),
+        }
+        for repeat in repeats
+        for condition in conditions
+    )
+    return objects, objects[["condition", "biological_repeat", "repeat_group", "image_file"]]
+
+
+def test_a_report_without_any_interval_makes_each_feature_s_contrast_once(monkeypatch):
+    """The answers read the contrasts "Did I image enough?" made, also when it is left out."""
+    made = []
+    contrasts = _enough_features.feature_contrasts
+
+    def counted(objects, fovs, names, setup):
+        made.extend(names)
+        return contrasts(objects, fovs, names, setup)
+
+    monkeypatch.setattr(_enough_features, "feature_contrasts", counted)
+    monkeypatch.setattr("morphocoverage.workflows._answers.feature_contrasts", counted)
+    setup = Setup(
+        readout="area",
+        features=("area", "speed"),
+        control={"condition": "ctrl"},
+        observation_unit="field",
+    )
+    result = report(*_single_values(), setup)
+    assert result.results["enough_features"] is None
+    assert sorted(made) == ["area", "speed"]
+
+
+def test_a_contrast_reads_the_control_of_a_repeat_once(monkeypatch):
+    read = []
+    side_units = _units.side_units
+
+    def counted(all_groups, feature, chosen, technical_col):
+        read.extend((group["condition"], group["biological_repeat"]) for group in chosen)
+        return side_units(all_groups, feature, chosen, technical_col)
+
+    monkeypatch.setattr(_units, "side_units", counted)
+    objects, fovs = _single_values()
+    condition_contrast(objects, fovs, feature="area", control={"condition": "ctrl"})
+    assert len(read) == len(set(read)) == 12  # 4 conditions in 3 repeats

@@ -8,7 +8,7 @@ check it.
 ## What is in a folder
 
 - `fovs.csv`: one row per acquired field;
-- `observations.csv`: one row per observation, the explainable features declared;
+- `observations.csv`: one row per observation, the named features declared;
 - `<table>.csv`: each other feature table, explainable or not (an embedding);
 - `scenario.json`: the `Setup` arguments as plain JSON, the feature tables with their tags,
   and the truth: the analyses that must run and those that must not, the reason each
@@ -25,7 +25,7 @@ the effect. Each table is a few hundred rows at most.
   one embedding; two embeddings with the same column names; a mix) x the controls (none;
   one; several with a treatment key, a parent, a master and one repeat without the second
   control) x normalisation x the unit (cells; one image per field) x the wells (none;
-  technical repeats) x the target (the default tolerances; a fingerprint on explainable
+  technical repeats) x the target (the default tolerances; a fingerprint on named
   features; a fingerprint on an embedding; a labelled rare phenotype; a positive control).
   Every pair of values is in at least one scenario, every value in two or more.
 - **edge** (`e01` to `e16`): designs and options the axes do not reach (from `e14`: declared
@@ -49,19 +49,19 @@ the effect. Each table is a few hundred rows at most.
 | `a10_embed2_several_norm_cells_none_tol` | axes | tables embed2, controls several, normalize True, unit cells, wells none, target tol | embedding-only report; own controls and the rows across experiments; normalised and centred views; the mean's tolerances; the page |
 | `a11_mix_several_image_none_positive` | axes | tables mix, controls several, normalize False, unit image, wells none, target positive | features; own controls and the rows across experiments; the field questions on the images; a positive control |
 | `a12_embed2_none_image_tech_rare` | axes | tables embed2, controls none, normalize False, unit image, wells tech, target rare | embedding-only report; no condition test; the field questions on the images; the rare label in "Did I image enough?" |
-| `a13_mix_none_cells_none_fp_expl` | axes | tables mix, controls none, normalize False, unit cells, wells none, target fp_expl | features; no condition test; a fingerprint on the explainable features |
+| `a13_mix_none_cells_none_fp_expl` | axes | tables mix, controls none, normalize False, unit cells, wells none, target fp_expl | features; no condition test; a fingerprint on the named features |
 | `a14_embed1_one_norm_image_none_rare` | axes | tables embed1, controls one, normalize True, unit image, wells none, target rare | embedding-only report; each condition against the control; normalised and centred views; the field questions on the images; the rare label in "Did I image enough?"; the page |
 | `a15_expl_one_cells_tech_rare` | axes | tables expl, controls one, normalize False, unit cells, wells tech, target rare | features; each condition against the control; the rare label's share and clustering in fields |
 | `a16_tagged_several_norm_cells_none_fp_dino` | axes | tables tagged, controls several, normalize True, unit cells, wells none, target fp_dino | features; own controls and the rows across experiments; normalised and centred views; a fingerprint on DINO1 |
 | `a17_tagged_one_norm_image_tech_positive` | axes | tables tagged, controls one, normalize True, unit image, wells tech, target positive | features; each condition against the control; normalised and centred views; the field questions on the images; a positive control |
-| `a18_tagged_none_image_tech_fp_expl` | axes | tables tagged, controls none, normalize False, unit image, wells tech, target fp_expl | features; no condition test; the field questions on the images; a fingerprint on the explainable features |
-| `a19_expl_none_cells_tech_fp_expl` | axes | tables expl, controls none, normalize False, unit cells, wells tech, target fp_expl | features; no condition test; a fingerprint on the explainable features |
+| `a18_tagged_none_image_tech_fp_expl` | axes | tables tagged, controls none, normalize False, unit image, wells tech, target fp_expl | features; no condition test; the field questions on the images; a fingerprint on the named features |
+| `a19_expl_none_cells_tech_fp_expl` | axes | tables expl, controls none, normalize False, unit cells, wells tech, target fp_expl | features; no condition test; a fingerprint on the named features |
 | `a20_expl_one_image_tech_fp_dino` | axes | tables expl, controls one, normalize False, unit image, wells tech, target fp_dino | features; each condition against the control; the field questions on the images; a fingerprint on DINO1 |
 | `a21_embed1_one_norm_cells_none_tol` | axes | tables embed1, controls one, normalize True, unit cells, wells none, target tol | embedding-only report; each condition against the control; normalised and centred views; the mean's tolerances |
 | `a22_mix_none_cells_tech_tol` | axes | tables mix, controls none, normalize False, unit cells, wells tech, target tol | features; no condition test; the mean's tolerances |
 | `a23_embed2_several_image_tech_fp_dino` | axes | tables embed2, controls several, normalize False, unit image, wells tech, target fp_dino | embedding-only report; own controls and the rows across experiments; the field questions on the images; a fingerprint on DINO1 |
-| `a24_expl_one_norm_image_none_fp_expl` | axes | tables expl, controls one, normalize True, unit image, wells none, target fp_expl | features; each condition against the control; normalised and centred views; the field questions on the images; a fingerprint on the explainable features |
-| `a25_mix_several_norm_cells_tech_fp_expl` | axes | tables mix, controls several, normalize True, unit cells, wells tech, target fp_expl | features; own controls and the rows across experiments; normalised and centred views; a fingerprint on the explainable features |
+| `a24_expl_one_norm_image_none_fp_expl` | axes | tables expl, controls one, normalize True, unit image, wells none, target fp_expl | features; each condition against the control; normalised and centred views; the field questions on the images; a fingerprint on the named features |
+| `a25_mix_several_norm_cells_tech_fp_expl` | axes | tables mix, controls several, normalize True, unit cells, wells tech, target fp_expl | features; own controls and the rows across experiments; normalised and centred views; a fingerprint on the named features |
 | `e01_two_repeats` | edge | 2 conditions, 2 repeats, 12 fields, 60 rows; DINO1 (non-explainable) | two repeats: the paired tests and the whole-table test need 3, said, nothing tested |
 | `e02_control_in_other_repeats` | edge | 2 conditions, 4 repeats, 12 fields, 60 rows; DINO1 (non-explainable) | a control imaged in other repeats than its condition: not compared across repeats |
 | `e03_one_condition` | edge | 1 condition, 4 repeats, 12 fields, 60 rows; DINO1 (non-explainable) | one condition: no comparison, no separation, said why; the rest runs |

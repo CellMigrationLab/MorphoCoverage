@@ -963,6 +963,7 @@ def test_each_key_given_in_entry_is_read_from_there(tmp_path) -> None:
     """Every key of ``[entry]``, written in a file, is a given value of that key."""
     values = {
         "object_set": "Cells",
+        "images": "prepared",
         "aim": "population",
         "features": ["x"],
         "readout": "x",

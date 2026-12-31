@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from .._identity import typed_frame
+from .._plain_words import alone
 from .._single_values import SAMPLES
 from .._wording import NO_FIELD_KEY, count
 from ..data_check import validate_input_tables
@@ -76,7 +77,7 @@ def field_unit(setup: Setup) -> str | None:
     nuclei or undeclared objects (an unusual cell is an unusual image), else the declared
     unit (a patch, a field summary)."""
     unit, declared = resolve_observation_unit(setup.observation_unit)
-    return FIELD_UNIT if not declared or unit in OBJECT_LIKE_UNITS else setup.observation_unit
+    return FIELD_UNIT if not declared or unit in OBJECT_LIKE_UNITS else setup.unit_word
 
 
 def field_setup(setup: Setup) -> Setup:
@@ -110,7 +111,7 @@ def one_per_field_reasons(
     unit, words, rows = setup.unit_word, setup.unit_words, seen.get(NO_FIELD_KEY, False)
     reasons: dict[str, str] = {}
     if not rows and setup.mean_target and setup.reference_control is not None:
-        reasons["unit"] = TEXT.one_per_field["rule"].format(one=unit, many=words)
+        reasons["unit"] = alone(TEXT.one_per_field, "rule", unit).format(one=unit, many=words)
     clustered = [
         *(["the labelled state"] if setup.rare_label is not None else []),
         *([f"unusual {words}"] if setup.reference_control is not None else []),
@@ -121,7 +122,7 @@ def one_per_field_reasons(
         reasons["profile"] = (
             TEXT.one_per_field["no field"].format(states=states, verb=verb)
             if rows
-            else TEXT.one_per_field["state"].format(states=states, verb=verb, one=unit)
+            else alone(TEXT.one_per_field, "state", unit).format(states=states, verb=verb, one=unit)
         )
     return reasons
 
@@ -145,7 +146,7 @@ def listed_once(
     fields = len(set(own[drop]))
     unit, units = setup.unit_word, setup.unit_words
     are = "is" if fields == 1 else "are"
-    sentence = TEXT.one_per_field["listed once"].format(
+    sentence = alone(TEXT.one_per_field, "listed once", unit).format(
         fields=count(fields, "field"), are=are, one=unit, many=units
     )
     settings = {**inspection.settings, "listed_elsewhere": sentence}

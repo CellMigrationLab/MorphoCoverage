@@ -126,12 +126,15 @@ def test_the_report_says_the_gap_where_the_data_and_the_comparisons_are(gap_repo
     assert _flat(gap_report.summary(detail="full")).count(caution) == 1
     # Beside the row across experiments that joins dim and bright controls, not the others;
     # normalised to their own controls, a softer note, no caution (audit 10, C31).
-    assert "transfection effect: THBS5_SiNC/THBS5 vs VEC_SiNC/VEC: joins controls apart" in section
+    assert (
+        "transfection effect: THBS5_SiNC/THBS5 vs VEC_SiNC/VEC: compares controls that differ"
+        in section
+    )
     assert "; each side is normalised to its own control, which takes out a gap that scales" in (
         section
     )
-    assert "⚠️ transfection effect: THBS5_SiNC/THBS5 vs VEC_SiNC/VEC: joins" not in section
-    assert "THBS5_SiNC vs VEC_SiNC (raw): join" not in section
+    assert "⚠️ transfection effect: THBS5_SiNC/THBS5 vs VEC_SiNC/VEC: compares" not in section
+    assert "THBS5_SiNC vs VEC_SiNC (raw): compare" not in section
     gaps = gap_report.results["contrast"].settings["acquisition_gaps"]
     assert len(gaps) == 4
 
@@ -162,8 +165,11 @@ def test_the_caution_is_beside_a_control_against_its_parent_too(gap_report):
         ]
     )
     reading = section[: section.index("Across the biological repeats")]
-    assert "VEC_SiNC vs VEC and THBS5_SiNC vs THBS5: join controls apart in intensity" in reading
-    assert "VEC_SiCol6a1 vs VEC_SiNC: join" not in reading
+    assert (
+        "VEC_SiNC vs VEC and THBS5_SiNC vs THBS5: compare controls that differ in intensity"
+        in reading
+    )
+    assert "VEC_SiCol6a1 vs VEC_SiNC: compare" not in reading
 
 
 def test_the_maps_say_the_gap_centring_leaves():

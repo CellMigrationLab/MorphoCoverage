@@ -483,13 +483,11 @@ def test_seed3_seed18_b12_embedding_only_gives_the_real_reason():
     assert "fingerprint) or a labelled phenotype (rare with rare_label)" in enough
     assert "unusual images not assessed without a control" in short
     # One image per field: the unusual images run (plan v2), only their clustering within
-    # fields is said not to apply; the Foundation needs explainable features.
+    # fields is said not to apply; the Foundation needs named features.
     short = " ".join(single.summary().split())
     assert "What limits my sampling? — unusual images" in short
     assert "cluster in a few fields is not applicable: each field holds one image" in short
-    assert (
-        "Why count fields, and not only images? — not applicable: no explainable features" in short
-    )
+    assert "Why count fields, and not only images? — not applicable: no named features" in short
     assert "unusual images on the 6 columns of T (each relative to its own control's mean" in short
 
 
@@ -534,7 +532,7 @@ def test_b10_embedding_only_says_the_rows_across_experiments_are_not_tested():
         result = report(objects, fovs, setup, feature_tables={"DINO": tables["DINO"]})
     full = " ".join(result.summary(detail="full").split())
     assert "tested feature by feature only" not in full
-    assert "there are no explainable features to test them on" in full
+    assert "there are no named features to test them on" in full
 
 
 def test_b5_without_a_technical_repeat_the_fields_alone_are_resampled():

@@ -39,6 +39,9 @@ some = "Not all repeats could be checked."
 alone = "With so few {many} for each condition and repeat, no {one} is compared with others."
 tables = "{things} to check in the tables."
 details = "See Details."
+"per field" = """
+The number of {many} per field in {conditions} is far from that of the control: see “Do the features
+differ between conditions?”."""
 many = " ({n} of them in {features} features or more)"
 
 # Why a field is listed.

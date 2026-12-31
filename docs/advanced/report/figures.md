@@ -68,7 +68,8 @@ raise so that you choose; all four are arguments (`max_conditions`,
 the shapes that can be told apart, raises. The features must be
 declared in the setup, and the plots use the same normalised values as the
 report when `normalize` is set; the value axis then says "relative to
-control" (`plots_of_data(..., value_note=...)` adds any such note). With `folder`, each figure is saved as a PNG.
+control" and starts at 0, or lower when a value is negative
+(`plots_of_data(..., value_note=...)` adds any such note). With `folder`, each figure is saved as a PNG.
 Without `features`, the readout is plotted; given the report's
 discovery (`plots(objects, fovs, setup, ranking=result.discovery)`), the five
 best-ranked features are plotted instead (`top=`): those that pass the cell-level
@@ -131,13 +132,16 @@ under each, with the same matrix under the plot.
 Up to 12 conditions, every condition, the control included, has a colour of its own (no
 grey, hard to see);
 past 12, the control and the conditions reproducible across repeats (else the
-cell-level screen's best-ranked candidates), at most 11, keep a colour and the
-others are grey, which the caption says, and "Find a condition" highlights any
+cell-level screen's best-ranked candidates), at most 11, those with the largest d
+(the largest fold change where there is no d), keep a colour and the others are
+grey, which the caption says with how many there are, and "Find a condition" highlights any
 one (each part of a split feature figure colours its own conditions, the control
 always blue). Long names are cut with an ellipsis in the matrices, the heatmap
 and the legends, whole on hover and in the CSV; the heatmap keeps its cells
 readable and scrolls sideways, its rows the conditions when they outnumber the
-features.
+features. With too few values for any d (one well for each condition and repeat),
+the heatmap shows the fold changes, the conditions with the largest one first; its
+colour is full at twice or half the control, and `heatmap_d.csv` has the change.
 
 Every figure carries the data it draws as CSV, beside its PNG and PDF (in
 `figures/` and inside the page), to draw it again outside: per

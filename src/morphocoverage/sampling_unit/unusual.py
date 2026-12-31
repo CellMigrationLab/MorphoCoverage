@@ -159,7 +159,7 @@ def unusual_objects(
     condition to its own control (several declared controls, owner 2026-10-05): a group is
     then scored against its own control's groups only, among ``reference``'s. ``weights``
     multiply the standardised features, a fixed weight per feature (the others 1); the
-    report gives none, as unusual observations read the explainable features only (owner,
+    report gives none, as unusual observations read the named features only (owner,
     2026-10-06). ``n_jobs``: the processor cores of the search; the result is the same with any
     number.
     """

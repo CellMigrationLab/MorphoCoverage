@@ -93,7 +93,7 @@ def explainable():
         "objects": objects,
         "fovs": fovs,
         "setup": setup,
-        "title": "MorphoCoverage report: explainable features",
+        "title": "MorphoCoverage report: named features",
         # optional:
         "feature_tables": {"embedding": pd.read_csv(DATA / "embedding.csv")},
         "extra_files": {"contrasts_used.csv": setup.contrast_table},  # written and attached

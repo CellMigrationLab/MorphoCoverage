@@ -5,7 +5,7 @@ With ``Setup(design="unpaired")`` the report pairs nothing (``_pairing.paired_in
 exploratory screen runs as on any tables without paired repeats, and “Do the features differ between
 conditions?” answers with Welch's t-test on the biological-repeat means. Here:
 
-- ``unpaired_in_report``: the test of every explainable feature, or, when the biological repeats
+- ``unpaired_in_report``: the test of every named feature, or, when the biological repeats
   cannot be counted, why it was not run;
 - ``with_unpaired_evidence``: ``feature_discovery.csv``'s ``evidence_level``, ``evidence_note``
   and ``confirmed`` read that test beside the screen, and so does every mark made from them;

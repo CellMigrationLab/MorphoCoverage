@@ -9,22 +9,27 @@ program that measured it brings the file of that output (``_entry_input.table_fi
 
 The card holds a row for every kind of finding, with where and what to do; without the file, how
 to run preprocessing. The answer is ``answers.images``'. No test, number or marker changes.
+Pixel sizes that differ or are missing are said again beside the numbers they enter
+(``size_note``).
 """
 
 from __future__ import annotations
 
+import html
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import PurePath
 from typing import Any, NamedTuple
 
-from .._style import wrap
+from .._style import CAUTION, wrap
 from .._wording import count, listing
 from ._sampling_unit import UNIT_KEY, no_field
 from .answers.images import TEXT, answer
 from .answers.words import Words
 
 OUTLINES = TEXT.said["outlines"]
+SIZE_CODES = ("different_pixel_sizes", "missing_pixel_size")
 RUN_WIDE = frozenset({"uneven_light", "repeat_intensity_shift"})
 
 
@@ -101,6 +106,30 @@ def findings_text(findings: Findings | None, words: Words) -> list[str]:
     return ["\n".join([*lines, *(wrap(line, "  ") for line in unchecked)])]
 
 
+# A unit that a pixel size enters: ``um``, ``um^2``, ``px^2``, ``1/um``.
+_SIZE_UNIT = re.compile(r"\b(um|px)\b")
+
+
+def size_note(findings: Findings | None, setup: Any, feature: Any = None) -> str:
+    """The warning beside the numbers that a pixel size enters (owner, 30 December 2026), when
+    preprocessing found pixel sizes that differ or are missing: of one ``feature``, or of all of
+    them, named by their units. Without units, only the one for all, which names none."""
+    codes = dict.fromkeys(f.code for f in getattr(findings, "listed", ()))
+    found = [TEXT.sizes[code] for code in SIZE_CODES if code in codes]
+    units = setup.units or {}
+    names = [c for c in setup.columns if _SIZE_UNIT.search(units.get(c, ""))]
+    if feature is not None:
+        names = [name for name in names if name == feature]
+    elif not units:
+        names = [TEXT.sizes["unnamed"]]
+    if not (found and names):
+        return ""
+    said = TEXT.sizes["note"].format(
+        names=listing(names, 6), found=" ".join(found), title=TEXT.title
+    )
+    return f'<p class="note">{CAUTION} {html.escape(said)}</p>'
+
+
 IMAGES_SHOWN = 6
 
 
@@ -113,7 +142,8 @@ def finding_rows(findings: Findings, words: Words) -> list[tuple[str, list[str],
         by_code.setdefault(found.code if known else found.title, []).append(found)
     rows = []
     for code, held in by_code.items():
-        todo = TEXT.said["open" if held[0].images else "see"]
+        images = {image for found in held for image in found.images}
+        todo = TEXT.said["see" if not images else "open" if len(images) > 1 else "open one"]
         what, todo = TEXT.problems.get(code, (held[0].title, todo))
         said = [_place(found) for found in held]
         if code not in TEXT.problems:
@@ -151,6 +181,7 @@ __all__ = [
     "finding_rows",
     "findings_of",
     "findings_text",
+    "size_note",
     "unchecked_images",
     "with_findings",
 ]

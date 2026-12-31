@@ -35,7 +35,7 @@ from ..statistics import (
 )
 from ._null_counts import UNRESOLVED
 from ._text_bank import section
-from ._units import control_label, side_units, sides, values_per_repeat
+from ._units import compared_units, control_label, sides, values_per_repeat
 from .contrast_cells import trusted_test
 from .contrast_repeats import MIN_REPEATS
 
@@ -71,12 +71,14 @@ def _pooled(
     log = log_scale(values, scale, repr(feature))
     every: dict[Any, dict[Any, np.ndarray]] = {}
     pairs = getattr(described, "comparisons", None) or {}
-    for repeat, condition in contrasts:
-        treated, controls = sides(described, repeat, condition)
+    chosen = [sides(described, *contrast) for contrast in contrasts]
+    read = compared_units(all_groups, feature, chosen, technical_col)
+    for (repeat, condition), (treated, controls), units in zip(
+        contrasts, chosen, read, strict=True
+    ):
         if not controls:
             continue
-        t_units, _ = side_units(all_groups, feature, treated, technical_col)
-        c_units, _ = side_units(all_groups, feature, controls, technical_col)
+        (t_units, _), (c_units, _) = units
         t_values = np.concatenate([f for u in t_units for f in u])
         c_values = np.concatenate([f for u in c_units for f in u])
         if not len(t_values) or not len(c_values):
@@ -102,7 +104,7 @@ def _pooled(
         side["error"][repeat] = (field_error(t_units), field_error(c_units))
         if repeat is None:  # the whole table: the values of each repeat, for the limits
             side["held"] = tuple(
-                values_per_repeat(all_groups, feature, chosen) for chosen in (treated, controls)
+                values_per_repeat(all_groups, feature, side) for side in (treated, controls)
             )
     for side in pooled.values():
         side["every"] = every[side["reference"]]
@@ -199,8 +201,13 @@ def paired_test_note(tests: pd.DataFrame, code: str | None = None) -> str | None
         return TEXT["not paired"].format(why=not_paired(code))
     if not len(tests) or tests["p_paired"].notna().any():
         return None
-    if bool((tests["repeats"] < MIN_REPEATS).all()):
+    enough = tests["repeats"] >= MIN_REPEATS
+    if not enough.any():
         return TEXT["few repeats"]
+    flat = list(dict.fromkeys(tests.loc[enough, "condition"].astype(str)))
+    few = [c for c in dict.fromkeys(tests["condition"].astype(str)) if c not in flat]
+    if few:  # each condition with its own reason
+        return TEXT["few and flat"].format(few=listing(few, 4), flat=listing(flat, 4))
     return TEXT["no variance"]
 
 

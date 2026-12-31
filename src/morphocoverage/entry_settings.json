@@ -121,6 +121,11 @@
     "required": "never",
     "affects_values": true
   },
+  "entry.images": {
+    "type": "string",
+    "required": "never",
+    "affects_values": true
+  },
   "entry.n_jobs": {
     "type": "integer",
     "required": "never",

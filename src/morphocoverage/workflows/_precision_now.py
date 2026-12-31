@@ -29,7 +29,6 @@ import pandas as pd
 
 from .._style import low_to_high, wrap
 from .._wording import count, percent_fine, rate
-from ..sampling_unit._fields_text import rounded_fields
 from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..sampling_unit.experiment_needs import MOST_FIELDS
@@ -179,7 +178,7 @@ def _still_needed(mine: pd.DataFrame, every: pd.DataFrame, word: str, fields: st
         return missing
     if not len(known):
         return TEXT.precision["too many"].format(most=MOST_FIELDS, fields=fields, missing=missing)
-    ends = [rounded_fields(n) for n in (known.min(), known.max())]
+    ends = [f"{n:.0f}" for n in (known.min(), known.max())]
     more = " or more" if len(known) < len(open_) else ""
     where = "" if one else f" per {word}"
     still = "" if len(open_) == len(every) else f" in the {count(len(open_), word)} not there yet"
@@ -187,7 +186,7 @@ def _still_needed(mine: pd.DataFrame, every: pd.DataFrame, word: str, fields: st
         still = f" in {count(len(open_), word)}"
     return " " + TEXT.precision["needed"].format(
         fields=fields,
-        needed=low_to_high(str(ends[0]), str(ends[1])),
+        needed=low_to_high(*ends),
         more=more,
         where=where,
         still=still,

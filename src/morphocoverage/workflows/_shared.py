@@ -398,7 +398,7 @@ def control_checks(
             random_state=setup.random_state,
             **common,
         )
-    # On the explainable features when there are any, whatever the other tables; without
+    # On the named features when there are any, whatever the other tables; without
     # them, on the tables' weighted combined space (owner, 2026-10-06), each relative to its
     # own control in its repeat (plan v2).
     raw_columns = unusual_space(objects, fovs, setup)[0]

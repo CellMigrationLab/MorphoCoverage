@@ -33,7 +33,7 @@ missing = "Not found, so not attached: {files}."
 border = "Large {many} touch the border more often."
 small = """
 {n} of {total} {many} are very small and have no nucleus. Look at the outlines first."""
-rows = "Each row is one measurement: no fields are recorded."
+rows = "Each row is one {one}: no fields are recorded."
 "name fields" = """
 To use a field, a well or an animal instead, name its column in the settings file, under
 [entry.columns]: position_id = "..."."""
@@ -44,13 +44,21 @@ whatever they say."""
 # The reasons of the feature extraction in plain words; any other is given as it is.
 [reasons]
 border = "cut by the image border"
+"fewer than min_region_size=" = "with fewer than "
+
+# Why a value was not measured, by the reason that the feature extraction records.
+[not_measured]
+no_overlapping_nucleus = "in {many} with no overlapping nucleus"
+nucleus_below_min_overlap = "in {many} with too little overlap with a nucleus"
+nucleus_assigned_to_other_cell = "in {many} whose nucleus belongs to another cell"
+zero_perimeter = "in {many} with a perimeter of zero"
 
 # What the run checked, a line each, in the Details of “Where are my results?”.
 [checked]
 readout = """
 Readout: {readout}; its mean over all {many} is the summary compared."""
 "no readout" = """
-Readout: none; the other feature tables are compared whole (no explainable features, so the
+Readout: none; the other feature tables are compared whole (no named features, so the
 mean-precision rules are not applicable)."""
 features = "Features: {n} ({names})."
 negative = """

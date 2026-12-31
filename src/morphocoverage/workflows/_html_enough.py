@@ -9,9 +9,11 @@ import html
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
 from .._style import low_to_high
 from .._wording import percent_fine, plural, rate
+from ..sampling_unit._text_bank import section
 from ..sampling_unit.contrast_sampling import MIN_FIELDS
 from ..sampling_unit.experiment_needs import PreciseWells, precise_wells
 from ..sampling_unit.repeat_plan_text import field_words
@@ -30,6 +32,15 @@ def _needed(wells: PreciseWells, fields: str) -> str:
     return "enough now" if np.isnan(wells.most) else most(wells.most).removeprefix("about ")
 
 
+def _precise(rows: pd.DataFrame, met: int, fields: str) -> str:
+    """How many wells of one feature have a precise mean, and how many could not be judged."""
+    unknown = int((~(rows["filled"] >= BOUND_FIELDS)).sum())
+    few = TEXT.not_judged.format(fields=BOUND_FIELDS).replace("fields", fields)
+    if unknown == len(rows):
+        return few
+    return f"{met} of {len(rows)}" + (f" ({unknown} {few})" if unknown else "")
+
+
 def precise_table(now: Any, word: str, fields: str) -> str:
     """How precise the mean of each feature is in each well (``word``: the well), one row per
     feature: the numbers of ``report.results["precision_now"]``."""
@@ -42,7 +53,7 @@ def precise_table(now: Any, word: str, fields: str) -> str:
         low_high = [percent_fine(e) for e in (known.min(), known.max())] if len(known) else []
         cells = (
             str(feature),
-            f"{wells.met} of {len(rows)}",
+            _precise(rows, wells.met, fields),
             low_to_high(*low_high) if low_high else "–",
             _needed(wells, fields),
         )
@@ -69,6 +80,16 @@ def enough_details(result: Any, words: Words) -> str:
         shown = tabs_html("enough", tabs, "Declared targets") if len(tabs) > 1 else tabs[0][2]
         parts.append(f"<h3>{TEXT.declared_title}</h3>{shown}")
     return "".join(parts)
+
+
+def without_rare(result: Any, markup: str) -> str:
+    """``markup`` (the text report's section) without the sentence on the declared rare phenotype,
+    which the declared targets of ``enough_details`` hold."""
+    if result.setup.rare is None:
+        return markup
+    head = section("targets").rare["text"].partition("{least}")[0]
+    head = f"<p>{html.escape(head.format(name=result.setup.rare.phenotype))}"
+    return "\n".join(line for line in markup.split("\n") if not line.startswith(head))
 
 
 def _field(result: Any) -> str:

@@ -17,12 +17,15 @@ import numpy as np
 import pandas as pd
 
 from .._frozen import owned
+from .._statistics_roles import DIFFERS
 from ..sampling_unit import result_rules as rules
 
 # The CSV of the page: ``ResultAnswers.table``.
 ANSWERS_CSV = "results_and_advice.csv"
 # What the CSV calls the mean of the d of each repeat, beside the ``d`` of the page.
 CSV_NAMES = {"difference": "mean_of_the_d_of_each_repeat"}
+# Its words for a result of different donors, never called reproducible (owner, 16 December 2026).
+DONOR_RESULTS = {rules.REPRODUCIBLE: DIFFERS, rules.NOT_REPRODUCIBLE: "not shown to differ"}
 # The columns of ``ResultAnswers.table`` and of ``ResultAnswers.repeats``, held also when empty.
 TABLE_COLUMNS = [
     "feature", "kind", "condition", "control", "compared", "donors", "control_donors", "repeats",
@@ -132,4 +135,12 @@ class ResultAnswers:
         return pd.concat(parts, ignore_index=True)
 
 
-__all__ = ["ANSWERS_CSV", "CSV_NAMES", "REPEAT_COLUMNS", "TABLE_COLUMNS", "ResultAnswers"]
+def as_saved(table: pd.DataFrame) -> pd.DataFrame:
+    """``ResultAnswers.table`` with the column names and the words of its CSV."""
+    donors, said = table["compared"].isin(rules.DECLARED_DONORS), table["result"]
+    return table.assign(result=said.mask(donors, said.replace(DONOR_RESULTS))).rename(
+        columns=CSV_NAMES
+    )
+
+
+__all__ = ["ANSWERS_CSV", "REPEAT_COLUMNS", "TABLE_COLUMNS", "ResultAnswers", "as_saved"]

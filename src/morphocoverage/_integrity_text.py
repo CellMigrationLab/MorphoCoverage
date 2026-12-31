@@ -141,7 +141,7 @@ def _groups(findings: pd.DataFrame) -> DataFrameGroupBy:
 
 def _in(key: tuple[Any, ...]) -> str:
     """`` in DINOv2``: the table or tables a group of findings was found in (owner,
-    2026-10-06), empty with the explainable features alone."""
+    2026-10-06), empty with the named features alone."""
     return f" in {key[3]}" if len(key) > 3 else ""
 
 

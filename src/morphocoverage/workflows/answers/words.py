@@ -29,6 +29,11 @@ class Words:
     alone: bool = False
     plotted: bool = True
 
+    @property
+    def whole_wells(self) -> bool:
+        """Whether each field is a whole well: one value for each."""
+        return self.alone and self.one == "well"
+
     def __call__(self, text: str, **values: Any) -> str:
         """``text`` with its places filled: ``{one}``, ``{many}``, ``{image}`` (measure, without
         fields), ``{place}`` (in each well, when wells were recorded),
@@ -40,7 +45,11 @@ class Words:
         named["Imaged"] = f"{capital(image)}d"
         named["place"] = TEXT.place["wells" if self.wells else "no wells"]
         named["compare"] = TEXT.compare["plotted" if self.plotted else "not plotted"]
-        return text.format(**{**named, **values})
+        said = text.format(**{**named, **values})
+        for fields, wells in TEXT.whole_wells.items() if self.whole_wells else ():
+            # A text can pass here twice.
+            said = said if wells in said else said.replace(fields, wells)
+        return said
 
 
 def _article(word: str) -> str:
@@ -58,10 +67,10 @@ def about(text: str, condition: Any) -> str:
     return text.replace("the condition", str(condition).split(" vs ")[0], 1)
 
 
-def held(have: float, needed: float) -> str:
-    """The fields that are there, beside those ``needed``: never the same number for both."""
-    close = have < needed and f"{have:.0f}" == f"{needed:.0f}"
-    return f"{have:.1f} on average" if close else f"{have:.0f}"
+def held(have: float) -> str:
+    """The fields that are there: a mean over wells keeps a decimal, so that each result says the
+    same and never the number that is needed (``21.6``, needed 22)."""
+    return f"{have:.1f}".removesuffix(".0")
 
 
 def names(found: Sequence[Any]) -> str:

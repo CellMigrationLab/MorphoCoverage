@@ -48,6 +48,8 @@ drug_B | No (0 of 1 feature). | Not known: one value for each repeat.
 
 - Many more repeats than you have would be needed (more than 30 in all).
 
+1 of 2 tested comparisons is reproducible. If nothing differed, fewer than 1 would be on average, by chance.
+
 Next experiment: Repeats: up to 12 for each condition (you have 5) are not expected to make more results reproducible.
 
 **Details**
@@ -78,11 +80,29 @@ This assumes: The measured features are enough to describe the lanes.
 
 ## ✅ Differs Do the features differ between conditions?
 
-Reproducible: drug_A 1 of 1 feature; drug_B 0 of 1 feature.
+Reproducible: drug_A: 1 of 1 feature; drug_B: 0 of 1 feature.
 
 ### Every feature against the control
 
-No heatmap: Cohen's d needs several values in each repeat. The figures below show the changes.
+Colour, and number where it fits: the fold change · ✓ reproducible
+
+**Legend**
+
+Which features differ from the control, and how much?
+
+Each square compares one condition with control. It shows the fold change, as the values are too few for Cohen's d. The conditions with a reproducible result come first, the largest change first.
+
+Fold change: in each repeat, the mean of the condition divided by the mean of control; then the geometric mean of the repeats. Blue: lower than control. Red: higher. The colour is full from ×2 or ×0.5. The grey middle: almost no difference. A fold change says nothing of the spread of the values. Point at a square for its numbers.
+
+The control, control: the others are compared with it.
+
+✓ Reproducible: the paired t-test on the means of 5 repeats gives p ≤ 0.05.
+
+Ranked by the largest difference (|d|), then the features without a d, by the p of the paired t-test on the repeat means.
+
+For a figure legend
+
+Difference of each feature from control. Colours and numbers show the fold change: the mean of the condition divided by the mean of control in each repeat, then the geometric mean of the repeats (red, higher; blue, lower; full colour at ×2 or ×0.5). Ticks (✓), p ≤ 0.05 in a two-sided paired t-test on the means of n = 5 biological repeats. P values were not corrected for multiple comparisons. Grey, the control (control).
 
 ### The feature
 
@@ -110,7 +130,9 @@ Each square compares its row with its column. Each pair is shown once.
 
 For a figure legend
 
-band in control, drug_A and drug_B. (A) Dots show individual lanes (band intensity divided by [loading control or total protein]), coloured by condition, with the biological repeats side by side. n = 5 biological repeats, with one lane per condition in each. (B) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Mean relative to control: drug_A, 0.52-fold (p ≤ 0.001); drug_B, 0.998-fold (p = 0.95). P values were not corrected for multiple comparisons.
+band in control, drug_A and drug_B. (A) Dots show individual lanes (band intensity divided by [loading control or total protein]), coloured by condition, with the biological repeats side by side. n = 5 biological repeats, with one lane per condition in each. (B) P values of two-sided paired t-tests on the means of the biological repeats, compared as log ratios. Green, p ≤ 0.05. Means relative to control: drug_A, 0.52-fold (p ≤ 0.001); drug_B, 0.998-fold (p = 0.95). P values were not corrected for multiple comparisons.
+
+Replace the words in brackets with your own.
 
 **Details**
 
@@ -224,7 +246,7 @@ This assumes: The next experiment varies like this one.
 
 A difference from the control
 
-A difference from the control is planned in biological repeats. The number, for each difference not yet reproducible, is the repeats that a paired t-test on the repeat means needs for 80% power, times 1.5 because the difference seen is uncertain. It assumes that the difference and the variation seen here come back. Each repeat needs its own control. Reproducible across repeats already: band (drug_A).
+A difference from the control is planned in biological repeats. The number, for each difference of band not yet reproducible, is the repeats that a paired t-test on the repeat means needs for 80% power, times 1.5 because the difference seen is uncertain. It assumes that the difference and the variation seen here come back. Each repeat needs its own control. Reproducible across repeats already: band (drug_A).
 
 feature | condition | change seen | repeats needed
 
@@ -264,7 +286,7 @@ Slow technical changes between repeats, batches or plates are not checked: each 
 
 ## Where are my results?
 
-In 12 files. Open Details to save them.
+In 14 files. Open Details to save them.
 
 **Details**
 
@@ -282,7 +304,7 @@ file | size
 
 figures/band.pdf | 22 kB
 
-figures/band.png | 162 kB
+figures/band.png | 160 kB
 
 figures/band_data.csv | 1 kB
 
@@ -291,6 +313,10 @@ figures/band_pairs.csv | 1 kB
 figures/band_repeats.csv | 2 kB
 
 figures/feature_discovery.csv | 1 kB
+
+figures/heatmap.pdf | 12 kB
+
+figures/heatmap.png | 21 kB
 
 figures/heatmap_d.csv | 0 kB
 
@@ -302,7 +328,7 @@ figures/tests_cell_level.csv | 0 kB
 
 report_short.txt | 7 kB
 
-report_full.txt | 11 kB
+report_full.txt | 12 kB
 
 ### What was read
 
@@ -356,7 +382,7 @@ FingerprintA summary of the lanes of a group over several features together, in 
 
 ### Do the features differ between conditions?
 
-Cohen's dThe difference of two means in units of their pooled standard deviation: 0.2 small, 0.5 medium, 0.8 large by Cohen's convention. Sign: negative is lower than the control.Where: Do the features differ between conditions?.See: Cohen J. Statistical Power Analysis for the Behavioral Sciences. 2nd ed. 1988.Log ratiosThe condition divided by its control in each repeat, on a scale where half (×0.5) and double (×2) are equally far from no change (×1).Where: Do the features differ between conditions?.Lane-level randomization testShuffles the condition labels over the lanes of a condition and its control, as the Plot&Stats notebook does. It asks whether these lanes differ, not whether the effect repeats: when the difference varies between repeats it gives p ≤ 0.05 more often than 5% with no real effect, and the report prints how often beside it. It is named after the declared observation unit: the patch-level test for patches.Where: Do the features differ between conditions?.See: Plot&Stats, the Cell Migration Lab's analysis notebook.Balanced testThe lane-level test when the repeats hold different numbers of lanes: each draw takes the same number from every repeat, so none weighs more; d is the median over 100 draws, and p comes from the labels shuffled within each repeat, one permutation test.Where: Do the features differ between conditions?.Paired t-test on the repeat meansEach biological repeat's condition mean paired with its own control mean, the repeat as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the control (normalised).Where: Do the features differ between conditions?: the test behind 'reproducible across repeats', the result to report.See: Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.Comparing lanesEach of the lanes is counted once, as its own measurement, but the lanes of one repeat share that repeat's conditions, so they are not biological repeats. A test on the lanes is exploratory: it describes the lanes measured and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p-values describe these lanes, not reproducibility. The randomization test on the lanes and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats.Where: Do the features differ between conditions?, the tests in its Details.See: Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.Many testsThe p-values are not corrected for the number of tests made. Among many features, some candidates therefore arise by chance, more when the averages change between repeats. Reproducible across repeats is stricter: the difference must also hold across the repeats. A candidate that is not reproducible is to confirm in new repeats.Where: Do the features differ between conditions?.Candidate and reproducible across repeatsA feature is a candidate when the exploratory randomization test on the lanes gives p ≤ 0.05 for a condition. Reproducible across repeats: a candidate whose paired t-test on the biological-repeat means also gives p ≤ 0.05, with n repeats (n is said beside it); with 3 repeats only large, consistent effects reach it. Both tests must pass; where the randomization test was not run (too few values), the paired test decides alone. One repeat in the other direction does not forbid it: the report counts the repeats that go the same way. 'p ≤ 0.05, but not a candidate' is a change consistent across the repeats that the randomization test does not tell from the spread between the observations. 'Same direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer, every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not significant across repeats'. With 3 or more repeats that all give the same change the paired test has no variance to test with and gives no p: that reads 'not assessed across repeats', with the reason, never 'not significant'.Where: Do the features differ between conditions?.
+Cohen's dThe difference of two means in units of their pooled standard deviation: 0.2 small, 0.5 medium, 0.8 large by Cohen's convention. Sign: negative is lower than the control.Where: Do the features differ between conditions?.See: Cohen J. Statistical Power Analysis for the Behavioral Sciences. 2nd ed. 1988.Log ratiosThe condition divided by its control in each repeat, on a scale where half (×0.5) and double (×2) are equally far from no change (×1).Where: Do the features differ between conditions?.Lane-level randomization testShuffles the condition labels over the lanes of a condition and its control, as the Plot&Stats notebook does. It asks whether these lanes differ, not whether the effect repeats: when the difference varies between repeats it gives p ≤ 0.05 more often than 5% with no real effect, and the report prints how often beside it.Where: Do the features differ between conditions?.See: Plot&Stats, the Cell Migration Lab's analysis notebook.Balanced testThe lane-level test when the repeats hold different numbers of lanes: each draw takes the same number from every repeat, so none weighs more; d is the median over 100 draws, and p comes from the labels shuffled within each repeat, one permutation test.Where: Do the features differ between conditions?.Paired t-test on the repeat meansEach biological repeat's condition mean paired with its own control mean, the repeat as the replicate (as in SuperPlots). Keeps false positives at 5%, but with 3 repeats only large, consistent effects reach p ≤ 0.05. Given raw and on log ratios to the control (normalised).Where: Do the features differ between conditions?: the test behind 'reproducible across repeats', the result to report.See: Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.Comparing lanesEach of the lanes is counted once, as its own measurement, but the lanes of one repeat share that repeat's conditions, so they are not biological repeats. A test on the lanes is exploratory: it describes the lanes measured and is good for finding candidates. It gives more false positives when the averages change between repeats. Whether a difference is reproducible is tested on the biological repeats. Its p-values describe these lanes, not reproducibility. The randomization test on the lanes and the tests within one repeat are exploratory for this reason, usable with one or two repeats; the paired t-test on the repeat means assesses whether the difference is reproducible across biological repeats.Where: Do the features differ between conditions?, the tests in its Details.See: Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.Many testsThe p-values are not corrected for the number of tests made. Among many features, some candidates therefore arise by chance, more when the averages change between repeats. Reproducible across repeats is stricter: the difference must also hold across the repeats. A candidate that is not reproducible is to confirm in new repeats.Where: Do the features differ between conditions?.Candidate and reproducible across repeatsA feature is a candidate when the exploratory randomization test on the lanes gives p ≤ 0.05 for a condition. Reproducible across repeats: a candidate whose paired t-test on the biological-repeat means also gives p ≤ 0.05, with n repeats (n is said beside it); with 3 repeats only large, consistent effects reach it. Both tests must pass; where the randomization test was not run (too few values), the paired test decides alone. One repeat in the other direction does not forbid it: the report counts the repeats that go the same way. 'p ≤ 0.05, but not a candidate' is a change consistent across the repeats that the randomization test does not tell from the spread between the observations. 'Same direction in every repeat, not significant', said from 6 repeats, is a consistent trend, not evidence of no effect; with fewer, every repeat goes the same way by chance too often (1 experiment in 4 with 3 repeats), so it reads 'not significant across repeats'. With 3 or more repeats that all give the same change the paired test has no variance to test with and gives no p: that reads 'not assessed across repeats', with the reason, never 'not significant'.Where: Do the features differ between conditions?.
 
 ### The data
 

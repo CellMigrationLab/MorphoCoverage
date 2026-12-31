@@ -13,8 +13,8 @@ import numpy as np
 import pandas as pd
 
 from .._identity import row_keys
-from .._wording import percent
-from ..embedding import Embedding
+from .._wording import count, percent
+from ..embedding import Embedding, axis_correlations
 from ..metadata import CONDITION_COLUMN
 from ..sampling_unit.populations import MAX_COMPONENTS, VARIANCE
 from ._html_map_text import combined_words, share_lines
@@ -95,6 +95,8 @@ def _ids(values: pd.Series) -> list[Any]:
 
 # The strongest loadings named under the PCA for each axis (#75).
 TOP_LOADINGS = 3
+# How strongly an axis goes with the named feature nearest to it, by its rank correlation.
+AXIS_WORDS = ((0.7, "strongly"), (0.5, "in part"), (0.0, "weakly"))
 
 
 def _held(result: Report) -> str:
@@ -107,8 +109,10 @@ def _held(result: Report) -> str:
     k = found.populations.settings.get("components")
     if not k:
         return ""
-    many = f"{k} or more" if k >= MAX_COMPONENTS else str(k)
-    return AXES["groups"].format(n=many, share=percent(VARIANCE))
+    many = f"{k} or more PCs" if k >= MAX_COMPONENTS else count(k, "PC")
+    return AXES["groups"].format(
+        pcs=many, hold="holds" if k == 1 else "hold", share=percent(VARIANCE)
+    )
 
 
 def _loading_lines(loadings: pd.DataFrame, explained: tuple[float, float]) -> list[str]:
@@ -128,6 +132,22 @@ def _loading_lines(loadings: pd.DataFrame, explained: tuple[float, float]) -> li
     return lines
 
 
+def named_lines(points: pd.DataFrame, features: Sequence[str]) -> list[str]:
+    """One line per PC of another table's map: the ``TOP_LOADINGS`` named features that go most
+    with it, and how strongly (``AXIS_WORDS``); none without named features."""
+    features = [f for f in features if f"z:{f}" in points and points[f"z:{f}"].notna().any()]
+    if not features:
+        return []
+    found, lines = axis_correlations(points, features), []
+    for axis, side in ((1, "to the right"), (2, "towards the top")):
+        column = found[f"pc{axis}"]
+        first = column.abs().sort_values(ascending=False, kind="stable").index[:TOP_LOADINGS]
+        strength = next(word for least, word in AXIS_WORDS if abs(column[first[0]]) >= least)
+        named = ", ".join(f"{f} {column[f]:+.2f}" for f in first)
+        lines.append(AXES["named"].format(axis=axis, strength=strength, named=named, side=side))
+    return lines
+
+
 def _set(
     embedding: Embedding,
     method: str,
@@ -140,7 +160,7 @@ def _set(
 ) -> dict[str, Any] | None:
     """One map's data: its points, caption (with ``line``, how far the conditions separate in
     it, last), axis titles, arrows and what rides on each point (``_extras``); ``explainable``:
-    the names of the tables of explainable features."""
+    the names of the tables of named features."""
     x, y = (f"{method}1", f"{method}2")
     points = embedding.points.dropna(subset=[x, y])
     if points.empty:
@@ -184,7 +204,7 @@ def _drawing_order(points: pd.DataFrame, order: dict) -> tuple[pd.DataFrame, lis
 
 def space_words(settings: dict[str, Any], explainable: Sequence[str] = ()) -> str:
     """What a map is of: its standardised features, or the feature tables combined
-    (``explainable``: the names of those of explainable features)."""
+    (``explainable``: the names of those of named features)."""
     n = f"{len(settings['features'])} standardised features"
     shares = settings.get("table_shares")
     if shares:  # the combined space of several feature tables (owner, 2026-10-06)

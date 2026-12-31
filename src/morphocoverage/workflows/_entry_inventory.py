@@ -144,6 +144,7 @@ SETUP_FIELDS = MappingProxyType(
         "explainable_tables": Inventoried(
             FROM_EXPORT, (), "the export's explainable tables (coverage.json's tags)"
         ),
+        "table_models": Inventoried(FROM_EXPORT, (), "each versioned table's model"),
         "scales": _setting("entry.scales"),
         "design": _setting("entry.design"),
         "described": Inventoried(
@@ -167,6 +168,7 @@ SETUP_FIELDS = MappingProxyType(
 OTHER_SETTINGS = MappingProxyType(
     {
         "entry.object_set": "the exported object set read",
+        "entry.images": "the page's images, or none",
         "entry.format": "a feature table's format (else its extension)",
         "entry.fovs": "a feature table's FOV table (else rebuilt from the observations)",
         "entry.columns": "a feature table's columns under other names, renamed",

@@ -10,6 +10,14 @@ wells = "in each well"
 plotted = "in the figures of “Do the features differ between conditions?”"
 "not plotted" = "on the map (“Highlight”)"
 
+# In place of the words before it, where each field is a whole well: a number of fields is one of
+# wells, and one advice holds both numbers.
+[whole_wells]
+"2 wells for each condition in each repeat" = """
+2 wells for each condition in each repeat ({MIN_FIELDS} or more to see if you imaged enough)"""
+"fields for each condition in each repeat" = "wells for each condition in each repeat"
+"Fields: at least" = "Wells: at least"
+
 # The analyses not validated by the benchmark yet, and what is said of them.
 [exploratory]
 one = "{names} is exploratory: the method is not validated yet."

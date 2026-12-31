@@ -132,6 +132,10 @@ def test_the_paired_test_note_is_the_report_caution_and_public():
     assert " ".join(note.split()) in " ".join(few.summary().split())
     assert paired_test_note(_discovery(*_tables()).tests) is None
     assert paired_test_note(few.tests.iloc[:0]) is None
+    # Each condition with its own reason: "b" has 3 repeats, "a" only 2.
+    tests = pd.DataFrame({"condition": ["a", "b"], "repeats": [2, 3], "p_paired": [np.nan] * 2})
+    note = paired_test_note(tests)
+    assert "a: fewer than 3 biological repeats" in note and "b: the repeat effects do not" in note
 
 
 def test_cdm_shape_ranks_features_with_one_well_per_condition():

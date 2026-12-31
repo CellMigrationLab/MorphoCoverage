@@ -120,7 +120,7 @@ class Setup:
     - ``intensity_features``: with several controls, declared columns compared between the
       controls for an acquisition gap, beside every declared column whose name contains
       "intensity" (``_acquisition_gap``, owner 2026-10-05).
-    - ``scales``: each explainable feature's scale for the tests across repeats, ``{"area":
+    - ``scales``: each named feature's scale for the tests across repeats, ``{"area":
       "ratio", "velocity": "difference"}`` (plan v2, owner, 2026-10-06; ``check_scales``);
       a feature not named keeps the automatic rule (log ratio when every value is positive).
     - ``feature_tables``: the non-explainable feature tables, each name with its columns,
@@ -128,9 +128,12 @@ class Setup:
       join the maps, the populations, the copy checks and their own fingerprints, never
       novelty or unusual observations (owner, 2026-10-06; ``_feature_space``).
       ``explainable_tables``: the explainable ones (fiberfeatures, CellProfiler), each name
-      with its final columns, explainable features to declare in ``features``; with none
+      with its final columns, named features to declare in ``features``; with none
       declared, every column of them is a feature (owner, 2026-10-06). Both are set by the
       workflows' ``feature_tables=``.
+    - ``table_models``: the model of the tables that are versions of one model, made with other
+      settings (``{"DINOv2 224": "DINOv2", "DINOv2 518": "DINOv2"}``): together they have the
+      weight of one model in the combined space (owner, 30 December 2026).
     - ``normalize``: ``"control_mean"`` divides every feature (the readout
       included) by the mean of the control condition's observations of the
       same repeat (``normalize_to_control``); needs ``control`` to name the
@@ -235,8 +238,9 @@ class Setup:
       ``normalize`` any feature but the readout that is 0, or one same negative value,
       in every observation (share 0), set by the workflows from the tables
       (``_missing_features``), never declared.
-    - ``units``: features' units (``{"Nuclei__area": "um^2"}``), for the figures' axes only; the
-      command-line entry reads them from the feature output.
+    - ``units``: features' units (``{"Nuclei__area": "um^2"}``), for the figures' axes and the
+      warning on the images' pixel sizes only; the command-line entry reads them from the feature
+      output.
 
     Per-plane features (a z-stack measured plane by plane) are split before
     the Setup: ``morphocoverage.planes_as_features`` turns ``area`` into
@@ -277,6 +281,7 @@ class Setup:
     feature_tables: Mapping[str, tuple[str, ...]] | None = None
     intensity_features: tuple[str, ...] = ()
     explainable_tables: Mapping[str, tuple[str, ...]] | None = None
+    table_models: Mapping[str, str] | None = None
     scales: Mapping[str, str] | None = None
     described: ControlSource | None = field(default=None, compare=False)
     targets: Mapping[Any, str] | None = None
@@ -331,13 +336,13 @@ class Setup:
         ``benchmark`` and ``live_session``, so one rule gives one verdict on the
         same data whichever workflow runs it.
         """
-        if self.readout is None:  # embedding-only: no explainable feature
+        if self.readout is None:  # embedding-only: no named feature
             return []
         return [self.readout, *(f for f in self.features if f != self.readout)]
 
     @property
     def embedding_only(self) -> bool:
-        """Whether no explainable feature is declared (no readout): the other feature tables
+        """Whether no named feature is declared (no readout): the other feature tables
         are then all the report reads (owner, 2026-10-06)."""
         return self.readout is None
 
