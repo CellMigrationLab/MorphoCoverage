@@ -40,7 +40,7 @@ def groups(table: pd.DataFrame) -> list[Group]:
     the size of their differences; then the image embeddings, each with its own row, in the same
     order of the conditions."""
     found = [Group(*part, part[2]["kind"].iloc[0] != "feature") for part in _parts(table)]
-    best = sorted(found, key=lambda g: (g.whole, not _reproducible(g.rows).any(), -_size(g.rows)))
+    best = sorted(found, key=lambda g: (g.whole, not _reproducible(g.rows).any(), *_size(g.rows)))
     order = list(dict.fromkeys(g.condition for g in best))
     return sorted(found, key=lambda g: (g.whole, order.index(g.condition)))
 
@@ -63,29 +63,34 @@ def _reproducible(rows: pd.DataFrame) -> pd.Series:
     return rows["result"].eq(rules.REPRODUCIBLE)
 
 
-def _size(rows: pd.DataFrame) -> float:
-    """The largest d shown of the reproducible results, else of all; without a d, the largest
-    mean of the d of each repeat."""
-    shown = rows["d"].astype(float).fillna(rows["difference"]).abs()
-    sizes = shown.where(_reproducible(rows)).dropna()
-    sizes = sizes if len(sizes) else shown.dropna()
-    return float(sizes.max()) if len(sizes) else -1.0
-
-
-def _largest_first(rows: pd.DataFrame) -> pd.DataFrame:
-    """``rows`` by the size of d, the one of the figures (owner, 2026-12-29); without a d (one
-    value in each repeat), by the fold change. Equal ones stay in the order of the ranking."""
+def _sizes(rows: pd.DataFrame) -> pd.DataFrame:
+    """The size of each result: of d, the one of the figures (owner, 2026-12-29), and of its fold
+    change (``×1.25``), which decides where there is no d (one value in each repeat)."""
     folds = rows["change"].astype(str).str.extract(r"^×(\d*\.?\d+)$")[0].astype(float)
-    sizes = pd.DataFrame(
+    return pd.DataFrame(
         {"d": rows["d"].astype(float).abs(), "fold": np.log(folds.where(folds > 0)).abs()}
     )
-    return rows.loc[sizes.sort_values(["d", "fold"], ascending=False, kind="stable").index]
+
+
+def _size(rows: pd.DataFrame) -> tuple[float, ...]:
+    """The place of a condition, the largest first: the largest of ``_sizes`` of its reproducible
+    results, else of all; without a d, the largest mean of the d of each repeat."""
+    sizes = _sizes(rows)
+    sizes["d"] = sizes["d"].fillna(rows["difference"].abs())
+    best = sizes.where(_reproducible(rows)).max().fillna(sizes.max()).fillna(-1.0)
+    return tuple(-best)
+
+
+def largest_first(rows: pd.DataFrame) -> pd.DataFrame:
+    """``rows`` by ``_sizes``. Equal ones stay in the order of the ranking."""
+    sizes = _sizes(rows).sort_values(["d", "fold"], ascending=False, kind="stable")
+    return rows.loc[sizes.index]
 
 
 def counted(rows: pd.DataFrame) -> dict[str, Any]:
     """The values of an answer that counts the reproducible features of ``rows`` and names those
     with the largest difference first."""
-    yes = _largest_first(rows[_reproducible(rows)])
+    yes = largest_first(rows[_reproducible(rows)])
     return {**of(len(yes), len(rows), "feature"), "names": names(yes["feature"])}
 
 
