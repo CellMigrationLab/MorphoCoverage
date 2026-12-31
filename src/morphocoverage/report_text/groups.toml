@@ -41,8 +41,8 @@ assumes = """
 The measured features can tell such groups apart. Other features can give other groups."""
 new_title = "Do some fields hold a new kind of {one}?"
 new_general = """
-A listed field holds at least 3 similar {many} that no other field shows. Some fields are listed
-by chance."""
+A listed field holds at least 3 similar {many} that no other field shows. Fields are also listed
+when there is no new kind, so look at the images."""
 # In Details, above the code that declares a group.
 declare = """
 Is {name} one real state on its images? Then declare it as your rare phenotype: the next report
@@ -60,5 +60,4 @@ found = "{groups} (exploratory)."
 few = "Not known: too few fields."
 none = "No field listed."
 some = "No field listed. Not all repeats could be checked."
-listed = "{fields} listed."
-chance = "{fields} listed. By chance: about {chance}."
+listed = "{fields} listed, with {held} in all."
