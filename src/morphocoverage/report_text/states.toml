@@ -33,28 +33,25 @@ unscored = "{unscored} shuffles left a trial without a score, counted as at leas
 "no variation" = "no feature varies over the compared observations"
 "one shared" = "whole-table score needs two shared repeats ({status})"
 
-# The weights of the feature tables tried on some repeats and judged on another.
+# The weights of the feature tables with the highest score.
 [weights]
 "too few" = """
-Nothing can be judged: choosing weights and checking them needs {MIN_REPEATS} biological repeats that
-hold the same two conditions with {fields} fields of each or more, and there are {held}. The report
-keeps its present weights."""
-"no score" = "Nothing can be judged: {reason}. The report keeps its present weights."
-judged = """
-On a repeat not used to choose them, the chosen weights score {chosen} and the present weights {present}
-(mean of {repeats} repeats, each left out in turn; higher is better). The chosen weights score
-higher in {higher} of {repeats}."""
+No weights can be scored: this needs two conditions that share {repeats} biological repeats or more, with
+{fields} fields of each or more in each repeat. The report keeps its own weights."""
+"no score" = "No weights can be scored: {reason}. The report keeps its own weights."
+best = """
+The best weights for these data: {shares}. They score {score} (is each condition like
+itself, and are the conditions different from each other; higher is better)."""
+unused = "At 0%, a table is not used: {tables}."
+present = "The present weights ({shares}) score {score}."
+same = "These are the present weights."
 alone = "Each table alone: {scores}."
-same = "The choice is the same whichever repeat is left out."
-differs = """
-The choice changes with the repeat left out ({ranges}): the wider these ranges, the less these data
-settle it."""
-suggested = """
-Chosen on all the repeats: {shares}. These weights have no score of their own here: on the
-repeats that chose them it would be too high."""
-kept = "The report keeps its present weights ({shares}); whether to use others is your choice."
+first = "The {n} highest scores: {sets}. Sets with nearly the same score are about as good."
 "fields left out" = "{fields} without a complete observation in every table left out."
-unpaired = "Not read, as they share fewer than {MIN_REPEATS} repeats: {pairs}."
+unpaired = "Not read, as they share fewer than {repeats} repeats: {pairs}."
+kept = """
+The weights were chosen for the highest score on these data, so the score is not a test of a
+difference. The report keeps its own weights."""
 
 # Why the cells of a group were not scored.
 [unusual]

@@ -8,10 +8,9 @@ import pandas as pd
 import pytest
 
 from morphocoverage._table_weights import Tables, mfa_weights
-from morphocoverage.sampling_unit import TrialScoreOptions, score_parameter_trial
-from morphocoverage.sampling_unit._trial_methods import both_together
 from morphocoverage.workflows import Setup, report, try_table_weights
-from morphocoverage.workflows._feature_space import attached, space, space_weights
+from morphocoverage.workflows._feature_space import attached, space
+from morphocoverage.workflows._method_scores import method_scores
 from morphocoverage.workflows.table_weights import _grid
 
 KEY = ["condition", "biological_repeat", "position_id", "label_id"]
@@ -52,76 +51,63 @@ def _found(far, shares=None, **data):
     return try_table_weights(objects, fovs, SETUP, feature_tables=tables, shares=shares)
 
 
-def test_a_table_of_noise_gets_little_and_the_choice_holds_on_the_repeat_left_out():
+def test_a_table_of_noise_gets_little_and_the_best_comes_first():
     found = _found({"clear": 2.0, "noise": 0.0})
-    assert found.present == {"clear": 0.5, "noise": 0.5}
-    assert (found.chosen["noise"] <= 0.2).all() and found.shares["noise"] <= 0.2
-    score = found.table.set_index("weights")["score"]
-    assert score["chosen"] > score["present"] > score["noise alone"]
+    table = found.table
+    assert found.present == {"clear": 0.5, "noise": 0.5} and found.shares["noise"] <= 0.2
+    assert table["score"].is_monotonic_decreasing and len(table) == found.settings["tried"] == 11
+    assert dict(table[["clear", "noise"]].iloc[0]) == found.shares
+    marked = table[table["weights"] != ""].set_index("weights")
+    assert set(marked.index) == {"present", "clear alone", "noise alone"}
+    assert marked.loc["noise alone", "noise"] == 1 and marked.loc["present", "noise"] == 0.5
+    assert marked["score"].idxmin() == "noise alone"
 
 
-def test_with_tables_alike_the_present_weights_are_not_beaten_beyond_chance():
-    gained = []
-    tried = [{"one": one, "two": 1 - one} for one in (0, 0.2, 0.8, 1)]
-    for seed in range(10):
-        found = _found({"one": 1.0, "two": 1.0}, tried, seed=seed)
-        score = found.table.set_index("weights")["score"]
-        gained.append(score["chosen"] - score["present"])
-    # Judged on repeats that did not choose, a choice between equals gains nothing.
-    assert np.mean(gained) < 2 * np.std(gained, ddof=1) / np.sqrt(len(gained))
+def test_equal_scores_keep_the_closest_to_the_present_weights():
+    objects, fovs, tables = _data({"one": 1.0})
+    copy = tables["one"].rename(columns=lambda c: c.replace("one_", "two_"))
+    found = try_table_weights(
+        objects, fovs, SETUP, feature_tables={"one": tables["one"], "two": copy}
+    )
+    assert found.table["score"].to_numpy() == pytest.approx(found.table["score"].iloc[0])
+    assert found.shares == found.present and "These are the present weights." in found.summary()
 
 
-def test_the_labels_of_the_repeat_left_out_do_not_change_its_choice():
-    objects, fovs, tables = _data({"clear": 1.0, "other": 0.7})
-    before = try_table_weights(objects, fovs, SETUP, feature_tables=tables).chosen
-    swap = {"a": "b", "b": "ctrl", "ctrl": "a"}
-    last = fovs["biological_repeat"].eq("r2")
-    new = fovs["condition"].where(~last, fovs["condition"].map(swap))
-    by_field = dict(zip(fovs["position_id"], new, strict=True))
-    held = [t.assign(condition=t["position_id"].map(by_field)) for t in (objects, fovs)]
-    shuffled = {n: t.assign(condition=t["position_id"].map(by_field)) for n, t in tables.items()}
-    after = try_table_weights(*held, SETUP, feature_tables=shuffled).chosen
-    first, second = (t[t["left_out"] == "r2"] for t in (before, after))
-    pd.testing.assert_frame_equal(first, second)
-
-
-def test_the_judged_score_is_the_two_parts_in_the_repeat_left_out():
+def test_the_present_weights_have_the_scores_of_the_report():
     objects, fovs, tables = _data({"clear": 1.0, "other": 0.5})
     found = try_table_weights(objects, fovs, SETUP, feature_tables=tables)
     joined, setup, _ = attached(objects, fovs, SETUP, tables)
-    columns, blocks = space(setup)
-    weights = space_weights(joined, fovs, setup, columns, blocks)  # the report's own
-    options = TrialScoreOptions(aggregate="mean", observation_unit="cell")
-    pairs = [("ctrl", "a"), ("ctrl", "b"), ("a", "b")]
-    parts = [
-        score_parameter_trial(
-            joined, fovs, features=columns, method=m, pairs=pairs, weights=weights, options=options
-        ).repeats
-        for m in ("neighbour_all", "distance")
-    ]
-    own, apart = (p[p["repeat"] == "r1"].rename(columns={"value": "score"}) for p in parts)
-    present = found.table.set_index("weights").loc["present"]
-    assert present["r1"] == pytest.approx(both_together(own, apart)["score"].mean(), abs=1e-12)
-    assert present["score"] == pytest.approx(present[["r0", "r1", "r2"]].astype(float).mean())
+    scores = method_scores(joined, fovs, setup).scores
+    rows = found.table.set_index("weights")
+    (combined,) = set(scores["both"]) - {"clear", "other"}
+    for row, name in (("present", combined), ("clear alone", "clear"), ("other alone", "other")):
+        read = {"itself": "itself", "apart": "apart", "both": "score"}
+        for measure, column in read.items():
+            assert rows.loc[row, column] == pytest.approx(scores[measure][name], abs=1e-12)
 
 
-@pytest.mark.parametrize("repeats", [1, 2])
-def test_with_fewer_than_three_repeats_nothing_is_judged(repeats):
-    found = _found({"one": 1.0, "two": 0.0}, repeats=repeats)
+def test_two_repeats_are_enough_and_one_is_not():
+    assert _found({"clear": 2.0, "noise": 0.0}, repeats=2).shares["clear"] >= 0.8
+    found = _found({"one": 1.0, "two": 0.0}, repeats=1)
     assert found.shares == {} and not len(found.table)
-    assert found.summary().startswith("Nothing can be judged")
-    assert f"there are {repeats}." in found.summary()
+    assert found.summary().startswith("No weights can be scored")
+    assert "share 2 biological repeats" in found.summary()
 
 
-def test_the_summary_gives_no_score_for_the_weights_chosen_on_every_repeat():
-    said = _found({"clear": 1.0, "noise": 0.0}).summary()
-    assert "On a repeat not used to choose them" in said
-    assert "have no score of their own" in said and "keeps its present weights" in said
+def test_the_summary_says_what_a_share_of_0_and_the_score_mean():
+    tried = [{"clear": 1}, {"clear": 9, "noise": 1}]
+    found = _found({"clear": 2.0, "noise": 0.0}, tried)
+    said = found.summary()
+    assert "The best weights for these data: " in said and "The present weights (" in said
+    assert ("a table is not used: noise." in said) == (found.shares["noise"] == 0)
+    assert "The 4 highest scores: " in said and "not a test of a difference" in said
+    assert said.endswith("The report keeps its own weights.")
 
 
-def test_a_choice_is_among_the_shares_given():
+def test_the_shares_given_take_the_place_of_the_grid():
     found = _found({"clear": 1.0, "noise": 0.0}, shares=[{"clear": 3, "noise": 1}])
-    assert found.settings["tried"] == 2 and found.shares == {"clear": 0.75, "noise": 0.25}
+    # Beside them, the present weights and each table alone.
+    assert sorted(found.table["clear"]) == [0, 0.5, 0.75, 1]
     with pytest.raises(ValueError, match="not given"):
         _found({"clear": 1.0, "noise": 0.0}, shares=[{"other": 1}])
     with pytest.raises(ValueError, match="at least 0"):
@@ -172,11 +158,11 @@ def test_shares_weigh_the_tables_by_their_first_axis():
 
 def test_what_was_left_out_is_said():
     objects, fovs, tables = _data({"clear": 1.0, "noise": 0.0})
-    lost = ["b2_0", "b2_1", "b2_2"]  # b keeps one field in r2, so shares two repeats only
+    lost = ["b2_0", "b2_1", "b2_2", "b1_0", "b1_1", "b1_2"]  # b keeps two repeats with one field
     noise = tables["noise"]
     noise.loc[noise["position_id"].isin(lost), [c for c in noise if c not in KEY]] = np.nan
     asked = [{"clear": 1}, {"noise": 1}]
     found = try_table_weights(objects, fovs, SETUP, feature_tables=tables, shares=asked)
-    assert found.settings["fields_left_out"] == 3 and found.settings["pairs"] == [("ctrl", "a")]
-    assert "3 fields without a complete observation" in found.summary()
+    assert found.settings["fields_left_out"] == 6 and found.settings["pairs"] == [("ctrl", "a")]
+    assert "6 fields without a complete observation" in found.summary()
     assert "ctrl and b and a and b" in found.summary()

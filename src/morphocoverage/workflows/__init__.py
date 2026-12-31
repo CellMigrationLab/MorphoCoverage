@@ -33,9 +33,9 @@ Declare the dataset once with a ``Setup``, then:
   ``population_shares(objects, fovs, setup)``: each group of cells of “Are there distinct groups
   of cells?”, its share per condition and biological repeat, the report's exploratory test and a
   figure;
-- ``try_table_weights(objects, fovs, setup, feature_tables=...)``: other weights of the feature
-  tables in "Combined", chosen on some biological repeats and judged on another, beside the
-  report's own, which stay as they are.
+- ``try_table_weights(objects, fovs, setup, feature_tables=...)``: the weights of the
+  feature tables in "Combined" with the highest score on these data, beside the report's own, which
+  stay as they are.
 
 Each returns its results with a ``summary()`` in sentences;
 ``html_report(result, objects, fovs, folder)`` writes a report as one HTML page

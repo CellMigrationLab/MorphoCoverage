@@ -89,7 +89,7 @@ guide is the first run:
    - [Benchmarking](optimise/benchmarking.md): rules scored at matched risk;
    - [Parameter-search scores](optimise/parameter_search_scores.md): one score per trial of a
      segmentation or feature-extraction parameter search, `score_parameter_trial`, the best
-     trial against chance, `max_over_trials_reference`, and other weights of the feature tables,
+     trial against chance, `max_over_trials_reference`, and the best weights of the feature tables,
      `try_table_weights`.
 5. LIVE, in `live/`:
    - [The live session](live/live_session.md): `live_session`, `LiveFolder`, `LiveTables`;

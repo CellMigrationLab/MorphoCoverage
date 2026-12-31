@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 MEASURES = {"itself": "neighbour_all", "apart": "distance", "both": "both"}
 _KEPT = ["condition", "reference", "score", "repeats"]
 # The repeats two conditions must share for their distance.
-_REPEATS = 2
+SHARED_REPEATS = 2
 
 
 class MethodScores(NamedTuple):
@@ -72,18 +72,12 @@ def same_fields(
     return objects[keep[positions]], fovs[keep]
 
 
-def held_repeats(fovs: pd.DataFrame) -> dict[Any, set[Any]]:
-    """The repeats of each condition with ``MIN_FIELDS`` fields of it."""
+def shared_pairs(fovs: pd.DataFrame, least: int) -> list[tuple[Any, Any]]:
+    """Every two conditions that share ``least`` repeats with ``MIN_FIELDS`` fields of each."""
     fields = fovs.groupby([CONDITION_COLUMN, REPEAT_COLUMN], sort=False).size()
     held = {c: set() for c in pd.unique(fovs[CONDITION_COLUMN])}
     for condition, repeat in fields.index[fields >= MIN_FIELDS]:
         held[condition].add(repeat)
-    return held
-
-
-def shared_pairs(fovs: pd.DataFrame, least: int) -> list[tuple[Any, Any]]:
-    """Every two conditions that share ``least`` repeats with ``MIN_FIELDS`` fields of each."""
-    held = held_repeats(fovs)
     return [(a, b) for a, b in combinations(held, 2) if len(held[a] & held[b]) >= least]
 
 
@@ -106,7 +100,7 @@ def _scored(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> MethodSc
     kept, fields = same_fields(objects, fovs, setup, spaces)
     if fields[CONDITION_COLUMN].nunique() < 2:
         return None
-    asked = {"itself": shared_pairs(fields, 1), "apart": shared_pairs(fields, _REPEATS)}
+    asked = {"itself": shared_pairs(fields, 1), "apart": shared_pairs(fields, SHARED_REPEATS)}
     options = TrialScoreOptions(aggregate="mean", random_state=setup.random_state, **setup.common)
     rows, unscored = [], {}
     for name, (columns, blocks) in spaces.items():
@@ -140,8 +134,8 @@ def _scored(objects: pd.DataFrame, fovs: pd.DataFrame, setup: Setup) -> MethodSc
 
 __all__ = [
     "MEASURES",
+    "SHARED_REPEATS",
     "MethodScores",
-    "held_repeats",
     "method_scores",
     "same_fields",
     "shared_pairs",

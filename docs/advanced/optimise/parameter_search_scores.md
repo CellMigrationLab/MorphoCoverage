@@ -98,45 +98,37 @@ condition's own score, so one that does not differ is not hidden by the others.
 **No score sees through a bad layout.** When each condition sits on its own plate, every score rewards
 the plate. Check the winning setting on fields the search never saw, against your default setting.
 
-## Other weights of the feature tables
+## The best weights of the feature tables
 
 In "Combined" the named features count for one half and the image models for the other
-([the rule](../report/feature_tables_and_maps.md)). `try_table_weights` asks whether other weights would separate the
-conditions better in your data. It takes the tables as `report` does:
+([the rule](../report/feature_tables_and_maps.md)). `try_table_weights` finds the weights with the highest score on your
+data. It takes the tables as `report` does:
 
 ```python
 from morphocoverage.workflows import try_table_weights
 
 found = try_table_weights(objects, fovs, setup, feature_tables={"DINOv2": dino, "Cell-DINO": cell_dino})
 print(found.summary())
-found.table     # the score on the repeats left out: chosen weights, present weights, each table alone
-found.chosen    # the shares chosen without each repeat, then with all of them
-found.shares    # the shares chosen with all the repeats
+found.shares    # the best share of each table
+found.table     # every set of shares tried, the best first
 ```
 
 - **What is tried.** Each table's share of "Combined", in equal steps from 0 to 100%: tenths with 2 tables, fifths with
-  3, thirds with 4, larger steps with more, at most 21 sets of shares and always the present rule.
-  `shares=[{"DINOv2": 3, "Cell-DINO": 1}, ...]` tries your own instead.
-- **How they are chosen.** By the score `both` above, its mean over every two conditions, on all the biological
-  repeats but one. When two sets score the same, the closest to the present rule is kept.
-- **How they are judged.** On the repeat left out: its own neighbours, and the distance between its fields along the
-  direction that the other repeats show. Each repeat is left out in turn.
-- **Which score to expect.** Only the one in `found.table`. The best of many scores is too high on the repeats that
-  chose it, so that score is not given, and `found.shares` comes without one: the table judges this way of choosing, not
-  that exact set.
+  3, thirds with 4, larger steps with more, at most 21 sets of shares. A table at 0% is not used.
+  `shares=[{"DINOv2": 3, "Cell-DINO": 1}, ...]` tries your own instead. The present weights and each table alone are
+  always tried, and named in the column `weights`.
+- **How they are scored.** By the score `both` above, its mean over every two conditions, on all the biological repeats:
+  the score of the ranking in the report. `itself` and `apart` are its two parts. When two sets score the same, the
+  closest to the present weights is kept.
+- **How to read it.** Sets with nearly the same score are about as good. The weights were chosen for the highest score on
+  these data, so the score is not a test of a difference.
 
-On a public JUMP subset (4 conditions, 3 repeats, 216 fields, one row a field; named features, DINOv2 and Cell-DINO) the chosen
-weights scored 3.10 on the repeats left out, the present ones 2.89 and DINOv2 alone 3.05. The chosen share of the
-named features went from 0 to 20% with the repeat left out.
+On a public JUMP subset (4 conditions, 3 repeats, 216 fields, one row a field; named features, DINOv2 and Cell-DINO) the best
+weights are DINOv2 80% and Cell-DINO 20%, with a score of 3.13; DINOv2 80% and named features 20% score 3.12, DINOv2
+alone 3.08 and the present weights 2.88. With a table of noise beside DINOv2, the noise gets 0%.
 
-**This assumes** that the repeats left out are like the ones you will image next. The scores have no test: with 3
-repeats, a higher score in 3 of 3 is still little evidence. When the tables are equally good, choosing gains nothing and can
-cost a little. A table alone with the highest score was not chosen on other repeats, so read it as a description. The scale of the
-columns is measured on all the repeats, without reading their conditions. The scores differ from those of
-the ranking in the report, which takes the median over the repeats.
-
-It needs 3 repeats that hold the same two conditions with 2 fields of each; with fewer it says that nothing can be judged.
-The report keeps its own weights, and has no setting for others.
+It needs two conditions that share 2 repeats, with 2 fields of each in both; without them it says that no weights can be
+scored. The report keeps its own weights, and has no setting for others.
 
 ## Pairs
 

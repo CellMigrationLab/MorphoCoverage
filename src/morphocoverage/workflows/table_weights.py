@@ -1,21 +1,13 @@
-"""Other weights of the feature tables in "Combined", tried and judged (owner, 30 December 2026).
+"""Other weights of the feature tables in "Combined": the best ones for these data (owner, 31
+December 2026).
 
-``try_table_weights`` takes the tables as ``report`` does and tries a grid of shares for them (a
-table's share of the combined space, ``_table_weights``), the present rule always among them. The
-score is ``both`` of ``score_parameter_trial`` (is each condition like itself, and are the
-conditions different from each other), its mean over every two conditions, on the values as
-measured.
-
-- **Chosen** on all the repeats but one: the tables without that repeat are weighted and scored,
-  and the shares with the highest score are kept (equal scores: those closest to the present rule).
-- **Judged** on the repeat left out: the neighbours searched in it, and the distance between its
-  fields along the direction that the other repeats show. Its conditions never enter a choice; its
-  values do enter the scale of the columns, as in the report.
-- Each repeat is left out in turn, beside the present rule and each table alone.
-
-The score of the chosen shares on the repeats that chose them is the best of many, so too high: it
-is not in the result. The shares chosen on all the repeats are given without a score, and the
-report's weights never change. A description: nothing is tested.
+``try_table_weights`` takes the tables as ``report`` does and scores a grid of shares for them (a
+table's share of the combined space, ``_table_weights``), the present rule and each table alone
+always among them. The score is ``both`` of ``score_parameter_trial`` (is each condition like
+itself, and are the conditions different from each other), its mean over every two conditions, on
+all the repeats and on the values as measured: for the present weights, the score of "Combined" in
+the report. The highest is the best, and of equal ones the closest to the present rule. A
+description of these data: nothing is tested, and the report's weights never change.
 """
 
 from __future__ import annotations
@@ -24,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import combinations, pairwise
 from math import comb
-from typing import Any, NamedTuple
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -33,22 +25,18 @@ from .._checks import is_number
 from .._field_identity import with_field_identity
 from .._frozen import owned
 from .._single_levels import single_levels
-from .._table_weights import Tables, mfa_weights
 from .._wording import count, listing, percent
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..sampling_unit._text_bank import section
-from ..sampling_unit._trial_methods import ALL, MIN_FIELDS, both_together
-from ..sampling_unit.contrast_repeats import MIN_REPEATS
+from ..sampling_unit._trial_methods import ALL, MIN_FIELDS
 from ..sampling_unit.trial_score import (
     SCORED,
-    Scoring,
     TrialScore,
     TrialScoreOptions,
-    compared_trial,
-    scored_trial,
+    score_parameter_trial,
 )
-from ._feature_space import attached, complete_z, space
-from ._method_scores import held_repeats, same_fields, shared_pairs
+from ._feature_space import attached, space, space_weights
+from ._method_scores import SHARED_REPEATS, same_fields, shared_pairs
 from ._missing_features import read_together
 from ._pairing import paired_inputs
 from ._sampling_unit import with_sampling_unit
@@ -57,24 +45,23 @@ from .setup import Setup
 
 TEXT = section("states").weights
 
-CHOSEN, PRESENT, ALONE = "chosen", "present", "{} alone"
-ALL_REPEATS = "none"  # the row of ``chosen`` with no repeat left out
+PRESENT, ALONE = "present", "{} alone"
 # The grid: the finest equal steps (at most tenths) with no more than this many sets of shares.
 MOST_TRIED, FINEST = 21, 10
+FIRST = 5  # the sets of shares that ``summary()`` names
 Shares = dict[str, float]
 
 
-@owned("table", "chosen", "shares", "present", "settings")
+@owned("table", "shares", "present", "settings")
 @dataclass(frozen=True)
 class TableWeights:
-    """``table``: the score on the repeats left out, their mean (``score``) then one column per
-    repeat, for the ``chosen`` weights, the ``present`` ones and each table alone; ``chosen``: the
-    shares chosen without each repeat, then with all of them (``left_out`` is ``none``); ``shares``:
-    those of all the repeats (empty when nothing can be judged); ``present``: the report's own;
+    """``table``: every set of shares tried, the best first: ``weights`` (``present``, a table
+    ``alone``, else empty), the share of each table, the two parts of the score (``itself``, each
+    condition like itself; ``apart``, the conditions different from each other) and the ``score``;
+    ``shares``: the best (empty when nothing can be scored); ``present``: the report's own;
     ``settings``."""
 
     table: pd.DataFrame
-    chosen: pd.DataFrame
     shares: Shares
     present: Shares
     settings: dict[str, Any]
@@ -82,39 +69,6 @@ class TableWeights:
     def summary(self) -> str:
         """What was found, in plain sentences."""
         return self.settings["said"]
-
-
-class _Read(NamedTuple):
-    """What every set of shares is scored on: the tables, the ``Setup``, the space's ``columns`` and
-    ``blocks``, the ``pairs`` of conditions, and each field's and each observation's repeat."""
-
-    objects: pd.DataFrame
-    fovs: pd.DataFrame
-    setup: Setup
-    columns: list[str]
-    blocks: Tables
-    pairs: list[tuple[Any, Any]]
-
-    def without(self, repeat: Any) -> _Read:
-        """The same without one repeat."""
-        objects, fovs = (t[t[REPEAT_COLUMN].ne(repeat)] for t in (self.objects, self.fovs))
-        return self._replace(objects=objects, fovs=fovs)
-
-    def scores(self, tried: Sequence[Shares]) -> list[TrialScore]:
-        """The score ``both`` of the space with each of these shares; the tables are checked and
-        put in order once."""
-        z = complete_z(self.objects, self.fovs, self.setup, self.columns)
-        options = TrialScoreOptions(
-            aggregate="mean", random_state=self.setup.random_state, **self.setup.common
-        )
-        scoring = Scoring(self.columns, "both", pairs=self.pairs, options=options)
-        found = compared_trial(self.objects, self.fovs, scoring)
-        if isinstance(found, TrialScore):  # no score, with its reason
-            return [found] * len(tried)
-        weights = (mfa_weights(z, self.columns, self.blocks.weighted(s)) for s in tried)
-        return [
-            scored_trial(found._replace(trial=found.trial._replace(weights=w))) for w in weights
-        ]
 
 
 def _normed(shares: Mapping[str, float], names: Sequence[str]) -> Shares:
@@ -141,96 +95,56 @@ def _grid(names: Sequence[str]) -> list[Shares]:
 
 
 def _tried(present: Shares, shares: Sequence[Mapping[str, float]] | None) -> list[Shares]:
-    """The sets of shares to choose from: the present ones first, then the closest to them, so a tie
-    keeps the closest."""
+    """The sets of shares to score, each once, the closest to the present ones first."""
     names = list(present)
     others = _grid(names) if shares is None else [_normed(s, names) for s in shares]
-
-    def far(other: Shares) -> float:
-        return sum((other[n] - present[n]) ** 2 for n in names)
-
-    others = sorted(
-        (o for o in others if not np.allclose(list(o.values()), list(present.values()))), key=far
-    )
-    return [present, *others]
+    others += [_normed({name: 1.0}, names) for name in names]
+    once = {tuple(np.round(list(s.values()), 9)): s for s in (*others, present)}
+    return sorted(once.values(), key=lambda s: sum((s[n] - present[n]) ** 2 for n in names))
 
 
-def _best(scored: Sequence[TrialScore]) -> int:
-    """The place of the highest score, the first of equal ones."""
-    return int(np.nanargmax(np.round([found.score for found in scored], 12)))
-
-
-def _in_repeat(found: TrialScore, repeat: Any) -> float:
-    """The score ``both`` read in one repeat: from the two parts' values in it."""
-    if found.status != SCORED:
-        return np.nan
-    values = found.repeats[found.repeats["repeat"].eq(repeat)].rename(columns={"value": "score"})
-    own = values["reference"].eq(ALL)
-    return float(both_together(values[own], values[~own])["score"].mean())
+def _row(shares: Shares, present: Shares, found: TrialScore) -> dict[str, Any]:
+    """The row of ``TableWeights.table`` of one set of shares: each part of the score as the report
+    reads it, the median of a condition's (or a pair's) repeats, then the mean."""
+    alone = [ALONE.format(name) for name, share in shares.items() if share == 1]
+    name = PRESENT if shares == present else "".join(alone)
+    medians = found.repeats.groupby(["condition", "reference"])["value"].median()
+    own = medians.index.get_level_values("reference") == ALL
+    parts = {"itself": medians[own].mean(), "apart": medians[~own].mean()}
+    return {"weights": name, **shares, **parts, "score": found.score}
 
 
 def _said_shares(shares: Mapping[str, float]) -> str:
     return listing([f"{name} {percent(share)}" for name, share in shares.items()], len(shares))
 
 
-def _said(
-    table: pd.DataFrame, chosen: pd.DataFrame, present: Shares, unpaired: list, lost: int
-) -> str:
+def _said(table: pd.DataFrame, present: Shares, unpaired: list, lost: int) -> str:
     """The result in plain sentences."""
-    rows = table.set_index("weights")
-    repeats = rows.drop(columns="score")
-    higher = int((repeats.loc[CHOSEN].round(12) > repeats.loc[PRESENT].round(12)).sum())
-    score = {name: f"{round(value, 2) + 0.0:.2f}" for name, value in rows["score"].items()}
-    alone = [f"{name} {score[ALONE.format(name)]}" for name in present]
-    folds, final = chosen.iloc[:-1][list(present)], chosen.iloc[-1][list(present)]
-    moved = [n for n in present if folds[n].min() < folds[n].max()]
-    ends = [f"{n} {percent(folds[n].min())} to {percent(folds[n].max())}" for n in moved]
-    ranges = listing(ends, len(ends))
-    lines = [
-        TEXT["judged"].format(
-            chosen=score[CHOSEN],
-            present=score[PRESENT],
-            repeats=repeats.shape[1],
-            higher=higher,
-        ),
+    names = list(present)
+    said = [_said_shares(row) for row in table[names].to_dict("records")]
+    score = [
+        "without a score" if np.isnan(value) else f"{round(value, 2) + 0.0:.2f}"
+        for value in table["score"]
+    ]
+    at = {name: i for i, name in enumerate(table["weights"]) if name}
+    alone = [f"{name} {score[at[ALONE.format(name)]]}" for name in names]
+    unused = [name for name in names if table[name].iloc[0] == 0]
+    first = [f"{shares} ({value})" for shares, value in zip(said[:FIRST], score, strict=False)]
+    now = at[PRESENT]
+    lines = [TEXT["best"].format(shares=said[0], score=score[0])]
+    if unused:
+        lines.append(TEXT["unused"].format(tables=listing(unused, len(unused))))
+    lines += [
+        TEXT["present"].format(shares=said[now], score=score[now]) if now else TEXT["same"],
         TEXT["alone"].format(scores=listing(alone, len(alone))),
-        TEXT["suggested"].format(shares=_said_shares(final)),
-        TEXT["differs"].format(ranges=ranges) if ranges else TEXT["same"],
+        TEXT["first"].format(n=len(first), sets="; ".join(first)),
     ]
     if lost:
         lines.append(TEXT["fields left out"].format(fields=count(lost, "field")))
     if unpaired:
-        lines.append(TEXT["unpaired"].format(pairs=listing([f"{a} and {b}" for a, b in unpaired])))
-    return " ".join([*lines, TEXT["kept"].format(shares=_said_shares(present))])
-
-
-def _judged(
-    read: _Read, repeats: list[Any], tried: list[Shares], whole: list[TrialScore]
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """``TableWeights.table`` and ``TableWeights.chosen``, from the scores of ``tried`` on every
-    repeat (``whole``) and on every repeat but one."""
-    names = list(tried[0])
-    alone = [_normed({name: 1.0}, names) for name in names]
-    # A table alone is most often in the grid: it is not scored twice.
-    scored = whole if all(s in tried for s in alone) else read.scores(alone)
-    of = tried if scored is whole else alone
-    single = {ALONE.format(n): scored[of.index(s)] for n, s in zip(names, alone, strict=True)}
-    kept = []
-    for repeat in repeats:
-        kept.append(_best(read.without(repeat).scores(tried)))
-    kept.append(_best(whole))
-    rows = {CHOSEN: [whole[i] for i in kept[:-1]], PRESENT: [whole[0]] * len(repeats)}
-    rows |= {name: [found] * len(repeats) for name, found in single.items()}
-    scores = pd.DataFrame(
-        [[_in_repeat(f, r) for f, r in zip(held, repeats, strict=True)] for held in rows.values()],
-        columns=repeats,
-    )
-    table = pd.concat(
-        [pd.DataFrame({"weights": list(rows), "score": scores.mean(axis=1)}), scores], axis=1
-    )
-    chosen = pd.DataFrame([tried[i] for i in kept])
-    chosen.insert(0, "left_out", [*repeats, ALL_REPEATS])
-    return table, chosen
+        pairs = listing([f"{a} and {b}" for a, b in unpaired])
+        lines.append(TEXT["unpaired"].format(repeats=SHARED_REPEATS, pairs=pairs))
+    return "\n".join([*lines, TEXT["kept"]])
 
 
 def try_table_weights(
@@ -241,11 +155,11 @@ def try_table_weights(
     feature_tables: Mapping[str, Any] | None = None,
     shares: Sequence[Mapping[str, float]] | None = None,
 ) -> TableWeights:
-    """Other weights of the feature tables in "Combined", chosen on some biological repeats and
-    judged on another (see the module). The tables and ``feature_tables`` are those of ``report``;
-    ``shares`` gives the sets of shares to try, each ``{table: share}``, in the place of the grid.
-    Needs two feature tables (``ValueError``); with fewer than 3 repeats to compare, nothing is
-    judged and ``summary()`` says so. The report's own weights never change."""
+    """The weights of the feature tables in "Combined" with the highest score on these data, beside
+    every other set tried (see the module). The tables and ``feature_tables`` are those of
+    ``report``; ``shares`` gives the sets of shares to try, each ``{table: share}``, in the place of
+    the grid. Needs two feature tables (``ValueError``) and two conditions that share 2 repeats;
+    without them ``summary()`` says so. The report's own weights never change."""
     objects, fovs, *_ = with_sampling_unit(objects, fovs, setup)
     objects, fovs, given, setup, *_ = paired_inputs(
         objects, fovs, setup, feature_tables, strict=True
@@ -265,29 +179,33 @@ def try_table_weights(
     settings = {"score": "both", "tried": len(tried)}
 
     def nothing(said: str) -> TableWeights:
-        empty = pd.DataFrame(columns=["weights", "score"]), pd.DataFrame(columns=["left_out"])
-        return TableWeights(*empty, {}, present, {**settings, "said": said})
+        empty = pd.DataFrame(columns=["weights", *present, "itself", "apart", "score"])
+        return TableWeights(empty, {}, present, {**settings, "said": said})
 
+    few = TEXT["too few"].format(repeats=SHARED_REPEATS, fields=MIN_FIELDS)
     if not {CONDITION_COLUMN, REPEAT_COLUMN} <= set(fovs):
-        return nothing(TEXT["too few"].format(held=0, fields=MIN_FIELDS))
+        return nothing(few)
     kept, fields = same_fields(objects, fovs, setup, {"": (columns, blocks)})
-    held, pairs = held_repeats(fields), shared_pairs(fields, MIN_REPEATS)
-    lost = len(fovs) - len(fields)
+    pairs, lost = shared_pairs(fields, SHARED_REPEATS), len(fovs) - len(fields)
     settings |= {"fields_left_out": lost, "pairs": pairs}
     if not pairs:
-        most = max((len(held[a] & held[b]) for a, b in combinations(held, 2)), default=0)
-        return nothing(TEXT["too few"].format(held=most, fields=MIN_FIELDS))
-    read = _Read(kept, fields, setup, columns, blocks, pairs)
-    whole = read.scores(tried)
-    if whole[0].status != SCORED:
-        return nothing(TEXT["no score"].format(reason=whole[0].reason))
-    shared = set().union(*(held[a] & held[b] for a, b in pairs))
-    repeats = [r for r in pd.unique(fields[REPEAT_COLUMN]) if r in shared]
-    table, chosen = _judged(read, repeats, tried, whole)
-    unpaired = [pair for pair in combinations(held, 2) if pair not in pairs]
-    settings["said"] = _said(table, chosen, present, unpaired, lost)
-    final = {name: float(chosen[name].iloc[-1]) for name in present}
-    return TableWeights(table, chosen, final, present, settings)
+        return nothing(few)
+    options = TrialScoreOptions(aggregate="mean", random_state=setup.random_state, **setup.common)
+    same = {"features": columns, "method": "both", "pairs": pairs, "options": options}
+    rows = []
+    for one in tried:
+        weights = space_weights(kept, fields, setup, columns, blocks.weighted(one))
+        found = score_parameter_trial(kept, fields, weights=weights, **same)
+        if one == present and found.status != SCORED:
+            return nothing(TEXT["no score"].format(reason=found.reason))
+        rows.append(_row(one, present, found))
+    table = pd.DataFrame(rows).sort_values(
+        "score", ascending=False, kind="stable", key=lambda s: s.round(12), ignore_index=True
+    )
+    every = combinations(pd.unique(fields[CONDITION_COLUMN]), 2)
+    settings["said"] = _said(table, present, [pair for pair in every if pair not in pairs], lost)
+    best = {name: float(table[name].iloc[0]) for name in present}
+    return TableWeights(table, best, present, settings)
 
 
 __all__ = ["TableWeights", "try_table_weights"]
