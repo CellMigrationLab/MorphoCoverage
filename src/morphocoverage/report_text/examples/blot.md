@@ -82,7 +82,25 @@ Reproducible: drug_A: 1 of 1 feature; drug_B: 0 of 1 feature.
 
 ### Every feature against the control
 
-No heatmap: too few values for Cohen's d. The figures below show the changes.
+Colour, and number where it fits: the fold change · ✓ reproducible
+
+**Legend**
+
+Which features differ from the control, and how much?
+
+Each square compares one condition with control. It shows the fold change, as the values are too few for Cohen's d. The conditions with a reproducible result come first, the largest change first.
+
+Fold change: in each repeat, the mean of the condition divided by the mean of control; then the geometric mean of the repeats. Blue: lower than control. Red: higher. The colour is full from ×2 or ×0.5. The grey middle: almost no difference. A fold change says nothing of the spread of the values. Point at a square for its numbers.
+
+The control, control: the others are compared with it.
+
+✓ Reproducible: the paired t-test on the means of 5 repeats gives p ≤ 0.05.
+
+Ranked by the largest difference (|d|), then the features without a d, by the p of the paired t-test on the repeat means.
+
+For a figure legend
+
+Difference of each feature from control. Colours and numbers show the fold change: the mean of the condition divided by the mean of control in each repeat, then the geometric mean of the repeats (red, higher; blue, lower; full colour at ×2 or ×0.5). Ticks (✓), p ≤ 0.05 in a two-sided paired t-test on the means of n = 5 biological repeats. P values were not corrected for multiple comparisons. Grey, the control (control).
 
 ### The feature
 
@@ -266,7 +284,7 @@ Slow technical changes between repeats, batches or plates are not checked: each 
 
 ## Where are my results?
 
-In 12 files. Open Details to save them.
+In 14 files. Open Details to save them.
 
 **Details**
 
@@ -293,6 +311,10 @@ figures/band_pairs.csv | 1 kB
 figures/band_repeats.csv | 2 kB
 
 figures/feature_discovery.csv | 1 kB
+
+figures/heatmap.pdf | 12 kB
+
+figures/heatmap.png | 21 kB
 
 figures/heatmap_d.csv | 0 kB
 

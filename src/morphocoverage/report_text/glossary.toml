@@ -13,6 +13,11 @@ Every test, rule and term the report uses, in plain words, with where it appears
 it comes from. Generated from `report_text/glossary.toml` (the HTML report prints the same
 entries); edit them there."""
 
+# What is said of the cells of a well or a field, and what stands there when each is a whole well.
+[whole_wells]
+"Cells of one well share its conditions, so one well" = "One well"
+"cells of one field, and the fields of one well or repeat, share" = "cells of one repeat share"
+
 [terms."Reading the report"."Status markers"]
 meaning = """
 What each answer found: ✅ yes or a clear answer (a condition differs across repeats, enough was

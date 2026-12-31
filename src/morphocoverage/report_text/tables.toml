@@ -130,14 +130,17 @@ hover = "{table}, {condition}: {distance} SD from the control"
 "hover, p" = "; p on the repeats {p}"
 distance = """
 How far the mean of the condition is from the mean of the control, over all the columns of the row,
-in SD of the observations inside a condition. It has no direction (never below 0), and chance alone
+in SD of the observations inside a condition. A mean is that of the field means: each field counts the same. It has no direction (never below 0), and chance alone
 gives some distance. Compare the rows with one another, not with Cohen's d of one feature."""
 tick = """
-Reproducible: the condition moves away from the control in the same direction in the repeats (one-sided
-paired t-test on the repeats, p ≤ {ALPHA}, not corrected for the number of tests)."""
+Reproducible: the condition moves away from the control in the same direction in the repeats
+(one-sided t-test on the repeats, p ≤ {ALPHA}, not corrected for the number of tests). Each repeat is
+measured in the direction of the other repeats. They share these directions, so t is made smaller and p
+larger than in a plain paired t-test. For an embedding, this test alone decides."""
 dash = "Not tested."
 paper = """
-Distance between each condition and {against} in the embeddings, in units of the pooled standard deviation
-within conditions (mean of the repeats).{parts} Ticks (✓), p ≤ {ALPHA} in a one-sided paired t-test on the
-repeats, not corrected for multiple comparisons."""
+Distance between each condition and {against} in the embeddings, as the length of the mean shift over the
+repeats in units of the pooled standard deviation within conditions.{parts} Ticks (✓), p ≤ {ALPHA} in a
+one-sided t-test on the projections of each repeat's shift on that of the other repeats, with t multiplied by
+√((n − 2)/(2(n − 1))), n being the number of repeats; not corrected for multiple comparisons."""
 "paper, parts" = " Rows show all columns together, then the columns of each channel alone."

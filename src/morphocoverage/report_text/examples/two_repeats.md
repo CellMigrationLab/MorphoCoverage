@@ -116,7 +116,7 @@ a | 62% | 66% | 47%
 
 For a figure legend
 
-Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 2 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, and each table alone, normalised values), within the same biological repeat, excluding the same field. No statistical test was performed.
+Similarity of cells within each condition. Bars show the percentage of the 10 nearest neighbours of a cell that belong to the same condition (median of n = 2 biological repeats; dots, individual repeats). Black lines, percentage expected by chance. Neighbours were searched over all features (Combined, and each table alone, normalised values; embeddings, values centred in each biological repeat), within the same biological repeat, excluding the same field. No statistical test was performed.
 
 Which features separate the conditions best? A small dot is one condition, or two conditions compared. The large dot is the mean of the small dots. “Both together” is made from the two other scores.
 
@@ -204,7 +204,7 @@ One condition or two conditions compared. Point at it for its name.
 
 For a figure legend
 
-Separation of the conditions by each set of features, on the values as measured (n = 2 biological repeats). Large dots, mean of the small dots. Like itself (small dots, one condition, median of the repeats), share of the nearest neighbours of a cell that belong to the same condition, corrected for the share expected by chance (0, chance; 1, all). At most 10 neighbours are read, fewer when a condition has fewer cells to offer, among the cells of all conditions in the same biological repeat (at most 2,000 drawn at random), excluding the same field or technical repeat. Every field counts the same. Different from each other (small dots, two conditions, median of the repeats), Cohen's d between the field means of two conditions in one biological repeat, along the direction of their mean difference in the other repeats (features scaled by their median and MAD). Below 0: the repeats do not differ in the same direction. Both together (small dots, two conditions, median of the repeats), log2(1 + s x d), s being the mean like-itself score of the two conditions (0 when below chance) and d the distance between them, as shown in the two other graphs. When d is below 0, the score is as much below 0. No statistical test was performed.
+Separation of the conditions by each set of features, on the values as measured (n = 2 biological repeats). Large dots, mean of the small dots. Like itself (small dots, one condition, median of the repeats), share of the nearest neighbours of a cell that belong to the same condition, corrected for the share expected by chance (0, chance; 1, all). At most 10 neighbours are read, fewer when a condition has fewer cells to offer, among the cells of all conditions in the same biological repeat (at most 2,000 drawn at random), excluding the same field or technical repeat. Every field counts the same. Different from each other (small dots, two conditions, median of the repeats), Cohen's d between the field means of two conditions in one biological repeat, along the direction of their mean difference in the other repeats (features scaled by their median and MAD). Below 0: the repeats do not differ in the same direction. Both together (small dots, as for the distance), log2(1 + s x d), s being the mean like-itself score of the two conditions (0 when below chance) and d the distance between them, as shown in the two other graphs. When d is below 0, the score is as much below 0. No statistical test was performed.
 
 The order is for these data and these conditions only. When two means are close, compare the small dots. When most neighbours are alike, only the distance and both together can still rise. “Side by side” reads normalised or centred values, this ranking the values as measured, so the two can differ. Test the chosen features on new repeats. A condition that is always in the same wells can also look separated.
 
@@ -290,7 +290,7 @@ Cells that are alike are put in groups, whatever their condition. All groups are
 
 2 groups (exploratory).
 
-Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). P1, when it is there, is all the rest: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
+Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). No p is given when the difference is exactly the same in every repeat, for example 100% against 0%: the test needs some variation. P1, when it is there, is the rest of one search: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
@@ -382,15 +382,15 @@ All the columns of an embedding are read together, as one answer for each condit
 
 **Legend**
 
-0.00 How far the mean of the condition is from the mean of the control, over all the columns of the row, in SD of the observations inside a condition. It has no direction (never below 0), and chance alone gives some distance. Compare the rows with one another, not with Cohen's d of one feature.
+0.00 How far the mean of the condition is from the mean of the control, over all the columns of the row, in SD of the observations inside a condition. A mean is that of the field means: each field counts the same. It has no direction (never below 0), and chance alone gives some distance. Compare the rows with one another, not with Cohen's d of one feature.
 
-✓ Reproducible: the condition moves away from the control in the same direction in the repeats (one-sided paired t-test on the repeats, p ≤ 0.05, not corrected for the number of tests).
+✓ Reproducible: the condition moves away from the control in the same direction in the repeats (one-sided t-test on the repeats, p ≤ 0.05, not corrected for the number of tests). Each repeat is measured in the direction of the other repeats. They share these directions, so t is made smaller and p larger than in a plain paired t-test. For an embedding, this test alone decides.
 
 – Not tested.
 
 For a figure legend
 
-Distance between each condition and ctrl in the embeddings, in units of the pooled standard deviation within conditions (mean of the repeats). Ticks (✓), p ≤ 0.05 in a one-sided paired t-test on the repeats, not corrected for multiple comparisons.
+Distance between each condition and ctrl in the embeddings, as the length of the mean shift over the repeats in units of the pooled standard deviation within conditions. Ticks (✓), p ≤ 0.05 in a one-sided t-test on the projections of each repeat's shift on that of the other repeats, with t multiplied by √((n − 2)/(2(n − 1))), n being the number of repeats; not corrected for multiple comparisons.
 
 ### The best-ranked features
 
@@ -598,9 +598,9 @@ This assumes: Your samples are typical. More fields cannot show whether other sa
 
 ### How it is calculated
 
-In each draw, whole fields are taken at random for each condition in each repeat. The same field can be taken again. The difference from the control is calculated in each repeat, divided by the SD of the cells of both conditions (as in Cohen's d), and averaged over the repeats. The number in the table is half the width of the middle 95% of these differences.
+In each draw, whole fields are taken at random for each condition in each repeat. The same field can be taken again. The difference from the control is calculated in each repeat, in SD of the cells of both conditions, and averaged over the repeats. The number in the table is 1.96 times the standard error of this average. The SD is that of the cells you have, the same in every draw: it can change too with other fields, most for a very large difference, and this is not counted.
 
-The limits (0.2 SD, or a fifth of the difference) are a choice. “Close to the limit”: less than 10% away from it. A new calculation could give the other answer.
+The limits (0.2 SD, or a fifth of the difference, the mean of the repeats) are a choice. “Close to the limit”: less than 10% away from it. A new calculation could give the other answer.
 
 With fewer than 3 repeats, the number is the one expected with 3 repeats like yours.
 

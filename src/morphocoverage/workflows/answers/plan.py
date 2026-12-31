@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 import numpy as np
@@ -13,6 +13,7 @@ from ...sampling_unit import result_rules as rules
 from ...sampling_unit._text_bank import section
 from ...sampling_unit.repeat_plan import MAX_REPEATS
 from .compared import why_not_result
+from .conditions import FEW
 from .next_time import at_least, donors, span
 from .words import Words, about, capital, held, names
 
@@ -53,7 +54,7 @@ _PLAIN = {rules.FIVE_FIELDS: "five fields", rules.TWO_WELLS: "two wells"}
 def add(words: Words, row: Any) -> list[str]:
     """What to add for one result, a line each."""
     said = []
-    for what in _advices(row):
+    for what in _advices(words, row):
         kind, values = _PLAIN.get(what, ""), {}
         if what == rules.MORE_FIELDS:
             said.append(_fields(words, row, "fields", "many fields"))
@@ -74,10 +75,12 @@ def add(words: Words, row: Any) -> list[str]:
     return [*said, TEXT.follow.get(row.follow, capital(row.follow))] if row.follow else said
 
 
-def _advices(row: Any) -> list[str]:
-    """The advices of one result; a number of fields says more than the least that is needed."""
+def _advices(words: Words, row: Any) -> list[str]:
+    """The advices of one result; a number of fields says more than the least that is needed, and
+    where each field is a whole well the advice on wells says both."""
     given = row.advice.split("; ")
     more = rules.MORE_FIELDS in given and np.isfinite(row.fields_needed)
+    more = more or (words.whole_wells and rules.TWO_WELLS in given)
     return [what for what in given if not (more and what == rules.FIVE_FIELDS)]
 
 
@@ -110,7 +113,7 @@ def lines(
     that the next experiment is said for (``next_time.planned``); NaN when it gives no number.
     ``most``: only the so many advices, the first of the rules and those that concern most
     results, with the repeats ``planned``; how many are left out is said."""
-    given = pd.Series([_advices(row) for row in rows.itertuples()], rows.index)
+    given = pd.Series([_advices(words, row) for row in rows.itertuples()], rows.index)
     held = {w: rows[given.map(lambda all_, w=w: w in all_).astype(bool)] for w in rules.ADVICE}
     held = {what: own for what, own in held.items() if what != rules.NOTHING and len(own)}
     first = sorted(held, key=lambda what: (what != next(iter(held)), -len(held[what])))[:most]
@@ -131,6 +134,22 @@ def lines(
             more = _advice(words, rules.MORE_FIELDS, own, rows, word, planned, brief)
             said.insert(1, TEXT.lines["size"].format(more=f"{more[:1].lower()}{more[1:]}"))
     return said
+
+
+def once(said: Sequence[list[str]], keep: str = "") -> tuple[list[str], list[list[str]]]:
+    """The lines that each of ``said`` holds, to be said once (never ``keep``), and what is left of
+    each."""
+    every = [x for x in said[0] if x != keep and all(x in own for own in said)]
+    every = every if len(said) > 1 else []
+    return every, [[x for x in own if x not in every] for own in said]
+
+
+def by_condition(said: Sequence[list[str]]) -> tuple[str, list[list[str]]]:
+    """What to add for every condition, in a sentence, and what is left of the lines of each
+    (``said``); with ``FEW`` conditions, each keeps its own."""
+    every, own = once(said, TEXT.lines["shown"]) if len(said) > FEW else ([], list(said))
+    advice = " ".join(every).removesuffix(".")
+    return TEXT.every_condition.format(advice=advice) if every else "", own
 
 
 def _many(needed: pd.Series) -> str:

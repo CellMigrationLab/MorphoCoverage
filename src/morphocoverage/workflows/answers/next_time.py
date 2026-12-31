@@ -221,7 +221,9 @@ def answer(
     if len(table) and table["advice"].str.contains(rules.TWO_WELLS, regex=False).any():
         advice = section("plan").in_words[rules.TWO_WELLS]
         said.append(words(TEXT.fields["wells"], advice=capital(advice)))
-    said += [fields(words, needs, table), repeats(words, needs, table, conditions)]
+    # Where each field is a whole well, the wells are said already.
+    said += [] if said and words.whole_wells else [fields(words, needs, table)]
+    said.append(repeats(words, needs, table, conditions))
     if wells := int(table["advice"].str.contains(rules.MORE_WELLS).sum()) if len(table) else 0:
         said.append(words(TEXT.fields["more wells"], of=count(wells, "result")))
     if brief:

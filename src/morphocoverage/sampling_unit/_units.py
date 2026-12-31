@@ -35,7 +35,7 @@ Shared-private: every public-looking name here is used by ``contrast`` and
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from itertools import combinations
 from math import comb
 from typing import Any
@@ -50,6 +50,7 @@ from .._wording import UNPAIRED_COLUMN, UNPAIRED_REPEAT_COLUMN, column_word, lis
 from ..metadata import REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, empty_values
 from ..schema import ValidatedInput, canonical_fields, fov_values
 from ..statistics import cohen_d, mean_is_zero, monte_carlo_p
+from ._common import Groups
 from ._field_means import _scaled_sides, field_means
 from ._field_sums import (  # noqa: F401  (_separations, _direct_separations: tests read them)
     _direct_parts,
@@ -198,12 +199,12 @@ def resolve_unit(
     return name, None
 
 
+Side = tuple[list[list[np.ndarray]], int]
+
+
 def side_units(
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
-    feature: str,
-    chosen: list[dict[str, Any]],
-    technical_col: str | None,
-) -> tuple[list[list[np.ndarray]], int]:
+    all_groups: Groups, feature: str, chosen: list[dict[str, Any]], technical_col: str | None
+) -> Side:
     """The fields (arrays of the feature, NaN dropped) of each unit of a side, and the field count.
 
     One inner list per unit: per analysis group, one per technical repeat
@@ -214,10 +215,9 @@ def side_units(
     (``canonical_fields``) and each field's values sorted, so every draw made
     from these arrays is the same for the same data.
     """
-    by_key = {group_key(g): d for g, d in all_groups}
     units, acquired = [], 0
     for key in sorted(group_key(group) for group in chosen):
-        data = by_key[key]
+        data = all_groups.by_key[key]
         order = canonical_fields(data)
         values = fov_values(data, data.feature_values(feature))
         per_field = [np.sort(values[i]) for i in order]
@@ -231,21 +231,32 @@ def side_units(
     return units, acquired
 
 
-def values_per_repeat(
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
+def compared_units(
+    all_groups: Groups,
     feature: str,
-    chosen: list[dict[str, Any]],
-) -> list[int]:
+    compared: Iterable[tuple[list[dict[str, Any]], list[dict[str, Any]]]],
+    technical_col: str | None,
+) -> Iterator[tuple[Side, Side]]:
+    """The ``side_units`` of the treated and the control groups of each of ``compared``
+    (``sides``); the control is read once for the conditions in a row that share it, those of
+    one repeat (``contrasts_of``)."""
+    read, control = [], ([], 0)
+    for treated, controls in compared:
+        if controls != read:
+            read, control = controls, side_units(all_groups, feature, controls, technical_col)
+        yield side_units(all_groups, feature, treated, technical_col), control
+
+
+def values_per_repeat(all_groups: Groups, feature: str, chosen: list[dict[str, Any]]) -> list[int]:
     """How many values each repeat of a side holds, for a comparison over the whole table
     (``contrast_cells.too_few_values``): by the column the groups name their repeats in (an
     unpaired design's biological repeats, else its repeat folders); one number, the side's
     total, when the table names none."""
-    by_key = {group_key(g): d for g, d in all_groups}
     named = (UNPAIRED_REPEAT_COLUMN, UNPAIRED_COLUMN, REPEAT_COLUMN)
     sizes: dict[Any, int] = {}
     for group in chosen:
         repeat = next((identity_key(group[c]) for c in named if c in group), None)
-        values = by_key[group_key(group)].feature_values(feature)
+        values = all_groups.by_key[group_key(group)].feature_values(feature)
         sizes[repeat] = sizes.get(repeat, 0) + int(np.count_nonzero(~np.isnan(values)))
     return [n for n in sizes.values() if n]
 

@@ -63,14 +63,14 @@ def feature_contrasts(
     )
 
 
-def enough_by_feature(
+def every_contrast(
     prepared: pd.DataFrame, fovs: pd.DataFrame, setup: Setup, discovery: Any = None
-) -> FeatureEnough | None:
-    """The contrast of every declared feature, or ``None`` with one feature, no control or no
-    interval for any; ``prepared`` holds the values they read (normalised as declared)."""
+) -> dict[str, Any]:
+    """The contrast of every declared feature, none with one feature or no control;
+    ``prepared`` holds the values they read (normalised as declared)."""
     features = list(setup.columns)
     if len(features) < 2 or not setup.compares:
-        return None
+        return {}
     ordered = in_order(features, discovery)
     # One light contrast per feature, in worker processes when the setup allows them; the
     # tables are checked once for the few features of one job.
@@ -83,7 +83,12 @@ def enough_by_feature(
     found = map_units(
         feature_contrasts, jobs, workers, done=lambda n: said(min(n * size, len(ordered)))
     )
-    contrasts = dict(zip(ordered, [c for part in found for c in part], strict=True))
+    return dict(zip(ordered, [c for part in found for c in part], strict=True))
+
+
+def enough_by_feature(contrasts: dict[str, Any], discovery: Any = None) -> FeatureEnough | None:
+    """The ``contrasts`` (``every_contrast``) as "Did I image enough?" reads them, or ``None``
+    with no interval for any."""
     if not any(c.table["d_low"].notna().any() for c in contrasts.values()):
         return None  # no feature with an interval
     # Each feature's p-values across repeats are the discovery's, one test each.
