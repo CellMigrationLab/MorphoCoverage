@@ -18,13 +18,13 @@ from morphocoverage.plots_pairwise import PANEL_TITLES
 from morphocoverage.sampling_unit import result_rules as rules
 from morphocoverage.sampling_unit._discovery_tests import NO_SPREAD
 from morphocoverage.workflows import _html_figures, _html_next, _html_plan
-from morphocoverage.workflows._html_answers import next_table
+from morphocoverage.workflows._html_answers import glance_table, next_table
 from morphocoverage.workflows._html_figures import TOO_FEW
 from morphocoverage.workflows._html_heatmap import heatmap
 from morphocoverage.workflows._html_map_sets import only_features
 from morphocoverage.workflows._html_style import CSS
 from morphocoverage.workflows._populations import enriched
-from morphocoverage.workflows._said import _share, in_tables
+from morphocoverage.workflows._said import _share, _to_add, in_tables
 from morphocoverage.workflows.answers import (
     compared,
     conditions,
@@ -542,3 +542,28 @@ def test_a_table_of_whole_wells_is_advised_in_wells_and_once():
     # Several cells in a well, or several fields, keep both.
     assert len(plan.lines(WORDS, rows, brief=True)) == 2
     assert len(plan.lines(Words(alone=True), rows, brief=True)) == 2
+
+
+def test_the_advice_that_is_the_same_for_every_condition_is_said_once():
+    """ "At least 2 wells" stood in each of the 62 rows of "In short"."""
+    few = ["More repeats.", "At least 2 wells."]
+    said = [few, few[1:], *[[f"More fields for {n} features.", few[1]] for n in range(5)]]
+    every, own = plan.by_condition(said)
+    assert every == "To add for every condition: At least 2 wells."
+    assert own == [few[:1], [], *[[f"More fields for {n} features."] for n in range(5)]]
+    # With few conditions each keeps its own, and what is not an advice is never moved.
+    assert plan.by_condition(said[: conditions.FEW]) == ("", said[: conditions.FEW])
+    shown = [["Shown with the data you have."]] * 9
+    assert plan.by_condition(shown) == ("", shown)
+    # The whole table: each condition's line still names it, and an empty one is a dash.
+    names = [f"drug{i}" for i in range(conditions.FEW + 1)]
+    rows = [_rows(condition=name, advice=rules.TWO_WELLS, wells=1) for name in names]
+    rows[0] = rows[0].assign(advice=f"{rules.MORE_REPEATS}; {rules.TWO_WELLS}")
+    held = conditions.groups(pd.concat(rows, ignore_index=True))
+    page = glance_table(WORDS, held, np.nan, "ctrl")
+    assert page.count("At least 2 wells") == 1 and page.count("<li>–</li>") == conditions.FEW
+    add = _to_add(WORDS, None, held)
+    assert add.text.endswith("can come from the well, not from the condition.")
+    assert [name for name, _ in add.lines] == ["drug0"]
+    (_, (line,)), *_ = _to_add(WORDS, None, held[:1]).lines
+    assert line.endswith("can come from the well, not from drug0.")

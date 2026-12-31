@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 import numpy as np
@@ -13,6 +13,7 @@ from ...sampling_unit import result_rules as rules
 from ...sampling_unit._text_bank import section
 from ...sampling_unit.repeat_plan import MAX_REPEATS
 from .compared import why_not_result
+from .conditions import FEW
 from .next_time import at_least, donors, span
 from .words import Words, about, capital, held, names
 
@@ -133,6 +134,22 @@ def lines(
             more = _advice(words, rules.MORE_FIELDS, own, rows, word, planned, brief)
             said.insert(1, TEXT.lines["size"].format(more=f"{more[:1].lower()}{more[1:]}"))
     return said
+
+
+def once(said: Sequence[list[str]], keep: str = "") -> tuple[list[str], list[list[str]]]:
+    """The lines that each of ``said`` holds, to be said once (never ``keep``), and what is left of
+    each."""
+    every = [x for x in said[0] if x != keep and all(x in own for own in said)]
+    every = every if len(said) > 1 else []
+    return every, [[x for x in own if x not in every] for own in said]
+
+
+def by_condition(said: Sequence[list[str]]) -> tuple[str, list[list[str]]]:
+    """What to add for every condition, in a sentence, and what is left of the lines of each
+    (``said``); with ``FEW`` conditions, each keeps its own."""
+    every, own = once(said, TEXT.lines["shown"]) if len(said) > FEW else ([], list(said))
+    advice = " ".join(every).removesuffix(".")
+    return TEXT.every_condition.format(advice=advice) if every else "", own
 
 
 def _many(needed: pd.Series) -> str:

@@ -61,15 +61,17 @@ def glance_table(
     keys = ("conditions", "enough", "plan")
     head = "".join(f'<th><a href="#{k}">{_t(s)}</a></th>' for k, s in zip(keys, said, strict=True))
     body = []
-    for group in held:
-        differs, imaged, add = short.row(words, group, planned, full=full)
-        todo = "".join(f"<li>{_t(line)}</li>" for line in add)
+    rows = [short.row(words, group, planned, full=full) for group in held]
+    every, adds = plan.by_condition([add for *_, add in rows])
+    for group, (differs, imaged, _), add in zip(held, rows, adds, strict=True):
+        todo = "".join(f"<li>{_t(line)}</li>" for line in add or [plan.TEXT.nothing_more])
         differs = _tick(conditions.status(group.rows)) + _t(differs)
         imaged = _tick(enough.status(group.rows)) + _t(imaged)
         cells = (_t(group.name), differs, imaged, f'<ul class="short">{todo}</ul>')
         body.append(f"<tr>{''.join(f'<td>{cell}</td>' for cell in cells)}</tr>")
     inside = f"<thead><tr><th>condition</th>{head}</tr></thead><tbody>{''.join(body)}</tbody>"
-    return folded_rows(inside, len(body), "conditions", "even")
+    above = f"<p>{_t(every)}</p>" if every else ""
+    return above + folded_rows(inside, len(body), "conditions", "even")
 
 
 def _tick(status: Status) -> str:
@@ -179,9 +181,8 @@ def plan_view(words: Words, answers: Any) -> tuple[str, str, dict[str, str]]:
 
     adds = {(row.feature, row.condition): plan.add(words, row) for row in table.itertuples()}
     # What is added for every result is said once, above the table.
-    first, *others = adds.values()
-    every = [x for x in first if others and all(x in own for own in others)]
-    every = [x for x in every if x != capital(rules.NOTHING)]
+    every, left = plan.once(list(adds.values()), capital(rules.NOTHING))
+    adds = dict(zip(adds, left, strict=True))
 
     def cell(row: Any) -> tuple[str, str]:
         key = (str(row.feature), str(row.condition))
@@ -190,7 +191,7 @@ def plan_view(words: Words, answers: Any) -> tuple[str, str, dict[str, str]]:
         said = (
             f"{' '.join(marks.get(key, []))} <strong>{_t(plan.result(words, row))}{fold}</strong>"
         )
-        own = [_t(x) for x in adds[row.feature, row.condition] if x not in every]
+        own = [_t(x) for x in adds[row.feature, row.condition]]
         add = f'<br><span class="note">{"<br>".join(own)}</span>' if own else ""
         return f"{said.strip()}{add}", _GREEN if good else ""
 
