@@ -1,5 +1,7 @@
 # AGENTS.md - MorphoCoverage
 
+> To **use** the program for an analysis, read [docs/usage.md](docs/usage.md); this file is for changing the code.
+
 > This file is the authoritative engineering context for any AI agent or contributor working in this repository. Read it completely before taking action, and read `docs/advanced/common/project_aim.md` before changing any estimator, scientific claim, validation design, or stopping rule. Prefer repository evidence, tests, and documented scientific contracts over assumptions.
 
 ## 0. Aim and rules for cells, fields and repeats (owner, 22 December 2026)
@@ -724,6 +726,7 @@ data/
                            # cell_chance.py: the cell-level test's chance without an effect,
                            # does_the_advice_hold.py: the report's advice followed, against the truth) and results;
                            # decisions/: the benchmark fixed before its runs (docs/common/validation.md, owner 2026-10-06)
+                           # and its results (decisions/results/README.md)
     synthetic/             # a constructed end-to-end dataset with known answers (make_synthetic.py, expected.json)
     scenarios/             # one small dataset per kind of input (tables, controls, normalisation, unit, wells,
                            # targets; edge designs; user mistakes) with the truth (make_scenarios.py, README.md)

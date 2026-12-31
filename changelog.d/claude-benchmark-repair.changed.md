@@ -1,0 +1,1 @@
+- The benchmark behind the rules (`docs/common/validation.md`) follows the rules the owner decided: P1 measures the exploratory test, the paired test and the verdict on both, P5 counts the false results a report holds by its number of features, and neither chooses anything. One command runs any module on one computer, stops after a given time and goes on where it stopped.

@@ -8,8 +8,6 @@ Intervals (95% unless the rule spends its error over the looks):
   units resampled;
 - ``cluster_se``: the ratio-estimator SE over fields (``statistics.object_weighted_mean_se``)
   with a t quantile on the fields with cells less one;
-- ``two_stage_bootstrap``: wells, then fields within each drawn well, with replacement
-  (percentile, no widening);
 - ``block_bootstrap``: moving blocks of consecutive fields in acquisition order, length
   ``ceil(k^(1/3))`` (Künsch 1989), for spatially or temporally correlated fields;
 - ``bonferroni_looks``: ``cluster_se`` at level ``1 - alpha / K`` for ``K`` planned looks;
@@ -73,29 +71,6 @@ def nested_bootstrap(
     return bootstrap_nested(list(units.values()), np.mean, n_boot=n_boot, rng=rng)
 
 
-def two_stage_bootstrap(
-    fields: Sequence[np.ndarray], wells: Sequence[str] | None, rng: np.random.Generator, n_boot: int
-) -> tuple[float, float, float]:
-    """Wells, then fields within each drawn well, with replacement (percentile)."""
-    sums, counts = _pooled(fields)
-    if (counts > 0).sum() < 2:
-        return _NAN
-    labels = (
-        np.zeros(len(fields), dtype=int)
-        if wells is None
-        else np.unique(wells, return_inverse=True)[1]
-    )
-    groups = [np.flatnonzero(labels == g) for g in np.unique(labels)]
-    draws = np.empty(n_boot)
-    for b in range(n_boot):
-        chosen = [groups[i] for i in rng.integers(0, len(groups), len(groups))]
-        picked = np.concatenate([g[rng.integers(0, len(g), len(g))] for g in chosen])
-        total = counts[picked].sum()
-        draws[b] = sums[picked].sum() / total if total > 0 else np.nan
-    low, high = np.nanpercentile(draws, [2.5, 97.5])
-    return float(sums.sum() / counts.sum()), float(low), float(high)
-
-
 def block_bootstrap(
     fields: Sequence[np.ndarray], rng: np.random.Generator, n_boot: int
 ) -> tuple[float, float, float]:
@@ -153,5 +128,4 @@ __all__ = [
     "confidence_sequence",
     "nested_bootstrap",
     "spending_levels",
-    "two_stage_bootstrap",
 ]

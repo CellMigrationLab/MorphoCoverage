@@ -919,8 +919,7 @@ every verdict rests on such repeats (`feature_discovery.csv`: `repeat_sd`, `fiel
 `near_identical`). The limit follows each feature's own fields: before, it was a fifth of the
 median over the family, and a feature that hardly varies, such as solidity, fell under it
 without agreeing more than its fields allow. With one field a side in a repeat the fields
-cannot tell, and nothing is flagged. The test itself is unchanged; a moderated paired t borrowing the family's variance (limma-style
-empirical Bayes) is one of the methods module P1 of the [validation protocol](../../common/validation.md) compares.
+cannot tell, and nothing is flagged. The test itself is unchanged.
 
 **The median beside the mean** (owner, 26 December 2026). The tables of the changes also give
 the change of the median, in the same terms (`median_change`: each repeat's median against its
