@@ -132,7 +132,7 @@ median and MAD). Below 0: the repeats do not differ in the same direction."""
 title = "Both together"
 axis = "log2(1 + like itself x distance) (0: none; no upper limit)"
 paper = """
-Both together (small dots, {dots}), log2(1 + s x d), s being the mean like-itself score of the two conditions (0
+Both together (small dots, as for the distance), log2(1 + s x d), s being the mean like-itself score of the two conditions (0
 when below chance) and d the distance between them, as shown in the two other graphs. When d is below 0, the
 score is as much below 0."""
 
@@ -165,8 +165,9 @@ pca = "PC1 and PC2 explain {first} and {second} of the variance. Arrows show {dr
 umap = "UMAP was calculated with n_neighbors = {neighbors} and min_dist = {distance}."
 neighbours = """
 Similarity of {many} within each condition. {bar} Black lines, percentage expected by chance.
-Neighbours were searched over all features ({space}{view} values), within the same biological
+Neighbours were searched over all features ({space}{view} values{centred}), within the same biological
 repeat{apart}. No statistical test was performed."""
+centred = "; embeddings, values centred in each biological repeat"
 "apart, fields" = ", excluding the same field"
 "apart, wells" = """
 , excluding the same field and, for conditions with several wells, the same well"""
@@ -177,8 +178,8 @@ condition (median of n = {repeats}; dots, individual repeats)."""
 Bars show the percentage of the {k} nearest neighbours of {a} {one} that belong to the same
 condition (one biological repeat)."""
 similar = """
-Pairwise distances between conditions over all features (n = {repeats}). (A) Distance between the
-means of two conditions, in units of the standard deviation {scale}, after subtracting the
+Pairwise distances between conditions over all features (n = {repeats}). (A) Root mean square
+difference between the means of two conditions per feature, in units of the standard deviation {scale}, after subtracting the
 distance expected by chance{mean}. Darker blue, more similar.{through} Features with a rank correlation of about {ALIKE}
 or more were counted once. The tree was built by {CLUSTERING}; blue branches were recovered in at
 least {TRUSTED} of the trees when the {mixed} were resampled. (B) {within}. (C) {across}.{key}"""
@@ -202,8 +203,9 @@ P values of randomization tests that shuffle the {mixed} of the two conditions{e
 how = """
 Point at a square for its numbers. Enlarge a figure to read them all."""
 A = """
-The distance over all the features, in {scale}, the mean of the repeats. 0: no further apart
-than when the fields of both are mixed. Features that say nearly the same count once ({features}
+The typical difference of one feature (root mean square over all of them), in {scale}, less what
+chance gives, the mean of the repeats. 0: no further apart than when the fields of both are mixed.
+With few fields, a large difference reads smaller than it is. Features that say nearly the same count once ({features}
 in {groups}).{tables}"""
 Tree = """
 The closest conditions are joined first ({CLUSTERING}). It is not a test: a tree always draws
@@ -213,8 +215,8 @@ B = """
 Exploratory: the fields of both conditions are mixed at random in each repeat. Green: p of 0.05
 or less. Risk of false positives when repeats are different."""
 C = """
-Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats.
-The features that differ can be others in each repeat. Green: p of 0.05 or less."""
+Reproducible: is the distance larger than chance across the repeats? A t-test on the repeats,
+on the log of the distance over that of chance. The features that differ can be others in each repeat. Green: p of 0.05 or less."""
 "†" = """
 Never in the same repeat: the distance goes through {control} and can hold a difference between
 the repeats. No test."""
@@ -223,7 +225,7 @@ tables = " {Weight}."
 compare = """
 “Combined” reads all the feature tables together. The other buttons make the same
 figures from one table alone. Compare which conditions are close in each. The numbers of two tables
-are not on one scale."""
+are not on one scale, nor are the distances in SD of the other sections, which are calculated in other ways."""
 "not tested B" = "B: too few fields to mix."
 "not tested C" = "C: fewer than {MIN_REPEATS} repeats hold both."
 "furthest from the control" = """
