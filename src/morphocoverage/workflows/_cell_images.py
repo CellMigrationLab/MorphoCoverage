@@ -66,8 +66,9 @@ def recorded_images(output: Path, object_set: object, asked: object = None) -> C
         folder = Path(str(asked or run["folder"]))
         numbered = mask["representation"] == "instances"
         return CellImages(folder, mask["source_type"], _measured_on(output), numbered)
+    # fallback: an output that names no images has no pictures
     except (OSError, ValueError, KeyError, TypeError, StopIteration):
-        return None  # fallback: an output that names no images has no pictures
+        return None
 
 
 def _measured_on(output: Path) -> str | None:
@@ -78,8 +79,9 @@ def _measured_on(output: Path) -> str | None:
     try:
         held = json.loads((output / ENTRY_FILENAME).read_text(encoding="utf-8"))
         return held["run_folder"]["run_manifest_sha256"]
+    # fallback: not known, so the run is not compared; each file still is
     except (OSError, ValueError, KeyError, TypeError):
-        return None  # fallback: not known, so the run is not compared; each file still is
+        return None
 
 
 def with_images(result: Any, images: CellImages | None) -> Any:

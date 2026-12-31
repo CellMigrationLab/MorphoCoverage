@@ -75,7 +75,7 @@ def pictures_card(built: Any) -> tuple[str, None] | None:
         return None
     try:
         view, legend = _section(built, images)
-    except NoPictures as why:
+    except NoPictures as why:  # fallback: the section says why
         said = built.words(TEXT.why[why.key], **{"folder": images.run_folder, **why.values})
         return card("pictures", said, about=" ", assumes=""), None
     return card("pictures", view=_STYLE + view, details=legend), None
