@@ -12,7 +12,7 @@ import pandas as pd
 
 from .._identity import row_keys
 from .._style import SINGLE_LEVEL
-from .._wording import listing, percent, percent_fine
+from .._wording import count, listing, percent, percent_fine
 from ..data_check import validate_input_tables
 from ..feature_tables import COMBINED, EXPLAINABLE
 from ..metadata import CONDITION_COLUMN
@@ -95,6 +95,7 @@ def _about(found: Any, words: Words, few: bool, mapped: bool = True) -> str:
     repeats = populations.table["repeats"].max() > 1
     said = {
         groups.TEXT.table: True,
+        _compared(tests): tests is not None and bool(tests["p_paired"].notna().any()),
         groups.TEXT.none_apart: none_apart(found),
         groups.TEXT.several: len(populations.settings.get("spaces") or ()) > 1,
         groups.TEXT.one_repeat: repeats,
@@ -105,6 +106,14 @@ def _about(found: Any, words: Words, few: bool, mapped: bool = True) -> str:
         groups.TEXT.too_few: few,
     }
     return " ".join(text for text, true in said.items() if true)
+
+
+def _compared(tests: pd.DataFrame | None) -> str:
+    """How many groups were compared with the control, and how many p values that gave."""
+    tested = [] if tests is None else tests.loc[tests["p_paired"].notna(), "feature"]
+    counted = {"groups": count(len(set(tested)), "group")}
+    counted["comparisons"] = count(len(tested), "comparison")
+    return groups.TEXT.compared.format(**counted)
 
 
 def _described(found: Any, row: dict[str, Any], many: str) -> list[str]:

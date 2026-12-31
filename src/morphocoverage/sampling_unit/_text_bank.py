@@ -45,6 +45,7 @@ RULES = {
     "NEAR": percent(rules.NEAR),
     "NEIGHBOURS": f"{K}",
     "NOT_CORRECTED": NOT_CORRECTED,
+    "ONE_IN": f"{1 / ALPHA:g}",
     "POWER": percent(POWER),
     "RARE_CHANCE": rate(rules.RARE_CHANCE),
     "RARE_FIELDS_IN": f"{1 / rules.RARE_SHARE:g}",
