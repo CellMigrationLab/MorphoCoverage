@@ -100,6 +100,8 @@ answer after a rotation of the embedding.
   Its errors are small: in every design, 95% of the stops are within 9% of the mean.
 - The protocol's own choice, a confidence sequence, passes (0.1 to 3.6%). It needs 50 fields on
   average, and says "enough" within the 60 fields of a well in only 52% of the samples.
+- **Harder designs** (1,000 experiments each): 10 to 39% too early. Worst when the wells are imaged one
+  after another (39%; the confidence sequence 28%) and when neighbouring fields are alike (32%; 14%).
 - More fields do not repair the well. With one well, the well itself is more than 5% from the
   sample's mean in 44% of the samples (75% for very skewed values); with 6 wells, in 6%.
 - **In simulated tissue** (`p4_tissue.csv`), 5% too early without structure, 18 to 21% with structure
