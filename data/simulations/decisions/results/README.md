@@ -19,8 +19,10 @@ the run.
 - SD: the spread of the cells. "False": found where nothing differs.
 - **Uncertainty** (95% interval of the simulation): with 10,000 experiments at most 1 point on each
   side, and 0.4 near 5%; with 1,000 at most 3.1; with 250 (P7) at most 6.2.
-- Unless said otherwise: 15 fields of 20 cells for each condition and repeat, one well (P6: 30 fields of about
-  40 cells; P7: 10 fields). Repeats hold 20% of the variance, fields 10%, wells 5%. "Wells differ more": 15%, as in the public set idr0028.
+- Unless said otherwise: 15 fields of 20 cells for each condition and repeat, one well
+  (P6: 30 fields of about 40 cells; P7: 10 fields). Repeats hold 20% of the variance, fields 10%,
+  wells 5%. "Wells differ more": 15%, as in the public set idr0028.
+- "Harder designs" are the stress tests of the protocol. They have no limit and choose nothing.
 
 ## P1: one feature
 
@@ -28,10 +30,14 @@ the run.
 effect, 10,000 experiments each.
 
 - **False:** 4.9% on average (4.3 to 5.3%), against an aim of 5%.
+- **Harder designs**, no effect: 3.7 to 6.0% in 16 designs (1,000 experiments each), such as skewed
+  values, lost cells or very uneven fields. In 32 mixed designs of 250 experiments: 2.8 to 8.4%
+  (each up to 3.4 points either side), where the exploratory test gives a candidate in 42 to 91%.
 - The exploratory test alone gives a candidate in 66% (43 to 84%), because wells and fields differ.
   When nothing varies but the cells, it gives 4.6 to 5.7%. The chance that the report's formula gives is
   54% on average, so it is too low here.
-- The 95% interval of the paired test holds the truth in 94 to 96% of the experiments of each design.
+- The 95% interval of the paired test holds the truth in 94 to 96% of the experiments of each design
+  (92 to 97% in the mixed ones).
 
 | Real difference, called reproducible | 3 repeats | 4 repeats | 6 repeats |
 |---|---|---|---|
@@ -84,12 +90,14 @@ answer after a rotation of the embedding.
 
 - **The exploratory shuffle of the fields is no evidence of an effect.** With one well that is not
   named and 20 cells per field, its p is 0.05 or less in 97 to 99% of the experiments without an
-  effect; with one image per field, in 16 to 21%. The fields of one well are alike, and the shuffle
-  takes them as independent. "Reproducible" does not use this test.
+  effect; with uneven fields in 40%, in an embedding of
+  few real dimensions in 77%, and with one image per field in 16 to 21%.
+  The fields of one well are alike, and the shuffle takes them as independent. "Reproducible" does not use this test.
 - **The shift between repeats** (centring): the present median and the three simple alternatives
-  leave the same error, to 0.001. The two stronger corrections are not better overall.
+  leave the same error, to 0.001 (0.002 with uneven fields). The two stronger
+  corrections are not better overall.
 - The three tests for a change of distribution are positive in practically every experiment without an effect
-  when a field holds 20 cells (24 to 42% with one image). None can be used.
+  when a field holds 20 cells (81 to 93% with uneven fields, 24 to 42% with one image). None can be used.
 
 ## P4: when to stop imaging, for a mean
 
@@ -105,7 +113,7 @@ answer after a rotation of the embedding.
 - More fields do not repair the well. With one well, the well itself is more than 5% from the
   sample's mean in 44% of the samples (75% for very skewed values); with 6 wells, in 6%.
 - **In simulated tissue** (`p4_tissue.csv`), 5% too early without structure, 18 to 21% with structure
-  and fields at random, and 30 to 61% with fields side by side.
+  and fields at random, and 30 to 61% with fields side by side. Fields spread out: 2 to 18%.
 
 ## P5: a report with many features
 
@@ -128,8 +136,10 @@ answer after a rotation of the embedding.
 
 - **No method passes for the share of cells.** Each cell as independent: wrong in 4.6 to 61%. The
   better methods, which count fields: 2.3 to 8.0%, and 36 to 40% with fields side by side.
+- **Harder designs** for these methods: wrong in 22 to 59% when the cells lie in crowded patches, and in
+  11 to 37% when labels are often wrong (6% with a correction for known label errors).
 - For the share of fields that hold such a cell, Wilson's interval passes (3.9 to 5.0%), but not
-  with fields side by side (24%).
+  with fields side by side (24%) or when other cells get the label by mistake (up to 66%).
 - **Fields chosen on an overview** (`scout.csv`): when the overview shows the region, 5 fields find it
   in every experiment, against 11% at random. The cells are then counted 14 times too often; fields
   at random beside them keep the right number.
@@ -141,6 +151,8 @@ answer after a rotation of the embedding.
 - **Without any group, 41% of the reports (37 to 44%) call at least one group different.** The test
   of one group is right (2.6% of the groups tested): a report lists 14, 19 and 28 groups with 3, 4
   and 6 repeats, and tests each.
+- Other data where no share differs: 23 to 32% of the reports with a rare group, 35% with a group that
+  overlaps the rest, and 31 to 34% without a group in an embedding or when fields differ more.
 - A clear group (20% of the cells) with the same share: called different in 5.7% (4.3 to 7.6%).
 
 | A real group whose share differs: found and called different | 3 repeats | 4 repeats | 6 repeats |
@@ -162,6 +174,7 @@ answer after a rotation of the embedding.
 | Ordinary | 30 | 17% | 17% | 98% | 7% |
 | Fields differ more | 60 | 18% | 18% | 83% | 17% |
 | Fields side by side | 60 | 17% | 23% | 91% | 47% |
+| Values with extreme cells (heavy tails) | 60 | 25% | 29% | 65% | 18% |
 | Read as true for other wells | 30 | 17% | 34% | 92% | 90% |
 
 - Right on average for the well imaged, with fields spread out. Not for other wells, nor for fields
@@ -184,10 +197,12 @@ answer after a rotation of the embedding.
 **Question:** how many are marked when nothing is unusual?
 
 - **Unusual cells:** 1.1 to 1.2% of the control's cells, as intended, but 2.5 to 2.7% of the
-  condition's, 7.5% when wells differ more, and 28% when the mean moves by 1 SD.
+  condition's, 3.1 to 3.8% with fields that differ more, 15 features or 5 fields, 7.5% when wells
+  differ more, and 28% when the mean moves by 1 SD.
 - A planted state (2% of the cells) is marked in 98% of its cells at 4 SD, and in 38% at 2 SD.
 - **New kinds: the stated rate is far too low.** 4.2% of the fields are marked, where the report's
-  calculation gives 0.4%. With 15 features: 16% (stated 5%). With 5 fields per well: 22% (stated 9%).
+  calculation gives 0.4%. With 15 features: 16% (stated 5%). With 5 fields per well: 22% (stated 9%). When
+  fields differ more: 10%, and with very skewed values: 8.5% (both stated 0.4%).
 - A real new kind of 12 cells in one field is found in 99%, one of 5 cells in 59% (5 SD away).
 
 ## P11: the separation score
@@ -195,7 +210,8 @@ answer after a rotation of the embedding.
 **Question:** what does it read when nothing differs?
 
 - With one well for each condition and repeat: 59% of the neighbours are of the same condition, where
-  chance gives 48%; 77% when wells differ more. More repeats do not help.
+  chance gives 48%; 77% when wells differ more, and
+  64% with 384 columns. More repeats do not help.
 - With two named wells: 33%, as by chance. The score cannot tell a treatment from a single well.
 
 ## Limits missed
