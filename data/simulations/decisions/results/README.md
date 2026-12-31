@@ -19,8 +19,8 @@ the run.
 - SD: the spread of the cells. "False": found where nothing differs.
 - **Uncertainty** (95% interval of the simulation): with 10,000 experiments at most 1 point on each
   side, and 0.4 near 5%; with 1,000 at most 3.1; with 250 (P7) at most 6.2.
-- Unless said otherwise: 15 fields of 20 cells for each condition and repeat, one well. Repeats hold
-  20% of the variance, fields 10%, wells 5%. "Wells differ more": 15%, as in the public set idr0028.
+- Unless said otherwise: 15 fields of 20 cells for each condition and repeat, one well (P6: 30 fields of about
+  40 cells; P7: 10 fields). Repeats hold 20% of the variance, fields 10%, wells 5%. "Wells differ more": 15%, as in the public set idr0028.
 
 ## P1: one feature
 
