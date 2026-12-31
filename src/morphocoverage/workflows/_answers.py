@@ -62,10 +62,15 @@ class _Pair(NamedTuple):
 
 
 def _contrasts_of(
-    results: Mapping[str, Any], objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any
+    results: Mapping[str, Any],
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    setup: Any,
+    made: dict[str, Any],
 ) -> dict[str, Any]:
     """Each feature's contrast, in the order of the page: those of "Did I image enough?", the
-    readout's own when it is the only feature, else (no feature has an interval) made here."""
+    readout's own when it is the only feature, else (no feature has an interval) those ``made``
+    for it already, or here."""
     contrast, each = results.get("contrast"), results.get("enough_features")
     if contrast is None:
         return {}
@@ -76,6 +81,8 @@ def _contrasts_of(
         return {setup.readout: contrast}
     if not _in_repeats(contrast):  # no repeat to compare within, for any feature
         return dict.fromkeys(names, contrast)
+    if made:
+        return made
     return dict(zip(names, feature_contrasts(objects, fovs, names, setup), strict=True))
 
 
@@ -311,11 +318,16 @@ def _answer(pair: _Pair, repeats: pd.DataFrame, in_fields: bool) -> dict[str, An
 
 
 def answers_in_report(
-    results: Mapping[str, Any], objects: pd.DataFrame, fovs: pd.DataFrame, setup: Any
+    results: Mapping[str, Any],
+    objects: pd.DataFrame,
+    fovs: pd.DataFrame,
+    setup: Any,
+    made: dict[str, Any],
 ) -> ResultAnswers:
-    """The answers of a report from its filled ``results`` and the tables it read."""
+    """The answers of a report from its filled ``results`` and the tables it read; ``made``:
+    each feature's contrast on these tables, when it was made already (else empty)."""
     in_fields = not rows_are_units(objects, fovs)
-    contrasts = _contrasts_of(results, objects, fovs, setup)
+    contrasts = _contrasts_of(results, objects, fovs, setup, made)
     rows, repeats = [], []
     refused = unpaired_code(getattr(results.get("contrast"), "settings", None)) or ""
     if refused == UNPAIRED:  # the repeats are known: none holds both

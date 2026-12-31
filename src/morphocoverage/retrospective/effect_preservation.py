@@ -75,19 +75,18 @@ from ..metadata import (
     TECHNICAL_REPEAT_COLUMN,
     column_names,
 )
-from ..sampling_unit._common import groups, validated
+from ..sampling_unit._common import Groups, groups, validated
 from ..sampling_unit._units import (
     Described,
+    compared_units,
     contrasts_of,
     control_label,
     describe_groups,
     reference_of,
     resolve_columns,
-    side_units,
     sides,
 )
 from ..sampling_unit.contrast_sampling import LEVEL, N_BOOT, sampling_row
-from ..schema import ValidatedInput
 from ..statistics import cohen_d
 
 DEFAULT_FOV_COUNTS = (2, 3, 5, 8, 10, 15, 20)
@@ -372,15 +371,17 @@ def _contrast_rows(
 
 def _all_contrast_rows(
     described: Described,
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
+    all_groups: Groups,
     control: Mapping[str, Any] | None,
     settings: Mapping[str, Any],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The rows of every repeat and condition against its control, and of every split."""
     feature, technical_col = settings["feature"], settings["technical_col"]
     rows, references = [], []
-    for repeat, condition in contrasts_of(described):
-        treated, controls = sides(described, repeat, condition)
+    contrasts = contrasts_of(described)
+    chosen = [sides(described, *contrast) for contrast in contrasts]
+    read = compared_units(all_groups, feature, chosen, technical_col)
+    for (repeat, condition), (_, controls), units in zip(contrasts, chosen, read, strict=True):
         base = {
             REPEAT_COLUMN: repeat,
             "condition": condition,
@@ -390,8 +391,7 @@ def _all_contrast_rows(
         if not controls:
             rows += [{**base, "fovs": k, "status": NO_CONTROL} for k in settings["fov_counts"]]
             continue
-        t_units, _ = side_units(all_groups, feature, treated, technical_col)
-        c_units, _ = side_units(all_groups, feature, controls, technical_col)
+        (t_units, _), (c_units, _) = units
         contrast_rows, contrast_references = _contrast_rows(base, t_units, c_units, settings)
         rows += contrast_rows
         references += contrast_references

@@ -12,11 +12,13 @@ import pandas as pd
 import pytest
 
 from morphocoverage._palette import COLOURS, GREY, condition_palette
+from morphocoverage._too_few import TOO_FEW
 from morphocoverage._wording import shortened
 from morphocoverage.embedding import _pca, _standardised, embed
 from morphocoverage.plots import plots_of_data
 from morphocoverage.plots_embedding import embedding_figures
-from morphocoverage.plots_pairwise import pairwise_contrasts
+from morphocoverage.plots_pairwise import D_CAP, pairwise_contrasts
+from morphocoverage.sampling_unit import FeatureDiscovery
 from morphocoverage.workflows import Setup, html_report, plots, report
 from morphocoverage.workflows._html_data import (
     LINKED,
@@ -24,10 +26,12 @@ from morphocoverage.workflows._html_data import (
     files_body,
     page_files,
 )
-from morphocoverage.workflows._html_heatmap import heatmap
+from morphocoverage.workflows._html_heatmap import FOLD, _colour, heatmap
 from morphocoverage.workflows._html_map_script import MAP_SCRIPT
 from morphocoverage.workflows._html_map_sets import _set
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
+from morphocoverage.workflows._html_static import map_text
+from morphocoverage.workflows.answers.words import Words
 from morphocoverage.workflows.figures import colour_note, highlighted
 from morphocoverage.workflows.guided import rough_runtime
 
@@ -85,7 +89,7 @@ def test_past_12_the_control_and_the_hits_are_coloured_the_rest_grey():
     # Without the control drawn, its blue stays unused.
     without = condition_palette(names[1:], "ctrl", hits)
     assert COLOURS[0] not in without.values()
-    note = colour_note(palette, "reproducible across repeats")
+    note = colour_note(palette, "the {shown} conditions reproducible across repeats")
     assert "the 11 conditions reproducible across repeats are in colour" in note
     assert "the other 28 are grey" in note
     assert colour_note(condition_palette(names[:5], "ctrl"), "x") == ""
@@ -173,6 +177,16 @@ def test_the_maps_of_many_conditions_grey_all_but_the_control_and_the_hits():
     assert any(label.startswith("c03") for label in labels) and len(labels) == 3
 
 
+def test_the_legend_text_of_a_map_names_the_coloured_conditions_and_counts_the_grey():
+    objects, fovs = _tables()
+    embedding = embed(objects, fovs, features=["area", "speed", "aspect"], umap=False)
+    drawn = {"control": {"condition": "ctrl"}, "highlight": ["c15", "c07"]}
+    figure = embedding_figures(embedding, **drawn)["pca"]
+    words = Words("cell", "cells")
+    said = map_text(words, "raw", embedding, "3 features", "the loadings", figure)
+    assert "(ctrl, n = 36; c07, n = 36; c15, n = 36; 13 more conditions, in grey)" in said
+
+
 def test_the_embedding_is_built_at_once_and_holds_every_feature():
     features = [f"f{i:03d}" for i in range(120)]
     objects, fovs = _tables(conditions=CONDITIONS[:3], features=features, fields=1)
@@ -196,21 +210,38 @@ def test_highlighted_takes_the_significant_conditions_else_the_candidates():
     class Discovery:
         pass
 
-    from morphocoverage.sampling_unit import FeatureDiscovery
-
     tests = pd.DataFrame(
         {
             "condition": ["a", "b", "c", "a"],
             "d": [0.5, -2.0, 1.0, 3.0],
             "passes": [True, True, False, True],
             "confirmed": [False, True, False, False],
+            "change": np.nan,
+            "paired_values": "normalised",
         }
     )
     discovery = FeatureDiscovery(tests, pd.DataFrame(), {})
-    assert highlighted(discovery) == (["b"], "reproducible across repeats")
+    assert highlighted(discovery) == (["b"], "the {shown} conditions reproducible across repeats")
     none = FeatureDiscovery(tests.assign(confirmed=False), pd.DataFrame(), {})
     assert highlighted(none)[0] == ["a", "b"]
     assert highlighted(None) == ([], "") and highlighted(Discovery()) == ([], "")
+
+
+def test_without_a_d_the_largest_fold_changes_are_coloured_and_the_map_says_how_many():
+    """A screen with one well per condition and repeat has no d: the first in the alphabet were in
+    colour, called "the 11 conditions reproducible" of 59."""
+    names = [f"c{i:02d}" for i in range(20)]
+    folds = [1 + i / 10 for i in range(19)] + [0.1]
+    tests = pd.DataFrame({"condition": names, "d": np.nan, "change": folds})
+    tests["paired_values"], tests["passes"], tests["confirmed"] = "normalised", False, True
+    hits, words = highlighted(FeatureDiscovery(tests, pd.DataFrame(), {}))
+    assert hits == ["c19", *reversed(names[9:19])]
+    note = colour_note(condition_palette(["ctrl", *names], "ctrl", hits), words)
+    assert "11 of the 20 conditions reproducible across repeats, those with the largest" in note
+    assert "fold change, are in colour; the other 9 are grey" in note
+    with_d = FeatureDiscovery(tests.assign(d=range(20, 0, -1)), pd.DataFrame(), {})
+    hits, words = highlighted(with_d)
+    assert hits == names[:11] and "the largest Cohen's d" in words
 
 
 def test_the_heatmap_scrolls_shortens_long_names_and_turns_when_conditions_outnumber():
@@ -405,3 +436,60 @@ def test_the_maps_arrow_labels_are_moved_apart_before_they_are_read():
     )
     assert MAP_SCRIPT.index("spread(annotations); i += 1") > drawn
     assert "function spread(annotations)" in MAP_SCRIPT and "yshift" in MAP_SCRIPT
+
+
+def _screen(conditions=20, n_features=4, d=np.nan):
+    """The discovery of a screen with one well per condition and repeat."""
+    rows = [
+        {"feature": f"f{f}", "condition": f"c{c:02d}", "change": 1 + c / 10, "confirmed": c > 14}
+        for f in range(n_features)
+        for c in range(conditions)
+    ]
+    tests = pd.DataFrame(rows).assign(
+        control_condition="ctrl", d=d, p_cells=np.nan, p_paired=0.01, paired_values="normalised",
+        passes=False, status=TOO_FEW, repeats=4, normalised=False, balanced=False,
+    )  # fmt: skip
+    ranking = pd.DataFrame({"feature": [f"f{f}" for f in range(n_features)]})
+    return FeatureDiscovery(tests, ranking, {"repeat_col": "biological_repeat"})
+
+
+def test_without_a_d_the_heatmap_shows_the_fold_changes():
+    """A screen has no d, and the page had no heatmap."""
+    names = [f"c{i:02d}" for i in range(20)]
+    page = heatmap(_screen(), names, "wells")
+    rows = re.findall(r'class="hm-row"[^>]*>([^<]*)<', page)
+    # The reproducible ones first, each group by its largest change.
+    assert rows == ["ctrl", *reversed(names[15:]), *reversed(names[:15])]
+    assert "f0, c19: ×2.90; p, repeats 0.010" in page and "×2.90 ✓</text>" in page
+    assert "×1.00</text>" in page and "Cohen's d of" not in page and "●" not in page
+    # Twice the control is in full colour, as a d of the cap is.
+    full = re.search(r'fill="(#\w+)"/><text[^>]*>×2.90', page).group(1)
+    assert full == _colour(D_CAP)[0] == re.search(r'fill="(#\w+)"/><text[^>]*>×2.00', page).group(1)
+    assert "The colour is full from ×2 or ×0.5" in page
+    # A difference in the unit of the feature has its number, and no colour.
+    raw = _screen()
+    raw.tests["paired_values"] = "raw"
+    page = heatmap(raw, names, "wells")
+    assert ">+2.9 ✓</text>" in page and FOLD["raw"] in page
+    assert set(re.findall(r'fill="(#\w+)"/><text', page)) == {_colour(np.nan)[0]}
+    # With one d the heatmap is that of d.
+    assert "Colour, and number where it fits: Cohen's d" in heatmap(_screen(d=0.5), names, "wells")
+
+
+def test_the_clustered_heatmap_can_have_the_conditions_as_rows():
+    from morphocoverage.sampling_unit._condition_similarity import feature_tree
+    from morphocoverage.workflows._html_similar import Clusters
+
+    names = [f"f{i}" for i in range(4)]
+    tree = feature_tree(np.random.default_rng(0).normal(size=(60, 4)), 0)
+    clusters = Clusters(names, tree, None, "ctrl")
+    page = heatmap(_screen(), [f"c{i:02d}" for i in range(20)], "wells", "", clusters)
+    data = json.loads(re.search(r'class="hm-data">(.*?)</script>', page, re.DOTALL).group(1))
+    assert data["features"][0] == "c19" and data["conditions"] == names
+    assert data["rows"] == data["down"] == [None, *range(20)]
+    assert sorted(data["cols"]) == [0, 1, 2, 3]
+    assert np.shape(data["d"]) == np.shape(data["text"]) == (20, 4)
+    assert data["text"][0] == ["×2.90 ✓"] * 4
+    assert not data["tree"] and len(data["above"]) == 3 and not data["cuts"]
+    assert data["across"] == [1, 2, 3]
+    assert ">Columns<" in page

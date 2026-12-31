@@ -90,10 +90,6 @@
    "sampling_unit.variability:FOVVariability.summary"
   ],
   [
-   "schema:canonical_fields",
-   "strategies.support_novelty:_fov_names"
-  ],
-  [
    "transforms:RobustStandardize.apply_matrix",
    "transforms:Standardize.apply_matrix"
   ]
@@ -938,7 +934,6 @@
    "_NAMED": [
     "metadata = (*MORPHOBRICKS_GROUP_COLUMNS, *MORPHOBRICKS_FOV_CANDIDATES, *CANONICAL_ID_COLUMN",
     "sampling_unit.acquisition = 4",
-    "workflows._html_static = 12",
     "workflows._missing_features = 12",
     "workflows._report_beside = 4"
    ],

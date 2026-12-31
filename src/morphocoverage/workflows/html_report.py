@@ -547,7 +547,9 @@ def _plan_card(built: _Built) -> Card:
     saved = write_csv(table, built.figures, ANSWERS_CSV)
     view, details, texts = plan_view(built.words, answers)
     sizes = size_note(built.results.get("findings"), result.setup)
-    view = sizes + lines(built.said("plan").lines) + view
+    add = built.said("plan")
+    every = f"<p>{html.escape(add.text)}</p>" if add.text else ""
+    view = sizes + every + (lines(add.lines) if add.lines else "") + view
     view += f'<p class="tools">{data_buttons([(saved, "Data (CSV)")])}</p>'
     return card("plan", view=view, details=details, **texts), None
 

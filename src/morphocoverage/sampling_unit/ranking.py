@@ -56,8 +56,8 @@ from ..metadata import (
     REPEAT_GROUP_COLUMN,
     TECHNICAL_REPEAT_COLUMN,
 )
-from ..schema import ValidatedInput
 from ..statistics import ALPHA
+from ._common import Groups
 from ._groups import NO_CONTROL
 from ._null_counts import counted_tests
 from ._screen_opening import ScreenRequest, screen_opening
@@ -66,12 +66,13 @@ from ._units import (
     FIELD,
     NOT_INDEPENDENT,
     UNKNOWN_WELLS_ADVICE,
+    Side,
+    compared_units,
     contrasts_of,
     control_label,
     opposite_signs,
     randomization_test,
     resolve_unit,
-    side_units,
     sides,
 )
 from .contrast import not_ranked
@@ -385,42 +386,46 @@ def feature_ranking(
 
 
 def _feature_rows(
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
+    all_groups: Groups,
     described: list[dict[str, Any]],
     contrasts: list[tuple[Any, Any]],
     settings: dict[str, Any],
 ) -> list[dict[str, Any]]:
     """One row per contrast and feature, the features of ``settings`` in order."""
-    rows = []
-    for repeat, condition in contrasts:
-        treated, controls = sides(described, repeat, condition)
-        base = {
+    chosen = [sides(described, *contrast) for contrast in contrasts]
+    bases = [
+        {
             REPEAT_COLUMN: repeat,
             "condition": condition,
             "control_condition": control_label(described, controls),
         }
-        for feature in settings["features"]:
-            rows.append(_feature_row(all_groups, feature, base, treated, controls, settings))
-    return rows
+        for (repeat, condition), (_, controls) in zip(contrasts, chosen, strict=True)
+    ]
+    # Each row draws from its own seed, so a feature is read for every contrast at once.
+    by_feature = [
+        [
+            _feature_row(feature, base, units, settings)
+            for base, units in zip(
+                bases,
+                compared_units(all_groups, feature, chosen, settings["technical_col"]),
+                strict=True,
+            )
+        ]
+        for feature in settings["features"]
+    ]
+    return [row for contrast in zip(*by_feature, strict=True) for row in contrast]
 
 
 def _feature_row(
-    all_groups: list[tuple[dict[str, Any], ValidatedInput]],
-    feature: str,
-    base: dict[str, Any],
-    treated: list[dict[str, Any]],
-    controls: list[dict[str, Any]],
-    settings: dict[str, Any],
+    feature: str, base: dict[str, Any], units: tuple[Side, Side], settings: dict[str, Any]
 ) -> dict[str, Any]:
     """One feature of one contrast: the randomization test over whole units, not run when
     it cannot reach the gate, or why there is no test."""
     row: dict[str, Any] = {"feature": feature, **base}
-    if not controls:
+    (t_units, t_acquired), (c_units, c_acquired) = units
+    if not c_units:  # no control group
         repeat = base[REPEAT_COLUMN]
         return {**row, **_EMPTY, "status": f"{NO_CONTROL} {settings['repeat_col']}={repeat}"}
-    technical_col = settings["technical_col"]
-    t_units, t_acquired = side_units(all_groups, feature, treated, technical_col)
-    c_units, c_acquired = side_units(all_groups, feature, controls, technical_col)
     rng = group_rng(settings["random_state"], {**base, "feature": feature})
     # Acquired fields, as condition_contrast counts them.
     row.update({"fields": t_acquired, "control_fields": c_acquired})

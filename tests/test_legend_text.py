@@ -89,7 +89,8 @@ def test_the_heatmap_legend_names_only_the_marks_drawn():
 def test_too_few_values_for_a_heatmap_are_said_without_a_wrong_reason():
     from morphocoverage.workflows._html_heatmap import heatmap
 
-    tests = pd.DataFrame({"feature": ["area"], "condition": ["a"], "d": [float("nan")]})
+    row = {"feature": "area", "condition": "a", "d": float("nan"), "change": float("nan")}
+    tests = pd.DataFrame([row])
     said = heatmap(SimpleNamespace(tests=tests), ["a"])
     assert "No heatmap: too few values for Cohen's d. The figures below" in said
 

@@ -12,6 +12,9 @@ differs from the others, find out why first. The numbers are a guide: they assum
 donors are like these."""
 # Above the table: what it would say of every result.
 every = "To add for every result: {advice}."
+# The same for the conditions, above what each needs more; for one that needs nothing more, a dash.
+every_condition = "To add for every condition: {advice}."
+nothing_more = "–"
 # Above the table, when it shows a symbol for each repeat.
 each_repeat = """
 One symbol for each repeat. “Seen” counts fields: one repeat shows the difference, also when
