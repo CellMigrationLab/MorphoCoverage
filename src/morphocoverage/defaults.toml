@@ -78,6 +78,10 @@ help = "paired: each condition and its control share biological repeats; unpaire
 unit = ""
 help = "The reagent grouping confirmed from the description's suggestions (Setup.targets)."
 
+[entry.images]
+unit = ""
+help = "Pictures in the page: the preprocessing run folder where it is now, or none; else the recorded one."
+
 [entry.n_jobs]
 default = 0
 unit = "1"
