@@ -88,6 +88,7 @@ def neighbours_text(
     return words(
         OVERALL["neighbours"],
         space="" if space == ONE_SPACE else f"{shown}, ",
+        centred=OVERALL["centred"] if space != ONE_SPACE and view == "normalised" else "",
         view=view,
         apart=OVERALL[apart] if words.fields else "",
         bar=words(

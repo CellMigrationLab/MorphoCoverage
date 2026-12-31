@@ -22,11 +22,12 @@ more_rows = "{n} more in {file}."
 how = [
   """
 In each draw, whole fields are taken at random {place}. The same field can be taken again. The
-difference from the control is calculated in each repeat, divided by the SD of the {many} of both
-conditions (as in Cohen's d), and averaged over the repeats. The number in the table is half the
-width of the middle 95% of these differences.""",
+difference from the control is calculated in each repeat, in SD of the {many} of both conditions,
+and averaged over the repeats. The number in the table is 1.96 times the standard error of this
+average. The SD is that of the {many} you have, the same in every draw: it can change too with other
+fields, most for a very large difference, and this is not counted.""",
   """
-The limits ({STABLE_SD} SD, or {SHARE_WORDS} of the difference) are a choice. “Close to the
+The limits ({STABLE_SD} SD, or {SHARE_WORDS} of the difference, the mean of the repeats) are a choice. “Close to the
 limit”: less than {NEAR} away from it. A new calculation could give the other answer.""",
   """
 With fewer than {PLANNED_REPEATS} repeats, the number is the one expected with {PLANNED_REPEATS}
