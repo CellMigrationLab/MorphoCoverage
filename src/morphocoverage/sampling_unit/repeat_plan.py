@@ -153,7 +153,11 @@ def repeats_needed(delta: float, sd: float, alpha: float, power: float = POWER) 
     return np.inf
 
 
-def _fields_per_repeat(block: pd.DataFrame, power: float = 0.5) -> float:
+# What ``_fields_per_repeat`` reads of each repeat.
+_FIELD_INPUTS = ["fields", "control_fields", "between_share", "d_objects", "d_low", "d_high"]
+
+
+def _fields_per_repeat(repeats: list[dict[str, Any]], power: float = 0.5) -> float:
     """The most fields a side any repeat needs to resolve its difference: the fields at which
     its interval's half-width falls below |d|, from its part within wells
     (``projected_fields``; fewer than acquired where it is resolved); ``inf`` when a repeat's
@@ -161,7 +165,7 @@ def _fields_per_repeat(block: pd.DataFrame, power: float = 0.5) -> float:
     between wells alone is as wide as |d|. ``power``: the share of experiments that would show
     a difference as large as the one seen."""
     needed = []
-    for row in block.to_dict("records"):
+    for row in repeats:
         fields = equal_sides(float(row["fields"]), float(row["control_fields"]))
         share = row["between_share"]
         ask = (fields, abs(row["d_objects"]), row["d_low"], row["d_high"], share)
@@ -260,6 +264,7 @@ def _plan_row(
     """A condition's row before its plan: the repeats compared and their mean d, the fields
     a side, and why the variation between repeats is not estimated, if it is not."""
     d = whole["d_objects"]
+    repeats = block[_FIELD_INPUTS].to_dict("records")
     row: dict[str, Any] = {
         "condition": condition,
         "control_condition": control,
@@ -269,8 +274,8 @@ def _plan_row(
         "within_se": np.nan,
         "planned_on": "d",
         "change": np.nan,
-        "fields_per_repeat": _fields_per_repeat(block),
-        "power_fields_per_repeat": _fields_per_repeat(block, POWER),
+        "fields_per_repeat": _fields_per_repeat(repeats),
+        "power_fields_per_repeat": _fields_per_repeat(repeats, POWER),
         "limited_by": "",
         "repeats_needed": np.nan,
         "repeats_needed_twice_fields": np.nan,

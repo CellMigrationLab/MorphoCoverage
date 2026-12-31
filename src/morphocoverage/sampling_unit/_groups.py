@@ -131,8 +131,10 @@ def sides(
 
 
 def control_label(described: list[dict[str, Any]], controls: list[dict[str, Any]]) -> str:
-    """The control conditions of ``controls``, joined by ``/`` (empty without controls)."""
-    return "/".join(sorted({str(d["condition"]) for d in described if d["group"] in controls}))
+    """The control conditions of ``controls`` (groups of ``sides``), joined by ``/`` (empty
+    without controls)."""
+    chosen = set(map(id, controls))  # the very groups of ``described``: compared as objects
+    return "/".join(sorted({str(d["condition"]) for d in described if id(d["group"]) in chosen}))
 
 
 def reference_of(

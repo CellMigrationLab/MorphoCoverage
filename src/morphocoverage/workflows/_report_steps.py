@@ -48,7 +48,7 @@ from ._answers import answers_in_report
 from ._contrasts import experiments
 from ._distribution import distribution_by_feature
 from ._document import assemble, with_reasons
-from ._enough_features import enough_by_feature, in_order
+from ._enough_features import enough_by_feature, every_contrast, in_order
 from ._enough_targets import NO_TARGET, fingerprint_precision
 from ._feature_space import (
     analysed_tables,
@@ -223,7 +223,7 @@ def comparisons(
     stage(f"looking for groups of {setup.unit_words}")
     with one_beside(report_jobs(setup)) as start:
         populations = start(populations_in_report, analysed, fovs, setup, objects)
-        gaps = _compared(objects, fovs, setup, reasons, results, paired)
+        gaps, contrasts = _compared(objects, fovs, setup, reasons, results, paired)
         results["populations"] = populations()
     # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
@@ -231,7 +231,7 @@ def comparisons(
     ranked = in_order(setup.columns, results.get("discovery"))
     judged = [setup.readout] if each is None else ranked
     results["precision_now"] = precision_now(objects, fovs, setup, judged)
-    results["answers"] = answers_in_report(results, objects, fovs, setup)
+    results["answers"] = answers_in_report(results, objects, fovs, setup, contrasts)
     results["similarity"] = similarity_in_report(
         objects, fovs, setup, paired, results.get("discovery")
     )
@@ -245,8 +245,9 @@ def _compared(
     reasons: dict[str, str],
     results: dict[str, Any],
     paired: Paired | None,
-) -> list[dict]:
-    """``comparisons`` but the populations and the separation. When the repeats could not be
+) -> tuple[list[dict], dict[str, Any]]:
+    """``comparisons`` but the populations and the separation, and each feature's contrast when
+    it reads these very tables. When the repeats could not be
     paired (``paired``, the
     workflow's inputs), the conditions and each feature's answers read the tables and the
     Setup of the exploratory screen (``_pairing.screen_inputs``, owner decision 68), the rest
@@ -271,9 +272,11 @@ def _compared(
     gaps = with_gaps(results, objects, fovs, setup)  # several controls apart in intensity
     gap_moved(results)  # said in the acquisition block, beside the fields far from their group
     results["acquisition"] = acquisition_in_report(objects, fovs, setup)
+    contrasts = {}
     if "contrast" in results:
         # “Did I image enough?” for every feature alike: the report is neutral (owner, 2026-10-01).
-        results["enough_features"] = enough_by_feature(*read, results.get("discovery"))
+        contrasts = every_contrast(*read, results.get("discovery"))
+        results["enough_features"] = enough_by_feature(contrasts, results.get("discovery"))
         results["distribution"] = distribution_by_feature(*read)
     unpaired = unpaired_in_report(paired, objects, fovs, setup)
     if unpaired is not None:  # the declared unpaired design (Spec ADR 0017)
@@ -290,7 +293,7 @@ def _compared(
     results["whole_parts"] = parts_in_report(objects, fovs, setup)
     if setup.fingerprint:
         results["fingerprint_precision"] = fingerprint_precision(objects, fovs, setup)
-    return gaps
+    return gaps, contrasts if screen is None else {}
 
 
 def report_document(
