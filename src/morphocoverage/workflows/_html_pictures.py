@@ -38,7 +38,6 @@ from ._cell_choice import (
 )
 from ._cell_images import IMAGES, CellImages, Field, NoPictures, open_run
 from ._cell_pictures import BLACK, WHITE, Picture, Pictures, take_pictures
-from ._file_names import unique_name
 from ._html_card import card, say
 from ._html_choice import choice
 from ._html_data import download, write_csv
@@ -154,7 +153,7 @@ def written(value: float) -> str:
 
 
 def _bar(width: float) -> float:
-    """The length of the scale bar: a round number of about a quarter of ``width``."""
+    """The length of the scale bar: a round number of at most a third of ``width``."""
     return max((bar for bar in _BARS if bar <= width / 3), default=width / 4)
 
 
@@ -226,7 +225,7 @@ def _feature(built: Any, pictures: Pictures, paired: bool) -> str:
     unit = _AXIS_UNITS.get((built.result.setup.units or {}).get(name), "")
     panels = [(TEXT.views[view], _view(pictures, view)) for view in VIEWS]
     switch = choice(panels, label=built.words(TEXT.views["label"]))
-    stem = unique_name("pictures_" + "".join(c if c.isalnum() else "_" for c in name), set())
+    stem = "pictures_" + "".join(c if c.isalnum() else "_" for c in name)
     figures = {
         f"{stem}_{view}": (_figure(pictures, view, paired), TEXT.views[view])
         for view in VIEWS
@@ -253,8 +252,7 @@ def _legend(pictures: Pictures, name: str, unit: str, paired: bool) -> str:
     if any(m is not None and m.inside[2:] != m.size for m in pictures.made):
         drawn += legend_line(swatch.format(OUTSIDE), say(said["outside"]))
     lines = [
-        say(said["number"], unit=unit),
-        say(said["scale"], width=f"{pictures.width:.0f}", bar=bar, unit=length),
+        say(said["scale"], width=f"{pictures.width:.0f}", unit=length),
         "" if pictures.calibrated else say(said["no scale"]),
         say(said["named" if pictures.named else "chosen"], channel=channel),
         say(said["others"], names=listing(pictures.others)) if pictures.others else "",

@@ -1011,6 +1011,10 @@
     "_generator_match: 1.02",
     "workflows.notebook_figures: 1.02"
    ],
+   "1.55": [
+    "plots_pairwise: 1.55",
+    "workflows._html_pictures: 1.55"
+   ],
    "1.96": [
     "data.simulations.decisions.p2_contrasts: 1.96",
     "data.simulations.does_the_advice_hold_table: 1.96",

@@ -16,7 +16,6 @@ only when it is used: importing MorphoCoverage loads no MorphoBricks library.
 
 from __future__ import annotations
 
-import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
@@ -146,8 +145,9 @@ def _same(path: Path, size: int, date: int, sha256: str | None) -> bool:
         return True
     if sha256 is None or now.st_size != size:
         return False
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest() == sha256
+    from morphobricks_preprocessing import file_sha256
+
+    return file_sha256(path) == sha256
 
 
 def _root(recorded: str, run_folder: Path) -> Path:
@@ -160,14 +160,13 @@ def _root(recorded: str, run_folder: Path) -> Path:
 def open_run(images: CellImages) -> dict[tuple[str, ...], Field]:
     """The fields of the run by ``(condition, biological_repeat, technical_repeat, position_id)``,
     those with outlines of the type asked; ``NoPictures`` when none can be shown."""
-    from morphobricks_preprocessing import MANIFEST_FILENAME, read_manifest
+    from morphobricks_preprocessing import MANIFEST_FILENAME, file_sha256, read_manifest
 
     if not images.numbered:
         raise NoPictures("no outlines")
     path = images.run_folder / MANIFEST_FILENAME
     try:
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if images.manifest_sha256 not in (None, digest):
+        if images.manifest_sha256 not in (None, file_sha256(path)):
             raise NoPictures("other run", folder=images.run_folder)
         run = read_manifest(path)
     except NoPictures:

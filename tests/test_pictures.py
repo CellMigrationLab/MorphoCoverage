@@ -135,11 +135,11 @@ def test_the_channel_and_the_brightness_follow_the_rules(drawn, tmp_path) -> Non
     listed = pd.read_csv(tmp_path / FILES)
     # The name of DNA__mean holds its channel; area has none, and DNA is where the nuclei stand out.
     assert set(listed["channel"]) == {"DNA"}
-    assert "The pictures show DNA, which this feature reads." in section
-    assert "This feature reads no channel. The pictures show DNA" in section
+    assert "The pictures show DNA, the channel in the name of this feature." in section
+    assert "The name of this feature holds no channel. The pictures show DNA" in section
     limits = listed.groupby(["feature", "biological_repeat"])[["black", "white"]].nunique()
     assert (limits == 1).all(axis=None)
-    assert "The white bar is 2 µm" in section or "The white bar is 1 µm" in section
+    assert re.search("White bar: [12] µm", section)
 
 
 def test_conditions_with_other_repeats_share_one_black_and_white(drawn) -> None:

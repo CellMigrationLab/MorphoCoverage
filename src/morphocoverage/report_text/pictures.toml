@@ -3,15 +3,15 @@
 
 title = "What do the {many} behind a result look like?"
 general = """
-Real {many} from your images, for the features with the largest differences. In each repeat, compare
-the conditions. Then see whether the other repeats show the same."""
+Real {many} from your images, for the best-ranked features: the reproducible ones first, then the largest
+differences. Compare the conditions. Then see whether every repeat shows the same."""
 assumes = """
 The outlines are right: a wrong outline gives a wrong value and a wrong picture. A few {many} are
 examples. They prove nothing."""
 shown = "Every picture, with its image, its outline number and its value, is in the file {file}."
 more = """
-Not shown: {names}. The pictures stop at {features} features, {conditions} conditions, {repeats} repeats
-and about {size} MB."""
+Not shown: {names}. The pictures stop at {features} features, {conditions} conditions,
+{repeats} repeats of each condition and about {size} MB."""
 missing = """
 {n} of the {of} pictures are empty: their image or outline file was not found, was changed after the
 measurement or could not be read."""
@@ -37,7 +37,8 @@ empty = "no picture"
 [legend]
 question = "How were the {many} chosen?"
 rule = """
-By a rule, never by hand. For each condition in each repeat, all its {many} in the report are used."""
+By a rule, never by hand. For each condition in each repeat, all its {many} in the report that have a value
+are used."""
 typical = """
 Close to the median: the {n} {many} with the values closest to the median."""
 range = """
@@ -45,25 +46,25 @@ Low, middle and high: the {one} closest to the value that {low}%, {middle}% and 
 ties = "At equal distances: the first in the order of field name and outline number."
 read = "How do I read a picture?"
 outline = """
-The outline that was measured. Anything without this line is not part of the value: a neighbour or the
-background."""
+The outline of the {one}. Some features read only a part of it (such as the cytoplasm), or what is around
+it: see the name of the feature."""
 outside = "Outside the image."
-number = "The number under a picture is its value{unit}."
-scale = "Every picture of this feature shows the same width, {width} {unit}. The white bar is {bar} {unit}."
+scale = "Every picture of this feature shows the same width, {width} {unit}."
 "no scale" = "The pixel size is not known, so sizes are in pixels."
 paired = """
-In one repeat, all conditions have the same black and white: their brightness can be compared. The
-brightness of two repeats cannot."""
+In one repeat, all conditions have the same black and white. Their brightness can be compared if the
+images were taken with the same settings. The brightness of two repeats cannot."""
 unpaired = """
-All pictures of this feature have the same black and white: their brightness can be compared."""
+All pictures of this feature have the same black and white. Their brightness can be compared if the images
+were taken with the same settings."""
 limits = """
 Black: {black}% of the pixels of these pictures are darker. White: {white}% are darker. The values are in the
 data."""
-named = "The pictures show {channel}, which this feature reads."
-others = "It also reads {names}, not shown."
+named = "The pictures show {channel}, the channel in the name of this feature."
+others = "The name also holds {names}, not shown."
 chosen = """
-This feature reads no channel. The pictures show {channel}: there, these {many} differ most from the rest
-of the image."""
+The name of this feature holds no channel. The pictures show {channel}: there, these {many} differ most from
+the area outside all outlines."""
 
 # For the legend of a figure in a paper.
 [paper]
@@ -72,7 +73,7 @@ Examples of {many} for {feature}: for each condition in each biological repeat, 
 values closest to the median."""
 range = """
 Range of {feature}: for each condition in each biological repeat, the {one} closest to the {low}th, the {middle}th
-and the {high}th percentile."""
+and the {high}th percentile, from left to right."""
 both = """
 Numbers: the value of each {one}{unit}. Yellow: the measured outline. Channel: {channel}. The same
 brightness limits {where} ({black}% and {white}% of the pixels shown are darker). Scale bar, {bar} {unit_bar}."""
