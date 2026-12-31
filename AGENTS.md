@@ -530,6 +530,8 @@ src/morphocoverage/
         _html_map_controls.py  # private: the maps' controls: colour by, search, the Normalised / Raw buttons and the method menu
         _html_map_script.py  # private: the script of the map: points drawn around, their conditions and groups
         _html_map_legend_script.py  # private: the script of the legend under the map, written again at each draw
+        _html_map_merge.py  # private: the script that draws near observations of one condition as one dot on a large map
+        _html_map_pack.py  # private: a large map's columns as small numbers in one compressed block, the script that reads them back, and what the map says of its dots
         _html_map_text.py  # private: the words around the maps: the comparison of the tables, the neighbours and centred notes, each table's share of an axis
         _html_methods.py   # private: the ranking of the sets of features, a graph for each score (tab "Ranking")
         _method_scores.py  # private: the scores of each set of features, those of a parameter search

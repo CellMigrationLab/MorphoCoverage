@@ -264,6 +264,13 @@ few = "Few points: chance alone can give a large difference."
 none = "No named feature has values for these points."
 
 # The values that a map shows: in its legend, then in the menu and in Details.
+# A map of more observations than are drawn one by one ({n}, {dots}: filled by the page's script).
+[merged]
+note = """
+{n} {many} in {dots} dots: {many} of one condition closer than a dot are drawn as one, larger the more it
+holds. Zoom in to separate them. Every count uses all the {many}."""
+here = "{n} {many} here"
+
 [views]
 raw = "Values as measured (raw)."
 normalised = """

@@ -53,7 +53,9 @@ from .schema import ValidatedInput, fov_positions, validate_input_tables
 from .statistics import MAD_TO_SD_ROUNDED, robust_sd
 
 MIN_FEATURES = 3
-MAX_POINTS = 5000
+# Of a UMAP: every observation up to here (owner, 31 December 2026), which takes a minute or more;
+# above, a sample.
+MAX_POINTS = 200_000
 N_NEIGHBORS = 15
 MIN_DIST = 0.1
 # umap-learn 0.6's ``compatibility_layout`` (owner, 2026-11-26, #644): True is the 0.5 layout

@@ -47,6 +47,7 @@ from ._html_data import data_buttons, embedding_data, json_island, write_csv
 from ._html_figures import file_stem
 from ._html_map_controls import colour_menu, find_box, values_controls
 from ._html_map_highlight import HIGHLIGHT_CONTROL, highlight_columns
+from ._html_map_pack import merging, packed
 from ._html_map_sets import (
     GROUPS_BESIDE,
     GROUPS_FOUND,
@@ -285,7 +286,7 @@ def _section(
     under, paper = printed(static, folder), legend_text(*map(html.escape, said))
     shown_views = ("normalised" in maps, "centred" in maps)
     notes = (neighbours, centring, batch_words(setup, fovs, unnormalisable, shown_views))
-    data |= {"unit": setup.unit_word, "units": setup.unit_words}
+    data |= {"unit": setup.unit_word, "units": setup.unit_words} | merging(setup)
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
     drawn = result.said.words, coloured
@@ -558,7 +559,7 @@ def _body(data: dict[str, Any], note: str, paper: str) -> str:
         '<div class="selection" aria-live="polite"></div></div>'
         + legend_box((question, lines), more=said + paper)
         + '<script type="application/json" id="embedding-data">'
-        + json_island(data)
+        + json_island(packed(data))
         + "</script></div>"
     )
 

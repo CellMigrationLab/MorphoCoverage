@@ -314,7 +314,7 @@ coloured by condition (the control in the first colour, no grey; past 12 conditi
 PCA of the robustly standardised features, each axis labelled with its share
 of the variance and the best-ranked features drawn as arrows of their
 loadings, so the axes read in features; and a UMAP (`umap-learn`, seeded by
-`random_state`; above 5000 observations on a seeded sample of the same share
+`random_state`; above 200,000 observations on a seeded sample of the same share
 of every condition). Both describe, they do not test: a separation is a
 pattern to read with “Do the features differ between conditions?” tests, and on raw values a separation can
 be a batch between repeats, which `normalize="control_mean"` takes out.

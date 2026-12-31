@@ -15,6 +15,7 @@ MAP_SCRIPT = (
     r"""
   var source = document.getElementById('embedding-data');
   var data = source ? JSON.parse(source.textContent) : null;
+  if (data && data.block) await window.mcUnpack(data);
   var RINGS = ['#111111', '#7a1fa2', '#b8860b', '#00695c', '#ad1457', '#37474f'];
   var GROUPS = ['#1b9e77', '#d95f02', '#7570b3', '#e7298a', '#66a61e', '#e6ab02', '#a6761d'];
   function ringColour(k) { return RINGS[k % RINGS.length]; }
@@ -31,6 +32,8 @@ MAP_SCRIPT = (
       pick: null, table: data.tables ? data.tables[0] : null };
     // The points drawn around, and the map (table, method, values) they are on.
     var drawn = null, drawnOn = '';
+    // A large map: the observations each dot holds, the part shown and the map it was zoomed on.
+    var dots = {}, frame = null, zoom = null, zoomOn = '';
     function onMap() { return [state.table, state.method, state.values].join('|'); }
     var node = viz.querySelector('.pl-embed'), panel = viz.querySelector('.selection');
     var caption = viz.closest('section').querySelector('.map-caption');
@@ -205,6 +208,24 @@ MAP_SCRIPT = (
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
+    function large(set) { return set.x.length > data.merge_above; }
+    // The observations of a dot of the map (of an observation drawn alone: itself).
+    function members(i) { return dots[i] || [i]; }
+    function mergedPoints(set, index, marker) {
+      var made = mergeDots(set, index, frame);
+      made.forEach(function (dot) {
+        if (marker.symbol === undefined)
+          dots[dot.at] = dot.all.map(function (place) { return index[place]; });
+      });
+      return { x: made.map(function (dot) { return dot.x; }),
+        y: made.map(function (dot) { return dot.y; }),
+        text: made.map(function (dot) {
+          var n = dot.all.length;
+          return escape(set.labels[dot.at]) + where(set, dot.at) + (n < 2 ? '' :
+            '<br>' + data.merged_words.here.replace('{n}', thousands(n))); }),
+        customdata: made.map(function (dot) { return dot.at; }),
+        marker: mergedMarker(marker, made) };
+    }
     function points(index) {
       var set = current();
       return { x: index.map(function (i) { return set.x[i]; }),
@@ -224,8 +245,8 @@ MAP_SCRIPT = (
       marker.opacity = light.opacity(current(), index,
         marker.opacity === undefined ? 1 : marker.opacity);
       return Object.assign({ type: 'scatter', mode: 'markers', name: name, marker: marker,
-        hovertemplate: '<b>' + name + '</b><br>%{text}<extra></extra>' }, points(index),
-        extra || {});
+        hovertemplate: '<b>' + name + '</b><br>%{text}<extra></extra>' },
+        large(current()) ? mergedPoints(current(), index, marker) : points(index), extra || {});
     }
     // The largest groups (their table's first rows) have a ring, off at first: it hides colours.
     var NAMED = 10;
@@ -315,7 +336,8 @@ MAP_SCRIPT = (
     }
     function refit() {
       if (!node._fullLayout) return;
-      Plotly.relayout(node, { width: node.clientWidth, 'margin.b': foot(), height: tall() });
+      Plotly.relayout(node, { width: node.clientWidth, 'margin.b': foot(), height: tall() })
+        .then(function () { if (large(current())) draw(); });
     }
     // The part shown first: the middle 99% of the points on each axis (all, with fewer than
     // 200), so a few far points never squeeze the others; how many lie outside.
@@ -335,6 +357,12 @@ MAP_SCRIPT = (
     }
     function draw() {
       var t = theme(), set = current(), shown = frameOf(set);
+      if (zoomOn !== onMap()) zoom = null;
+      if (zoom) { shown.x = zoom.x; shown.y = zoom.y; }
+      var held = node._fullLayout;
+      dots = {};
+      frame = { x: shown.x, y: shown.y, across: held && held.xaxis ? held.xaxis._length : 560,
+        down: held && held.yaxis ? held.yaxis._length : 440 };
       // The arrows keep their directions and relative lengths, and end inside the frame.
       var fit = Infinity;
       (set.arrows || []).forEach(function (a) {
@@ -389,6 +417,9 @@ MAP_SCRIPT = (
       outside.textContent = !shown.out ? '' : thousands(shown.out) + ' of ' +
         thousands(set.x.length) + ' points ' + (shown.out === 1 ? 'is' : 'are') +
         ' outside this view. Zoom out (\u2212) to see ' + (shown.out === 1 ? 'it.' : 'them.');
+      if (large(set)) outside.textContent = data.merged_words.note
+        .replace('{n}', thousands(set.x.length))
+        .replace('{dots}', thousands(Object.keys(dots).length)) + ' ' + outside.textContent;
       light.describe(set);
       Plotly.react(node, traces, layout, config);
       mapLegend(set);
@@ -500,13 +531,24 @@ MAP_SCRIPT = (
     });
     draw();
     node.on('plotly_selected', function (event) {
-      drawn = event && event.points ? event.points : null;
+      drawn = !event || !event.points ? null : !large(current()) ? event.points :
+        event.points.flatMap(function (p) {
+          return members(p.customdata).map(function (i) { return { customdata: i }; }); });
       drawnOn = onMap();
       describe(drawn);
     });
     node.on('plotly_deselect', function () { drawn = null; describe(null); });
     // A condition hidden or shown in the legend: the selection is counted again without it.
     node.on('plotly_restyle', function () { if (drawn) describe(drawn); });
+    // Zoomed, a large map is merged again at the new scale.
+    node.on('plotly_relayout', function (event) {
+      if (!large(current()) || !Object.keys(event).some(function (key) {
+        return /axis\.(range|autorange)/.test(key); })) return;
+      var axes = node._fullLayout;
+      zoom = { x: axes.xaxis.range.slice(), y: axes.yaxis.range.slice() };
+      zoomOn = onMap();
+      draw();
+    });
     redraws.push(draw);
     enlarger(viz, [node], [height]);
     var wait = null, full = viz.querySelector('button.full');
