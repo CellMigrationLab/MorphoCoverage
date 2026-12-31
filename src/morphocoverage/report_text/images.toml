@@ -101,3 +101,5 @@ outlines = """
 Only these signs of wrong outlines were looked for: open some images with their outlines to see
 whether they fit."""
 "no file" = "no report_findings.json was read with the measurements"
+# Before what preprocessing noted that cannot look like a difference between conditions.
+notes = "Other notes of the preprocessing report"

@@ -46,6 +46,7 @@ UNKNOWN = images.TEXT.answers["not known"]
 NOT_CHECKED = "Not checked: whether the outlines fit the images."
 # How the page names the finding that the feature output passes on, after what was measured.
 NO_OUTLINE = "without an outline"
+NOTE = "The control is not marked in the images"
 
 
 # --- the cells per field ---------------------------------------------------------------------
@@ -153,6 +154,23 @@ def test_the_card_lists_every_finding_and_what_was_not_checked() -> None:
     assert "What was not checked" in details and OUTLINES in details
 
 
+def test_the_other_notes_are_named_and_never_counted() -> None:
+    """preprocessing lists apart what cannot look like a difference between conditions."""
+    notes = (
+        Listed("The control is not marked"),
+        Listed("Few whole outlines", "few_whole_outlines", "drug", ("drug/a.tif",)),
+    )
+    for listed, answer in (((), "Nothing to check."), ((MISSING,), "To check: 1 thing.")):
+        found = Findings(listed, (), others=notes)
+        said = " ".join(findings_text(found, Words())[0].split())
+        view, details = images_body(found, Words())
+        assert answer in said and "whole outlines" not in view
+        for text in (said, details):
+            assert "Other notes of the preprocessing report" in text
+            assert notes[0].title in text and "Few whole outlines (a.tif)" in text
+    assert "Other notes" not in "".join(images_body(Findings((MISSING,), ()), Words()))
+
+
 def test_a_known_code_is_named_by_what_was_measured() -> None:
     found = Findings((Listed("x", "outlines_missing", "drug"),), ())
     ((what, where, _),) = finding_rows(found, Words("nucleus", "nuclei"))
@@ -250,7 +268,8 @@ def _with_file(root, conditions, *, digest: str | None = None):
     module = pytest.importorskip("morphobricks_preprocessing.report_findings")
     source = feature_output(root)
     finding = module.ReportFinding("outlines_missing", MISSING.title, conditions, (), (), ())
-    found = module.ReportFindings((finding,), (NOT_CHECKED,))
+    note = module.ReportFinding("no_control_marked", NOTE)
+    found = module.ReportFindings((finding,), (NOT_CHECKED,), (note,))
     content = module.findings_json(found, "0" * 64).encode("utf-8")
     (source / FINDINGS_FILE).write_bytes(content)
     record = {
@@ -269,6 +288,8 @@ def test_a_feature_outputs_findings_reach_the_reports_and_the_identity(tmp_path)
     for name in ("report_short.txt", "report_full.txt"):
         said = " ".join((result.output / name).read_text(encoding="utf-8").split())
         assert NO_OUTLINE in said and OUTLINES in said and "To check: 1 thing." in said
+        assert NOTE in said
+    assert NOTE in page
     record = json.loads((result.output / ENTRY_FILENAME).read_text(encoding="utf-8"))
     assert FINDINGS_FILE in record["run_folder"]["tables"]
 
