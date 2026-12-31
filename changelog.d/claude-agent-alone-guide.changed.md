@@ -1,0 +1,1 @@
+- The entry guide says that the number of cells per field is shown, never tested, and what to look at first when it differs.

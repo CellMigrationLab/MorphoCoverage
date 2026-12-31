@@ -1,5 +1,7 @@
 # AGENTS.md - MorphoCoverage
 
+> To **use** the program for an analysis, read [docs/usage.md](docs/usage.md); this file is for changing the code.
+
 > This file is the authoritative engineering context for any AI agent or contributor working in this repository. Read it completely before taking action, and read `docs/advanced/common/project_aim.md` before changing any estimator, scientific claim, validation design, or stopping rule. Prefer repository evidence, tests, and documented scientific contracts over assumptions.
 
 ## 0. Aim and rules for cells, fields and repeats (owner, 22 December 2026)
