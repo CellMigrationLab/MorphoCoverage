@@ -26,7 +26,7 @@ Rules:
 4. **Only the claim that a difference is reproducible needs biological repeats:** at least 3, tested on the average of each repeat.
 5. **Cell-level p-values are shown and labelled exploratory.** They check the data's distribution; they are not evidence of reproducibility.
 6. **One or two biological repeats get useful advice,** not a refusal or a warning.
-7. **No p-value is corrected for the number of tests** (owner, 28 December 2026): the exploratory and the reproducible test are enough, and the report says that among many features some candidates arise by chance, and that reproducible is stricter, since the difference must also hold across the repeats.
+7. **No p-value is corrected for the number of tests** (owner, 28 December 2026): the exploratory and the reproducible test are enough, and the report says that among many features some candidates arise by chance, and that reproducible is stricter, since the difference must also hold across the repeats. "In short" says how many reproducible results there are and how many would be by chance if nothing differed (`answers.short.by_chance`; owner, 31 December 2026): it informs and corrects nothing.
 
 **Agents and reviewers:** a change to a statistical test, to what counts as n, to a p or q value, an evidence level or a threshold, or to the wording about cells and repeats, needs the owner's explicit yes before it is merged. Check a review finding against these rules before acting on it.
 

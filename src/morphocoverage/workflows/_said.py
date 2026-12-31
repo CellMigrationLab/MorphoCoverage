@@ -333,6 +333,7 @@ def said(result: Any) -> Answered:
             short.first_line(words, first, len(lost)),
             lines=[(str(c), [conditions.per_field(words, n)]) for c, n in lost.items()],
         ),
+        "chance": Said(short.by_chance(words, table)),
         "before-compare": Said(*reversed(images.answer(words, listed, unchecked))),
         "inspect": Said(*reversed(in_fields)),
         "populations": in_groups(words, results),
@@ -360,8 +361,10 @@ def _first(result: Any, key: str) -> str:
         more = _enough_text(result.said, table_of(result.results))
     elif key == "inspect":
         more = _fields_text(result.said)
-    elif key == "conditions" and similar:
-        more = _block([f"{overall.TEXT.similar_title} {similar}"])
+    elif key == "conditions":
+        chance = result.said.sections["chance"].text
+        alike = f"{overall.TEXT.similar_title} {similar}" if similar else ""
+        more = _block([line for line in (chance, alike) if line])
     return "\n".join(filter(None, (said, more)))
 
 

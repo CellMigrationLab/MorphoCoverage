@@ -134,6 +134,8 @@ for every kind of data by the same rule.
 and what should you add. The numbers are those of `report.results["answers"]`, also saved in
 `results_and_advice.csv`: its `d` and `p` are those of the page, and
 `mean_of_the_d_of_each_repeat` is what "Did I image enough?" is judged on.
+Below the table, one sentence says how many of the tested comparisons are reproducible, and how many
+would be by chance if nothing differed ([how it is counted](conditions.md)).
 
 ### Any issues with your images?
 

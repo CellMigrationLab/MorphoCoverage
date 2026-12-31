@@ -10,7 +10,7 @@ import pytest
 from _helpers_answers import MODULES, answers_of, templates, unwritten
 
 from morphocoverage.sampling_unit import result_rules as rules
-from morphocoverage.workflows.answers import conditions, overall, plan
+from morphocoverage.workflows.answers import conditions, overall, plan, short
 from morphocoverage.workflows.answers.sections import SECTIONS
 from morphocoverage.workflows.answers.words import Words, of
 
@@ -135,3 +135,75 @@ def test_a_repeat_in_the_other_direction_is_counted_beside_reproducible() -> Non
     assert plan.result(Words(), row) == "Reproducible, in 6 of 7 repeats"
     every = pd.Series(row.to_dict() | {"same_direction": True, "same_way": 7})
     assert plan.result(Words(), every) == "Reproducible"
+
+
+R, NO = rules.REPRODUCIBLE, rules.NOT_REPRODUCIBLE
+
+
+def _results(n: int, **given) -> pd.DataFrame:
+    """``n`` results of one condition, with the columns that the sentence on chance reads."""
+    row = {"kind": "feature", "compared": rules.COMPARED, "p": 0.5, "result": NO}
+    return pd.DataFrame(row | given, index=range(n))
+
+
+@pytest.mark.parametrize(
+    "n, given, said",
+    [
+        (
+            2232,
+            {"result": [R] * 710 + [NO] * 1522},
+            (
+                "710 of 2,232 tested comparisons are reproducible. If nothing differed, "
+                "up to about 112 would be on average, by chance."
+            ),
+        ),
+        (
+            3,
+            {"result": [R, NO, NO]},
+            (
+                "1 of 3 tested comparisons is reproducible. If nothing differed, "
+                "fewer than 1 would be on average, by chance."
+            ),
+        ),
+        (
+            20,
+            {"result": NO},
+            (
+                "0 of 20 tested comparisons are reproducible. If nothing differed, up to about 1 "
+                "would be on average, by chance."
+            ),
+        ),
+        # Half up: 2.5 is 3.
+        (
+            50,
+            {"result": NO, "kind": ["feature"] * 49 + ["image embedding"]},
+            (
+                "0 of 50 tested comparisons are reproducible. If nothing differed, up to about 3 "
+                "would be on average, by chance."
+            ),
+        ),
+        # Never called reproducible under a design declared unpaired.
+        (
+            40,
+            {"result": [R] * 4 + [NO] * 36, "compared": rules.DONORS},
+            (
+                "4 of 40 tested comparisons are shown to differ. If nothing differed, "
+                "up to about 2 would be on average, by chance."
+            ),
+        ),
+        (1, {"result": R}, ""),  # one comparison: its own p says it
+        (40, {"p": nan}, ""),  # nothing was tested
+        (40, {"compared": rules.FEW_REPEATS}, ""),
+        (40, {"compared": rules.NO_GEL}, ""),  # has a p, and is never reproducible
+    ],
+)
+def test_in_short_says_how_many_reproducible_results_chance_gives(n, given, said):
+    """Owner, 31 December 2026: it informs and corrects nothing."""
+    assert short.by_chance(Words(), _results(n, **given)) == said
+
+
+def test_only_the_tested_comparisons_are_counted_for_chance():
+    rows = _results(60, p=[0.01] * 40 + [nan] * 20, result=[R] * 40 + [NO] * 20)
+    assert short.by_chance(Words(), rows).startswith("40 of 40 tested comparisons are")
+    assert "up to about 2 " in short.by_chance(Words(), rows)
+    assert short.by_chance(Words(), None) == ""
