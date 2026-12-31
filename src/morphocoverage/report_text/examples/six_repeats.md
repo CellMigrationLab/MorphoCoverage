@@ -56,6 +56,8 @@ vehicle, DINO1 | No. | Not known: at least 5 fields for each condition in each r
 
 - At least 5 fields for each condition in each repeat.
 
+3 of 8 tested comparisons are reproducible. If nothing differed, fewer than 1 would be on average, by chance.
+
 Next experiment: Fields: at least 5 for each condition in each repeat, to know how many are enough. Repeats: up to 12 for each condition (you have 6) are not expected to make more results reproducible.
 
 **Details**
