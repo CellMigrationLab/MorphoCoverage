@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 import tifffile
 from _helpers_entry import SET, SETTINGS, certain_identity, feature_output
-from _helpers_pictures import PIXEL, drawn_run, outlines
+from _helpers_pictures import drawn_run, outlines
 from morphobricks_preprocessing import MANIFEST_FILENAME
 
 from morphocoverage.workflows import Setup, _html_pictures, entry, html_report, report
@@ -123,11 +123,18 @@ def test_each_outline_and_scale_is_of_the_observation_measured(drawn, tmp_path) 
         high = {n for *_, way, n in lines if way == "v"}
         assert len(lines) == 4 and high == {8} and len(wide) == 1
         assert 8 * wide.pop() in areas[int(label)]
-    # Every picture of one feature has one width; the largest rectangle fits in it.
-    assert len({(w, h) for w, h, *_ in shots}) <= 2
-    assert max(listed.loc[listed["feature"] == "area", "value"]) / (8 * PIXEL**2) < float(
-        shots[0][0]
-    )
+    # Every picture of one view has one width: 1.2 times the longest side of its largest rectangle.
+    # The page and the list have the same order: feature, view, repeat, condition.
+    order = {c: i for i, c in enumerate(("ctrl", "drug"))}
+    listed["at"] = listed["condition"].map(order)
+    listed["view_at"] = listed["view"].map({"typical": 0, "range": 1})
+    features = listed["feature"].drop_duplicates().tolist()
+    listed["feature_at"] = listed["feature"].map(features.index)
+    keys = ["feature_at", "view_at", "biological_repeat", "at", "place"]
+    listed = listed.sort_values(keys).assign(shot=[float(w) for w, *_ in shots])
+    listed["long"] = [max(int(n) for n in re.findall(r"[hv](\d+)", path)) for *_, path in shots]
+    for _, rows in listed.groupby(["feature", "view"]):
+        assert set(rows["shot"]) == {round(1.2 * rows["long"].max())}
 
 
 def test_the_channel_and_the_brightness_follow_the_rules(drawn, tmp_path) -> None:
@@ -135,17 +142,110 @@ def test_the_channel_and_the_brightness_follow_the_rules(drawn, tmp_path) -> Non
     listed = pd.read_csv(tmp_path / FILES)
     # The name of DNA__mean holds its channel; area has none, and DNA is where the nuclei stand out.
     assert set(listed["channel"]) == {"DNA"}
-    assert "The pictures show DNA, the channel in the name of this feature." in section
-    assert "The name of this feature holds no channel. The pictures show DNA" in section
     limits = listed.groupby(["feature", "biological_repeat"])[["black", "white"]].nunique()
     assert (limits == 1).all(axis=None)
-    assert re.search("White bar: [12] µm", section)
+    # Under each view of each feature: its own scale bar.
+    assert len(re.findall("White bar: [12] µm. Channel: DNA.", section)) == 4
+
+
+def test_black_and_white_come_from_inside_the_outlines(tmp_path) -> None:
+    """A bright neighbour, and what is around the outlines, change nothing; both are drawn white."""
+    images, objects, fovs = drawn_run(tmp_path)
+    shown, _ = choose(report(objects, fovs, SETUP), objects, objects)
+    bright = shown[[s.feature for s in shown].index("DNA__mean")]
+    (made,) = take_pictures(open_run(images), [bright], paired=True)
+    for repeat, rows in bright.cells.groupby("shown_repeat"):
+        inside = []
+        for row in rows.itertuples():
+            path = Path(row.condition, row.biological_repeat, row.position_id)
+            pixels = tifffile.imread(tmp_path / "experiment" / f"{path}.ome.tif")[0]
+            labels = outlines(row.condition, row.biological_repeat, int(row.position_id[-1]))
+            inside.append(pixels[labels == row.label_id])
+        low, high = np.percentile(np.concatenate(inside), [1, 99.8])
+        assert made.limits[repeat] == pytest.approx((low, high))
+        assert low > 500  # what is around the outlines is about 110
+
+
+def test_one_legend_serves_the_section(drawn, tmp_path) -> None:
+    section = _section(_page(drawn, tmp_path))
+    assert section.count("<summary>Legend</summary>") == 1
+    legend = section.split("<summary>Legend</summary>")[1].split("</details>")[0]
+    # The text for a paper of each figure to download is in it.
+    for feature in ("area", "DNA__mean"):
+        assert f"Examples of nuclei for {feature}:" in legend and f"Range of {feature}:" in legend
+    assert "each is shown once" in legend and legend.count("For a figure legend") == 1
+
+
+def test_a_feature_that_nearly_repeats_one_shown_is_skipped(drawn, tmp_path) -> None:
+    """The groups are those of the heatmap's clustered order; the section names what it skips."""
+    images, objects, fovs, _ = drawn
+    noise = np.random.default_rng(3).normal(0, 1, len(objects))
+    objects = objects.assign(perimeter=2 * objects["area"] ** 0.5, other=noise)
+    names = ["area", "perimeter", "DNA__mean", "other"]
+    result = report(objects, fovs, dataclasses.replace(SETUP, features=names))
+    ranked = result.discovery.top(4)
+    shown, skipped = choose(result, objects, objects)
+    first, second = sorted(("area", "perimeter"), key=ranked.index)
+    assert skipped[second] == first and second not in [s.feature for s in shown]
+    section = _section(_page((images, objects, fovs, result), tmp_path))
+    assert "Skipped, as nearly the same as a feature shown" in section
+    assert f"{second} (like {first})" in section and f"<h3>{second}</h3>" not in section
+
+
+def test_the_conditions_have_one_order_and_the_control_is_first() -> None:
+    """By name after the control, whatever the size of the difference."""
+    rows = [
+        (name, repeat, i, 5.0 + size + i / 10, 5.0 - (size == 1) * 9 + i / 7)
+        for name, size in (("a", 1), ("b", 9), ("ctrl", 0), ("d", 5))
+        for repeat in ("r1", "r2", "r3")
+        for i in range(8)
+    ]
+    columns = ["condition", "biological_repeat", "label_id", "area", "other"]
+    objects = pd.DataFrame(rows, columns=columns)
+    objects["repeat_group"] = objects["biological_repeat"]
+    objects = objects.assign(technical_repeat="single", position_id="f1")
+    fovs = objects.drop(columns=["label_id", "area", "other"]).drop_duplicates()
+    setup = dataclasses.replace(SETUP, features=["area", "other"])
+    shown, _ = choose(report(objects, fovs, setup), objects, objects)
+    assert len(shown) == 2
+    assert all(list(s.conditions) == ["ctrl", "a", "b", "d"] for s in shown)
+
+
+def test_one_or_two_observations_are_shown_once_each(drawn, tmp_path) -> None:
+    images, objects, fovs, _ = drawn
+    table = pd.DataFrame({"value": [1.0, 9.0], "position_id": "a", "label_id": [1, 2]})
+    table = table.assign(technical_repeat="single")
+    for n, names in ((1, ["middle"]), (2, ["low", "high"])):
+        chosen = chosen_in(table.head(n))
+        spread = chosen[chosen["view"] == "range"]
+        assert spread["chosen_as"].tolist() == names and spread["label_id"].is_unique
+        assert (chosen["view"] == "typical").sum() == n
+    # Three equal values: three observations, not the same one three times.
+    same = pd.concat([table, table.assign(label_id=[3, 4])]).assign(value=5.0)
+    assert chosen_in(same).groupby("view")["label_id"].nunique().tolist() == [3, 3]
+    few = (objects["condition"] == "drug") & (objects["biological_repeat"] == "r2")
+    objects = objects[
+        ~few | (objects["label_id"].isin([12, 13]) & (objects["position_id"] == "img0"))
+    ]
+    section = _section(_page((images, objects, fovs, report(objects, fovs, SETUP)), tmp_path))
+    assert "only 2 here" in section and "only 3 here" not in section
+
+
+def test_the_static_figure_names_low_middle_and_high(drawn) -> None:
+    images, objects, _, result = drawn
+    shown, _ = choose(result, objects, objects)
+    pictures = take_pictures(open_run(images), shown, paired=True)[0]
+    for view, named in (("range", 6), ("typical", 0)):
+        figure = _html_pictures._figure(pictures, view, paired=True)
+        texts = [t.get_text().split("\n")[0] for t in figure.axes[0].texts]
+        assert [texts.count(name) for name in ("low", "middle", "high")] == [named] * 3
+        plt.close(figure)
 
 
 def test_conditions_with_other_repeats_share_one_black_and_white(drawn) -> None:
     """Different patients for each condition: no repeat holds both, so one scale for all."""
     images, objects, _, result = drawn
-    shown = choose(result, objects, objects)
+    shown, _ = choose(result, objects, objects)
     (one, *_), (each, *_) = (take_pictures(open_run(images), shown, p) for p in (False, True))
     assert len(set(one.limits.values())) == 1 < len(each.limits) == len(one.limits)
 
@@ -296,12 +396,12 @@ def test_every_condition_of_an_unpaired_design_is_shown() -> None:
     objects = objects.assign(technical_repeat="single", position_id="f1")
     fovs = objects.drop(columns=["label_id", "area"]).drop_duplicates()
     setup = dataclasses.replace(SETUP, features=["area"], design="unpaired")
-    (shown,) = choose(report(objects, fovs, setup), objects, objects)
+    (shown,), _ = choose(report(objects, fovs, setup), objects, objects)
     assert list(shown.conditions) == ["ctrl", "drug"]
     assert shown.repeats == [f"{name}{i}" for name in ("ctrl", "drug") for i in range(8)]
     assert shown.left_out == ["ctrl8", "ctrl9", "drug8", "drug9"]
     # The static figure starts each line at the left: eight repeats wide, not sixteen.
-    pictures = Pictures(shown, [None] * len(shown.cells), width=10.0)
+    pictures = Pictures(shown, [None] * len(shown.cells), width={"typical": 10.0})
     figure = _html_pictures._figure(pictures, "typical", paired=False)
     names = {t.get_text(): t.get_position() for t in figure.axes[0].texts}
     assert names["ctrl0"][0] == names["drug0"][0] == 0 and names["ctrl0"][1] < names["drug0"][1]

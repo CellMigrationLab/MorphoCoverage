@@ -1,10 +1,11 @@
 # “What do the {many} behind a result look like?”: pictures cut from the images, when they can be
-# read. The legend is under each feature.
+# read. One legend is under all the features.
 
 title = "What do the {many} behind a result look like?"
 general = """
 Real {many} from your images, for the best-ranked features: the reproducible ones first, then the largest
-differences. Compare the conditions. Then see whether every repeat shows the same."""
+differences. Compare the conditions. Then see whether every repeat shows the same. Yellow: the measured
+outline."""
 assumes = """
 The outlines are right: a wrong outline gives a wrong value and a wrong picture. A few {many} are
 examples. They prove nothing."""
@@ -12,14 +13,15 @@ shown = "Every picture, with its image, its outline number and its value, is in 
 more = """
 Not shown: {names}. The pictures stop at {features} features, {conditions} conditions,
 {repeats} repeats of each condition and about {size} MB."""
+alike = """
+Skipped, as nearly the same as a feature shown (a correlation of about {ALIKE} or more): {names}."""
+few = "With only 1 or 2 {many} for a condition in a repeat, each is shown once."
 missing = """
 {n} of the {of} pictures are empty: their image or outline file was not found, was changed after the
 measurement or could not be read."""
 
-# In sight, under the pictures; the legend is closed at first.
-key = """
-Yellow: the measured outline. Number: the value{unit}. White bar: {bar} {unit_bar}. Channel:
-{channel}."""
+# In sight, under the pictures of a view; the legend is closed at first.
+key = "Number: the value{unit}. White bar: {bar} {unit_bar}. Channel: {channel}."
 
 # The two views, and a condition's mark.
 [views]
@@ -33,6 +35,7 @@ reproducible = "✓ reproducible"
 candidate = "● candidate (exploratory)"
 control = "control"
 empty = "no picture"
+few = "only {n} here"
 
 [legend]
 question = "How were the {many} chosen?"
@@ -49,22 +52,22 @@ outline = """
 The measured outline. Some features read only a part of the {one}, or what is around it: see the name of
 the feature."""
 outside = "Outside the image."
-scale = "Every picture of this feature shows the same width, {width} {unit}."
+scale = """
+In one view of a feature, all pictures have the same scale: see the white bar. The two views can have
+different scales."""
 "no scale" = "The pixel size is not known, so sizes are in pixels."
 paired = """
-In one repeat, all conditions have the same black and white. Their brightness can be compared if the
+For one feature in one repeat, all conditions have the same black and white. Their brightness can be compared if the
 images were taken with the same settings. The brightness of two repeats cannot."""
 unpaired = """
-All pictures of this feature have the same black and white. Their brightness can be compared if the images
+All pictures of one feature have the same black and white. Their brightness can be compared if the images
 were taken with the same settings."""
 limits = """
-Black: {black}% of the pixels of these pictures are darker. White: {white}% are darker. The values are in the
-data."""
-named = "The pictures show {channel}, the channel in the name of this feature."
-others = "The name also holds {names}, not shown."
-chosen = """
-The name of this feature holds no channel. The pictures show {channel}: there, these {many} differ most from
-the area outside all outlines."""
+Black and white are set from the pixels inside the outlines shown: {black}% of them are darker than black,
+{white}% are darker than white. What is around the {one} can be all black or all white. The values are in the data."""
+channel = """
+Channel: the one in the name of the feature, the first of several. For a name without one: the channel where
+these {many} differ most from the area outside all outlines."""
 
 # For the legend of a figure in a paper.
 [paper]
@@ -76,7 +79,7 @@ Range of {feature}: for each condition in each biological repeat, the {one} clos
 and the {high}th percentile, from left to right."""
 both = """
 Numbers: the value of each {one}{unit}. Yellow: the measured outline. Channel: {channel}. The same
-brightness limits {where} ({black}% and {white}% of the pixels shown are darker). Scale bar, {bar} {unit_bar}."""
+brightness limits {where} ({black}% and {white}% of the pixels inside the outlines are darker). Scale bar, {bar} {unit_bar}."""
 within = "for all conditions of a repeat"
 all = "for all pictures"
 

@@ -4,11 +4,13 @@
 Each field is opened twice, one field in memory at a time: first its outlines, for the size of the
 largest observation shown, then its image, cut around each observation. For one feature:
 
-- **one width** for every picture: the longest side of its largest observation, and a margin;
+- **one width** for every picture of a view: the longest side of its largest observation, and a
+  margin;
 - **one channel**: the one the feature's name holds (``DNA__Nuclei__area``); without one, the
   channel in which the observations shown differ most from the rest of their image;
 - **one black and white** for all the conditions of a repeat (for all the pictures when the
-  conditions have different repeats): percentiles of the pixels of these pictures.
+  conditions have different repeats): percentiles of the pixels inside the outlines of these
+  pictures, so that a bright neighbour does not darken them.
 
 The outline is the border of the pixels that hold the observation's own number, never of a
 neighbour. Outside the image there is no pixel, and none is made up. An observation whose files
@@ -30,7 +32,7 @@ from ._cell_images import Field, NoPictures
 
 MARGIN = 1.2  # the width of a picture, of the longest side of the largest observation
 SIDE = 200  # the most pixels a picture keeps on a side
-BLACK, WHITE = 1.0, 99.8  # percentiles of the pixels shown
+BLACK, WHITE = 1.0, 99.8  # percentiles of the pixels inside the outlines shown
 Edge = tuple[int, int, int, int]
 
 
@@ -46,28 +48,28 @@ class Box(NamedTuple):
 @dataclass
 class Picture:
     """One picture: ``size`` (height, width) in pixels of the image, the part of it inside the
-    image (``inside``: top, left, height, width) with its pixels by channel, and the outline's
-    ``edges`` (x and y of both ends)."""
+    image (``inside``: top, left, height, width) with its pixels by channel, the outline's
+    ``edges`` (x and y of both ends) and the pixels ``within`` it, as measured, by channel."""
 
     size: tuple[float, float]
     inside: tuple[float, float, float, float]
     pixels: dict[str, np.ndarray]
     edges: list[Edge]
+    within: dict[str, np.ndarray] = field(default_factory=dict)
 
 
 @dataclass
 class Pictures:
     """The pictures of one feature: ``shown`` (what was chosen), a picture for each of its rows
-    (``None``: it cannot be shown), the ``channel`` and the ``others`` its name holds, whether the
-    name holds one (``named``), the ``width`` in µm (or pixels: ``calibrated``) and black and white
-    by group of brightness (``limits``)."""
+    (``None``: it cannot be shown), the ``channel``, whether the feature's name holds it
+    (``named``), the ``width`` of each view in µm (or pixels: ``calibrated``) and
+    black and white by repeat (``limits``)."""
 
     shown: Shown
     made: list[Picture | None]
-    width: float = 0.0
+    width: dict[str, float] = field(default_factory=dict)
     calibrated: bool = True
     channel: str = ""
-    others: tuple[str, ...] = ()
     named: bool = True
     limits: dict[Any, tuple[float, float]] = field(default_factory=dict)
 
@@ -119,12 +121,13 @@ def _cut(
     y0, x0 = max(top, 0), max(left, 0)
     y1, x1 = min(top + height, labels.shape[0]), min(left + width, labels.shape[1])
     window = slice(y0, y1), slice(x0, x1)
+    own = labels[window] == label
     drawn = [
-        (a + x0 - left, b + y0 - top, c + x0 - left, d + y0 - top)
-        for a, b, c, d in edges(labels[window] == label)
+        (a + x0 - left, b + y0 - top, c + x0 - left, d + y0 - top) for a, b, c, d in edges(own)
     ]
     held = {name: _reduced(plane[window]) for name, plane in planes.items()}
-    return Picture((height, width), (y0 - top, x0 - left, y1 - y0, x1 - x0), held, drawn)
+    within = {name: plane[window][own] for name, plane in planes.items()}
+    return Picture((height, width), (y0 - top, x0 - left, y1 - y0, x1 - x0), held, drawn, within)
 
 
 def _rest(plane: np.ndarray, any_outline: np.ndarray) -> tuple[float, float]:
@@ -166,21 +169,23 @@ class _Reader:
                 if box := _box(labels, label):
                     self.boxes[key, label] = box
 
-    def width(self, feature: int, calibrated: bool) -> float:
-        """The width of the pictures of ``feature``: in µm, in pixels when not ``calibrated``."""
-        most = 0.0
-        for row in self.rows[self.rows["feature"] == feature].itertuples():
+    def width(self, feature: int, calibrated: bool) -> dict[str, float]:
+        """The width of the pictures of ``feature`` in each view: in µm, in pixels when not
+        ``calibrated``."""
+        rows = self.rows[self.rows["feature"] == feature]
+        most = dict.fromkeys(rows["view"], 0.0)
+        for row in rows.itertuples():
             key = tuple(getattr(row, name) for name in KEY)
             if box := self.boxes.get((key, getattr(row, LABEL))):
                 high, wide = self.usable[key].pixel if calibrated else (1.0, 1.0)
-                most = max(most, (box.bottom - box.top) * high, (box.right - box.left) * wide)
-        return most * MARGIN
+                sides = (box.bottom - box.top) * high, (box.right - box.left) * wide
+                most[row.view] = max(most[row.view], *(side * MARGIN for side in sides))
+        return most
 
 
-def _channels(feature: str, names: Sequence[str]) -> tuple[str, ...]:
-    """The channels that the name of ``feature`` holds, in its order."""
-    parts = dict.fromkeys(str(feature).split("__"))
-    return tuple(part for part in parts if part in names)
+def _channel(feature: str, names: Sequence[str]) -> str:
+    """The first channel that the name of ``feature`` holds; empty without one."""
+    return next((part for part in str(feature).split("__") if part in names), "")
 
 
 def take_pictures(
@@ -199,10 +204,9 @@ def take_pictures(
         raise NoPictures("unreadable")
     found = []
     for i, held in enumerate(shown):
-        first, *others = _channels(held.feature, names) or ("",)
         pictures = Pictures(held, [None] * len(held.cells), reader.width(i, calibrated))
-        pictures.calibrated, pictures.channel, pictures.others = calibrated, first, tuple(others)
-        pictures.named = bool(first)
+        pictures.calibrated, pictures.channel = calibrated, _channel(held.feature, names)
+        pictures.named = bool(pictures.channel)
         found.append(pictures)
     apart: list[dict[str, list[float]]] = [{} for _ in shown]
     for key, held, labels, rows in reader.each():
@@ -239,14 +243,12 @@ def _photograph(
         if box is None:
             continue
         high, wide = held.pixel if pictures.calibrated else (1.0, 1.0)
-        size = pictures.width / high, pictures.width / wide
+        size = pictures.width[row.view] / high, pictures.width[row.view] / wide
         kept = {pictures.channel: planes[pictures.channel]} if pictures.named else planes
-        pictures.made[row.row] = _cut(kept, labels, (label, box), size)
+        pictures.made[row.row] = made = _cut(kept, labels, (label, box), size)
         if not pictures.named:
-            inside = labels == label
-            for name, plane in planes.items():
-                mean, spread = rest[name]
-                far = abs(float(plane[inside].mean()) - mean) / (spread or 1.0)
+            for name, (mean, spread) in rest.items():
+                far = abs(float(made.within[name].mean()) - mean) / (spread or 1.0)
                 apart[row.feature].setdefault(name, []).append(far)
 
 
@@ -258,7 +260,8 @@ def _brightness(pictures: Pictures, paired: bool) -> None:
         if made is not None:
             made.pixels = {pictures.channel: made.pixels[pictures.channel]}
             group = repeat if paired else ""
-            groups.setdefault(group, []).append(made.pixels[pictures.channel].ravel())
+            groups.setdefault(group, []).append(made.within[pictures.channel])
+            made.within = {}
     for group, held in groups.items():
         low, high = np.percentile(np.concatenate(held), [BLACK, WHITE])
         limits = float(low), float(high)

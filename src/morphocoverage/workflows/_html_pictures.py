@@ -1,5 +1,5 @@
 """“What do the observations behind a result look like?” on the page (private; ``html_report``):
-the pictures of ``_cell_pictures`` for the best-ranked features, their legend, their list as
+the pictures of ``_cell_pictures`` for the best-ranked features, one legend, their list as
 ``PICTURES_CSV`` and their static figures.
 
 ``pictures_card`` makes the section only when the report knows of images (``_cell_images``); one
@@ -87,7 +87,7 @@ def _section(built: Any, images: CellImages) -> tuple[str, str]:
     numbers = pd.to_numeric(objects.get(LABEL, pd.Series(dtype=float)), errors="coerce")
     if POSITION not in objects or not len(numbers) or numbers.isna().any():
         raise NoPictures("no number")
-    shown = choose(built.result, objects, built.named[0])
+    shown, skipped = choose(built.result, objects, built.named[0])
     if not shown:
         raise NoPictures("nothing")
     fields = open_run(images)
@@ -111,8 +111,14 @@ def _section(built: Any, images: CellImages) -> tuple[str, str]:
     saved = write_csv(rows, built.figures, PICTURES_CSV)
     left = dict.fromkeys(name for p in taken for name in p.shown.left_out)
     left |= dict.fromkeys(s.feature for s in shown[len(blocks) :])
+    kept = {p.shown.feature for p in taken}
+    left |= dict.fromkeys(name for name, first in skipped.items() if first not in kept)
+    alike = [f"{name} (like {first})" for name, first in skipped.items() if first in kept]
     empty = int((~rows["picture"]).sum())
     view = "".join(blocks)
+    if alike:
+        view += f'<p class="note">{say(TEXT.alike, names=listing(alike))}</p>'
+    view += _legend(built, taken, paired)
     if empty:
         view = f'<p class="note">⚠️ {say(TEXT.missing, n=empty, of=len(rows))}</p>{view}'
     view += f'<p class="tools">{download(saved, "Data (CSV)")}</p>'
@@ -164,12 +170,16 @@ def _shades(made: Picture, channel: str, limits: tuple[float, float]) -> np.ndar
     return (np.clip(scaled, 0, 1) * 255).round().astype(np.uint8)
 
 
+def _value(row: Any, between: str) -> str:
+    """The value under a picture; low, middle or high ``between`` them in that view."""
+    named = f"{TEXT.views[row.chosen_as]}{between}" if row.view == "range" else ""
+    return named + written(row.value)
+
+
 def _shot(pictures: Pictures, row: Any, first: bool) -> str:
     """One picture with its value; ``first`` of its line: with the scale bar."""
     made, name = pictures.made[row.Index], html.escape(str(row.shown_condition))
-    value = written(row.value)
-    if row.view == "range":
-        value = f"{TEXT.views[row.chosen_as]}: {value}"
+    value = _value(row, ": ")
     if made is None:
         return f'<div class="shot"><div class="none">{TEXT.views["empty"]}</div>{value}</div>'
     held = io.BytesIO()
@@ -182,7 +192,7 @@ def _shot(pictures: Pictures, row: Any, first: bool) -> str:
     )
     bar = ""
     if first:
-        long = width * _bar(pictures.width) / pictures.width
+        long = width * _bar(pictures.width[row.view]) / pictures.width[row.view]
         bar = (
             f'<rect x="{0.95 * width - long:.1f}" y="{0.91 * height:.1f}" width="{long:.1f}" '
             f'height="{0.03 * height:.1f}" fill="#fff" stroke="#000" stroke-width="0.3"/>'
@@ -196,8 +206,9 @@ def _shot(pictures: Pictures, row: Any, first: bool) -> str:
     )
 
 
-def _view(pictures: Pictures, view: str) -> str:
-    """One view of a feature: a block for each repeat, in it a line for each condition."""
+def _view(pictures: Pictures, view: str, facts: dict[str, str]) -> str:
+    """One view of a feature: a block for each repeat, in it a line for each condition; under
+    them its ``facts``."""
     shown, blocks = pictures.shown, []
     cells = shown.cells[shown.cells["view"] == view]
     for repeat in shown.repeats:
@@ -207,7 +218,9 @@ def _view(pictures: Pictures, view: str) -> str:
             rows = list(cells[mine].itertuples())
             if not rows:
                 continue
-            said = f" <span>{html.escape(TEXT.views[mark])}</span>" if mark else ""
+            notes = [TEXT.views[mark]] if mark else []
+            notes += [TEXT.views["few"].format(n=len(rows))] if rows[0].in_group < TYPICAL else []
+            said = f" <span>{html.escape(', '.join(notes))}</span>" if notes else ""
             shots = "".join(_shot(pictures, row, i == 0) for i, row in enumerate(rows))
             lines.append(
                 f"<p><strong>{html.escape(str(condition))}</strong>{said}</p>"
@@ -216,66 +229,63 @@ def _view(pictures: Pictures, view: str) -> str:
         title = f"Repeat {html.escape(str(repeat))}"
         blocks.append(f"<div><h4>{title}</h4>{''.join(lines)}</div>")
     most = f"max-width: {len(shown.repeats) * 440}px"
-    return f'<div class="pictures" style="{most}">{"".join(blocks)}</div>'
+    seen = f'<p class="note">{say(TEXT.key, **facts)}</p>' if pictures.width[view] else ""
+    return f'<div class="pictures" style="{most}">{"".join(blocks)}</div>{seen}'
+
+
+def _facts(built: Any, pictures: Pictures, view: str) -> dict[str, str]:
+    """What the texts say of one view of a feature: its unit, channel and scale bar."""
+    unit = _AXIS_UNITS.get((built.result.setup.units or {}).get(pictures.shown.feature), "")
+    return {
+        "unit": f" ({unit})" if unit else "",
+        "channel": pictures.channel,
+        "bar": f"{_bar(pictures.width[view]):g}",
+        "unit_bar": "µm" if pictures.calibrated else "pixels",
+    }
 
 
 def _feature(built: Any, pictures: Pictures, paired: bool) -> str:
-    """One feature: its two views, the legend and the static figures."""
+    """One feature: its two views and the static figures."""
     name = str(pictures.shown.feature)
-    unit = _AXIS_UNITS.get((built.result.setup.units or {}).get(name), "")
-    panels = [(TEXT.views[view], _view(pictures, view)) for view in VIEWS]
+    panels = [(TEXT.views[v], _view(pictures, v, _facts(built, pictures, v))) for v in VIEWS]
     switch = choice(panels, label=built.words(TEXT.views["label"]))
     stem = "pictures_" + "".join(c if c.isalnum() else "_" for c in name)
     figures = {
         f"{stem}_{view}": (_figure(pictures, view, paired), TEXT.views[view])
         for view in VIEWS
-        if any(m is not None for m in pictures.made)
+        if pictures.width[view]
     }
     with plt.rc_context({"figure.dpi": 100}):
         saved = printed(figures, built.figures)
     for figure, _ in figures.values():
         plt.close(figure)
-    legend = _legend(pictures, name, unit, paired)
-    return f"<h3>{html.escape(name)}</h3>{switch}{legend}{saved}"
+    return f"<h3>{html.escape(name)}</h3>{switch}{saved}"
 
 
-def _legend(pictures: Pictures, name: str, unit: str, paired: bool) -> str:
-    """How the observations were chosen, how to read a picture, and the text for a paper."""
-    said, length = TEXT.legend, "µm" if pictures.calibrated else "pixels"
-    unit = f" ({unit})" if unit else ""
-    bar, channel = f"{_bar(pictures.width):g}", pictures.channel
-    chosen = [said["rule"], said["typical"], said["range"], said["ties"]]
-    numbers = {"n": TYPICAL, **RANGE}
-    rules = "".join(f"<p>{say(text, **numbers)}</p>" for text in chosen)
+def _legend(built: Any, taken: list[Pictures], paired: bool) -> str:
+    """The legend of the section: how the observations were chosen, how to read a picture, and
+    the text for a paper of each figure."""
+    said, numbers = TEXT.legend, {"n": TYPICAL, **RANGE}
+    percentiles = {"black": f"{BLACK:g}", "white": f"{WHITE:g}"}
+    chosen = said["rule"], said["typical"], said["range"], said["ties"], TEXT.few
     swatch = '<span class="hm-key" style="background:{}"></span>'
     drawn = legend_line(swatch.format(LINE), say(said["outline"]))
-    if any(m is not None and m.inside[2:] != m.size for m in pictures.made):
-        drawn += legend_line(swatch.format(OUTSIDE), say(said["outside"]))
-    lines = [
-        say(said["scale"], width=f"{pictures.width:.0f}", unit=length),
-        "" if pictures.calibrated else say(said["no scale"]),
-        say(said["named" if pictures.named else "chosen"], channel=channel),
-        say(said["others"], names=listing(pictures.others)) if pictures.others else "",
-        say(said["paired" if paired else "unpaired"]),
-        say(said["limits"], black=f"{BLACK:g}", white=f"{WHITE:g}"),
-    ]
-    drawn += "".join(f"<p>{line}</p>" for line in lines if line)
-    paper = {
-        "unit": unit,
-        "channel": channel,
-        "where": TEXT.paper["within" if paired else "all"],
-        "black": f"{BLACK:g}",
-        "white": f"{WHITE:g}",
-        "bar": bar,
-        "unit_bar": length,
-    }
-    texts = [
-        f"{say(TEXT.paper[view], feature=name, **numbers)} {say(TEXT.paper['both'], **paper)}"
-        for view in VIEWS
-    ]
-    parts = (say(said["question"]), rules), (said["read"], drawn)
-    seen = f'<p class="note">{say(TEXT.key, **paper)}</p>'
-    return seen + legend_box(*parts, more=legend_text(*texts))
+    drawn += legend_line(swatch.format(OUTSIDE), say(said["outside"]))
+    read = [said["scale"], *([] if all(p.calibrated for p in taken) else [said["no scale"]])]
+    read += [said["channel"], said["paired" if paired else "unpaired"], said["limits"]]
+    rules, lines = (
+        "".join(f"<p>{say(text, **numbers, **percentiles)}</p>" for text in texts)
+        for texts in (chosen, read)
+    )
+    where, texts = TEXT.paper["within" if paired else "all"], []
+    for p, view in [(p, view) for p in taken for view in VIEWS if p.width[view]]:
+        given = {**_facts(built, p, view), **percentiles, "where": where, **numbers}
+        few = TEXT.few * bool(p.shown.cells["in_group"].min() < TYPICAL)
+        parts = [text for text in (TEXT.paper[view], few, TEXT.paper["both"]) if text]
+        texts.append(" ".join(say(text, feature=p.shown.feature, **given) for text in parts))
+    return legend_box(
+        (say(said["question"]), rules), (said["read"], drawn + lines), more=legend_text(*texts)
+    )
 
 
 def _figure(pictures: Pictures, view: str, paired: bool) -> Any:
@@ -286,7 +296,7 @@ def _figure(pictures: Pictures, view: str, paired: bool) -> Any:
     conditions, repeats = list(shown.conditions), shown.repeats
     held = cells.groupby("shown_condition")["shown_repeat"].agg(set)
     columns = {c: [r for r in repeats if paired or r in held[c]] for c in conditions}
-    group, step = TYPICAL + 0.3, 1.28 if paired else 1.55
+    group, step = TYPICAL + 0.3, (1.28 if paired else 1.55) + 0.28 * (view == "range")
     across, down = max(map(len, columns.values())) * group, len(conditions) * step
     size = min(0.85, 11 / across)
     figure, ax = plt.subplots(figsize=(across * size, down * size))
@@ -296,11 +306,11 @@ def _figure(pictures: Pictures, view: str, paired: bool) -> Any:
     for row in cells.itertuples():
         x = columns[row.shown_condition].index(row.shown_repeat) * group + row.order
         y = conditions.index(row.shown_condition) * step
-        ax.text(x + 0.48, y + 0.99, written(row.value), **small)
+        ax.text(x + 0.48, y + 0.99, _value(row, "\n"), **small)
         if (made := pictures.made[row.Index]) is not None:
             shades = _shades(made, pictures.channel, pictures.limits[row.shown_repeat])
             _placed(ax, made, shades, (x, y))
-    long = 0.96 * _bar(pictures.width) / pictures.width
+    long = 0.96 * _bar(pictures.width[view]) / pictures.width[view]
     ax.plot([0.9 - long, 0.9], [0.9, 0.9], color="white", linewidth=2, zorder=4)
     for i, (condition, named) in enumerate(columns.items()):
         ax.text(-0.1, i * step + 0.5, str(condition), fontsize=8, ha="right", va="center")
