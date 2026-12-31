@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import dataclasses
 import importlib
+import os
 import subprocess
 import sys
+import time
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 import numpy as np
@@ -177,6 +180,16 @@ def test_a_run_stopped_after_its_hours_goes_on_where_it_stopped(tmp_path):
     assert len(cost) == len(list((tmp_path / "p6" / "chunks").glob("*.csv")))
     module = importlib.import_module(script).MODULE
     assert np.isnan(runner.full_hours(module, tmp_path))  # not every point has run
+
+
+@pytest.mark.parametrize(
+    ("work", "seconds", "error"),
+    [(os._exit, 60, BrokenProcessPool), (time.sleep, 0.5, TimeoutError)],
+)
+def test_a_killed_worker_or_the_hours_over_end_the_wait(work, seconds, error, monkeypatch):
+    monkeypatch.setattr(runner, "_work", work)
+    with pytest.raises(error), runner._results([20, 20], 2, seconds) as results:
+        list(results)
 
 
 def test_the_selection_rule_gates_ranks_and_breaks_ties_by_simplicity():

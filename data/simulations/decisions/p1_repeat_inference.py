@@ -228,6 +228,7 @@ STRESS = {
     "cell_number": {"count_effect": 0.5},
     "empty_fields_absent": {"empty_fields": 0.2, "empty_recorded": False},
 }
+WITH_EFFECT = ("zero_inflated_effect", "heteroscedastic")  # the others: no effect on the mean
 SCREENING = {
     "repeats": (3, 6),
     "wells": (1, 2),
@@ -252,7 +253,8 @@ def points() -> tuple[Point, ...]:
                 params = {**CENTRE, "repeats": n, **change}
                 out.append(Point(f"core_{label}_n{n}_{i}", "core", params, False, label))
     for name, change in STRESS.items():
-        out.append(Point(f"stress_{name}", "stress", {**CENTRE, "repeats": 4, **change}))
+        params = {**CENTRE, "repeats": 4, **change}
+        out.append(Point(f"stress_{name}", "stress", params, name not in WITH_EFFECT))
     for i, change in enumerate(latin_hypercube(SCREENING, 32, seed=101)):
         out.append(Point(f"screen_{i:02d}", "screening", {**CENTRE, **change}))
     return tuple(out)

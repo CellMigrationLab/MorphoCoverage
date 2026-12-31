@@ -724,6 +724,7 @@ data/
                            # cell_chance.py: the cell-level test's chance without an effect,
                            # does_the_advice_hold.py: the report's advice followed, against the truth) and results;
                            # decisions/: the benchmark fixed before its runs (docs/common/validation.md, owner 2026-10-06)
+                           # and its results (decisions/results/README.md)
     synthetic/             # a constructed end-to-end dataset with known answers (make_synthetic.py, expected.json)
     scenarios/             # one small dataset per kind of input (tables, controls, normalisation, unit, wells,
                            # targets; edge designs; user mistakes) with the truth (make_scenarios.py, README.md)

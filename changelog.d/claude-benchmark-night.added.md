@@ -1,1 +1,3 @@
-The benchmark has scripts for P7 to P11 (groups, covariance fingerprint, beyond the mean, unusual cells, separation score); they measure the report's answers and choose nothing.
+- The benchmark behind the rules is run in full, and its results are in `data/simulations/decisions/results/`: one page
+  and one small table for each module. New scripts measure what the report says of groups, the covariance fingerprint,
+  the shape of a distribution, unusual cells and the separation score. They choose nothing.

@@ -4,7 +4,8 @@ This page fixes, before any confirmatory run, how the rules of MorphoCoverage ar
 how those still open are chosen: the purpose, the principles, the selection rule, the designs, and the
 modules P0-P11, each in the ADEMP form of Morris, White and Crowther (2019): **A**im,
 **D**ata-generating mechanisms, **E**stimands, **M**ethods, **P**erformance measures. It
-holds no results. It is fixed before the confirmatory runs, to decide empirically what
+holds no results, but for one recorded deviation: they are in
+[`results/README.md`](../../data/simulations/decisions/results/README.md). It is fixed before the confirmatory runs, to decide empirically what
 MorphoCoverage implements; it is not a registered study (owner, 2026-10-13). Any change
 after it was fixed is recorded under [Deviations](#deviations) with its reason and date
 (plan v2, adopted by the owner, 2026-10-06).
@@ -184,17 +185,17 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
 | | Module | Cost | Status |
 |---|---|---|---|
 | P0 | Analytical and design validation | low | tests, never dropped |
-| P1 | Core repeat inference | medium | measures, minimum SI |
-| P2 | Incomplete and complex contrasts | low-medium | confirmatory, minimum SI |
-| P3 | Whole-embedding inference | high | confirmatory, minimum SI |
-| P4 | Sequential mean sufficiency | high | confirmatory, minimum SI |
-| P5 | Many features | low | measures, minimum SI |
-| P6 | Rare frequency | low | script ready; exploratory until run |
-| P7 | Populations | high | later; exploratory until run |
-| P8 | Covariance fingerprint | high | later; exploratory until run |
-| P9 | Beyond the mean | medium-high | later; exploratory until run |
-| P10 | Novelty and combined spaces | medium | later; exploratory until run |
-| P11 | Separation score | low | later |
+| P1 | Core repeat inference | medium | run; measures, minimum SI |
+| P2 | Incomplete and complex contrasts | low-medium | run, no winner (its limit could not be passed); minimum SI |
+| P3 | Whole-embedding inference | high | run, the rotation gate missed; minimum SI |
+| P4 | Sequential mean sufficiency | high | run, the gate missed by the live rule; minimum SI |
+| P5 | Many features | low | run; measures, minimum SI |
+| P6 | Rare frequency | low | run, no method passes for the share of cells; exploratory |
+| P7 | Populations | high | the report's answer measured; exploratory |
+| P8 | Covariance fingerprint | high | the report's answer measured; exploratory |
+| P9 | Beyond the mean | medium-high | the report's answer measured; exploratory |
+| P10 | Novelty and combined spaces | medium | the report's answer measured; exploratory |
+| P11 | Separation score | low | the report's answer measured |
 
 "Ours" below is the package's rule today; a method being compared that the package does not hold is in
 `data/simulations/decisions/candidates/`, never wired into the reports.
@@ -247,7 +248,7 @@ Three scripts. They measure the rules above and select nothing.
   bias of the paired interval; the chance of p ≤ 0.05 without an effect that the report's formula
   gives for the exploratory test, against the measured one.
 - **Alternatives**: a multiplicative effect (0.5 and 1 SD), an additive effect (0.5 and 1 SD,
-  normal values), an effect varying between repeats (1 SD, spread 0.5 SD), an unbalanced design
+  normal values; 23 to 44% of these data sets hold a negative value and are tested on differences), an effect varying between repeats (1 SD, spread 0.5 SD), an unbalanced design
   (0.75 SD).
 
 The unpaired design (independent donors, Welch's t-test) is measured by
@@ -393,8 +394,6 @@ The unpaired design (independent donors, Welch's t-test) is measured by
 
 ### P6. Rare frequency
 
-Written before any confirmatory run; exploratory until it is run.
-
 - **Aim**: the 95% interval of how common a rare, already labelled phenotype is. Whether the
   phenotype was *seen* (`RareTarget`) and whether it differs between repeats are other questions.
 - **Data** (`p6_rare_frequency.py`, `tissue.py`): one piece of tissue whose every cell is known,
@@ -418,10 +417,11 @@ Written before any confirmatory run; exploratory until it is run.
 stress test that selects nothing.
 Development numbers of both are in `data/simulations/results/` (`data/simulations/tissue.py`).
 
-### P7-P11 (later)
+### P7-P11 (measured, no choice yet)
 
-Each will be written in the same form, and this page amended as a recorded deviation,
-before its confirmatory run. Planned content:
+Their scripts (`p7_groups.py` to `p11_separation.py`) measure what the report says today; each
+script names its data and outputs. The choices below are still to be written in the same form, as a
+recorded deviation, before a confirmatory run. Planned content:
 
 - **P7, populations**: HDBSCAN noise (Campello, Moulavi and Sander 2013), balanced
   sampling, stability across biological repeats; enrichment by the paired t versus
@@ -571,6 +571,20 @@ runs P0's tests into `p0/p0.txt`; when they fail, no module after it in the same
   shuffle test, power with 3, 4 and 6 repeats and with wells that differ more, and runs its
   questions on the distribution and the centring on 1,000 replicates instead of 10,000. The runner
   stops when a worker is killed or the hours are over while it waits, and counts processor time.
+  They were written after the results of the first half were read, and have no limit fixed in advance.
+- **2026-12-31, after the full run: limits missed, and what was done.** The numbers are in
+  [`results/README.md`](../../data/simulations/decisions/results/README.md).
+  - P3: the whole-table test misses the rotation gate and is kept (owner; see P3). The rule above
+    selects the same test without scaling. The centring by the median misses the gate too, and the
+    rule selects the mean of the centroids; the package is unchanged, since the errors are equal to
+    0.001. The owner has not decided this one yet.
+  - P4: the live rule misses the gate (4.8 to 19% false stops against 6%). The rule selects the
+    confidence sequence, which needs 50 fields instead of 21. The live rule is unchanged.
+  - P2: its coverage gate, 0.93 at once on every core design, cannot be passed with the 1,000
+    replicates of the alternatives, even by a perfect method. No winner is read from it. A new run
+    needs 10,000 replicates in these designs.
+  - P1: `stress_zero_inflated_effect` and `stress_heteroscedastic` were marked as null designs and
+    have an effect. Both are marked right from now on; no gate reads them.
 
 ## References
 - Anderson MJ (2001). A new method for non-parametric multivariate analysis of variance.
