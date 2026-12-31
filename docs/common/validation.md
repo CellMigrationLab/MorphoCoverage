@@ -1,33 +1,48 @@
-# Validation protocol: the benchmark that chooses the rules
+# Validation protocol: the benchmark behind the rules
 
-This page fixes, before any confirmatory run, how each rule of MorphoCoverage is chosen
-and validated: the purpose, the principles, the selection rule, the designs, and the
+This page fixes, before any confirmatory run, how the rules of MorphoCoverage are measured, and
+how those still open are chosen: the purpose, the principles, the selection rule, the designs, and the
 modules P0-P11, each in the ADEMP form of Morris, White and Crowther (2019): **A**im,
 **D**ata-generating mechanisms, **E**stimands, **M**ethods, **P**erformance measures. It
-holds no results. It is fixed before the confirmatory runs, to decide empirically what
+holds no results, but for one recorded deviation: they are in
+[`results/README.md`](../../data/simulations/decisions/results/README.md). It is fixed before the confirmatory runs, to decide empirically what
 MorphoCoverage implements; it is not a registered study (owner, 2026-10-13). Any change
 after it was fixed is recorded under [Deviations](#deviations) with its reason and date
 (plan v2, adopted by the owner, 2026-10-06).
 
 The code is in [`data/simulations/decisions/`](../../data/simulations/decisions/README.md):
 one design skeleton, separate outcome generators, one runner, one script per module, the
-methods being compared that the package does not hold yet, and the notebook the owner runs the
-benchmark with. P0 is a test file, [`tests/test_validation_p0.py`](../../tests/test_validation_p0.py).
+methods being compared that the package does not hold yet, and one command to run it all. P0 is a test file, [`tests/test_validation_p0.py`](../../tests/test_validation_p0.py).
 
 ## Purpose
 
-Choose the best strategy for each rule of the toolbox by a fair benchmark fixed in advance,
-change the tool to the winner, and report it in the supplementary information (SI). Three
-kinds of evidence, kept apart:
+Two purposes, and the supplementary information (SI) reports both:
+
+- **measure** how the rules the owner has decided behave (P1, P5): how often they are wrong without
+  an effect, and what they find with one. These modules choose nothing;
+- **choose** a rule that is still open (P2, P3, P4, P6) by a fair benchmark fixed in advance. A
+  winner is proposed to the owner, who decides whether the tool changes.
+
+The rules decided (owner, December 2026): each cell is an individual, the field is what is sampled,
+and the biological repeat shows whether a difference is reproducible. A **candidate** has an
+exploratory randomization test on the cells at p ≤ 0.05. A **reproducible** difference is a
+candidate whose paired t-test on the means of at least 3 repeats also has p ≤ 0.05; the tests
+decide, not the direction in each repeat. No p-value is corrected for the number of tests. Values
+are divided by the control of their repeat, unless the feature has negative values or a control mean
+of 0. The exploratory test runs from 2 values in a typical repeat and 5 in total on each side. With
+independent donors, Welch's t-test on their means is used, and never called reproducible.
+
+Three kinds of evidence, kept apart:
 
 1. **Proofs and deterministic tests** (P0): estimability, rotation invariance, leakage. No
    simulation.
-2. **Confirmatory simulations** (P1-P5 first, then P6-P11): they choose what ships.
-3. **Stress tests**: they define limitations, with few runs, and never choose.
+2. **Confirmatory simulations** (P1-P5 first, then P6-P11).
+3. **Stress tests**: they define limitations, with fewer runs, and never choose.
 
 ## Principles
 
-1. The biological repeat is the unit of replication; claims are contrasts within repeats.
+1. The biological repeat shows whether a difference is reproducible; claims are contrasts within
+   repeats.
 2. Normalisation is for seeing; contrasts are for claims.
 3. Contrasts in three regimes: **directly paired** (the repeats hold every condition of
    the contrast), else **model-estimated** (the fixed-block model on per-repeat condition
@@ -45,23 +60,22 @@ kinds of evidence, kept apart:
    scenario, not the invariance test.
 5. Sufficiency is target-specific: a mean; a rare state (prevalence and occupancy kept
    apart); a covariance fingerprint.
-6. The false discovery rate is controlled within each declared family, and the report says
-   so.
-7. The default estimand is the **cell-weighted repeat mean** (owner, 2026-10-06);
+6. The default estimand is the **cell-weighted repeat mean** (owner, 2026-10-06);
    field-balanced and well-balanced means are declared options. The scale is declared per
-   feature, today's automatic rule (log ratio when every value is positive, else
+   feature, the automatic rule (log ratio when every value is positive, else
    difference) the default.
 
 ## Selection rule
 
-Fixed here, before the confirmatory runs, for every module; implemented in
+Fixed here, before the confirmatory runs, for the modules that choose (P2, P3, P4, P6);
+implemented in
 [`summary.py`](../../data/simulations/decisions/summary.py), which writes each module's
-`summary.csv` and `summary.md`.
+`summary.csv` and `summary.md`. The other modules report their rates, without a gate or a winner.
 
 **Hard gates.** A method failing any one is ineligible:
 
-- the correct estimand (the declared one; a comparator estimating another, such as a
-  mixed model on log values, is reported and never selected);
+- the correct estimand (the declared one; a comparator estimating another is reported and never
+  selected);
 - finite and converged: at most 1% of the core replicates failed (an exception, or a
   missing or non-finite primary output);
 - rotation invariance for embedding methods (P3: the same p-value, or the same centred
@@ -80,9 +94,7 @@ cannot answer.
 method, the one-sided 95% upper confidence bound of its rejection rate at nominal 0.05,
 simultaneous over the `K` gated designs (Clopper-Pearson at level `1 - 0.05 / K`), at most
 **0.060** on every one of them. No lower bound: a conservative method is eligible and pays
-in power. FDR procedures (P5): the same on partial nulls (0, 20, 50 and 80% non-null),
-the bound on the mean false discovery proportion, normal, simultaneous over the designs.
-A sequential rule (P4): the same on its false-stop rate. The Monte Carlo SE of a rate `p`
+in power. A sequential rule (P4): the same on its false-stop rate. The Monte Carlo SE of a rate `p`
 over `R` replicates is `sqrt(p (1 - p) / R)`: 0.22 points at 5% with 10,000.
 
 **Coverage gate**, for methods giving 95% intervals: the simultaneous lower bound of the
@@ -113,18 +125,17 @@ designs the tool can detect from the data (two repeats, a disconnected design), 
 an assumption it cannot observe (heavy tails, a well batch it was not told of).
 
 **Replicates.** Core null designs 10,000; core alternatives 1,000; stress 1,000; screening
-250 per point. A comparator that is slow and never selected (a mixed model) runs on the
-first 1,000 replicates of each design only.
+250 per point. A comparator that is slow and never selected (Harmony) runs on the first 1,000
+replicates of each design only.
 
 **Workflow.** Development simulations (seed 0: smoke and pilot runs) → methods and tuning
 frozen → this protocol committed → confirmatory runs on a new seed, **20261006**, fixed
 here. The pilot (1% of the replicates) checks timing, memory, convergence and the
 generators only; it is never read as a result.
 
-**What ships.** The winner of each question ships; the owner verifies the implementation,
-not the choice. When no method is eligible, none ships as validated for that design: the
-report states the limitation, and the least miscalibrated method may be kept only as a
-recorded deviation. Any departure from this rule is a documented deviation.
+**What ships.** The winner of each question is proposed; the owner decides. When no method is
+eligible, none ships as validated for that design: the report states the limitation. Any departure
+from this rule is a documented deviation.
 
 ## Grid
 
@@ -174,17 +185,17 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
 | | Module | Cost | Status |
 |---|---|---|---|
 | P0 | Analytical and design validation | low | tests, never dropped |
-| P1 | Core repeat inference | medium | confirmatory, minimum SI |
-| P2 | Incomplete and complex contrasts | low-medium | confirmatory, minimum SI |
-| P3 | Whole-embedding inference | high | confirmatory, minimum SI |
-| P4 | Sequential mean sufficiency | high | confirmatory, minimum SI |
-| P5 | Multiple testing | low | confirmatory, minimum SI |
-| P6 | Rare frequency | low | script ready; exploratory until run |
-| P7 | Populations | high | later; exploratory until run |
-| P8 | Covariance fingerprint | high | later; exploratory until run |
-| P9 | Beyond the mean | medium-high | later; exploratory until run |
-| P10 | Novelty and combined spaces | medium | later; exploratory until run |
-| P11 | Separation score | low | later |
+| P1 | Core repeat inference | medium | run; measures, minimum SI |
+| P2 | Incomplete and complex contrasts | low-medium | run, no winner (its limit could not be passed); minimum SI |
+| P3 | Whole-embedding inference | high | run, the rotation gate missed; minimum SI |
+| P4 | Sequential mean sufficiency | high | run, the gate missed by the live rule; minimum SI |
+| P5 | Many features | low | run; measures, minimum SI |
+| P6 | Rare frequency | low | run, no method passes for the share of cells; exploratory |
+| P7 | Populations | high | the report's answer measured; exploratory |
+| P8 | Covariance fingerprint | high | the report's answer measured; exploratory |
+| P9 | Beyond the mean | medium-high | the report's answer measured; exploratory |
+| P10 | Novelty and combined spaces | medium | the report's answer measured; exploratory |
+| P11 | Separation score | low | the report's answer measured |
 
 "Ours" below is the package's rule today; a method being compared that the package does not hold is in
 `data/simulations/decisions/candidates/`, never wired into the reports.
@@ -213,53 +224,66 @@ imaging sessions and acquisition order) and separate outcome generators: scalar 
 
 ### P1. Core repeat inference
 
-- **Aim**: the test and scale of the per-feature verdict ("reproducible across repeats")
-  for the default estimand, with the field- and well-balanced estimands reported beside it.
-- **Data** (`p1_repeat_inference.py`): scalar features, two conditions. Core: grid A at 3,
-  4 and 6 repeats (30 null designs); alternatives at each number of repeats. Stress: one
-  extreme repeat, a faulty well, t3 tails, a gamma with CV 1, informative cluster size,
-  near-zero controls, background-subtracted values with negatives, zero-inflated counts,
-  bounded values, saturation, unrecorded wells, MNAR loss, severe imbalance, a session
-  confounded with the treatment (a 2-fold gap), heteroscedasticity, phenotype-dependent
-  segmentation loss, QC exclusion of treated fields, plate effects, a treatment halving
-  the cell number, empty fields omitted. Screening over repeats, wells, fields, cells,
-  field and well shares, imbalance and CV. A null family of 20 features at 3, 4 and 6
-  repeats, for the moderated t (amendment of 2026-10-06).
-- **Estimands**: the log ratio (or difference) of the condition's to the control's
-  cell-weighted mean; the field-balanced and well-balanced versions as their own
-  questions. The truth is computed, not simulated (quadrature, with informative cluster
-  size tilting the cell-weighted mean).
-- **Methods**: ours, the paired t-test on the repeat means on the automatic scale (Lord et
-  al. 2020); the same on a declared scale; always on differences; the fixed-block model
-  (equal to the paired test in a complete two-condition design: a check of the engine);
-  the exact sign-flip test (reference); the moderated paired t across the dataset's
-  features (limma-style empirical Bayes, Smyth 2004; amendment of 2026-10-06, see
-  [Deviations](#deviations)). Comparators, never selected: a random-intercept
-  mixed model on field means (Laird and Ware 1982; statsmodels) and Welch's t on the
-  cells pooled (the reference that ignores the hierarchy).
-- **Performance**: type I error (the gate), 95% interval coverage (the gate) and length,
-  bias, RMSE, power, failure rate, runtime.
-- **Alternative classes**: a multiplicative effect (0.5 and 1 SD), an additive effect
-  (0.5 and 1 SD, normal values), an effect varying between repeats (1 SD, spread 0.5 SD),
-  an unbalanced design (0.75 SD); a family of 20 features, a fifth with a 1 SD
-  multiplicative effect (amendment of 2026-10-06).
+Three scripts. They measure the rules above and select nothing.
 
-**The fewest values** (`p1_few_values.py`; owner, 2026-12-22). The exploratory test runs only
-with at least 2 values in a typical repeat and 5 in total, on each side. This checks these limits
-on data with one value per row, such as western blots.
+**The two tests** (`p1_repeat_inference.py`).
 
-- **Data**: 1, 2, 3, 5 or 10 values a side in each of 1, 3, 4 or 6 repeats; the repeats differ, and
-  a condition and its control share that. As many values in every repeat or not, CV 0.3 or 0.8.
-  Without an effect and with one of 1 SD. 1,000 replicates each.
-- **Methods**: the test on raw values, on values normalised to each repeat's control, and as the
-  report reads it, each also below the limits; the paired t-test on the repeat means beside them.
-- **Performance**: the share of p at or below 0.05 without and with an effect, whether the
-  limits allow the test, how often no p can be given. Reported, never selected.
+- **Aim**: how often the exploratory test, the paired test and the verdict "reproducible" are wrong
+  without an effect, and what they find with one.
+- **Data**: scalar features, a condition and its control. Core: grid A at 3, 4 and 6 repeats (30
+  null designs); alternatives at each number of repeats. Stress: one extreme repeat, a faulty well,
+  t3 tails, a gamma with CV 1, informative cluster size, near-zero controls, background-subtracted
+  values with negatives, zero-inflated counts without and with an effect, bounded values,
+  saturation, unrecorded wells, MNAR loss, severe imbalance, a session confounded with the treatment
+  (a 2-fold gap), heteroscedasticity, phenotype-dependent segmentation loss, QC exclusion of treated
+  fields, plate effects, a treatment halving the cell number, empty fields omitted. Screening over
+  repeats, wells, fields, cells, field and well shares, imbalance and CV.
+- **Estimands**: the log ratio (or difference) of the condition's to the control's cell-weighted
+  mean, computed by quadrature, not simulated.
+- **Methods**: the package's own functions. The exploratory randomization test in the version the
+  report reads; the paired t-test on the repeat means (Lord et al. 2020); both together. Beside
+  them, the paired test with every field counting alike, and on ratios for a feature with zeros
+  (the package compares differences there).
+- **Performance**: the share of p ≤ 0.05 without an effect and with one; the coverage, length and
+  bias of the paired interval; the chance of p ≤ 0.05 without an effect that the report's formula
+  gives for the exploratory test, against the measured one.
+- **Alternatives**: a multiplicative effect (0.5 and 1 SD), an additive effect (0.5 and 1 SD,
+  normal values; 23 to 44% of these data sets hold a negative value and are tested on differences), an effect varying between repeats (1 SD, spread 0.5 SD), an unbalanced design
+  (0.75 SD).
+
+The unpaired design (independent donors, Welch's t-test) is measured by
+`data/simulations/unpaired_welch.py`, not here.
+
+**What the exploratory test shuffles** (`p1_shuffles.py`; owner, 2026-12-22).
+
+- **Aim**: what the exploratory test would give if it shuffled whole fields instead of cells, or
+  cells within each repeat instead of across all of them, with the same Cohen's d.
+- **Data**: 1, 3, 4 or 6 repeats, every field with as many cells: 5, 20 or 80 cells a field, 5, 15
+  or 30 fields a well, a field share of 0.02, 0.1 or 0.3; nothing varying but the cells, the fields
+  alone, the difference between repeats alone, or both. Without an effect and with 0.5 SD.
+- **Methods**: cells across all repeats (the report), cells within each repeat, whole fields across
+  all repeats; each on normalised and on raw values.
+- **Performance**: the share of p ≤ 0.05 without and with an effect, and the chance the formula
+  gives.
+
+**Few values** (`p1_few_values.py`; owner, 2026-12-22).
+
+- **Data**: 1, 2, 3, 5 or 10 values a side in each of 1, 3, 4 or 6 repeats, such as western blots, as
+  many in every repeat or not, CV 0.3 or 0.8. Then repeats of 200 cells, with 1, 2, 5 or 10 cells in
+  one repeat (both sides, or the condition only) or in the condition in every repeat. Without an
+  effect and with one of 1 SD. 1,000 replicates each.
+- **Methods**: the exploratory test on raw values, on normalised values, and as the report reads it,
+  each also below its limits; the paired t-test; the verdict on both; and the last three without
+  the repeats the report warns of (fewer than 5 cells, or a quarter of the median repeat, while
+  others hold more). One value a repeat by nature, such as a blot, always counts.
+- **Performance**: the share of p ≤ 0.05 without and with an effect, whether the limits allow the
+  test, how often no p can be given.
 
 ### P2. Incomplete and complex contrasts
 
 - **Aim**: how a requested contrast is computed when its conditions do not share every
-  repeat: directly paired, model-estimated, or not estimable.
+  repeat: directly paired, model-estimated, or not estimable. Only a paired test can call a
+  difference reproducible: a model that wins gives an estimate with its interval, not that verdict.
 - **Data** (`p2_contrasts.py`): scalar features (lognormal, multiplicative effects) on
   per-repeat condition summaries (log cell-weighted means), at 4 and 6 repeats. Core: a
   complete three-condition design; a connected incomplete design (each repeat the control
@@ -274,7 +298,7 @@ on data with one value per row, such as western blots.
 - **Methods**: ours, the direct paired t from 3 repeats holding every condition of the
   contrast (a contrast it cannot answer is not rejected); the fixed-block model wherever
   the contrast is estimable; the three-regime layer (direct, else model, else not
-  estimable). Comparator: a random repeat intercept (statsmodels).
+  estimable).
 - **Performance**: type I error, coverage, bias, power, the share of contrasts answered;
   hard gates: the algebra agrees with the graph on every checked contrast, and a target
   that is not estimable is said so.
@@ -314,7 +338,7 @@ on data with one value per row, such as western blots.
 - **Alternative classes**: mean: a dense shift (0.3 and 0.6 within-group SD), a sparse
   shift (3 coordinates), a shift along the batch direction. Distributional: those and a
   covariance-only change (a null for the mean question). Centring: additive, scale,
-  rotation and nonlinear batches, and an incomplete design.
+  rotation and nonlinear batches, and an incomplete design (the condition absent from one repeat).
 - **Recorded deviation** (owner, 31 December 2026): ours misses the rotation gate. Its columns are
   scaled per comparison, so a rotated copy of the same embedding can give another p. It is kept:
   its false positives are within the limit (3.3 to 4.8% in the 14 designs without a shift of the
@@ -326,7 +350,7 @@ on data with one value per row, such as western blots.
 - **Aim**: the interval behind "enough fields for the mean", judged as the full sequential
   process the microscope runs, not as a fixed-sample interval.
 - **Data** (`p4_sequential.py`): one sample (one condition in one repeat), up to 60 fields
-  a well, looks after 5 fields and every 5 after; the centre and one factor at a time (two
+  a well, looks after 5 fields and every 5 after (the live rule: every field); the centre and one factor at a time (two
   wells, 5 or 80 cells, field share 0.02 or 0.3, overdispersed counts, CV 0.8). Stress:
   unrecorded wells, autocorrelated fields along the order (0.6), informative cluster size,
   MNAR loss, empty fields recorded or omitted, t3 tails, wells imaged one after the other.
@@ -337,41 +361,38 @@ on data with one value per row, such as western blots.
   2. *Enough wells for the sample?* The mean over the wells that could have been sampled. Reported for
      1, 2, 3 and 6 wells (`wells_1` to `wells_6`), without a pass mark: more fields cannot
      repair a difference between wells.
-- **Methods**: ours, the package's bootstrap of wells then fields, widened for the units
-  resampled (Ren et al. 2010); the ratio-estimator SE with a t quantile; a two-stage
-  bootstrap; a moving-block bootstrap along the acquisition order (Künsch 1989); the
-  ratio-estimator interval at `1 - 0.05 / K` for `K` looks (Bonferroni over looks);
-  Lan-DeMets O'Brien-Fleming spending (Lan and DeMets 1983; O'Brien and Fleming 1979);
-  a normal-mixture confidence sequence (Howard et al. 2021).
+- **Methods**: ours, the rule a live session decides with: from 5 fields, after every field, stop
+  when the upper 95% limit of one standard error of the mean over fields is at most 5% of it. It
+  gives no interval of the mean, so its false stops alone are judged. Candidates: the ratio-estimator
+  SE with a t quantile; its interval at `1 - 0.05 / K` for `K` looks (Bonferroni over looks);
+  Lan-DeMets O'Brien-Fleming spending (Lan and DeMets 1983; O'Brien and Fleming 1979); a
+  normal-mixture confidence sequence (Howard et al. 2021); the package's bootstrap of wells then
+  fields, widened for the units resampled (Ren et al. 2010); a moving-block bootstrap along the
+  acquisition order (Künsch 1989).
 - **Performance**: the false-stop rate (a stop whose estimate misses the mean of the wells imaged by
   more than the tolerance; the gate); the same against the sample's mean, and how often the imaged wells
   known perfectly would miss it (`false_stop_sample`, `wells_miss`; reported); the coverage at the stop, the expected fields at the stop
   (the objective), the share never stopping.
 - **Classes**: each core design is its own class.
 
-### P5. Multiple testing
+### P5. Many features
 
-- **Aim**: the correction family of the per-feature verdicts.
-- **Data** (`p5_multiple_testing.py`): the per-feature paired t simulated at the level of
-  repeat log ratios (P1 fixes the test): 3 conditions against one shared control, 10 or 100
-  features over 3 tables, 4 repeats, 0, 20, 50 or 80% non-null, features independent or
-  equicorrelated 0.5; two more families of null tests stand for the report's other
-  families. Stress: 30 conditions, 1,000 features, 3 repeats, near-duplicate features
-  (correlation 0.9), a noisy shared control, heterogeneous effects, 10 tables.
-- **Estimand**: the false discovery rate within the family, and the false discoveries
-  across the report's families.
-- **Methods**: ours, one Benjamini-Hochberg family over every named feature and
-  condition of the sub-experiment (Benjamini and Hochberg 1995); BH within each table;
-  Benjamini-Yekutieli (2001) as a reference; weighted BH with weights fixed in advance (the
-  readout 4) (Genovese, Roeder and Wasserman 2006); hierarchical selection over tables
-  (Benjamini and Bogomolov 2014).
-- **Performance**: FDR (the gate), power (the share of non-null tests found; the
-  objective), family-wise error, discoveries, false discoveries across the report.
-- **Alternative classes**: 20, 50 and 80% non-null.
+- **Aim**: how many false candidates and false reproducible results one report holds, by its number
+  of features. No p-value is corrected (owner, 2026-12-28), so this gates and chooses nothing.
+- **Data** (`p5_multiple_testing.py`): cells of 10, 30, 100, 300 or 1,000 features in 3, 4 or 6
+  repeats, one condition against its control, one well of 15 fields of 20 cells a side, P1's centre
+  for the variance shares; features independent or correlated 0.5; no feature or 20% of them with
+  an effect of 0.5 SD. Stress, at 100 features and 4 repeats: 3 or 10 conditions sharing the
+  control, repeats that differ less or more, near copies (correlation 0.9).
+- **Estimand**: which features carry an effect, known by construction.
+- **Methods**: the report's rules, a candidate by the exploratory test and a reproducible result by
+  both tests. The t-test on the cells stands for the randomization test, whose p it equals to
+  within its scatter at these numbers of cells (a test checks it).
+- **Performance**, per report: false candidates and false reproducible results (mean and 90th
+  percentile), the chance of at least one, the share of what is listed that is false, and the share
+  of the real effects found.
 
 ### P6. Rare frequency
-
-Written before any confirmatory run; exploratory until it is run.
 
 - **Aim**: the 95% interval of how common a rare, already labelled phenotype is. Whether the
   phenotype was *seen* (`RareTarget`) and whether it differs between repeats are other questions.
@@ -396,10 +417,11 @@ Written before any confirmatory run; exploratory until it is run.
 stress test that selects nothing.
 Development numbers of both are in `data/simulations/results/` (`data/simulations/tissue.py`).
 
-### P7-P11 (later)
+### P7-P11 (measured, no choice yet)
 
-Each will be written in the same form, and this page amended as a recorded deviation,
-before its confirmatory run. Planned content:
+Their scripts (`p7_groups.py` to `p11_separation.py`) measure what the report says today; each
+script names its data and outputs. The choices below are still to be written in the same form, as a
+recorded deviation, before a confirmatory run. Planned content:
 
 - **P7, populations**: HDBSCAN noise (Campello, Moulavi and Sander 2013), balanced
   sampling, stability across biological repeats; enrichment by the paired t versus
@@ -432,46 +454,51 @@ and BENCH-3's "update the exploratory labels" never applies to it.
 
 ## Provenance of the design ranges
 
-To be filled from `data/simulations/decisions/results/real_parameters.csv` (lab, idr0028)
-and the ECM summaries (outside the repository) before the confirmatory runs; a range
-changed after this commit is a deviation.
+From `data/simulations/decisions/results/real_parameters.csv`: the median, with the 10% and 90%
+quantiles (observations, fields) or the range over the features (shares, CV, shape). "Lab" is the
+glioma tracks (Lab T), and the CDM morphology (Lab M) and filopodia (Lab F) tables, which hold one
+row per field; idr0028 is 30 features of 336 fields, then one feature on its three plates. The ECM
+tables, kept outside the repository, and embeddings are not summarised yet. A range changed from
+here on is a deviation.
 
-| Parameter | Grid value(s) | Lab datasets | idr0028 | ECM | Notes |
-|---|---|---|---|---|---|
-| Observations per field | 5, 20, 80 | | | | |
-| Share of empty fields | 0 (core), 0.2 (stress) | | | | |
-| Fields per well | 5, 15, 30 (P4: up to 60) | | | | |
-| Wells per condition and repeat | 1, 2 | | | | |
-| Repeat variance share | 0.2 | | | | |
-| Well variance share | 0.05 (0.15 stress) | | | | |
-| Field variance share | 0.02, 0.1, 0.3 | | | | |
-| CV | 0.3, 0.8 | | | | |
-| Skewness, excess kurtosis | lognormal, gamma, t3 | | | | |
-| Density against the control | 1 (0.5 stress) | | | | |
-| Correlation effective rank (explainable) | independent, 0.5, 0.9 | | | | |
-| Embedding dimensions, effective rank | 32, 128 (384, rank 5 stress) | | | | |
-| Embedding anisotropy | spectrum `j^-0.7` | | | | |
-| Repeat centroid shift (within-group SDs) | additive batch, size 1 | | | | |
+| Parameter | Grid value(s) | Lab datasets | idr0028 | In range |
+|---|---|---|---|---|
+| Observations per field | 5, 20, 80 | T 4 (3-6) | 28 (15-43); 33 (19-50) | yes |
+| Share of empty fields | 0 (core), 0.2 (stress) | 0 | 0; 0.005 | yes |
+| Fields per well | 5, 15, 30 (P4: up to 60) | T 7.5, M 18, F 31 | 28 | yes |
+| Wells per condition and repeat | 1, 2 | 1 | 1; 2 | yes |
+| Repeat variance share | 0.2 | T 0.17 (0.07-0.36), M 0.08, F 0.21, with the well | 0.06 with the well; 0.06 | high for idr0028 |
+| Well variance share | 0.05 (0.15 stress) | not separable | 0.15 | the stress value |
+| Field variance share | 0.02, 0.1, 0.3 | T 0.07 (0-0.12) | 0.04 (0.01-0.07); 0.04 | yes; 0.3 is above all |
+| CV | 0.3, 0.8 | T 0.38 (0.11-0.91), M 0.41, F 0.39 | 0.30 (0.21-0.75); 0.07 | yes |
+| Skewness | lognormal, gamma, t3 | T 0.5, M 1.3, F 1.1 | 1.1; -1.2 | yes, but for the left skew |
+| Density against the control | 1 (0.5 stress) | 1.1 (1.0-1.25) | 0.70; 0.94 (0.55-3.8) | yes |
+| Correlation of the features: effective rank | independent, 0.5 (P5: 0.9) | T 2.1 of 13, M 2.9 of 10 | 4.5 of 30 | correlated, close to 0.5 |
+| Embedding dimensions, effective rank | 32, 128 (384, rank 5 stress) | | | not checked |
+| Embedding anisotropy | spectrum `j^-0.7` | | | not checked |
+| Repeat centroid shift (within-group SDs) | additive batch, size 1 | | | not checked |
 
 ## How the benchmark is run
 
-The owner runs it on Google Colab with
-[`benchmark_colab.ipynb`](../../data/simulations/decisions/benchmark_colab.ipynb): get the
-code (a token in Colab's secrets, or an uploaded zip), mount
-Google Drive and choose the output folder, choose the modules (P0 and P1-P5) and the size
-(smoke, pilot or full), run (a progress line after each chunk, with the time left), then
-summarise and zip the results. Each module script also runs from a terminal:
+On one computer, from the repository root, with the package installed. One command runs one module
+or several, in the order given:
 
-    PYTHONPATH=src:data/simulations python -m decisions.p1_repeat_inference \
-        --out results --size full --workers 8 --chunk 100
-    PYTHONPATH=src:data/simulations python -m decisions.p1_repeat_inference summarise --out results
+```bash
+python data/simulations/decisions run P1 P5 --size full --workers 20 --out decisions_results
+```
 
-A run resumes from the chunks already in `--out`, so a run cut by a timeout loses at most
-the chunks in progress. The first call writes `run.json` in the module's folder: the seed,
-size, chunk width, designs, methods and a fingerprint of the code. A later call with any of
-them changed is refused and says what differs, and the summary refuses a folder whose
-chunks overlap, are incomplete or belong to another run. What is sent back is each module's `summary.md` and `summary.csv`
-(with `selection_<question>.csv` and `points.csv`), and P0's `p0.txt`.
+- **It resumes.** Stopped at any time (`--hours 9`, Ctrl-C), it loses at most the chunks in
+  progress; the same command goes on from there, with any number of workers.
+- **The result is the same whatever the number of workers**: each replicate has its own seed.
+- **Memory**: each worker is one process; `cost.csv` and the summary say how much one took.
+- **One version.** `run.json` holds the seed, size, chunk width, designs, methods and a fingerprint
+  of the code. A call with any of them changed is refused and says what differs, so stay on one
+  commit until a module is complete. The summary refuses a folder whose chunks overlap, are
+  incomplete or belong to another run.
+
+`python data/simulations/decisions summarise P1 P5 --out decisions_results` writes each module's
+`summary.md` and `summary.csv` (with `selection_<question>.csv` for a module that chooses). `run P0`
+runs P0's tests into `p0/p0.txt`; when they fail, no module after it in the same command is run.
 
 ## Deviations
 
@@ -515,17 +542,53 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
   and changed: the target is how common the phenotype is ("rare frequency"), not whether enough
   was imaged ("rare sufficiency"); the hierarchical logistic model was dropped; the shares are 2%
   and 5%, with 0.2% as a stress test only, instead of 0.1 to 5%.
+- **2026-12-29, the protocol brought in line with the rules the owner decided, before any
+  confirmatory run.** The rules are listed under [Purpose](#purpose).
+  - P1 selects nothing. Its candidates for another repeat test are gone (the fixed-block model, the
+    sign-flip test, the moderated t, a declared scale, always differences, well-balanced means, the
+    mixed model, Welch's t on the cells), with the null family and the class `family` they needed.
+    It now measures the exploratory test and the verdict on both tests, which it did not hold.
+  - Two additions to P1 (owner, 2026-12-22): what the exploratory test shuffles, and repeats with
+    very few cells. All their points are stress points.
+  - P5 compared corrections for the number of tests. It now counts the false results of a report
+    without one, on simulated cells, and gates nothing. The principle on the false discovery rate is
+    removed.
+  - P2 drops its mixed model, a comparator that could not be selected.
+  - P4 compares the rule a live session now decides with, in place of the bootstrap it no longer
+    uses, which stays as a candidate; the two-stage bootstrap, a second version of it, is dropped.
+  - P3's Harmony, a reference, runs on the first 1,000 replicates of a design. In its incomplete
+    design the condition itself, no longer a third one, is absent from a repeat: where every repeat
+    holds the condition and its control, every shift per repeat cancels from their difference and
+    the centrings cannot differ.
+  - The provenance table is filled for the lab's tables and idr0028. The design ranges stay as they
+    were.
+  - The winner of a module is proposed to the owner; it no longer ships by itself.
+  - The benchmark runs on one computer with one command; the Colab notebook is removed.
+- **2026-12-30, P7 to P11 run as measurements, and P3 extended, after P0 to P2 and P4 to P6 were
+  run.** The scripts `p7_groups.py` to `p11_separation.py` read what the report says today, with the
+  package's own functions, and choose nothing: the choices planned above (the enrichment test, the
+  fingerprint's covariance, the claim beyond the mean) stay open. P3 adds the report's
+  shuffle test, power with 3, 4 and 6 repeats and with wells that differ more, and runs its
+  questions on the distribution and the centring on 1,000 replicates instead of 10,000. The runner
+  stops when a worker is killed or the hours are over while it waits, and counts processor time.
+  They were written after the results of the first half were read, and have no limit fixed in advance.
+- **2026-12-31, after the full run: limits missed, and what was done.** The numbers are in
+  [`results/README.md`](../../data/simulations/decisions/results/README.md).
+  - P3: the whole-table test misses the rotation gate and is kept (owner; see P3). The rule above
+    selects the same test without scaling. The centring by the median misses the gate too, and the
+    rule selects the mean of the centroids; the package is unchanged, since the errors are equal to
+    0.001. The owner has not decided this one yet.
+  - P4: the live rule misses the gate (4.8 to 19% false stops against 6%). The rule selects the
+    confidence sequence, which needs 50 fields instead of 21. The live rule is unchanged.
+  - P2: its coverage gate, 0.93 at once on every core design, cannot be passed with the 1,000
+    replicates of the alternatives, even by a perfect method. No winner is read from it. A new run
+    needs 10,000 replicates in these designs.
+  - P1: `stress_zero_inflated_effect` and `stress_heteroscedastic` were marked as null designs and
+    have an effect. Both are marked right from now on; no gate reads them.
 
 ## References
-
 - Anderson MJ (2001). A new method for non-parametric multivariate analysis of variance.
   *Austral Ecology* 26:32-46.
-- Benjamini Y, Bogomolov M (2014). Selective inference on multiple families of hypotheses.
-  *J R Stat Soc B* 76:297-318.
-- Benjamini Y, Hochberg Y (1995). Controlling the false discovery rate. *J R Stat Soc B*
-  57:289-300.
-- Benjamini Y, Yekutieli D (2001). The control of the false discovery rate in multiple
-  testing under dependency. *Ann Stat* 29:1165-1188.
 - Campello RJGB, Moulavi D, Sander J (2013). Density-based clustering based on
   hierarchical density estimates. *PAKDD*.
 - Chen SX, Qin YL (2010). A two-sample test for high-dimensional data with applications to
@@ -534,8 +597,6 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
   the case of the binomial. *Biometrika* 26:404-413.
 - Escofier B, Pagès J (1994). Multiple factor analysis. *Comput Stat Data Anal*
   18:121-140.
-- Genovese CR, Roeder K, Wasserman L (2006). False discovery control with p-value
-  weighting. *Biometrika* 93:509-524.
 - Gretton A, Borgwardt KM, Rasch MJ, Schölkopf B, Smola A (2012). A kernel two-sample
   test. *J Mach Learn Res* 13:723-773.
 - Hotelling H (1931). The generalization of Student's ratio. *Ann Math Stat* 2:360-378.
@@ -549,8 +610,6 @@ chunks overlap, are incomplete or belong to another run. What is sent back is ea
   number of positive counts estimated from survey data. *Survey Methodology* 24:193-201.
 - Künsch HR (1989). The jackknife and the bootstrap for general stationary observations.
   *Ann Stat* 17:1217-1241.
-- Laird NM, Ware JH (1982). Random-effects models for longitudinal data. *Biometrics*
-  38:963-974.
 - Lan KKG, DeMets DL (1983). Discrete sequential boundaries for clinical trials.
   *Biometrika* 70:659-663.
 - Ledoit O, Wolf M (2004). A well-conditioned estimator for large-dimensional covariance

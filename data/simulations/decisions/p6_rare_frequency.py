@@ -17,14 +17,13 @@ the recorded label.
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 
 from .candidates import share_intervals as intervals
-from .runner import Method, Module, Point, Rule, main
+from .runner import Method, Module, Point, Rule
 from .tissue import Imaged, acquire, tissue_from
 
 N_BOOT = 1000
@@ -159,7 +158,5 @@ MODULE = Module(
     points=points(),
     methods=METHODS,
     rules=(_rule("share"), _rule("occupancy")),
+    shows=("missed", "relative_width", "bias", "none_seen"),
 )
-
-if __name__ == "__main__":
-    main("decisions.p6_rare_frequency", sys.argv[1:])

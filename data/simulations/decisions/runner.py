@@ -1,5 +1,6 @@
 """Runs a module of the benchmark: every design point, every replicate, every method on the
-same dataset (docs/common/validation.md, "How the benchmark is run").
+same dataset (docs/common/validation.md, "How the benchmark is run"; the command line is
+``__main__``).
 
 - **Seeds.** Replicate ``i`` of point ``p`` of module ``m`` is simulated from
   ``SeedSequence([seed, crc32(m), crc32(p), i])``: a dataset depends on nothing else, so a
@@ -9,8 +10,14 @@ same dataset (docs/common/validation.md, "How the benchmark is run").
   replicate, so differences between methods are paired.
 - **Chunks.** The replicates of a point are cut into chunks of ``--chunk``; each chunk is
   written to ``<out>/<module>/chunks/<point>__<first>_<last>.csv`` once complete (written to
-  a temporary name, then renamed). A run stopped at any time (a Colab timeout) loses at most
-  the chunks in progress, one per worker; running again skips every chunk on disk.
+  a temporary name, then renamed). A run stopped at any time (Ctrl-C, ``hours`` over, the
+  computer switched off) loses at most the chunks in progress, one per worker; running again
+  skips every chunk on disk.
+- **Workers.** Each is a process with one linear-algebra thread (set in ``__init__``, before
+  numpy loads), so the numbers do not depend on how many there are.
+- **Cost.** ``<out>/<module>/cost.csv`` holds a line per chunk: its seconds and the most memory
+  its worker had taken by then (MB; not measured on Windows). ``full_hours`` reads from it the
+  processor hours of a full run.
 - **Failures and runtime.** A method that raises, or returns a missing or non-finite
   primary output, is recorded as failed with its message; the runtime of every call is
   recorded.
@@ -18,24 +25,20 @@ same dataset (docs/common/validation.md, "How the benchmark is run").
   class, small settings: a test of the code), ``pilot`` (1% of the full replicates of every
   point, at least 2: timing, memory, convergence and generator sanity only, never a
   result), ``full`` (the counts fixed by the protocol, ``FULL``).
-
-Usage, from the repository root (each module script calls ``main``)::
-
-    PYTHONPATH=src:data/simulations python -m decisions.p1_repeat_inference \\
-        --out results --workers 4 --chunk 100 --size full
-    PYTHONPATH=src:data/simulations python -m decisions.p1_repeat_inference summarise --out results
 """
 
 from __future__ import annotations
 
-import argparse
 import importlib
+import json
 import math
 import os
 import sys
 import time
 import zlib
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from multiprocessing import get_context
 from pathlib import Path
@@ -72,6 +75,7 @@ RESERVED = frozenset(
     }
 )
 SIZES = ("smoke", "pilot", "full")
+COST = "cost.csv"
 
 
 @dataclass(frozen=True)
@@ -114,20 +118,19 @@ class Method:
 @dataclass(frozen=True)
 class Rule:
     """The selection rule of one question (docs/common/validation.md): the
-    gate metric on the gated points and its bound (``binomial``: simultaneous one-sided
-    Clopper-Pearson; ``mean``: normal; an empty ``gate``: none), the interval coverage
+    gate metric on the gated points, a rate, and the bound of its simultaneous one-sided
+    Clopper-Pearson limit (an empty ``gate``: none), the interval coverage
     gate, outputs that must always be 1 (``hard``) and, for one that applies to some core
     points only, their names (``hard_at``; elsewhere every core point needs it), the
     objective over the alternative ``classes`` of this question (empty: every class) and the
     tie margin. The gated points are the core points marked ``null`` that are not an
     alternative of this question, or every ``null`` core point with
-    ``gate_alternatives`` (P4, P5)."""
+    ``gate_alternatives`` (P4, P6)."""
 
     question: str = "main"
     classes: tuple[str, ...] = ()
     gate_alternatives: bool = False
     gate: str = "reject"
-    gate_kind: str = "binomial"
     bound: float = 0.060
     coverage: bool = True
     coverage_bound: float = 0.93
@@ -142,14 +145,16 @@ class Rule:
 @dataclass(frozen=True)
 class Module:
     """A module: its name (``p1``), the simulation of one dataset from a point's params, the
-    points, the methods and the rules."""
+    points, the methods, the ``rules`` that choose among them (none: the module measures and
+    chooses nothing) and the outputs its ``summary.md`` ``shows`` at the points it reports."""
 
     name: str
     title: str
     simulate: Callable[[dict[str, Any], np.random.Generator], Any]
     points: tuple[Point, ...]
     methods: tuple[Method, ...]
-    rules: tuple[Rule, ...] = (Rule(),)
+    rules: tuple[Rule, ...] = ()
+    shows: tuple[str, ...] = ("reject", "covered", "deviation")
     alpha: float = 0.05
 
 
@@ -243,44 +248,50 @@ def _chunk_path(out: Path, module: str, point: str, first: int, last: int) -> Pa
     return out / module / "chunks" / f"{point}__{first:06d}_{last:06d}.csv"
 
 
-def plan(
-    module: Module, size: str, chunk: int, kinds: Iterable[str]
-) -> list[tuple[Point, int, int]]:
+def plan(module: Module, size: str, chunk: int) -> list[tuple[Point, int, int]]:
     """The chunks of a run: ``(point, first, last)`` replicates, last excluded."""
-    points = smoke_points(module.points) if size == "smoke" else list(module.points)
-    units = []
-    for point in points:
-        if point.kind not in kinds:
-            continue
-        total = replicates(point, size)
-        for first in range(0, total, chunk):
-            units.append((point, first, min(total, first + chunk)))
-    return units
+    points = smoke_points(module.points) if size == "smoke" else module.points
+    return [
+        (point, first, min(replicates(point, size), first + chunk))
+        for point in points
+        for first in range(0, replicates(point, size), chunk)
+    ]
 
 
-def _work(args: tuple[str, str, int, int, int, bool, str]) -> tuple[str, float]:
-    """One chunk in a worker: the script's module, simulated and written (see the module)."""
+def _peak_memory() -> float:
+    """The most memory this process has taken, in MB; NaN where Python cannot say (Windows)."""
+    try:
+        import resource
+    except ImportError:  # fallback: Windows has no such module; the memory is then not measured
+        return math.nan
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return peak / (1024**2 if sys.platform == "darwin" else 1024)
+
+
+def _work(args: tuple[str, str, int, int, int, bool, str]) -> dict[str, Any]:
+    """One chunk in a worker, simulated and written (see the module); its line of the cost."""
     script, point_name, first, last, seed, smoke, out = args
     module = importlib.import_module(script).MODULE
     point = next(p for p in module.points if p.name == point_name)
-    start = time.perf_counter()
+    start = time.process_time()
     rows = []
     for replicate in range(first, last):
         rows += run_replicate(module, point, replicate, seed, smoke)
     path = _chunk_path(Path(out), module.name, point.name, first, last)
-    path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     pd.DataFrame(rows).to_csv(temporary, index=False)
     os.replace(temporary, path)
-    return point_name, time.perf_counter() - start
+    seconds = time.process_time() - start
+    return {
+        "point": point_name,
+        "replicates": last - first,
+        "seconds": round(seconds, 3),
+        "memory_mb": round(_peak_memory(), 1),
+    }
 
 
 def _write_points(module: Module, out: Path) -> None:
     """``<out>/<module>/points.csv``: every point's layer, gate, class and parameters."""
-    import json
-
-    folder = Path(out) / module.name
-    folder.mkdir(parents=True, exist_ok=True)
     rows = [
         {
             "point": p.name,
@@ -291,13 +302,40 @@ def _write_points(module: Module, out: Path) -> None:
         }
         for p in module.points
     ]
-    pd.DataFrame(rows).to_csv(folder / "points.csv", index=False)
+    pd.DataFrame(rows).to_csv(out / module.name / "points.csv", index=False)
 
 
-def _single_thread() -> None:
-    """One linear-algebra thread per worker process (the workers fill the CPUs)."""
-    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
-        os.environ[name] = "1"
+def full_hours(module: Module, out: Path) -> float:
+    """The processor hours of a full run, from the seconds a replicate took in ``cost.csv``;
+    NaN until every point has run."""
+    path = Path(out) / module.name / COST
+    if not path.exists():
+        return math.nan
+    spent = pd.read_csv(path).groupby("point")[["seconds", "replicates"]].sum()
+    each = (spent["seconds"] / spent["replicates"]).reindex([p.name for p in module.points])
+    total = sum(s * replicates(p, "full") for s, p in zip(each, module.points, strict=True))
+    return float(total) / 3600
+
+
+@contextmanager
+def _results(
+    jobs: list[tuple], workers: int, seconds: float = math.inf
+) -> Iterator[Iterable[dict[str, Any]]]:
+    """The chunks as they finish; leaving stops the workers at once. A worker that is killed ends
+    the run (``BrokenProcessPool``), and so do ``seconds`` over while waiting (``TimeoutError``)."""
+    if workers == 1 or len(jobs) <= 1:
+        yield map(_work, jobs)
+        return
+    pool = ProcessPoolExecutor(min(workers, len(jobs)), mp_context=get_context("spawn"))
+    try:
+        futures = [pool.submit(_work, job) for job in jobs]
+        wait = seconds if math.isfinite(seconds) else None
+        yield (future.result() for future in as_completed(futures, timeout=wait))
+    finally:
+        started = list((pool._processes or {}).values())
+        pool.shutdown(wait=False, cancel_futures=True)
+        for process in started:
+            process.terminate()
 
 
 def run(
@@ -307,75 +345,46 @@ def run(
     workers: int | None = None,
     chunk: int = 100,
     seed: int | None = None,
-    kinds: Iterable[str] = KINDS,
+    hours: float = math.inf,
     progress: Callable[[str], None] | None = print,
 ) -> int:
     """Run the module of ``script`` (``decisions.p1_repeat_inference``) into ``out`` (see the
-    module); returns the chunks written by this call."""
+    module), for at most ``hours``; returns the chunks written by this call."""
     if size not in SIZES:
         raise ValueError(f"size must be one of {SIZES}")
+    out = Path(out)
     module = importlib.import_module(script).MODULE
     seed = (CONFIRMATORY_SEED if size == "full" else DEVELOPMENT_SEED) if seed is None else seed
     chunk = 1 if size == "smoke" else max(1, int(chunk))
-    units = plan(module, size, chunk, set(kinds))
-    manifest.claim(Path(out) / module.name, manifest.identity(module, size, chunk, seed))
+    units = plan(module, size, chunk)
+    manifest.claim(out / module.name, manifest.identity(module, size, chunk, seed))
+    (out / module.name / "chunks").mkdir(exist_ok=True)
     _write_points(module, out)
     todo = [u for u in units if not _chunk_path(out, module.name, u[0].name, u[1], u[2]).exists()]
-    if progress:
-        progress(
-            f"{module.name}: {len(units) - len(todo)} of {len(units)} chunks on disk, "
-            f"{len(todo)} to run ({size}, seed {seed})"
-        )
+    say = progress or (lambda _: None)
+    say(
+        f"{module.name}: {len(units) - len(todo)} of {len(units)} chunks on disk, "
+        f"{len(todo)} to run ({size}, seed {seed})"
+    )
     jobs = [(script, p.name, a, b, seed, size == "smoke", str(out)) for p, a, b in todo]
     workers = max(1, workers or os.cpu_count() or 1)
     start, done = time.perf_counter(), 0
-    if workers == 1 or len(jobs) <= 1:
-        results: Iterable[tuple[str, float]] = map(_work, jobs)
-        pool = None
-    else:
-        pool = get_context("spawn").Pool(workers, initializer=_single_thread)
-        results = pool.imap_unordered(_work, jobs)
+    cost = out / module.name / COST
     try:
-        for _point, _seconds in results:
-            done += 1
-            if progress:
+        with _results(jobs, workers, hours * 3600) as results:
+            for line in results:
+                done += 1
+                pd.DataFrame([line]).to_csv(cost, mode="a", header=not cost.exists(), index=False)
                 elapsed = time.perf_counter() - start
                 left = elapsed / done * (len(jobs) - done)
-                progress(
-                    f"{module.name}: {done}/{len(jobs)} chunks, {elapsed / 60:.1f} min, "
-                    f"about {left / 60:.1f} min left"
-                )
-    finally:
-        if pool is not None:
-            pool.close()
-            pool.join()
+                if done % math.ceil(len(jobs) / 100) == 0 or done == len(jobs):
+                    say(
+                        f"{module.name}: {done}/{len(jobs)} chunks, {elapsed / 60:.1f} min, "
+                        f"about {left / 60:.1f} min left"
+                    )
+                if elapsed > hours * 3600 and done < len(jobs):
+                    say(f"{module.name}: the hours are over; the same command goes on from here")
+                    break
+    except TimeoutError:
+        say(f"{module.name}: the hours are over; the same command goes on from here")
     return done
-
-
-def main(script: str, argv: Sequence[str] | None = None) -> None:
-    """The command line of a module script: ``run`` (default) or ``summarise``."""
-    parser = argparse.ArgumentParser(
-        prog=script, description=importlib.import_module(script).__doc__
-    )
-    parser.add_argument("command", nargs="?", default="run", choices=("run", "summarise"))
-    parser.add_argument("--out", type=Path, default=Path("decisions_results"))
-    parser.add_argument("--size", choices=SIZES, default=None)
-    parser.add_argument("--smoke", action="store_true", help="the same as --size smoke")
-    parser.add_argument("--workers", type=int, default=os.cpu_count())
-    parser.add_argument("--chunk", type=int, default=100)
-    parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument("--kinds", default=",".join(KINDS), help="layers: core,stress,screening")
-    args = parser.parse_args(argv)
-    if args.command == "summarise":
-        from .summary import summarise
-
-        written = summarise(script, args.out)
-        print("\n".join(str(p) for p in written))
-        return
-    size = "smoke" if args.smoke else (args.size or "smoke")
-    kinds = [k for k in args.kinds.split(",") if k]
-    run(script, args.out, size, args.workers, args.chunk, args.seed, kinds)
-
-
-if __name__ == "__main__":  # pragma: no cover - the module scripts call ``main``
-    main(sys.argv[1])
