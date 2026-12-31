@@ -297,7 +297,7 @@ in P3 the shuffle, the tests of a distribution and the centrings have at most 1,
 | P2, second run (seed 20261231) | `8cea7a58` | 738,000 |
 | P3, P7 to P11 | `a833f208` | 1,846,500 |
 
-The other seeds are 20261006, and `src/` is the same in those two. In 11 of the 8,381,500 a method gave no value: 4 in P4, 2 in
-P3 (a method only compared) and 5 in P8. The first 3 experiments of 5 or 6 designs of every module
+The other seeds are 20261006, and `src/` is the same in those two. In 11 of the
+8,381,500 a method gave no value: 4 in P4, 2 in P3 (a method only compared) and 5 in P8. The first 3 experiments of 5 or 6 designs of every module
 were run again on the code of 31 December, after 0.5.1: all 1,338 rows are identical. P0 (61 checks
 pass, 6 fail as recorded) is a test file.
