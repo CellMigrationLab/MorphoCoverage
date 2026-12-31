@@ -525,3 +525,20 @@ def test_what_to_write_in_the_settings_is_in_details():
     group = conditions.Group("drug", "drug", _rows(compared=rules.UNSHARED), False)
     assert "design =" not in short.row(WORDS, group, np.nan)[0]
     assert "design =" in short.row(WORDS, group, np.nan, full=True)[0]
+
+
+def test_a_table_of_whole_wells_is_advised_in_wells_and_once():
+    """ "At least 5 fields" stood beside "At least 2 wells", though one field was one well."""
+    rows = _rows(advice=f"{rules.FIVE_FIELDS}; {rules.TWO_WELLS}", wells=1, follow="")
+    wells = Words("well", "wells", alone=True)
+    (line,) = plan.lines(wells, rows, brief=True)
+    assert line == (
+        f"At least 2 wells for each condition in each repeat ({rules.MIN_FIELDS} or more to see if "
+        "you imaged enough)."
+    )
+    assert plan.add(wells, next(rows.itertuples())) == [line.removesuffix(".")]
+    (alone,) = plan.lines(wells, rows.assign(advice=rules.FIVE_FIELDS), brief=True)
+    assert alone.startswith(f"At least {rules.MIN_FIELDS} wells for each condition in each repeat")
+    # Several cells in a well, or several fields, keep both.
+    assert len(plan.lines(WORDS, rows, brief=True)) == 2
+    assert len(plan.lines(Words(alone=True), rows, brief=True)) == 2

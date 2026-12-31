@@ -29,6 +29,11 @@ class Words:
     alone: bool = False
     plotted: bool = True
 
+    @property
+    def whole_wells(self) -> bool:
+        """Whether each field is a whole well: one value for each."""
+        return self.alone and self.one == "well"
+
     def __call__(self, text: str, **values: Any) -> str:
         """``text`` with its places filled: ``{one}``, ``{many}``, ``{image}`` (measure, without
         fields), ``{place}`` (in each well, when wells were recorded),
@@ -40,7 +45,10 @@ class Words:
         named["Imaged"] = f"{capital(image)}d"
         named["place"] = TEXT.place["wells" if self.wells else "no wells"]
         named["compare"] = TEXT.compare["plotted" if self.plotted else "not plotted"]
-        return text.format(**{**named, **values})
+        said = text.format(**{**named, **values})
+        for fields, wells in TEXT.whole_wells.items() if self.whole_wells else ():
+            said = said.replace(fields, wells)
+        return said
 
 
 def _article(word: str) -> str:

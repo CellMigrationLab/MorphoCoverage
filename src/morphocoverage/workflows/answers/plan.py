@@ -53,7 +53,7 @@ _PLAIN = {rules.FIVE_FIELDS: "five fields", rules.TWO_WELLS: "two wells"}
 def add(words: Words, row: Any) -> list[str]:
     """What to add for one result, a line each."""
     said = []
-    for what in _advices(row):
+    for what in _advices(words, row):
         kind, values = _PLAIN.get(what, ""), {}
         if what == rules.MORE_FIELDS:
             said.append(_fields(words, row, "fields", "many fields"))
@@ -74,10 +74,12 @@ def add(words: Words, row: Any) -> list[str]:
     return [*said, TEXT.follow.get(row.follow, capital(row.follow))] if row.follow else said
 
 
-def _advices(row: Any) -> list[str]:
-    """The advices of one result; a number of fields says more than the least that is needed."""
+def _advices(words: Words, row: Any) -> list[str]:
+    """The advices of one result; a number of fields says more than the least that is needed, and
+    where each field is a whole well the advice on wells says both."""
     given = row.advice.split("; ")
     more = rules.MORE_FIELDS in given and np.isfinite(row.fields_needed)
+    more = more or (words.whole_wells and rules.TWO_WELLS in given)
     return [what for what in given if not (more and what == rules.FIVE_FIELDS)]
 
 
@@ -110,7 +112,7 @@ def lines(
     that the next experiment is said for (``next_time.planned``); NaN when it gives no number.
     ``most``: only the so many advices, the first of the rules and those that concern most
     results, with the repeats ``planned``; how many are left out is said."""
-    given = pd.Series([_advices(row) for row in rows.itertuples()], rows.index)
+    given = pd.Series([_advices(words, row) for row in rows.itertuples()], rows.index)
     held = {w: rows[given.map(lambda all_, w=w: w in all_).astype(bool)] for w in rules.ADVICE}
     held = {what: own for what, own in held.items() if what != rules.NOTHING and len(own)}
     first = sorted(held, key=lambda what: (what != next(iter(held)), -len(held[what])))[:most]
