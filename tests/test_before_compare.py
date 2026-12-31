@@ -263,7 +263,7 @@ def _certain(monkeypatch):
     monkeypatch.setattr(entry, "brick_identity", certain_identity)
 
 
-def _with_file(root, conditions, *, digest: str | None = None):
+def _with_file(root, conditions, *, digest: str | None = None, older: bool = False):
     """A feature output that passes on one finding, recorded as MorphoFeature records it."""
     module = pytest.importorskip("morphobricks_preprocessing.report_findings")
     source = feature_output(root)
@@ -271,6 +271,7 @@ def _with_file(root, conditions, *, digest: str | None = None):
     note = module.ReportFinding("no_control_marked", NOTE)
     found = module.ReportFindings((finding,), (NOT_CHECKED,), (note,))
     content = module.findings_json(found, "0" * 64).encode("utf-8")
+    content = b'{"findings_version": "1"}' if older else content
     (source / FINDINGS_FILE).write_bytes(content)
     record = {
         "identity": "1" * 64,
@@ -298,6 +299,15 @@ def test_a_findings_file_that_is_not_the_one_recorded_is_refused(tmp_path) -> No
     source = _with_file(tmp_path, None, digest="0" * 64)
     with pytest.raises((EntryError, DescriptionRefused), match=FINDINGS_FILE):
         entry.run_folder(source, settings=SETTINGS)
+
+
+def test_the_findings_of_an_older_preprocessing_are_not_known_and_the_report_is_made(
+    tmp_path,
+) -> None:
+    result = entry.run_folder(_with_file(tmp_path, None, older=True), settings=SETTINGS)
+    page = _page(result)
+    assert UNKNOWN in page and "cannot be read (it is of version '1'" in page
+    assert "How to check the images" in page and NO_OUTLINE not in page
 
 
 def _page(result) -> str:

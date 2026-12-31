@@ -12,7 +12,7 @@ The images and their outlines are in the preprocessing report: {page}"""
 
 [answers]
 "not known" = """
-Not known: preprocessing was not run, or its results were not found. Details say how to run it."""
+Not known: preprocessing was not run, or its results were not found or cannot be read. Details say how to run it."""
 "to check" = "To check: {things}."
 nothing = "Nothing to check."
 unchecked = "Not everything could be checked: see Details."
@@ -101,5 +101,6 @@ outlines = """
 Only these signs of wrong outlines were looked for: open some images with their outlines to see
 whether they fit."""
 "no file" = "no report_findings.json was read with the measurements"
+"not read" = "the report_findings.json of the measurements cannot be read ({why})"
 # Before what preprocessing noted that cannot look like a difference between conditions.
 notes = "Other notes of the preprocessing report"

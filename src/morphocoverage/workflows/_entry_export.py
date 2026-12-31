@@ -86,6 +86,7 @@ from ._guided_tables import TEXT_IDENTITY, Tables
 from ._no_measurement import left_out_words, no_biology
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import read_delimited
+from .answers.images import TEXT
 
 # preprocessing's findings, passed on in the feature output (``_before_compare``).
 FINDINGS_FILE = "report_findings.json"
@@ -440,16 +441,23 @@ def verified_read(
 
 def read_findings(output: FeatureOutput) -> tuple[Findings, dict[str, str]]:
     """preprocessing's findings the output passes on, and the digest of the file read, by its
-    name (``NOT_PASSED_ON`` when its record lists none). A file that is not the one recorded, or
-    not as preprocessing writes it, is refused as every file of the output is
-    (``verified_read``)."""
+    name (``NOT_PASSED_ON`` when its record lists none). A file that is not the one recorded is
+    refused as every file of the output is (``verified_read``); one of another version of
+    preprocessing is not known, with why: the measurements beside it are still good."""
     if FINDINGS_FILE not in output.digests:
         return NOT_PASSED_ON, {}
-    from morphobricks_preprocessing import parse_findings  # from the next preprocessing on
+    from morphobricks_preprocessing import parse_findings
+
+    def parsed(handle: IO[bytes]) -> Findings:
+        try:
+            _, found = parse_findings(handle.read())
+        except ValueError as error:  # fallback: said as not known
+            return Findings((), (), unknown=TEXT.said["not read"].format(why=error))
+        return findings_of(found, output.producer.run_folder)
 
     path, what = output.path / FINDINGS_FILE, "findings of preprocessing"
-    (_, found), digest = verified_read(output, path, what, lambda h: parse_findings(h.read()))
-    return findings_of(found, output.producer.run_folder), {FINDINGS_FILE: digest}
+    findings, digest = verified_read(output, path, what, parsed)
+    return findings, {FINDINGS_FILE: digest}
 
 
 def _checked_record(record: Mapping[str, Any], source: Path) -> None:
