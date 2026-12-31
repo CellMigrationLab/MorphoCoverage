@@ -159,6 +159,7 @@ scale = "within the conditions"
 map = """
 {method} of {n} {many}{sampled}{held}, based on {space} ({values} values). Each dot is one {one}, coloured by
 condition{sizes}. {axes}{outside}"""
+"map, grey" = "{more}, in grey"
 sampled = " drawn at random from {every} (the same share of each condition)"
 outside = " The view leaves out {n}."
 pca = "PC1 and PC2 explain {first} and {second} of the variance. Arrows show {drawn}."

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .._figure_layout import remove_legend
+from .._palette import GREY
 from .._wording import count, percent
 from ..embedding import Embedding
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
@@ -27,8 +28,6 @@ from ._html_render import PAPER
 from .answers.words import Words
 
 FOR_LEGEND = "For a figure legend"
-# Conditions named with their number in one text.
-_NAMED = 12
 # A PNG is drawn at the resolution of print, less past this many pixels (a wide split figure).
 PNG_DPI, PNG_PIXELS = 300, 3000
 OVERALL, CONDITIONS = section("overall").legends, section("conditions").legends
@@ -114,7 +113,7 @@ def map_text(
     if CONDITION_COLUMN in points and points[CONDITION_COLUMN].nunique() > 1:
         counts = points[CONDITION_COLUMN].value_counts()
         counts = counts.reindex([c for c in figure.colours if c in counts.index])
-        sizes = f" ({_sizes(counts)})"
+        sizes = f" ({_sizes(counts, figure.colours)})"
         if REPEAT_COLUMN in points:
             held = f" from {count(points[REPEAT_COLUMN].nunique(), 'biological repeat')}"
     if drawn:
@@ -135,11 +134,13 @@ def map_text(
     return words(OVERALL["map"], space=space, values=values, axes=axes, **said)
 
 
-def _sizes(counts: Any) -> str:
-    """``DMSO, n = 7,699; FK-866, n = 2,940``, the first conditions when they are many."""
-    named = [f"{name}, n = {n:,}" for name, n in counts.items()]
-    more = [f"{len(named) - _NAMED} more conditions"] if len(named) > _NAMED else []
-    return "; ".join([*named[:_NAMED], *more])
+def _sizes(counts: Any, colours: Mapping[Any, str]) -> str:
+    """``DMSO, n = 7,699; FK-866, n = 2,940``: the conditions that have a colour of their own in
+    the figure (``condition_palette``), then how many are grey."""
+    named = [f"{name}, n = {n:,}" for name, n in counts.items() if colours[name] != GREY]
+    grey = len(counts) - len(named)
+    more = [OVERALL["map, grey"].format(more=count(grey, "more condition"))] if grey else []
+    return "; ".join([*named, *more])
 
 
 def similarity_text(

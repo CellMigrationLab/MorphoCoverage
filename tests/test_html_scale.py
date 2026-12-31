@@ -30,6 +30,8 @@ from morphocoverage.workflows._html_heatmap import FOLD, _colour, heatmap
 from morphocoverage.workflows._html_map_script import MAP_SCRIPT
 from morphocoverage.workflows._html_map_sets import _set
 from morphocoverage.workflows._html_plotly_script import PLOTLY_SCRIPT
+from morphocoverage.workflows._html_static import map_text
+from morphocoverage.workflows.answers.words import Words
 from morphocoverage.workflows.figures import colour_note, highlighted
 from morphocoverage.workflows.guided import rough_runtime
 
@@ -173,6 +175,16 @@ def test_the_maps_of_many_conditions_grey_all_but_the_control_and_the_hits():
     assert labels[0].startswith("the other 14 conditions")
     assert any(label.startswith("ctrl") for label in labels)
     assert any(label.startswith("c03") for label in labels) and len(labels) == 3
+
+
+def test_the_legend_text_of_a_map_names_the_coloured_conditions_and_counts_the_grey():
+    objects, fovs = _tables()
+    embedding = embed(objects, fovs, features=["area", "speed", "aspect"], umap=False)
+    drawn = {"control": {"condition": "ctrl"}, "highlight": ["c15", "c07"]}
+    figure = embedding_figures(embedding, **drawn)["pca"]
+    words = Words("cell", "cells")
+    said = map_text(words, "raw", embedding, "3 features", "the loadings", figure)
+    assert "(ctrl, n = 36; c07, n = 36; c15, n = 36; 13 more conditions, in grey)" in said
 
 
 def test_the_embedding_is_built_at_once_and_holds_every_feature():
