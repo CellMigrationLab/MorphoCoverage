@@ -2,20 +2,24 @@
 
 ``feature_discovery`` hands the features out a few at a time (``tested_rows``): each one's
 values per condition and repeat are pooled here (``_pooled``), and every condition's
-cell-level test, paired test and per-repeat d computed (``_row``). Each test is seeded from
-its feature and condition, so its row is the same in any worker and for any ``n_jobs``.
+cell-level test, paired test and per-repeat d computed (``_row``). The cell-level tests of one
+condition share their shuffles (``_made_together``; owner, 1 January 2027: drawing them anew for
+every feature took half the time of a large report). Each test is seeded from its condition, a
+balanced one from its feature too, so a row is the same in any worker, for any ``n_jobs`` and
+beside any feature.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import partial
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from .._identity import identity_key
-from .._parallel import UNITS_PER_WORKER, map_units, worker_pool
+from .._parallel import map_units, worker_pool
 from .._progress import steps
 from .._repeat_statistics import has_negative
 from .._seeds import group_rng
@@ -33,10 +37,11 @@ from ..statistics import (
     repeat_values,
     sd_upper_bound_factor,
 )
+from ._cell_sums import CellTest, cell_test, cell_tests
 from ._null_counts import UNRESOLVED
 from ._text_bank import section
 from ._units import compared_units, control_label, sides, values_per_repeat
-from .contrast_cells import trusted_test
+from .contrast_cells import provided_sides, trusted_test
 from .contrast_repeats import MIN_REPEATS
 
 TEXT = section("discovery").tests
@@ -52,6 +57,10 @@ NO_SPREAD = TEXT["no spread"]
 # (owner, 26 December 2026; before, a fifth of the median over the family, which measurements
 # that hardly vary, such as solidity, fell under too).
 NEAR_IDENTICAL = 0.01
+# The features that share their shuffles in one process, and the values they hold, at most (64 MB,
+# of which a few copies are made).
+FEATURES_TOGETHER = 32
+VALUES_TOGETHER = 8_000_000
 
 
 def _pooled(
@@ -265,8 +274,9 @@ def _row(
     side: dict[str, Any],
     n_permutations: int,
     rng: np.random.Generator,
+    made: CellTest | None = None,
 ) -> dict[str, Any]:
-    """One test's row."""
+    """One test's row; ``made``: its cell-level test, when it was made with others."""
     by_t, by_c = side["by_t"], side["by_c"]
     p_paired, paired_values, lower, higher, p_raw, change = _paired(by_t, by_c, side["log"])
     row: dict[str, Any] = {
@@ -289,7 +299,7 @@ def _row(
     if np.ptp(values) == 0:
         return {**row, "d": np.nan, "p_cells": np.nan, "status": "one value everywhere"}
     test = trusted_test(
-        by_t, by_c, side["every"], n_permutations, rng, side.get("held"), side["signed"]
+        by_t, by_c, side["every"], n_permutations, rng, side.get("held"), side["signed"], made
     )
     if test["too_few"]:  # no exploratory d, in one repeat either
         row.update(dict.fromkeys(("d_repeat_mean", "d_repeat_min", "d_repeat_max"), np.nan))
@@ -311,23 +321,59 @@ def _row(
     }
 
 
-def _feature_tests(
-    feature: str,
-    pooled: dict[Any, dict[str, Any]],
-    n_permutations: int,
-    random_state: int,
-) -> list[dict[str, Any]]:
-    """One feature's ``_row`` per condition, each seeded from its feature and condition, so
-    the same in any worker."""
+def _made_together(
+    jobs: list[tuple[str, dict[Any, dict[str, Any]]]], n_permutations: int, random_state: int
+) -> dict[tuple[str, Any], CellTest]:
+    """The cell-level tests as provided of several features, by feature and condition. Those of a
+    condition that hold as many observations on each side share their shuffles, seeded from the
+    condition, so a test is the same whichever features are tested beside it. One condition at a
+    time: its values are let go before the next one's are made."""
+    made = {}
+    for key in dict.fromkeys(key for _, pooled in jobs for key in pooled):
+        alike: dict[tuple[int, int], list[tuple[str, np.ndarray, np.ndarray]]] = {}
+        for feature, pooled in jobs:
+            sides = _provided(pooled[key]) if key in pooled else None
+            if sides is not None:
+                alike.setdefault((len(sides[0]), len(sides[1])), []).append((feature, *sides))
+        for columns in alike.values():
+            condition = next(pooled[key]["condition"] for _, pooled in jobs if key in pooled)
+            rng = group_rng(random_state, {"condition": condition})
+            if len(columns) == 1:  # alone, the sums of the smaller side are fewer
+                tests = [cell_test(*columns[0][1:], n_permutations, rng)]
+            else:
+                treated, control = (np.column_stack([c[i] for c in columns]) for i in (1, 2))
+                tests = cell_tests(treated, control, n_permutations, rng)
+            made |= {(c[0], key): test for c, test in zip(columns, tests, strict=True)}
+    return made
+
+
+def _provided(side: dict[str, Any]) -> tuple[np.ndarray, np.ndarray] | None:
+    """``provided_sides`` of one condition's values of one feature."""
+    return provided_sides(
+        side["by_t"], side["by_c"], side["every"], side.get("held"), side["signed"]
+    )
+
+
+def _features_tests(
+    jobs: list[tuple[str, dict[Any, dict[str, Any]]]], n_permutations: int, random_state: int
+) -> list[list[dict[str, Any]]]:
+    """Each feature's ``_row`` per condition, the same in any worker: the test as provided is
+    seeded from its condition (``_made_together``), a balanced one from its feature and
+    condition."""
+    made = _made_together(jobs, n_permutations, random_state)
     return [
-        _row(
-            feature,
-            side["condition"],
-            side,
-            n_permutations,
-            group_rng(random_state, {"feature": feature, "condition": side["condition"]}),
-        )
-        for side in pooled.values()
+        [
+            _row(
+                feature,
+                side["condition"],
+                side,
+                n_permutations,
+                group_rng(random_state, {"feature": feature, "condition": side["condition"]}),
+                made.get((feature, key)),
+            )
+            for key, side in pooled.items()
+        ]
+        for feature, pooled in jobs
     ]
 
 
@@ -344,20 +390,41 @@ def tested_rows(
     rows: list[dict[str, Any]] = []
     held: dict[Any, set] = {}
     done = steps("measurement", len(features))
+    together = _features_together(data, features, workers)
     with worker_pool(workers) as pool:
-        # A few features a worker at a time, so the values of every feature are never held.
-        for first in range(0, len(features), workers * UNITS_PER_WORKER):
+        for first in range(0, len(features), workers * together):
             jobs = [
                 (feature, _pooled(*data[:3], feature, data[3], data[4].get(feature)))
-                for feature in features[first : first + workers * UNITS_PER_WORKER]
+                for feature in features[first : first + workers * together]
             ]
-            tested = map_units(_feature_tests, [(*job, *settings) for job in jobs], workers, pool)
+            shares = [jobs[i : i + together] for i in range(0, len(jobs), together)]
+            tell = partial(_tell, done, first, together, first + len(jobs))
+            made = [(share, *settings) for share in shares]
+            shared = map_units(_features_tests, made, workers, pool, done=tell)
+            tested = [rows_ for share in shared for rows_ in share]
             for (_, pooled), feature_rows in zip(jobs, tested, strict=True):
                 for side in pooled.values():
                     held.setdefault(side["condition"], set()).update(side["by_t"])
                 rows += feature_rows
-            done(min(first + len(jobs), len(features)))
     return rows, held
+
+
+def _features_together(data: tuple, features: list[str], workers: int) -> int:
+    """How many features one worker tests at a time: sharing the shuffles among more than
+    ``FEATURES_TOGETHER`` gains little, and no more than hold ``VALUES_TOGETHER`` values (the
+    control's again for every condition), so the values of a wide table are never all held."""
+    if not features:
+        return 1
+    first = _pooled(*data[:3], features[0], data[3], data[4].get(features[0]))
+    sides = [x for side in first.values() for x in (side["by_t"], side["every"])]
+    values = sum(len(held) for side in sides for held in side.values())
+    most = min(FEATURES_TOGETHER, VALUES_TOGETHER // max(values, 1), -(-len(features) // workers))
+    return max(1, most)
+
+
+def _tell(done: Any, first: int, together: int, last: int, shares: int) -> None:
+    """Say how many features are tested once ``shares`` of them are."""
+    done(min(first + shares * together, last))
 
 
 def uncompared_repeats(contrasts: list, held: dict, repeat_col: str | None) -> list[dict[str, Any]]:
