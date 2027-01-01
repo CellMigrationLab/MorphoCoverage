@@ -3,8 +3,12 @@
 title = "Are there distinct groups of {many}?"
 general = """
 {Many} that are alike are put in groups, whatever their condition. All groups are exploratory.
-The number of groups can change with more {many} or more repeats. They are searched on a UMAP with up
-to {MAP_COMPONENTS} dimensions. The map shows 2, so a group can look split there, or lie over another."""
+The number of groups can change with more {many} or more repeats. They are searched
+on the same UMAP as the one on the map."""
+# After it, when the map has several views; the name of the button to press.
+found_on = """
+Under “Values”, above the map, “{view}” shows the values that were searched. On another view, a group can look
+split, or lie over another."""
 # Above the table of the groups; each other sentence only where it is true of the table.
 table = """
 Each row is one group: its size, the features that define it, where it is, and the condition

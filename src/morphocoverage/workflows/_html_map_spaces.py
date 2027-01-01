@@ -14,7 +14,15 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ..embedding import MIN_FEATURES, Embedding, TooFewFeatures, UmapPoints, embed, with_umap
+from ..embedding import (
+    MIN_FEATURES,
+    Embedding,
+    TooFewFeatures,
+    UmapPoints,
+    embed,
+    map_made,
+    with_umap,
+)
 from ..feature_tables import COMBINED
 from ._feature_space import space_names
 from ._missing_features import read_together
@@ -91,16 +99,22 @@ def started_umaps(
     """The UMAPs of ``placed`` under way (``start``, ``_parallel.work_beside``); how to wait
     for them. With fewer than ``UMAPS_BESIDE`` workers each is a piece of its own, so that the
     worker that joins once this process only waits takes its part; with more, they are in
-    ``UMAPS_BESIDE`` shares, so that no more run at once."""
-    keys = list(placed)
+    ``UMAPS_BESIDE`` shares, so that no more run at once. A map the groups were searched on is
+    there already (``embedding.map_made``)."""
+    made = {key: map_made(points) for key, points in placed.items()}
+    known = {key: (placed[key].index, found) for key, found in made.items() if found is not None}
+    keys = [key for key in placed if key not in known]
     pieces = len(keys) if workers < UMAPS_BESIDE else min(UMAPS_BESIDE, len(keys))
     shares = [keys[i::pieces] for i in range(pieces)]
     under_way = [start(_coordinates, [placed[key] for key in share]) for share in shares]
-    return lambda: {
-        key: (placed[key].index, coordinates)
-        for share, wait in zip(shares, under_way, strict=True)
-        for key, coordinates in zip(share, wait(), strict=True)
-    }
+    return lambda: (
+        known
+        | {
+            key: (placed[key].index, coordinates)
+            for share, wait in zip(shares, under_way, strict=True)
+            for key, coordinates in zip(share, wait(), strict=True)
+        }
+    )
 
 
 def _with_umaps(

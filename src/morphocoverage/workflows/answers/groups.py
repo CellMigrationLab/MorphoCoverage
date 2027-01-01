@@ -14,6 +14,15 @@ def answer(words: Words, state: str, groups: int = 0) -> str:
     return words(TEXT.answers[state], groups=count(groups, "group"))
 
 
+def about(normalize: str | None, maps: str) -> str:
+    """How the groups were searched; with several views of the values on ``maps`` (their markup),
+    which one shows the values searched (``normalize``: the setting of the report)."""
+    if 'data-key="values"' not in maps:
+        return TEXT.general
+    view = "Raw" if normalize is None else "Normalised"
+    return f"{TEXT.general} {TEXT.found_on.format(view=view)}"
+
+
 def new_kind(
     words: Words, listed: int, held: int, informative: bool = True, every: bool = True
 ) -> str:

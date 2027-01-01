@@ -294,9 +294,9 @@ Each row is one group: its size, the features that define it, where it is, and t
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
-G1 | 25 (42%) | found in the combined space only; named features that differ most: high area (d +2.3), high length (d +1.1) | 7 | 2 | 52% | a: higher in 2 of 2, 80% vs 3.3%, the mean of 2026_01_05 and 2026_01_12, not tested | a · 2026_01_05 · field_01.tif (5); a · 2026_01_05 · field_02.tif (4); a · 2026_01_05 · field_03.tif (4)
+G1 | 22 (37%) | found in the combined space only; named features that differ most: low area (d -1.9), low length (d -1.3) | 6 | 2 | 55% | a: lower in 2 of 2, 0% vs 73%, the mean of 2026_01_05 and 2026_01_12, not tested | ctrl · 2026_01_12 · field_03.tif (5); ctrl · 2026_01_05 · field_02.tif (4); ctrl · 2026_01_12 · field_02.tif (4)
 
-G2 | 23 (38%) | found in the combined space only; named features that differ most: low area (d -1.9), low length (d -1.5) | 6 | 2 | 52% | a: lower in 2 of 2, 0% vs 77%, the mean of 2026_01_05 and 2026_01_12, not tested | ctrl · 2026_01_12 · field_03.tif (5); ctrl · 2026_01_05 · field_01.tif (4); ctrl · 2026_01_05 · field_02.tif (4)
+G2 | 21 (35%) | found in the combined space only; named features that differ most: high area (d +2.4), high length (d +1.2) | 7 | 2 | 57% | a: higher in 2 of 2, 67% vs 3.3%, the mean of 2026_01_05 and 2026_01_12, not tested | a · 2026_01_05 · field_01.tif (5); a · 2026_01_05 · field_02.tif (4); a · 2026_01_05 · field_03.tif (3)
 
 No group was found there.
 
@@ -304,9 +304,9 @@ No group was found there.
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
-G1 | 25 (42%) | found in the combined space only; named features that differ most: high area (d +2.3), high length (d +1.1) | 7 | 2 | 52% | a: higher in 2 of 2, 80% vs 3.3%, the mean of 2026_01_05 and 2026_01_12, not tested | a · 2026_01_05 · field_01.tif (5); a · 2026_01_05 · field_02.tif (4); a · 2026_01_05 · field_03.tif (4)
+G1 | 22 (37%) | found in the combined space only; named features that differ most: low area (d -1.9), low length (d -1.3) | 6 | 2 | 55% | a: lower in 2 of 2, 0% vs 73%, the mean of 2026_01_05 and 2026_01_12, not tested | ctrl · 2026_01_12 · field_03.tif (5); ctrl · 2026_01_05 · field_02.tif (4); ctrl · 2026_01_12 · field_02.tif (4)
 
-G2 | 23 (38%) | found in the combined space only; named features that differ most: low area (d -1.9), low length (d -1.5) | 6 | 2 | 52% | a: lower in 2 of 2, 0% vs 77%, the mean of 2026_01_05 and 2026_01_12, not tested | ctrl · 2026_01_12 · field_03.tif (5); ctrl · 2026_01_05 · field_01.tif (4); ctrl · 2026_01_05 · field_02.tif (4)
+G2 | 21 (35%) | found in the combined space only; named features that differ most: high area (d +2.4), high length (d +1.2) | 7 | 2 | 57% | a: higher in 2 of 2, 67% vs 3.3%, the mean of 2026_01_05 and 2026_01_12, not tested | a · 2026_01_05 · field_01.tif (5); a · 2026_01_05 · field_02.tif (4); a · 2026_01_05 · field_03.tif (3)
 
 **Details**
 
@@ -316,15 +316,15 @@ Every condition pooled, clustered in each feature space apart: the 3 named featu
 
 group | neighbours inside | in largest field | found in
 
-G1 | 76% | 20% | the combined space
+G1 | 74% | 23% | the combined space
 
-G2 | 77% | 22% | the combined space
+G2 | 70% | 24% | the combined space
 
 Not found on the named features alone, so no rule on them describes these groups: G1 (the combined space) and G2 (the combined space).
 
-G1: mostly a, 96% of its cells: the difference between the conditions can be the reason; a higher in both repeats (80% vs 3.3%, the mean of 2026_01_05 and 2026_01_12), not tested.
+G1: mostly ctrl, 100% of its cells: the difference between the conditions can be the reason; a lower in both repeats (0% vs 73%, the mean of 2026_01_05 and 2026_01_12), not tested.
 
-G2: mostly ctrl, 100% of its cells: the difference between the conditions can be the reason; a lower in both repeats (0% vs 77%, the mean of 2026_01_05 and 2026_01_12), not tested.
+G2: mostly a, 95% of its cells: the difference between the conditions can be the reason; a higher in both repeats (67% vs 3.3%, the mean of 2026_01_05 and 2026_01_12), not tested.
 
 Assumptions The cells of every condition are clustered together, then each condition is compared with its own control on its share of cells in each, per biological repeat (paired t-test on the log odds of the repeat shares); the main population, holding most of them, is the rest, listed and not tested. Every other cluster on the UMAP is a group: exploratory, none is rejected. It stands clearly apart when 96% or more of the 10 nearest neighbours of its cells are in it too (neighbours inside); below, it can be a part of a continuum. The answer is that no group stands clearly apart only when none reaches this share, the clustering, allowed to answer one group, finds no other, and every group's share was tested against the control's, none with p ≤ 0.05. Whether a group is a separate state or the end of a continuum (the most extreme cells of a gradient) is not decided from the numbers: no test of a gap told the two apart reliably at these sizes, so open the images of its fields to validate it. Its rule is the simplest one on the features (at most two thresholds, a decision tree) that picks out its cells, fitted on all of them; the share of them it finds and the share right of those it picks describe that procedure refitted with whole fields held out (cells held out for a group in one field), not the exact thresholds shown. Groups that overlap strongly on every feature are not told apart. The clusters depend on the declared features and their standardisation; a group held by few fields, or most of whose cells are in one (in largest field), may be an artefact of those images.
 

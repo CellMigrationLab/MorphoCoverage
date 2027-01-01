@@ -387,7 +387,8 @@ def _groups_part(built: _Built, level: int) -> str:
     details = f"{general(groups.TEXT.assumes) if view else ''}{text_markup(details)}"
     details += declare_group(result, built.fovs, built.objects) if view else ""
     answer = built.said("populations").text
-    said = {"about": groups.TEXT.general, "read": built.read("groups")}
+    about = groups.about(result.setup.normalize, built.drawn.maps.markup)
+    said = {"about": about, "read": built.read("groups")}
     return part(groups.TEXT.title, answer, view, details, level=level, **said)
 
 

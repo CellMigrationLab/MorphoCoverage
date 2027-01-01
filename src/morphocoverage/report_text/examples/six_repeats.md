@@ -328,7 +328,7 @@ Cells that are alike are put in groups, whatever their condition. All groups are
 
 4 groups (exploratory).
 
-Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). No p is given when the difference is exactly the same in every repeat, for example 100% against 0%: the test needs some variation. P1, when it is there, is the rest of one search: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). Compared with the control here: 4 groups, 8 comparisons in all. Where nothing differs, about 1 comparison in 20 still has p ≤ 0.05, by chance. The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
+Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). No p is given when the difference is exactly the same in every repeat, for example 100% against 0%: the test needs some variation. P1, when it is there, is the rest of one search: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). Compared with the control here: 4 groups, 7 comparisons in all. Where nothing differs, about 1 comparison in 20 still has p ≤ 0.05, by chance. The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
@@ -336,11 +336,11 @@ P1 (the rest, not a group) | 186 (69%) | – | 44 | 6 | 17% | – | ctrl · 2026
 
 G1 | 84 (31%) | high area (d +3.2), high length (d +1.9) | 20 | 6 | 19% | strong: higher in 6 of 6, 87% vs 0%, the mean of 2026_01_26 and 2026_02_12, p ≤ 0.001 | strong · 2026_01_05 · field_01.tif (5); strong · 2026_01_12 · field_01.tif (5); strong · 2026_01_12 · field_02.tif (5)
 
-G2 | 56 (21%) | found in DINO1 only; named features that differ most: low length (d -0.2), low area (d -0.2) | 35 | 6 | 20% | vehicle: higher in 5 of 6, 33% vs 20%, the mean of 2026_01_26 and 2026_02_12, p 0.017 | strong · 2026_01_05 · field_02.tif (3); ctrl · 2026_01_12 · field_02.tif (3); vehicle · 2026_01_05 · field_03.tif (2)
+G2 | 60 (22%) | found in DINO1 only; named features that differ most: low area (d -0.2), low length (d -0.2) | 36 | 6 | 22% | strong: lower in 4 of 6, 10% vs 23%, the mean of 2026_01_12 and 2026_02_05, p 0.14; vehicle: higher in 5 of 6, 30% vs 17%, the mean of 2026_01_05 and 2026_02_12, p 0.011 | strong · 2026_01_05 · field_02.tif (3); ctrl · 2026_01_12 · field_02.tif (3); vehicle · 2026_01_12 · field_03.tif (3)
 
-G3 | 44 (16%) | found in DINO1 only; named features that differ most: low area (d -0.4), low length (d -0.2) | 33 | 6 | 23% | strong: lower in 4 of 6, 10% vs 20%, the mean of 2026_01_26 and 2026_02_05, p 0.16 | strong · 2026_01_05 · field_03.tif (2); ctrl · 2026_01_12 · field_03.tif (2); vehicle · 2026_01_12 · field_03.tif (2)
+G3 | 48 (18%) | found in DINO1 only; named features that differ most: low area (d -0.4), low length (d -0.3) | 38 | 6 | 21% | strong: lower in 4 of 6, 13% vs 20%, the mean of 2026_01_26 and 2026_02_05, p 0.13 | strong · 2026_01_05 · field_03.tif (2); vehicle · 2026_01_12 · field_03.tif (2); ctrl · 2026_01_19 · field_02.tif (2)
 
-G4 | 38 (14%) | found in DINO1 only; named features that differ most: high area (d +1.2), high length (d +0.9) | 22 | 6 | 24% | strong: higher in 6 of 6, 37% vs 3.3%, the mean of 2026_01_05 and 2026_01_19, p 0.0011 | strong · 2026_01_05 · field_03.tif (3); strong · 2026_01_12 · field_03.tif (3); strong · 2026_02_05 · field_02.tif (3)
+G4 | 39 (14%) | found in DINO1 only; named features that differ most: high area (d +1.3), high length (d +0.9) | 21 | 6 | 23% | strong: higher in 6 of 6, 37% vs 0%, the mean of 2026_01_12 and 2026_01_19, p ≤ 0.001 | strong · 2026_01_05 · field_03.tif (3); strong · 2026_01_12 · field_03.tif (3); strong · 2026_01_19 · field_03.tif (3)
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
@@ -350,11 +350,11 @@ G1 | 84 (31%) | high area (d +3.2), high length (d +1.9) | 20 | 6 | 19% | strong
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
-G2 | 56 (21%) | found in DINO1 only; named features that differ most: low length (d -0.2), low area (d -0.2) | 35 | 6 | 20% | vehicle: higher in 5 of 6, 33% vs 20%, the mean of 2026_01_26 and 2026_02_12, p 0.017 | strong · 2026_01_05 · field_02.tif (3); ctrl · 2026_01_12 · field_02.tif (3); vehicle · 2026_01_05 · field_03.tif (2)
+G2 | 60 (22%) | found in DINO1 only; named features that differ most: low area (d -0.2), low length (d -0.2) | 36 | 6 | 22% | strong: lower in 4 of 6, 10% vs 23%, the mean of 2026_01_12 and 2026_02_05, p 0.14; vehicle: higher in 5 of 6, 30% vs 17%, the mean of 2026_01_05 and 2026_02_12, p 0.011 | strong · 2026_01_05 · field_02.tif (3); ctrl · 2026_01_12 · field_02.tif (3); vehicle · 2026_01_12 · field_03.tif (3)
 
-G3 | 44 (16%) | found in DINO1 only; named features that differ most: low area (d -0.4), low length (d -0.2) | 33 | 6 | 23% | strong: lower in 4 of 6, 10% vs 20%, the mean of 2026_01_26 and 2026_02_05, p 0.16 | strong · 2026_01_05 · field_03.tif (2); ctrl · 2026_01_12 · field_03.tif (2); vehicle · 2026_01_12 · field_03.tif (2)
+G3 | 48 (18%) | found in DINO1 only; named features that differ most: low area (d -0.4), low length (d -0.3) | 38 | 6 | 21% | strong: lower in 4 of 6, 13% vs 20%, the mean of 2026_01_26 and 2026_02_05, p 0.13 | strong · 2026_01_05 · field_03.tif (2); vehicle · 2026_01_12 · field_03.tif (2); ctrl · 2026_01_19 · field_02.tif (2)
 
-G4 | 38 (14%) | found in DINO1 only; named features that differ most: high area (d +1.2), high length (d +0.9) | 22 | 6 | 24% | strong: higher in 6 of 6, 37% vs 3.3%, the mean of 2026_01_05 and 2026_01_19, p 0.0011 | strong · 2026_01_05 · field_03.tif (3); strong · 2026_01_12 · field_03.tif (3); strong · 2026_02_05 · field_02.tif (3)
+G4 | 39 (14%) | found in DINO1 only; named features that differ most: high area (d +1.3), high length (d +0.9) | 21 | 6 | 23% | strong: higher in 6 of 6, 37% vs 0%, the mean of 2026_01_12 and 2026_01_19, p ≤ 0.001 | strong · 2026_01_05 · field_03.tif (3); strong · 2026_01_12 · field_03.tif (3); strong · 2026_01_19 · field_03.tif (3)
 
 group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
 
@@ -376,9 +376,9 @@ G1 | 95% | 6% | the named features and the combined space
 
 G2 | 60% | 5% | DINO1
 
-G3 | 65% | 5% | DINO1
+G3 | 69% | 4% | DINO1
 
-G4 | 63% | 8% | DINO1
+G4 | 65% | 8% | DINO1
 
 Defined by: each group's cells against those of the control they are compared with, a group mostly of a control against every other cell.
 

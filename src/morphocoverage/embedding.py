@@ -38,6 +38,7 @@ repeat's control.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, NamedTuple
@@ -65,6 +66,9 @@ MIN_DIST = 0.1
 # the layout umap-learn plans as its default, is several times faster, but draws islands that are
 # not there (``data/simulations/false_islands.py``), and no setting of it tried prevents that.
 COMPATIBILITY_LAYOUT = True
+# The principal components that a map of a wider table reads: the noise of hundreds of columns
+# hides small groups.
+DIRECTIONS = 30
 # The MorphoBricks column naming an object within its image (CellPatcher's patches).
 LABEL_COLUMN = "label_id"
 
@@ -394,7 +398,9 @@ def _add_umap(
     )
     rng = np.random.default_rng(settings[-1])
     index = _sample(conditions, max_points, rng, LEAST_OF_EACH)
-    points.loc[index, ["umap1", "umap2"]] = place(UmapPoints(index, z[index], *settings))
+    points.loc[index, ["umap1", "umap2"]] = place(
+        UmapPoints(index, directions(z)[index], *settings)
+    )
     return len(index)
 
 
@@ -403,18 +409,58 @@ def _neighbours(asked: int, points: int) -> int:
     return min(asked, max(2, points - 1))
 
 
-def _umap(
-    z: np.ndarray, n_neighbors: int, min_dist: float, random_state: int, n_components: int = 2
-) -> np.ndarray:
-    """UMAP coordinates of ``z`` in ``n_components`` dimensions, on one thread for the seed
-    to hold (imported here: loading umap-learn takes seconds)."""
+def directions(z: np.ndarray) -> np.ndarray:
+    """``z`` on its first ``DIRECTIONS`` principal components; as it is with no more columns."""
+    if not len(z) or z.shape[1] <= DIRECTIONS:
+        return z
+    centred = z - z.mean(axis=0)
+    _, _, vt = np.linalg.svd(centred, full_matrices=False)
+    return centred @ vt[:DIRECTIONS].T
+
+
+def map_sample(conditions: np.ndarray, random_state: int) -> np.ndarray:
+    """The observations that the maps show: every one up to ``MAX_POINTS``."""
+    return _sample(conditions, MAX_POINTS, np.random.default_rng(random_state), LEAST_OF_EACH)
+
+
+def map_of(z: np.ndarray, random_state: int) -> np.ndarray:
+    """The UMAP that the report's map shows of the observations of ``map_sample``, whose
+    standardised features are ``z``, on their ``directions``; kept for the map (``map_made``)."""
+    made = UmapPoints(np.arange(len(z)), z, N_NEIGHBORS, MIN_DIST, random_state)
+    key = _map_key(made)
+    if key not in _MADE:
+        _MADE[key] = made.coordinates()
+        while len(_MADE) > MAPS_KEPT:
+            _MADE.pop(next(iter(_MADE)))
+    return _MADE[key].copy()
+
+
+# The maps the groups were searched on, by what each was made of: a report shows them again.
+_MADE: dict[str, np.ndarray] = {}
+MAPS_KEPT = 16
+
+
+def _map_key(points: UmapPoints) -> str:
+    """What a map is made of, so that only the same one is shown again."""
+    z = np.ascontiguousarray(points.z)
+    said = (z.shape, z.dtype.str, points.n_neighbors, points.min_dist, points.random_state)
+    return hashlib.sha256(repr(said).encode() + z.tobytes()).hexdigest()
+
+
+def map_made(points: UmapPoints) -> np.ndarray | None:
+    """The map of ``points`` when this process made it for the groups (``map_of``), else None."""
+    return _MADE.get(_map_key(points))
+
+
+def _umap(z: np.ndarray, n_neighbors: int, min_dist: float, random_state: int) -> np.ndarray:
+    """The UMAP coordinates of ``z``, on one thread, for the seed to hold on every computer
+    (imported here: loading umap-learn takes seconds)."""
     import umap
 
     neighbours = _neighbours(n_neighbors, len(z))
     reducer = umap.UMAP(
         n_neighbors=neighbours,
         min_dist=min_dist,
-        n_components=n_components,
         random_state=random_state,
         n_jobs=1,
         compatibility_layout=COMPATIBILITY_LAYOUT,

@@ -15,10 +15,11 @@ from _helpers_embedding import SEVERAL, _several
 from _helpers_feature_tables import _cells, _table
 from _helpers_rare_fingerprint import FEATURES, PLAIN, _screen, _screen_report, _setup
 
+from morphocoverage import embedding
 from morphocoverage._style import Status
-from morphocoverage.embedding import embed
+from morphocoverage.embedding import embed, map_of
 from morphocoverage.feature_tables import attach_feature_tables
-from morphocoverage.sampling_unit import find_populations
+from morphocoverage.sampling_unit import find_populations, populations
 from morphocoverage.sampling_unit.populations import _COLUMNS, Populations
 from morphocoverage.statistics import cohen_d
 from morphocoverage.workflows import Setup, html_report, report
@@ -165,6 +166,62 @@ def test_the_settings_record_the_umap_layout_the_populations_were_found_on():
     objects, fovs = _screen()
     found = find_populations(objects, fovs, features=FEATURES, observation_unit="cell")
     assert found.settings["compatibility_layout"] is True
+
+
+@pytest.mark.parametrize("features", [4, 40])
+def test_the_groups_are_found_on_the_map_that_the_report_shows(monkeypatch, features):
+    """In five dimensions, a group could look split on the map (owner, 1 January 2027): the
+    points clustered are those of the map, place for place, also of a table reduced first."""
+    rng, n = np.random.default_rng(0), 600
+    names, field = [f"f{i}" for i in range(features)], rng.permutation(n) % 24
+    values = rng.normal(size=(n, features))
+    values[:60, :4] += 5
+    objects = pd.DataFrame(values, columns=names).assign(
+        condition=np.where(field % 2, "a", "b"),
+        biological_repeat=[f"r{f % 3}" for f in field],
+        image_file=[f"{f}.tif" for f in field],
+    )
+    objects.loc[3, "f0"] = np.nan  # left out of both
+    fovs = objects[["condition", "biological_repeat", "image_file"]].drop_duplicates()
+    searched = []
+
+    def kept(z, random_state):
+        searched.append(map_of(z, random_state))
+        return searched[-1]
+
+    monkeypatch.setattr(populations, "map_of", kept)
+    given = {"features": names, "observation_unit": "cell", "random_state": 2}
+    found = find_populations(objects, fovs, **given)
+    shown = embed(objects, fovs, **given).points[["umap1", "umap2"]].to_numpy()
+    assert len(shown) == n - 1 and np.array_equal(shown, searched[0].astype(shown.dtype))
+    assert found.labels[4:60].eq("G1").mean() > 0.9
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_a_report_makes_the_map_of_the_groups_once(monkeypatch, tmp_path):
+    """The groups were searched on a UMAP of their own, and the same values mapped again."""
+    import umap
+
+    rng, field = np.random.default_rng(0), np.arange(400) % 20
+    objects = pd.DataFrame(rng.normal(10, 1, (400, 4)), columns=["f0", "f1", "f2", "f3"]).assign(
+        condition=np.where(field % 2, "drug", "ctrl"),
+        biological_repeat=[f"r{f // 2 % 3}" for f in field],
+        repeat_group=[f"r{f // 2 % 3}" for f in field],
+        image_file=[f"{f}.tif" for f in field],
+    )
+    fovs = objects.iloc[:, 4:].drop_duplicates()
+    given = {"features": ("f0", "f1", "f2", "f3"), "observation_unit": "cell", "n_jobs": 1}
+    made, fit = [], umap.UMAP.fit_transform
+
+    def counted(self, z, *args, **kwargs):
+        made.append(z.shape)
+        return fit(self, z, *args, **kwargs)
+
+    monkeypatch.setattr(umap.UMAP, "fit_transform", counted)
+    monkeypatch.setattr(embedding, "_MADE", {})
+    setup = Setup(readout="f0", **given, control={"condition": "ctrl"})
+    html_report(report(objects, fovs, setup), objects, fovs, tmp_path)
+    assert made == [(400, 4)] * 2  # the raw values, groups and map alike, and the normalised ones
 
 
 def test_above_the_sample_size_every_cell_still_gets_a_population():
