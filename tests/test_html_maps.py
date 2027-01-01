@@ -583,4 +583,5 @@ def test_above_the_limit_both_maps_show_the_same_observations_and_say_so(monkeyp
     assert maps["PCA"]["all"] == maps["UMAP"]["all"] == 600
     assert len(maps["PCA"]["x"]) == len(maps["UMAP"]["x"]) == 200
     assert maps["PCA"]["obs"] == maps["UMAP"]["obs"]
-    assert "at least 1,000 cells of it" in data["merged_words"]["sample"]
+    assert maps["PCA"]["least"] == maps["UMAP"]["least"] == 100  # of 200, for two conditions
+    assert "at least {least} cells of it" in data["merged_words"]["sample"]

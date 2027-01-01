@@ -163,7 +163,7 @@ map = """
 {method} of {n} {many}{sampled}{held}, based on {space} ({values} values). Each dot is one {one}, coloured by
 condition{sizes}. {axes}{outside}"""
 "map, grey" = "{more}, in grey"
-sampled = " drawn at random from {every} (the same share of each condition, but at least {LEAST_OF_EACH} of it, or all it has)"
+sampled = " drawn at random from {every} (the same share of each condition, but at least {least} of it, or all it has)"
 outside = " The view leaves out {n}."
 pca = "PC1 and PC2 explain {first} and {second} of the variance. Arrows show {drawn}."
 umap = "UMAP was calculated with n_neighbors = {neighbors} and min_dist = {distance}."
@@ -273,7 +273,7 @@ note = """
 more it holds. Zoom in to separate them. Every count is of {many}, not of dots."""
 here = "{n} {many} here, one of them:"
 sample = """
-{n} of the {all} {many} are shown: the same share of each condition, but at least {LEAST_OF_EACH} {many} of it, or
+{n} of the {all} {many} are shown: the same share of each condition, but at least {least} {many} of it, or
 all it has. The PCA is calculated on all {many}, and the tests use all of them."""
 dot = "One dot is one {one}, or several of one condition that are close together."
 colour = "the median of its {many} for"
