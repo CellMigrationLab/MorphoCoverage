@@ -20,11 +20,12 @@ SECONDS_FIXED = 60.0
 # 400 and of 1,500 columns on 3 processes (65 s and 129 s more than without; 2026-10-06).
 SECONDS_PER_TABLE = 40.0
 SECONDS_PER_TABLE_COLUMN = 0.06
-# Each UMAP reads every observation up to ``MAX_POINTS`` (owner, 31 December 2026). In umap-learn's
-# new layout, on one core, it took 5 s for 50,000 and 17 s for 180,000 (nuclei of idr0139 and ones
-# made from them, 61 features, 1 January 2027); counted twice as long, for real data and a busy
-# computer. A feature space has two maps, one for each way to show its values.
-SECONDS_PER_MAPPED = 0.0002
+# Each UMAP reads every observation (owner, 31 December 2026), and its time grows faster than they
+# do: 15 s for 28,399 real cells with 36 features and 5 min for 181,612 (JUMP pilot, 1 January
+# 2027, on a quiet computer; a busy one took up to three times as long). The seconds for n
+# of them: n * SECONDS_PER_MAPPED * (1 + (n / BENDS)^2). A feature space has two maps, one for
+# each way to show its values.
+SECONDS_PER_MAPPED, BENDS = 0.0005, 120_000
 MAPPED_BEFORE, MAPS_PER_SPACE = 5000, 2
 
 
@@ -44,11 +45,16 @@ def rough_runtime(
     per_pair = SECONDS_PER_PAIR * 4 / max(1, min(cores, 4))
     conditions = max(1, n_conditions)
     others = sum(SECONDS_PER_TABLE + SECONDS_PER_TABLE_COLUMN * columns for columns in tables)
-    mapped = max(0, min(observations, MAX_POINTS) - MAPPED_BEFORE)
+    mapped = _seconds_mapped(min(observations, MAX_POINTS)) - _seconds_mapped(MAPPED_BEFORE)
     return (
         per_pair * max(1, n_features) * conditions
         + SECONDS_PER_CONDITION * conditions
         + SECONDS_FIXED
         + others
-        + mapped * SECONDS_PER_MAPPED * MAPS_PER_SPACE * (1 + len(tables))
+        + max(0.0, mapped) * MAPS_PER_SPACE * (1 + len(tables))
     )
+
+
+def _seconds_mapped(observations: int) -> float:
+    """The seconds of one UMAP of ``observations``."""
+    return observations * SECONDS_PER_MAPPED * (1 + (observations / BENDS) ** 2)

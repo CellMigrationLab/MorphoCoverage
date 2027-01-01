@@ -102,8 +102,8 @@ class _RecordingUMAP:
 
 def test_umap_is_built_with_compatibility_layout_explicitly(monkeypatch):
     """umap-learn 0.6 plans to change the default of ``compatibility_layout``; the layout must
-    not depend on the installed version, so the argument is always passed: the new layout for the
-    maps (owner, 1 January 2027), the old one for the populations, which it cuts into pieces."""
+    not depend on the installed version, so the argument is always passed, as True (today's
+    layout)."""
     import umap
 
     from morphocoverage.sampling_unit.populations import _embedding
@@ -114,17 +114,18 @@ def test_umap_is_built_with_compatibility_layout_explicitly(monkeypatch):
     embed(objects, fovs, features=["a", "b", "e", "g"], max_points=100)
     _embedding(np.random.default_rng(0).normal(size=(60, 4)), 0)
     assert len(_RecordingUMAP.calls) == 2  # the maps' UMAP and the populations' UMAP
-    assert [kwargs["compatibility_layout"] for kwargs in _RecordingUMAP.calls] == [False, True]
-    assert {kwargs["n_jobs"] for kwargs in _RecordingUMAP.calls} == {1}  # the same on any computer
+    for kwargs in _RecordingUMAP.calls:
+        assert "compatibility_layout" in kwargs
+        assert kwargs["compatibility_layout"] is True
 
 
 def test_the_settings_record_the_umap_layout():
     """The layout changes the coordinates, so the run's settings say which one made them."""
     objects, fovs = _shared_axis_tables()
     embedding = embed(objects, fovs, features=["a", "b", "e", "g"], max_points=100)
-    assert embedding.settings["compatibility_layout"] is False
+    assert embedding.settings["compatibility_layout"] is True
     without_umap = embed(objects, fovs, features=["a", "b", "e", "g"], umap=False)
-    assert without_umap.settings["compatibility_layout"] is False
+    assert without_umap.settings["compatibility_layout"] is True
 
 
 def test_a_sampled_map_keeps_the_rare_conditions():

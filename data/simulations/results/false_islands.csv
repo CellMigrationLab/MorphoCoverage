@@ -1,0 +1,43 @@
+kind,cells,layout,any,islands,share
+4 features,1000,old,0.0,0.0,0.0
+4 features,1000,new,0.4,0.9,0.126
+4 features,3600,old,0.0,0.0,0.0
+4 features,3600,new,0.0,0.0,0.0
+4 features,10000,old,0.0,0.0,0.0
+4 features,10000,new,0.0,0.0,0.0
+"4 features, a clear group",1000,old,0.0,0.0,0.0
+"4 features, a clear group",1000,new,0.9,4.0,0.438
+"4 features, a clear group",3600,old,0.0,0.0,0.0
+"4 features, a clear group",3600,new,0.6,0.6,0.035
+"4 features, a clear group",10000,old,0.0,0.0,0.0
+"4 features, a clear group",10000,new,0.1,0.1,0.0
+"4 features, skewed",1000,old,0.0,0.0,0.0
+"4 features, skewed",1000,new,1.0,3.2,0.353
+"4 features, skewed",3600,old,0.0,0.0,0.0
+"4 features, skewed",3600,new,0.0,0.0,0.0
+"4 features, skewed",10000,old,0.0,0.0,0.0
+"4 features, skewed",10000,new,0.3,0.3,0.001
+9 features,1000,old,0.0,0.0,0.0
+9 features,1000,new,0.0,0.0,0.0
+9 features,3600,old,0.0,0.0,0.0
+9 features,3600,new,0.0,0.0,0.0
+9 features,10000,old,0.0,0.0,0.0
+9 features,10000,new,0.0,0.0,0.0
+"9 features, a clear group",1000,old,0.0,0.0,0.0
+"9 features, a clear group",1000,new,0.0,0.0,0.0
+"9 features, a clear group",3600,old,0.0,0.0,0.0
+"9 features, a clear group",3600,new,0.0,0.0,0.0
+"9 features, a clear group",10000,old,0.0,0.0,0.0
+"9 features, a clear group",10000,new,0.0,0.0,0.0
+"9 features, skewed",1000,old,0.0,0.0,0.0
+"9 features, skewed",1000,new,0.0,0.0,0.0
+"9 features, skewed",3600,old,0.0,0.0,0.0
+"9 features, skewed",3600,new,0.0,0.0,0.0
+"9 features, skewed",10000,old,0.0,0.0,0.0
+"9 features, skewed",10000,new,0.1,0.1,0.001
+30 features,1000,old,0.0,0.0,0.0
+30 features,1000,new,0.0,0.0,0.0
+30 features,3600,old,0.0,0.0,0.0
+30 features,3600,new,0.0,0.0,0.0
+30 features,10000,old,0.0,0.0,0.0
+30 features,10000,new,0.0,0.0,0.0

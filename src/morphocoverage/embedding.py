@@ -60,15 +60,11 @@ MAX_POINTS = 200_000
 LEAST_OF_EACH = 1000
 N_NEIGHBORS = 15
 MIN_DIST = 0.1
-# umap-learn 0.6's ``compatibility_layout`` (owner, 2026-11-26, #644): True is the 0.5 layout
-# and today's default; it is passed explicitly so no installed version decides it, and the
-# embeddings and populations are as before. ``False`` (the layout umap-learn plans as its
-# default) split one Gaussian cloud into 41 HDBSCAN clusters and named no main population, so
-# it waits for the populations to be retuned with it.
+# umap-learn 0.6's ``compatibility_layout`` (owner, 2026-11-26, #644; 2027-01-01): True is the 0.5
+# layout and today's default; it is passed explicitly so no installed version decides it. ``False``,
+# the layout umap-learn plans as its default, is several times faster, but draws islands that are
+# not there (``data/simulations/false_islands.py``), and no setting of it tried prevents that.
 COMPATIBILITY_LAYOUT = True
-# The maps use the new layout (owner, 1 January 2027): about ten times faster for 180,000
-# observations, as true to their neighbours, and one cloud stays one cloud to the eye.
-MAP_COMPATIBILITY_LAYOUT = False
 # The MorphoBricks column naming an object within its image (CellPatcher's patches).
 LABEL_COLUMN = "label_id"
 
@@ -249,8 +245,7 @@ class UmapPoints(NamedTuple):
 
     def coordinates(self) -> np.ndarray:
         """The UMAP: the long step of an embedding."""
-        made = (self.n_neighbors, self.min_dist, self.random_state)
-        return _umap(self.z, *made, compatible=MAP_COMPATIBILITY_LAYOUT)
+        return _umap(self.z, self.n_neighbors, self.min_dist, self.random_state)
 
 
 def embed(
@@ -323,7 +318,7 @@ def embed(
         "umap_points": sampled,
         "n_neighbors": _neighbours(n_neighbors, sampled) if sampled else n_neighbors,
         "min_dist": float(min_dist),
-        "compatibility_layout": MAP_COMPATIBILITY_LAYOUT,
+        "compatibility_layout": COMPATIBILITY_LAYOUT,
         "random_state": random_state,
         "fov_col": data.fov_col,
         "fov_key": list(data.fov_key),
@@ -409,16 +404,10 @@ def _neighbours(asked: int, points: int) -> int:
 
 
 def _umap(
-    z: np.ndarray,
-    n_neighbors: int,
-    min_dist: float,
-    random_state: int,
-    n_components: int = 2,
-    compatible: bool = COMPATIBILITY_LAYOUT,
+    z: np.ndarray, n_neighbors: int, min_dist: float, random_state: int, n_components: int = 2
 ) -> np.ndarray:
-    """UMAP coordinates of ``z`` in ``n_components`` dimensions, in umap-learn's old layout when
-    ``compatible``; on one thread, for the seed to hold on every computer (imported here: loading
-    umap-learn takes seconds)."""
+    """UMAP coordinates of ``z`` in ``n_components`` dimensions, on one thread for the seed
+    to hold (imported here: loading umap-learn takes seconds)."""
     import umap
 
     neighbours = _neighbours(n_neighbors, len(z))
@@ -428,7 +417,7 @@ def _umap(
         n_components=n_components,
         random_state=random_state,
         n_jobs=1,
-        compatibility_layout=compatible,
+        compatibility_layout=COMPATIBILITY_LAYOUT,
     )
     return reducer.fit_transform(z)
 
