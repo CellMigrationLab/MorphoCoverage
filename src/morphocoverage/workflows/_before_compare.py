@@ -57,6 +57,12 @@ class Findings:
     unknown: str | None = None
     others: tuple[Listed, ...] = ()
 
+    @property
+    def lost(self) -> tuple[str, ...]:
+        """The warning that a list of findings was made and cannot be used (empty otherwise): the
+        one sentence of the page, the text reports and the terminal."""
+        return () if self.unknown in (None, TEXT.said["no file"]) else (TEXT.said["lost"],)
+
     def images(self) -> list[str]:
         """The names of the images that the findings name, without folder and ending."""
         paths = [image for found in self.listed for image in found.images]
@@ -111,9 +117,11 @@ def unchecked_images(findings: Findings) -> list[str]:
 
 
 def findings_text(findings: Findings | None, words: Words) -> list[str]:
-    """What preprocessing found, as the text report's first paragraph (none without its file)."""
+    """What preprocessing found, as the text report's first paragraph (none without its file), or
+    the warning that its file cannot be used."""
     if findings is None or findings.unknown is not None:
-        return []
+        lost = () if findings is None else findings.lost
+        return [f"{CAUTION} {TEXT.title}\n{wrap(said, '  ')}" for said in lost]
     rows, unchecked = finding_rows(findings, words), unchecked_images(findings)
     status, said = answer(words, len(rows), bool(unchecked))
     lines = [f"{status.marker} {TEXT.title}", wrap(said, "  ")]

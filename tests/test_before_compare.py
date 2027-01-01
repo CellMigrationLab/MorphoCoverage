@@ -20,7 +20,7 @@ from _helpers_html import _tables
 from morphobricks_preprocessing import ENTRY_FILENAME, EntryError
 
 from morphocoverage.described import DescriptionRefused
-from morphocoverage.workflows import Setup, _entry_input, entry, html_report, report
+from morphocoverage.workflows import Setup, _entry_input, cli, entry, html_report, report
 from morphocoverage.workflows._before_compare import (
     NOT_PASSED_ON,
     OUTLINES,
@@ -301,13 +301,29 @@ def test_a_findings_file_that_is_not_the_one_recorded_is_refused(tmp_path) -> No
         entry.run_folder(source, settings=SETTINGS)
 
 
-def test_the_findings_of_an_older_preprocessing_are_not_known_and_the_report_is_made(
-    tmp_path,
+@pytest.mark.parametrize("route", ["a feature output", "a feature table"])
+def test_the_findings_of_an_older_preprocessing_are_said_as_lost_in_every_output(
+    tmp_path, route
 ) -> None:
-    result = entry.run_folder(_with_file(tmp_path, None, older=True), settings=SETTINGS)
-    page = _page(result)
-    assert UNKNOWN in page and "cannot be read (it is of version '1'" in page
+    """The report is made, and the page, both text reports and the terminal warn (owner, 1 January
+    2027)."""
+    source, settings = _with_file(tmp_path, None, older=True), SETTINGS
+    if route == "a feature table":
+        source, settings = _table_beside(tmp_path / "table", older=True), TABLE_SETTINGS
+    file, output = tmp_path / "settings.json", tmp_path / "out"
+    file.write_text(json.dumps(settings), encoding="utf-8")
+    command = ["run", str(source), "--settings", str(file), "--output", str(output)]
+    lost = images.TEXT.said["lost"]
+    for _ in ("made", "reused"):
+        with pytest.warns(UserWarning, match=re.escape(lost)):
+            assert cli.main(command) == 0
+    page = html.unescape((output / "report.html").read_text(encoding="utf-8"))
+    page = page[: page.index('id="files-data"')]
+    assert UNKNOWN in page and page.count(lost) == 1 and "it is of version '1'" in page
     assert "How to check the images" in page and NO_OUTLINE not in page
+    for name in ("report_short.txt", "report_full.txt"):
+        said = " ".join((output / name).read_text(encoding="utf-8").split())
+        assert said.count(lost) == 1 and images.TEXT.title in said
 
 
 def _page(result) -> str:
@@ -315,9 +331,9 @@ def _page(result) -> str:
     return html.unescape(page[: page.index('id="files-data"')])
 
 
-def _table_beside(root, digest: str | None = None):
+def _table_beside(root, digest: str | None = None, *, older: bool = False):
     """A feature table in the output of the program that measured it, with its findings."""
-    source = _with_file(root, None, digest=digest)
+    source = _with_file(root, None, digest=digest, older=older)
     rows = [
         {"condition": c, "biological_repeat": r, "image_file": f"{c}{r}{f}", "size": 1.0 * i + f}
         for c in ("ctrl", "drug")
@@ -396,7 +412,7 @@ def test_a_findings_file_that_cannot_be_read_is_said_so_never_another_ones(
     loaded = load_table(table, TABLE_SETTINGS)
     found, digests = table_findings(FeatureTable(table), loaded)
     assert said in (found.unknown or "") and "its record lists" not in (found.unknown or "")
-    assert digests == {} and not found.listed
+    assert digests == {} and not found.listed and found.lost == (images.TEXT.said["lost"],)
 
 
 @pytest.mark.parametrize("harm", ["a folder", "not allowed"])

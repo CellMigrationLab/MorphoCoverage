@@ -13,6 +13,7 @@ import html
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from .._style import CAUTION
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..retrospective.inspection_text import _elsewhere, _skipped
 from ..sampling_unit.acquisition import ANOMALY_Z
@@ -43,8 +44,10 @@ def _run_it() -> str:
 def images_body(findings: Findings | None, words: Words) -> tuple[str, str]:
     """The card's table and its Details."""
     if findings is None or findings.unknown is not None:
-        why = "" if findings is None else f"<p>Not found: {html.escape(findings.unknown)}.</p>"
-        return "", why + _run_it()
+        if findings is None:
+            return "", _run_it()
+        lost = "".join(f'<p class="note">{CAUTION} {html.escape(s)}</p>' for s in findings.lost)
+        return lost, f"<p>Why: {html.escape(findings.unknown)}.</p>{_run_it()}"
     rows = [
         (html.escape(what), "<br>".join(html.escape(s) for s in where) or "–", html.escape(todo))
         for what, where, todo in finding_rows(findings, words)

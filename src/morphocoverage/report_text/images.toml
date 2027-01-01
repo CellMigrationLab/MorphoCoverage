@@ -102,5 +102,11 @@ Only these signs of wrong outlines were looked for: open some images with their 
 whether they fit."""
 "no file" = "no report_findings.json was read with the measurements"
 "not read" = "the report_findings.json of the measurements cannot be read ({why})"
+# The list was made and cannot be used: said on the page, in the text reports and on the terminal.
+lost = """
+The problems with the images cannot be shown: the list that preprocessing made of them cannot be
+used here (it is of another version, changed, damaged or missing). To see them, run preprocessing on
+the images again, measure again and make a new report. The numbers of this report do not depend on
+that list."""
 # Before what preprocessing noted that cannot look like a difference between conditions.
 notes = "Other notes of the preprocessing report"
