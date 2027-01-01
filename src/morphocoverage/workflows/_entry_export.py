@@ -70,7 +70,7 @@ from .._wording import count
 from ..applicability import measured_only
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
 from ..feature_tables import EXPLAINABLE_TAG
-from ._before_compare import NOT_PASSED_ON, Findings, findings_of
+from ._before_compare import NOT_PASSED_ON, Findings, parsed_findings
 from ._entry_measured import (
     ROWS,
     checked_rows,
@@ -86,7 +86,6 @@ from ._guided_tables import TEXT_IDENTITY, Tables
 from ._no_measurement import left_out_words, no_biology
 from ._snapshot import ChangedWhileRead, snapshot
 from ._table_read import read_delimited
-from .answers.images import TEXT
 
 # preprocessing's findings, passed on in the feature output (``_before_compare``).
 FINDINGS_FILE = "report_findings.json"
@@ -446,17 +445,10 @@ def read_findings(output: FeatureOutput) -> tuple[Findings, dict[str, str]]:
     preprocessing is not known, with why: the measurements beside it are still good."""
     if FINDINGS_FILE not in output.digests:
         return NOT_PASSED_ON, {}
-    from morphobricks_preprocessing import parse_findings
-
-    def parsed(handle: IO[bytes]) -> Findings:
-        try:
-            _, found = parse_findings(handle.read())
-        except ValueError as error:  # fallback: said as not known
-            return Findings((), (), unknown=TEXT.said["not read"].format(why=error))
-        return findings_of(found, output.producer.run_folder)
-
-    path, what = output.path / FINDINGS_FILE, "findings of preprocessing"
-    findings, digest = verified_read(output, path, what, parsed)
+    path, folder = output.path / FINDINGS_FILE, output.producer.run_folder
+    findings, digest = verified_read(
+        output, path, "findings of preprocessing", lambda h: parsed_findings(h.read(), folder)
+    )
     return findings, {FINDINGS_FILE: digest}
 
 

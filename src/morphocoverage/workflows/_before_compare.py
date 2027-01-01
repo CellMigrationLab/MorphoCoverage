@@ -66,6 +66,17 @@ class Findings:
 NOT_PASSED_ON = Findings((), (), unknown=TEXT.said["no file"])
 
 
+def parsed_findings(data: bytes, run_folder: str | None) -> Findings:
+    """The findings in a ``report_findings.json``; one of another version is not known, with why."""
+    from morphobricks_preprocessing import parse_findings
+
+    try:
+        _, found = parse_findings(data)
+    except ValueError as error:  # fallback: said as not known
+        return Findings((), (), unknown=TEXT.said["not read"].format(why=error))
+    return findings_of(found, run_folder)
+
+
 def findings_of(found: Any, run_folder: str | None) -> Findings:
     """What preprocessing's ``ReportFindings`` say, for the box, with the page of ``run_folder``."""
     listed, others = (
@@ -202,6 +213,7 @@ __all__ = [
     "findings_of",
     "findings_text",
     "other_notes",
+    "parsed_findings",
     "size_note",
     "unchecked_images",
     "with_findings",
