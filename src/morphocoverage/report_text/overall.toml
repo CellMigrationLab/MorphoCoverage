@@ -274,7 +274,7 @@ more it holds. Zoom in to separate them. Every count is of {many}, not of dots."
 here = "{n} {many} here, one of them:"
 sample = """
 {n} of the {all} {many} are shown: the same share of each condition, but at least {least} {many} of it, or
-all it has. The PCA is calculated on all {many}, and the tests use all of them."""
+all it has. The PCA is calculated on all {many}, the UMAP on those shown. The tests use all of them."""
 dot = "One dot is one {one}, or several of one condition that are close together."
 colour = "the median of its {many} for"
 sizes = "Dots of 1, 10 and 100 {many}."

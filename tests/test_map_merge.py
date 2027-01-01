@@ -127,6 +127,15 @@ MADE = {
 
 
 @needs_node
+def test_a_map_that_shows_a_part_says_so_with_its_numbers():
+    words = "{n} of {all}, at least {least}."
+    script = MERGE_SCRIPT + "console.log(JSON.stringify(given.map(s => partShown(...s))));"
+    part = {"x": [0] * 1200, "all": 5000, "least": 1000}
+    said = _node(script, [[part, words], [{"x": [0] * 1200}, words]])
+    assert said == ["1,200 of 5,000, at least 1,000. ", ""]
+
+
+@needs_node
 def test_near_dots_of_one_condition_are_merged_and_every_observation_counted_once():
     script = f"""{MERGE_SCRIPT}
       const frame = {{ x: [0, 100], y: [0, 100], across: 700, down: 700 }};
