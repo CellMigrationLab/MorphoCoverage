@@ -298,9 +298,12 @@ say so once in this section.
 
 “Are there distinct groups of cells?”, in every report, finds
 groups of cells that sit together on all the declared features, from every
-condition pooled. The candidates are the clusters of HDBSCAN (scikit-learn) on a
-5-dimensional UMAP of the robustly standardised features (`min_dist` 0), a
-cluster holding at least 0.5% of the cells (and 15). Every cluster is listed as a **group**
+condition pooled. The candidates are the clusters of HDBSCAN (scikit-learn) on the
+UMAP that the map shows (owner, 1 January 2027; a UMAP of 5 dimensions before), a
+cluster holding at least 0.5% of the cells (and 15). The map is made of the robustly standardised
+features, on their first 30 principal components when there are more. Look at it with the values
+searched, which the page names: “Raw”, or with `normalize`
+“Normalised”, and the values centred per repeat for other feature tables. With two features only, the page has no map. Every cluster is listed as a **group**
 (`G1`, `G2`, ...), exploratory: none is rejected, since a group is where a hypothesis starts
 (owner, 28 December 2026). HDBSCAN cuts data without any group into many pieces, so two values say
 how far to trust the list:
@@ -333,29 +336,28 @@ of its fields, to validate on the images, and gives the code that labels
 it with the rule and declares it as the rare phenotype (see below for when). A cluster holding most
 cells is the main population (`P1`), the rest of the cells. On constructed data
 (`data/simulations/group_free.py`, 10 data sets of each kind, two conditions without any difference, 3
-repeats) a separate blob is listed as a group its rule finds. Data without any group gave 4 to 48 groups on
-average. The cells were said to be possibly one cloud in 9 or 10 of 10 runs for normal, even, skewed and
-heavy-tailed data of 3 to 12 features, but in 3 of 10 with 30 features of noise, 2 of 10 with counts, and never
-with 2 features. **The answer was "No group stands clearly apart" in 0 to 6 of 10 of these runs only**: with
+repeats) a separate blob is listed as a group its rule finds. Data without any group gave 1 to 39 groups on
+average. The cells were said to be possibly one cloud in 7 to 10 of 10 runs of each kind of these data.
+**The answer was "No group stands clearly apart" in 1 to 9 of 10 of these runs**: with
 many groups, the share of one of them often differs by chance (1 test in 20 has p ≤ 0.05), and the answer then
 counts the groups. The same answer can cover a real group: 5% of the cells moved by 2 SD, as many in both
-conditions, were listed as a group in every run, and in 8 of 10 the answer was still that none stands clearly
+conditions, were listed as a group in 9 of 10 runs, and in all 10 the answer was still that none stands clearly
 apart. A planted group of 1% of the cells moved by 3 SD on four features was listed in every run; moved by 2 SD,
-in 2 of 10.
+in 1 of 10.
 
 The limit was 91% until 29 December 2026. **Features that repeat one another make a flat cloud, whose pieces
 hold 91% to 95% of their neighbours.** How often a group stood clearly apart, in 10 runs each:
 
 | Data | at 91% | at 96% |
 | --- | --- | --- |
-| no group: ten features that measure two things | 8 | 1 |
-| no group: ten skewed features that measure two things | 7 | 0 |
-| no group: twelve features that follow one size | 8 | 1 |
-| no group: counts, 5 features | 3 | 0 |
-| no group: 2 features | 10 | 6 |
-| no group: a line, 3 features | 9 | 5 |
+| no group: ten features that measure two things | 5 | 0 |
+| no group: ten skewed features that measure two things | 6 | 0 |
+| no group: twelve features that follow one size | 5 | 1 |
+| no group: counts, 5 features | 4 | 0 |
+| no group: 2 features | 10 | 3 |
+| no group: a line, 3 features | 9 | 2 |
 | a real group, 5 SD away in ten features that measure two things | 10 | 9 |
-| a real state, one of five | 9 | 6 |
+| a real state, one of five | 8 | 6 |
 | a real group of 5%, moved by 2.5 SD on four features | 3 | 0 |
 
 So a group below the limit can be real: open its images. Groups overlapping strongly on every feature are not told apart. Without a group the answer is "No group found.":
@@ -419,6 +421,12 @@ and the share in the group (`table`), the same exploratory test (`tests`) and a 
 point per biological repeat (`figure()`). With `folder="results"` it saves the figure and both
 tables. A table without fields of view is read with `fovs=None`; without biological repeats the
 shares are shown and nothing is tested.
+
+**Against the 5 dimensions used before**, on 20 data sets of each of the 25 kinds (1 January 2027): without any
+group, one stood clearly apart by mistake in 4% of the runs (8% before), and the answer was that none stands
+clearly apart in 45% (21% before). A planted group was listed in 73% (76% before), with 4 groups listed on
+average (10 before). What was lost is the faintest groups, mostly missed by both: 1% of the cells moved by
+2 SD, in 1 of 20 runs (3 of 20 before), and 3% moved by 1.6 SD, in none (2 of 20 before).
 
 **Would other fields have shown the same groups?** The report does not answer this apart, because in made-up
 tissues the answer added nothing (`data/simulations/group_repeatability.py`, #397). Groups were found twice,

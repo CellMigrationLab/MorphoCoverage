@@ -21,13 +21,15 @@ finally:
 _GROUPS = re.compile(
     r"(#### Are there distinct groups[^\n]*\n\n[^\n]*\n).*?(?=^#{2,4} )", re.DOTALL | re.MULTILINE
 )
+_GENERAL = re.compile(r"^Cells that are alike are put in groups[^\n]*", re.MULTILINE)
 _ONE_GROUP = re.compile(r"\b[GP]\d+\b")
 
 
 def _words(text: str) -> list[str]:
     """The lines that do not depend on the computer, without their numbers, whose last digit can
     differ."""
-    lines = _GROUPS.sub(r"\1", text).splitlines()
+    general = _GENERAL.findall(text)  # how the groups are searched: the same on every computer
+    lines = [*general, *_GROUPS.sub(r"\1", text).splitlines()]
     return [re.sub(r"[-−]?\d[\d.,]*", "0", ln) for ln in lines if not _ONE_GROUP.search(ln)]
 
 

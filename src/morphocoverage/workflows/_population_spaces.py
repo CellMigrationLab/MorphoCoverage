@@ -16,9 +16,9 @@ found only in other spaces has no rule: "found in DINOv2 only", then the named f
 that differ most between its cells and the others, with their d (``named_traits``; owner,
 2026-12-30), so that a reader sees whether they differ much or hardly. The enrichment tests run
 on the merged list of groups (``_populations``). The named features are clustered as
-before; each other space on at most ``SPACE_MAX_POINTS`` observations (a seeded sample of the
-same share of every condition, the others taking the cluster of their nearest sampled
-neighbour), so that the runtime stays modest. Without other tables, the named features
+before; in each other space, at most ``SPACE_MAX_POINTS`` observations of its map are clustered (a
+seeded sample of the same share of every condition, the others taking the cluster of their
+nearest sampled neighbour). Without other tables, the named features
 alone, as before.
 """
 
@@ -153,6 +153,7 @@ def _merged(results: dict[str, Populations], values: pd.DataFrame) -> Population
             "incomplete_observations": p.settings["incomplete_observations"],
             "clustered": p.settings["clustered"],
             "sampled": p.settings["sampled"],
+            "map": p.settings["map"],
         }
         for name, p in results.items()
     }

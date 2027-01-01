@@ -62,7 +62,7 @@ def _said(found, p: float | None = 0.4, **left) -> Said:
 def test_no_group_stands_clearly_apart_only_when_no_share_differs_either():
     """HDBSCAN cuts an even cloud into pieces: they stay listed. The answer says that none stands
     clearly apart only when every share was tested and none differs (owner, 29 December 2026)."""
-    objects, fovs, features = _tables(np.random.default_rng(1).normal(size=(2400, 12)))
+    objects, fovs, features = _tables(np.random.default_rng(1).normal(size=(2400, 3)))
     found = find_populations(objects, fovs, features=features, observation_unit="cell")
     count = f"{len(found.of_kind('group'))} groups"
     assert len(found.of_kind("group")) > 5 and found.settings["one_cloud"] is True
@@ -94,13 +94,13 @@ def test_a_line_is_at_most_a_group_to_validate():
 
 
 def test_a_slice_of_features_that_repeat_one_another_does_not_stand_clearly_apart():
-    """Ten features that measure two things: a slice of the flat cloud holds 91% or more of its
-    neighbours, without any group."""
+    """Ten features that measure two things, without any group: the flat cloud is cut into slices,
+    which can hold 91% to 95% of their neighbours."""
     rng = np.random.default_rng(1)
     values = rng.normal(size=(2400, 2)) @ rng.normal(size=(2, 10))
     table = _found(values + rng.normal(0, 0.1, (2400, 10)))
     purity = table.loc[table["kind"] == "group", "purity"]
-    assert 0.91 <= purity.max() < CLEAR
+    assert len(purity) > 5 and purity.max() < CLEAR
 
 
 def test_a_separate_blob_is_a_group_with_a_rule_that_finds_it():

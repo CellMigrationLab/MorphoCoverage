@@ -6,15 +6,15 @@ considered, whichever condition they come from (owner, 2026-10-02): the groups a
 first, on the cells of every condition pooled, and whether a condition is enriched in one is
 asked after (``workflows/_populations``, with the paired test across repeats).
 
-``find_populations`` standardises the features robustly (median and MAD, as ``embed``
-does), embeds them with UMAP in ``MAP_COMPONENTS`` dimensions (``min_dist`` 0, as
-umap-learn advises for clustering) and clusters the embedding with HDBSCAN (scikit-learn):
-dense groups of any shape, the observations between them left unassigned. A cluster needs
-at least ``min_cells`` of the observations clustered (default ``MIN_SHARE`` of them, and
-never fewer than ``MIN_CELLS``). Above ``max_points`` observations, both run on a seeded
-sample of the same share of every condition, and every other observation takes the cluster
-of its nearest sampled neighbour (on the principal components holding ``VARIANCE`` of the
-variance).
+``find_populations`` clusters the UMAP that the report's map shows of the same values
+(``embedding.map_of``: the same points, place for place; owner, 1 January 2027, so that a group
+is what a reader sees; in 5 dimensions before) with HDBSCAN (scikit-learn): dense groups of any
+shape, the observations between them left unassigned. A cluster needs at least ``min_cells`` of
+the observations clustered (default ``MIN_SHARE`` of them, and never fewer than ``MIN_CELLS``).
+Above ``max_points`` observations, HDBSCAN reads a seeded sample of the map, of the same share of
+every condition, and every other observation of the map takes the cluster of its nearest one
+there. An observation that the map leaves out takes that of its nearest one on the principal
+components holding ``VARIANCE`` of the variance.
 
 UMAP evens out density, so a cluster on it is a candidate, judged on all the standardised
 features:
@@ -36,8 +36,8 @@ many. ``one_cloud`` (in ``settings``) says when they may be such data: no group 
 (``allow_single_cluster``) finds no group on the same map. It changes no group: it is read for the
 answer only, since it also misses faint groups.
 
-The map, the clusters and the purity read the first ``DIRECTIONS`` principal components: on all
-of the hundreds of columns of an embedding, their noise hides small groups.
+The map, the clusters and the purity read the first ``embedding.DIRECTIONS`` principal components:
+on all of the hundreds of columns of an embedding, their noise hides small groups.
 
 Whether a group is a separate state or the end of a continuum is not decided here: no test
 of a gap of low density told the two apart reliably at the sizes of an experiment (owner,
@@ -72,7 +72,16 @@ import pandas as pd
 from .._checks import as_count, check_seed
 from .._frozen import owned
 from .._identity import canonical_row_codes, one_label_each, row_keys
-from ..embedding import COMPATIBILITY_LAYOUT, _sample, _standardised, _umap, combined
+from ..embedding import (
+    COMPATIBILITY_LAYOUT,
+    DIRECTIONS,
+    _sample,
+    _standardised,
+    combined,
+    directions,
+    map_of,
+    map_sample,
+)
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN, TECHNICAL_REPEAT_COLUMN, column_names
 from ..schema import ValidatedInput, fov_positions, validate_input_tables
 from ..separation import TIE, tied_count
@@ -86,15 +95,13 @@ MIN_CELLS = 15
 MAX_POINTS = 20000
 # The features named as setting a population apart, the largest |d| first.
 DEFINING = 3
-# The embedding clustered: this many UMAP dimensions.
-MAP_COMPONENTS = 5
+# The dimensions of the map clustered.
+MAP_COMPONENTS = 2
 # A cluster holding more than this share is the main population, the rest of the cells.
 MAIN_SHARE = 0.5
 # A group: this share of its observations' nearest neighbours is inside it.
 NEIGHBOURS = 10
 CLEAR = 0.96
-# The principal components the clusters and their purity are read on.
-DIRECTIONS = 30
 KINDS = ("main", "group")
 _COLUMNS = [
     "population",
@@ -169,15 +176,6 @@ def _components(z: np.ndarray) -> tuple[np.ndarray, int]:
     return centred @ vt[:k].T, k
 
 
-def _directions(z: np.ndarray) -> np.ndarray:
-    """``z`` on its first ``DIRECTIONS`` principal components; as it is with no more columns."""
-    if not len(z) or z.shape[1] <= DIRECTIONS:
-        return z
-    centred = z - z.mean(axis=0)
-    _, _, vt = np.linalg.svd(centred, full_matrices=False)
-    return centred @ vt[:DIRECTIONS].T
-
-
 def _cluster(points: np.ndarray, min_cells: int, one_allowed: bool = False) -> np.ndarray:
     """HDBSCAN labels (-1 unassigned); imported here, as umap-learn brings scikit-learn.
     ``one_allowed``: it may answer that the points are one cluster."""
@@ -185,12 +183,6 @@ def _cluster(points: np.ndarray, min_cells: int, one_allowed: bool = False) -> n
 
     clusterer = HDBSCAN(min_cluster_size=min_cells, copy=True, allow_single_cluster=one_allowed)
     return clusterer.fit_predict(points)
-
-
-def _embedding(z: np.ndarray, random_state: int) -> np.ndarray:
-    """The UMAP clustered: 15 neighbours, points packed tight (``min_dist`` 0), up to
-    ``MAP_COMPONENTS`` dimensions."""
-    return _umap(z, 15, 0.0, random_state, min(MAP_COMPONENTS, max(2, z.shape[1])))
 
 
 def _purity(z: np.ndarray, member: np.ndarray) -> float:
@@ -343,7 +335,7 @@ def find_populations(
         observation_unit=observation_unit,
     )
     space = _space(data, features, weights, named_by, blocks)
-    main = space._replace(z=_directions(space.z))
+    main = space._replace(z=directions(space.z))
     clusters = _clusters(data, main, min_cells, max_points, random_state)
     raw = clusters.raw
     judged = _kinds(raw, main.z)
@@ -406,8 +398,8 @@ def _space(
 class _Clusters(NamedTuple):
     """Each complete observation's cluster (``raw``, -1 unassigned), its field's row of the
     FOV table (``meta``), the observations clustered, the smallest group and the principal
-    components the rest were assigned on; the map clustered (``embedded``, ``None`` when not
-    clustered)."""
+    components the rest were assigned on; the map clustered (``embedded``, and its ``map_key``;
+    ``None`` when not clustered)."""
 
     raw: np.ndarray
     meta: pd.DataFrame
@@ -415,6 +407,7 @@ class _Clusters(NamedTuple):
     size: int
     components: int
     embedded: np.ndarray | None
+    key: str | None
 
     @property
     def clustered(self) -> bool:
@@ -429,32 +422,41 @@ def _clusters(
     max_points: int,
     random_state: int,
 ) -> _Clusters:
-    """HDBSCAN on the UMAP of at most ``max_points`` observations, balanced over the
-    conditions; the others take the cluster of their nearest clustered neighbour on the
-    principal components."""
+    """HDBSCAN on at most ``max_points`` observations of the map, balanced over the conditions; the
+    others of the map take the cluster of their nearest one there, and those it leaves out that
+    of their nearest one on the principal components."""
     n = int(space.complete.sum())
     size = as_count(min_cells, "min_cells", 2) if min_cells is not None else None
     points, k = _components(space.z) if len(space.kept) else (np.zeros((n, 1)), 0)
     meta = data.fovs.iloc[fov_positions(data, data.fovs)[space.complete]].reset_index(drop=True)
     conditions = meta[CONDITION_COLUMN].to_numpy() if CONDITION_COLUMN in meta else np.zeros(n)
-    sample = _sample(conditions, max_points, np.random.default_rng(random_state))
+    shown = map_sample(conditions, random_state)
+    sample = _sample(conditions[shown], max_points, np.random.default_rng(random_state))
     # A share of the observations clustered, not of all of them: above ``max_points`` a
     # share of the whole table would grow past what the sample can hold.
     size = size or max(MIN_CELLS, round(MIN_SHARE * len(sample)))
-    raw, embedded = np.full(n, -1), None
+    raw, embedded, key = np.full(n, -1), None, None
     # Too few observations (or no feature that varies) for two clusters of ``size``: not
     # clustered, which is not a continuum.
-    clustered = bool(len(space.kept)) and n > 0 and len(sample) >= 2 * size + 2
-    if clustered:
-        embedded = _embedding(space.z[sample], random_state)
-        raw[sample] = _cluster(embedded, size)
-    if clustered and len(sample) < n:
-        from scipy.spatial import cKDTree
+    if len(space.kept) and n > 0 and len(sample) >= 2 * size + 2:
+        mapped, key = map_of(space.z[shown], random_state)
+        embedded = mapped[sample]
+        raw[shown] = _nearest(mapped, sample, _cluster(embedded, size))
+        if len(shown) < n:
+            raw = _nearest(points, shown, raw[shown])
+    return _Clusters(raw, meta, sample, size, k, embedded, key)
 
-        rest = np.setdiff1d(np.arange(n), sample)
-        _, nearest = cKDTree(points[sample]).query(points[rest])
-        raw[rest] = raw[sample][nearest]
-    return _Clusters(raw, meta, sample, size, k, embedded)
+
+def _nearest(points: np.ndarray, known: np.ndarray, labels: np.ndarray) -> np.ndarray:
+    """The label of each of ``points``: its own for the ``known`` ones, else that of the nearest."""
+    from scipy.spatial import cKDTree
+
+    found = np.empty(len(points), dtype=labels.dtype)
+    found[known] = labels
+    rest = np.setdiff1d(np.arange(len(points)), known)
+    if len(rest):
+        found[rest] = labels[cKDTree(points[known]).query(points[rest])[1]]
+    return found
 
 
 def _population_row(
@@ -519,7 +521,8 @@ def _settings(
         "features": kept,
         "components": clusters.components,
         "variance": VARIANCE,
-        "map_components": min(MAP_COMPONENTS, max(2, len(kept))),
+        "map_components": MAP_COMPONENTS,
+        "map": clusters.key,
         "compatibility_layout": COMPATIBILITY_LAYOUT,
         "min_cells": int(clusters.size),
         "purity": CLEAR,

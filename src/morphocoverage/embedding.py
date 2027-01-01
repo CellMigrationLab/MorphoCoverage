@@ -38,6 +38,7 @@ relative to each repeat's control.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, NamedTuple
@@ -66,6 +67,9 @@ MIN_DIST = 0.1
 # the layout umap-learn plans as its default, is several times faster, but draws islands that are
 # not there (``data/simulations/false_islands.py``).
 COMPATIBILITY_LAYOUT = True
+# The principal components that a map of a wider table reads: the noise of hundreds of columns
+# hides small groups.
+DIRECTIONS = 30
 # The MorphoBricks column naming an object within its image (CellPatcher's patches).
 LABEL_COLUMN = "label_id"
 
@@ -339,7 +343,7 @@ def embed(
         "constant_features": [f for f, v in zip(features, varies, strict=True) if not v],
         "observations": int(complete.sum()),
         "incomplete_observations": int((~complete).sum()),
-        **_sampling(points, sampled, max_points),
+        **_umap_settings(points, z, sampled, max_points),
         "n_neighbors": _neighbours(n_neighbors, sampled) if sampled else n_neighbors,
         "min_dist": float(min_dist),
         "compatibility_layout": COMPATIBILITY_LAYOUT,
@@ -395,10 +399,17 @@ def _points(
     return pd.DataFrame(built, index=pd.RangeIndex(len(scores)))
 
 
-def _sampling(points: pd.DataFrame, sampled: int, max_points: int) -> dict[str, int]:
-    """The settings that say how many ``points`` a UMAP places, and at least of each condition."""
+def _umap_settings(
+    points: pd.DataFrame, z: np.ndarray, sampled: int, max_points: int
+) -> dict[str, int | None]:
+    """The settings that say how many ``points`` a UMAP places, at least how many of each
+    condition, and on how many principal components of ``z`` (``None``: on its columns)."""
     conditions = points[CONDITION_COLUMN].nunique() if CONDITION_COLUMN in points else 1
-    return {"umap_points": sampled, "least_of_each": least_of_each(conditions, max_points)}
+    return {
+        "umap_points": sampled,
+        "least_of_each": least_of_each(conditions, max_points),
+        "directions": DIRECTIONS if z.shape[1] > DIRECTIONS else None,
+    }
 
 
 def with_umap(embedding: Embedding, index: np.ndarray, coordinates: np.ndarray) -> Embedding:
@@ -424,7 +435,9 @@ def _add_umap(
     )
     rng = np.random.default_rng(settings[-1])
     index = _sample(conditions, max_points, rng, LEAST_OF_EACH)
-    points.loc[index, ["umap1", "umap2"]] = place(UmapPoints(index, z[index], *settings))
+    points.loc[index, ["umap1", "umap2"]] = place(
+        UmapPoints(index, directions(z)[index], *settings)
+    )
     return len(index)
 
 
@@ -433,18 +446,78 @@ def _neighbours(asked: int, points: int) -> int:
     return min(asked, max(2, points - 1))
 
 
-def _umap(
-    z: np.ndarray, n_neighbors: int, min_dist: float, random_state: int, n_components: int = 2
-) -> np.ndarray:
-    """UMAP coordinates of ``z`` in ``n_components`` dimensions, on one thread for the seed
-    to hold (imported here: loading umap-learn takes seconds)."""
+def directions(z: np.ndarray) -> np.ndarray:
+    """``z`` on its first ``DIRECTIONS`` principal components; as it is with no more columns."""
+    if not len(z) or z.shape[1] <= DIRECTIONS:
+        return z
+    centred = z - z.mean(axis=0)
+    _, _, vt = np.linalg.svd(centred, full_matrices=False)
+    return centred @ vt[:DIRECTIONS].T
+
+
+def map_sample(conditions: np.ndarray, random_state: int) -> np.ndarray:
+    """The observations that the maps show: every one up to ``MAX_POINTS``."""
+    return _sample(conditions, MAX_POINTS, np.random.default_rng(random_state), LEAST_OF_EACH)
+
+
+def map_of(z: np.ndarray, random_state: int) -> tuple[np.ndarray, str]:
+    """The UMAP that the report's map shows of the observations of ``map_sample``, whose
+    standardised features are ``z``, on their ``directions``, and its ``map_key``; kept for the map
+    (``map_made``)."""
+    made = UmapPoints(np.arange(len(z)), z, N_NEIGHBORS, MIN_DIST, random_state)
+    key = map_key(made)
+    if key not in _MADE:
+        _keep({key: made.coordinates()})
+    return _MADE[key].copy(), key
+
+
+def _keep(made: dict[str, np.ndarray]) -> None:
+    """Keep the maps ``made``, and ``MAPS_KEPT`` in all: the latest."""
+    _MADE.update(made)
+    while len(_MADE) > MAPS_KEPT:
+        _MADE.pop(next(iter(_MADE)))
+
+
+def with_maps(function: Callable[..., Any], *args: Any) -> tuple[Any, dict[str, np.ndarray]]:
+    """``function(*args)`` and the maps kept, for a worker process, whose own are lost with it:
+    ``kept_from`` keeps them in the process that reads the result."""
+    return function(*args), dict(_MADE)
+
+
+def kept_from(done: tuple[Any, dict[str, np.ndarray]]) -> Any:
+    """The result of ``with_maps``, its maps kept in this process."""
+    result, made = done
+    _keep(made)
+    return result
+
+
+# The maps the groups were searched on, by what each was made of: a report shows them again.
+_MADE: dict[str, np.ndarray] = {}
+MAPS_KEPT = 16
+
+
+def map_key(points: UmapPoints) -> str:
+    """What a map is made of, so that only the same one is shown again."""
+    z = np.ascontiguousarray(points.z)
+    said = (z.shape, z.dtype.str, points.n_neighbors, points.min_dist, points.random_state)
+    return hashlib.sha256(repr(said).encode() + z.tobytes()).hexdigest()
+
+
+def map_made(points: UmapPoints) -> np.ndarray | None:
+    """The map of ``points`` when the groups were searched on it (``map_of``) and it is kept here,
+    else None."""
+    return _MADE.get(map_key(points))
+
+
+def _umap(z: np.ndarray, n_neighbors: int, min_dist: float, random_state: int) -> np.ndarray:
+    """The UMAP coordinates of ``z``, on one thread, for the seed to hold on every computer
+    (imported here: loading umap-learn takes seconds)."""
     import umap
 
     neighbours = _neighbours(n_neighbors, len(z))
     reducer = umap.UMAP(
         n_neighbors=neighbours,
         min_dist=min_dist,
-        n_components=n_components,
         random_state=random_state,
         n_jobs=1,
         compatibility_layout=COMPATIBILITY_LAYOUT,

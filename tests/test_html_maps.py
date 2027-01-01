@@ -15,6 +15,7 @@ import pytest
 from _helpers_embedding import _cells
 from _helpers_feature_tables import KEY
 
+from morphocoverage import embedding
 from morphocoverage._parallel import at_once
 from morphocoverage.embedding import Embedding, embed
 from morphocoverage.workflows import (
@@ -205,6 +206,7 @@ def test_the_umaps_are_started_apart_and_are_those_of_embed(tmp_path, monkeypatc
         return at_once(function, *args)
 
     monkeypatch.setattr(_html_map_spaces, "UMAPS_BESIDE", 2)
+    monkeypatch.setattr(embedding, "_MADE", {})  # none of the groups' maps to show again
     markup, *_ = embeddings(result, merged, fovs, tmp_path, start, workers=5)()
     assert [name for name, _ in started] == ["_ready", "_coordinates", "_coordinates", "_section"]
     assert [len(args[0]) for name, args in started if name == "_coordinates"] == [2, 2]
@@ -259,7 +261,7 @@ def test_75_the_page_counts_the_pcs_that_hold_90_percent(signed_report, tmp_path
     data = json.loads(re.search(r'id="embedding-data">(.*?)</script>', markup).group(1))
     caption = data["sets"]["raw"]["PCA"]["caption"]
     k = result.results["populations"].populations.settings["components"]
-    assert f"The groups were judged on {k} PCs, which hold 90% of the variance" in caption
+    assert f"values searched for groups, {k} PCs hold 90% of the variance" in caption
     assert caption.count("strongest loadings: ") == 2
 
 

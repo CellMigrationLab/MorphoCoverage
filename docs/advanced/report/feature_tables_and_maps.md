@@ -116,8 +116,8 @@ and the report says which space.
   DINOv2 only; no rule in the named features describes it", never named after
   named features that barely differ there. The enrichment tests run on the merged
   list. Each space other than the named
-  features is clustered on at most 5,000 cells (a seeded sample of the same share of every
-  condition), to keep the runtime modest.
+  features has at most 5,000 cells of its map clustered (a seeded sample of the same share of every
+  condition); the others take the group of their nearest one there.
 - **The copy checks** run on the named features and on each table apart, and the
   report gives the union, naming the table each copy was found in: pooled, a copy confined
   to one table (an embedding computed twice for one image) was missed.
@@ -314,9 +314,9 @@ coloured by condition (the control in the first colour, no grey; past 12 conditi
 PCA of the robustly standardised features, each axis labelled with its share
 of the variance and the best-ranked features drawn as arrows of their
 loadings, so the axes read in features; and a UMAP (`umap-learn`, seeded by
-`random_state`; above 200,000 observations on a seeded sample: the same
-share of every condition, but at least 1,000 of each, or all it has; fewer with more than 100 conditions, and
-the page says how many). Both describe, they do not test: a separation is a
+`random_state`, on the first 30 principal components of a wider table; above 200,000 observations
+on a seeded sample: the same share of every condition, but at least 1,000 of each, or all it has; fewer with
+more than 100 conditions, and the page says how many). Both describe, they do not test: a separation is a
 pattern to read with “Do the features differ between conditions?” tests, and on raw values a separation can
 be a batch between repeats, which `normalize="control_mean"` takes out.
 Under the page's PCA, one line per axis names its three strongest loadings

@@ -14,6 +14,7 @@ from morphocoverage.embedding import (
     axis_correlations,
     embed,
     least_of_each,
+    map_of,
 )
 from morphocoverage.workflows import _html_maps
 
@@ -97,7 +98,7 @@ class _RecordingUMAP:
         type(self).calls.append(kwargs)
 
     def fit_transform(self, z):
-        return np.zeros((len(z), type(self).calls[-1]["n_components"]))
+        return np.zeros((len(z), type(self).calls[-1].get("n_components", 2)))
 
 
 def test_umap_is_built_with_compatibility_layout_explicitly(monkeypatch):
@@ -106,13 +107,11 @@ def test_umap_is_built_with_compatibility_layout_explicitly(monkeypatch):
     layout)."""
     import umap
 
-    from morphocoverage.sampling_unit.populations import _embedding
-
     _RecordingUMAP.calls = []
     monkeypatch.setattr(umap, "UMAP", _RecordingUMAP)
     objects, fovs = _shared_axis_tables()
     embed(objects, fovs, features=["a", "b", "e", "g"], max_points=100)
-    _embedding(np.random.default_rng(0).normal(size=(60, 4)), 0)
+    map_of(np.random.default_rng(0).normal(size=(60, 4)), 0)
     assert len(_RecordingUMAP.calls) == 2  # the maps' UMAP and the populations' UMAP
     for kwargs in _RecordingUMAP.calls:
         assert "compatibility_layout" in kwargs

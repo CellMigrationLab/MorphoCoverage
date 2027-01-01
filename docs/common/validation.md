@@ -56,6 +56,8 @@ Three kinds of evidence, kept apart:
    scaling, L2 normalisation, Euclidean or cosine distances, PCA subspaces, equivariant
    whitening and singular-value block scaling. No verdict depends on UMAP coordinates;
    HDBSCAN reads the embedding's Euclidean geometry for inference, never UMAP coordinates.
+   The exploratory groups of a report are apart from this: they are searched on the UMAP that the
+   report shows (owner, 1 January 2027), and decide nothing.
    A batch-specific rotation (each repeat rotated its own way) is a real distortion, a
    scenario, not the invariance test.
 5. Sufficiency is target-specific: a mean; a rare state (prevalence and occupancy kept
