@@ -278,7 +278,7 @@ predate audit 4.
 
 **Before a run, roughly.** `report` and `html_report` together take about
 0.6 s per feature and condition on 4 cores (the tests), about 8 s per condition
-(the page's figures) and about a minute for the UMAP and the rest: 300 features
+(the page's figures) and about a minute for the rest, the UMAP of up to 5,000 cells included: 300 features
 and 3 conditions about 10 min, 100 features and 41 conditions about 45 min, 5
 features and 151 conditions about 30 min. The guided session says its estimate
 before it starts. It is approximate, from constructed datasets of 5 to 300
@@ -299,6 +299,12 @@ reports took 81 s and 187 s or more. Half a minute of each is the same for any n
 measurements (the UMAP, the figures and the page). Cells matter less than measurements: with 40
 measurements, four times the cells took 1.6 times as long.
 
+**Large datasets.** The UMAP reads every cell, up to 200,000, and a report makes one or two for each
+set of features, up to four at once. Its time grows faster than the number of cells. On real cells with 36
+features (JUMP pilot, 2027-01-01), one UMAP took 15 s for 28,399 cells and 5 min for 181,612, with
+2.7 GB of memory; on a busy computer, up to three times as long. A table with many more columns takes
+longer. The guided session's estimate counts the cells.
+
 `Setup.n_jobs` reaches every workflow, the report's replay of the stopping
 rules included (`sufficiency_report(..., n_jobs=)`, since audit 4), and the
 cell-level tests of the feature discovery (`feature_discovery(..., n_jobs=)`,
@@ -309,7 +315,8 @@ process for a small table, where starting others takes longer than they save, an
 wherever they cannot start safely: a script that calls the report outside its
 `if __name__ == "__main__":` guard, a background thread, or a rule defined in a notebook cell. If one of these
 processes stops all the same, the report warns and goes on in one process. A number you give
-is used as it is: while the page is drawn the main process works too, and counts as one. `optimise` and
+is used as it is: while the page is drawn the main process works too, and counts as one; while it
+only waits, one more worker has its place. `optimise` and
 `benchmark` use one process unless `n_jobs` is given. With a novelty definition
 the report's time grows faster than the number of objects, since the leave-one-field-out
 novelty compares every object with the other fields' objects. In audit 4 (336

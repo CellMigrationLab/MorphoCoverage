@@ -9,10 +9,6 @@
    "data.lab.cct8_filopodia_screen.convert:read_source"
   ],
   [
-   "data.simulations.decisions.p1_repeat_inference:simulate",
-   "data.simulations.decisions.p2_contrasts:simulate"
-  ],
-  [
    "data.simulations.settings_search.summarise:mixed.one",
    "data.simulations.settings_search.summarise:simple_regret.one"
   ],
@@ -50,9 +46,9 @@
    "data.simulations.decisions.tissue:tissue_from"
   ],
   [
-   "data.simulations.decisions.p1_repeat_inference:paired_t_auto",
-   "data.simulations.decisions.p1_repeat_inference:paired_t_field",
-   "data.simulations.decisions.p1_repeat_inference:paired_t_well"
+   "data.simulations.decisions.p11_separation:simulate",
+   "data.simulations.decisions.p2_contrasts:simulate",
+   "data.simulations.decisions.p7_groups:simulate"
   ],
   [
    "data_check:DataCheck.errors",
@@ -122,8 +118,13 @@
     "workflows._html_map_sets = overall.TEXT.axes"
    ],
    "BASE": [
+    "data.simulations.decisions.p10_unusual = {'distribution': 'lognormal', 'features': 6, 'correlation': 0.5}",
+    "data.simulations.decisions.p11_separation = {'dims': 32, 'batch': 'additive', 'batch_size': 1.0, 'repeats': 4}",
     "data.simulations.decisions.p2_contrasts = {'distribution': 'lognormal', 'cv': 0.3, 'scale': 'ratio'}",
-    "data.simulations.decisions.p3_embedding = {'dims': 32, 'batch': 'additive', 'batch_size': 1.0}"
+    "data.simulations.decisions.p3_embedding = {'dims': 32, 'batch': 'additive', 'batch_size': 1.0}",
+    "data.simulations.decisions.p7_groups = {'fields': 10, 'features': 6}",
+    "data.simulations.decisions.p8_fingerprint = {'distribution': 'lognormal', 'features': 10, 'correlation': 0.5, 'icc_well': 0.",
+    "data.simulations.decisions.p9_beyond_mean = {'distribution': 'lognormal'}"
    ],
    "CELLS": [
     "data.crick_idr.evidence_at_fixed_fields = 'number of cells'",
@@ -144,13 +145,20 @@
     "retrospective.sampling_frame = 'selection_chance'",
     "workflows.answers.next_time = f'{_POWER.numerator} in {_POWER.denominator}'"
    ],
+   "CHANGES": [
+    "data.simulations.decisions.p10_unusual = {'centre_n3': {'repeats': 3}, 'centre_n4': {}, 'centre_n6': {'repeats': 6}, 'wel",
+    "data.simulations.decisions.p11_separation = {'centre': {}, 'n3': {'repeats': 3}, 'n6': {'repeats': 6}, 'nothing_differs': {'",
+    "data.simulations.decisions.p8_fingerprint = {'centre': {}, 'normal': {'distribution': 'normal'}, 'heavy_tails': {'distributi"
+   ],
    "CHANNELS": [
     "data.simulations.settings_search.fetch = ('AGP', 'DNA', 'ER', 'Mito', 'RNA')",
     "data.simulations.settings_search.real = ('AGP', 'DNA', 'ER', 'Mito', 'RNA')"
    ],
    "COLUMNS": [
+    "data.simulations.live_sampling.run = ['images', 'mean_error', 'bias', 'wrong_stop', 'off', 'wrong_stop_0.2', 'off_0.2",
     "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p']",
     "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',",
+    "workflows._html_map_pack = ('x', 'y', 'cond', 'labels', 'obs', 'lid', 'pop', 'lab', 'fov')",
     "workflows._live_record = ('field', 'group', 'field_in_group', 'position', 'answer', 'repeat_number', 'pla",
     "workflows._unshared_repeats = ('condition', 'feature', 'd', 'p', 'repeats (condition, control)', 'repeats shar"
    ],
@@ -202,6 +210,7 @@
     "data.crick_idr.evidence_at_fixed_fields = 200",
     "data.crick_idr.jcs_effect_fovs = 1000",
     "data.crick_idr.positive_control = 20",
+    "data.simulations.live_sampling.one_by_one = 100",
     "sampling_unit.distribution = 50"
    ],
    "EFFECTS": [
@@ -212,6 +221,10 @@
    "EMPTY": [
     "_repeat_checks = 'repeat_group_empty'",
     "data.morphobricks.make_made_up = 'made_up_control_rep2_4.tif'"
+   ],
+   "EVEN": [
+    "data.simulations.decisions.p1_shuffles = {**CENTRE, 'fixed_cells': True}",
+    "data.simulations.live_sampling.samples = {'feature_share': 0.0, 'field_sd': 0.0, 'uneven': 0.0, 'crowded': 0.0}"
    ],
    "EXPLAINABLE": [
     "data.scenarios.scenario_axes = ('area', 'length', 'ecc')",
@@ -245,9 +258,11 @@
     "retrospective.report_status_plan = 5"
    ],
    "FIELDS": [
+    "data.simulations.decisions.p8_fingerprint = (6, 10, 15, 30, 60)",
     "data.simulations.decisions.real_parameters = ('position_id', 'image_file')",
     "data.simulations.group_free = 60",
     "data.simulations.group_repeatability = (5, 10, 20)",
+    "data.simulations.live_sampling.samples = 60",
     "data.simulations.shapes = ('independent', 'fields differ', 'neighbours alike', 'uneven counts')"
    ],
    "FIELD_KEY": [
@@ -260,9 +275,17 @@
     "data.simulations.unusual_calibration = 0.3",
     "data.simulations.whole_table = 0.5"
    ],
+   "FIXED": [
+    "data.simulations.decisions.p4_tissue = 20",
+    "data.simulations.live_sampling.one_by_one = tuple(range(5, FIELDS + 1, 5))"
+   ],
    "FOVS_SEEN": [
     "data.crick_idr.frequency_control = (5, 10, 20)",
     "data.crick_idr.positive_control = (5, 10, 20)"
+   ],
+   "GOALS": [
+    "data.simulations.live_sampling.run = {'mean': ('wrong_stop', 0.06), 'off': ('off', 0.06), 'mean_0.2': ('wrong_stop_0.",
+    "workflows.scan = ('averages', 'fingerprint', 'rare')"
    ],
    "GREY": [
     "_palette = '#bdbcb6'",
@@ -271,7 +294,8 @@
    "GROUPS": [
     "data.crick_idr.benchmark = ['condition', 'biological_repeat', 'technical_repeat']",
     "data.crick_idr.datasets = ('condition', 'biological_repeat', 'technical_repeat')",
-    "data.crick_idr.report_steps_idr0028 = ['condition', 'biological_repeat', 'technical_repeat']"
+    "data.crick_idr.report_steps_idr0028 = ['condition', 'biological_repeat', 'technical_repeat']",
+    "data.simulations.live_sampling.run = {'seen': SEEN, 'half_seen': ['half_seen'], 'not_seen': NOT_SEEN}"
    ],
    "HEAD": [
     "workflows._distribution = 'Beyond the mean'",
@@ -338,6 +362,10 @@
     "sampling_unit.repeat_plan = 1.5",
     "workflows._cell_pictures = 1.2"
    ],
+   "MARKER": [
+    "data.simulations.live_sampling.one_by_one = 5.0",
+    "data.simulations.live_sampling.overview_first = 4.0"
+   ],
    "MARKERS": [
     "_palette = ('o', 's', '^', 'D', 'v', 'P', 'X', '*')",
     "_style = {status.marker: status for status in Status}"
@@ -347,7 +375,7 @@
     "plots = 12"
    ],
    "MAX_POINTS": [
-    "embedding = 5000",
+    "embedding = 200000",
     "sampling_unit.populations = 20000",
     "separation = 2000",
     "workflows._html_plotly = 4000"
@@ -358,7 +386,8 @@
    ],
    "MEAN": [
     "data.simulations.decisions.p3_embedding = (('whole_table', whole_table, 'ours', 1), ('loo_unscaled', loo_unscaled, 'candid",
-    "data.simulations.decisions.p4_tissue = 2.0"
+    "data.simulations.decisions.p4_tissue = 2.0",
+    "data.simulations.live_sampling.samples = 2.0"
    ],
    "MEMBER": [
     "data.lab.cct7_cct8_glioma_cdm_tracks.convert = 'Tracking_data_CCT8_CCT7_silencing_Glioma.csv'",
@@ -371,14 +400,20 @@
     "data.lab.cct8_filopodia_screen.convert = '4efb5c9913a47ad1f40be801ab12932ffdd697db4db6893b75b30cebfdb17b56'"
    ],
    "METHODS": [
+    "data.simulations.decisions.p10_unusual = (Method('unusual', unusual, 'ours', 'unusual', primary='share', intervals=False)",
+    "data.simulations.decisions.p11_separation = (Method('as_reported', as_reported, role='ours', primary='lift', intervals=False",
     "data.simulations.decisions.p1_few_values = (Method('raw', _pooled(False), intervals=False), Method('normalised', _pooled(Tr",
-    "data.simulations.decisions.p1_repeat_inference = (Method('paired_t_auto', paired_t_auto, role='ours', simplicity=1), Method('pair",
+    "data.simulations.decisions.p1_repeat_inference = tuple((Method(n, run, role, intervals=given) for n, run, role, given in TESTS))",
+    "data.simulations.decisions.p1_shuffles = tuple((Method(f\"{name}{('' if normalise else '_raw')}\", test(normalise), 'ours' ",
     "data.simulations.decisions.p2_contrasts = (Method('direct', direct, role='ours', simplicity=1), Method('fixed_block', mode",
     "data.simulations.decisions.p3_embedding = (*(Method(n, _with_invariance(f), role=r, question='mean', simplicity=s) for n, ",
-    "data.simulations.decisions.p4_sequential = tuple((Method(name, _process(function), role=role, simplicity=simplicity, primar",
+    "data.simulations.decisions.p4_sequential = (Method('live_per_field', _process(live, every=1, covers=False), 'ours', primary",
     "data.simulations.decisions.p4_tissue = (*(Method(name, _process(run), _ROLES[name][0], 'main', _ROLES[name][1], 'fields",
-    "data.simulations.decisions.p5_multiple_testing = (Method('bh_all', bh_all, role='ours', simplicity=1, primary='fdp'), Method('bh_",
+    "data.simulations.decisions.p5_multiple_testing = (Method('as_reported', as_reported, role='ours', primary='false_reproducible', i",
     "data.simulations.decisions.p6_rare_frequency = (*(Method(name, _share(run), role, 'share', simplicity, 'missed', intervals=Fals",
+    "data.simulations.decisions.p7_groups = (Method('as_reported', as_reported, role='ours', primary='groups', intervals=Fal",
+    "data.simulations.decisions.p8_fingerprint = (Method('as_reported', as_reported, role='ours', primary='said', intervals=False",
+    "data.simulations.decisions.p9_beyond_mean = (Method('as_reported', as_reported, role='ours', primary='differs', intervals=Fa",
     "data.simulations.decisions.scout = tuple((Method(name, _scored(policy, part), role, 'main', rank, 'share_ratio', in",
     "normalize = (CONTROL_MEAN,)",
     "sampling_unit.trial_score = ('neighbour', 'neighbour_all', 'energy', 'whole_table', 'distance', 'both')"
@@ -400,15 +435,23 @@
     "data.simulations.decisions.design = ('none', 'mcar', 'mar', 'mnar', 'condition')"
    ],
    "MODULE": [
+    "data.simulations.decisions.p10_unusual = Module(name='p10', title='unusual cells and new kinds', simulate=simulate, point",
+    "data.simulations.decisions.p11_separation = Module(name='p11', title='the separation score', simulate=simulate, points=point",
     "data.simulations.decisions.p1_few_values = Module(name='p1_few_values', title='the fewest values the exploratory test shoul",
-    "data.simulations.decisions.p1_repeat_inference = Module(name='p1', title='core repeat inference', simulate=simulate, points=point",
+    "data.simulations.decisions.p1_repeat_inference = Module(name='p1', title='core repeat inference', simulate=compared, points=point",
+    "data.simulations.decisions.p1_shuffles = Module(name='p1_shuffles', title='what the exploratory test shuffles', simulate=",
     "data.simulations.decisions.p2_contrasts = Module(name='p2', title='incomplete and complex contrasts', simulate=simulate, p",
     "data.simulations.decisions.p3_embedding = Module(name='p3', title='whole-embedding inference', simulate=simulate, points=p",
     "data.simulations.decisions.p4_sequential = Module(name='p4', title='sequential mean sufficiency', simulate=simulate, points",
     "data.simulations.decisions.p4_tissue = Module(name='p4_tissue', title='sequential mean sufficiency in structured tissue",
-    "data.simulations.decisions.p5_multiple_testing = Module(name='p5', title='multiple testing', simulate=simulate, points=points(), ",
+    "data.simulations.decisions.p5_multiple_testing = Module(name='p5', title='false results of a report, by number of features', simu",
     "data.simulations.decisions.p6_rare_frequency = Module(name='p6', title='rare frequency', simulate=simulate, points=points(), me",
-    "data.simulations.decisions.scout = Module(name='scout', title='fields chosen from an overview', simulate=simulate, "
+    "data.simulations.decisions.p7_groups = Module(name='p7', title='groups of cells, and their share by condition', simulat",
+    "data.simulations.decisions.p8_fingerprint = Module(name='p8', title=\"the covariance fingerprint, and its answer to 'enough?'",
+    "data.simulations.decisions.p9_beyond_mean = Module(name='p9', title='differences beyond the mean', simulate=simulate, points",
+    "data.simulations.decisions.scout = Module(name='scout', title='fields chosen from an overview', simulate=simulate, ",
+    "data.simulations.live_sampling.one_by_one = Module(name='one_by_one', title='one field at a time: when to stop', simulate=si",
+    "data.simulations.live_sampling.overview_first = Module(name='overview_first', title='an overview, then the fields or cells', sim"
    ],
    "MORE_REPEATS": [
     "sampling_unit.contrast_sampling = 'more biological repeats'",
@@ -417,6 +460,10 @@
    "MORE_WELLS": [
     "sampling_unit.contrast_sampling = TEXT['more wells']",
     "sampling_unit.result_rules = TEXT['more wells']"
+   ],
+   "MOST": [
+    "workflows._html_map_pack = 2 ** 32 - 2",
+    "workflows.answers.short = 3"
    ],
    "NAME": [
     "data.simulations.decisions.manifest = 'run.json'",
@@ -437,6 +484,10 @@
     "data.simulations.group_repeatability = 15",
     "sampling_unit.populations = 10",
     "workflows._label_control = 64"
+   ],
+   "NICHE": [
+    "data.simulations.decisions.scout = {'structure': 'niche', 'prevalence': 0.002, 'niche_share': 0.02}",
+    "data.simulations.live_sampling.samples = {'structure': 'niche', 'prevalence': 0.005, 'niche_share': 0.02}"
    ],
    "NONE": [
     "sampling_unit.contrast = section('discovery').nothing",
@@ -517,11 +568,19 @@
     "data.crick_idr.jcs_effect_fovs = {'idr0139': ('1093711385', 'J05', {'DMSO': 'O02', 'SN0212398523': 'E22', 'Leptom",
     "workflows._html_render = '<p class=\"paper\">'"
    ],
+   "PARTS": [
+    "data.simulations.does_the_advice_hold = {'one': one, 'thirty': thirty, 'live': live}",
+    "workflows._html_map_pack = (1, 100, 10000)"
+   ],
    "PERMUTATIONS": [
     "data.simulations.whole_table = 199",
     "order_check = 999",
     "sampling_unit._condition_similarity = 1999",
     "sampling_unit.whole_table = 999"
+   ],
+   "PLANTED": [
+    "data.simulations.decisions.p10_unusual = {'state_2pct_2sd': {'state': 0.02, 'moved': 2.0}, 'state_2pct_4sd': {'state': 0.",
+    "data.simulations.group_free = {'1% moved by 3 SD': (0.01, 3.0), '1% moved by 2 SD': (0.01, 2.0), '3% moved by "
    ],
    "PLATES": [
     "data.crick_idr.objects_vs_fields = ('idr0139_plate', 'idr0028_screenB_plates')",
@@ -532,6 +591,7 @@
     "data.crick_idr.frequency_control = ObjectiveConfig(SamplingObjective.POPULATION)"
    ],
    "QUANTILES": [
+    "data.simulations.live_sampling.samples = (0.1, 0.5, 0.9)",
     "data.simulations.shapes = (0.1, 0.5, 0.9)",
     "data.simulations.unusual_calibration = (0.05, 0.01)",
     "sampling_unit.distribution = (0.1, 0.5, 0.9)"
@@ -545,7 +605,7 @@
     "strategies.support_novelty = 'lofo_novel_fraction'"
    ],
    "READERS": [
-    "data.simulations.decisions.manifest = frozenset({'summary.py', 'colab.py', 'manifest.py', 'real_parameters.py'})",
+    "data.simulations.decisions.manifest = frozenset({'summary.py', '__main__.py', 'manifest.py', 'real_parameters.py'})",
     "workflows._missing_features = TEXT.missing['readers']"
    ],
    "READOUT": [
@@ -564,6 +624,7 @@
     "data.scenarios.make_scenarios = tuple((f'2026_0{1 + i // 4}_{5 + 7 * (i % 4):02d}' for i in range(8)))",
     "data.simulations.beyond_the_mean = (3, 6)",
     "data.simulations.decisions.p1_few_values = (1, 3, 4, 6)",
+    "data.simulations.live_sampling.samples = 3",
     "data.simulations.unbalanced = 3",
     "data.simulations.whole_table = (3, 4, 6)",
     "data.synthetic.make_synthetic = ('2026_01_05', '2026_01_12', '2026_01_19')"
@@ -603,6 +664,10 @@
     "data.simulations.unusual_calibration = Path(__file__).resolve().parent / 'results'",
     "sampling_unit.result_rules = (REPRODUCIBLE, DISAGREE, SIZE_DIFFERS, SEEN, NOT_SEEN, NOT_REPRODUCIBLE, NOT_KNO"
    ],
+   "ROOT": [
+    "data.simulations.cell_chance = Path(__file__).resolve().parents[2]",
+    "data.simulations.decisions.__main__ = Path(__file__).resolve().parents[3]"
+   ],
    "ROWS": [
     "workflows._entry_measured = 'applicability_rows'",
     "workflows._sampling_unit = TEXT.unit['rows']"
@@ -616,6 +681,8 @@
     "workflows._html_whole = TEXT.whole_figure"
    ],
    "SAME": [
+    "data.simulations.decisions.p7_groups = 0.5",
+    "data.simulations.decisions.p9_beyond_mean = {'none': {}, 'mean_moves': {'effect': 1.0}, 'wells_differ': {'icc_well': 0.15}, ",
     "data.simulations.group_free = 0.5",
     "data.simulations.group_repeatability = 0.5"
    ],
@@ -631,6 +698,8 @@
     "data.simulations.decisions.p4_tissue = {'independent': {'feature_share': 0.0}, 'short_range': {'length': 1.0}, 'patchy'",
     "data.simulations.decisions.scout = {'even_tissue': {'structure': 'uniform', 'prevalence': 0.002, 'predictive': 0.9}",
     "data.simulations.group_repeatability = ('three states', 'small state', 'state in a fifth of the fields', 'one shifted f",
+    "data.simulations.live_sampling.one_by_one = {'even': EVEN, 'usual': {}, 'strong': STRONG, 'mixed': {'mixed': True}, 'niche':",
+    "data.simulations.live_sampling.overview_first = {'seen': {'seen': 0.9}, 'half_seen': {'seen': 0.5}, 'not_seen': {'seen': 0.0}, '",
     "data.simulations.settings_search.simulate = {'clean': CLEAN, 'null': NULL, 'batch': replace(NULL, repeat_shift=4 * REPEAT), ",
     "data.simulations.unbalanced = {'equal': ((30, 30, 30), 0), 'one 2x': ((60, 30, 30), 0), 'one 4x': ((120, 30, 3"
    ],
@@ -653,9 +722,17 @@
     "data.synthetic.make_synthetic = 20260926",
     "order_check = 20260928"
    ],
+   "SEEN": [
+    "data.simulations.group_repeatability = 5",
+    "data.simulations.live_sampling.run = ['seen', 'strong_seen', 'niche_seen', 'artefact_seen']"
+   ],
    "SHARE": [
     "data.simulations.shapes = 0.2",
     "workflows._fingerprint_space = 5"
+   ],
+   "SHARES": [
+    "data.simulations.decisions.p5_multiple_testing = {'repeat': 0.2, 'well': 0.05, 'field': 0.1}",
+    "data.simulations.label_errors = (0.4, 0.25, 0.15, 0.1, 0.06, 0.04)"
    ],
    "SHARE_COLUMNS": [
     "sampling_unit.class_contrast = ['condition', REPEAT_COLUMN, 'class', 'observations', 'share', 'fields_with', 'f",
@@ -669,6 +746,11 @@
    "SHOWN": [
     "workflows._effect_plan = 12",
     "workflows._unshared_repeats = 12"
+   ],
+   "SHUFFLES": [
+    "data.simulations.decisions.p1_repeat_inference = 999",
+    "data.simulations.decisions.p3_embedding = 999",
+    "data.simulations.does_the_advice_hold = 999"
    ],
    "SIDE": [
     "data.morphobricks.make_made_up = 512",
@@ -684,6 +766,7 @@
    ],
    "SIZES": [
     "data.crick_idr.jcs_effect_fovs = list(range(10, 501, 10))",
+    "data.simulations.decisions.p1_shuffles = {'cells5': {'cells': 5.0}, 'cells80': {'cells': 80.0}, 'fields5': {'fields': 5},",
     "data.simulations.decisions.runner = ('smoke', 'pilot', 'full')"
    ],
    "SOURCES": [
@@ -707,6 +790,7 @@
     "data.simulations.decisions.p1_repeat_inference = {'extreme_repeat': {'extreme_repeat': 2.0}, 'faulty_well': {'wells': 2, 'faulty_",
     "data.simulations.decisions.p2_contrasts = {'heteroscedastic': {'heteroscedastic': 2.0}, 'heterogeneous': {'effect_sd': 0.5",
     "data.simulations.decisions.p4_sequential = {'unrecorded_wells': {'wells': 2, 'wells_recorded': False, 'icc_well': 0.15}, 'a",
+    "data.simulations.decisions.p5_multiple_testing = {'three_conditions': {'conditions': 3}, 'ten_conditions': {'conditions': 10}, 'r",
     "data.simulations.decisions.p6_rare_frequency = {'raster': {'placement': 'raster'}, 'dispersed': {'placement': 'dispersed'}, 'sm"
    ],
    "STRUCTURES": [
@@ -717,7 +801,12 @@
     "retrospective.effect_preservation = [REPEAT_COLUMN, 'condition', 'control_condition', 'fovs', 'share', 'same_directi",
     "workflows._result_answers = ['feature', 'kind', 'condition', 'control', 'compared', 'donors', 'control_donor"
    ],
+   "TARGET": [
+    "data.crick_idr.frequency_control = 0.25",
+    "data.simulations.live_sampling.one_by_one = RareTarget(detection_probability=0.95, min_fov_occurrences=1, phenotype='rare', "
+   ],
    "TESTS": [
+    "data.simulations.decisions.p1_repeat_inference = (('exploratory', exploratory, 'ours', False), ('paired_t', paired, 'ours', True)",
     "data.simulations.unbalanced = ('pooled', 'pooled_norm', 'balanced', 'balanced_norm', 'paired_t', 'paired_t_rat",
     "workflows.measurements = {PAIRED: 'paired t-test', UNPAIRED_DESIGN: \"Welch's t-test\", INDEPENDENT: \"Welch"
    ],
@@ -807,6 +896,7 @@
     "workflows._html_across = conditions.TEXT.repeats",
     "workflows._html_curves = enough.TEXT.curves_legend",
     "workflows._html_enough_targets = enough.TEXT.declared",
+    "workflows._html_map_pack = overall.TEXT.merged",
     "workflows._html_methods = overall.TEXT.methods",
     "workflows._html_next = section('next_time')",
     "workflows._html_page = texts('page')",
@@ -855,12 +945,21 @@
     "retrospective.sampling_frame_text = TEXT['question']",
     "sampling_unit.acquisition = 'Acquisition anomalies'"
    ],
+   "TOGETHER": [
+    "_single_values = ' + '",
+    "data.simulations.live_sampling.one_by_one = {'live_default': _precision(0.05), 'live_half': _precision(0.025), 'live_and_rar"
+   ],
    "TOLERANCE": [
     "_integrity_match = 1e-05",
     "data.simulations.decisions.p4_sequential = 0.05",
     "data.simulations.decisions.p4_tissue = 0.1",
+    "data.simulations.live_sampling.samples = 0.1",
     "data.simulations.shapes = 0.15",
     "retrospective._feature_relations = 0.0001"
+   ],
+   "TOLERANCES": [
+    "data.crick_idr.evidence_at_fixed_fields = (0.01, 0.025)",
+    "data.simulations.decisions.p8_fingerprint = (0.1, 0.2, 0.3)"
    ],
    "UNDEFINED_TOLERANCE": [
     "strategies.fov_bootstrap = 0.1",
@@ -1008,13 +1107,18 @@
     "_generator_match: 1.02",
     "workflows.notebook_figures: 1.02"
    ],
+   "1.25": [
+    "data.simulations.decisions.p9_beyond_mean: 1.25",
+    "data.simulations.live_sampling.run: 1.25",
+    "sampling_unit.contrast_cells: 1.25"
+   ],
    "1.55": [
     "plots_pairwise: 1.55",
     "workflows._html_pictures: 1.55"
    ],
    "1.96": [
-    "data.simulations.decisions.p2_contrasts: 1.96",
     "data.simulations.does_the_advice_hold_table: 1.96",
+    "data.simulations.live_sampling.one_by_one: 1.96",
     "data.simulations.shapes: 1.96",
     "data.synthetic.make_synthetic: 1.96",
     "sampling_unit.variability: 1.96"
@@ -1027,6 +1131,7 @@
     "_generator_match: 1024",
     "_machine: 1024",
     "_table_weights: 1024",
+    "data.simulations.decisions.runner: 1024",
     "data.simulations.settings_search.run_simulations: 1024",
     "strategies._averaging_cv: 1024",
     "workflows._html_data: 1024",
@@ -1040,6 +1145,7 @@
     "plots: 111"
    ],
    "128": [
+    "data.simulations.decisions.p11_separation: 128",
     "data.simulations.decisions.p3_embedding: 128",
     "data.simulations.decisions.tissue: 128",
     "data.simulations.settings_search.run_simulations: 128",
@@ -1068,10 +1174,12 @@
     "data.simulations.cell_chance: 3001"
    ],
    "384": [
+    "data.simulations.decisions.p11_separation: 384",
     "data.simulations.decisions.p3_embedding: 384",
     "data.simulations.whole_table: 384"
    ],
    "4096": [
+    "data.simulations.decisions.p10_unusual: 4096",
     "sampling_unit._units: 4096",
     "statistics: 4096"
    ],
@@ -1092,6 +1200,8 @@
    ],
    "999": [
     "_generator_match: 999",
+    "data.simulations.decisions.p1_repeat_inference: 999",
+    "data.simulations.decisions.p3_embedding: 999",
     "data.simulations.does_the_advice_hold: 999",
     "data.simulations.test_choice: 999",
     "order_check: 999",

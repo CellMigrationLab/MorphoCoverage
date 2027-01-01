@@ -24,7 +24,6 @@ promises and an ordinary interval checked again and again does not).
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Callable
 from typing import Any
 
@@ -35,7 +34,7 @@ from morphocoverage.strategies.scalar_precision import fov_averaging_cv, object_
 from .candidates import sequential_rules as rules
 from .p4_sequential import EVERY, FIRST, MAX_FIELDS, N_BOOT
 from .p4_sequential import METHODS as P4_METHODS
-from .runner import Method, Module, Point, Rule, main
+from .runner import Method, Module, Point
 from .sequential import schedule
 from .tissue import Imaged, acquire, tissue_from
 
@@ -165,8 +164,5 @@ MODULE = Module(
     simulate=simulate,
     points=points(),
     methods=METHODS,
-    rules=(Rule("main", gate="false_stop", objective="fields", maximise=False),),
+    shows=("false_stop", "covered", "covered_always", "stopped", "fields"),
 )
-
-if __name__ == "__main__":
-    main("decisions.p4_tissue", sys.argv[1:])

@@ -1,0 +1,1 @@
+- The benchmark measures what the exploratory test would give if it shuffled whole fields, or cells within each repeat, and what repeats with very few cells do to both tests.

@@ -1,5 +1,7 @@
 # AGENTS.md - MorphoCoverage
 
+> To **use** the program for an analysis, read [docs/usage.md](docs/usage.md); this file is for changing the code.
+
 > This file is the authoritative engineering context for any AI agent or contributor working in this repository. Read it completely before taking action, and read `docs/advanced/common/project_aim.md` before changing any estimator, scientific claim, validation design, or stopping rule. Prefer repository evidence, tests, and documented scientific contracts over assumptions.
 
 ## 0. Aim and rules for cells, fields and repeats (owner, 22 December 2026)
@@ -528,6 +530,8 @@ src/morphocoverage/
         _html_map_controls.py  # private: the maps' controls: colour by, search, the Normalised / Raw buttons and the method menu
         _html_map_script.py  # private: the script of the map: points drawn around, their conditions and groups
         _html_map_legend_script.py  # private: the script of the legend under the map, written again at each draw
+        _html_map_merge.py  # private: the script that draws near observations of one condition as one dot on a large map
+        _html_map_pack.py  # private: a large map's columns as small numbers in one compressed block, the script that reads them back, and what the map says of its dots
         _html_map_text.py  # private: the words around the maps: the comparison of the tables, the neighbours and centred notes, each table's share of an axis
         _html_methods.py   # private: the ranking of the sets of features, a graph for each score (tab "Ranking")
         _method_scores.py  # private: the scores of each set of features, those of a parameter search
@@ -724,6 +728,7 @@ data/
                            # cell_chance.py: the cell-level test's chance without an effect,
                            # does_the_advice_hold.py: the report's advice followed, against the truth) and results;
                            # decisions/: the benchmark fixed before its runs (docs/common/validation.md, owner 2026-10-06)
+                           # and its results (decisions/results/README.md)
     synthetic/             # a constructed end-to-end dataset with known answers (make_synthetic.py, expected.json)
     scenarios/             # one small dataset per kind of input (tables, controls, normalisation, unit, wells,
                            # targets; edge designs; user mistakes) with the truth (make_scenarios.py, README.md)

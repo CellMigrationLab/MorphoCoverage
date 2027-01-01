@@ -47,6 +47,7 @@ from ._html_data import data_buttons, embedding_data, json_island, write_csv
 from ._html_figures import file_stem
 from ._html_map_controls import colour_menu, find_box, values_controls
 from ._html_map_highlight import HIGHLIGHT_CONTROL, highlight_columns
+from ._html_map_pack import merging, packed
 from ._html_map_sets import (
     GROUPS_BESIDE,
     GROUPS_FOUND,
@@ -202,8 +203,8 @@ def embeddings(
 ) -> Callable[[], Maps]:
     """The interactive PCA and UMAP (its data and its markup), and the static figures; none
     (``NO_MAPS``) when no feature space has ``MIN_FEATURES`` features that vary. ``start``
-    (``_parallel.work_beside``) runs each step, the UMAPs in one share for each of its
-    ``workers``; they are under way when this returns, and calling what it returns waits for
+    (``_parallel.work_beside``) runs each step, the UMAPs beside each other in its ``workers``
+    (``started_umaps``); they are under way when this returns, and calling what it returns waits for
     them and draws the section."""
     ready = start(_ready, result, objects, fovs)()
     umaps = started_umaps(ready.placed, start, workers)
@@ -285,7 +286,7 @@ def _section(
     under, paper = printed(static, folder), legend_text(*map(html.escape, said))
     shown_views = ("normalised" in maps, "centred" in maps)
     notes = (neighbours, centring, batch_words(setup, fovs, unnormalisable, shown_views))
-    data |= {"unit": setup.unit_word, "units": setup.unit_words}
+    data |= {"unit": setup.unit_word, "units": setup.unit_words} | merging(setup)
     markup = _controls(data, spaces, len(setup.columns)) + _body(data, legend.note, paper) + under
     coloured = dict(zip(data["conditions"], data["colours"], strict=True))
     drawn = result.said.words, coloured
@@ -548,7 +549,9 @@ def _body(data: dict[str, Any], note: str, paper: str) -> str:
     figure legend) and the data it reads."""
     several = len(data["conditions"]) > 1
     how = overall.TEXT.click if several else ""
-    question = f"One dot is one {html.escape(data['unit'])}"
+    held = packed(data)
+    one = "What is a dot?" if "block" in held else f"One dot is one {data['unit']}"
+    question = html.escape(one)
     said = f'<p class="note">{html.escape(note)}</p>' if note else ""
     lines = '<div class="map-legend" aria-live="polite"></div>'
     return (
@@ -558,7 +561,7 @@ def _body(data: dict[str, Any], note: str, paper: str) -> str:
         '<div class="selection" aria-live="polite"></div></div>'
         + legend_box((question, lines), more=said + paper)
         + '<script type="application/json" id="embedding-data">'
-        + json_island(data)
+        + json_island(held)
         + "</script></div>"
     )
 

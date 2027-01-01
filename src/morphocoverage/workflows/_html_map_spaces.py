@@ -1,5 +1,5 @@
 """The maps of every feature space, computed (private; ``_html_maps``): the PCAs first, then the
-UMAPs, the long step, in shares that run beside each other when the report has worker processes.
+UMAPs, the long step, beside each other when the report has worker processes.
 Each UMAP is seeded on its own, so its coordinates never depend on the process or the order.
 """
 
@@ -19,7 +19,8 @@ from ..feature_tables import COMBINED
 from ._feature_space import space_names
 from ._missing_features import read_together
 
-# The most UMAPs run at once: each process holds umap-learn and numba (about 0.4 GB).
+# The most UMAPs run at once: each process holds umap-learn and numba (about 0.4 GB
+# for 5,000 observations, 0.5 GB for 50,000 and 1.4 GB for 200,000, with 10 features).
 UMAPS_BESIDE = 4
 # The rows of a map's points a UMAP placed, and their coordinates.
 Placed = tuple[np.ndarray, np.ndarray]
@@ -80,18 +81,20 @@ def _later(
 
 
 def _coordinates(points: list[UmapPoints]) -> list[np.ndarray]:
-    """The UMAPs of ``points``, one after the other: one process's share of them."""
+    """The UMAPs of ``points``, one after the other: one piece of the work."""
     return [each.coordinates() for each in points]
 
 
 def started_umaps(
     placed: dict[tuple[str, str], UmapPoints], start: Callable[..., Any], workers: int
 ) -> Callable[[], dict[tuple[str, str], Placed]]:
-    """The UMAPs of ``placed`` under way (``start``, ``_parallel.work_beside``), in one share
-    for each of the ``workers``, at most ``UMAPS_BESIDE``; how to wait for them."""
+    """The UMAPs of ``placed`` under way (``start``, ``_parallel.work_beside``); how to wait
+    for them. With fewer than ``UMAPS_BESIDE`` workers each is a piece of its own, so that the
+    worker that joins once this process only waits takes its part; with more, they are in
+    ``UMAPS_BESIDE`` shares, so that no more run at once."""
     keys = list(placed)
-    beside = min(UMAPS_BESIDE, workers, len(keys))
-    shares = [keys[i::beside] for i in range(beside)]
+    pieces = len(keys) if workers < UMAPS_BESIDE else min(UMAPS_BESIDE, len(keys))
+    shares = [keys[i::pieces] for i in range(pieces)]
     under_way = [start(_coordinates, [placed[key] for key in share]) for share in shares]
     return lambda: {
         key: (placed[key].index, coordinates)

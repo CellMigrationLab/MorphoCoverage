@@ -3,31 +3,32 @@
 
 Aim: choose how a requested contrast is computed when its conditions do not share every
 repeat: directly paired, model-estimated by the fixed-block engine on per-repeat condition
-summaries, or said not estimable. Data: ``scalar`` (lognormal, multiplicative effects) on
-designs with several conditions; the summaries are the log cell-weighted repeat means. Each
-point names one target contrast (``target``: condition weights) and the contrasts whose
-estimability is checked (``checked``).
+summaries, or said not estimable. Only a paired test can call a difference reproducible (owner): a
+winning model would be an estimate with its interval, never that verdict. Data: ``scalar``
+(lognormal, multiplicative effects) on designs with several conditions; the summaries are the log
+cell-weighted repeat means. Each point names one target contrast (``target``: condition weights)
+and the contrasts whose estimability is checked (``checked``).
 
 Methods: ``direct`` (today: the paired t over the repeats holding every condition of the
 contrast, from 3 repeats; a contrast it cannot answer is not rejected, ``answered`` 0),
-``fixed_block`` (the model wherever estimable), ``regime`` (direct, else model, else not
-estimable: the candidate layer) and ``mixed`` (comparator: a random repeat intercept,
-statsmodels). Hard gates: the algebraic estimability agrees with the graph on every checked
-contrast (``estimability_agrees``), and a target that is not estimable is said so
+``fixed_block`` (the model wherever estimable) and ``regime`` (direct, else model, else not
+estimable: the candidate layer). Hard gates: the algebraic estimability agrees with the graph
+on every checked contrast (``estimability_agrees``), and a target that is not estimable is said so
 (``detected``).
 """
 
 from __future__ import annotations
 
-import sys
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from .candidates import fixed_block, repeat_means
+from morphocoverage.metadata import CONDITION_COLUMN, REPEAT_COLUMN
+
+from .candidates import fixed_block
 from .design import connected_incomplete, design_from, disconnected
-from .runner import Method, Module, Point, Rule, main
+from .runner import FULL, Method, Module, Point, Rule
 from .scalar import ScalarData, generate, scalar_from
 
 FEATURE = "x0"
@@ -40,10 +41,10 @@ def simulate(params: dict[str, Any], rng: np.random.Generator) -> ScalarData:
 
 
 def _summaries(data: ScalarData) -> pd.DataFrame:
-    table = repeat_means.summaries(data.objects, FEATURE, "cell")
-    table = table[table["value"] > 0].copy()
-    table["value"] = np.log(table["value"])
-    return table[["repeat", "condition", "value"]]
+    """The log of each condition's mean in each repeat."""
+    means = data.objects.groupby([REPEAT_COLUMN, CONDITION_COLUMN])[FEATURE].mean()
+    names = {REPEAT_COLUMN: "repeat", CONDITION_COLUMN: "condition"}
+    return np.log(means).rename("value").reset_index().rename(columns=names)
 
 
 def _weights(context: dict[str, Any]) -> dict[str, float]:
@@ -116,47 +117,10 @@ def regime(data: ScalarData, context: dict[str, Any]) -> dict[str, float]:
     return {**_result(found, data, weights), **_checks(table, context)}
 
 
-def mixed(data: ScalarData, context: dict[str, Any]) -> dict[str, float]:
-    """A random repeat intercept on the per-repeat summaries (statsmodels comparator)."""
-    import warnings
-
-    import statsmodels.formula.api as smf
-    from scipy import stats
-
-    table, weights = _summaries(data), _weights(context)
-    if not fixed_block.graph_estimable(_presence(table), weights):
-        return _result({"regime": "not estimable", "p": np.nan}, data, weights)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        fit = smf.mixedlm("value ~ 0 + C(condition)", table, groups=table["repeat"]).fit(reml=True)
-    names = {c: f"C(condition)[{c}]" for c in weights}
-    vector = np.array([weights[c] if names[c] in fit.params.index else 0.0 for c in weights])
-    index = [names[c] for c in weights]
-    estimate = float(vector @ fit.params[index].to_numpy())
-    se = float(np.sqrt(vector @ fit.cov_params().loc[index, index].to_numpy() @ vector))
-    p = float(2 * stats.norm.sf(abs(estimate / se)))
-    found = {
-        "regime": "model",
-        "estimate": estimate,
-        "p": p,
-        "lo": estimate - 1.96 * se,
-        "hi": estimate + 1.96 * se,
-    }
-    return _result(found, data, weights)
-
-
 METHODS = (
     Method("direct", direct, role="ours", simplicity=1),
     Method("fixed_block", model, simplicity=2),
     Method("regime", regime, simplicity=3),
-    Method(
-        "mixed",
-        mixed,
-        role="comparator",
-        question="comparators",
-        simplicity=4,
-        max_replicates=1_000,
-    ),
 )
 
 THREE = ("control", "A", "B")
@@ -234,7 +198,12 @@ def points() -> tuple[Point, ...]:
             effects = tuple(EFFECTS[name].items())
             out.append(
                 Point(
-                    f"core_{name}_n{n}", "core", {**base, "effects": effects}, False, CLASSES[name]
+                    f"core_{name}_n{n}",
+                    "core",
+                    {**base, "effects": effects},
+                    False,
+                    CLASSES[name],
+                    full=FULL["core_null"],  # the coverage gate reads these too
                 )
             )
     not_estimable = {
@@ -284,6 +253,3 @@ MODULE = Module(
         ),
     ),
 )
-
-if __name__ == "__main__":
-    main("decisions.p2_contrasts", sys.argv[1:])
