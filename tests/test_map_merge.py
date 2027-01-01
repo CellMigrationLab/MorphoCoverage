@@ -199,6 +199,6 @@ def test_the_page_script_is_read_by_a_browser_engine():
 def test_the_estimate_of_the_run_time_counts_the_observations():
     assert rough_runtime(10, 2, observations=5000) == rough_runtime(10, 2)
     more = rough_runtime(10, 2, observations=100_000) - rough_runtime(10, 2)
-    assert 2 * 60 < more < 4 * 60
+    assert 20 < more < 2 * 60
     most = rough_runtime(10, 2, observations=MAX_POINTS)
     assert rough_runtime(10, 2, observations=10 * MAX_POINTS) == most

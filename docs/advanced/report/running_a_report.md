@@ -300,10 +300,10 @@ measurements (the UMAP, the figures and the page). Cells matter less than measur
 measurements, four times the cells took 1.6 times as long.
 
 **Large datasets.** The UMAP reads every cell, up to 200,000, and a report makes one or two for each
-set of features, up to four at once. Its time grows faster than the number of cells. On real cells with 36
-features (JUMP pilot, 2027-01-01), one UMAP took 15 s for 28,399 cells and 5 min for 181,612, with
-2.7 GB of memory; on a busy computer, up to three times as long. A table with many more columns takes
-longer. The guided session's estimate counts the cells.
+set of features, up to four at once. On one core, one UMAP took 1 s for 10,748 real nuclei with 61
+features; with more nuclei made from them, 5 s for 50,000 and 17 s for 180,000 (2027-01-01). The first
+report after an installation, so each new Colab session, waits about two minutes more, while umap-learn
+prepares itself. The guided session's estimate counts the cells.
 
 `Setup.n_jobs` reaches every workflow, the report's replay of the stopping
 rules included (`sufficiency_report(..., n_jobs=)`, since audit 4), and the

@@ -29,10 +29,11 @@ the novelty transform refuses it (audit 12).
 
 Both are descriptions, not tests: a separation in either is a pattern to read with the
 discovery's tests, and its absence does not show the conditions alike. Observations with a
-missing value in any feature are left out (counted). Above ``max_points`` observations,
-UMAP runs on a seeded sample of the same share of every condition (PCA uses every
-observation); the settings say how many. Values are used as given: pass the normalised
-table (``Setup.prepared``) to embed values relative to each repeat's control.
+missing value in any feature are left out (counted). Above ``max_points`` observations, UMAP
+runs on a seeded sample (PCA uses every observation): the same share of every condition, but
+at least ``LEAST_OF_EACH`` of each, or all it has; the settings say how many. Values are used
+as given: pass the normalised table (``Setup.prepared``) to embed values relative to each
+repeat's control.
 """
 
 from __future__ import annotations
@@ -53,9 +54,10 @@ from .schema import ValidatedInput, fov_positions, validate_input_tables
 from .statistics import MAD_TO_SD_ROUNDED, robust_sd
 
 MIN_FEATURES = 3
-# Of a UMAP: every observation up to here (owner, 31 December 2026), which takes about half a
-# minute for 50,000 and 5 minutes for 180,000; above, a sample.
+# Of a map: every observation up to here (owner, 31 December 2026 and 1 January 2027); above, a
+# sample, which holds at least ``LEAST_OF_EACH`` of each condition, or all it has.
 MAX_POINTS = 200_000
+LEAST_OF_EACH = 1000
 N_NEIGHBORS = 15
 MIN_DIST = 0.1
 # umap-learn 0.6's ``compatibility_layout`` (owner, 2026-11-26, #644): True is the 0.5 layout
@@ -64,6 +66,9 @@ MIN_DIST = 0.1
 # default) split one Gaussian cloud into 41 HDBSCAN clusters and named no main population, so
 # it waits for the populations to be retuned with it.
 COMPATIBILITY_LAYOUT = True
+# The maps use the new layout (owner, 1 January 2027): about ten times faster for 180,000
+# observations, as true to their neighbours, and one cloud stays one cloud to the eye.
+MAP_COMPATIBILITY_LAYOUT = False
 # The MorphoBricks column naming an object within its image (CellPatcher's patches).
 LABEL_COLUMN = "label_id"
 
@@ -199,13 +204,16 @@ def axis_correlations(points: pd.DataFrame, features: Sequence[str]) -> pd.DataF
     return pd.DataFrame(mean, index=list(features), columns=["pc1", "pc2"])
 
 
-def _sample(conditions: np.ndarray, max_points: int, rng: np.random.Generator) -> np.ndarray:
+def _sample(
+    conditions: np.ndarray, max_points: int, rng: np.random.Generator, least: int = 1
+) -> np.ndarray:
     """Indices of a sample of the same share of every condition, at least one observation of
     each, ``max_points`` in all but for the rounding (half an observation per condition).
 
     When keeping one of each of many small conditions would take it further, the largest
     conditions give way (#173); more conditions than ``max_points`` cannot be sampled
-    (``ValueError``)."""
+    (``ValueError``). With ``least`` above 1, that many of each condition come first, or all of a
+    smaller one (fewer when the conditions are too many for it), then the same share of the rest."""
     if len(conditions) <= max_points:
         return np.arange(len(conditions))
     share = max_points / len(conditions)
@@ -215,7 +223,13 @@ def _sample(conditions: np.ndarray, max_points: int, rng: np.random.Generator) -
             f"max_points={max_points} is fewer than the {len(members)} conditions to sample: "
             "raise it to at least one point per condition"
         )
-    takes = [max(1, round(share * len(rows))) for rows in members]
+    sizes = np.array([len(rows) for rows in members])
+    first = np.minimum(sizes, min(least, max_points // len(members)))
+    if least > 1 and first.sum() < max_points:
+        share = (max_points - first.sum()) / (sizes - first).sum()
+        takes = [int(f + round(share * (n - f))) for n, f in zip(sizes, first, strict=True)]
+    else:
+        takes = [max(1, round(share * n)) for n in sizes.tolist()]
     if sum(takes) > max_points + len(members) / 2:
         while sum(takes) > max_points:
             takes[int(np.argmax(takes))] -= 1
@@ -235,7 +249,8 @@ class UmapPoints(NamedTuple):
 
     def coordinates(self) -> np.ndarray:
         """The UMAP: the long step of an embedding."""
-        return _umap(self.z, self.n_neighbors, self.min_dist, self.random_state)
+        made = (self.n_neighbors, self.min_dist, self.random_state)
+        return _umap(self.z, *made, compatible=MAP_COMPATIBILITY_LAYOUT)
 
 
 def embed(
@@ -308,7 +323,7 @@ def embed(
         "umap_points": sampled,
         "n_neighbors": _neighbours(n_neighbors, sampled) if sampled else n_neighbors,
         "min_dist": float(min_dist),
-        "compatibility_layout": COMPATIBILITY_LAYOUT,
+        "compatibility_layout": MAP_COMPATIBILITY_LAYOUT,
         "random_state": random_state,
         "fov_col": data.fov_col,
         "fov_key": list(data.fov_key),
@@ -375,14 +390,15 @@ def _add_umap(
     settings: tuple[int, float, int],
     umap: bool | Callable[[UmapPoints], np.ndarray],
 ) -> int:
-    """Fill the UMAP columns of a sample of ``points`` of the same share of every condition
-    with its UMAP, or what ``umap`` gives for it, under ``settings`` (the neighbours, the
-    least distance, the seed); the number of points sampled."""
+    """Fill the UMAP columns of the ``points`` that the maps show (``_sample``) with their
+    UMAP, or what ``umap`` gives for it, under ``settings`` (the neighbours, the least distance,
+    the seed); the number of points shown."""
     place = umap if callable(umap) else UmapPoints.coordinates
     conditions = (
         points[CONDITION_COLUMN].to_numpy() if CONDITION_COLUMN in points else np.zeros(len(points))
     )
-    index = _sample(conditions, max_points, np.random.default_rng(settings[-1]))
+    rng = np.random.default_rng(settings[-1])
+    index = _sample(conditions, max_points, rng, LEAST_OF_EACH)
     points.loc[index, ["umap1", "umap2"]] = place(UmapPoints(index, z[index], *settings))
     return len(index)
 
@@ -393,10 +409,16 @@ def _neighbours(asked: int, points: int) -> int:
 
 
 def _umap(
-    z: np.ndarray, n_neighbors: int, min_dist: float, random_state: int, n_components: int = 2
+    z: np.ndarray,
+    n_neighbors: int,
+    min_dist: float,
+    random_state: int,
+    n_components: int = 2,
+    compatible: bool = COMPATIBILITY_LAYOUT,
 ) -> np.ndarray:
-    """UMAP coordinates of ``z`` in ``n_components`` dimensions, on one thread for the seed
-    to hold (imported here: loading umap-learn takes seconds)."""
+    """UMAP coordinates of ``z`` in ``n_components`` dimensions, in umap-learn's old layout when
+    ``compatible``; on one thread, for the seed to hold on every computer (imported here: loading
+    umap-learn takes seconds)."""
     import umap
 
     neighbours = _neighbours(n_neighbors, len(z))
@@ -406,7 +428,7 @@ def _umap(
         n_components=n_components,
         random_state=random_state,
         n_jobs=1,
-        compatibility_layout=COMPATIBILITY_LAYOUT,
+        compatibility_layout=compatible,
     )
     return reducer.fit_transform(z)
 

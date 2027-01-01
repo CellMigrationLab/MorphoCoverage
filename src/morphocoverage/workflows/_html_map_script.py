@@ -430,6 +430,8 @@ MAP_SCRIPT = (
       if (large(set)) outside.textContent = data.merged_words.note
         .replace('{n}', thousands(set.x.length))
         .replace('{dots}', thousands(inView)) + ' ' + outside.textContent;
+      if (set.all) outside.textContent = data.merged_words.sample.replace('{n}',
+        thousands(set.x.length)).replace('{all}', thousands(set.all)) + ' ' + outside.textContent;
       light.describe(set);
       var now = [onMap(), state.colour, state.pick].join('|');
       if (now === last) keepVisible(traces, node.data);

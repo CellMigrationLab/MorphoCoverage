@@ -8,7 +8,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage.embedding import _sample, _standardised, axis_correlations, embed
+from morphocoverage.embedding import (
+    LEAST_OF_EACH,
+    _sample,
+    _standardised,
+    axis_correlations,
+    embed,
+)
 from morphocoverage.workflows import _html_maps
 
 
@@ -96,8 +102,8 @@ class _RecordingUMAP:
 
 def test_umap_is_built_with_compatibility_layout_explicitly(monkeypatch):
     """umap-learn 0.6 plans to change the default of ``compatibility_layout``; the layout must
-    not depend on the installed version, so the argument is always passed, as True (today's
-    layout)."""
+    not depend on the installed version, so the argument is always passed: the new layout for the
+    maps (owner, 1 January 2027), the old one for the populations, which it cuts into pieces."""
     import umap
 
     from morphocoverage.sampling_unit.populations import _embedding
@@ -108,18 +114,33 @@ def test_umap_is_built_with_compatibility_layout_explicitly(monkeypatch):
     embed(objects, fovs, features=["a", "b", "e", "g"], max_points=100)
     _embedding(np.random.default_rng(0).normal(size=(60, 4)), 0)
     assert len(_RecordingUMAP.calls) == 2  # the maps' UMAP and the populations' UMAP
-    for kwargs in _RecordingUMAP.calls:
-        assert "compatibility_layout" in kwargs
-        assert kwargs["compatibility_layout"] is True
+    assert [kwargs["compatibility_layout"] for kwargs in _RecordingUMAP.calls] == [False, True]
+    assert {kwargs["n_jobs"] for kwargs in _RecordingUMAP.calls} == {1}  # the same on any computer
 
 
 def test_the_settings_record_the_umap_layout():
     """The layout changes the coordinates, so the run's settings say which one made them."""
     objects, fovs = _shared_axis_tables()
     embedding = embed(objects, fovs, features=["a", "b", "e", "g"], max_points=100)
-    assert embedding.settings["compatibility_layout"] is True
+    assert embedding.settings["compatibility_layout"] is False
     without_umap = embed(objects, fovs, features=["a", "b", "e", "g"], umap=False)
-    assert without_umap.settings["compatibility_layout"] is True
+    assert without_umap.settings["compatibility_layout"] is False
+
+
+def test_a_sampled_map_keeps_the_rare_conditions():
+    conditions = np.repeat(["ctrl", "drug", "rare", "one"], [50_000, 20_000, 1_500, 1])
+    index = _sample(conditions, 10_000, np.random.default_rng(0), LEAST_OF_EACH)
+    held = pd.Series(conditions[index]).value_counts()
+    assert abs(len(index) - 10_000) <= 2 and len(set(index)) == len(index)
+    assert held["one"] == 1 and held["rare"] >= LEAST_OF_EACH
+    assert 2 < held["ctrl"] / held["drug"] < 3  # close to their shares, 2.5
+    # As they are when all fit, and a smaller least when the conditions are too many for it.
+    assert len(_sample(conditions, 100_000, np.random.default_rng(0), LEAST_OF_EACH)) == len(
+        conditions
+    )
+    many = np.repeat(np.arange(300), 100)
+    held = np.bincount(many[_sample(many, 6_000, np.random.default_rng(0), LEAST_OF_EACH)])
+    assert len(held) == 300 and held.min() == held.max() == 20
 
 
 def test_features_given_as_text_are_not_read_letter_by_letter():

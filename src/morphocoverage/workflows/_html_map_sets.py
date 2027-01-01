@@ -163,6 +163,9 @@ def _set(
     the names of the tables of named features."""
     x, y = (f"{method}1", f"{method}2")
     points = embedding.points.dropna(subset=[x, y])
+    # Both maps show the same observations (``MAX_POINTS``).
+    if "umap1" in points and points["umap1"].notna().any():
+        points = points.dropna(subset=["umap1"])
     if points.empty:
         return None
     points, cond = _drawing_order(points, order)
@@ -186,6 +189,7 @@ def _set(
         "xlabel": labels_xy[0],
         "ylabel": labels_xy[1],
         "arrows": arrows,
+        **({"all": len(embedding.points)} if len(points) < len(embedding.points) else {}),
         **_extras(points, *extras),
     }
 
