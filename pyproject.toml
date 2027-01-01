@@ -15,10 +15,10 @@ dependencies = [
     # The entry machinery of MorphoBricks-Spec ADR 0007 (its ENTRY_* refusals, the run record,
     # the code identity, the output's place and its publication), imported from preprocessing,
     # pinned by commit (owner decision D5 of 21 December 2026: reuse, do not copy): that of the
-    # release v0.12.0, spelled as the other bricks do, since pip refuses two spellings side by side. It
+    # alpha v0.13.0a1, spelled as the other bricks do, since pip refuses two spellings side by side. It
     # brings normalization, pyarrow (so a Parquet table is always readable), tifffile, imagecodecs
     # and NumPy 2.
-    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@8b69aa4ac9be4b4abc4fc1b1a83f6191b5df41a9",
+    "morphobricks-preprocessing @ git+https://github.com/CellMigrationLab/morphobricks-preprocessing@be439100ed082ac14fd070a5506eee730a93e7ca",
     # 2.0: preprocessing's floor (its image QC uses numpy.vecdot).
     "numpy>=2.0",
     "pandas>=2.0",
