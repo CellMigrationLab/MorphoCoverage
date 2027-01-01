@@ -47,7 +47,7 @@ import sys
 import threading
 import warnings
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from concurrent.futures import Executor, Future, ProcessPoolExecutor
+from concurrent.futures import Executor, Future, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -260,13 +260,56 @@ def work_beside(n_jobs: int) -> Iterator[Callable[..., Callable[[], Any]]]:
     """A function ``start(function, *args)`` that runs one piece of work in a worker process
     while the caller goes on, and returns how to wait for its result, which raises what the
     work raised and gives the warnings the work gave. This process works too, so it is one of
-    the ``n_jobs``; with ``n_jobs=1`` the work is done in it, at once."""
+    the ``n_jobs``, and while it only waits for a result one more worker has its place; with
+    ``n_jobs=1`` the work is done in it, at once."""
     workers = check_n_jobs(n_jobs) - 1
     if workers < 1:
         yield at_once
         return
-    with _pool_of(workers) as pool:
-        yield partial(_start, pool)
+    with _pool_of(workers + 1) as pool, ThreadPoolExecutor(workers + 1) as handing_out:
+        yield partial(_start, _Beside(pool, handing_out, workers))
+
+
+class _Beside:
+    """Work handed to ``pool`` in the order started, by the threads of ``handing_out``: at most
+    ``places`` pieces run at once, one more while the caller only waits (``resting``). The pool
+    starts a process when a piece needs one, so the last one never starts for nothing."""
+
+    def __init__(self, pool: Executor, handing_out: Executor, places: int) -> None:
+        self._pool = pool
+        self._handing_out = handing_out
+        self._places = places
+        self._running = 0
+        self._changed = threading.Condition()
+
+    def submit(self, copied: bytes) -> Future:
+        """The work ``copied`` in line for a place."""
+        return self._handing_out.submit(self._run, copied)
+
+    def _run(self, copied: bytes) -> tuple[Any, list[Warning | str]]:
+        with self._changed:
+            self._changed.wait_for(lambda: self._running < self._places)
+            self._running += 1
+        try:
+            return self._pool.submit(_call_copied, copied).result()
+        finally:
+            with self._changed:
+                self._running -= 1
+                self._changed.notify_all()
+
+    @contextmanager
+    def resting(self) -> Iterator[None]:
+        """One place more meanwhile. Work that took it is finished, not stopped, afterwards."""
+        self._add_places(1)
+        try:
+            yield
+        finally:
+            self._add_places(-1)
+
+    def _add_places(self, number: int) -> None:
+        with self._changed:
+            self._places += number
+            self._changed.notify_all()
 
 
 # The worker processes held by work under way beside the caller's own steps.
@@ -298,15 +341,11 @@ def at_once(function: Callable[..., Any], *args: Any) -> Callable[[], Any]:
     return lambda: done
 
 
-def _start(pool: Executor, function: Callable[..., Any], *args: Any) -> Callable[[], Any]:
-    """``function(*args)`` started in a worker of ``pool`` (``work_beside``)."""
+def _start(beside: _Beside, function: Callable[..., Any], *args: Any) -> Callable[[], Any]:
+    """``function(*args)`` started in a worker (``work_beside``)."""
     # Copied now, not by the pool's own thread later: the caller may go on using them.
     copied = pickle.dumps((function, args))
-    try:
-        future = pool.submit(_call_copied, copied)
-    except BrokenProcessPool:  # fallback: done here instead, and said (_alone)
-        return partial(_alone, function, args)
-    return partial(_waited, future, function, args)
+    return partial(_waited, beside, beside.submit(copied), function, args)
 
 
 def _call_copied(copied: bytes) -> tuple[Any, list[Warning | str]]:
@@ -318,7 +357,10 @@ def _call_copied(copied: bytes) -> tuple[Any, list[Warning | str]]:
     return result, [w.message for w in given]
 
 
-def _waited(future: Future, function: Callable[..., Any], args: tuple) -> Any:
+def _waited(beside: _Beside, future: Future, function: Callable[..., Any], args: tuple) -> Any:
+    if not future.done():
+        with beside.resting():
+            wait([future])
     try:
         result, given = future.result()
     except BrokenProcessPool:  # fallback: done here instead, and said (_alone)

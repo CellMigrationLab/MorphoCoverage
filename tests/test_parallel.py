@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from importlib.machinery import ModuleSpec
 from pathlib import Path
@@ -330,17 +331,37 @@ def test_work_beside_the_caller_gives_its_result_warnings_and_errors(n_jobs):
             start(_first_of, [])()
 
 
-def _worker(_):
-    time.sleep(0.2)  # long enough for every worker there is to take one
-    return os.getpid()
+def _marked(folder, i):
+    """Marks its start in ``folder``, then works until ``go`` is there."""
+    (folder / f"started_{i}").touch()
+    until = time.monotonic() + 60
+    while not (folder / "go").exists() and time.monotonic() < until:
+        time.sleep(0.01)
+    return i, os.getpid()
 
 
-def test_work_beside_counts_this_process_among_those_asked_for():
-    """This process works too: with one worker more, a number the user set was exceeded."""
-    with work_beside(3) as start:
-        waits = [start(_worker, i) for i in range(8)]
-        workers = {wait() for wait in waits}
-    assert os.getpid() not in workers and len(workers) <= 2
+def _started(folder, number):
+    """How many pieces started, once ``number`` have and any other had time to."""
+    until = time.monotonic() + 60
+    while len(list(folder.glob("started_*"))) < number and time.monotonic() < until:
+        time.sleep(0.01)
+    time.sleep(0.3)
+    return len(list(folder.glob("started_*")))
+
+
+def test_work_beside_counts_this_process_among_those_asked_for(tmp_path):
+    """This process works too: with one worker more, a number the user set was exceeded. While
+    it only waits, one more worker has its place, and the results are those asked for."""
+    with work_beside(3) as start, ThreadPoolExecutor(1) as watching:
+        waits = [start(_marked, tmp_path, i) for i in range(8)]
+        assert _started(tmp_path, 2) == 2
+        beside = watching.submit(_started, tmp_path, 3)
+        beside.add_done_callback(lambda _: (tmp_path / "go").touch())
+        found = [wait() for wait in waits]
+    assert beside.result() == 3
+    assert [i for i, _ in found] == list(range(8))
+    workers = {process for _, process in found}
+    assert os.getpid() not in workers and len(workers) <= 3
 
 
 def test_work_beside_is_done_here_when_its_worker_dies():

@@ -202,8 +202,8 @@ def embeddings(
 ) -> Callable[[], Maps]:
     """The interactive PCA and UMAP (its data and its markup), and the static figures; none
     (``NO_MAPS``) when no feature space has ``MIN_FEATURES`` features that vary. ``start``
-    (``_parallel.work_beside``) runs each step, the UMAPs in one share for each of its
-    ``workers``; they are under way when this returns, and calling what it returns waits for
+    (``_parallel.work_beside``) runs each step, the UMAPs beside each other in its ``workers``
+    (``started_umaps``); they are under way when this returns, and calling what it returns waits for
     them and draws the section."""
     ready = start(_ready, result, objects, fovs)()
     umaps = started_umaps(ready.placed, start, workers)
