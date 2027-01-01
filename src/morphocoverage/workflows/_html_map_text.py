@@ -41,6 +41,14 @@ VIEW_WORDS, VALUE_HELP = overall.TEXT.views, overall.TEXT.view_help
 VIEW_ORDER = {"normalised": 0, "raw": 1, "centred": 2}
 
 
+def view_named(values: str, methods: int) -> str:
+    """What to press for a view of the values, with ``methods`` besides the raw values on the page:
+    its button, or with several methods “Normalised” and the one to choose in the menu."""
+    if values == "raw" or methods < 2:
+        return f"“{METHOD_NAMES.get(values, METHOD_WORDS[values])}”"
+    return f"“{METHOD_NAMES['normalised']}” with the method “{METHOD_WORDS[values]}”"
+
+
 def combined_words(columns: dict[str, int], explainable: Sequence[str] = ()) -> str:
     """The combined map's columns in words: ``17 named features and 768 columns of 2
     other tables, standardised, one half of the weight on the named features ...``

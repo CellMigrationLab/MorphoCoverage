@@ -286,47 +286,11 @@ Data behind the maps:
 
 Groups are searched separately in each table (the named features and DINO1), and in all of them together (“Combined”). Choose where a group was found with the buttons.
 
-Cells that are alike are put in groups, whatever their condition. All groups are exploratory. The number of groups can change with more cells or more repeats. They are searched on a UMAP with up to 5 dimensions. The map shows 2, so a group can look split there, or lie over another.
-
-2 groups (exploratory).
-
-Each row is one group: its size, the features that define it, where it is, and the condition where its share differs most from the control, with any other one with p ≤ 0.05 (without a control: its share in each condition). No p is given when the difference is exactly the same in every repeat, for example 100% against 0%: the test needs some variation. P1, when it is there, is the rest of one search: not a group. A group can be a real state, the effect of a condition, or a technical difference (staining, imaging, handling). The groups are searched in each feature table, so one cell can be in more than one group. For a group that the named features did not find, the ones that differ most in it are given with their d: near 0, the named features hardly see what sets it apart. When nearly all of the cells of a group come from one repeat, a technical difference can be the reason. Choose the repeat in “Highlight”, above the map. Open the images of a group before you use it. The shares are those of the repeat in the middle, which is named, or the mean of the two in the middle when the number of repeats is even.
-
-group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
-
-G1 | 22 (37%) | found in the combined space only; named features that differ most: low area (d -1.9), low length (d -1.3) | 6 | 2 | 55% | a: lower in 2 of 2, 0% vs 73%, the mean of 2026_01_05 and 2026_01_12, not tested | ctrl · 2026_01_12 · field_03.tif (5); ctrl · 2026_01_05 · field_02.tif (4); ctrl · 2026_01_12 · field_02.tif (4)
-
-G2 | 21 (35%) | found in the combined space only; named features that differ most: high area (d +2.4), high length (d +1.2) | 7 | 2 | 57% | a: higher in 2 of 2, 67% vs 3.3%, the mean of 2026_01_05 and 2026_01_12, not tested | a · 2026_01_05 · field_01.tif (5); a · 2026_01_05 · field_02.tif (4); a · 2026_01_05 · field_03.tif (3)
-
-No group was found there.
-
-No group was found there.
-
-group | cells | defined by | fields | repeats | in the largest repeat | most different share (vs ctrl) | fields to open
-
-G1 | 22 (37%) | found in the combined space only; named features that differ most: low area (d -1.9), low length (d -1.3) | 6 | 2 | 55% | a: lower in 2 of 2, 0% vs 73%, the mean of 2026_01_05 and 2026_01_12, not tested | ctrl · 2026_01_12 · field_03.tif (5); ctrl · 2026_01_05 · field_02.tif (4); ctrl · 2026_01_12 · field_02.tif (4)
-
-G2 | 21 (35%) | found in the combined space only; named features that differ most: high area (d +2.4), high length (d +1.2) | 7 | 2 | 57% | a: higher in 2 of 2, 67% vs 3.3%, the mean of 2026_01_05 and 2026_01_12, not tested | a · 2026_01_05 · field_01.tif (5); a · 2026_01_05 · field_02.tif (4); a · 2026_01_05 · field_03.tif (3)
+No group found.
 
 **Details**
 
-The measured features can tell such groups apart. Other features can give other groups.
-
-Every condition pooled, clustered in each feature space apart: the 3 named features (60 cells), DINO1, 8 columns (60 cells) and the combined space of 3 named features and 8 columns of the other table DINO1 (60 cells); in each, HDBSCAN on a UMAP of the robust standardisation, each cluster then judged on all its features; groups found in two spaces are one when their cells overlap with a Jaccard index of 0.5 or more.
-
-group | neighbours inside | in largest field | found in
-
-G1 | 74% | 23% | the combined space
-
-G2 | 70% | 24% | the combined space
-
-Not found on the named features alone, so no rule on them describes these groups: G1 (the combined space) and G2 (the combined space).
-
-G1: mostly ctrl, 100% of its cells: the difference between the conditions can be the reason; a lower in both repeats (0% vs 73%, the mean of 2026_01_05 and 2026_01_12), not tested.
-
-G2: mostly a, 95% of its cells: the difference between the conditions can be the reason; a higher in both repeats (67% vs 3.3%, the mean of 2026_01_05 and 2026_01_12), not tested.
-
-Assumptions The cells of every condition are clustered together, then each condition is compared with its own control on its share of cells in each, per biological repeat (paired t-test on the log odds of the repeat shares); the main population, holding most of them, is the rest, listed and not tested. Every other cluster on the UMAP is a group: exploratory, none is rejected. It stands clearly apart when 96% or more of the 10 nearest neighbours of its cells are in it too (neighbours inside); below, it can be a part of a continuum. The answer is that no group stands clearly apart only when none reaches this share, the clustering, allowed to answer one group, finds no other, and every group's share was tested against the control's, none with p ≤ 0.05. Whether a group is a separate state or the end of a continuum (the most extreme cells of a gradient) is not decided from the numbers: no test of a gap told the two apart reliably at these sizes, so open the images of its fields to validate it. Its rule is the simplest one on the features (at most two thresholds, a decision tree) that picks out its cells, fitted on all of them; the share of them it finds and the share right of those it picks describe that procedure refitted with whole fields held out (cells held out for a group in one field), not the exact thresholds shown. Groups that overlap strongly on every feature are not told apart. The clusters depend on the declared features and their standardisation; a group held by few fields, or most of whose cells are in one (in largest field), may be an artefact of those images.
+Every condition pooled, clustered in each feature space apart: the 3 named features (60 cells), DINO1, 8 columns (60 cells) and the combined space of 3 named features and 8 columns of the other table DINO1 (60 cells); in each, HDBSCAN on a UMAP of the robust standardisation, each cluster then judged on all its features; groups found in two spaces are one when their cells overlap with a Jaccard index of 0.5 or more. The cells make one cloud: no smaller cluster was found in it.
 
 The comparison of the groups between conditions is exploratory: the method is not validated yet.
 

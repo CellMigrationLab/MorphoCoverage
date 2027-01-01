@@ -9,11 +9,11 @@ import pandas as pd
 import pytest
 
 from morphocoverage.embedding import (
-    LEAST_OF_EACH,
     _sample,
     _standardised,
     axis_correlations,
     embed,
+    least_of_each,
     map_of,
 )
 from morphocoverage.workflows import _html_maps
@@ -127,20 +127,28 @@ def test_the_settings_record_the_umap_layout():
     assert without_umap.settings["compatibility_layout"] is True
 
 
-def test_a_sampled_map_keeps_the_rare_conditions():
-    conditions = np.repeat(["ctrl", "drug", "rare", "one"], [50_000, 20_000, 1_500, 1])
-    index = _sample(conditions, 10_000, np.random.default_rng(0), LEAST_OF_EACH)
-    held = pd.Series(conditions[index]).value_counts()
-    assert abs(len(index) - 10_000) <= 2 and len(set(index)) == len(index)
-    assert held["one"] == 1 and held["rare"] >= LEAST_OF_EACH
-    assert 2 < held["ctrl"] / held["drug"] < 3  # close to their shares, 2.5
-    # As they are when all fit, and a smaller least when the conditions are too many for it.
-    assert len(_sample(conditions, 100_000, np.random.default_rng(0), LEAST_OF_EACH)) == len(
-        conditions
-    )
-    many = np.repeat(np.arange(300), 100)
-    held = np.bincount(many[_sample(many, 6_000, np.random.default_rng(0), LEAST_OF_EACH)])
-    assert len(held) == 300 and held.min() == held.max() == 20
+@pytest.mark.parametrize("conditions", [11, 199, 200, 201, 250, 384])
+def test_a_sampled_map_keeps_the_rare_conditions(conditions):
+    """At 200 and 250 conditions of 200,000 points, a rare one kept 195 and 186 of its 1,200."""
+    sizes = np.array([120] * (conditions - 10) + [10_000] * 10)
+    given = np.repeat(np.arange(conditions), sizes)
+    index = _sample(given, 20_000, np.random.default_rng(0), 100)
+    held = np.bincount(given[index], minlength=conditions)
+    least = least_of_each(conditions, 20_000, 100)
+    assert least == (100 if conditions <= 200 else 20_000 // conditions)
+    assert held.min() >= least and len(set(index)) == len(index)
+    assert abs(len(index) - 20_000) <= conditions / 2
+    # The large ones, whose share is more, have the same share.
+    assert np.ptp(held[-10:]) <= 1
+
+
+def test_a_sampled_map_keeps_the_shares_of_conditions_that_are_not_rare():
+    given = np.repeat(["ctrl", "drug", "rare", "one"], [50_000, 20_000, 1_500, 1])
+    held = pd.Series(given[_sample(given, 10_000, np.random.default_rng(0), 1000)]).value_counts()
+    assert held["one"] == 1 and held["rare"] == 1000
+    assert held["ctrl"] / held["drug"] == pytest.approx(2.5, abs=0.01)
+    every = _sample(given, 100_000, np.random.default_rng(0), 1000)
+    assert len(every) == len(given)  # as they are when all fit
 
 
 def test_features_given_as_text_are_not_read_letter_by_letter():

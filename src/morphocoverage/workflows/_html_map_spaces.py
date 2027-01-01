@@ -20,12 +20,15 @@ from ..embedding import (
     TooFewFeatures,
     UmapPoints,
     embed,
+    map_key,
     map_made,
     with_umap,
 )
 from ..feature_tables import COMBINED
 from ._feature_space import space_names
+from ._html_map_text import view_named
 from ._missing_features import read_together
+from ._population_spaces import space_words
 
 # The most UMAPs run at once: each process holds umap-learn and numba (about 0.4 GB
 # for 5,000 observations, 0.5 GB for 50,000 and 1.4 GB for 200,000, with 10 features).
@@ -115,6 +118,19 @@ def started_umaps(
             for key, coordinates in zip(share, wait(), strict=True)
         }
     )
+
+
+def searched_on(found: Any, placed: dict[tuple[str, str], UmapPoints]) -> dict[str, str]:
+    """Each feature space the groups (``found``, the report's) were searched in, and the view of
+    the values whose map (one of ``placed``) was searched, by what to press for it (``view_named``);
+    ``""`` when the page does not show that map. Empty when none was searched."""
+    settings = {} if found is None else found.populations.settings
+    spaces = settings.get("spaces") or {"": settings}
+    searched = {name: own["map"] for name, own in spaces.items() if own.get("map")}
+    shown = {map_key(points): key for key, points in placed.items()} if searched else {}
+    views = {name: shown[key][0] if key in shown else "" for name, key in searched.items()}
+    methods = {values for values, _ in placed} - {"raw"}
+    return {space_words(n): v and view_named(v, len(methods)) for n, v in views.items()}
 
 
 def _with_umaps(

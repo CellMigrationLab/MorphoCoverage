@@ -398,8 +398,8 @@ def _space(
 class _Clusters(NamedTuple):
     """Each complete observation's cluster (``raw``, -1 unassigned), its field's row of the
     FOV table (``meta``), the observations clustered, the smallest group and the principal
-    components the rest were assigned on; the map clustered (``embedded``, ``None`` when not
-    clustered)."""
+    components the rest were assigned on; the map clustered (``embedded``, and its ``map_key``;
+    ``None`` when not clustered)."""
 
     raw: np.ndarray
     meta: pd.DataFrame
@@ -407,6 +407,7 @@ class _Clusters(NamedTuple):
     size: int
     components: int
     embedded: np.ndarray | None
+    key: str | None
 
     @property
     def clustered(self) -> bool:
@@ -434,16 +435,16 @@ def _clusters(
     # A share of the observations clustered, not of all of them: above ``max_points`` a
     # share of the whole table would grow past what the sample can hold.
     size = size or max(MIN_CELLS, round(MIN_SHARE * len(sample)))
-    raw, embedded = np.full(n, -1), None
+    raw, embedded, key = np.full(n, -1), None, None
     # Too few observations (or no feature that varies) for two clusters of ``size``: not
     # clustered, which is not a continuum.
     if len(space.kept) and n > 0 and len(sample) >= 2 * size + 2:
-        mapped = map_of(space.z[shown], random_state)
+        mapped, key = map_of(space.z[shown], random_state)
         embedded = mapped[sample]
         raw[shown] = _nearest(mapped, sample, _cluster(embedded, size))
         if len(shown) < n:
             raw = _nearest(points, shown, raw[shown])
-    return _Clusters(raw, meta, sample, size, k, embedded)
+    return _Clusters(raw, meta, sample, size, k, embedded, key)
 
 
 def _nearest(points: np.ndarray, known: np.ndarray, labels: np.ndarray) -> np.ndarray:
@@ -521,6 +522,7 @@ def _settings(
         "components": clusters.components,
         "variance": VARIANCE,
         "map_components": MAP_COMPONENTS,
+        "map": clusters.key,
         "compatibility_layout": COMPATIBILITY_LAYOUT,
         "min_cells": int(clusters.size),
         "purity": CLEAR,

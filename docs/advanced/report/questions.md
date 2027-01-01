@@ -302,7 +302,8 @@ condition pooled. The candidates are the clusters of HDBSCAN (scikit-learn) on t
 UMAP that the map shows (owner, 1 January 2027; a UMAP of 5 dimensions before), a
 cluster holding at least 0.5% of the cells (and 15). The map is made of the robustly standardised
 features, on their first 30 principal components when there are more. Look at it with the values
-searched: “Raw”, or “Normalised” with `normalize`. Every cluster is listed as a **group**
+searched, which the page names: “Raw”, or with `normalize`
+“Normalised”, and the values centred per repeat for other feature tables. With two features only, the page has no map. Every cluster is listed as a **group**
 (`G1`, `G2`, ...), exploratory: none is rejected, since a group is where a hypothesis starts
 (owner, 28 December 2026). HDBSCAN cuts data without any group into many pieces, so two values say
 how far to trust the list:

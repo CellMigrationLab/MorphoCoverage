@@ -59,7 +59,7 @@ from ._html_map_sets import (
     only_features,
     space_words,
 )
-from ._html_map_spaces import Placed, _maps, _with_umaps, started_umaps
+from ._html_map_spaces import Placed, _maps, _with_umaps, searched_on, started_umaps
 from ._html_map_text import (
     METHOD_NAMES,
     METHOD_WORDS,
@@ -182,12 +182,13 @@ class _Ready(NamedTuple):
 class Maps(NamedTuple):
     """The overall view of the data: the interactive maps with what is under them (empty without
     any), what they leave out, what goes in their Details, and the closest neighbours of each
-    condition (``neighbours_part``)."""
+    condition (``neighbours_part``), and the views the groups were ``searched_on``."""
 
     markup: str = ""
     left: str = ""
     details: str = ""
     alike: Neighbours = NO_NEIGHBOURS
+    searched: dict[str, str] | None = None
 
 
 NO_MAPS = Maps()
@@ -208,8 +209,9 @@ def embeddings(
     them and draws the section."""
     ready = start(_ready, result, objects, fovs)()
     umaps = started_umaps(ready.placed, start, workers)
+    searched = searched_on(result.results.get("populations"), ready.placed)
     ready = ready._replace(placed={})  # the points placed are not read again
-    return lambda: start(_section, result, ready, umaps(), folder)()
+    return lambda: start(_section, result, ready, umaps(), folder)()._replace(searched=searched)
 
 
 def _ready(result: Report, objects: pd.DataFrame, fovs: pd.DataFrame) -> _Ready:

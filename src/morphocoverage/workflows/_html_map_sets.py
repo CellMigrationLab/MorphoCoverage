@@ -189,9 +189,18 @@ def _set(
         "xlabel": labels_xy[0],
         "ylabel": labels_xy[1],
         "arrows": arrows,
-        **({"all": len(embedding.points)} if len(points) < len(embedding.points) else {}),
+        **_sampled(embedding, len(points)),
         **_extras(points, *extras),
     }
+
+
+def _sampled(embedding: Embedding, shown: int) -> dict[str, int]:
+    """When a map shows fewer than all its observations: how many there are, and the fewest it shows
+    of each condition."""
+    every = len(embedding.points)
+    if shown == every:
+        return {}
+    return {"all": every, "least": embedding.settings["least_of_each"]}
 
 
 def _drawing_order(points: pd.DataFrame, order: dict) -> tuple[pd.DataFrame, list[int]]:

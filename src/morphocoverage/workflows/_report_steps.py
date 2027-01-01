@@ -23,6 +23,7 @@ from .._progress import stage
 from .._single_values import SINGLE_VALUES
 from .._too_few import none_run
 from .._unpaired_declared import UNPAIRED_DESIGN
+from ..embedding import kept_from, with_maps
 from ..metadata import CONDITION_COLUMN, MORPHOBRICKS_GROUP_COLUMNS, REPEAT_COLUMN
 from ..retrospective import (
     EffectPreservation,
@@ -222,9 +223,10 @@ def comparisons(
     analysed = analysed_tables(prepared, fovs, setup)
     stage(f"looking for groups of {setup.unit_words}")
     with one_beside(report_jobs(setup)) as start:
-        populations = start(populations_in_report, analysed, fovs, setup, objects)
+        given = analysed, fovs, setup, objects
+        populations = start(with_maps, populations_in_report, *given)
         gaps, contrasts = _compared(objects, fovs, setup, reasons, results, paired)
-        results["populations"] = populations()
+        results["populations"] = kept_from(populations())  # the page shows their maps
     # Per feature table, how far the conditions separate (descriptive, owner 2026-10-05).
     results["separation"] = separation_in_report(analysed, fovs, setup, raw=objects)
     each = results.get("enough_features")

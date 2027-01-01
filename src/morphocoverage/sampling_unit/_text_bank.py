@@ -16,7 +16,7 @@ from .. import _report_text
 from .._statistics_roles import REPRODUCIBILITY_ROLE, UNPAIRED_ROLE
 from .._too_few import MIN_PER_REPEAT, MIN_VALUES
 from .._wording import NOT_CORRECTED, percent, rate
-from ..embedding import LEAST_OF_EACH, MIN_FEATURES
+from ..embedding import MIN_FEATURES
 from ..separation import MAX_POINTS, K
 from ..statistics import ALPHA, POWER
 from . import _condition_similarity, contrast_cells, repeat_plan
@@ -34,7 +34,6 @@ RULES = {
     "FINE_SD": f"{rules.FINE_SD:g}",
     "FOLLOW_SD": f"{rules.FOLLOW_SD:g}",
     "IMBALANCE": percent(contrast_cells.IMBALANCE - 1),
-    "LEAST_OF_EACH": f"{LEAST_OF_EACH:,}",
     "MARGIN": f"{repeat_plan.MARGIN:g}",
     "MAX_REPEATS": f"{repeat_plan.MAX_REPEATS}",
     "MIN_BALANCED": f"{contrast_cells.MIN_BALANCED}",
