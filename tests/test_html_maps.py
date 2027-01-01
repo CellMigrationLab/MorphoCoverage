@@ -561,3 +561,32 @@ def test_the_combined_caption_counts_the_features_of_every_explainable_table():
     alone = combined_words({"shape": 20, "texture": 10}, ("shape", "texture"))
     assert alone.startswith("30 named features of 2 tables, standardised")
     assert combined_words({"named features": 17, "DINOv2": 768}).startswith("17 named")
+
+
+def test_above_the_limit_both_maps_show_the_same_observations_and_say_so(monkeypatch, tmp_path):
+    """The page carried every observation of the PCA: 90 MB for a million."""
+    monkeypatch.setattr(embed, "__kwdefaults__", {**embed.__kwdefaults__, "max_points": 200})
+    objects, fovs, _ = _grouped_cells()
+    setup = Setup(
+        readout="area",
+        features=("area", "speed", "aspect"),
+        control={"condition": "ctrl"},
+        observation_unit="cell",
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        page = html_report(report(objects, fovs, setup), objects, fovs, tmp_path)
+    data = json.loads(
+        re.search(r'id="embedding-data">(.*?)</script>', page.read_text("utf-8")).group(1)
+    )
+    maps = data["sets"]["raw"]
+    assert maps["PCA"]["all"] == maps["UMAP"]["all"] == 600
+    assert len(maps["PCA"]["x"]) == len(maps["UMAP"]["x"]) == 200
+    assert maps["PCA"]["obs"] == maps["UMAP"]["obs"]
+    assert maps["PCA"]["least"] == maps["UMAP"]["least"] == 50  # of 200, for two conditions
+    written = page.read_text("utf-8")
+    assert (
+        "drawn at random from 600 (the same share of each condition, but at least 50 of" in written
+    )
+    assert "outside.textContent = partShown(set, data.merged_words.sample)" in written
+    assert "at least {least} cells of it" in data["merged_words"]["sample"]

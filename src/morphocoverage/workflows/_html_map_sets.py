@@ -163,6 +163,9 @@ def _set(
     the names of the tables of named features."""
     x, y = (f"{method}1", f"{method}2")
     points = embedding.points.dropna(subset=[x, y])
+    # Both maps show the same observations (``MAX_POINTS``).
+    if "umap1" in points and points["umap1"].notna().any():
+        points = points.dropna(subset=["umap1"])
     if points.empty:
         return None
     points, cond = _drawing_order(points, order)
@@ -186,8 +189,18 @@ def _set(
         "xlabel": labels_xy[0],
         "ylabel": labels_xy[1],
         "arrows": arrows,
+        **_sampled(embedding, len(points)),
         **_extras(points, *extras),
     }
+
+
+def _sampled(embedding: Embedding, shown: int) -> dict[str, int]:
+    """When a map shows fewer than all its observations: how many there are, and the fewest it shows
+    of each condition."""
+    every = len(embedding.points)
+    if shown == every:
+        return {}
+    return {"all": every, "least": embedding.settings["least_of_each"]}
 
 
 def _drawing_order(points: pd.DataFrame, order: dict) -> tuple[pd.DataFrame, list[int]]:

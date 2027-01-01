@@ -8,7 +8,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage.embedding import _sample, _standardised, axis_correlations, embed
+from morphocoverage.embedding import (
+    _sample,
+    _standardised,
+    axis_correlations,
+    embed,
+    least_of_each,
+)
 from morphocoverage.workflows import _html_maps
 
 
@@ -120,6 +126,51 @@ def test_the_settings_record_the_umap_layout():
     assert embedding.settings["compatibility_layout"] is True
     without_umap = embed(objects, fovs, features=["a", "b", "e", "g"], umap=False)
     assert without_umap.settings["compatibility_layout"] is True
+
+
+@pytest.mark.parametrize("conditions", [11, 199, 200, 201, 250, 384])
+def test_a_sampled_map_keeps_the_rare_conditions(conditions):
+    """At 200 and 250 conditions of 200,000 points, a rare one kept 195 and 186 of its 1,200; then
+    1,000, and a large control no more: 0.5% of it."""
+    sizes = np.array([120] * (conditions - 10) + [10_000] * 10)
+    given = np.repeat(np.arange(conditions), sizes)
+    index = _sample(given, 20_000, np.random.default_rng(0), 100)
+    held = np.bincount(given[index], minlength=conditions)
+    least = least_of_each(conditions, 20_000, 100)
+    assert least == (100 if conditions <= 100 else 20_000 // (2 * conditions))
+    assert held.min() >= least and len(set(index)) == len(index)
+    assert abs(len(index) - 20_000) <= conditions / 2
+    # The large ones, whose share is more, have the same share, and half of the places or more.
+    assert np.ptp(held[-10:]) <= 1 and held[-10:].sum() >= 0.44 * 20_000
+
+
+def test_a_large_control_among_many_conditions_keeps_its_share():
+    given = np.repeat(np.arange(384), [20_000] + [250] * 383)
+    held = np.bincount(given[_sample(given, 20_000, np.random.default_rng(0), 100)])
+    assert held[0] / 20_000 == pytest.approx(held[1:].mean() / 250, abs=0.01)
+
+
+def test_the_map_keeps_a_rare_condition_and_its_settings_say_how_many():
+    rng, field = np.random.default_rng(0), np.r_[np.arange(2000) % 8, 8 + np.arange(40) % 4]
+    objects = pd.DataFrame(rng.normal(size=(2040, 3)), columns=["f0", "f1", "f2"]).assign(
+        condition=np.where(field < 8, "ctrl", "rare"), image_file=[f"{f}.tif" for f in field]
+    )
+    fovs = objects[["condition", "image_file"]].drop_duplicates()
+    made = embed(
+        objects, fovs, features=["f0", "f1", "f2"], max_points=100, observation_unit="cell"
+    )
+    shown = made.points[made.points["umap1"].notna()]["condition"].value_counts()
+    assert shown.to_dict() == {"ctrl": 75, "rare": 25}  # by its share, 2
+    assert made.settings["least_of_each"] == 25
+
+
+def test_a_sampled_map_keeps_the_shares_of_conditions_that_are_not_rare():
+    given = np.repeat(["ctrl", "drug", "rare", "one"], [50_000, 20_000, 1_500, 1])
+    held = pd.Series(given[_sample(given, 10_000, np.random.default_rng(0), 1000)]).value_counts()
+    assert held["one"] == 1 and held["rare"] == 1000
+    assert held["ctrl"] / held["drug"] == pytest.approx(2.5, abs=0.01)
+    every = _sample(given, 100_000, np.random.default_rng(0), 1000)
+    assert len(every) == len(given)  # as they are when all fit
 
 
 def test_features_given_as_text_are_not_read_letter_by_letter():

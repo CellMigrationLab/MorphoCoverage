@@ -109,7 +109,10 @@ def map_text(
     points = points[points[x].notna()]
     held = sizes = ""
     drawn_from = len(embedding.points)
-    sampled = OVERALL["sampled"].format(every=f"{drawn_from:,}") if len(points) < drawn_from else ""
+    sampled = ""
+    if len(points) < drawn_from:
+        least = f"{settings['least_of_each']:,}"
+        sampled = OVERALL["sampled"].format(every=f"{drawn_from:,}", least=least)
     if CONDITION_COLUMN in points and points[CONDITION_COLUMN].nunique() > 1:
         counts = points[CONDITION_COLUMN].value_counts()
         counts = counts.reindex([c for c in figure.colours if c in counts.index])

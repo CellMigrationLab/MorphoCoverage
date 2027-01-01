@@ -724,7 +724,7 @@ data/
                            # file for file, the run's stamps removed (reference_compare.py); reference_job.py, one job
     simulations/           # simulations behind the report's tests and labels (test_choice.py, unbalanced.py,
                            # unusual_calibration.py, whole_table.py, beyond_the_mean.py, unpaired_welch.py, shapes.py,
-                           # group_repeatability.py, group_free.py, label_errors.py: wrong labels and the rare-state rules, tissue.py,
+                           # group_repeatability.py, group_free.py, false_islands.py: umap-learn's two layouts, label_errors.py: wrong labels and the rare-state rules, tissue.py,
                            # cell_chance.py: the cell-level test's chance without an effect,
                            # does_the_advice_hold.py: the report's advice followed, against the truth) and results;
                            # decisions/: the benchmark fixed before its runs (docs/common/validation.md, owner 2026-10-06)

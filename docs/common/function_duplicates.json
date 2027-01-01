@@ -128,6 +128,7 @@
    ],
    "CELLS": [
     "data.crick_idr.evidence_at_fixed_fields = 'number of cells'",
+    "data.simulations.false_islands = (1000, 3600, 10000)",
     "data.simulations.group_free = 2500",
     "data.simulations.group_repeatability = 40",
     "data.simulations.label_errors = (10, 40, 200)",
@@ -332,6 +333,7 @@
     "data.reference.reference = ('idr', 'lab', 'synthetic', 'morphobricks', 'scenario', 'owner')",
     "data.simulations.decisions.p1_few_values = {'even': {}, 'uneven': {'uneven': True}, 'skewed': {'cv': 0.8}, 'uneven_skewed':",
     "data.simulations.decisions.runner = ('core', 'stress', 'screening')",
+    "data.simulations.false_islands = ('4 features', '4 features, a clear group', '4 features, skewed', '9 features', ",
     "data.simulations.settings_search.run_simulations = ('named', 'embedding')",
     "sampling_unit.populations = ('main', 'group')",
     "workflows._entry_inventory = (SETTING, FROM_SETTINGS, FROM_EXPORT, FIXED)"
@@ -542,6 +544,7 @@
    ],
    "N_REPLICATES": [
     "data.simulations.beyond_the_mean = 400",
+    "data.simulations.false_islands = 10",
     "data.simulations.group_free = 10",
     "data.simulations.group_repeatability = 30",
     "data.simulations.shapes = 400",
@@ -652,6 +655,7 @@
     "data.lab.catalog = HERE / 'results'",
     "data.simulations.cell_chance = Path(__file__).resolve().parent / 'results' / 'cell_chance.csv'",
     "data.simulations.does_the_advice_hold = Path(__file__).resolve().parent / 'results'",
+    "data.simulations.false_islands = Path(__file__).resolve().parent / 'results'",
     "data.simulations.group_free = Path(__file__).resolve().parent / 'results'",
     "data.simulations.group_repeatability = Path(__file__).resolve().parent / 'results'",
     "data.simulations.label_errors = Path(__file__).resolve().parent / 'results'",

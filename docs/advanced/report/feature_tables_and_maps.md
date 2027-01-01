@@ -314,8 +314,9 @@ coloured by condition (the control in the first colour, no grey; past 12 conditi
 PCA of the robustly standardised features, each axis labelled with its share
 of the variance and the best-ranked features drawn as arrows of their
 loadings, so the axes read in features; and a UMAP (`umap-learn`, seeded by
-`random_state`; above 200,000 observations on a seeded sample of the same share
-of every condition). Both describe, they do not test: a separation is a
+`random_state`; above 200,000 observations on a seeded sample: the same
+share of every condition, but at least 1,000 of each, or all it has; fewer with more than 100 conditions, and
+the page says how many). Both describe, they do not test: a separation is a
 pattern to read with “Do the features differ between conditions?” tests, and on raw values a separation can
 be a batch between repeats, which `normalize="control_mean"` takes out.
 Under the page's PCA, one line per axis names its three strongest loadings
@@ -334,8 +335,9 @@ see which conditions they come from: their number, their share of the selection,
 the share chance would give and the ratio of the two. *Save these points (CSV)* writes the
 points drawn around, one row each: the map, the `observation` (its index in the observation
 table) and `label_id`, every column that names its field, a `field_key` that also keeps their
-types apart, and where the point is drawn. Only points the map holds are saved: a UMAP of
-more than 200,000 observations is made on a sample of them.
+types apart, and where the point is drawn. Only points the map holds are saved: above
+200,000 observations, the PCA and the UMAP of the page show the same sample of them, and say so. The PCA
+is still calculated on all. To see every observation, open the feature tables in a tool for larger data.
 A spreadsheet may read a name that starts with `=`, `+`, `-` or `@` as
 a formula: import that column as text. *Highlight* keeps one or more biological repeats,
 technical repeats, conditions or populations in view and dims the other points, for example to
