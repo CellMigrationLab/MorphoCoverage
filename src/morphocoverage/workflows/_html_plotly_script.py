@@ -7,11 +7,13 @@ theme; without plotly.js (``_html_plotly.plotly_js``) the static figures stay.""
 
 from __future__ import annotations
 
+from ._html_map_merge import MERGE_SCRIPT
+from ._html_map_pack import PACK_SCRIPT
 from ._html_map_script import MAP_SCRIPT
 from ._html_similar_script import SIMILAR_SCRIPT
 
 _FIGURES = r"""
-(function () {
+(async function () {
   if (typeof Plotly === 'undefined') return;
   var FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   // The matrices' colours: d diverging from the middle, p green when they pass.
@@ -317,4 +319,4 @@ _FIGURES = r"""
   }
 """
 
-PLOTLY_SCRIPT = _FIGURES + SIMILAR_SCRIPT + MAP_SCRIPT
+PLOTLY_SCRIPT = PACK_SCRIPT + _FIGURES + SIMILAR_SCRIPT + MERGE_SCRIPT + MAP_SCRIPT

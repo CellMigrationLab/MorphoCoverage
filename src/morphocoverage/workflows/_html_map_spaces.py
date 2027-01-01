@@ -19,7 +19,8 @@ from ..feature_tables import COMBINED
 from ._feature_space import space_names
 from ._missing_features import read_together
 
-# The most UMAPs run at once: each process holds umap-learn and numba (about 0.4 GB).
+# The most UMAPs run at once: each process holds umap-learn and numba (about 0.4 GB
+# for 5,000 observations, 0.5 GB for 50,000 and 1.4 GB for 200,000, with 10 features).
 UMAPS_BESIDE = 4
 # The rows of a map's points a UMAP placed, and their coordinates.
 Placed = tuple[np.ndarray, np.ndarray]

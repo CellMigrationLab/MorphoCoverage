@@ -278,7 +278,7 @@ predate audit 4.
 
 **Before a run, roughly.** `report` and `html_report` together take about
 0.6 s per feature and condition on 4 cores (the tests), about 8 s per condition
-(the page's figures) and about a minute for the UMAP and the rest: 300 features
+(the page's figures) and about a minute for the rest, the UMAP of up to 5,000 cells included: 300 features
 and 3 conditions about 10 min, 100 features and 41 conditions about 45 min, 5
 features and 151 conditions about 30 min. The guided session says its estimate
 before it starts. It is approximate, from constructed datasets of 5 to 300
@@ -298,6 +298,12 @@ repeats: 35 s with 11 measurements and 112 s with 161. On the same computer when
 reports took 81 s and 187 s or more. Half a minute of each is the same for any number of
 measurements (the UMAP, the figures and the page). Cells matter less than measurements: with 40
 measurements, four times the cells took 1.6 times as long.
+
+**Large datasets.** The UMAP reads every cell, up to 200,000, and a report makes one or two for each
+set of features, up to four at once. Its time grows faster than the number of cells. On real cells with 36
+features (JUMP pilot, 2027-01-01), one UMAP took 15 s for 28,399 cells and 5 min for 181,612, with
+2.7 GB of memory; on a busy computer, up to three times as long. A table with many more columns takes
+longer. The guided session's estimate counts the cells.
 
 `Setup.n_jobs` reaches every workflow, the report's replay of the stopping
 rules included (`sufficiency_report(..., n_jobs=)`, since audit 4), and the

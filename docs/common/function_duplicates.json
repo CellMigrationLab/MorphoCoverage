@@ -158,6 +158,7 @@
     "data.simulations.live_sampling.run = ['images', 'mean_error', 'bias', 'wrong_stop', 'off', 'wrong_stop_0.2', 'off_0.2",
     "sampling_unit.unpaired_text = ['feature', 'comparison', 'n', 'change', '95% interval', 't', 'df', 'p']",
     "sampling_unit.whole_table = ('table', 'condition', 'control', 'repeats', 'same_way', 'mean_projection', 't',",
+    "workflows._html_map_pack = ('x', 'y', 'cond', 'labels', 'obs', 'lid', 'pop', 'lab', 'fov')",
     "workflows._live_record = ('field', 'group', 'field_in_group', 'position', 'answer', 'repeat_number', 'pla",
     "workflows._unshared_repeats = ('condition', 'feature', 'd', 'p', 'repeats (condition, control)', 'repeats shar"
    ],
@@ -374,7 +375,7 @@
     "plots = 12"
    ],
    "MAX_POINTS": [
-    "embedding = 5000",
+    "embedding = 200000",
     "sampling_unit.populations = 20000",
     "separation = 2000",
     "workflows._html_plotly = 4000"
@@ -459,6 +460,10 @@
    "MORE_WELLS": [
     "sampling_unit.contrast_sampling = TEXT['more wells']",
     "sampling_unit.result_rules = TEXT['more wells']"
+   ],
+   "MOST": [
+    "workflows._html_map_pack = 2 ** 32 - 2",
+    "workflows.answers.short = 3"
    ],
    "NAME": [
     "data.simulations.decisions.manifest = 'run.json'",
@@ -562,6 +567,10 @@
    "PAPER": [
     "data.crick_idr.jcs_effect_fovs = {'idr0139': ('1093711385', 'J05', {'DMSO': 'O02', 'SN0212398523': 'E22', 'Leptom",
     "workflows._html_render = '<p class=\"paper\">'"
+   ],
+   "PARTS": [
+    "data.simulations.does_the_advice_hold = {'one': one, 'thirty': thirty, 'live': live}",
+    "workflows._html_map_pack = (1, 100, 10000)"
    ],
    "PERMUTATIONS": [
     "data.simulations.whole_table = 199",
@@ -887,6 +896,7 @@
     "workflows._html_across = conditions.TEXT.repeats",
     "workflows._html_curves = enough.TEXT.curves_legend",
     "workflows._html_enough_targets = enough.TEXT.declared",
+    "workflows._html_map_pack = overall.TEXT.merged",
     "workflows._html_methods = overall.TEXT.methods",
     "workflows._html_next = section('next_time')",
     "workflows._html_page = texts('page')",
