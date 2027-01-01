@@ -37,7 +37,7 @@ from ..statistics import (
     repeat_values,
     sd_upper_bound_factor,
 )
-from ._cell_sums import CellTest, cell_test, cell_tests
+from ._cell_sums import CellTest, cell_tests
 from ._null_counts import UNRESOLVED
 from ._text_bank import section
 from ._units import compared_units, control_label, sides, values_per_repeat
@@ -338,11 +338,8 @@ def _made_together(
         for columns in alike.values():
             condition = next(pooled[key]["condition"] for _, pooled in jobs if key in pooled)
             rng = group_rng(random_state, {"condition": condition})
-            if len(columns) == 1:  # alone, the sums of the smaller side are fewer
-                tests = [cell_test(*columns[0][1:], n_permutations, rng)]
-            else:
-                treated, control = (np.column_stack([c[i] for c in columns]) for i in (1, 2))
-                tests = cell_tests(treated, control, n_permutations, rng)
+            treated, control = (np.column_stack([c[i] for c in columns]) for i in (1, 2))
+            tests = cell_tests(treated, control, n_permutations, rng)
             made |= {(c[0], key): test for c, test in zip(columns, tests, strict=True)}
     return made
 

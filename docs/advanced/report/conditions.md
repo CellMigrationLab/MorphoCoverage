@@ -301,7 +301,7 @@ shuffles: 2000 for the readout's test as provided, 9999 in the feature screen,
 pairs with the control show the report's own d and p). The numbers are the same in every
 report (owner, 28 December 2026: no rerun with more shuffles when there are many features).
 It cannot fall below `1 / (B + 1)`.
-In the feature screen, the features of a condition are tested with the same shuffles of its cells (owner,
+In the feature screen, the features of a condition are tested with the same shuffles (owner,
 1 January 2027), as the shuffles say nothing of the values: each p is that of the same test, and a report
 of many cells takes about half the time. A balanced test, and a feature with missing values of its own, have
 their own shuffles, and take as long as before.

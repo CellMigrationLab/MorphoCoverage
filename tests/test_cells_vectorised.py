@@ -292,6 +292,19 @@ def _hard_values(kind: int, shape: tuple[int, int], rng: np.random.Generator) ->
     return values
 
 
+@pytest.mark.parametrize("keys_at_once", [2_000_000, 48 * 100])
+@pytest.mark.parametrize("treated", [5, 24, 43])
+def test_every_shuffle_of_every_block_is_counted(monkeypatch, treated, keys_at_once):
+    """Against the loop kept above: 499 shuffles in one block, and in five."""
+    monkeypatch.setattr(_cell_sums, "_KEYS_AT_ONCE", keys_at_once)
+    values = np.random.default_rng(treated).normal(size=(48, 4))
+    values[:treated] += [0, 0.3, 0.6, 2]
+    together = cell_tests(values[:treated], values[treated:], 499, np.random.default_rng(3))
+    for column, test in zip(values.T, together, strict=True):
+        sides = column[:treated], column[treated:]
+        assert test[:2] == _old_cell_randomization(*sides, 499, np.random.default_rng(3))
+
+
 @pytest.mark.parametrize("kind", range(8))
 @pytest.mark.parametrize("treated", [5, 24, 43])
 def test_tests_made_together_are_the_single_test_with_the_same_shuffles(kind, treated):
