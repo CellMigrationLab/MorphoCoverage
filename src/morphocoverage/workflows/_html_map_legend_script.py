@@ -65,6 +65,13 @@ MAP_LEGEND_SCRIPT = r"""    // The legend box: written again at each draw, from 
       var feature = state.colour !== 'condition' && state.colour !== '@population' &&
         set.z && set.z[state.colour];
       out += colourLines(set, feature);
+      if (large(set)) {
+        var middle = 6;
+        out += line(svg(44, [1, 10, 100].map(function (n) {
+          var r = 3.5 * wider(n), x = middle; middle += 15;
+          return '<circle cx="' + x + '" cy="7" r="' + r + '" fill="currentColor"/>';
+        }).join('')), data.merged_words.sizes);
+      }
       if (state.method === 'PCA') {
         out += line('', 'Close together: similar in these two directions, which show ' +
           [set.xlabel, set.ylabel].map(function (t) { return (/[\d.]+%/.exec(t) || [''])[0]; })

@@ -40,7 +40,7 @@ MAP_SCRIPT = (
     var drawn = null, drawnOn = '';
     // A large map: the observations each dot holds, the part shown, the map it was zoomed on; and
     // the map and colours last drawn.
-    var dots = {}, frame = null, zoom = null, zoomOn = '', last = '';
+    var dots = {}, frame = null, zoom = null, zoomOn = '', last = '', inView = 0;
     function onMap() { return [state.table, state.method, state.values].join('|'); }
     var node = viz.querySelector('.pl-embed'), panel = viz.querySelector('.selection');
     var caption = viz.closest('section').querySelector('.map-caption');
@@ -221,6 +221,8 @@ MAP_SCRIPT = (
       made.forEach(function (dot) {
         if (marker.symbol === undefined)
           dots[dot.at] = dot.all.map(function (place) { return index[place]; });
+        if (marker.symbol === undefined && dot.x >= frame.x[0] && dot.x <= frame.x[1] &&
+          dot.y >= frame.y[0] && dot.y <= frame.y[1]) inView += 1;
       });
       return { x: made.map(function (dot) { return dot.x; }),
         y: made.map(function (dot) { return dot.y; }),
@@ -365,7 +367,7 @@ MAP_SCRIPT = (
       if (zoomOn !== onMap()) zoom = null;
       if (zoom) { shown.x = zoom.x; shown.y = zoom.y; }
       var held = node._fullLayout;
-      dots = {};
+      dots = {}; inView = 0;
       frame = { x: shown.x, y: shown.y, across: held && held.xaxis ? held.xaxis._length : 560,
         down: held && held.yaxis ? held.yaxis._length : 440 };
       // The arrows keep their directions and relative lengths, and end inside the frame.
@@ -427,7 +429,7 @@ MAP_SCRIPT = (
         ' outside this view. Zoom out (\u2212) to see ' + (shown.out === 1 ? 'it.' : 'them.');
       if (large(set)) outside.textContent = data.merged_words.note
         .replace('{n}', thousands(set.x.length))
-        .replace('{dots}', thousands(Object.keys(dots).length)) + ' ' + outside.textContent;
+        .replace('{dots}', thousands(inView)) + ' ' + outside.textContent;
       light.describe(set);
       var now = [onMap(), state.colour, state.pick].join('|');
       if (now === last) keepVisible(traces, node.data);

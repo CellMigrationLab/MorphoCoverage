@@ -19,8 +19,8 @@ MERGE_SCRIPT = r"""
   function mergeDots(set, index, frame, lit) {
     var wide = DOT * (frame.x[1] - frame.x[0]) / frame.across;
     var high = DOT * (frame.y[1] - frame.y[0]) / frame.down, dots = new Map();
-    index.forEach(function (i, place) {
-      var key = [Math.floor((set.x[i] - frame.x[0]) / wide),
+    nearView(set, index, frame).forEach(function (place) {
+      var i = index[place], key = [Math.floor((set.x[i] - frame.x[0]) / wide),
         Math.floor((set.y[i] - frame.y[0]) / high), set.cond[i], lit ? +lit[i] : 0].join();
       var dot = dots.get(key);
       if (!dot) dots.set(key, dot = { at: i, x: 0, y: 0, all: [], lit: lit ? +lit[i] : 0 });
@@ -31,12 +31,27 @@ MERGE_SCRIPT = r"""
       return dot;
     }).sort(function (a, b) { return a.lit - b.lit; });
   }
+  // The places of ``index`` near the part of the map shown (half a view around it), which are all
+  // that is drawn; one at least, or the legend would lose its name.
+  function nearView(set, index, frame) {
+    function beside(range, v) {
+      var half = (range[1] - range[0]) / 2;
+      return v >= range[0] - half && v <= range[1] + half;
+    }
+    var found = [];
+    index.forEach(function (i, place) {
+      if (beside(frame.x, set.x[i]) && beside(frame.y, set.y[i])) found.push(place);
+    });
+    return found.length || !index.length ? found : [0];
+  }
   function medianOf(values) {
     var known = values.filter(function (v) { return v !== null; }).sort(function (a, b) {
       return a - b; }), half = known.length >> 1;
     if (!known.length) return null;
     return known.length % 2 ? known[half] : (known[half - 1] + known[half]) / 2;
   }
+  // How many times as wide as one observation's a dot of ``n`` is.
+  function wider(n) { return 1 + GROWS * Math.log10(n); }
   // A marker for the dots: larger with more; the median of a colour scale; one opacity, as the
   // observations of a dot are all highlighted or all not.
   function mergedMarker(marker, dots) {
@@ -44,10 +59,9 @@ MERGE_SCRIPT = r"""
       return Array.isArray(values) ? dots.map(function (dot) {
         return act(dot.all.map(function (place) { return values[place]; })); }) : values;
     }
-    return Object.assign({}, marker, { color: each(marker.color, medianOf),
+    return Object.assign({ line: { width: 0 } }, marker, { color: each(marker.color, medianOf),
       opacity: each(marker.opacity, function (v) { return v[0]; }),
-      size: dots.map(function (dot) {
-        return marker.size * (0.75 + GROWS * Math.log10(dot.all.length)); }) });
+      size: dots.map(function (dot) { return marker.size * wider(dot.all.length); }) });
   }
   // The observations of a map inside the shapes drawn on it (Plotly's selections: a closed path,
   // or a rectangle). A path may have several parts; a hole is inside an even number of them.

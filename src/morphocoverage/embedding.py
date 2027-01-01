@@ -53,8 +53,8 @@ from .schema import ValidatedInput, fov_positions, validate_input_tables
 from .statistics import MAD_TO_SD_ROUNDED, robust_sd
 
 MIN_FEATURES = 3
-# Of a UMAP: every observation up to here (owner, 31 December 2026), which takes a minute or more;
-# above, a sample.
+# Of a UMAP: every observation up to here (owner, 31 December 2026), which takes about a minute
+# for 50,000 and a quarter of an hour for 180,000; above, a sample.
 MAX_POINTS = 200_000
 N_NEIGHBORS = 15
 MIN_DIST = 0.1

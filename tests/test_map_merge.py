@@ -131,7 +131,7 @@ def test_near_dots_of_one_condition_are_merged_and_every_observation_counted_onc
     script = f"""{MERGE_SCRIPT}
       const frame = {{ x: [0, 100], y: [0, 100], across: 700, down: 700 }};
       const index = [0, 1, 2, 3, 4, 5], near = mergeDots(given, index, frame, null);
-      const zoomed = mergeDots(given, index, {{ ...frame, x: [0, 1], y: [0, 1] }}, null);
+      const zoomed = mergeDots(given, index, {{ ...frame, across: 7e5, down: 7e5 }}, null);
       const lit = mergeDots(given, index, frame, [false, true, false, false, false, false]);
       const marker = {{ size: 6, color: [1, 3, null, 5, 7, 9] }};
       console.log(JSON.stringify({{ near, zoomed: zoomed.length, lit: lit.map(d => d.all),
@@ -144,8 +144,21 @@ def test_near_dots_of_one_condition_are_merged_and_every_observation_counted_onc
     # One highlighted observation is a dot of its own, over the others.
     assert found["lit"] == [[0], [2, 3], [4], [5], [1]]
     assert found["marker"]["color"] == [2, 5, 7, 9]  # the median, a missing value left out
-    assert found["marker"]["size"][0] > found["marker"]["size"][2]
+    # Alone, an observation is as large as on a small map, and without an outline of its own.
+    assert found["marker"]["size"][0] > found["marker"]["size"][2] == 6
+    assert found["marker"]["line"] == {"width": 0}
     assert found["plain"]["color"] == "red" and found["plain"]["opacity"] == 0.5
+
+
+@needs_node
+def test_only_the_observations_near_the_view_are_made_into_dots():
+    script = f"""{MERGE_SCRIPT}
+      const frame = {{ x: [0, 1], y: [0, 1], across: 700, down: 700 }};
+      const away = {{ ...frame, x: [200, 201] }}, index = [0, 1, 2, 3, 4, 5];
+      const held = at => mergeDots(given, index, at, null).map(d => d.all);
+      console.log(JSON.stringify([held(frame), held(away), mergeDots(given, [], away, null)]));"""
+    # Away from all of them one is kept, so its condition stays in the legend.
+    assert _node(script, MADE) == [[[0], [1], [5]], [[0]], []]
 
 
 @needs_node
@@ -186,6 +199,6 @@ def test_the_page_script_is_read_by_a_browser_engine():
 def test_the_estimate_of_the_run_time_counts_the_observations():
     assert rough_runtime(10, 2, observations=5000) == rough_runtime(10, 2)
     more = rough_runtime(10, 2, observations=100_000) - rough_runtime(10, 2)
-    assert 60 < more < 300
+    assert 5 * 60 < more < 10 * 60
     most = rough_runtime(10, 2, observations=MAX_POINTS)
     assert rough_runtime(10, 2, observations=10 * MAX_POINTS) == most

@@ -336,14 +336,7 @@ points drawn around, one row each: the map, the `observation` (its index in the 
 table) and `label_id`, every column that names its field, a `field_key` that also keeps their
 types apart, and where the point is drawn. Only points the map holds are saved: a UMAP of
 more than 200,000 observations is made on a sample of them.
-
-**On a map of more than 5,000 observations**, those of one condition closer than a dot are drawn as one
-dot, larger the more it holds; the line under the map says how many observations are in how many dots.
-Zoom in to separate them. The hover says how many are in the dot and names one of them. Coloured by a
-feature, a dot has the median of its observations. *Highlight* never puts a highlighted observation and
-another in one dot. The points drawn around are the observations inside the line, whatever dot they are
-in, and every count and file reads the observations. Such a page needs a browser of 2023 or later.
- A spreadsheet may read a name that starts with `=`, `+`, `-` or `@` as
+A spreadsheet may read a name that starts with `=`, `+`, `-` or `@` as
 a formula: import that column as text. *Highlight* keeps one or more biological repeats,
 technical repeats, conditions or populations in view and dims the other points, for example to
 see whether a group appears in every repeat. It computes nothing again. The line under it counts
@@ -352,6 +345,13 @@ group the report found, nor a test. Under each map, one line says
 how far the conditions, and the repeats, separate in it (owner, 2026-10-05 and 2026-10-06),
 a description with no p-value; with one condition the page says there is nothing to separate
 instead of explaining the line (audit 10, owner, 2026-10-06):
+
+**On a map of more than 5,000 observations**, those of one condition closer than a dot are drawn as one
+dot, larger the more it holds; the line under the map says how many observations are in how many dots.
+Zoom in to separate them. The hover says how many are in the dot and names one of them. Coloured by a
+feature, a dot has the median of its observations. *Highlight* never puts a highlighted observation and
+another in one dot. The points drawn around are the observations inside the line, whatever dot they are
+in, and every count and file reads the observations. Such a page needs a browser of 2023 or later.
 
 - **by condition**: of each observation's 10 nearest neighbours among the other
   observations of its biological repeat, the share that have its condition, against that
