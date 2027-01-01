@@ -301,9 +301,9 @@ measurements, four times the cells took 1.6 times as long.
 
 **Large datasets.** The UMAP reads every cell, up to 200,000, and a report makes one or two for each
 set of features, up to four at once. Its time grows faster than the number of cells. On real cells with 36
-features (JUMP pilot, 2027-01-01), one UMAP took 24 s of processor time for 28,399 cells and 16 min for
-181,612, with 2.7 GB of memory; a table with
-many more columns takes longer. The guided session's estimate counts the cells.
+features (JUMP pilot, 2027-01-01), one UMAP took 15 s for 28,399 cells and 5 min for 181,612, with
+2.7 GB of memory; on a busy computer, up to three times as long. A table with many more columns takes
+longer. The guided session's estimate counts the cells.
 
 `Setup.n_jobs` reaches every workflow, the report's replay of the stopping
 rules included (`sufficiency_report(..., n_jobs=)`, since audit 4), and the

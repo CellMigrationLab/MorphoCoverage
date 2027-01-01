@@ -21,10 +21,11 @@ SECONDS_FIXED = 60.0
 SECONDS_PER_TABLE = 40.0
 SECONDS_PER_TABLE_COLUMN = 0.06
 # Each UMAP reads every observation (owner, 31 December 2026), and its time grows faster than they
-# do: 24 s of processor time for 28,399 real cells with 36 features and 16 min for 181,612 (JUMP
-# pilot, 1 January 2027). The seconds for n of them: n * SECONDS_PER_MAPPED * (1 + (n / BENDS)^2).
-# A feature space has two maps, one for each way to show its values.
-SECONDS_PER_MAPPED, BENDS = 0.0008, 75_000
+# do: 15 s for 28,399 real cells with 36 features and 5 min for 181,612 (JUMP pilot, 1 January
+# 2027, on a quiet computer; a busy one took up to three times as long). The seconds for n
+# of them: n * SECONDS_PER_MAPPED * (1 + (n / BENDS)^2). A feature space has two maps, one for
+# each way to show its values.
+SECONDS_PER_MAPPED, BENDS = 0.0005, 120_000
 MAPPED_BEFORE, MAPS_PER_SPACE = 5000, 2
 
 
