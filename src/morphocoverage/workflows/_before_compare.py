@@ -7,10 +7,11 @@ read in one place (``_entry_export.read_findings``) with preprocessing's own ``p
 no second format, and nothing is judged again. A feature table that lies in the output of the
 program that measured it brings the file of that output (``_entry_input.table_findings``).
 
-The card holds a row for every kind of finding, with where and what to do; without the file, how
-to run preprocessing. The answer is ``answers.images``'. No test, number or marker changes.
-Pixel sizes that differ or are missing are said again beside the numbers they enter
-(``size_note``).
+The card holds a row for every kind of finding, with where and what to do; the page's other notes,
+which cannot look like a difference between conditions, are named in its Details and never counted.
+Without the file, the card says how to run preprocessing. The answer is ``answers.images``'. No
+test, number or marker changes. Pixel sizes that differ or are missing are said again beside the
+numbers they enter (``size_note``).
 """
 
 from __future__ import annotations
@@ -45,7 +46,8 @@ class Listed(NamedTuple):
 
 @dataclass(frozen=True)
 class Findings:
-    """preprocessing's findings (``listed``), its texts on what it did not check (``unchecked``)
+    """preprocessing's findings to solve first (``listed``), its other findings and notes
+    (``others``), its texts on what it did not check (``unchecked``)
     and the ``page`` that says more (None when the feature output does not name its
     preprocessing run); ``unknown``: why they are not known, when no file could be read."""
 
@@ -53,6 +55,13 @@ class Findings:
     unchecked: tuple[str, ...]
     page: str | None = None
     unknown: str | None = None
+    others: tuple[Listed, ...] = ()
+
+    @property
+    def lost(self) -> tuple[str, ...]:
+        """The warning that a list of findings was made and cannot be used (empty otherwise): the
+        one sentence of the page, the text reports and the terminal."""
+        return () if self.unknown in (None, TEXT.said["no file"]) else (TEXT.said["lost"],)
 
     def images(self) -> list[str]:
         """The names of the images that the findings name, without folder and ending."""
@@ -63,19 +72,33 @@ class Findings:
 NOT_PASSED_ON = Findings((), (), unknown=TEXT.said["no file"])
 
 
+def parsed_findings(data: bytes, run_folder: str | None) -> Findings:
+    """The findings in a ``report_findings.json``; one of another version is not known, with why."""
+    from morphobricks_preprocessing import parse_findings
+
+    try:
+        _, found = parse_findings(data)
+    except ValueError as error:  # fallback: said as not known
+        return Findings((), (), unknown=TEXT.said["not read"].format(why=error))
+    return findings_of(found, run_folder)
+
+
 def findings_of(found: Any, run_folder: str | None) -> Findings:
     """What preprocessing's ``ReportFindings`` say, for the box, with the page of ``run_folder``."""
-    listed = tuple(
-        Listed(
-            f.title,
-            f.code,
-            _where(f.conditions or (), (*f.masks, *f.channels)),
-            tuple(f.images),
+    listed, others = (
+        tuple(
+            Listed(
+                f.title,
+                f.code,
+                _where(f.conditions or (), (*f.masks, *f.channels)),
+                tuple(f.images),
+            )
+            for f in held
         )
-        for f in found.findings
+        for held in (found.findings, found.others)
     )
     page = None if run_folder is None else f"{PurePath(run_folder).name}/report.html"
-    return Findings(listed, found.not_checked, page)
+    return Findings(listed, found.not_checked, page, others=others)
 
 
 def _where(conditions: Sequence[str], parts: Sequence[str]) -> str:
@@ -94,16 +117,32 @@ def unchecked_images(findings: Findings) -> list[str]:
 
 
 def findings_text(findings: Findings | None, words: Words) -> list[str]:
-    """What preprocessing found, as the text report's first paragraph (none without its file)."""
+    """What preprocessing found, as the text report's first paragraph (none without its file), or
+    the warning that its file cannot be used."""
     if findings is None or findings.unknown is not None:
-        return []
+        lost = () if findings is None else findings.lost
+        return [f"{CAUTION} {TEXT.title}\n{wrap(said, '  ')}" for said in lost]
     rows, unchecked = finding_rows(findings, words), unchecked_images(findings)
     status, said = answer(words, len(rows), bool(unchecked))
     lines = [f"{status.marker} {TEXT.title}", wrap(said, "  ")]
     for what, where, todo in rows:
-        place = f" ({'; '.join(where)})" if where else ""
-        lines.append(wrap(f"- {what}{place}. {todo}", "  ", hang=4))
-    return ["\n".join([*lines, *(wrap(line, "  ") for line in unchecked)])]
+        lines.append(wrap(f"- {_with_place(what, where)}. {todo}", "  ", hang=4))
+    lines += [wrap(line, "  ") for line in unchecked]
+    if notes := other_notes(findings, words):
+        lines.append(f"  {TEXT.said['notes']}:")
+        lines += [wrap(f"- {note}", "  ", hang=4) for note in notes]
+    return ["\n".join(lines)]
+
+
+def other_notes(findings: Findings, words: Words) -> list[str]:
+    """The other notes of preprocessing's page, a line each: named, never counted."""
+    rows = finding_rows(replace(findings, listed=findings.others), words)
+    return [_with_place(what, where) for what, where, _ in rows]
+
+
+def _with_place(what: str, where: Sequence[str]) -> str:
+    """What was found, and where when it is known."""
+    return f"{what} ({'; '.join(where)})" if where else what
 
 
 # A unit that a pixel size enters: ``um``, ``um^2``, ``px^2``, ``1/um``.
@@ -181,6 +220,8 @@ __all__ = [
     "finding_rows",
     "findings_of",
     "findings_text",
+    "other_notes",
+    "parsed_findings",
     "size_note",
     "unchecked_images",
     "with_findings",

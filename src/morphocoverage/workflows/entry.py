@@ -481,7 +481,7 @@ def run_folder(
     if isinstance(source, FeatureOutput):  # said of these features, an output reused too
         for note in source.notes:
             warnings.warn(note, ProducerRecordWarning, stacklevel=2)
-    for note in live_only(prepared.setup):
+    for note in (*live_only(prepared.setup), *prepared.findings.lost):
         warnings.warn(note, UserWarning, stacklevel=2)
     target = default_output(source.path, BRICK_ID) if output is None else Path(output)
     target = check_output_place(target, source.path)

@@ -86,7 +86,7 @@ Next experiment: Fields: at least 5 for each condition in each repeat, to know h
 
 ## ➖ Not known Any issues with your images?
 
-Not known: preprocessing was not run, or its results were not found. Details say how to run it.
+Not known: preprocessing was not run, or its results were not found or cannot be read. Details say how to run it.
 
 The preprocessing program checks the images and the outlines drawn on them. A problem here can create a false difference or hide a real one.
 
