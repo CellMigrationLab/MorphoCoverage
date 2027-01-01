@@ -70,7 +70,7 @@ from .._wording import count
 from ..applicability import measured_only
 from ..described import COVERAGE_FILE, CoverageRecord, coverage_from_text
 from ..feature_tables import EXPLAINABLE_TAG
-from ._before_compare import NOT_PASSED_ON, Findings, findings_of
+from ._before_compare import NOT_PASSED_ON, Findings, parsed_findings
 from ._entry_measured import (
     ROWS,
     checked_rows,
@@ -440,16 +440,16 @@ def verified_read(
 
 def read_findings(output: FeatureOutput) -> tuple[Findings, dict[str, str]]:
     """preprocessing's findings the output passes on, and the digest of the file read, by its
-    name (``NOT_PASSED_ON`` when its record lists none). A file that is not the one recorded, or
-    not as preprocessing writes it, is refused as every file of the output is
-    (``verified_read``)."""
+    name (``NOT_PASSED_ON`` when its record lists none). A file that is not the one recorded is
+    refused as every file of the output is (``verified_read``); one of another version of
+    preprocessing is not known, with why: the measurements beside it are still good."""
     if FINDINGS_FILE not in output.digests:
         return NOT_PASSED_ON, {}
-    from morphobricks_preprocessing import parse_findings  # from the next preprocessing on
-
-    path, what = output.path / FINDINGS_FILE, "findings of preprocessing"
-    (_, found), digest = verified_read(output, path, what, lambda h: parse_findings(h.read()))
-    return findings_of(found, output.producer.run_folder), {FINDINGS_FILE: digest}
+    path, folder = output.path / FINDINGS_FILE, output.producer.run_folder
+    findings, digest = verified_read(
+        output, path, "findings of preprocessing", lambda h: parsed_findings(h.read(), folder)
+    )
+    return findings, {FINDINGS_FILE: digest}
 
 
 def _checked_record(record: Mapping[str, Any], source: Path) -> None:

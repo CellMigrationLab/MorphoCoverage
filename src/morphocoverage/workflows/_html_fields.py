@@ -13,10 +13,11 @@ import html
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from .._style import CAUTION
 from ..metadata import CONDITION_COLUMN, REPEAT_COLUMN
 from ..retrospective.inspection_text import _elsewhere, _skipped
 from ..sampling_unit.acquisition import ANOMALY_Z
-from ._before_compare import Findings, finding_rows, unchecked_images
+from ._before_compare import Findings, finding_rows, other_notes, unchecked_images
 from ._flagged_fields import Flag
 from ._html_card import general
 from ._html_next import fields_next
@@ -43,8 +44,10 @@ def _run_it() -> str:
 def images_body(findings: Findings | None, words: Words) -> tuple[str, str]:
     """The card's table and its Details."""
     if findings is None or findings.unknown is not None:
-        why = "" if findings is None else f"<p>Not found: {html.escape(findings.unknown)}.</p>"
-        return "", why + _run_it()
+        if findings is None:
+            return "", _run_it()
+        lost = "".join(f'<p class="note">{CAUTION} {html.escape(s)}</p>' for s in findings.lost)
+        return lost, f"<p>Why: {html.escape(findings.unknown)}.</p>{_run_it()}"
     rows = [
         (html.escape(what), "<br>".join(html.escape(s) for s in where) or "–", html.escape(todo))
         for what, where, todo in finding_rows(findings, words)
@@ -55,13 +58,19 @@ def images_body(findings: Findings | None, words: Words) -> tuple[str, str]:
         view += todo_table(rows, "What may be wrong", "Where", "What to do")
     if rows and findings.page is not None:
         view += f"<p>{html.escape(images.TEXT.outlines.format(page=findings.page))}</p>"
-    return view, not_checked(unchecked_images(findings))
+    details = not_checked(unchecked_images(findings))
+    return view, details + _headed(images.TEXT.said["notes"], other_notes(findings, words))
 
 
 def not_checked(unchecked: Sequence[str]) -> str:
     """What was not checked, and why, for the Details of a card."""
-    details = "".join(f"<p>{html.escape(line)}</p>" for line in unchecked)
-    return f"<h3>What was not checked</h3>{details}" if details else ""
+    return _headed("What was not checked", unchecked)
+
+
+def _headed(title: str, lines: Sequence[str]) -> str:
+    """Lines of text under a heading; empty without any."""
+    said = "".join(f"<p>{html.escape(line)}</p>" for line in lines)
+    return f"<h3>{html.escape(title)}</h3>{said}" if said else ""
 
 
 def todo_table(rows: Sequence[Sequence[str]], *heads: str) -> str:
