@@ -96,6 +96,36 @@ def test_the_page_reads_back_every_value_exactly():
     assert _read_back(data) == data["sets"]
 
 
+def _columns(n: int) -> dict[str, list]:
+    """Columns of every sort the maps hold, and ones that numbers alone do not."""
+    rng = np.random.default_rng(0)
+    return {
+        "positions": [round(float(v), 4) for v in rng.normal(size=n) * 1000],
+        "values": [
+            None if i % 7 == 0 else round(float(v), 2) for i, v in enumerate(rng.normal(size=n))
+        ],
+        "ids": [int(v) for v in rng.integers(0, 2**40, n)],
+        "ids past a float": [2**53 + int(v) for v in rng.integers(0, 9, n)],
+        "far apart": [i * 2**33 for i in range(n)],
+        "unrounded": [float(v) for v in rng.normal(size=n)],
+        "missing": [None] * n,
+        "not a number": [float("nan"), *[1.5] * (n - 1)],
+        "true": [i % 2 == 0 for i in range(n)],
+        "mixed": [(1, True, None, "x", 2.5)[i % 5] for i in range(n)],
+    }
+
+
+@pytest.mark.parametrize("name", _columns(5))
+def test_a_column_is_written_the_same_all_at_once_and_one_by_one(name, monkeypatch):
+    values, written = _columns(50)[name], []
+    for slow in (False, True):
+        if slow:
+            monkeypatch.setattr(pack, "_array_parts", lambda _: None)
+        block = pack._Block()
+        written.append((repr(pack._column(values, block)), block.parts))
+    assert written[0] == written[1]
+
+
 @needs_node
 def test_a_missing_label_id_leaves_the_others_exact():
     """They were rounded as measurements are: label 2 was saved as 1.99165."""

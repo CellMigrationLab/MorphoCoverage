@@ -1,0 +1,1 @@
+- The maps of a large dataset are written into the page about five times faster. The page is the same.

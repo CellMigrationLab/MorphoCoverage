@@ -51,23 +51,51 @@ def _column(values: Sequence[Any], block: _Block) -> dict[str, Any]:
     """One column's place. A number is written as its whole parts (``per`` to one) above the
     lowest, plus 1: 0 is a missing value. A text, or any column that whole parts do not hold
     exactly, as its place in the list of its ``kinds``."""
-    found = _parts(values)
+    found = _array_parts(values) or _listed_parts(values)
     if found is None:
         kinds: dict[Any, int] = {}
         places = [kinds.setdefault((type(v), v), len(kinds)) for v in values]
         return _column(places, block) | {"kinds": [value for _, value in kinds]}
-    per, whole = found
-    known = [v for v in whole if v is not None]
-    low = min(known, default=0)
-    most = max(known, default=0) - low + 1
-    numbers = np.array([0 if v is None else v - low + 1 for v in whole], dtype=np.int64)
+    per, whole, missing = found
+    known = whole[~missing]
+    low, top = (int(known.min()), int(known.max())) if len(known) else (0, 0)
+    most = top - low + 1
+    numbers = np.where(missing, 0, whole - low + 1)
     kept = numbers.astype(np.min_scalar_type(most)).astype(f"<u{np.min_scalar_type(most).itemsize}")
     place = {"at": block.add(kept), "n": len(values), "type": kept.dtype.str[1:], "low": low}
     return place | ({"per": per} if per > 1 else {})
 
 
-def _parts(values: Sequence[Any]) -> tuple[int, list[int | None]] | None:
-    """``values`` as whole parts and how many make one; None when that would change a value."""
+# A column's whole parts, how many make one, and where a value is missing.
+Parts = tuple[int, np.ndarray, np.ndarray]
+NUMBERS = {int, float, type(None)}
+
+
+def _array_parts(values: Sequence[Any]) -> Parts | None:
+    """``_listed_parts`` of a column of plain numbers, all at once; None when it holds anything
+    else, or a whole number that a float does not hold, for the slower way."""
+    if not set(map(type, values)) <= NUMBERS:
+        return None
+    numbers = np.array(values, dtype=float)
+    missing = np.isnan(numbers)
+    if int(missing.sum()) != list(values).count(None):  # a NaN is not a missing value
+        return None
+    known = numbers[~missing]
+    if not (np.abs(known) < 2**53 / PARTS[-1]).all():
+        return None
+    for per in PARTS:
+        whole = np.round(known * per)
+        if (whole / per == known).all():
+            if len(whole) and whole.max() - whole.min() > MOST:
+                return None
+            placed = np.zeros(len(numbers), dtype=np.int64)
+            placed[~missing] = whole.astype(np.int64)
+            return per, placed, missing
+    return None
+
+
+def _listed_parts(values: Sequence[Any]) -> Parts | None:
+    """``values`` as whole parts; None when that would change a value."""
     known = [v for v in values if v is not None]
     if any(isinstance(v, bool) or not isinstance(v, Real) for v in known):
         return None
@@ -78,8 +106,12 @@ def _parts(values: Sequence[Any]) -> tuple[int, list[int | None]] | None:
         if all(w / per == v for w, v in zip(whole, known, strict=True)):
             if whole and max(whole) - min(whole) > MOST:
                 return None
+            if whole and max(map(abs, whole)) >= 2**63:
+                return None
             each = iter(whole)
-            return per, [None if v is None else next(each) for v in values]
+            missing = np.array([v is None for v in values], dtype=bool)
+            placed = [0 if v is None else next(each) for v in values]
+            return per, np.array(placed, dtype=np.int64), missing
     return None
 
 
