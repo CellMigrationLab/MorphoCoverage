@@ -57,7 +57,7 @@ from .statistics import MAD_TO_SD_ROUNDED, robust_sd
 MIN_FEATURES = 3
 # Of a map: every observation up to here (owner, 31 December 2026 and 1 January 2027); above, a
 # sample, which holds at least ``LEAST_OF_EACH`` of each condition, or all it has (fewer with more
-# than 200 conditions: ``least_of_each``).
+# than 100 conditions: ``least_of_each``).
 MAX_POINTS = 200_000
 LEAST_OF_EACH = 1000
 N_NEIGHBORS = 15
@@ -65,7 +65,7 @@ MIN_DIST = 0.1
 # umap-learn 0.6's ``compatibility_layout`` (owner, 2026-11-26, #644; 2027-01-01): True is the 0.5
 # layout and today's default; it is passed explicitly so no installed version decides it. ``False``,
 # the layout umap-learn plans as its default, is several times faster, but draws islands that are
-# not there (``data/simulations/false_islands.py``), and no setting of it tried prevents that.
+# not there (``data/simulations/false_islands.py``).
 COMPATIBILITY_LAYOUT = True
 # The principal components that a map of a wider table reads: the noise of hundreds of columns
 # hides small groups.
@@ -239,8 +239,9 @@ def _sample(
 
 def least_of_each(conditions: int, max_points: int, least: int = LEAST_OF_EACH) -> int:
     """The fewest observations of each of ``conditions`` that a map of ``max_points`` shows (all of
-    a smaller one): ``least``, or an equal part when that is more than fits."""
-    return min(least, max_points // max(conditions, 1))
+    a smaller one): ``least``, or fewer so that these take half of the places at most. The others
+    are shared, or a large control among hundreds of conditions would nearly vanish (#978)."""
+    return max(1, min(least, max_points // (2 * max(conditions, 1))))
 
 
 def _shares(sizes: np.ndarray, total: int, least: int) -> list[int]:

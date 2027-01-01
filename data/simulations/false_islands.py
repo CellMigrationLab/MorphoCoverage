@@ -7,6 +7,9 @@ of 15 cells or more, that stands apart on the map: no cell of it lies within ``A
 typical distance of a cell to its 5th neighbour from the rest. The clear group is left out: it is
 real.
 
+These kinds are not every kind: with three features, or very skewed ones, the old layout can draw
+false islands too, less often than the new one (an independent review, 1 January 2027).
+
 One row per kind, number of cells and layout in ``results/false_islands.csv``, over ``N_REPLICATES``
 data sets: how often a map has a false island, how many it has, and their share of the cells.
 

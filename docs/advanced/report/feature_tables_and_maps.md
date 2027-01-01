@@ -316,7 +316,7 @@ of the variance and the best-ranked features drawn as arrows of their
 loadings, so the axes read in features; and a UMAP (`umap-learn`, seeded by
 `random_state`, on the first 30 principal components of a wider table; above 200,000 observations
 on a seeded sample: the same share of every condition, but at least 1,000 of each, or all it has; fewer with
-more than 200 conditions, and the page says how many). Both describe, they do not test: a separation is a
+more than 100 conditions, and the page says how many). Both describe, they do not test: a separation is a
 pattern to read with “Do the features differ between conditions?” tests, and on raw values a separation can
 be a batch between repeats, which `normalize="control_mean"` takes out.
 Under the page's PCA, one line per axis names its three strongest loadings

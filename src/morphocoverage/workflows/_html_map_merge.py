@@ -90,6 +90,12 @@ MERGE_SCRIPT = r"""
     });
     return found;
   }
+  // That a map (``set``) shows a part of its observations, in the page's ``words``; else empty.
+  function partShown(set, words) {
+    function said(n) { return n.toLocaleString('en-US'); }
+    return !set.all ? '' : words.replace('{n}', said(set.x.length))
+      .replace('{all}', said(set.all)).replace('{least}', said(set.least)) + ' ';
+  }
   // What the reader hid or showed in the legend (``was``: the traces drawn before), kept.
   function keepVisible(traces, was) {
     function key(trace) {
