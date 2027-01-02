@@ -11,8 +11,20 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from morphocoverage.sampling_unit import _balanced, contrast_cells, feature_discovery
-from morphocoverage.sampling_unit.contrast_cells import balanced_draws, cell_randomization
+from morphocoverage.sampling_unit import (
+    _balanced,
+    _cell_sums,
+    _discovery_tests,
+    contrast_cells,
+    feature_discovery,
+)
+from morphocoverage.sampling_unit._cell_sums import cell_test, cell_tests
+from morphocoverage.sampling_unit.contrast_cells import (
+    balanced_draws,
+    cell_randomization,
+    provided_sides,
+    trusted_test,
+)
 from morphocoverage.statistics import cohen_d
 
 # The reference: the loops of commit d080bcc, before the change.
@@ -256,3 +268,177 @@ def test_the_scale_of_a_draw_is_read_only_where_it_can_matter(normalise, flat, m
     monkeypatch.setattr(_balanced, "RELATIVE_TOLERANCE", np.inf)  # always worked out
     np.testing.assert_array_equal(design.draw_d(orders, taken), d)
     assert read
+
+
+def _hard_values(kind: int, shape: tuple[int, int], rng: np.random.Generator) -> np.ndarray:
+    """Values that the fast sums find hard: ties, no spread, sides apart, far from zero."""
+    values = rng.normal(size=shape)
+    half = shape[0] // 2
+    if kind == 1:
+        values = np.round(values)
+    if kind == 2:
+        values[:half], values[half:] = 1, 2
+    if kind == 3:
+        values[:] = 5
+    if kind == 4:
+        values += 1e9
+    if kind == 5:
+        values[:half] += 40
+    if kind == 6:
+        values = values * 1e-9
+        values[:half] += 1
+    if kind == 7:
+        values = values * 10.0 ** rng.integers(-200, 200, shape[1])
+    return values
+
+
+@pytest.mark.parametrize("keys_at_once", [2_000_000, 48 * 100])
+@pytest.mark.parametrize("treated", [5, 24, 43])
+def test_every_shuffle_of_every_block_is_counted(monkeypatch, treated, keys_at_once):
+    """Against the loop kept above: 499 shuffles in one block, and in five."""
+    monkeypatch.setattr(_cell_sums, "_KEYS_AT_ONCE", keys_at_once)
+    values = np.random.default_rng(treated).normal(size=(48, 4))
+    values[:treated] += [0, 0.3, 0.6, 2]
+    together = cell_tests(values[:treated], values[treated:], 499, np.random.default_rng(3))
+    for column, test in zip(values.T, together, strict=True):
+        sides = column[:treated], column[treated:]
+        assert test[:2] == _old_cell_randomization(*sides, 499, np.random.default_rng(3))
+
+
+@pytest.mark.parametrize("kind", range(8))
+@pytest.mark.parametrize("treated", [5, 24, 43])
+def test_tests_made_together_are_the_single_test_with_the_same_shuffles(kind, treated):
+    """Only the draw is shared (owner, 1 January 2027): d, p and status are those of one test."""
+    values = _hard_values(kind, (48, 4), np.random.default_rng([kind, treated]))
+    sides = values[:treated], values[treated:]
+    together = cell_tests(*sides, 499, np.random.default_rng(3))
+    for column, test in enumerate(together):
+        single = cell_test(*(side[:, column] for side in sides), 499, np.random.default_rng(3))
+        assert np.array_equal(test, single, equal_nan=True)
+
+
+def test_tests_made_together_refuse_missing_values():
+    with pytest.raises(ValueError, match="finite"):
+        cell_tests(np.array([[1.0], [np.nan]]), np.ones((3, 1)), 9, np.random.default_rng(0))
+
+
+def test_a_feature_has_the_same_p_whatever_is_tested_beside_it():
+    """The shuffles come from the condition, also when features differ in their missing values."""
+    rng, field = np.random.default_rng(0), np.arange(360) % 18
+    objects = pd.DataFrame(rng.normal(10, 1, (360, 3)), columns=["f0", "f1", "f2"]).assign(
+        condition=np.array(["ctrl", "a", "b"])[field % 3],
+        biological_repeat=[f"r{f // 3 % 3}" for f in field],
+        repeat_group=[f"r{f // 3 % 3}" for f in field],
+        image_file=[f"{f}.tif" for f in field],
+    )
+    objects.loc[[4, 5], "f1"] = np.nan
+    fovs = objects.iloc[:, 3:].drop_duplicates()
+
+    def screened(features: list[str]) -> pd.DataFrame:
+        found = feature_discovery(
+            objects, fovs, features=features, control={"condition": "ctrl"}, n_permutations=199
+        )
+        return found.tests.set_index(["feature", "condition"])["p_cells"]
+
+    every = screened(["f0", "f1", "f2"])
+    assert every.notna().all() and every.nunique() > 3
+    for feature in ("f0", "f1", "f2"):
+        pd.testing.assert_series_equal(screened([feature]), every[[feature]])
+
+
+def _designs() -> dict[str, tuple[dict, dict, dict, tuple | None]]:
+    """A condition and its control per repeat, every control of it, and the values of each repeat
+    when there is no repeat column."""
+    rng = np.random.default_rng(0)
+
+    def held(*sizes: int, mean: float = 10) -> dict[str, np.ndarray]:
+        return {f"r{i}": rng.normal(mean + i, 1, n) for i, n in enumerate(sizes)}
+
+    treated, control = held(20, 21, 22), held(22, 20, 21)
+    signed, flat = held(20, 20, mean=0), {"r0": np.ones(9), "r1": np.ones(9)}
+    few = {None: rng.normal(size=30)}
+    return {
+        "normalised": (treated, control, control, None),
+        "signed": (signed, held(20, 20, mean=0), held(20, 20, mean=0), None),
+        "one value": (flat, flat, flat, None),
+        "a sparse repeat": (held(40, 40, 3), held(40, 41, 42), held(40, 41, 42), None),
+        "a sparse repeat and another control": (
+            held(40, 3),
+            {k: control[k] for k in ("r0", "r1")},
+            control,
+            None,
+        ),
+        "balanced": (held(20, 60), held(20, 20), held(20, 20), None),
+        "one repeat": (held(20), held(30), held(30), None),
+        "no repeat column": (few, few, few, ([15, 15], [15, 15])),
+        "no repeat column, too few": (few, few, few, ([1, 1], [1, 1])),
+    }
+
+
+@pytest.mark.parametrize("design", _designs())
+def test_the_sides_tested_together_are_those_of_the_trusted_test(design, monkeypatch):
+    """Made together or not, the same values are tested and every field of the row is the same."""
+    by_t, by_c, every, held = _designs()[design]
+    signed = any((x < 0).any() for x in [*by_t.values(), *every.values()])
+    tested = []
+
+    def spied(treated, control, *rest):
+        tested.append((treated, control))
+        return cell_test(treated, control, *rest)
+
+    monkeypatch.setattr(contrast_cells, "cell_test", spied)
+    given = (by_t, by_c, every, 99)
+    alone = trusted_test(*given, np.random.default_rng(1), held, signed)
+    sides = provided_sides(by_t, by_c, every, held, signed)
+    assert (sides is None) == (design in ("balanced", "no repeat column, too few"))
+    if sides is None:
+        return
+    assert len(tested) == 1
+    assert all(np.array_equal(a, b) for a, b in zip(tested[0], sides, strict=True))
+    (made,) = cell_tests(*(side[:, None] for side in sides), 99, np.random.default_rng(1))
+    together = trusted_test(*given, np.random.default_rng(1), held, signed, made)
+    assert len(tested) == 1  # the test made is the one read
+    pd.testing.assert_series_equal(pd.Series(together), pd.Series(alone))
+
+
+def test_a_test_unresolved_among_its_shuffles_is_so_together_too(monkeypatch):
+    """A shuffle that even the direct sums leave undecided: d is defined, the p is not."""
+    real = _cell_sums.scored
+    monkeypatch.setattr(_cell_sums, "scored", lambda *given: (real(*given)[0], True))
+    values = np.random.default_rng(0).normal(size=(12, 2))
+    for column, test in enumerate(cell_tests(values[:6], values[6:], 99, np.random.default_rng(5))):
+        single = cell_test(values[:6, column], values[6:, column], 99, np.random.default_rng(5))
+        assert test.unresolved and np.isnan(test.p) and np.isfinite(test.d)
+        assert np.array_equal(test, single, equal_nan=True)
+
+
+def test_the_screen_tests_features_together_the_same_in_any_worker_and_order(monkeypatch):
+    rng, field = np.random.default_rng(0), np.arange(240) % 12
+    names = [f"f{i}" for i in range(6)]
+    objects = pd.DataFrame(rng.normal(10, 1, (240, 6)), columns=names).assign(
+        condition=np.where(field % 2, "drug", "ctrl"),
+        biological_repeat=[f"r{f // 2 % 3}" for f in field],
+        repeat_group=[f"r{f // 2 % 3}" for f in field],
+        image_file=[f"{f}.tif" for f in field],
+    )
+    fovs = objects.iloc[:, 6:].drop_duplicates()
+    made, real = [], _discovery_tests.cell_tests
+
+    def spied(*given):
+        made.append(real(*given))
+        return made[-1]
+
+    monkeypatch.setattr(_discovery_tests, "cell_tests", spied)
+
+    def screened(features: list[str], n_jobs: int = 1) -> pd.DataFrame:
+        control = {"condition": "ctrl"}
+        given = {"features": features, "control": control, "n_permutations": 199}
+        tests = feature_discovery(objects, fovs, n_jobs=n_jobs, **given).tests
+        return tests.set_index("feature").loc[names]
+
+    one = screened(names)
+    assert len(made) == 1 and [test.p for test in made[0]] == one["p_cells"].tolist()
+    pd.testing.assert_frame_equal(screened(names, 2), one)
+    pd.testing.assert_frame_equal(screened(names[::-1]), one)
+    monkeypatch.setattr(_discovery_tests, "FEATURES_TOGETHER", 2)
+    pd.testing.assert_frame_equal(screened(names), one)

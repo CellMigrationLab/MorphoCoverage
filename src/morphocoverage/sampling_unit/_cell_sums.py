@@ -28,18 +28,18 @@ from ._null_counts import (
 class CentredSums:
     """The pooled observations of a cell-level test multiplied by one power of two
     (``statistics.scaled_by_power_of_two``, d and the relative rules unchanged) and shifted
-    to their centre (d unchanged), with their squares; zero spread is judged on the values as
-    given, scaled the same way (``scale``), as ``cohen_d`` and the field-level test judge it
-    (``_null_counts``).
+    to their centre (d unchanged), with the sum of their squares; zero spread is judged on the
+    values as given, scaled the same way (``scale``), as ``cohen_d`` and the field-level test
+    judge it (``_null_counts``).
 
-    Centring removes the values' offset from the sums of squares, not the cancellation of a
-    side's squares against its squared sum when a labelling separates its sides almost
-    perfectly: ``separations`` (fast) can then read a nonzero spread as none, which
-    ``direct`` (two passes) does not (``_null_counts``, ChatGPT review bo); ``fast_parts``
-    carries the bound that says when (``_null_counts.fast_band``, review bs)."""
+    Centring removes the values' offset from the sums of squares, not the cancellation of the
+    squares against the sides' squared sums when a labelling separates its sides almost
+    perfectly: ``fast_parts`` can then read a nonzero spread as none, which ``direct_parts``
+    (two passes) does not (``_null_counts``, ChatGPT review bo); its error bounds say when
+    (``_null_counts.fast_band``, review bs)."""
 
     centred: np.ndarray
-    squared: np.ndarray
+    squares: float
     n: int
     size: int
     scale: float
@@ -49,31 +49,22 @@ class CentredSums:
         """The sums of ``treated`` then ``control``, pooled, scaled and centred once."""
         (pooled,) = scaled_by_power_of_two(np.concatenate([treated, control]))
         centred = pooled - pooled.mean()
-        return cls(centred, centred**2, len(treated), len(pooled), magnitude(pooled))
+        squares = float((centred**2).sum())
+        return cls(centred, squares, len(treated), len(pooled), magnitude(pooled))
 
-    def fast_parts(self, side: np.ndarray, small: bool) -> Parts:
-        """The difference of means and pooled variance of each labelling whose summed side
-        (treated when ``small``, else control) holds the positions of a row of ``side``, by
-        fast sums, with their error bounds."""
+    def fast_parts(self, summed: np.ndarray, small: bool) -> Parts:
+        """The difference of means and pooled variance of each labelling, from the sum of its
+        treated side (``small``) or of its control, added up in any order, with their error bounds
+        (which hold for every order). The squares of the two sides add up to the same total in
+        every labelling, so they are summed once."""
         n, size = self.n, self.size
-        total, total_squared = self.centred.sum(), self.squared.sum()
-        first = self.centred[side].sum(axis=1)
-        first_squared = self.squared[side].sum(axis=1)
-        if not small:
-            first, first_squared = total - first, total_squared - first_squared
-        second, second_squared = total - first, total_squared - first_squared
-        pooled_var = (first_squared - first**2 / n + second_squared - second**2 / (size - n)) / (
-            size - 2
-        )
+        total = self.centred.sum()
+        first, second = (summed, total - summed) if small else (total - summed, summed)
+        within = self.squares - first**2 / n - second**2 / (size - n)
         difference = first / n - second / (size - n)
         absolute = float(np.abs(self.centred).sum())
-        return fast_band(difference, pooled_var, (n, size - n), size, absolute, total_squared)
-
-    def separations(self, side: np.ndarray, small: bool) -> np.ndarray:
-        """The |d| of each labelling whose summed side (treated when ``small``, else
-        control) holds the positions of a row of ``side``, by fast sums."""
-        parts = self.fast_parts(side, small)
-        return separations(parts.difference, parts.pooled, self.scale)
+        sides = (n, size - n)
+        return fast_band(difference, within / (size - 2), sides, size, absolute, self.squares)
 
     def direct_parts(self, treated: np.ndarray, control: np.ndarray) -> Parts:
         """The difference of means and pooled variance of each labelling whose treated and
@@ -86,11 +77,6 @@ class CentredSums:
         within += ((second - mean_second[:, None]) ** 2).sum(axis=1)
         top = float(np.abs(self.centred).max())
         return direct_band(mean_first - mean_second, within / (self.size - 2), self.size, top)
-
-    def direct(self, treated: np.ndarray, control: np.ndarray) -> np.ndarray:
-        """The |d| of each labelling, directly (``direct_parts``)."""
-        parts = self.direct_parts(treated, control)
-        return separations(parts.difference, parts.pooled, self.scale)
 
 
 class CellTest(NamedTuple):
@@ -128,38 +114,95 @@ def cell_test(
     (missing values are dropped before the test). Whenever d is defined the shuffles' keys
     are drawn, resolved or not, so the generator ends where ``_tests`` skips it to."""
     treated, control = np.asarray(treated, dtype=float), np.asarray(control, dtype=float)
-    if not (np.isfinite(treated).all() and np.isfinite(control).all()):
+    return cell_tests(treated[:, None], control[:, None], n_permutations, rng)[0]
+
+
+# The keys drawn at once: about 16 MB of them.
+_KEYS_AT_ONCE = 2_000_000
+
+
+def cell_tests(
+    treated: np.ndarray, control: np.ndarray, n_permutations: int, rng: np.random.Generator
+) -> list[CellTest]:
+    """``cell_test`` of several measurements of the same number of observations (one a column), with
+    the same shuffles: each column's result is that of ``cell_test`` with a copy of ``rng``.
+
+    The shuffles say nothing of the values, so each column's test is as valid as with shuffles of
+    its own. What the columns share is the places, not the cells: the values of a feature are
+    sorted within each field (``_units.side_units``). The shuffles are drawn once, and the sums of
+    every column are one matrix product: a 0/1 row for each labelling, times the values."""
+    both = np.concatenate([treated, control]).astype(float)
+    if not np.isfinite(both).all():
         raise ValueError("the cell-level test needs finite values; drop missing values first")
-    d = cohen_d(treated, control)
-    if not np.isfinite(d):
-        return CellTest(float(d), np.nan, False)
-    sums = CentredSums.of(treated, control)
-    n, size = sums.n, sums.size
-    small = n <= size - n
-    first = sums.direct_parts(np.arange(n)[None, :], np.arange(n, size)[None, :])
-    observed = float(separations(first.difference, first.pooled, sums.scale)[0])
-    unresolved = bool(undecided(first, sums.scale)[0]) or not resolves(observed, d)
-    # A labelling only places the n smallest of its keys on the treated side, so a partition
-    # finds them (the same keys and labellings as a sort; a block of any size draws the same
-    # keys; a small one stays in the processor's cache), and the control's sums are the totals
-    # less the treated's. The smaller side is summed.
-    block = max(1, 250_000 // size)
-    extreme = 0
+    n, size = len(treated), len(both)
+    small = n <= size - n  # the smaller side is summed
+    tests = [_Column.of(both[:n, j], both[n:, j]) for j in range(both.shape[1])]
+    open_ = [test for test in tests if test.sums is not None and not test.unresolved]
+    if not open_:
+        if any(test.sums is not None for test in tests):  # as many keys as for a resolved one
+            skip_doubles(rng, n_permutations * size)
+        return [test.result(n_permutations) for test in tests]
+    values = np.column_stack([test.sums.centred for test in open_])
+    # A labelling only places the n smallest of its keys on the treated side, so a partition finds
+    # them (the same keys and labellings as a sort; a block of any size draws the same keys).
+    block = max(1, _KEYS_AT_ONCE // size)
     for start in range(0, n_permutations, block):
         keys = rng.random((min(block, n_permutations - start), size))
-        if unresolved:
-            continue
-        order = np.argpartition(keys, n - 1, axis=1)
-        fast = sums.fast_parts(order[:, :n] if small else order[:, n:], small)
+        on_treated = keys <= np.partition(keys, n - 1, axis=1)[:, n - 1 : n]
+        summed = (on_treated if small else ~on_treated).astype(float) @ values
+        for j, test in enumerate(open_):
+            test.count(summed[:, j], on_treated, small)
+    return [test.result(n_permutations) for test in tests]
 
-        def again(mask: np.ndarray, order: np.ndarray = order) -> Parts:
-            return sums.direct_parts(order[mask, :n], order[mask, n:])
 
-        null, unsure = scored(fast, again, sums.scale, observed)
-        unresolved = unsure
-        extreme += count_extreme(null, observed)
-    p = np.nan if unresolved else monte_carlo_p(extreme, n_permutations)
-    return CellTest(float(d), p, unresolved)
+@dataclass
+class _Column:
+    """One measurement of ``cell_tests``: what ``cell_test`` holds while it counts."""
+
+    d: float
+    sums: CentredSums | None
+    observed: float = np.nan
+    unresolved: bool = False
+    extreme: int = 0
+
+    @classmethod
+    def of(cls, treated: np.ndarray, control: np.ndarray) -> _Column:
+        """The observed test of one measurement, before any shuffle."""
+        d = float(cohen_d(treated, control))
+        if not np.isfinite(d):
+            return cls(d, None)
+        sums = CentredSums.of(treated, control)
+        return cls(d, sums, *_observed(sums, d))
+
+    def count(self, summed: np.ndarray, on_treated: np.ndarray, small: bool) -> None:
+        """Count the labellings of a block as extreme as the observed one, from their sums."""
+        if self.unresolved:
+            return
+
+        def again(mask: np.ndarray) -> Parts:
+            rows = on_treated[mask]
+            held = [np.nonzero(side)[1].reshape(len(rows), -1) for side in (rows, ~rows)]
+            return self.sums.direct_parts(*held)
+
+        fast = self.sums.fast_parts(summed, small)
+        null, self.unresolved = scored(fast, again, self.sums.scale, self.observed)
+        self.extreme += count_extreme(null, self.observed)
+
+    def result(self, n_permutations: int) -> CellTest:
+        """The test, once every shuffle is counted."""
+        if self.sums is None:
+            return CellTest(self.d, np.nan, False)
+        p = np.nan if self.unresolved else monte_carlo_p(self.extreme, n_permutations)
+        return CellTest(self.d, p, self.unresolved)
+
+
+def _observed(sums: CentredSums, d: float) -> tuple[float, bool]:
+    """The observed labelling's |d|, computed directly, and whether the test is unresolved for it
+    (``cell_test``)."""
+    n, size = sums.n, sums.size
+    first = sums.direct_parts(np.arange(n)[None, :], np.arange(n, size)[None, :])
+    observed = float(separations(first.difference, first.pooled, sums.scale)[0])
+    return observed, bool(undecided(first, sums.scale)[0]) or not resolves(observed, d)
 
 
 # Bit generators whose ``advance(k)`` moves past exactly the ``k`` doubles ``random`` would

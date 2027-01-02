@@ -289,6 +289,32 @@ def _tests(
     return d, p, d_bal, p_bal, per_t, per_c, unresolved
 
 
+def _normalisable(by_t: dict, by_c: dict, every: dict) -> bool:
+    """Whether every value can be divided by the mean of its repeat's control."""
+    return all(normalised(x, every) is not None for x in (by_t, by_c, every))
+
+
+def provided_sides(
+    by_t: dict[Any, np.ndarray],
+    by_c: dict[Any, np.ndarray],
+    every: dict[Any, np.ndarray],
+    held: tuple[list[int], list[int]] | None = None,
+    signed: bool = False,
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """The two sides of the test as provided that ``trusted_test`` makes of these values, or None
+    when it makes none or the balanced one first: so that many measurements can be tested with
+    the same shuffles (``_cell_sums.cell_tests``)."""
+    if too_few_values(by_t, by_c, held):
+        return None
+    check = _balance(by_t, by_c, every)
+    if check.kept:
+        return None
+    sides = by_t, check.every
+    if not signed and _normalisable(by_t, by_c, check.every):
+        sides = normalised(by_t, check.every), normalised(check.every, check.every)
+    return tuple(np.concatenate(list(side.values())) for side in sides)
+
+
 def trusted_test(
     by_t: dict[Any, np.ndarray],
     by_c: dict[Any, np.ndarray],
@@ -297,6 +323,7 @@ def trusted_test(
     rng: np.random.Generator,
     held: tuple[list[int], list[int]] | None = None,
     signed: bool = False,
+    made: CellTest | None = None,
 ) -> dict[str, Any]:
     """The cell-level test in the version the readings trust most (``reading_text``): on
     values normalised to each repeat's control when every control mean is positive and the
@@ -306,16 +333,20 @@ def trusted_test(
     ``p``, whether the values were ``normalised`` and the test ``balanced``, whether it is
     ``unresolved`` (``cell_test``: d defined, p NaN, never a test without spread), the
     observations it used and the sparse repeats of each side (``few``). Not run (``too_few``)
-    below the limits of ``too_few_values`` (which reads ``held``)."""
+    below the limits of ``too_few_values`` (which reads ``held``). ``made``: the test as
+    provided, when it was made already on ``provided_sides``."""
     if too_few_values(by_t, by_c, held):
         return untested(by_t, every)
     check = _balance(by_t, by_c, every)
     every, kept = check.every, check.kept
-    scaled = normalised(by_t, every), normalised(by_c, every), normalised(every, every)
-    scale = not signed and all(x is not None for x in scaled)
-    d, p, d_bal, p_bal, per_t, per_c, unresolved = _tests(
-        by_t, by_c, every, kept, scale, n_permutations, rng, balanced_first=True
-    )
+    scale = not signed and _normalisable(by_t, by_c, every)
+    if made is not None and not kept:
+        d, p, unresolved = made
+        d_bal, p_bal, per_t, per_c = np.nan, np.nan, 0, 0
+    else:
+        d, p, d_bal, p_bal, per_t, per_c, unresolved = _tests(
+            by_t, by_c, every, kept, scale, n_permutations, rng, balanced_first=True
+        )
     balanced = bool(kept) and bool(np.isfinite(p_bal))
     if balanced:
         unresolved = False

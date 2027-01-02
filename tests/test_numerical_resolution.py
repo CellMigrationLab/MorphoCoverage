@@ -28,7 +28,7 @@ from morphocoverage.plots_pairwise import CELL_PANEL
 from morphocoverage.sampling_unit import _discovery_tests, feature_ranking
 from morphocoverage.sampling_unit._cell_sums import CentredSums
 from morphocoverage.sampling_unit._discovery_gate import _gated
-from morphocoverage.sampling_unit._null_counts import UNRESOLVED
+from morphocoverage.sampling_unit._null_counts import UNRESOLVED, separations
 from morphocoverage.sampling_unit._units import permutation_p, randomization_test
 from morphocoverage.sampling_unit.contrast_cells import cell_table, cell_test, trusted_test
 from morphocoverage.statistics import cohen_d
@@ -87,8 +87,10 @@ def test_the_review_counterexample_is_not_an_infinite_d():
     treated, control = np.array([0.0, E28]), np.array([1.0, 1.0 + E28])
     sums = CentredSums.of(treated, control)
     # The fast sums cancel the spread (the defect); the direct computation keeps it.
-    assert np.isinf(sums.separations(np.arange(2)[None, :], True)[0])
-    direct = sums.direct(np.arange(2)[None, :], np.arange(2, 4)[None, :])[0]
+    fast = sums.fast_parts(sums.centred[:2].sum(keepdims=True), True)
+    assert np.isinf(separations(fast.difference, fast.pooled, sums.scale)[0])
+    parts = sums.direct_parts(np.arange(2)[None, :], np.arange(2, 4)[None, :])
+    direct = separations(parts.difference, parts.pooled, sums.scale)[0]
     assert np.isfinite(direct)
     assert direct == pytest.approx(abs(cohen_d(treated, control)), rel=1e-12)
     test = cell_test(treated, control, 999, np.random.default_rng(0))
@@ -374,7 +376,8 @@ def test_the_error_bounds_hold_for_every_labelling(treated, control):
     n, size = sums.n, sums.size
     rows = np.array(list(combinations(range(size), n)))
     others = np.array([[i for i in range(size) if i not in set(r)] for r in rows])
-    fast = sums.fast_parts(rows if n <= size - n else others, n <= size - n)
+    small = n <= size - n
+    fast = sums.fast_parts(sums.centred[rows if small else others].sum(axis=1), small)
     direct = sums.direct_parts(rows, others)
     for k, chosen in enumerate(rows):
         difference, pooled = _rational_parts(values, tuple(chosen))
